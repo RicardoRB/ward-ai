@@ -4,6 +4,7 @@
 use crate::application::analysis::{AnalysisGate, ProjectReads, RuleToolkit};
 use crate::application::format::{FormatGate, FormatService};
 use crate::application::gates::NativeGates;
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::QualityGate;
 use std::rc::Rc;
@@ -30,7 +31,7 @@ impl EngineNativeGates {
 }
 
 impl NativeGates for EngineNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         match check.gate_type.as_str() {
             "ward" => Box::new(AnalysisGate::new(
                 &check.name,
@@ -40,7 +41,7 @@ impl NativeGates for EngineNativeGates {
                 (Rc::clone(&self.files.sources), Rc::clone(&self.files.configurations)),
             )
             .with_manifests(Rc::clone(&self.files.manifests))),
-            "ward-format" => Box::new(FormatGate::new(&check.name, Rc::clone(&self.format), focus)),
+            "ward-format" => Box::new(FormatGate::new(&check.name, Rc::clone(&self.format), focus.paths())),
             _ => self.others.create(check, focus),
         }
     }

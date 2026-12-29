@@ -10,6 +10,8 @@ publish = false
 ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 log = "0.4"
+# The digest of the stored class models; domain code may not use the one of `ward_analysis_api::application`.
+sha2 = "0.10"
 
 [dev-dependencies]
 # The tests check every shared taint part against the part built for the file alone (#1190).

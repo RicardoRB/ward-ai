@@ -61,6 +61,18 @@ impl Interner {
         }
     }
 
+    /// The tokens of a file that names each of its distinct values once: `values`, and for each
+    /// token the place of its value among them and its span. A value is looked up once, however
+    /// many tokens have it. None when a place is outside `values`.
+    #[must_use]
+    pub fn table(&mut self, values: &[&str], tokens: &[(usize, Span)]) -> Option<FileTokens> {
+        let ids: Vec<u32> = values.iter().map(|value| self.id(value)).collect();
+        Some(FileTokens {
+            ids: tokens.iter().map(|(place, _)| ids.get(*place).copied()).collect::<Option<_>>()?,
+            spans: tokens.iter().map(|(_, span)| *span).collect(),
+        })
+    }
+
     fn id(&mut self, value: &str) -> u32 {
         if let Some(id) = self.ids.get(value) {
             return *id;

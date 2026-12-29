@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// The executables whose presence on the path init and doctor ask about.
 const PROBED: [&str; 25] = [
@@ -183,25 +183,77 @@ impl XcodeInspection for ProcessXcodeInspection {
     }
 }
 
-/// The tag GitHub redirects the latest-release page to, read with one `HEAD` request.
-pub struct GithubReleaseLookup;
+/// The tag GitHub redirects the latest-release page to, read with `HEAD` requests. A transferred
+/// repository first redirects to its new latest-release page, so redirects that stay on
+/// `https://github.com/` are followed, a few of them and all within one time limit.
+pub struct GithubReleaseLookup {
+    start: String,
+    origin: String,
+    time_limit: Duration,
+    proxy: Option<ureq::Proxy>,
+}
 
+const ORIGIN: &str = "https://github.com/";
 const LATEST: &str = "https://github.com/RicardoRB/ward-ai/releases/latest";
+const RELEASE_TAG: &str = "/releases/tag/";
+const MOST_REDIRECTS: u32 = 3;
 const TIMEOUT: Duration = Duration::from_secs(2);
+
+/// What an accepted redirect says: the release itself, or where to ask next.
+#[derive(Debug, PartialEq, Eq)]
+enum Redirect {
+    Release(String),
+    Follow(String),
+}
+
+impl GithubReleaseLookup {
+    /// Asks github.com, through the proxy of the environment when there is one.
+    pub fn github() -> GithubReleaseLookup {
+        GithubReleaseLookup { start: LATEST.to_owned(), origin: ORIGIN.to_owned(), time_limit: TIMEOUT, proxy: ureq::Proxy::try_from_env() }
+    }
+
+    /// The meaning of a redirect to `location`; none when it leaves the accepted origin.
+    fn redirect(&self, location: &str) -> Option<Redirect> {
+        let path = location.strip_prefix(&self.origin)?;
+        let tag = path.rsplit_once(RELEASE_TAG).map(|(_, tag)| tag).filter(|tag| !tag.is_empty() && !tag.contains('/'));
+        Some(tag.map_or_else(|| Redirect::Follow(location.to_owned()), |tag| Redirect::Release(tag.to_owned())))
+    }
+
+    /// Where `url` redirects to, waiting at most `time_left`.
+    fn location(&self, url: &str, time_left: Duration) -> Option<String> {
+        let agent: ureq::Agent = ureq::Agent::config_builder().proxy(self.proxy.clone()).max_redirects(0).http_status_as_error(false).timeout_connect(Some(time_left)).timeout_global(Some(time_left)).build().into();
+        let response = match agent.head(url).call() {
+            Ok(response) => response,
+            Err(ureq::Error::Timeout(_)) => return unknown("timeout"),
+            Err(_) => return unknown("io-failure"),
+        };
+        let location = response.headers().get("Location").and_then(|value| value.to_str().ok()).filter(|_| response.status().is_redirection());
+        location.map(str::to_owned).or_else(|| unknown("unexpected-response"))
+    }
+}
+
+/// Records why the latest release stays unknown.
+fn unknown<T>(reason: &str) -> Option<T> {
+    log::debug!("event=update-lookup status=unknown reason={reason}");
+    None
+}
 
 impl ReleaseLookup for GithubReleaseLookup {
     fn latest(&self) -> Option<String> {
-        let agent: ureq::Agent = ureq::Agent::config_builder().max_redirects(0).http_status_as_error(false).timeout_connect(Some(TIMEOUT)).timeout_global(Some(TIMEOUT)).build().into();
-        let Ok(response) = agent.head(LATEST).call() else {
-            log::debug!("event=update-lookup status=unknown reason=io-failure");
-            return None;
-        };
-        let location = response.headers().get("Location").and_then(|value| value.to_str().ok()).filter(|_| response.status().is_redirection());
-        let tag = location.and_then(|location| location.rsplit('/').next()).map(str::to_owned);
-        if tag.is_none() {
-            log::debug!("event=update-lookup status=unknown reason=unexpected-response");
+        let started = Instant::now();
+        let mut url = self.start.clone();
+        for _ in 0..=MOST_REDIRECTS {
+            let Some(time_left) = self.time_limit.checked_sub(started.elapsed()).filter(|left| !left.is_zero()) else {
+                return unknown("timeout");
+            };
+            let location = self.location(&url, time_left)?;
+            match self.redirect(&location) {
+                Some(Redirect::Release(tag)) => return Some(tag),
+                Some(Redirect::Follow(next)) => url = next,
+                None => return unknown("refused-redirect"),
+            }
         }
-        tag
+        unknown("too-many-redirects")
     }
 }
 
@@ -277,6 +329,10 @@ mod tests {
     use super::*;
     use crate::domain::process::CommandResult;
     use crate::domain::project::{Framework, Language};
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
 
     #[test]
     fn the_update_cache_keeps_the_last_lookup_in_the_user_cache_directory() {
@@ -295,6 +351,93 @@ mod tests {
         fs::write(&file, "checkedAt=yesterday\nlatest=0.13.1\n").unwrap();
         assert_eq!(cache.read(), None);
         crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&home));
+    }
+
+    /// A local server that answers its n-th request, after `delay`, with a redirect to
+    /// `location(base, n)`, or with a plain `200` when that is none. Returns its base address and
+    /// the number of requests it received.
+    fn serve(delay: Duration, location: impl Fn(&str, usize) -> Option<String> + Send + 'static) -> (String, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}/", listener.local_addr().unwrap());
+        let requests = Arc::new(AtomicUsize::new(0));
+        let (address, received) = (base.clone(), Arc::clone(&requests));
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                while reader.read_line(&mut line).unwrap() > 0 && !line.ends_with("\r\n\r\n") {}
+                let answer = location(&address, received.fetch_add(1, Ordering::SeqCst));
+                std::thread::sleep(delay);
+                let head = answer.map_or_else(|| "200 OK".to_owned(), |to| format!("302 Found\r\nLocation: {to}"));
+                // The client may have given up already.
+                best_effort("test-response-failed", stream.write_all(format!("HTTP/1.1 {head}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()));
+            }
+        });
+        (base, requests)
+    }
+
+    fn local(base: &str, time_limit: Duration) -> GithubReleaseLookup {
+        GithubReleaseLookup { start: format!("{base}old/ward/releases/latest"), origin: base.to_owned(), time_limit, proxy: None }
+    }
+
+    const PLENTY: Duration = Duration::from_secs(30);
+
+    #[test]
+    fn the_update_check_follows_the_redirect_of_a_transferred_repository() {
+        let (base, requests) = serve(Duration::ZERO, |base, request| Some(format!("{base}{}", if request == 0 { "new/ward/releases/latest" } else { "new/ward/releases/tag/v0.14.1" })));
+        assert_eq!(local(&base, PLENTY).latest().as_deref(), Some("v0.14.1"));
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_direct_redirect_to_the_tag_gives_the_tag() {
+        let (base, requests) = serve(Duration::ZERO, |base, _| Some(format!("{base}old/ward/releases/tag/v0.14.1")));
+        assert_eq!((local(&base, PLENTY).latest().as_deref(), requests.load(Ordering::SeqCst)), (Some("v0.14.1"), 1));
+    }
+
+    #[test]
+    fn a_redirect_to_another_host_is_not_followed() {
+        let (elsewhere, received) = serve(Duration::ZERO, |base, _| Some(format!("{base}x/releases/tag/v9.9.9")));
+        for path in ["x/releases/latest", "x/releases/tag/v9.9.9"] {
+            let location = format!("{elsewhere}{path}");
+            let (base, _) = serve(Duration::ZERO, move |_, _| Some(location.clone()));
+            assert_eq!(local(&base, PLENTY).latest(), None, "{path}");
+        }
+        assert_eq!(received.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn only_https_github_com_is_accepted() {
+        let github = GithubReleaseLookup::github();
+        assert_eq!(github.redirect("https://github.com/o/r/releases/tag/v1.2.3"), Some(Redirect::Release("v1.2.3".to_owned())));
+        assert_eq!(github.redirect("https://github.com/o/r/releases/latest"), Some(Redirect::Follow("https://github.com/o/r/releases/latest".to_owned())));
+        for refused in ["http://github.com/o/r/releases/tag/v1.2.3", "https://github.com.evil/o/r/releases/tag/v1.2.3", "https://github.com@evil/o/r/releases/tag/v1.2.3", "//github.com/o/r/releases/tag/v1.2.3", "/o/r/releases/tag/v1.2.3", "https://evil/https://github.com/o/r/releases/tag/v1.2.3"] {
+            assert_eq!(github.redirect(refused), None, "{refused}");
+        }
+    }
+
+    #[test]
+    fn a_redirect_loop_stops_at_the_limit() {
+        let (base, requests) = serve(Duration::ZERO, |base, _| Some(format!("{base}old/ward/releases/latest")));
+        assert_eq!(local(&base, PLENTY).latest(), None);
+        assert_eq!(requests.load(Ordering::SeqCst), 1 + MOST_REDIRECTS as usize);
+    }
+
+    #[test]
+    fn one_time_limit_covers_all_requests_together() {
+        let (delay, limit) = (Duration::from_millis(1000), Duration::from_millis(1500));
+        let (base, _) = serve(delay, |base, request| Some(format!("{base}{}", if request < 2 { "new/ward/releases/latest" } else { "new/ward/releases/tag/v0.14.1" })));
+        let started = Instant::now();
+        assert_eq!(local(&base, limit).latest(), None);
+        let elapsed = started.elapsed();
+        assert!(elapsed >= delay && elapsed < delay * 3, "{elapsed:?}");
+    }
+
+    #[test]
+    fn a_response_that_is_no_redirect_gives_no_release() {
+        let (base, _) = serve(Duration::ZERO, |_, _| None);
+        assert_eq!(local(&base, PLENTY).latest(), None);
     }
 
     #[test]

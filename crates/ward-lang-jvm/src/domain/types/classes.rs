@@ -2,8 +2,9 @@
 //! the project sources, and those the unit being typed declares itself.
 use super::classfile;
 use super::model::{JvmClass, JvmMethod, RawEquals};
+#[cfg(test)]
+use std::collections::BTreeMap;
 use std::collections::HashMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// Where the compiled classes of a JDK or a library are read from.
@@ -19,6 +20,12 @@ pub trait JvmLibrary: Send + Sync {
 
     /// Whether the library holds a class of this binary name.
     fn exists(&self, binary: &str) -> bool;
+
+    /// A digest of what the classes are read from, which the cached result of a file typed against
+    /// them depends on; the same for a library that cannot change.
+    fn digest(&self) -> u64 {
+        0
+    }
 }
 
 type Cache = Mutex<HashMap<String, Option<Arc<JvmClass>>>>;
@@ -32,11 +39,14 @@ pub(super) struct Classes {
     /// What the `equals(Object)` of the library classes read for their code does.
     code: Arc<Mutex<HashMap<String, Option<RawEquals>>>>,
     local: Arc<HashMap<String, Arc<JvmClass>>>,
+    /// The digest of the project classes.
+    digest: Arc<str>,
 }
 
 impl Classes {
-    pub(super) fn new(library: Arc<dyn JvmLibrary>, project: HashMap<String, Arc<JvmClass>>) -> Self {
+    pub(super) fn new(library: Arc<dyn JvmLibrary>, project: HashMap<String, Arc<JvmClass>>, digest: String) -> Self {
         Self {
+            digest: digest.into(),
             library,
             project: Arc::new(project),
             cache: Arc::new(Mutex::new(HashMap::new())),
@@ -78,20 +88,27 @@ impl Classes {
         class.methods.into_iter().find(JvmMethod::is_object_equals)?.equals
     }
 
+    /// Whether the project's sources or the unit itself declare the class, which a library class
+    /// of the same name does not.
+    pub(super) fn declares(&self, name: &str) -> bool {
+        self.local.contains_key(name) || self.project.contains_key(name)
+    }
+
     pub(super) fn exists(&self, name: &str) -> bool {
         self.local.contains_key(name) || self.project.contains_key(name) || self.library.exists(name)
     }
 
     /// The digest of the project classes as the files that use them read them: names, kinds,
-    /// supertypes, members with their types, constants and annotations. A file's cached facts
-    /// depend on it, and an edit of a method body leaves it as it was.
+    /// supertypes, members with their types, constants and annotations; and of what the library
+    /// is read from (the JDK, its release and the classpath). A file's cached facts depend on it,
+    /// and an edit of a method body leaves it as it was.
     pub(super) fn project_digest(&self) -> String {
-        let mut names: Vec<&String> = self.project.keys().collect();
-        names.sort();
-        let mut hasher = DefaultHasher::new();
-        for name in names {
-            (name, format!("{:?}", self.project[name])).hash(&mut hasher);
-        }
-        format!("{:x}", hasher.finish())
+        self.digest.to_string()
+    }
+
+    /// The project classes as text, by name.
+    #[cfg(test)]
+    pub(super) fn project_models(&self) -> BTreeMap<String, String> {
+        self.project.iter().map(|(name, class)| (name.clone(), format!("{class:?}"))).collect()
     }
 }

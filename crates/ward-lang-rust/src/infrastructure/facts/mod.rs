@@ -20,26 +20,31 @@ mod exports;
 mod gate;
 mod imports;
 mod layout;
+mod lines;
 mod liveness;
 mod queries;
+mod roots;
 mod session;
 mod stored;
 mod surface;
+mod together;
 mod typed;
 mod uninhabited;
 mod unsafe_ops;
 mod usage;
 mod workspace;
 mod writers;
+mod written;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use session::Session;
 use surface::Surfaces;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, FileWork, ProjectContext, TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, SpanFacts, UnitTypeFacts};
 
 /// The version of the analyzer crates that work the facts out, which is part of the key of a result.
 const ANALYZER: &str = "ra_ap-0.0.370";
@@ -64,7 +69,12 @@ struct Project {
     library: Library,
     toolchain: OnceLock<Option<(PathBuf, PathBuf)>>,
     session: OnceLock<Option<Session>>,
+    /// The files whose crates the load works out at once; every crate when none are named.
+    wanted: OnceLock<Vec<String>>,
+    /// Set once a thread of the run loads the facts ahead of the files that ask, so no other is started.
+    loading: AtomicBool,
     answers: Mutex<cache::Recent>,
+    flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
     surfaces: OnceLock<Surfaces>,
     cache: Option<Arc<dyn AnalysisCache>>,
@@ -120,7 +130,10 @@ impl Project {
             library,
             toolchain: OnceLock::new(),
             session: OnceLock::new(),
+            wanted: OnceLock::new(),
+            loading: AtomicBool::new(false),
             answers: Mutex::new(cache::Recent::default()),
+            flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
             cache: context.cache.clone(),
@@ -170,7 +183,7 @@ fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSe
             }
             let Some(known) = merged.get_mut(key) else { continue };
             match part {
-                Part::Resolution => known.resolved.clone_from(&facts.resolved),
+                Part::Resolution => known.more = MoreFacts { resolved: facts.more.resolved.clone(), ..MoreFacts::default() }.into(),
                 Part::Typed => keep_asked(known, facts, kinds),
             }
         }
@@ -179,21 +192,23 @@ fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSe
 }
 
 impl TypeFacts for CompilerFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, unit: &SourceUnit, _: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let mut parts = Vec::new();
-        for part in parts_asked(kinds) {
-            let Some(answers) = project.answers(unit.path(), part) else {
-                log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
-                return Arc::new(UnitTypeFacts::default());
-            };
-            parts.push((part, answers));
-        }
+        let Some(parts) = project.answers_of(unit.path(), &parts_asked(kinds)) else {
+            log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
+            return Arc::new(UnitTypeFacts::default());
+        };
         Arc::new(UnitTypeFacts::new(merged_facts(&parts, spans, kinds)))
     }
 
     fn answers_spans_alone(&self) -> bool {
         true
+    }
+
+    fn work_ahead(&self, unit: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        if let Some(project) = &self.project {
+            project.work_ahead(unit.path(), &parts_asked(kinds));
+        }
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
@@ -206,6 +221,9 @@ impl TypeFacts for CompilerFacts {
     /// may already hold all of them.
     fn prefetch(&self) {
         let Some(project) = &self.project else { return };
+        if project.loading.load(Ordering::SeqCst) {
+            return;
+        }
         let loading = Arc::clone(project);
         log::debug!("event=rust_facts_prefetch_started files={}", project.units.len());
         let session = std::thread::spawn(move || {
@@ -220,12 +238,36 @@ impl TypeFacts for CompilerFacts {
     fn prefetch_missed(&self, missed: &[&SourceUnit]) {
         let Some(project) = &self.project else { return };
         let Some(cache) = &project.cache else { return self.prefetch() };
-        let kept = |unit: &&SourceUnit| [Part::Resolution, Part::Typed].iter().any(|part| cache.contains(&project.stored_key(unit, *part)));
-        let lacking = missed.iter().filter(|unit| !kept(unit)).count();
-        log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={lacking}", missed.len());
-        if lacking > 0 {
+        let lacking: Vec<String> = missed.iter().filter(|unit| project.lacks_facts(cache.as_ref(), unit)).map(|unit| unit.path().to_owned()).collect();
+        missed.iter().filter(|unit| project.positions.contains_key(unit.path())).for_each(|unit| cache.write(&project.missed_key(unit), "missed"));
+        log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={}", missed.len(), lacking.len());
+        let any = !lacking.is_empty();
+        // A load that a question starts later has only the crates that the question reaches to work out.
+        if project.wanted.set(lacking).is_err() {
+            log::debug!("event=rust_facts_prefetch_already_decided missed={}", missed.len());
+        }
+        if any {
             self.prefetch();
         }
+    }
+
+    /// Loads the analyzer for the files that no run has missed as they are and that lack facts:
+    /// this run misses them. A file that a run missed and that asked for no fact does not load it.
+    fn load_ahead(&self, units: &[&SourceUnit]) {
+        let Some(project) = &self.project else { return };
+        let Some(cache) = &project.cache else { return };
+        let new = |unit: &&&SourceUnit| project.positions.contains_key(unit.path()) && !cache.contains(&project.missed_key(unit));
+        let lacking: Vec<String> = units.iter().filter(new).filter(|unit| project.lacks_facts(cache.as_ref(), unit)).map(|unit| unit.path().to_owned()).collect();
+        if lacking.is_empty() {
+            return;
+        }
+        log::debug!("event=rust_facts_prefetch_started files={} lacking_facts={} ahead=true", project.units.len(), lacking.len());
+        if project.wanted.set(lacking).is_err() {
+            log::debug!("event=rust_facts_prefetch_already_decided files={}", units.len());
+        }
+        project.loading.store(true, Ordering::SeqCst);
+        let loaded = project.session().is_some();
+        log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
     }
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a

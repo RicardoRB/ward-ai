@@ -16,4 +16,5 @@ mod statements;
 mod types;
 
 pub(crate) use frontend::format_parse;
+pub(crate) use recovery::repair_examples;
 pub use frontend::RustFrontend;

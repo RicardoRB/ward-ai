@@ -6,6 +6,11 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
+    ("python-zip-without-strict", c::zip_without_strict),
+    ("python-private-member-access", c::private_member_access),
+    ("python-misplaced-bare-raise", c::misplaced_bare_raise),
+    ("python-try-except-in-loop", c::try_except_in_loop),
+    ("python-type-check-without-type-error", c::type_check_without_type_error),
     ("unsorted-dunder-all", c::unsorted_dunder_all),
     ("python-blocking-queue-call", c::blocking_queue_call),
     ("python-repeated-block", c::repeated_block),

@@ -1,5 +1,6 @@
 //! One entry of a taint specification and the sites it matches.
 
+use super::own_calls;
 use crate::domain::regex::JavaRegex;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, ERROR_VALUE, SUCCESS_VALUE};
 
@@ -51,6 +52,16 @@ pub struct TaintEntry {
     pub runs_code: bool,
     /// Whether a sanitizer makes a value safe to put in markup only, not to run.
     pub markup_only: bool,
+}
+
+impl TaintEntry {
+    /// Hashes every field; a new one does not compile until it is hashed.
+    pub(super) fn hash_fields(&self, state: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        let Self { kind, name, receiver, qualifier, arguments, pattern, except_calls, text_calls, assumptions, halves, runs_code, markup_only } = self;
+        (kind, name, receiver, qualifier, arguments, pattern.as_ref().map(JavaRegex::pattern)).hash(state);
+        (except_calls, text_calls, assumptions, halves, runs_code, markup_only).hash(state);
+    }
 }
 
 // Building an entry and its exemptions.
@@ -124,7 +135,7 @@ impl TaintEntry {
     /// Whether the call at `site` is one of the calls that make an argument safe.
     pub(super) fn exempts(&self, site: &FlowSite) -> bool {
         let call = if site.qualifier.is_empty() {
-            site.name.clone()
+            site.name.to_string()
         } else {
             format!("{}.{}", site.qualifier, site.name)
         };
@@ -143,7 +154,7 @@ impl TaintEntry {
         match self.kind {
             FlowSiteKind::StringBuild => self.pattern_found(&site.name, false),
             FlowSiteKind::Literal => self.pattern_found(&site.name, true),
-            FlowSiteKind::Parameter => site.annotations.contains(&self.name),
+            FlowSiteKind::Parameter => site.annotations.iter().any(|annotation| *annotation == self.name),
             _ => self.name_matches(site) && self.receiver_matches(site),
         }
     }
@@ -202,9 +213,10 @@ impl TaintEntry {
                     .is_some_and(|qualifier| qualifier_matches(qualifier, site)),
             };
         }
+        // a call of the project's own method is never what an entry by name alone means
         self.qualifier
             .as_ref()
-            .is_none_or(|text| qualifier_matches(text, site))
+            .map_or_else(|| !own_calls::is_own(site), |text| qualifier_matches(text, site))
     }
 }
 

@@ -1,6 +1,13 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
 mod aliased_text;
+mod bare_raise;
+mod local_bindings;
+mod loop_handlers;
+mod narrowed;
+mod private_access;
+mod sentinel_checks;
+mod zip_strict;
 mod builtin_names;
 mod compare_digest;
 mod dunders;
@@ -181,3 +188,8 @@ pub use slots::*;
 pub use smells::{empty_else_block, empty_if_block, swallowed_exception};
 pub use support::{Find, Hit};
 pub use version_block::outdated_version_block;
+pub use bare_raise::misplaced_bare_raise;
+pub use loop_handlers::try_except_in_loop;
+pub use private_access::private_member_access;
+pub use sentinel_checks::type_check_without_type_error;
+pub use zip_strict::zip_without_strict;

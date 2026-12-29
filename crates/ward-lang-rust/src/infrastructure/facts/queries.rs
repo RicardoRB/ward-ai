@@ -2,6 +2,7 @@
 //! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
 //! span that Ward's own syntax tree gives the same place.
 use super::attribute_names;
+use super::lines::Lines;
 use super::surface::Surfaces;
 use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
@@ -11,17 +12,27 @@ use ra_ap_ide_db::{
 };
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast::HasName, ast::HasVisibility};
 use ra_ap_vfs::FileId;
+use ra_ap_ide_db::base_db::relevant_crates;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
-/// Works out the name tables of every crate of the database (the standard library's among them),
-/// which the first question about any file would otherwise stop to do.
-pub(super) fn prepare(db: &RootDatabase) {
+/// Works out the name tables of the crates that can hold a file of `wanted` and of all they depend
+/// on (the standard library's among them), which the first question about such a file would
+/// otherwise stop to do; of every crate when no files are named. Any other crate is worked out when
+/// a question first reaches it.
+pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>) {
     hir::attach_db(db, || {
-        for krate in hir::Crate::all(db) {
-            let _ = krate.root_module(db).scope(db, None);
+        let mut crates = match wanted {
+            None => hir::Crate::all(db),
+            Some(files) => files.iter().flat_map(|file| relevant_crates(db, *file).iter().copied().map(hir::Crate::from)).collect(),
+        };
+        let mut seen = std::collections::HashSet::new();
+        while let Some(krate) = crates.pop() {
+            if seen.insert(krate) {
+                crates.extend(krate.dependencies(db).into_iter().map(|dependency| dependency.krate));
+                let _ = krate.root_module(db).scope(db, None);
+            }
         }
     });
 }
@@ -45,10 +56,11 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
         let mut facts = BTreeMap::new();
+        let lines = Lines::new(text);
         let mut mark = |range: TextRange, fact: Resolved| {
             let bytes = usize::from(range.start())..usize::from(range.end());
-            if let Ok(span) = Span::from_byte_range(text, bytes) {
-                facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).resolved.push(fact);
+            if let Ok(span) = lines.span(bytes) {
+                facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).more.add_resolved(fact);
             }
         };
         for node in tree.syntax().descendants() {

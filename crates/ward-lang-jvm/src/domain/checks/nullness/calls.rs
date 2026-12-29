@@ -6,6 +6,7 @@ use super::private_guards;
 use super::syntax::{self, BINARY, first, scan};
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::support::Hit;
+use crate::domain::types::NULLABLE_BOUND;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::CallTarget;
@@ -70,23 +71,36 @@ pub(super) fn pass_nullable(unit: &Unit<'_>) -> Vec<Hit> {
         let known = Known::of(ty, method, unit.facts);
         for expression in syntax::expressions(method.body) {
             let args = arguments(expression);
+            let target = unit.facts.call_target(&expression.span);
             if let Some(callee) = resolve(unit, ty, expression) {
-                passes(&callee, &args, &known, hits);
-            } else if let Some(target) = unit.facts.call_target(&expression.span) {
+                passes(&callee, target, &args, &known, hits);
+            } else if let Some(target) = target {
                 passes_foreign(target, &args, &known, hits);
             }
         }
     })
 }
 
-fn passes(callee: &Callee<'_>, args: &[&SyntaxNode], known: &Known, hits: &mut Vec<Hit>) {
+fn passes(callee: &Callee<'_>, target: Option<&CallTarget>, args: &[&SyntaxNode], known: &Known, hits: &mut Vec<Hit>) {
+    if target.is_some_and(may_reach_another) {
+        return;
+    }
+    let notes = &callee.method.notes;
+    let marked = !notes.has("NullUnmarked") && (callee.owner.marked || notes.has("NullMarked"));
     for (index, arg) in args.iter().enumerate() {
         let param = &callee.method.params[index];
-        let required = super::flow::non_null(&param.notes, callee.owner.marked, param.primitive);
-        if !param.varargs && required && known.nullish(arg) {
+        let required = super::flow::non_null(&param.notes, marked, param.primitive);
+        if !param.varargs && required && known.nullish(arg) && !target.is_some_and(|target| bounded(target, index)) {
             hits.push(hit(arg, written(arg)));
         }
     }
+}
+
+/// Whether the call may reach a method other than the one typed, such as an inherited overload
+/// with a type of an absent library: the typer then gives a target that says nothing of its
+/// parameters, so a method of the same file must not be read in its place either.
+fn may_reach_another(target: &CallTarget) -> bool {
+    target.parameter_annotations.is_empty() && !target.parameters.is_empty()
 }
 
 /// Reports a null passed for a parameter of a callee declared in another file, when that callee's
@@ -107,9 +121,22 @@ fn passes_foreign(
     }
 }
 
+/// Whether the parameter's type is a type variable whose bound admits null.
+fn bounded(target: &CallTarget, index: usize) -> bool {
+    target.parameter_annotations.get(index).is_some_and(|notes| notes.iter().any(|note| note == NULLABLE_BOUND))
+}
+
+/// A marker on the method decides over one on its class.
+fn null_marked(target: &CallTarget) -> bool {
+    let has = |notes: &[String], marker: &str| notes.iter().any(|note| note == marker);
+    if has(&target.annotations, UNMARKED) {
+        return false;
+    }
+    has(&target.annotations, MARKED) || has(&target.declaring_annotations, MARKED) && !has(&target.declaring_annotations, UNMARKED)
+}
+
 fn marks_every_argument(target: &CallTarget, arguments: usize) -> bool {
-    target.declaring_annotations.iter().any(|note| note == MARKED)
-        && !target.declaring_annotations.iter().any(|note| note == UNMARKED)
+    null_marked(target)
         && !target.is_varargs
         && target.parameters.len() == arguments
         && target.parameter_annotations.len() == arguments
@@ -118,7 +145,8 @@ fn marks_every_argument(target: &CallTarget, arguments: usize) -> bool {
 fn non_null_reference(target: &CallTarget, index: usize) -> bool {
     let nullable = target.parameter_annotations[index]
         .iter()
-        .any(|note| note.ends_with(".Nullable") || note.ends_with(".CheckForNull"));
+        // A name that a star import of an absent library gives stays without its package.
+        .any(|note| matches!(note.rsplit('.').next(), Some("Nullable" | "CheckForNull")));
     !nullable && !PRIMITIVES.contains(&target.parameters[index].name.as_str())
 }
 

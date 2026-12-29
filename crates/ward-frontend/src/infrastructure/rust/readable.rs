@@ -1,4 +1,5 @@
-//! Valid Rust that tree-sitter-rust reads wrongly or rejects, written so that it reads it right.
+//! Valid Rust that tree-sitter-rust reads wrongly or rejects, and the edits that make it read it
+//! right.
 //!
 //! Every rewrite keeps the length of the text, so every byte offset stays valid, and the shape
 //! pass takes the tokens from the original text, so no rewrite shows in the shaped tree.
@@ -12,12 +13,12 @@
 //!   the name gets an upper-case first letter.
 //! - tree-sitter reads no visibility before a type of an extern block, so it is blanked.
 
-use super::lexer::{Lexeme, lex};
-use super::recovery::blank;
-use std::ops::Range;
+use super::lexer::Lexeme;
+use super::recovery::{View, blank_edit};
+use crate::infrastructure::repair::{Edit, overwrite};
 
 /// What a `break` is written as.
-const BREAK_AS: &[u8] = b"yield";
+const BREAK_AS: &str = "yield";
 
 /// The kinds of a token that can start the value of a jump and also continue an expression.
 const VALUE_OR_OPERATOR: [&str; 12] =
@@ -37,34 +38,30 @@ const PRIMITIVES: [&str; 17] = [
 
 /// `text`, the arguments of a macro, with its jumps and the names of its macros readable.
 pub(super) fn arguments(text: String) -> String {
-    let text = jumps(text);
-    if !may_call_primitive(&text) {
+    let jumping = may_jump(&text);
+    if !jumping && !may_call_primitive(&text) {
         return text;
     }
-    let tokens = lex(&text).tokens;
-    primitive_macros(text, &tokens)
-}
-
-/// `text` with each `break` and `return` that tree-sitter would read wrongly written so that it
-/// takes its whole value.
-pub(super) fn jumps(text: String) -> String {
-    if !may_jump(&text) {
-        return text;
+    let mut view = View::of(&text);
+    let mut out = text;
+    if jumping {
+        for i in 0..view.tokens.len() {
+            for edit in break_value(&view, i).into_iter().chain(return_value(&view, i)) {
+                overwrite(&mut out, &edit);
+            }
+        }
+        view = View::of(&out);
     }
-    let tokens = lex(&text).tokens;
-    let mut bytes = text.into_bytes();
-    for (i, token) in tokens.iter().enumerate() {
-        match token.kind.as_str() {
-            "'break'" => rewrite_break(&mut bytes, &tokens, i),
-            "'return'" => rewrite_value(&mut bytes, &tokens, i + 1),
-            _ => {}
+    for i in 0..view.tokens.len() {
+        for edit in primitive_macro(&view, i) {
+            overwrite(&mut out, &edit);
         }
     }
-    String::from_utf8(bytes).unwrap_or_default()
+    out
 }
 
 /// Whether `text` can hold a jump to rewrite: a cheap look that spares lexing most files.
-fn may_jump(text: &str) -> bool {
+pub(super) fn may_jump(text: &str) -> bool {
     let followed = |word: &str, by: &[&str]| {
         text.match_indices(word).any(|(at, _)| {
             let rest = text[at + word.len()..].trim_start();
@@ -76,40 +73,49 @@ fn may_jump(text: &str) -> bool {
 }
 
 /// The `break` at token `i`, with its label, when a value follows that reads as an operator.
-fn rewrite_break(bytes: &mut [u8], tokens: &[Lexeme], i: usize) {
+pub(super) fn break_value(view: &View, i: usize) -> Vec<Edit> {
+    let tokens = &view.tokens;
+    if tokens[i].kind != "'break'" {
+        return Vec::new();
+    }
     let label = tokens.get(i + 1).filter(|t| LABELS.contains(&t.kind.as_str()));
     let value = i + 1 + usize::from(label.is_some());
     if !tokens.get(value).is_some_and(|t| VALUE_OR_OPERATOR.contains(&t.kind.as_str())) {
-        return;
+        return Vec::new();
     }
-    bytes[tokens[i].start..tokens[i].end].copy_from_slice(BREAK_AS);
-    if let Some(label) = label {
-        blank(&mut bytes[label.start..label.end]);
-    }
-    rewrite_value(bytes, tokens, value);
+    let mut edits = vec![Edit { range: tokens[i].start..tokens[i].end, replacement: BREAK_AS.to_owned() }];
+    edits.extend(label.map(|label| blank_edit(&view.text, label.start..label.end)));
+    edits.extend(prefix_value(view, value, label.map(|label| label.end)));
+    edits
 }
 
-/// The first token of the value of a jump, at token `at`, written as a prefix.
-fn rewrite_value(bytes: &mut [u8], tokens: &[Lexeme], at: usize) {
-    let Some(token) = tokens.get(at) else {
-        return;
-    };
+/// The `return` at token `i` whose value starts with an operator that is also a prefix.
+pub(super) fn return_value(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens[i].kind != "'return'" {
+        return Vec::new();
+    }
+    prefix_value(view, i + 1, None).into_iter().collect()
+}
+
+/// The first token of the value of a jump, at token `at`, written as a prefix. `blanked` is the
+/// end of a label of the jump, which is blank in the result.
+fn prefix_value(view: &View, at: usize, blanked: Option<usize>) -> Option<Edit> {
+    let token = view.tokens.get(at)?;
+    let blank_at = |byte: usize| Some(Edit { range: byte..byte + 1, replacement: " ".to_owned() });
     match token.kind.as_str() {
-        "'&&'" => bytes[token.start + 1] = b' ',
-        "'..='" if tokens.get(at + 1).is_some_and(|t| !CLOSERS.contains(&t.kind.as_str())) => {
-            bytes[token.start + 2] = b' ';
+        "'&&'" => blank_at(token.start + 1),
+        "'..='" if view.tokens.get(at + 1).is_some_and(|t| !CLOSERS.contains(&t.kind.as_str())) => {
+            blank_at(token.start + 2)
         }
-        "'||'" => split_bars(bytes, token.start),
-        _ => {}
+        "'||'" => split_bars(view, token.start, blanked == Some(token.start)),
+        _ => None,
     }
 }
 
 /// `||`, the empty parameter list of a closure, written as `| |` from the blank before it.
-fn split_bars(bytes: &mut [u8], at: usize) {
-    if at > 0 && matches!(bytes[at - 1], b' ' | b'\t') {
-        bytes[at - 1] = b'|';
-        bytes[at] = b' ';
-    }
+fn split_bars(view: &View, at: usize, blanked: bool) -> Option<Edit> {
+    let blank_before = blanked || at > 0 && matches!(view.text.as_bytes()[at - 1], b' ' | b'\t');
+    blank_before.then(|| Edit { range: at - 1..at + 1, replacement: "| ".to_owned() })
 }
 
 /// Whether a `!` of `text` follows the name of a primitive type.
@@ -120,38 +126,46 @@ fn may_call_primitive(text: &str) -> bool {
     })
 }
 
-/// `text` with each macro that has the name of a primitive type given a name that is none.
-pub(super) fn primitive_macros(text: String, tokens: &[Lexeme]) -> String {
-    let mut bytes = text.into_bytes();
-    for (i, name) in tokens.iter().enumerate() {
-        let called = tokens.get(i + 1).is_some_and(|t| t.kind == "'!'")
-            && tokens.get(i + 2).is_some_and(|t| matches!(t.kind.as_str(), "'('" | "'['" | "'{'"));
-        if called && PRIMITIVES.iter().any(|p| p.as_bytes() == &bytes[name.start..name.end]) {
-            bytes[name.start] = bytes[name.start].to_ascii_uppercase();
-        }
+/// The name of the macro at token `i`, when it is that of a primitive type, given a name that is
+/// none.
+pub(super) fn primitive_macro(view: &View, i: usize) -> Vec<Edit> {
+    let tokens = &view.tokens;
+    let name = &tokens[i];
+    let called = tokens.get(i + 1).is_some_and(|t| t.kind == "'!'")
+        && tokens.get(i + 2).is_some_and(|t| matches!(t.kind.as_str(), "'('" | "'['" | "'{'"));
+    let word = &view.text[name.start..name.end];
+    if !called || !PRIMITIVES.contains(&word) {
+        return Vec::new();
     }
-    String::from_utf8(bytes).unwrap_or_default()
+    let first = word[..1].to_ascii_uppercase();
+    vec![Edit { range: name.start..name.start + 1, replacement: first }]
 }
 
-/// `text` with the visibility of each type of an extern block blanked.
-pub(super) fn extern_types(text: String, tokens: &[Lexeme]) -> String {
-    let mut bytes = text.into_bytes();
+/// The visibility of the type of an extern block at token `i`, blanked.
+pub(super) fn extern_type_visibility(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens[i].kind != "'type'" || !view.in_extern_block(i) {
+        return Vec::new();
+    }
+    let visibility = visibility_start(&view.tokens, i)
+        .map(|first| view.tokens[first].start..view.tokens[i - 1].end);
+    visibility.map(|range| blank_edit(&view.text, range)).into_iter().collect()
+}
+
+/// For each token, whether the innermost `{` around it opens an extern block.
+pub(super) fn extern_block_members(tokens: &[Lexeme]) -> Vec<bool> {
     let mut blocks = Vec::new();
+    let mut members = Vec::with_capacity(tokens.len());
     for (i, token) in tokens.iter().enumerate() {
         match token.kind.as_str() {
             "'{'" => blocks.push(opens_extern_block(tokens, i)),
             "'}'" => {
                 blocks.pop();
             }
-            "'type'" if blocks.last() == Some(&true) => {
-                if let Some(visibility) = visibility_before(tokens, i) {
-                    blank(&mut bytes[visibility]);
-                }
-            }
             _ => {}
         }
+        members.push(blocks.last() == Some(&true));
     }
-    String::from_utf8(bytes).unwrap_or_default()
+    members
 }
 
 /// Whether the `{` at token `i` follows `extern` or `extern "abi"`.
@@ -162,12 +176,6 @@ fn opens_extern_block(tokens: &[Lexeme], i: usize) -> bool {
         _ => head,
     };
     head.last().is_some_and(|t| t.kind == "'extern'")
-}
-
-/// The bytes of `pub` or `pub(..)` that end right before token `i`.
-fn visibility_before(tokens: &[Lexeme], i: usize) -> Option<Range<usize>> {
-    let first = visibility_start(tokens, i)?;
-    Some(tokens[first].start..tokens[i - 1].end)
 }
 
 /// The index of the `pub` of the visibility that ends right before token `i`.

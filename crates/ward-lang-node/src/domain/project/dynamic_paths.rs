@@ -20,20 +20,26 @@ const CHARACTER: &str = "TemplateStringAtom";
 const PLACEHOLDER: &str = "TemplateStringStartExpression";
 
 /// A relative template literal: the text before its first placeholder and the text after its last.
-struct Template {
-    prefix: String,
-    suffix: String,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Template {
+    /// The text before the first placeholder.
+    pub prefix: String,
+    /// The text after the last placeholder.
+    pub suffix: String,
 }
 
-/// The project files that the computed references of `tree`, written in `from`, can load.
+/// The relative templates of the computed references of `tree`.
 #[must_use]
-pub fn loadable(tree: &SyntaxNode, from: &str, paths: &BTreeSet<String>) -> BTreeSet<String> {
+pub fn templates(tree: &SyntaxNode) -> Vec<Template> {
     let mut templates = Vec::new();
     collect(tree, &mut templates);
     templates
-        .iter()
-        .flat_map(|template| matching(template, from, paths))
-        .collect()
+}
+
+/// The project files that the computed references `templates`, written in `from`, can load.
+#[must_use]
+pub fn loadable(templates: &[Template], from: &str, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    templates.iter().flat_map(|template| matching(template, from, paths)).collect()
 }
 
 fn collect(node: &SyntaxNode, found: &mut Vec<Template>) {

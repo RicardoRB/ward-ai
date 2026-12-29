@@ -42,7 +42,7 @@ impl ScopedAccesses {
             .into_iter()
             .filter(|b| b.kind == BindingKind::Parameter && covers(parameters, &b.declaration))
             .map(|b| VariableAccess {
-                name: b.name.clone(),
+                name: b.name.as_str().into(),
                 kind: AccessKind::Parameter,
                 span: b.declaration,
                 declaration: b.declaration,
@@ -85,7 +85,7 @@ impl ScopedAccesses {
         Some((
             key,
             VariableAccess {
-                name: r.name.clone(),
+                name: r.name.as_str().into(),
                 kind,
                 span: r.span,
                 declaration,

@@ -15,6 +15,8 @@ pub(super) struct Argument {
     pub ty: Option<JType>,
     pub arity: Option<usize>,
     pub reference: bool,
+    /// Whether the argument is a value whose type is not known; `null` is not one.
+    pub unknown: bool,
 }
 
 impl Argument {
@@ -41,8 +43,24 @@ impl Classes {
         (STRICT..=VARARGS).find_map(|phase| {
             let applicable: Vec<&Found<JvmMethod>> =
                 candidates.iter().filter(|candidate| self.applicable(candidate, arguments, phase)).collect();
-            (!applicable.is_empty()).then(|| self.most_specific(&applicable, phase == VARARGS))
+            (!applicable.is_empty()).then(|| {
+                let chosen = self.most_specific(&applicable, phase == VARARGS);
+                chosen.map(|chosen| Self::hedged(chosen, &applicable, arguments))
+            })
         })?
+    }
+
+    /// The chosen method without what it says of its parameters, when the call may reach another
+    /// one: an unresolved method of the name that takes as many arguments, or, with an argument of
+    /// unknown type, another candidate that says something else.
+    fn hedged(mut chosen: Found<JvmMethod>, applicable: &[&Found<JvmMethod>], arguments: &[Argument]) -> Found<JvmMethod> {
+        let unread = chosen.unread.iter().any(|arity| arity.takes(arguments.len()));
+        let undecided = arguments.iter().any(|argument| argument.unknown)
+            && applicable.iter().any(|other| other.member.param_annotations != chosen.member.param_annotations);
+        if unread || undecided {
+            chosen.member.param_annotations.clear();
+        }
+        chosen
     }
 
     /// The parameters of a candidate as the site sees them, its own type variables erased.

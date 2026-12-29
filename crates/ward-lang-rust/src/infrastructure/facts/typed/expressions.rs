@@ -7,7 +7,6 @@ use super::{Reader, body_of, is_library, path_of};
 use ra_ap_hir::{self as hir, AsAssocItem, HasSource};
 use ra_ap_ide_db::{RootDatabase, famous_defs::FamousDefs};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::{HasArgList, HasName}};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The pointer methods that step over elements, which a zero-sized element makes a no-op.
@@ -70,7 +69,7 @@ impl Reader<'_> {
     fn note(&mut self, node: &SyntaxNode, note: String) {
         let Some(original) = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file) else { return };
         let range = original.range;
-        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        let Ok(span) = self.lines.span(usize::from(range.start())..usize::from(range.end())) else { return };
         let key = UnitTypeFacts::key(&span);
         if let Some(body) = body_of(node) {
             self.owners.insert(key.clone(), body);

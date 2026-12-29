@@ -10,7 +10,7 @@ use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, MoreFacts, Nullness, SpanFacts, TypeComponent, TypeInstances, TypeKind, TypeMembers, TypeReach, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -47,8 +47,9 @@ impl FactTable<'_> {
         let declaration = self.unit.typer.declarations.get(&key(span));
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
+        let mut more = MoreFacts::default();
         if wants(FactKind::Type) {
-            facts.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
+            more.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
             facts.ty = typed
                 .ty
                 .as_ref()
@@ -56,31 +57,34 @@ impl FactTable<'_> {
                 .or_else(|| self.declared_class_type(declaration));
         }
         if wants(FactKind::Shape) {
-            facts.shape = self.class_of(typed, declaration).map(|class| shape(&class));
+            let class = self.class_of(typed, declaration);
+            more.reach = class.as_ref().filter(|class| self.classes().declares(&class.name)).map(|_| unsettled_reach());
+            facts.shape = class.map(|class| Box::new(shape(&class)));
         }
         if wants(FactKind::Call) {
-            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration));
-            facts.varargs_array_needed = typed.varargs_array_needed;
+            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration)).map(Box::new);
+            more.varargs_array_needed = typed.varargs_array_needed;
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();
             facts.annotations.extend(self.nullness_marker(span, typed));
-            facts.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
+            more.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
         }
         if wants(FactKind::Overrides) {
-            facts.overrides = self.overrides(declaration);
+            more.overrides = self.overrides(declaration);
         }
         if wants(FactKind::Throws) {
-            facts.thrown = self.thrown(typed, declaration);
-            facts.thrown_complete = self.thrown_complete(typed, declaration);
+            more.thrown = self.thrown(typed, declaration);
+            more.thrown_complete = self.thrown_complete(typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
         }
         if wants(FactKind::Members) {
             facts.members = self.members(typed, declaration);
-            facts.field = self.field_at(span);
+            more.field = self.field_at(span);
         }
+        facts.more = more.into();
         facts
     }
 
@@ -206,7 +210,7 @@ impl FactTable<'_> {
         }
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
-            unresolved_methods: class.unresolved_methods,
+            unresolved_methods: class.unresolved.len(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
@@ -215,55 +219,11 @@ impl FactTable<'_> {
             annotation_values: class.annotation_values.clone(),
             inherited_methods: inherited_methods.into(),
             inherited_fields,
-            own_data_methods: self.own_data_methods(class, &names),
             unreadable_ancestor: class.unresolved_supertype || names.iter().any(|name| self.classes().find(name).is_none_or(|found| found.unresolved_supertype)),
             generated_equals: generates_equals(&class.annotations) || names.iter().any(|name| self.classes().find(name).is_some_and(|found| generates_equals(&found.annotations))),
             ..TypeMembers::default()
         }
     }
-}
-
-/// The methods that hand out only what is the object's own.
-impl FactTable<'_> {
-    /// Them by name and parameter count, over the class and its supertypes, where the nearest
-    /// declaration decides and every overload of that count must qualify.
-    fn own_data_methods(&self, class: &JvmClass, ancestors: &[String]) -> Vec<(String, usize)> {
-        let mut decided: HashMap<(String, usize), bool> = HashMap::new();
-        let inherited: Vec<Arc<JvmClass>> = ancestors.iter().filter_map(|name| self.classes().find(name)).collect();
-        for owner in std::iter::once(class).chain(inherited.iter().map(Arc::as_ref)) {
-            let mut here: HashMap<(String, usize), bool> = HashMap::new();
-            for method in owner.methods.iter().filter(|m| m.access & STATIC == 0) {
-                let own = method.hands_out_own || (method.params.is_empty() && (reads_its_field(owner, method) || has_setter_twin(owner, method)));
-                *here.entry((method.name.clone(), method.params.len())).or_insert(true) &= own;
-            }
-            here.into_iter().for_each(|(key, own)| {
-                decided.entry(key).or_insert(own);
-            });
-        }
-        let mut found: Vec<(String, usize)> = decided.into_iter().filter_map(|(key, own)| own.then_some(key)).collect();
-        found.sort();
-        found
-    }
-}
-
-/// Whether the class also declares a method of the same name that takes what this one returns and
-/// gives the class back, by its name or by a type parameter bound to it: the two are the accessors
-/// of a property written without `get` and `set`.
-fn has_setter_twin(class: &JvmClass, method: &JvmMethod) -> bool {
-    let own = |ty: &JType| super::hierarchy::erasure(ty);
-    let gives_class = |ty: &JType| match ty {
-        JType::Var(name) => class.type_params.iter().any(|param| param.name == *name && param.bounds.iter().any(|bound| own(bound) == class.name)),
-        other => own(other) == class.name,
-    };
-    class.methods.iter().any(|twin| {
-        twin.name == method.name && twin.params.len() == 1 && own(&twin.params[0]) == own(&method.returns) && gives_class(&twin.returns)
-    })
-}
-
-/// Whether the method is named and typed as a field of the class that declares it, which is all a
-/// class without source shows of an accessor.
-fn reads_its_field(class: &JvmClass, method: &JvmMethod) -> bool {
-    class.fields.iter().any(|field| field.name == method.name && field.access & STATIC == 0 && field.ty == method.returns)
 }
 
 /// The hierarchy of a class and what its methods throw.
@@ -334,6 +294,17 @@ impl FactTable<'_> {
         // needs "throws nothing checked" must not read a missing class as nothing.
         let unchecked = self.classes().is_subclass(name, "java.lang.RuntimeException") || self.classes().is_subclass(name, "java.lang.Error");
         (!unchecked).then(|| class_ref(name))
+    }
+}
+
+/// What a project type shows when Ward has not looked at how the project derives from it or makes
+/// instances of it: the answers that silence the rules that would read them. A JVM rule reads only
+/// that the reach is there, which says that the project declares the type.
+fn unsettled_reach() -> TypeReach {
+    TypeReach {
+        instances: TypeInstances { derived: true, constructed: true },
+        internals_visible: true,
+        ..TypeReach::default()
     }
 }
 

@@ -2,7 +2,7 @@
 //! the lookup applied.
 use super::classes::Classes;
 use super::jtype::{Bindings, JType, OBJECT};
-use super::model::{CONSTRUCTOR, JvmClass, JvmField, JvmMethod};
+use super::model::{Arity, CONSTRUCTOR, JvmClass, JvmField, JvmMethod};
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
@@ -13,6 +13,8 @@ pub(super) struct Found<T> {
     pub member: T,
     pub owner: Arc<JvmClass>,
     pub bindings: Bindings,
+    /// The numbers of arguments of the unresolved methods of this name that the lookup passed.
+    pub unread: Vec<Arity>,
 }
 
 impl Classes {
@@ -91,7 +93,7 @@ impl Classes {
             }
             if let Some(field) = owner.fields.iter().find(|field| field.name == name) {
                 let bindings = self.bindings(&owner, args);
-                return Some(Found { member: field.clone(), owner, bindings });
+                return Some(Found { member: field.clone(), owner, bindings, unread: Vec::new() });
             }
             pending.extend(self.direct_supertypes(&next));
         }
@@ -100,6 +102,22 @@ impl Classes {
 
     /// The methods named `name` on `site`, nearest first, those a nearer one overrides removed.
     pub(super) fn methods(&self, site: &JType, name: &str) -> Vec<Found<JvmMethod>> {
+        let mut unread = Vec::new();
+        let mut found = self.lookup(site, name, &mut unread);
+        Self::pass_on(&mut found, &unread);
+        found
+    }
+
+    /// Tells every candidate which numbers of arguments an unresolved method beside it takes.
+    pub(super) fn pass_on(candidates: &mut [Found<JvmMethod>], unread: &[Arity]) {
+        if !unread.is_empty() {
+            candidates.iter_mut().for_each(|candidate| candidate.unread = unread.to_vec());
+        }
+    }
+
+    /// As `methods`, for a lookup that goes on elsewhere: the unresolved methods of `name` that it
+    /// passes are added to `unread`.
+    pub(super) fn lookup(&self, site: &JType, name: &str, unread: &mut Vec<Arity>) -> Vec<Found<JvmMethod>> {
         let mut found = Vec::new();
         let mut signatures = HashSet::new();
         let mut pending = VecDeque::from([site.clone()]);
@@ -111,9 +129,10 @@ impl Classes {
                 continue;
             }
             let bound = self.bindings(&owner, args);
+            unread.extend(owner.unresolved.iter().filter(|method| method.name == name).map(|method| method.arity));
             for method in owner.methods.iter().filter(|method| method.name == name) {
                 if signatures.insert(erased_signature(method, &bound)) {
-                    found.push(Found { member: method.clone(), owner: Arc::clone(&owner), bindings: visible(method, &bound) });
+                    found.push(Found { member: method.clone(), owner: Arc::clone(&owner), bindings: visible(method, &bound), unread: Vec::new() });
                 }
             }
             if name != CONSTRUCTOR {

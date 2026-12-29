@@ -2,7 +2,7 @@
 //! JVM types they compile to, as 0.12.x `KotlinTypes` does.
 use crate::domain::types::jtype::{JType, OBJECT, STRING};
 use crate::domain::types::scope::{Exists, Imports, TypeScope};
-use crate::domain::types::syntax::{child, children, find, segments, text};
+use crate::domain::types::syntax::{child, children, find, has_token, segments, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -48,7 +48,8 @@ pub(super) fn imports(root: &SyntaxNode) -> Imports {
         for header in children(list, "importHeader") {
             let Some(name) = child(header, "identifier") else { continue };
             let dotted = segments(name).join(".");
-            if text(header).ends_with('*') {
+            // The header ends with its line end or `;`, so the star is looked for among its tokens.
+            if has_token(header, "*") {
                 on_demand.push(dotted);
             } else {
                 let simple = dotted.rsplit('.').next().unwrap_or(&dotted).to_owned();

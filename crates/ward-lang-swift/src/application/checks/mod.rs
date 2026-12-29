@@ -4,6 +4,7 @@ pub mod taint;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
 use crate::domain::checks::flag_callers::FlagParameterCheck;
+use crate::domain::checks::over_facts::OverFacts;
 use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
@@ -12,6 +13,7 @@ use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, U
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::setter_requirements::UnusedSetterValue;
 use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::nil_coalescing::RedundantNilCoalescing;
@@ -97,7 +99,6 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-void-function-in-ternary",
         expressions::void_function_in_ternary,
     ),
-    ("swift-unused-setter-value", accessors::unused_setter_value),
     ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
     ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
     ("swift-parameter-alignment", layout::parameter_alignment),
@@ -211,13 +212,13 @@ impl CheckProvider for SwiftCheckProvider {
 fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
     checks.insert(
         "swift-flag-parameter".to_owned(),
-        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))),
+        CheckFactory::new(|body| Ok(BuiltCheck::Project(Box::new(OverFacts(FlagParameterCheck::new(body.required("message")?)))))),
     );
     checks.insert(
         "swift-final-test-case".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(FinalTestCase { message }))))
         }),
     );
     checks.insert(
@@ -235,17 +236,24 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         }),
     );
     checks.insert(
+        "swift-unused-setter-value".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(OverFacts(UnusedSetterValue { message }))))
+        }),
+    );
+    checks.insert(
         "swift-async-without-await".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(AsyncWithoutAwait { message }))))
         }),
     );
     checks.insert(
         "swift-trailing-closure".to_owned(),
         CheckFactory::new(|body| {
             let message = body.required("message")?;
-            Ok(BuiltCheck::Project(Box::new(TrailingClosure { message })))
+            Ok(BuiltCheck::Project(Box::new(OverFacts(TrailingClosure { message }))))
         }),
     );
     checks.insert(

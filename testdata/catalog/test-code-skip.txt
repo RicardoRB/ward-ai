@@ -4,6 +4,7 @@ ward:java/byte-buffer-backing-array | a test makes its own buffer, so it knows t
 ward:java/close-resource | a test process is short and its resources often hold only memory, so a leak in it reaches no user
 ward:java/dmi-collections-should-not-contain-themselves | a test adds a collection to itself on purpose, to check how the code handles a cycle
 ward:java/java-util-date | a test uses the old date type to check the code that still accepts it
+ward:java/law-of-demeter | a test reads down the objects a call returned because their structure is what it checks, and no other code builds on that path
 ward:java/string-case-locale-usage | a test folds the case of its own fixed text, and often checks the default locale on purpose
 ward:java/thread-priority-check | a test sets a priority to check that the code keeps it, and does not schedule work with it
 ward:rust/inline-modules | a test module belongs inside the file it tests

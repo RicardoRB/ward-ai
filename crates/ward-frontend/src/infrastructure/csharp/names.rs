@@ -8,42 +8,35 @@
 //! identifiers elsewhere. `await` outside async code is a name too, which tree-sitter does not
 //! read where an operand could start.
 //!
-//! [`rename`] writes such a name with a capital first letter, which is an identifier for
-//! tree-sitter and has the same length, so every byte offset stays; the shaped tree takes its
-//! token text from the original source, which keeps the keyword as written. It is applied only to a
-//! file that did not parse and only where the next token cannot follow the keyword in its keyword
-//! use.
+//! Each group of words is a repair of the shared loop that writes such a name with a capital
+//! first letter, which is an identifier for tree-sitter and has the same length, so every byte
+//! offset stays; the shaped tree takes its token text from the original source, which keeps the
+//! keyword as written. A name is changed only near the first error and only where the next token
+//! cannot follow the keyword in its keyword use.
+
+use super::lexer::Tokens;
+use crate::infrastructure::repair::Edit;
 
 /// Words that start a statement as a name: the next token is an operator, a member access, a call
 /// or an index, none of which can follow the modifier or the record keyword.
-const STATEMENT_NAMES: [&str; 3] = ["partial", "required", "record"];
+pub(super) const STATEMENT_NAMES: [&str; 3] = ["partial", "required", "record"];
 
 /// What follows `await` when it is a name: a token no operand of an `await` expression starts with.
 const AFTER_AWAIT_NAME: &[u8] = b"=.),;:}?+-*/%<>&|^]";
 
 /// Words that are the name of a declaration or pattern variable: the next token ends it.
-const DECLARED_NAMES: [&str; 3] = ["with", "and", "or"];
+pub(super) const DECLARED_NAMES: [&str; 3] = ["with", "and", "or"];
 
-/// The text with each contextual keyword that is used as a name written with a capital first
-/// letter, or none when there is no such name.
-pub(super) fn rename(text: &str) -> Option<String> {
-    let bytes = text.as_bytes();
-    let mut out = bytes.to_vec();
-    let mut changed = false;
-    let mut at = 0;
-    while at < bytes.len() {
-        if !is_word(bytes[at]) {
-            at += 1;
-            continue;
-        }
-        let end = word_end(bytes, at);
-        if is_name_use(bytes, at, end) {
-            out[at] = if out[at] == b'_' { b'Z' } else { out[at].to_ascii_uppercase() };
-            changed = true;
-        }
-        at = end;
+/// The edit that writes token `at` with a capital first letter, when it is one of the listed
+/// keywords written as a name.
+pub(super) fn name_use(tokens: &Tokens, at: usize) -> Option<Edit> {
+    let (start, end) = tokens.span(at);
+    let bytes = tokens.text().as_bytes();
+    if !is_name_use(bytes, start, end) {
+        return None;
     }
-    changed.then(|| String::from_utf8(out).unwrap_or_else(|_| text.to_string()))
+    let capital = if bytes[start] == b'_' { 'Z' } else { char::from(bytes[start].to_ascii_uppercase()) };
+    Some(Edit { range: start..start + 1, replacement: capital.to_string() })
 }
 
 fn is_word(byte: u8) -> bool {
@@ -154,7 +147,20 @@ fn next_token(bytes: &[u8], from: usize) -> &[u8] {
 
 #[cfg(test)]
 mod tests {
-    use super::rename;
+    use super::*;
+    use crate::infrastructure::repair::overwrite;
+
+    /// The text with every name use of every token applied, none when nothing changes.
+    fn rename(text: &str) -> Option<String> {
+        let tokens = Tokens::of(text);
+        let mut out = text.to_owned();
+        for at in 0..tokens.count() {
+            if let Some(edit) = name_use(&tokens, at) {
+                overwrite(&mut out, &edit);
+            }
+        }
+        (out != text).then_some(out)
+    }
 
     #[test]
     fn a_statement_that_starts_with_a_modifier_word_and_an_operator_is_renamed() {

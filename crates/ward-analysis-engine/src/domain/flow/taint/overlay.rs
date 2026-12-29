@@ -36,6 +36,13 @@ struct Side {
 }
 
 impl DerivedBase {
+    /// Verify mode: the keys and the entries with the method of each, as text.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn dump(&self) -> String {
+        let sides: Vec<_> = self.sides.iter().map(|side| (&side.entries, &side.ranks)).collect();
+        format!("{:?}{sides:?}", self.keys)
+    }
+
     /// The entries of the methods in `given`, by key, in ascending key order; a method that gives
     /// no entry is left out.
     pub(super) fn of(given: impl IntoIterator<Item = (String, Given)>) -> Self {
@@ -278,11 +285,11 @@ mod tests {
     fn site(name: &str, owner: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: owner.to_owned(),
-            receiver_type: Some(owner.to_owned()),
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            name: name.into(),
+            qualifier: owner.into(),
+            receiver_type: Some(owner.into()),
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -307,7 +314,7 @@ mod tests {
         overlay.add("C#run/1", [Vec::new(), vec![call("run", "C")], Vec::new()]);
         overlay.add("G#run/1", [Vec::new(), vec![call("run", "G")], Vec::new()]);
         overlay.add("run/1", [Vec::new(), vec![call("run", "x")], Vec::new()]);
-        let every = FlowSite { receiver_type: None, qualifier: "none".to_owned(), ..site("run", "") };
+        let every = FlowSite { receiver_type: None, qualifier: "none".into(), ..site("run", "") };
         assert_eq!(owners(overlay.entries(Entries::Sinks).into_iter()), "BCFGx");
         assert_eq!(owners(overlay.matching(Entries::Sinks, &site("run", "C"))), "C");
         assert_eq!(owners(overlay.matching(Entries::Sinks, &site("run", "D"))), "", "D is not a member");

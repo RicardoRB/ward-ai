@@ -1,0 +1,5 @@
+{
+  // the files follow the type of their package
+  "extends": "./tsconfig.base",
+  "compilerOptions": { "module": "NodeNext" }
+}

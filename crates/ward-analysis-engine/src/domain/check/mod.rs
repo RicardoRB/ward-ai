@@ -49,6 +49,8 @@ pub use order::{GroupBy, OrderCheck};
 pub use preceding_comment::PrecedingCommentCheck;
 pub use required_node::{RequiredNodeCheck, Requirement};
 pub use rule_check::{ProjectCheck, RuleCheck};
+// Declared with the rules, which also name it; a check implements it beside `ProjectCheck`.
+pub use crate::domain::rule::FileSummaries;
 pub use scoped::{
     ReassignedBindingCheck, UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
     UnusedBindings,
@@ -63,5 +65,5 @@ pub use variable_distance::VariableDistanceCheck;
 pub use unused_assignment::UnusedAssignmentCheck;
 // Kept so the callers of the views still name them through `check`.
 pub use crate::domain::flow::RelatedGraphs;
-pub use crate::domain::views::{FlowView, RelatedFile, ScopeView, SharedWork, UnitViews};
+pub use crate::domain::views::{FlowView, RelatedFile, RelatedFiles, ScopeView, SharedWork, UnitViews};
 pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};

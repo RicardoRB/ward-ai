@@ -1,0 +1,61 @@
+# The .deb and .rpm of Ward, made by packaging/linux/build.sh with nfpm (MIT) from the static Linux
+# binary of the release archive. build.sh sets WARD_VERSION, WARD_ARCH (Go name) and WARD_STAGE, the
+# folder with the unpacked archive and the two markers. No dependencies and no maintainer scripts.
+name: ward
+arch: ${WARD_ARCH}
+platform: linux
+version: ${WARD_VERSION}
+license: Apache-2.0
+homepage: https://github.com/RicardoRB/ward-ai
+maintainer: Ward AI (https://ward-ai.dev)
+description: Quality gates for code written by coding agents.
+
+contents:
+  - src: ${WARD_STAGE}/ward
+    dst: /usr/bin/ward
+    expand: true
+    file_info:
+      mode: 0755
+  # Owned by the package, so that removing it leaves no empty folder. The license files are not
+  # `type: doc`: Fedora containers install no documentation.
+  - dst: /usr/share/doc/ward
+    type: dir
+    file_info:
+      mode: 0755
+  - src: ${WARD_STAGE}/LICENSE
+    dst: /usr/share/doc/ward/LICENSE
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${WARD_STAGE}/NOTICE
+    dst: /usr/share/doc/ward/NOTICE
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${WARD_STAGE}/THIRD-PARTY-LICENSES
+    dst: /usr/share/doc/ward/THIRD-PARTY-LICENSES
+    expand: true
+    file_info:
+      mode: 0644
+  # How the running binary knows that a package installed it.
+  - dst: /usr/share/ward
+    type: dir
+    file_info:
+      mode: 0755
+  - src: ${WARD_STAGE}/marker-deb
+    dst: /usr/share/ward/package
+    packager: deb
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${WARD_STAGE}/marker-rpm
+    dst: /usr/share/ward/package
+    packager: rpm
+    expand: true
+    file_info:
+      mode: 0644
+
+deb:
+  compression: xz
+rpm:
+  compression: xz

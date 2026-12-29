@@ -79,7 +79,7 @@ impl Listings {
                 Vec::new(),
                 function.span,
             );
-            site.annotations = vec![name];
+            site.annotations = vec![name].into();
             let last = flow.current();
             flow.move_to(ControlFlowBuilder::ENTRY);
             flow.record(Vec::new(), vec![site]);

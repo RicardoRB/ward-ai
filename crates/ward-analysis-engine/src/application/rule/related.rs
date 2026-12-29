@@ -1,83 +1,98 @@
 //! Gives a rule that follows calls into other files the graphs of the files its unit depends on,
-//! directly or through others. Each file is parsed once per run, for its summary and its graphs;
-//! a file that does not parse has no graphs.
+//! directly or through others. A file's summary and graphs come from its stored entry (see
+//! `file_entry`); a file without one is parsed once, and a file that does not parse has no graphs.
 //!
 //! Files are numbered in path order and a set of files is a bit set, so the closure of every file
 //! stays small even when most files reach most others.
 
+use super::bits::Bits;
+use super::file_entry::{Entries, Loaded, Store};
 use super::frontend::FrontendSupport;
+use super::partition::Partition;
+use super::reach::reach_of;
+use super::read_keys::imports_of;
+pub(super) use super::read_keys::ReadKeys;
 use super::subtypes;
-use super::symbols::flow_edges;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use super::symbols::{flow_edges, outside_reads};
+use std::collections::{BTreeMap, BTreeSet};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
-use super::prepared::PreparedRule;
-use std::hash::Hash;
-use ward_analysis_api::application::{DigestHasher, sha256};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
-use crate::domain::check::RelatedFile;
+use ward_analysis_api::application::sha256;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, DependencyEdge, FileSummary, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::{DependencySupport, OutsideReads, WorkLimit};
+use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
-
-/// What one file gives the units that read it: the digest of its read surface for each language
-/// of those units, and whether a proof of its graphs reads whole bodies.
-pub(super) struct Surface {
-    digests: Vec<(AnalysisLanguage, String)>,
-    whole: bool,
-    /// The digest of what the rules of the file's own language read about it from the whole
-    /// project (see `RuleCheck::write_reads`); empty when none reads anything.
-    reads: String,
-}
-
-impl Surface {
-    /// The digest of what a unit of `language` reads; empty when no unit of it reads the file.
-    fn digest(&self, language: AnalysisLanguage) -> &str {
-        self.digests.iter().find(|(read_by, _)| *read_by == language).map_or("", |(_, digest)| digest.as_str())
-    }
-}
-
-/// The read surfaces of every file, by number, and of every dependency component, by number and
-/// reading language; empty when no taint rule reads other files.
-#[derive(Default)]
-pub(super) struct ReadKeys {
-    surfaces: Vec<Surface>,
-    components: Vec<BTreeMap<AnalysisLanguage, String>>,
-}
+use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, ProjectShared, SitePostings, may_vouch, slim};
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
 pub(super) struct Related {
     /// The number of each file, in path order.
-    ids: BTreeMap<String, u32>,
-    names: Vec<String>,
+    pub(super) ids: BTreeMap<String, u32>,
+    pub(super) names: Vec<String>,
     /// The files each file depends on, by number.
-    closure: Vec<Bits>,
+    pub(super) closure: Vec<Bits>,
     /// The files that depend, directly or through others, on each file.
-    dependents: Vec<Bits>,
-    graphs: Vec<Vec<ControlFlowGraph>>,
+    pub(super) dependents: Vec<Bits>,
+    /// The graphs that other files read, slim (see `slim`).
+    pub(super) graphs: Vec<Vec<ControlFlowGraph>>,
+    /// Verify mode: the graphs with all their nodes of each file.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: Vec<Option<Vec<ControlFlowGraph>>>,
     /// The language of each file that is a unit.
-    languages: Vec<Option<AnalysisLanguage>>,
-    trees: Vec<Option<Arc<RelatedFile>>>,
+    pub(super) languages: Vec<Option<AnalysisLanguage>>,
+    pub(super) trees: Vec<Option<Arc<RelatedFile>>>,
     /// The digest of the text of each file that is a unit.
-    texts: Vec<Option<String>>,
+    pub(super) texts: Vec<Option<String>>,
+    /// The digest of the file each import of a TypeScript or JavaScript file names; none for a
+    /// file of another language or one that imports no file.
+    pub(super) imports: Vec<Option<String>>,
+    /// What the type facts read of each TypeScript or JavaScript file: the digest of its
+    /// declarations, else of its text.
+    pub(super) facts: Vec<Option<String>>,
+    /// What the type facts read through files that are not units (#1399).
+    pub(super) outside: OutsideReads,
+    /// The digest of the tree of each file whose tree other units may read.
+    pub(super) tree_digests: Vec<Option<String>>,
     /// The dependency component of each file that shares one with another file: the files whose
     /// closure with themselves is the same set.
-    component: Vec<Option<u32>>,
+    pub(super) component: Vec<Option<u32>>,
     /// The files of each component (the closure of any of its files with that file), and its
     /// shared parts, built by the first of its files that is analysed.
-    components: Vec<Members>,
+    pub(super) components: Vec<Members>,
+    /// The group of the language of each file, by number (see `Partition`).
+    pub(super) group_of: Vec<usize>,
+    /// The languages whose files were read.
+    pub(super) read_languages: BTreeSet<AnalysisLanguage>,
     /// What each graph holds that no file changes, read by every file around it.
     catalog: Arc<GraphCatalog>,
     /// The sites that each file names, read by every file that reaches it.
     sites: Arc<SitePostings>,
     /// The methods, subtypes and owners that each file declares, read by every file that reaches it.
     declarations: Arc<DeclarationPostings>,
+    /// The paths of the files whose frontend panicked, which have no graphs here.
+    pub(super) unparsed: Vec<String>,
+    /// How many files were read, parsed and stored.
+    work: EntryWork,
+    /// The trees of the edited files that were parsed for their entries; the run of their rules reads them.
+    pub(super) parsed_trees: BTreeMap<String, SyntaxNode>,
+}
+
+/// The most edited files whose trees are held from the preparation to their rules: a tree is large, and a run of many
+/// files would hold them all.
+const KEPT_TREES: usize = 8;
+
+/// What the entries of a run cost: the files read, those parsed and those stored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct EntryWork {
+    files: usize,
+    parsed: usize,
+    stored: usize,
 }
 
 /// The files of a dependency component and its shared parts, built once.
-struct Members {
-    files: Bits,
+pub(super) struct Members {
+    pub(super) files: Bits,
     built: OnceLock<Component>,
 }
 
@@ -88,40 +103,60 @@ struct Component {
     vouches: bool,
 }
 
+/// The group of each language of the units, and the languages whose files are read.
+struct Groups {
+    of: BTreeMap<AnalysisLanguage, usize>,
+    read: BTreeSet<AnalysisLanguage>,
+}
+
 // Building the related graphs and their digests.
 impl Related {
-    /// Reads the dependencies of `units`; empty when `dependencies` is.
+    /// Reads the dependencies of `units`; empty when `dependencies` is. With `wanted` files, only
+    /// the files of the languages that are read together with theirs are read. The entry of each file is
+    /// read from `store`, and a file without one is parsed, on the workers of `limit`. What the
+    /// units read outside the units is found for those of `wanted`, else for all; the trees of a few
+    /// `wanted` files that are parsed here are held for their rules.
     pub(super) fn build(
         units: &[SourceUnit],
         frontends: &[FrontendSupport],
-        dependencies: &[DependencySupport],
+        (dependencies, partition): (&[DependencySupport], &Partition),
         limit: &WorkLimit,
+        store: Option<Store>,
+        wanted: Option<&BTreeSet<String>>,
     ) -> Self {
         if dependencies.is_empty() {
             return Self::default();
         }
-        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies, limit);
+        let entries = Entries::new(frontends, dependencies, store);
+        let held = wanted.filter(|files| files.len() <= KEPT_TREES);
+        let languages: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
+        let around = |files: &BTreeSet<String>| partition.around(units.iter().filter(|unit| files.contains(unit.path())).map(SourceUnit::language));
+        let read = wanted.map_or_else(|| languages.clone(), |files| around(files).intersection(&languages).copied().collect());
+        log::debug!("event=related-languages read={read:?}");
+        let loaded = limit.map(units, |unit| read.contains(&unit.language()).then(|| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))).flatten());
+        let groups = Groups { of: partition.numbers(&languages), read };
+        let related = Self::joined(units, dependencies, Parsed::of(units, frontends, loaded), wanted, &groups);
+        let EntryWork { files, parsed, stored } = related.work;
+        log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
+        log::debug!("event=related-unparsed files={}", related.unparsed.len());
+        related
+    }
+
+    /// The closures, the digests and the postings over what each file gave.
+    fn joined(units: &[SourceUnit], dependencies: &[DependencySupport], read: Parsed, wanted: Option<&BTreeSet<String>>, groups: &Groups) -> Self {
+        let Parsed { summaries, mut graphs, mut trees, mut tree_digests, subtype_names, unparsed, work, parsed_trees, #[cfg(any(test, feature = "verify-shared"))] mut full } = read;
         let found = flow_edges(units, dependencies, &summaries);
-        let names: Vec<String> = units
-            .iter()
-            .map(|unit| unit.path().to_owned())
-            .chain(found.iter().flat_map(|edge| [edge.from.clone(), edge.to.clone()]))
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect();
-        let ids: BTreeMap<String, u32> = names.iter().cloned().zip(0_u32..).collect();
-        let mut next = vec![Vec::new(); names.len()];
-        let mut previous = vec![Vec::new(); names.len()];
-        for edge in &found {
-            let (from, to) = (ids[&edge.from], ids[&edge.to]);
-            next[from as usize].push(to);
-            previous[to as usize].push(from);
-        }
-        let reach = reach_of(&next);
-        let declared = declared_of(&names, &ids, units, &summaries);
-        let closure: Vec<Bits> = (0..names.len() as u32)
-            .map(|file| closure_of(file, &reach, &declared))
-            .collect();
+        let outside = outside_reads(units, dependencies, &summaries, wanted);
+        let Links { names, ids, next, previous } = Links::of(units, &found);
+        let loaded = units.iter().filter(|unit| groups.read.contains(&unit.language()));
+        let group_of: BTreeMap<&str, usize> = units.iter().map(|unit| (unit.path(), groups.of[&unit.language()])).collect();
+        let group_of: Vec<usize> = names.iter().map(|name| group_of.get(name.as_str()).copied().unwrap_or_default()).collect();
+        let declared = declared_of(&names, &ids, &group_of, subtypes::index(loaded.clone(), &subtype_names), &summaries);
+        let both: Vec<Vec<u32>> = next.into_iter().zip(declared).map(|(mut files, more)| {
+            files.extend(more);
+            files
+        }).collect();
+        let closure = reach_of(&both);
         let dependents = reach_of(&previous);
         let (component, components) = components_of(&closure);
         log::debug!(
@@ -136,18 +171,31 @@ impl Related {
             trees.len()
         );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
-        let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let mut texts: BTreeMap<&str, String> = loaded.map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let mut imports = imports_of(&found, &language);
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
+        let facts = names.iter().map(|name| facts_of(language.get(name.as_str()).copied(), summaries.get(name), texts.get(name.as_str()))).collect();
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         let sites = Arc::new(SitePostings::of(&graphs));
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {
+            facts,
+            outside,
+            tree_digests: names.iter().map(|name| tree_digests.remove(name)).collect(),
             catalog,
             sites,
             declarations,
+            unparsed,
+            work,
+            parsed_trees,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
+            imports: names.iter().map(|name| imports.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
+            group_of,
+            read_languages: groups.read.clone(),
             graphs,
+            #[cfg(any(test, feature = "verify-shared"))]
+            full: names.iter().map(|name| full.remove(name)).collect(),
             trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
             names,
@@ -163,9 +211,20 @@ impl Related {
         self.graphs.iter().all(Vec::is_empty)
     }
 
-    /// The graphs of every file of `languages` and of the files of other languages that they reach,
-    /// such as the Java files a Kotlin file calls, in path order.
+    /// Verify mode: the graphs of every file of `languages` and of the files of other languages that
+    /// they reach, such as the Java files a Kotlin file calls, in path order.
+    #[cfg(any(test, feature = "verify-shared"))]
     pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
+        self.graphs_of(&self.files_in(languages))
+    }
+
+    /// What the taint rules that read the graphs of `files` share for their project-wide pass.
+    pub(super) fn project_shared(&self, files: &[u32]) -> ProjectShared {
+        ProjectShared::new(self.graphs_of(files).into(), Arc::clone(&self.catalog))
+    }
+
+    /// The files of `languages` and the files that they reach, in path order.
+    pub(super) fn files_in(&self, languages: &[AnalysisLanguage]) -> Vec<u32> {
         let mut read = Bits::new(self.names.len());
         for (file, language) in (0..).zip(&self.languages) {
             if language.is_some_and(|language| languages.contains(&language)) {
@@ -173,31 +232,21 @@ impl Related {
                 read.union(&self.closure[file as usize]);
             }
         }
-        self.graphs_of(&read.ids())
+        read.ids()
     }
 
-    /// What the unit at `path` reads from other files, as a digest of their text: empty when it
-    /// depends on no file.
-    pub(super) fn digest_of(&self, path: &str) -> String {
-        let Some(&id) = self.ids.get(path) else { return String::new() };
-        if self.texts[id as usize].is_none() || self.closure[id as usize].is_empty() {
-            return String::new();
-        }
-        self.text_digest(&self.closure[id as usize].ids())
+    /// Verify mode: the graphs that `graphs_in` gives, with all their nodes.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn full_graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
+        self.files_in(languages).iter().flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize])).cloned().collect()
     }
 
-    /// The digest of the names and texts of `files`.
-    fn text_digest(&self, files: &[u32]) -> String {
-        let mut hasher = DigestHasher::default();
-        for &file in files {
-            (&self.names[file as usize], &self.texts[file as usize]).hash(&mut hasher);
-        }
-        hasher.hex()
-    }
-
-    /// The calls of every graph, which decide the methods any unit can reach.
-    pub(super) fn calls(&self) -> ProjectCalls {
-        ProjectCalls::of(self.graphs.iter().flatten())
+    /// The calls of the graphs of each group of languages that are read together, by group number:
+    /// they decide the methods that a unit of the group can reach.
+    pub(super) fn calls(&self) -> BTreeMap<usize, ProjectCalls> {
+        let groups: BTreeSet<usize> = self.group_of.iter().copied().collect();
+        let graphs_of = |group| self.graphs.iter().zip(&self.group_of).filter(move |(_, own)| **own == group).flat_map(|(graphs, _)| graphs);
+        groups.into_iter().map(|group| (group, ProjectCalls::of(graphs_of(group)))).collect()
     }
 
     /// How many files there are.
@@ -206,141 +255,17 @@ impl Related {
     }
 }
 
-// The surface of the graphs a rule reads, and its cache keys.
-impl Related {
-    /// What the file numbered `file` gives the units that read it, for each language of those
-    /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
-    /// language may read more of it, such as whole bodies its project summaries do not cover.
-    pub(super) fn surface_of(&self, file: usize, calls: &ProjectCalls, rules: &[PreparedRule]) -> Surface {
-        let surface = FileSurface::of(&self.graphs[file], calls);
-        let mut hasher = DigestHasher::default();
-        self.names[file].hash(&mut hasher);
-        surface.write(&mut hasher);
-        let digests = self
-            .reader_languages(file)
-            .into_iter()
-            .map(|language| {
-                let mut read = hasher.clone();
-                for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
-                    compiled.write_surface(&surface, &mut read);
-                }
-                (language, read.hex())
-            })
-            .collect();
-        Surface { digests, whole: surface.whole(), reads: self.reads_of(file, &surface, rules) }
-    }
-
-    /// What the rules of the language of the file numbered `file` read about it from the whole
-    /// project, as a digest; empty when they read nothing.
-    fn reads_of(&self, file: usize, surface: &FileSurface<'_>, rules: &[PreparedRule]) -> String {
-        let Some(language) = self.languages[file] else { return String::new() };
-        let mut hasher = DigestHasher::default();
-        let mut wrote = false;
-        for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
-            wrote |= compiled.write_reads(surface, &mut hasher);
-        }
-        if wrote { hasher.hex() } else { String::new() }
-    }
-
-    /// The languages of the units that read the file numbered `file`: its own and those of the
-    /// files that depend on it, whose rules read its graphs too.
-    fn reader_languages(&self, file: usize) -> Vec<AnalysisLanguage> {
-        let mut found: Vec<AnalysisLanguage> = self.languages[file].into_iter().collect();
-        for reader in self.dependents[file].ids() {
-            if let Some(language) = self.languages[reader as usize].filter(|language| !found.contains(language)) {
-                found.push(language);
-            }
-        }
-        found
-    }
-
-    /// The read keys of the files whose surfaces are `surfaces`, by file number.
-    pub(super) fn read_keys(&self, surfaces: Vec<Surface>) -> ReadKeys {
-        let components = self
-            .components
-            .iter()
-            .map(|members| {
-                let files = members.files.ids();
-                let languages: BTreeSet<AnalysisLanguage> = files.iter().flat_map(|file| surfaces[*file as usize].digests.iter().map(|(language, _)| *language)).collect();
-                languages
-                    .into_iter()
-                    .map(|language| {
-                        let mut hasher = DigestHasher::default();
-                        files.iter().for_each(|file| surfaces[*file as usize].digest(language).hash(&mut hasher));
-                        (language, hasher.hex())
-                    })
-                    .collect()
-            })
-            .collect();
-        ReadKeys { surfaces, components }
-    }
-
-    /// What the unit at `path` reads from other files, for the key of its cached outcome: what its
-    /// rules read about it from the whole project (the values that callers pass its methods, the
-    /// tainted fields it names), and the read surfaces of the files it depends on (a dependency component as one digest of its files),
-    /// so an edit that changes no surface, such as a method body whose summaries stay the same,
-    /// leaves the key as it was. A TypeScript or JavaScript unit reads the trees and the types of
-    /// the files around, and a unit whose proofs read whole bodies reads the files that depend on
-    /// them too: they key on the text.
-    pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
-        let key = self.read_key_of_files(keys, path);
-        let reads = self.ids.get(path).and_then(|id| keys.surfaces.get(*id as usize)).map_or("", |surface| surface.reads.as_str());
-        if reads.is_empty() {
-            return key;
-        }
-        let mut hasher = DigestHasher::default();
-        (&key, reads).hash(&mut hasher);
-        hasher.hex()
-    }
-
-    /// The part of `read_key` that the files the unit depends on give.
-    fn read_key_of_files(&self, keys: &ReadKeys, path: &str) -> String {
-        let Some(&id) = self.ids.get(path) else { return String::new() };
-        let closure = self.closure[id as usize].ids();
-        if keys.surfaces.is_empty() {
-            return self.digest_of(path);
-        }
-        let whole = keys.surfaces[id as usize].whole || closure.iter().any(|file| keys.surfaces[*file as usize].whole);
-        if whole {
-            let mut read = closure.clone();
-            read.extend(self.dependents_around(path, &closure));
-            read.sort_unstable();
-            return self.text_digest(&read);
-        }
-        if closure.is_empty() {
-            return String::new();
-        }
-        if matches!(self.languages[id as usize], Some(AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)) {
-            return self.digest_of(path);
-        }
-        let Some(language) = self.languages[id as usize] else { return self.digest_of(path) };
-        let mut hasher = DigestHasher::default();
-        let mut seen = BTreeSet::new();
-        for file in closure {
-            match self.component[file as usize] {
-                Some(component) if seen.insert(component) => keys.components[component as usize].get(&language).hash(&mut hasher),
-                Some(_) => {}
-                None => keys.surfaces[file as usize].digest(language).hash(&mut hasher),
-            }
-        }
-        hasher.hex()
-    }
-}
-
 // Closures, components and dependents.
 impl Related {
     /// The files that the unit at `path` depends on, in path order.
-    fn closure_at(&self, path: &str) -> Vec<u32> {
+    pub(super) fn closure_at(&self, path: &str) -> Vec<u32> {
         self.ids.get(path).map_or_else(Vec::new, |id| self.closure[*id as usize].ids())
     }
 
-    /// The files that the unit at `path` depends on and that parsed, with their trees, in path
-    /// order.
-    pub(super) fn files_of(&self, path: &str) -> Arc<[Arc<RelatedFile>]> {
-        self.closure_at(path)
-            .iter()
-            .filter_map(|other| self.trees[*other as usize].clone())
-            .collect()
+    /// The files that the unit at `path` depends on and that parsed, whose trees it may read, in
+    /// path order.
+    pub(super) fn files_of(&self, path: &str) -> RelatedFiles {
+        self.closure_at(path).iter().filter_map(|other| self.trees[*other as usize].clone()).collect()
     }
 
     /// The graphs of the files that the unit at `path` depends on, in path order, and the parts
@@ -353,6 +278,15 @@ impl Related {
         let Some(&id) = self.ids.get(path) else {
             return (RelatedGraphs::default(), FileShared::default());
         };
+        let own = slim(own);
+        let (related, shared) = self.around(path, id, &own);
+        #[cfg(any(test, feature = "verify-shared"))]
+        let shared = self.with_full(shared, path, id, &own);
+        (related, shared)
+    }
+
+    /// What `of` gives for the file `id`, whose own graphs as others read them are `own`.
+    fn around(&self, path: &str, id: u32, own: &[ControlFlowGraph]) -> (RelatedGraphs, FileShared) {
         if let Some((related, shared)) = self.in_component(id, own) {
             let shared = shared.with_catalog(Arc::clone(&self.catalog));
             #[cfg(any(test, feature = "verify-shared"))]
@@ -411,13 +345,33 @@ impl Related {
             .with_declarations(&self.declarations, with_own, related)
     }
 
+    /// Verify mode: `shared` with the graphs that `around` reads for the file `id` with all their
+    /// nodes, when some of them are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn with_full(&self, shared: FileShared, path: &str, id: u32, own: &[ControlFlowGraph]) -> FileShared {
+        let mut files = self.closure[id as usize].ids();
+        if may_vouch(own) || may_vouch(&self.graphs_of(&files)) {
+            let around = self.dependents_around(path, &files);
+            files.extend(around);
+        }
+        if files.iter().all(|file| self.full[*file as usize].is_none()) {
+            return shared;
+        }
+        let full = files
+            .iter()
+            .flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize]))
+            .cloned()
+            .collect();
+        shared.with_full_related(path, RelatedGraphs::new(full))
+    }
+
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
         files.iter().flat_map(|file| &self.graphs[*file as usize]).cloned().collect()
     }
 
     /// The files that depend, directly or through others, on the file at `path` or on a file it
     /// depends on, and are neither of those; in path order.
-    fn dependents_around(&self, path: &str, closure: &[u32]) -> Vec<u32> {
+    pub(super) fn dependents_around(&self, path: &str, closure: &[u32]) -> Vec<u32> {
         let mut around = Bits::new(self.names.len());
         closure.iter().chain(self.ids.get(path)).for_each(|file| {
             around.insert(*file);
@@ -434,49 +388,6 @@ impl Related {
     #[cfg(test)]
     fn closure_names(&self, path: &str) -> Vec<String> {
         self.closure_at(path).iter().map(|file| self.names[*file as usize].clone()).collect()
-    }
-}
-
-/// A set of file numbers.
-#[derive(Clone)]
-struct Bits(Vec<u64>);
-
-impl Bits {
-    fn new(len: usize) -> Self {
-        Self(vec![0; len.div_ceil(64)])
-    }
-
-    /// Adds `file`; whether it was missing.
-    fn insert(&mut self, file: u32) -> bool {
-        let (word, bit) = (file as usize / 64, 1_u64 << (file % 64));
-        let missing = self.0[word] & bit == 0;
-        self.0[word] |= bit;
-        missing
-    }
-
-    fn union(&mut self, other: &Self) {
-        self.0.iter_mut().zip(&other.0).for_each(|(word, more)| *word |= more);
-    }
-
-    fn remove_all(&mut self, other: &Self) {
-        self.0.iter_mut().zip(&other.0).for_each(|(word, less)| *word &= !less);
-    }
-
-    fn is_empty(&self) -> bool {
-        self.0.iter().all(|word| *word == 0)
-    }
-
-    /// The files in the set, ascending.
-    fn ids(&self) -> Vec<u32> {
-        let mut found = Vec::new();
-        for (index, word) in self.0.iter().enumerate() {
-            let mut rest = *word;
-            while rest != 0 {
-                found.push(index as u32 * 64 + rest.trailing_zeros());
-                rest &= rest - 1;
-            }
-        }
-        found
     }
 }
 
@@ -502,121 +413,133 @@ fn components_of(closure: &[Bits]) -> (Vec<Option<u32>>, Vec<Members>) {
     (component, components)
 }
 
-/// The files each file reaches through `next`, directly or through others, and not itself.
-fn reach_of(next: &[Vec<u32>]) -> Vec<Bits> {
-    (0..next.len() as u32).map(|file| reached(file, next)).collect()
+/// The files of the graph, numbered in path order, with the files each depends on and those that
+/// depend on it.
+struct Links {
+    names: Vec<String>,
+    ids: BTreeMap<String, u32>,
+    next: Vec<Vec<u32>>,
+    previous: Vec<Vec<u32>>,
 }
 
-fn reached(file: u32, next: &[Vec<u32>]) -> Bits {
-    let mut seen = Bits::new(next.len());
-    let mut pending: Vec<u32> = next[file as usize].clone();
-    while let Some(other) = pending.pop() {
-        if other != file && seen.insert(other) {
-            pending.extend(&next[other as usize]);
+impl Links {
+    fn of(units: &[SourceUnit], edges: &[DependencyEdge]) -> Self {
+        let names: Vec<String> = units
+            .iter()
+            .map(|unit| unit.path().to_owned())
+            .chain(edges.iter().flat_map(|edge| [edge.from.clone(), edge.to.clone()]))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let ids: BTreeMap<String, u32> = names.iter().cloned().zip(0_u32..).collect();
+        let mut next = vec![Vec::new(); names.len()];
+        let mut previous = vec![Vec::new(); names.len()];
+        for edge in edges {
+            let (from, to) = (ids[&edge.from], ids[&edge.to]);
+            next[from as usize].push(to);
+            previous[to as usize].push(from);
         }
+        Self { names, ids, next, previous }
     }
-    seen
 }
 
-/// The files that extend or implement a type that each file declares, by number.
+/// The files that extend or implement a type that each file declares, by number; `files` gives
+/// those of each type name.
 fn declared_of(
     names: &[String],
     ids: &BTreeMap<String, u32>,
-    units: &[SourceUnit],
+    group_of: &[usize],
+    files: BTreeMap<String, BTreeSet<String>>,
     summaries: &BTreeMap<String, FileSummary>,
 ) -> Vec<Vec<u32>> {
-    let files = subtypes::index(units);
     names
         .iter()
-        .map(|name| {
+        .zip(group_of)
+        .map(|(name, group)| {
             let declared = summaries.get(name).into_iter().flat_map(|summary| &summary.declared);
             let found: BTreeSet<u32> = declared
                 .filter_map(|symbol| files.get(subtypes::simple(&symbol.name)))
                 .flatten()
                 .filter_map(|file| ids.get(file).copied())
+                .filter(|file| group_of[*file as usize] == *group)
                 .collect();
             found.into_iter().collect()
         })
         .collect()
 }
 
-/// The files the file depends on, directly or through others, and the files that implement a type
-/// that it or one of them declares, with what those depend on.
-fn closure_of(file: u32, reach: &[Bits], declared: &[Vec<u32>]) -> Bits {
-    let mut seen = reach[file as usize].clone();
-    let mut pending: VecDeque<u32> = seen.ids().into();
-    pending.push_back(file);
-    while let Some(current) = pending.pop_front() {
-        for subtype in &declared[current as usize] {
-            if *subtype != file && seen.insert(*subtype) {
-                pending.push_back(*subtype);
-                for other in reach[*subtype as usize].ids() {
-                    if other != file && seen.insert(other) {
-                        pending.push_back(other);
-                    }
-                }
+/// What the type facts read of a file of `language`: the digest of its declarations that its
+/// summary gives, else of its text, which `text` holds; none for a language without type facts of
+/// other files.
+fn facts_of(language: Option<AnalysisLanguage>, summary: Option<&FileSummary>, text: Option<&String>) -> Option<String> {
+    language.filter(|language| reads_related_trees(*language))?;
+    summary.map(|summary| &summary.types_digest).filter(|digest| !digest.is_empty()).or(text).cloned()
+}
+
+/// What the entries of the units give, by path: the summary, the graphs, for a language whose
+/// trees are read the file, and the subtype names.
+#[derive(Default)]
+struct Parsed {
+    summaries: BTreeMap<String, FileSummary>,
+    graphs: BTreeMap<String, Vec<ControlFlowGraph>>,
+    trees: BTreeMap<String, Arc<RelatedFile>>,
+    tree_digests: BTreeMap<String, String>,
+    subtype_names: BTreeMap<String, BTreeSet<String>>,
+    unparsed: Vec<String>,
+    work: EntryWork,
+    parsed_trees: BTreeMap<String, SyntaxNode>,
+    /// Verify mode: the graphs with all their nodes of each file.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: BTreeMap<String, Vec<ControlFlowGraph>>,
+}
+
+impl Parsed {
+    fn of(units: &[SourceUnit], frontends: &[FrontendSupport], files: Vec<Option<Loaded>>) -> Self {
+        let mut parsed = Self::default();
+        for (unit, file) in units.iter().zip(files) {
+            if let Some(file) = file {
+                parsed.add(unit, frontends, file);
             }
         }
+        parsed
     }
-    seen
-}
 
-/// The summary, the graphs and the tree of each unit that parses, from one parse of each.
-type Parsed = (
-    BTreeMap<String, FileSummary>,
-    BTreeMap<String, Vec<ControlFlowGraph>>,
-    BTreeMap<String, Arc<RelatedFile>>,
-);
+    fn add(&mut self, unit: &SourceUnit, frontends: &[FrontendSupport], file: Loaded) {
+        let path = || unit.path().to_owned();
+        self.work.files += 1;
+        self.work.parsed += usize::from(file.parsed);
+        self.work.stored += usize::from(file.stored);
+        if file.panicked {
+            self.unparsed.push(path());
+        }
+        self.parsed_trees.extend(file.tree.map(|tree| (path(), tree)));
+        #[cfg(any(test, feature = "verify-shared"))]
+        self.full.extend(file.full.map(|found| (path(), found)));
+        let Some(entry) = file.entry else { return };
+        if entry.graphs.is_some() && reads_related_trees(unit.language()) {
+            let frontend = frontends.iter().find(|support| support.language() == unit.language());
+            self.trees.extend(frontend.map(|support| (path(), Arc::new(RelatedFile::new(unit.clone(), support.shared_frontend())))));
+        }
+        self.summaries.extend(entry.summary.map(|summary| (path(), summary)));
+        self.graphs.extend(entry.graphs.map(|found| (path(), found)));
+        self.tree_digests.extend(entry.tree_digest.map(|digest| (path(), digest)));
+        self.subtype_names.insert(path(), entry.subtype_names);
+    }
+}
 
 /// Whether the rules of `language` read the syntax trees of the files a unit depends on. Only
-/// TypeScript and JavaScript do; keeping the tree of every other file holds the whole project's
-/// trees in memory for the length of the run (#1207).
-fn reads_related_trees(language: AnalysisLanguage) -> bool {
+/// TypeScript and JavaScript do. No tree is kept after its readers: each is parsed again when a
+/// check reads it (#1207, #1395).
+pub(super) fn reads_related_trees(language: AnalysisLanguage) -> bool {
     matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
-}
-
-/// What a file gives the units around it.
-struct ParsedFile {
-    summary: Option<FileSummary>,
-    graphs: Option<Vec<ControlFlowGraph>>,
-    tree: Option<Arc<RelatedFile>>,
-}
-
-/// The files are read on the workers of `limit`, one parse a file.
-fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport], limit: &WorkLimit) -> Parsed {
-    let files = limit.map(units, |unit| parsed_file(unit, frontends, dependencies));
-    let (mut summaries, mut graphs, mut trees) = Parsed::default();
-    for (unit, file) in units.iter().zip(files) {
-        let Some(file) = file else { continue };
-        let path = || unit.path().to_owned();
-        summaries.extend(file.summary.map(|summary| (path(), summary)));
-        graphs.extend(file.graphs.map(|found| (path(), found)));
-        trees.extend(file.tree.map(|tree| (path(), tree)));
-    }
-    (summaries, graphs, trees)
-}
-
-/// What `unit` gives, or none when no unit reads it or it does not parse.
-fn parsed_file(unit: &SourceUnit, frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Option<ParsedFile> {
-    let support = frontends.iter().find(|f| f.language() == unit.language())?;
-    let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
-    let lowering = support.flow();
-    if summarizer.is_none() && lowering.is_none() {
-        return None;
-    }
-    let parsed = support.parse(unit).filter(|parsed| parsed.diagnostics.is_empty())?;
-    let summary = summarizer.map(|summarizer| summarizer.summarize(unit, &parsed.tree));
-    let graphs = lowering.map(|lowering| lowering.lower(unit, &parsed.tree).graphs);
-    let read = graphs.is_some() && reads_related_trees(unit.language());
-    let tree = read.then(|| Arc::new(RelatedFile { unit: unit.clone(), tree: parsed.tree }));
-    Some(ParsedFile { summary, graphs, tree })
 }
 
 #[cfg(test)]
 pub(super) mod tests {
+    use crate::application::rule::read_keys::Surface;
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, Reference, Span, SyntaxNode, Symbol};
-    use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
+    use ward_analysis_api::domain::port::{AnalysisCache, DependencyResolver, FileSummarizer, LanguageFrontend, ParseResult};
 
     /// Parses every file into one leaf, which is all the lowering of a test needs.
     pub(in crate::application::rule) struct OneLeaf;
@@ -624,6 +547,20 @@ pub(super) mod tests {
     impl LanguageFrontend for OneLeaf {
         fn parse(&self, _: &SourceUnit) -> ParseResult {
             ParseResult { tree: SyntaxNode::leaf("x", span()), diagnostics: Vec::new() }
+        }
+    }
+
+    /// A cache in memory.
+    #[derive(Default)]
+    pub(in crate::application::rule) struct Kept(pub(in crate::application::rule) std::sync::Mutex<BTreeMap<String, String>>);
+
+    impl AnalysisCache for Kept {
+        fn read(&self, key: &str) -> Option<String> {
+            self.0.lock().expect("lock").get(key).cloned()
+        }
+
+        fn write(&self, key: &str, value: &str) {
+            self.0.lock().expect("lock").insert(key.to_owned(), value.to_owned());
         }
     }
 
@@ -672,7 +609,7 @@ pub(super) mod tests {
             summarizer: Arc::new(DeclaresItsFile),
             resolver: Arc::new(Edges(edges)),
         }];
-        Related::build(&units, &[leaf], &dependencies, &WorkLimit::new(2).expect("limit"))
+        Related::build(&units, &[leaf], (&dependencies, &Partition::default()), &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     fn closures(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
@@ -721,15 +658,15 @@ pub(super) mod tests {
             let name = unit.path().trim_end_matches(".java");
             let mut site = ward_analysis_api::domain::ir::FlowSite {
                 kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
-                name: format!("call{name}"),
-                qualifier: String::new(),
+                name: format!("call{name}").into(),
+                qualifier: Default::default(),
                 receiver_type: None,
-                annotations: Vec::new(),
-                arguments: Vec::new(),
+                annotations: Default::default(),
+                arguments: Default::default(),
                 span: span(),
             };
             if unit.text().contains("null") {
-                site.name = "<null-checked>".to_owned();
+                site.name = "<null-checked>".into();
             }
             let mut blocks = vec![
                 ward_analysis_api::domain::ir::BasicBlock::plain(0, Vec::new(), Vec::new()),
@@ -830,7 +767,9 @@ pub(super) mod tests {
 
     #[test]
     fn the_shared_layers_take_no_specification() {
-        for (file, text) in [("related.rs", include_str!("related.rs")), ("shared.rs", include_str!("../../domain/flow/taint/shared.rs"))] {
+        // The project's parts run with the two specifications of no rule, which they do not name.
+        let project = include_str!("../../domain/flow/taint/project_shared.rs");
+        for (file, text) in [("related.rs", include_str!("related.rs")), ("shared.rs", include_str!("../../domain/flow/taint/shared.rs")), ("project_shared.rs", project)] {
             let production = text.split("#[cfg(test)]").next().unwrap_or_default();
             assert!(!production.contains("TaintSpec"), "{file} must build its shared parts without a specification");
         }
@@ -869,7 +808,7 @@ pub(super) mod tests {
 
     /// Lowers `<File>.java` holding `name callee...` into one graph `<File>#name(0)` that calls each
     /// callee with no argument; a callee `null` is a null check that a membership may vouch for.
-    struct Words;
+    pub(in crate::application::rule) struct Words;
 
     impl ward_analysis_api::domain::port::ControlFlowLowering for Words {
         fn lower(&self, unit: &SourceUnit, _: &SyntaxNode) -> ward_analysis_api::domain::port::ControlFlowResult {
@@ -878,11 +817,11 @@ pub(super) mod tests {
             let sites = words
                 .map(|callee| ward_analysis_api::domain::ir::FlowSite {
                     kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
-                    name: if callee == "null" { "<null-checked>".to_owned() } else { callee.to_owned() },
-                    qualifier: String::new(),
+                    name: if callee == "null" { "<null-checked>".into() } else { callee.into() },
+                    qualifier: Default::default(),
                     receiver_type: None,
-                    annotations: Vec::new(),
-                    arguments: Vec::new(),
+                    annotations: Default::default(),
+                    arguments: Default::default(),
                     span: span(),
                 })
                 .collect();
@@ -904,7 +843,7 @@ pub(super) mod tests {
             .collect();
         let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
         let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
-        Related::build(&units, &support, &dependencies, &WorkLimit::new(2).expect("limit"))
+        Related::build(&units, &support, (&dependencies, &Partition::default()), &WorkLimit::new(2).expect("limit"), None, None)
     }
 
     /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.
@@ -937,7 +876,10 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn a_dependency_whose_proofs_read_whole_bodies_keys_the_reader_on_text() {
-        assert_ne!(key_of_a("run load null"), key_of_a("run load  null"), "a text edit of a file with a check a membership may vouch for");
+    fn a_dependency_whose_proofs_read_whole_bodies_keys_the_reader_on_all_its_graphs() {
+        let base = key_of_a("walk load null");
+        assert_eq!(key_of_a("walk   load null"), base, "a text edit that keeps the graphs");
+        assert_ne!(key_of_a("walk save null"), base, "a body that no file calls, which the proof reads");
+        assert_eq!(key_of_a("walk load"), key_of_a("walk save"), "without such a check that body is not read");
     }
 }

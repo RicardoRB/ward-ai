@@ -44,21 +44,30 @@ impl Typer {
         if name == "this" || name == "super" {
             return self.constructor_call(&name, &prepared);
         }
+        let candidates = self.unqualified_candidates(&name);
+        let typed = self.resolve(&candidates, &prepared);
+        self.record(call, &typed);
+        typed
+    }
+
+    /// The methods of the nearest enclosing class that has one, else those of the static imports.
+    fn unqualified_candidates(&self, name: &str) -> Vec<Found<JvmMethod>> {
+        let mut unread = Vec::new();
         let mut candidates = Vec::new();
         for owner in self.scope.enclosing() {
             if candidates.is_empty() {
-                candidates = self.classes.methods(&self.classes.self_type(owner), &name);
+                candidates = self.classes.lookup(&self.classes.self_type(owner), name, &mut unread);
             }
         }
         if candidates.is_empty() {
             let exists = |candidate: &str| self.classes.exists(candidate);
-            for owner in self.scope.static_owners(&exists, &name) {
-                candidates.extend(self.classes.methods(&JType::class(&owner), &name).into_iter().filter(|found| found.member.is_static()));
+            for owner in self.scope.static_owners(&exists, name) {
+                let found = self.classes.lookup(&JType::class(&owner), name, &mut unread);
+                candidates.extend(found.into_iter().filter(|found| found.member.is_static()));
             }
         }
-        let typed = self.resolve(&candidates, &prepared);
-        self.record(call, &typed);
-        typed
+        Classes::pass_on(&mut candidates, &unread);
+        candidates
     }
 
     fn constructor_call(&mut self, keyword: &str, prepared: &Prepared<'_>) -> Typed {
@@ -95,12 +104,15 @@ impl Typer {
 
     fn argument(&mut self, node: &SyntaxNode) -> Argument {
         if let Some(lambda) = Self::lambda_of(node) {
-            return Argument { ty: None, arity: Some(self.lambda_parameters(lambda).len()), reference: false };
+            return Argument { arity: Some(self.lambda_parameters(lambda).len()), ..Argument::default() };
         }
         if Self::is_reference(node) {
-            return Argument { ty: None, arity: None, reference: true };
+            return Argument { reference: true, ..Argument::default() };
         }
-        Argument::of(self.expression(node, None).ty)
+        let ty = self.expression(node, None).ty;
+        // The walk leaves the `null` literal of Java without a type, and `null` fits every class.
+        let unknown = ty.is_none() && text(node) != "null";
+        Argument { unknown, ..Argument::of(ty) }
     }
 
     /// Picks the method among `candidates` and types the call.
@@ -157,10 +169,10 @@ impl Typer {
             return Argument::of(Some(JType::class(NULL)));
         }
         if let Some(lambda) = Self::lambda_of(expression) {
-            return Argument { ty: None, arity: Some(self.lambda_parameters(lambda).len()), reference: false };
+            return Argument { arity: Some(self.lambda_parameters(lambda).len()), ..Argument::default() };
         }
         if Self::is_reference(expression) {
-            return Argument { ty: None, arity: None, reference: true };
+            return Argument { reference: true, ..Argument::default() };
         }
         Argument::of(self.expressions.get(&key(&expression.span)).and_then(|typed| typed.ty.clone()))
     }

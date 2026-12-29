@@ -2,6 +2,8 @@
 //! from the root and workspace `package.json` files and from the `tsconfig.json` of each source
 //! directory, with its `extends` chain merged, as 0.12.x's `NodeLayouts` and `NodeTsConfigs` do.
 
+use super::node_project_sources::WalkedSources;
+use super::node_types::{DiskDeclarationCache, NodeFrontend};
 use crate::application::analysis::DependencyAdapters;
 use crate::infrastructure::project::node_workspace_members;
 use serde_json::{Map, Value};
@@ -12,7 +14,9 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_lang_node::domain::dependency::{ExportEntry, NodeFileSummarizer, NodePackage, NodeProjectLayout, NodeResolver, NodeTsConfig};
+use ward_lang_node::application::outside::ProjectResolution;
+use ward_lang_node::domain::summary::KeyedNodeSummarizer;
+use ward_lang_node::domain::dependency::{ExportEntry, NodePackage, NodeProjectLayout, NodeResolver, NodeTsConfig};
 
 const PACKAGE_JSON: &str = "package.json";
 const TSCONFIG: &str = "tsconfig.json";
@@ -23,13 +27,24 @@ const MAX_EXTENDS_DEPTH: usize = 10;
 pub struct NodeDependencyAdapters;
 
 impl DependencyAdapters for NodeDependencyAdapters {
+    /// What the layout reads; an `extends` base under another name is not one of them.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &[PACKAGE_JSON, TSCONFIG, "tsconfig.*.json", "pnpm-workspace.yaml"]
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         let files = node_files(units);
         if files.is_empty() {
             return Vec::new();
         }
-        let resolver = Arc::new(NodeResolver::new(layout(root, files)));
-        let summarizer = Arc::new(NodeFileSummarizer);
+        let resolver = Arc::new(ProjectResolution::new(
+            NodeResolver::new(layout(root, files.clone())),
+            files,
+            Arc::new(WalkedSources::new(root)),
+            Arc::new(NodeFrontend),
+            Arc::new(DiskDeclarationCache::under(root)),
+        ));
+        let summarizer = Arc::new(KeyedNodeSummarizer);
         [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
             .into_iter()
             .map(|language| DependencySupport { language, summarizer: summarizer.clone(), resolver: resolver.clone() })

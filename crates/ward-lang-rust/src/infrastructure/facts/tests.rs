@@ -1,8 +1,12 @@
 use super::*;
+use kept::Kept;
 use std::sync::PoisonError;
 use ward_analysis_api::domain::types::Resolved;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::port::LanguageFrontend;
+
+#[path = "../../../tests/support/kept.rs"]
+mod kept;
 
 struct NoFrontend;
 
@@ -61,7 +65,7 @@ fn several_threads_ask_for_the_facts_of_different_files_at_once() {
     let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
     let import = Span::from_byte_range(text, 4..15).expect("span");
     let answers: Vec<Vec<Resolved>> = std::thread::scope(|scope| {
-        let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).resolved.clone())).collect();
+        let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).more.resolved.clone())).collect();
         asked.into_iter().map(|thread| thread.join().expect("answer")).collect()
     });
     let expected: Vec<Resolved> = if workspace::library_directory().is_some() { vec![Resolved::UnusedImport] } else { Vec::new() };
@@ -118,19 +122,6 @@ fn prefetching_loads_the_facts_before_any_file_asks_for_them() {
     }
     assert_eq!(resolved(facts.as_ref(), &lib), 0);
     assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count(), 1);
-}
-
-#[derive(Default)]
-struct Kept(Mutex<BTreeMap<String, String>>);
-
-impl AnalysisCache for Kept {
-    fn read(&self, key: &str) -> Option<String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(key).cloned()
-    }
-
-    fn write(&self, key: &str, value: &str) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(key.to_owned(), value.to_owned());
-    }
 }
 
 #[test]
@@ -245,4 +236,66 @@ fn the_toolchain_key_follows_the_size_of_the_core_source_of_the_toolchain() {
     let missing = project.toolchain_key();
     assert!(missing.contains(":None:"), "no core source, no stamp: {missing}");
     std::fs::remove_dir_all(&sysroot).expect("clean");
+}
+
+fn typed_answer(facts: &dyn TypeFacts, unit: &SourceUnit) -> Arc<UnitTypeFacts> {
+    let whole = Span::from_byte_range(unit.text(), unit.text().find("v.len").expect("call")..unit.text().find("()\n").expect("call") + 2).expect("span");
+    facts.facts_of(unit, &[whole], &BTreeSet::from([FactKind::Type, FactKind::Call]))
+}
+
+/// A crate of two files, its facts on a limit of `threads` permits.
+fn lengths(threads: usize) -> (Vec<SourceUnit>, Arc<Kept>, Arc<WorkLimit>, Arc<dyn TypeFacts>) {
+    let text = "pub fn run(v: Vec<u8>) -> usize {\n    v.len()\n}\n";
+    let units = vec![unit("src/lib.rs", "mod a;\n"), unit("src/a.rs", text)];
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+    let cache = Arc::new(Kept::default());
+    let limit = Arc::new(WorkLimit::new(threads).expect("limit"));
+    let context = ProjectContext::new(units.clone(), manifests, Arc::new(NoFrontend), limit.clone()).with_cache(cache.clone());
+    let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+    (units, cache, limit, facts)
+}
+
+#[test]
+fn the_facts_of_a_file_asked_before_during_and_after_the_load_are_the_same() {
+    for threads in [1, 2, 4] {
+        let (units, _, _, alone) = lengths(threads);
+        let expected = typed_answer(alone.as_ref(), &units[1]);
+        assert_eq!(expected.is_empty(), workspace::library_directory().is_none());
+        let (units, cache, limit, facts) = lengths(threads);
+        facts.project_digest();
+        let declarations = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len();
+        facts.prefetch();
+        let asked: Vec<usize> = (0..8).collect();
+        let during = limit.map(&asked, |_| typed_answer(facts.as_ref(), &units[1]));
+        assert!(during.iter().all(|answer| *answer == expected), "{threads} threads");
+        assert_eq!(typed_answer(facts.as_ref(), &units[1]), expected);
+        let kept = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len() - declarations;
+        assert_eq!(kept, usize::from(!expected.is_empty()), "the answer of the file is worked out and kept once");
+    }
+}
+
+/// A one-file project that loads on two threads over `cache`, reporting its phases to `work`.
+fn kept_project(lib: &SourceUnit, cache: &Arc<Kept>, work: &Arc<Recorded>) -> Arc<dyn TypeFacts> {
+    let limit = Arc::new(WorkLimit::new(2).expect("limit"));
+    let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), limit).with_work(work.clone()).with_cache(cache.clone());
+    CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project")
+}
+
+#[test]
+fn only_a_file_that_no_run_has_missed_loads_the_facts_ahead() {
+    let cache = Arc::new(Kept::default());
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let loads = |lib: &SourceUnit, ask: &dyn Fn(&dyn TypeFacts)| {
+        let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+        ask(kept_project(lib, &cache, &work).as_ref());
+        work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count()
+    };
+    assert_eq!(loads(&lib, &|facts| facts.load_ahead(&[&lib])), 1, "no run has seen it");
+    let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+    let missing = kept_project(&lib, &cache, &work);
+    missing.load_ahead(&[&lib]);
+    missing.prefetch_missed(&[&lib]);
+    assert_eq!(loads(&lib, &|facts| facts.load_ahead(&[&lib])), 0, "a run missed it, and it asked for no fact");
+    let edited = unit("src/lib.rs", "pub fn run() { }\n");
+    assert_eq!(loads(&edited, &|facts| facts.load_ahead(&[&edited])), 1, "an edit is new");
 }

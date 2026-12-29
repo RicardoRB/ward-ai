@@ -5,6 +5,7 @@
 //! not.
 
 use super::ports::ProjectFiles;
+use crate::domain::partial::Focus;
 use crate::application::analysis::{AnalysisGate, RuleConfigurationFiles, RuleToolkit, SourceUnits};
 use crate::domain::config::{AnalysisSettings, WardError};
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
@@ -83,7 +84,7 @@ impl OpenApiLintGate {
         log::info!("event=openapi-lint-start gate={} files={}", self.name, units.len());
         let settings = AnalysisSettings { rules_file: self.rules_file.clone(), ..AnalysisSettings::default() };
         let files: (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>) = (Rc::new(FixedUnits(units)), Rc::clone(&self.configurations));
-        let gate = AnalysisGate::new(&self.name, settings, &[], Rc::clone(&self.toolkit), files).only_openapi();
+        let gate = AnalysisGate::new(&self.name, settings, &Focus::Project, Rc::clone(&self.toolkit), files).only_openapi();
         // One check, one line: the per-category lines are for the ward gate only.
         let mut result = gate.execute(project);
         result.sections = Vec::new();

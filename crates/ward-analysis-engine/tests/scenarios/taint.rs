@@ -37,7 +37,7 @@ fn token(text: &str, span: Span) -> SyntaxNode {
 
 fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
     VariableAccess {
-        name: name.to_owned(),
+        name: name.into(),
         kind,
         span,
         declaration,
@@ -47,11 +47,11 @@ fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> Variab
 fn call(name: &str, span: Span, arguments: Vec<Span>) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: String::new(),
+        name: name.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments,
+        annotations: Default::default(),
+        arguments: arguments.into(),
         span,
     }
 }
@@ -304,7 +304,7 @@ fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
     let put = put_in_lib();
     let src = "x = src()\nput(x)\n";
     let mut imported = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
-    imported.receiver_type = Some("lib".to_owned());
+    imported.receiver_type = Some("lib".into());
     let caller = tainted_put_caller("app#caller(0)", src, imported);
     let found = run(std::slice::from_ref(&caller), &put, &spec());
     assert!(
@@ -352,7 +352,7 @@ fn returning(body: &str, callee: &str, typed: bool) -> ControlFlowGraph {
     let text = format!("{callee}()");
     let mut site = call(callee, whole(&src, &text), vec![]);
     if typed {
-        site.receiver_type = Some("lib".to_owned());
+        site.receiver_type = Some("lib".into());
     }
     graph(
         body,
@@ -389,7 +389,7 @@ fn a_source_returned_three_typed_calls_deep_is_found_in_the_caller() {
 fn calling_top(own_deep: bool) -> Vec<ControlFlowGraph> {
     let src = "sink(top())\nsrc()\ndeep()\n";
     let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
+    top.receiver_type = Some("lib".into());
     let mut sites = vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])];
     sites.push(if own_deep { call("deep", at(src, "\ndeep()", "deep()"), vec![]) } else { call("src", at(src, "\nsrc()", "src()"), vec![]) });
     let caller = graph(
@@ -482,7 +482,7 @@ fn lib(deep: ControlFlowGraph, middle_calls: &str, top: &str) -> Vec<ControlFlow
 fn caller_of_top() -> Vec<ControlFlowGraph> {
     let src = "sink(top())\n";
     let mut top = call("top", whole(src, "top()"), vec![]);
-    top.receiver_type = Some("lib".to_owned());
+    top.receiver_type = Some("lib".into());
     vec![graph(
         "app#caller(0)",
         src,
@@ -495,7 +495,7 @@ fn caller_of_top() -> Vec<ControlFlowGraph> {
 /// The read surface of `related` in the project of `every`, as the cache key of a file that reads it
 /// holds it (#1201).
 fn surface(related: &[ControlFlowGraph], every: &[ControlFlowGraph], project: Option<&ProjectSummaries>) -> String {
-    let surface = FileSurface::of(related, &ProjectCalls::of(every.iter()));
+    let surface = FileSurface::of(related, &ProjectCalls::of(every.iter()), |bytes| format!("{bytes:?}"));
     let mut hasher = DigestHasher::default();
     surface.write(&mut hasher);
     surface.write_rule(&spec(), project, &mut hasher);
@@ -548,16 +548,43 @@ fn every_related_edit_that_changes_the_findings_changes_the_read_surface() {
     }
 }
 
-/// A related method whose summary the project does not give is read whole, so any edit of its body
-/// changes the read surface.
+/// `deep()` running `first()` and then `second()`, with `between` between the two statements.
+fn deep_calling(first: &str, between: &str, second: &str) -> ControlFlowGraph {
+    let src = format!("{first}()\n{between}{second}()\n");
+    let statements = [first, second].map(|name| format!("{name}()"));
+    graph(
+        "lib#deep(0)",
+        &src,
+        statements.iter().map(|statement| node("expr_stmt", whole(&src, statement), vec![])).collect(),
+        vec![],
+        [first, second].into_iter().zip(&statements).map(|(name, statement)| call(name, whole(&src, statement), vec![])).collect(),
+    )
+}
+
+/// `deep_after(lead)` as a method that starts after `lead`, as one does under a comment or
+/// indented.
+fn deep_moved(lead: &str) -> ControlFlowGraph {
+    let deep = deep_after(lead);
+    let end = deep.span().end_offset();
+    let span = Span::new(1, lead.len() + 1, 1, end + 1, lead.len(), end).expect("span");
+    ControlFlowGraph::new(deep.body(), span, deep.blocks().to_vec(), deep.entry(), deep.exit()).expect("graph")
+}
+
+/// A related method whose summary the project does not give is read whole: any edit of its body
+/// changes the read surface, and an edit that only moves it keeps it.
 #[test]
 fn a_related_method_the_project_does_not_know_is_read_whole() {
-    let surface_of = |indent: &str| {
-        let related = lib(deep_after(indent), "deep", "top");
-        let every: Vec<ControlFlowGraph> = related.iter().chain(&caller_of_top()).cloned().collect();
-        surface(&related, &every, None)
+    let surface_of = |deep: ControlFlowGraph| {
+        // The file holds `deep()` alone, so an edit that moves it moves every graph of the file.
+        let every: Vec<ControlFlowGraph> = lib(deep.clone(), "deep", "top").into_iter().chain(caller_of_top()).collect();
+        surface(std::slice::from_ref(&deep), &every, None)
     };
-    assert_ne!(surface_of(""), surface_of("  "));
+    assert_ne!(surface_of(deep_after("")), surface_of(deep_returning_a_constant()), "a body edit");
+    assert_eq!(surface_of(deep_moved("")), surface_of(deep_moved("  ")), "an indentation");
+    assert_eq!(surface_of(deep_moved("")), surface_of(deep_moved("# a note\n")), "a comment above");
+    let base = surface_of(deep_calling("open", "", "shut"));
+    assert_eq!(base, surface_of(deep_calling("open", "# a note\n", "shut")), "a comment inside");
+    assert_ne!(base, surface_of(deep_calling("shut", "", "open")), "two statements swapped");
 }
 
 /// The project's summary of a related method holds for the body it was made from only: a method of
@@ -589,7 +616,7 @@ fn caller_of_put(name: &str, tainted: bool) -> Vec<ControlFlowGraph> {
     let (src, first) = if tainted { ("x = src()\nput(x)\n", "x = src()") } else { ("x = 1\nput(x)\n", "x = 1") };
     let target = at(src, "x = ", "x");
     let mut put = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
-    put.receiver_type = Some("lib".to_owned());
+    put.receiver_type = Some("lib".into());
     let mut sites = vec![put];
     if tainted {
         sites.push(call("src", whole(src, "src()"), vec![]));
@@ -633,7 +660,7 @@ fn what_callers_pass_a_method_is_part_of_what_its_file_reads() {
     let reads = |callers: &[ControlFlowGraph]| -> (bool, String) {
         let all = every(&[&lib, callers]);
         let project = ProjectSummaries::following(&all, &spec(), true);
-        let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()));
+        let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()), |bytes| format!("{bytes:?}"));
         let mut hasher = DigestHasher::default();
         (surface.write_reads(&project, &mut hasher), hasher.hex())
     };
@@ -643,6 +670,6 @@ fn what_callers_pass_a_method_is_part_of_what_its_file_reads() {
     assert!(!reads(&caller_of_put("caller", false)).0, "a caller that passes a constant");
     let all = every(&[&lib, &caller_of_put("caller", true)]);
     let plain = ProjectSummaries::of(&all, &spec());
-    let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()));
+    let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()), |bytes| format!("{bytes:?}"));
     assert!(!surface.write_reads(&plain, &mut DigestHasher::default()), "a project that does not follow flows");
 }

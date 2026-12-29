@@ -39,7 +39,7 @@ mod tests {
     use super::super::args::parse;
     use super::*;
     use crate::application::doctor::UpdateHost;
-    use crate::domain::doctor::{CachedCheck, ReleaseLookup, UpdateCheckCache};
+    use crate::domain::doctor::{CachedCheck, Installation, InstallationInspection, ReleaseLookup, UpdateCheckCache};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -49,6 +49,14 @@ mod tests {
         fn latest(&self) -> Option<String> {
             self.0.set(self.0.get() + 1);
             Some("v0.13.0".to_owned())
+        }
+    }
+
+    struct Script;
+
+    impl InstallationInspection for Script {
+        fn installation(&self) -> Installation {
+            Installation::UnixScript
         }
     }
 
@@ -65,7 +73,7 @@ mod tests {
     fn after(args: &[&str]) -> (String, u32) {
         let lookups = Rc::new(Cell::new(0));
         let host = UpdateHost { interactive: true, ..UpdateHost::default() };
-        let notice = UpdateNotice::new("0.12.4", Box::new(Newer(Rc::clone(&lookups))), Box::new(NoCache), Box::new(|| 0), host);
+        let notice = UpdateNotice::new("0.12.4", Box::new(Newer(Rc::clone(&lookups))), Box::new(NoCache), Box::new(|| 0), host, Box::new(Script));
         let argv: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
         let mut err = Vec::new();
         print(skip_reason(&parse(&argv, None).action), &notice, &mut err);

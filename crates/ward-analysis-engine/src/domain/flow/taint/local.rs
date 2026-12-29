@@ -3,8 +3,7 @@
 
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind,
-};
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowName};
 
 const THIS: &str = "this";
 const PACKAGE_END: char = ':';
@@ -174,14 +173,15 @@ impl LocalMethod {
 
 // Parameters and receiver.
 impl LocalMethod {
-    /// The parameter names, in order.
+    /// The parameter names, in order. A lowering gives no parameter access to a receiver that the
+    /// arity does not count, as Rust's `self`: no name says that a parameter is a receiver.
     pub(super) fn parameters(&self) -> Vec<String> {
         self.graph
             .blocks()
             .iter()
             .flat_map(|block| block.accesses.iter())
             .filter(|access| access.kind == AccessKind::Parameter)
-            .map(|access| access.name.clone())
+            .map(|access| access.name.to_string())
             .collect()
     }
 
@@ -245,11 +245,11 @@ fn marked_block(block: &BasicBlock, parameter: &str) -> BasicBlock {
     let mut sites = block.sites.clone();
     sites.push(FlowSite {
         kind: FlowSiteKind::Parameter,
-        name: parameter.to_owned(),
-        qualifier: String::new(),
+        name: parameter.into(),
+        qualifier: FlowName::default(),
         receiver_type: None,
-        annotations: vec![MARK.to_owned()],
-        arguments: Vec::new(),
+        annotations: vec![FlowName::from(MARK)].into(),
+        arguments: Box::default(),
         span: access.span,
     });
     BasicBlock {

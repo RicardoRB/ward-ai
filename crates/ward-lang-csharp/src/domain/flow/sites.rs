@@ -121,7 +121,7 @@ impl CSharpFlowSites {
         } else if let Some(made) = chain.made.as_ref().filter(|_| qualifier.ends_with("()")) {
             notes.push(format!("ward:returned:{made}"));
         }
-        if let Some(written) = self.outward.predefined.get(qualifier).or(site.receiver_type.as_ref()) {
+        if let Some(written) = self.outward.predefined.get(qualifier).map(String::as_str).or(site.receiver_type.as_deref()) {
             notes.push(format!("ward:written:{written}"));
         }
         let at = chain.receiver;
@@ -159,11 +159,11 @@ impl CSharpFlowSites {
         if written.member && !written.qualifier.is_empty() {
             found.push(FlowSite {
                 kind: FlowSiteKind::MemberWrite,
-                receiver_type: self.receiver(&written.qualifier),
-                name: written.name,
-                qualifier: written.qualifier,
-                annotations: Vec::new(),
-                arguments: vec![value.span],
+                receiver_type: self.receiver(&written.qualifier).map(Into::into),
+                name: written.name.into(),
+                qualifier: written.qualifier.into(),
+                annotations: Default::default(),
+                arguments: vec![value.span].into(),
                 span: between(&target.span, &node.span),
             });
         }
@@ -182,10 +182,10 @@ impl CSharpFlowSites {
     fn site(&self, name: String, qualifier: String, arguments: &[&SyntaxNode], span: Span) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name,
-            receiver_type: self.receiver(&qualifier),
-            qualifier,
-            annotations: Vec::new(),
+            name: name.into(),
+            receiver_type: self.receiver(&qualifier).map(Into::into),
+            qualifier: qualifier.into(),
+            annotations: Default::default(),
             arguments: arguments.iter().map(|a| a.span).collect(),
             span,
         }
@@ -270,11 +270,11 @@ impl CSharpFlowSites {
         if !called && !target {
             found.push(FlowSite {
                 kind: FlowSiteKind::MemberRead,
-                name: chain.name.clone(),
-                receiver_type: self.receiver(&qualifier),
-                qualifier,
-                annotations: Vec::new(),
-                arguments: vec![receiver],
+                name: chain.name.clone().into(),
+                receiver_type: self.receiver(&qualifier).map(Into::into),
+                qualifier: qualifier.into(),
+                annotations: Default::default(),
+                arguments: vec![receiver].into(),
                 span: chain.span(),
             });
         }
@@ -290,19 +290,19 @@ impl CSharpFlowSites {
             let span = between(&chain.start, &last);
             let mut site = self.site(chain.name.clone(), chain.qualifier.clone(), &arguments, span);
             if !chain.member && self.methods.contains(&chain.name) {
-                site.receiver_type = Some(self.scope.clone());
+                site.receiver_type = Some(self.scope.clone().into());
             }
-            site.annotations = self.lookup(&site, chain);
+            site.annotations = self.lookup(&site, chain).into();
             chain.made = Some(key(&site));
             found.push(site);
             if chain.member && strips_line_breaks(&chain.name, &arguments) {
                 found.push(FlowSite {
                     kind: FlowSiteKind::Call,
-                    name: LINE_BREAKS_STRIPPED.to_owned(),
+                    name: LINE_BREAKS_STRIPPED.into(),
                     receiver_type: None,
-                    qualifier: String::new(),
-                    annotations: Vec::new(),
-                    arguments: vec![chain.receiver],
+                    qualifier: Default::default(),
+                    annotations: Default::default(),
+                    arguments: vec![chain.receiver].into(),
                     span,
                 });
             }

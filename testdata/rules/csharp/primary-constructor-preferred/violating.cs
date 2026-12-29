@@ -24,3 +24,25 @@ public class Child : Base
         Label = label;
     }
 }
+
+internal sealed class Hidden
+{
+    private readonly string name;
+
+    public Hidden(string name)
+    {
+        this.name = name;
+    }
+}
+
+public struct Point
+{
+    public int X { get; private set; }
+    public int Y { get; init; }
+
+    public Point(int x, int y)
+    {
+        X = x;
+        Y = y;
+    }
+}

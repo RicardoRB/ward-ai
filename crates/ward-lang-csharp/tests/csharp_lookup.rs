@@ -24,8 +24,8 @@ fn calls(source: &str) -> Vec<String> {
     let sites = graphs.iter().flat_map(|g| g.blocks()).flat_map(|b| &b.sites).filter(|s| s.kind == FlowSiteKind::Call);
     sites
         .map(|site| {
-            assert_eq!(site.annotations.first().map(String::as_str), Some("ward:lookup"), "{}", site.name);
-            let notes: Vec<&str> = site.annotations[1..].iter().map(|note| note.split_once("receiver:").map_or(note.as_str(), |_| "at")).collect();
+            assert_eq!(site.annotations.first().map(|note| &**note), Some("ward:lookup"), "{}", site.name);
+            let notes: Vec<&str> = site.annotations[1..].iter().map(|note| note.split_once("receiver:").map_or(&**note, |_| "at")).collect();
             format!("{}.{} {} | {}", site.qualifier, site.name, site.receiver_type.as_deref().unwrap_or("-"), notes.join(" "))
         })
         .collect()

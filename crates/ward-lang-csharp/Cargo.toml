@@ -10,6 +10,7 @@ publish = false
 ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 log = "0.4"
+serde_json = "1"
 
 [dev-dependencies]
 # The tests check every shared taint part against the part built for the file alone (#1190).

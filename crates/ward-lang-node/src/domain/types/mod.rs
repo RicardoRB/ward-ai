@@ -19,10 +19,12 @@ mod refs;
 mod tree;
 mod typer;
 mod unit;
+mod uses;
 
 pub use program::{Program, ProjectResolver};
 pub(crate) use literals::starts_number;
-pub(crate) use locator::types_name;
+pub(crate) use locator::{directory_of, relative, types_name};
+pub(crate) use program::is_javascript;
 
 use facts::FactBuilder;
 use members::Members;
@@ -30,9 +32,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use typer::Typer;
 use unit::UnitModel;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+
+/// The files that the `/// <reference path>` lines of the file at `from`, whose text is `text`,
+/// name. A file that declares globals makes the files it references declare them too.
+#[must_use]
+pub fn path_references(from: &str, text: &str) -> Vec<String> {
+    read::references(text).iter().filter_map(|reference| reference.strip_prefix("path:")).map(|value| locator::path_target(from, value)).collect()
+}
+
+/// What a [`Program`] keeps of the file of `tree`, whose text is `text`, as bytes: all that the
+/// facts of another file read of it. None when a text of it is too long to encode.
+pub(crate) fn encoded_declarations(tree: &SyntaxNode, text: &str) -> Option<Vec<u8>> {
+    codec::encode(&read::read(tree, text))
+}
 
 /// The native facts over the declarations of one project. Units are answered at the same time: they
 /// share the declarations of the program, and each thread has its own guards against cycles in name
@@ -63,15 +78,22 @@ impl NativeNodeTypeFacts {
 }
 
 impl TypeFacts for NativeNodeTypeFacts {
-    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let node = matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript);
         if !node || spans.is_empty() || kinds.is_empty() {
-            return Arc::new(UnitTypeFacts::default());
+            return Arc::default();
         }
-        let tree = self.frontend.parse(unit).tree;
-        let scopes = self.scopes.analyze(unit, &tree);
-        let module = self.program.unit_module(unit.path(), read::read(&tree, unit.text()));
-        let model = UnitModel::new(&tree, &scopes, module);
+        let parsed;
+        let tree = match tree {
+            Some(tree) => tree,
+            None => {
+                parsed = self.frontend.parse(unit).tree;
+                &parsed
+            }
+        };
+        let scopes = self.scopes.analyze(unit, tree);
+        let module = self.program.unit_module(unit.path(), read::read(tree, unit.text()));
+        let model = UnitModel::new(tree, &scopes, module);
         let members = Members::new(Arc::clone(&self.program));
         let typer = Typer::new(&model, &members, (self.may_be_undefined)(unit.path()));
         let builder = FactBuilder::new(&typer, unit.path());

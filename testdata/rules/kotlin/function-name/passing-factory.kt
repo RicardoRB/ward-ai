@@ -29,3 +29,27 @@ fun Source(lines: Boolean, text: String): Source = when (lines) {
     true -> SourceOfLines(listOf(text))
     false -> SourceOfText(text)
 }
+
+interface Codec
+
+object JsonCodec : Codec
+
+fun JsonCodec(): Codec = JsonCodec
+
+fun Empty(): Codec = @Suppress("DEPRECATION") Empty
+
+class Path(val text: String) : Codec
+
+fun Codec(text: String): Codec = Path<String>(text)
+
+fun Codec(): JsonCodec = JsonCodec
+
+object Nothing2 : Codec
+
+fun Codec(missing: Boolean) = Nothing2
+
+fun Reader(mode: Int) = Reader {
+    println(mode)
+}
+
+fun <T> Holder(value: T) = Holder<List<T>>(listOf(value))

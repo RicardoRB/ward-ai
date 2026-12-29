@@ -222,11 +222,11 @@ fn occurrences(used: &GuardUse, nodes: &[&SyntaxNode], texts: &[String]) -> Vec<
 fn site(used: &GuardUse, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Validated,
-        name: used.name.clone(),
-        qualifier: used.qualifier.clone(),
-        receiver_type: used.receiver.clone(),
-        annotations: vec![format!("ward:arity:{}", used.arity)],
-        arguments: vec![span],
+        name: used.name.clone().into(),
+        qualifier: used.qualifier.clone().into(),
+        receiver_type: used.receiver.clone().map(Into::into),
+        annotations: vec![format!("ward:arity:{}", used.arity)].into(),
+        arguments: vec![span].into(),
         span,
     }
 }
@@ -239,10 +239,10 @@ pub fn comparison(node: &SyntaxNode) -> Option<FlowSite> {
     }
     Some(FlowSite {
         kind: FlowSiteKind::Validated,
-        name: "comparison".to_owned(),
-        qualifier: String::new(),
+        name: "comparison".into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
+        annotations: Default::default(),
         arguments: node
             .children
             .iter()
@@ -345,11 +345,11 @@ pub fn has_identifier(words: &[String]) -> bool {
 pub fn literal_choice(condition: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Validated,
-        name: "literal-choice".to_owned(),
-        qualifier: String::new(),
+        name: "literal-choice".into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: vec![condition],
+        annotations: Default::default(),
+        arguments: vec![condition].into(),
         span: condition,
     }
 }
@@ -383,11 +383,11 @@ fn is_literal(node: &SyntaxNode) -> bool {
 pub fn fixed_lookup(span: Span, keys: Vec<Span>) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Validated,
-        name: "fixed-lookup".to_owned(),
-        qualifier: String::new(),
+        name: "fixed-lookup".into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: keys,
+        annotations: Default::default(),
+        arguments: keys.into(),
         span,
     }
 }

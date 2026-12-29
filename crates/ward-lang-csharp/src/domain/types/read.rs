@@ -1,6 +1,9 @@
 //! Reads the declarations of the C# files of a project: namespaces (block and file scoped),
-//! usings, types with their base lists and members.
+//! usings, types with their base lists and members. A file is read on its own, from its tree and
+//! text alone, so that what it declares can be kept between runs; the files are then joined in the
+//! order of the project.
 
+use super::assembly;
 use super::consts;
 use super::expr::TypeExpr;
 use super::usage::Usage;
@@ -14,6 +17,33 @@ use ward_analysis_api::domain::types::{ParameterModifier, TypeKind};
 const BODY: &str = "type_declaration_body";
 const ACCESS: [&str; 4] = ["public", "protected", "internal", "private"];
 
+/// What one file declares, without anything its project adds: no implicit usings, and parts that
+/// name no file yet.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) struct FileDeclarations {
+    /// The type declarations, each before the ones nested in it.
+    pub types: Vec<FileType>,
+    pub namespaces: BTreeSet<String>,
+    pub global_usings: Vec<Using>,
+    pub usage: Usage,
+    /// The names of the assembly attributes the file writes.
+    pub attributes: Vec<String>,
+}
+
+/// One type declaration of a file.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct FileType {
+    pub key: String,
+    /// The dotted name without the arity.
+    pub name: String,
+    pub arity: usize,
+    pub kind: TypeKind,
+    pub mods: BTreeSet<String>,
+    pub part: Part,
+    /// The start offset of the declaration in the file.
+    pub start: usize,
+}
+
 /// What the files declare, before the bases are resolved.
 #[derive(Default)]
 pub(super) struct Declared {
@@ -26,17 +56,55 @@ pub(super) struct Declared {
 }
 
 impl Declared {
-    /// Reads the compilation unit of the file `path`.
-    pub fn read_file(&mut self, path: &str, tree: &SyntaxNode, implicit: &[String]) {
-        self.usage.read_file(tree);
-        if let Some(unit) = child(tree, "compilation_unit") {
-            let usings = implicit.iter().map(|namespace| Using::Namespace(namespace.clone())).collect();
-            let mut levels = Arc::from([Level { namespace: String::new(), usings }]);
-            self.container(path, unit, &mut levels);
+    /// Adds what the file `path` declares, after the files added before it. `implicit` are the
+    /// namespaces its project imports without a `using`. Gives back the assembly attributes the
+    /// file writes.
+    pub fn add(&mut self, path: &str, file: FileDeclarations, implicit: &[String]) -> Vec<String> {
+        let FileDeclarations { types, namespaces, global_usings, usage, attributes } = file;
+        self.usage.merge(usage);
+        self.namespaces.extend(namespaces);
+        self.global_usings.extend(global_usings);
+        let mut chains = BTreeMap::new();
+        for FileType { key, name, arity, kind, mods, mut part, start } in types {
+            path.clone_into(&mut part.file);
+            // Parts that share a chain of levels share the one with the implicit usings too.
+            let chain = chains.entry(Arc::as_ptr(&part.levels).cast::<Level>()).or_insert_with(|| (Arc::clone(&part.levels), with_implicit(&part.levels, implicit)));
+            part.levels = Arc::clone(&chain.1);
+            let decl = self.types.entry(key.clone()).or_insert_with(|| Decl { name, arity, kind, mods: BTreeSet::new(), parts: Vec::new(), library: Library::Project, bases: Vec::new() });
+            decl.mods.extend(mods);
+            decl.parts.push(part);
+            self.sites.insert((path.to_owned(), start), (key, decl.parts.len() - 1));
         }
+        attributes
+    }
+}
+
+/// `levels` with the `implicit` namespaces in front of the usings of the outermost level.
+fn with_implicit(levels: &Arc<[Level]>, implicit: &[String]) -> Arc<[Level]> {
+    if implicit.is_empty() {
+        return Arc::clone(levels);
+    }
+    let mut all = levels.to_vec();
+    if let Some(outermost) = all.first_mut() {
+        let own = std::mem::take(&mut outermost.usings);
+        outermost.usings = implicit.iter().map(|namespace| Using::Namespace(namespace.clone())).chain(own).collect();
+    }
+    all.into()
+}
+
+impl FileDeclarations {
+    /// Reads the compilation unit of a file that holds `text`.
+    pub fn read(tree: &SyntaxNode, text: &str) -> Self {
+        let mut found = Self { attributes: assembly::written(tree, text), ..Self::default() };
+        found.usage.read_file(tree);
+        if let Some(unit) = child(tree, "compilation_unit") {
+            let mut levels = Arc::from([Level::default()]);
+            found.container(unit, &mut levels);
+        }
+        found
     }
 
-    fn container(&mut self, path: &str, node: &SyntaxNode, levels: &mut Arc<[Level]>) {
+    fn container(&mut self, node: &SyntaxNode, levels: &mut Arc<[Level]>) {
         for member in children(node, "namespace_member_declaration") {
             for declaration in &member.children {
                 match declaration.kind.as_str() {
@@ -45,11 +113,11 @@ impl Declared {
                         let mut inner = Arc::clone(levels);
                         self.enter(declaration, &mut inner);
                         if let Some(body) = child(declaration, "namespace_body") {
-                            self.container(path, body, &mut inner);
+                            self.container(body, &mut inner);
                         }
                     }
                     "file_scoped_namespace_declaration" => self.enter(declaration, levels),
-                    "type_declaration" => self.type_declaration(path, declaration, &Site { levels, outer: &[], params: &[], container: current(levels) }),
+                    "type_declaration" => self.type_declaration(declaration, &Site { levels, outer: &[], params: &[], container: current(levels) }),
                     _ => {}
                 }
             }
@@ -89,7 +157,7 @@ impl Declared {
     }
 
     /// Reads a `type_declaration`, or a `member_declaration` that declares a nested type.
-    fn type_declaration(&mut self, path: &str, declaration: &SyntaxNode, site: &Site<'_>) {
+    fn type_declaration(&mut self, declaration: &SyntaxNode, site: &Site<'_>) {
         let Some(shape) = shape(declaration) else { return };
         let simple = name_text(shape);
         if simple.is_empty() {
@@ -104,7 +172,7 @@ impl Declared {
         let kind = kind_of(shape);
         let conversions = conversions(shape);
         let part = Part {
-            file: path.to_owned(),
+            file: String::new(),
             levels: Arc::clone(site.levels),
             outer: site.outer.to_vec(),
             type_params: params.clone(),
@@ -114,16 +182,14 @@ impl Declared {
             primary: primary(shape),
             converts: !conversions.is_empty(),
             conversions,
+            equates: operators(shape).any(|operator| child(operator, "overloadable_operator").is_some_and(|token| text(token) == "==")),
         };
-        let decl = self.types.entry(type_key.clone()).or_insert_with(|| Decl { name: full.clone(), arity: own.len(), kind, mods: BTreeSet::new(), parts: Vec::new(), library: Library::Project, bases: Vec::new() });
-        decl.mods.extend(mods);
-        decl.parts.push(part);
-        self.sites.insert((path.to_owned(), shape.span.start_offset()), (type_key.clone(), decl.parts.len() - 1));
+        self.types.push(FileType { key: type_key.clone(), name: full.clone(), arity: own.len(), kind, mods, part, start: shape.span.start_offset() });
         let mut outer = site.outer.to_vec();
         outer.push(type_key);
         let nested = Site { levels: site.levels, outer: &outer, params: &params, container: &full };
         for member in child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration")) {
-            self.type_declaration(path, member, &nested);
+            self.type_declaration(member, &nested);
         }
     }
 
@@ -195,11 +261,16 @@ fn type_parameters(node: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The `operator_declaration`s of the body of the type.
+fn operators(shape: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first())).filter(|member| member.kind == "operator_declaration")
+}
+
 /// The conversion operators the body of the type declares: an `operator_declaration` that says `implicit` or `explicit`.
 fn conversions(shape: &SyntaxNode) -> Vec<Conversion> {
-    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
-    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first()))
-        .filter(|member| member.kind == "operator_declaration" && (has_token(member, "implicit") || has_token(member, "explicit")))
+    operators(shape)
+        .filter(|member| has_token(member, "implicit") || has_token(member, "explicit"))
         .map(|member| Conversion {
             explicit: has_token(member, "explicit"),
             from: child(member, "parameter_list").and_then(|list| children(list, "parameter").next()).and_then(|parameter| child(parameter, "type_")).and_then(TypeExpr::of),

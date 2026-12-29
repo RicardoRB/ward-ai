@@ -2,7 +2,10 @@
 //! `dev.ward.analysis.domain.node.types` check them.
 mod declarations;
 mod expressions;
+mod given_tree;
 mod members;
 mod narrowing;
 mod number_literals;
+mod outside_reads;
+mod recorded_reads;
 mod scenarios;

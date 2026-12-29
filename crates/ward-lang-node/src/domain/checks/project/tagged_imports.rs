@@ -11,13 +11,13 @@
 //! import, a namespace import, `require` and dynamic imports are not followed; upgrade by following
 //! each export to the declaration it re-exports.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use super::symbols::Project;
-use crate::domain::project::jsdoc::{Tags, declaration_tags};
+use crate::domain::project::jsdoc::Tags;
 use crate::domain::project::paths::parent;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const INDEX_FILES: [&str; 2] = ["index", "mod"];
@@ -41,8 +41,8 @@ pub struct TaggedImportCheck {
 impl TaggedImportCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String, tag: ImportTag) -> Self {
-        Self { message, tag }
+    pub const fn new(message: String, tag: ImportTag) -> OverFacts<Self> {
+        OverFacts(Self { message, tag })
     }
 
     /// The visibility word to report for an import of a declaration tagged `tags` from `from`.
@@ -57,22 +57,13 @@ impl TaggedImportCheck {
     }
 }
 
-impl ProjectCheck for TaggedImportCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(&self, trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let project = Project::new(trees, files);
-        let mut tags: BTreeMap<&str, BTreeMap<String, Tags>> = BTreeMap::new();
+impl FactsCheck for TaggedImportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let project = Project::new(facts, files);
         let mut found = Vec::new();
-        for from in trees.keys() {
+        for from in facts.keys() {
             for import in project.named_imports(from) {
-                let declared = tags.entry(import.target).or_insert_with(|| {
-                    let read = declaration_tags(&trees[import.target]);
-                    log::debug!("event=jsdoc_tags_read file={} declarations={}", import.target, read.len());
-                    read
-                });
+                let declared = &facts[import.target].tags;
                 if let Some(visibility) = declared.get(&import.name.member).and_then(|t| self.breach(t, from, import.target)) {
                     log::debug!("event=tagged_import_reported file={from} name={} tag={:?}", import.name.member, self.tag);
                     let message = self.message.replace("{visibility}", &visibility);

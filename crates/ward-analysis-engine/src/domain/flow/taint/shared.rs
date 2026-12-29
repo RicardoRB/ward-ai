@@ -204,6 +204,10 @@ pub struct FileShared {
     closure_sites: Option<ClosureSites>,
     /// What the file and the files around it declare, read from the project's postings.
     closure_declared: Option<(Known, Declared, ClosureExternals)>,
+    /// Verify mode (#1395): the path of the file and the graphs around it with their syntax nodes,
+    /// when those the rules read are slim.
+    #[cfg(any(test, feature = "verify-shared"))]
+    full: Option<(String, RelatedGraphs)>,
 }
 
 // Building the shared part of a file.
@@ -264,6 +268,22 @@ impl FileShared {
             ClosureExternals::new(Arc::clone(postings), related),
         ));
         self
+    }
+}
+
+// The graphs that verify mode compares the slim ones with.
+#[cfg(any(test, feature = "verify-shared"))]
+impl FileShared {
+    /// These parts of the file at `path`, whose related graphs with all their nodes are `full`.
+    #[must_use]
+    pub fn with_full_related(mut self, path: &str, full: RelatedGraphs) -> Self {
+        self.full = Some((path.to_owned(), full));
+        self
+    }
+
+    /// The path and the full related graphs given to `with_full_related`.
+    pub(super) fn full_related(&self) -> Option<(&str, &RelatedGraphs)> {
+        self.full.as_ref().map(|(path, full)| (path.as_str(), full))
     }
 }
 
@@ -511,11 +531,11 @@ impl SiteIndex {
             .flat_map(|block| block.sites.iter());
         for site in sites {
             let names = index.names.entry(site.kind).or_default();
-            if !names.contains(&site.name) {
-                names.insert(site.name.clone());
+            if !names.contains(site.name.as_str()) {
+                names.insert(site.name.to_string());
             }
             if site.kind == FlowSiteKind::Parameter {
-                index.annotations.extend(site.annotations.iter().cloned());
+                index.annotations.extend(site.annotations.iter().map(ToString::to_string));
             }
         }
         index
@@ -566,11 +586,11 @@ mod tests {
     fn call(name: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: String::new(),
+            name: name.into(),
+            qualifier: Default::default(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -624,9 +644,9 @@ mod tests {
     fn parameter(annotation: &str, type_name: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Parameter,
-            name: "p".to_owned(),
-            receiver_type: Some(type_name.to_owned()),
-            annotations: vec![annotation.to_owned()],
+            name: "p".into(),
+            receiver_type: Some(type_name.into()),
+            annotations: vec![annotation.to_owned()].into(),
             ..call("p")
         }
     }

@@ -31,7 +31,7 @@ fn spec() -> TaintSpec {
 
 fn graphs(source: &str) -> Vec<ControlFlowGraph> {
     let unit = SourceUnit::new("Sample.swift", AnalysisLanguage::Swift, source).expect("unit");
-    SwiftControlFlow.lower(&unit, &SwiftFrontend.parse(&unit).tree).graphs
+    SwiftControlFlow::default().lower(&unit, &SwiftFrontend.parse(&unit).tree).graphs
 }
 
 fn names(source: &str) -> Vec<String> {
@@ -97,7 +97,7 @@ fn a_creation_is_named_with_its_first_label_and_a_shared_instance_names_its_type
     let receivers: Vec<String> = shared
         .iter()
         .filter(|s| s.name == "contents" || s.name == "queryItems")
-        .map(|s| s.receiver_type.clone().unwrap_or_default())
+        .map(|s| s.receiver_type.as_deref().unwrap_or_default().to_owned())
         .collect();
     assert_eq!(receivers, ["FileManager", "URLComponents"]);
 }
@@ -155,7 +155,7 @@ fn dumps(folder: &Path, out: &mut Vec<PathBuf>) {
 
 fn dump_of(source: &str) -> String {
     let unit = SourceUnit::new("m.swift", AnalysisLanguage::Swift, source).expect("unit");
-    SwiftControlFlow
+    SwiftControlFlow::default()
         .lower(&unit, &SwiftFrontend.parse(&unit).tree)
         .graphs
         .iter()

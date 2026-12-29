@@ -11,7 +11,7 @@
 //! They also mark what each half of a returned result comes from (`ward:result-value`, `ward:result-taken`), the
 //! error that `?` passes on included, mark the calls whose error value alone is taken (`ward:error-value`), bind the
 //! pattern of a result from what its half comes from, and write the values of a loop's `break`s and of `x = match ..`
-//! from each of them.
+//! from each of them. A `self` receiver has no parameter access, as a call passes it no argument (#1406).
 
 use std::fmt::Write as _;
 use std::fs;

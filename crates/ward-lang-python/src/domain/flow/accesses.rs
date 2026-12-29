@@ -58,13 +58,13 @@ impl SharedAccesses {
         match state.declarations.get(name) {
             Some(declaration) if state.tracked => vec![
                 VariableAccess {
-                    name: name.to_owned(),
+                    name: name.into(),
                     kind: AccessKind::Write,
                     span,
                     declaration: *declaration,
                 },
                 VariableAccess {
-                    name: name.to_owned(),
+                    name: name.into(),
                     kind: AccessKind::Read,
                     span,
                     declaration: *declaration,
@@ -80,7 +80,7 @@ impl SharedAccesses {
         for parameter in parameters {
             state
                 .declarations
-                .entry(parameter.name.clone())
+                .entry(parameter.name.to_string())
                 .or_insert(parameter.span);
         }
     }
@@ -108,7 +108,7 @@ fn declared(
         .into_iter()
         .map(|access| {
             let declaration = *declarations
-                .entry(access.name.clone())
+                .entry(access.name.to_string())
                 .or_insert(access.span);
             VariableAccess {
                 declaration,

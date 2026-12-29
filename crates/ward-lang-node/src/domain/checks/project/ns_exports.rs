@@ -11,17 +11,16 @@
 //! shortcut: a type counts as used when its own file names it again; the export of `default` is not
 //! reported; upgrade by resolving each member read to the declaration it reaches.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::members::public_files;
 use super::reported;
 use super::symbols::Project;
 use crate::domain::project::entries::entry_paths;
-use crate::domain::project::imports::{ImportedName, imported_names};
-use crate::domain::project::members::member_usage;
-use crate::domain::project::modules::{STAR_EXPORT, scan};
-use crate::domain::project::identifier_counts;
+use crate::domain::project::imports::ImportedName;
+use crate::domain::project::modules::STAR_EXPORT;
+use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE: &str = "*";
@@ -39,8 +38,8 @@ pub struct NamespaceExportCheck {
 impl NamespaceExportCheck {
     /// The check with its message; `types` reports exported types instead of values.
     #[must_use]
-    pub const fn new(message: String, types: bool) -> Self {
-        Self { message, types }
+    pub const fn new(message: String, types: bool) -> OverFacts<Self> {
+        OverFacts(Self { message, types })
     }
 
     /// The members the project reads from `target`, or none when it reads it in a way that names no
@@ -53,15 +52,16 @@ impl NamespaceExportCheck {
             if read.writes != read.imports.len() {
                 return None;
             }
-            let tree = &project.trees[*from];
+            let file = &project.files[*from];
             for import in &read.imports {
                 if import.member == NAMESPACE {
-                    let usage = member_usage(tree, &import.local);
-                    if usage.escaped {
-                        return None;
-                    }
                     namespaced = true;
-                    members.extend(usage.members);
+                    if let Some(usage) = file.usage.get(&import.local) {
+                        if usage.escaped {
+                            return None;
+                        }
+                        members.extend(usage.members.iter().cloned());
+                    }
                 } else {
                     members.insert(import.member.clone());
                 }
@@ -72,32 +72,27 @@ impl NamespaceExportCheck {
 
     fn unused_in(&self, path: &str, project: &Project<'_>, readers: &Readers<'_>) -> Vec<ProjectMatch> {
         let Some(read) = Self::members_read(project, path, readers) else { return Vec::new() };
-        let tree = &project.trees[path];
-        let facts = scan(tree);
-        let names = identifier_counts(tree);
+        let file = &project.files[path];
+        let facts = &file.modules;
         facts
             .exports
             .iter()
             .filter(|export| export.name != DEFAULT && !export.name.starts_with(STAR_EXPORT))
             .filter(|export| is_type(facts.kind_of(&export.name)) == self.types)
             .filter(|export| !read.contains(&export.name) && !facts.common_js.contains(&export.name))
-            .filter(|export| !(self.types && names.get(&export.name).copied().unwrap_or(0) > 1))
+            .filter(|export| !(self.types && file.identifiers.get(&export.name).copied().unwrap_or(0) > 1))
             .map(|export| reported(path, export.span, &self.message, &export.name))
             .collect()
     }
 }
 
-impl ProjectCheck for NamespaceExportCheck {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        self.project_with_files(trees, &ProjectFiles::empty())
-    }
-
-    fn project_with_files(&self, trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let project = Project::new(trees, files);
-        let paths: BTreeSet<String> = trees.keys().cloned().collect();
-        let public = public_files(trees, &crate::domain::dependency::ModuleResolver::of_project(paths.clone(), files), entry_paths(files, &paths));
+impl FactsCheck for NamespaceExportCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+        let project = Project::new(facts, files);
+        let paths: BTreeSet<String> = facts.keys().cloned().collect();
+        let public = public_files(facts, &ModuleResolver::of_project(paths.clone(), files), entry_paths(files, &paths));
         let readers = readers_of(&project);
-        trees.keys().filter(|path| !public.contains(*path)).flat_map(|path| self.unused_in(path, &project, &readers)).collect()
+        facts.keys().filter(|path| !public.contains(*path)).flat_map(|path| self.unused_in(path, &project, &readers)).collect()
     }
 }
 
@@ -111,19 +106,19 @@ struct Written {
 /// For each project file, the files that write something that resolves to it, each with what it writes.
 type Readers<'t> = BTreeMap<&'t str, BTreeMap<&'t str, Written>>;
 
-/// The readers of every file, found once for the project: each file is scanned and its imports are
-/// resolved once, not once for each file that it might read.
+/// The readers of every file, found once for the project: each specifier and import is resolved
+/// once, not once for each file that it might read.
 fn readers_of<'t>(project: &Project<'t>) -> Readers<'t> {
     let mut readers: Readers<'t> = BTreeMap::new();
-    for (from, tree) in project.trees {
-        for specifier in scan(tree).specifiers {
+    for (from, file) in project.files {
+        for specifier in &file.modules.specifiers {
             if let Some(target) = project.target(from, &specifier.specifier) {
                 readers.entry(target).or_default().entry(from.as_str()).or_default().writes += 1;
             }
         }
-        for import in imported_names(tree) {
+        for import in &file.imports {
             if let Some(target) = project.target(from, &import.specifier) {
-                readers.entry(target).or_default().entry(from.as_str()).or_default().imports.push(import);
+                readers.entry(target).or_default().entry(from.as_str()).or_default().imports.push(import.clone());
             }
         }
     }

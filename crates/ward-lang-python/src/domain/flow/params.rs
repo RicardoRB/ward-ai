@@ -54,7 +54,7 @@ fn access(name: &SyntaxNode) -> VariableAccess {
     VariableAccess {
         name: tokens(name)
             .first()
-            .map_or_else(String::new, |t| text(t).to_owned()),
+            .map_or_else(String::new, |t| text(t).to_owned()).into(),
         kind: AccessKind::Parameter,
         span: name.span,
         declaration: name.span,
@@ -121,11 +121,11 @@ fn list_sites(
         if !annotations.is_empty() {
             sites.push(FlowSite {
                 kind: FlowSiteKind::Parameter,
-                name: identifier,
-                qualifier: String::new(),
+                name: identifier.into(),
+                qualifier: Default::default(),
                 receiver_type: None,
-                annotations,
-                arguments: Vec::new(),
+                annotations: annotations.into(),
+                arguments: Default::default(),
                 span: name.span,
             });
         }

@@ -110,14 +110,15 @@ fn a_corrupt_entry_is_analysed_again() {
     assert_eq!(again.result.findings().len(), 1);
 }
 
-/// Type facts that count the prefetches asked of them.
+/// Type facts that count the prefetches asked of them, and record the units loaded ahead.
 #[derive(Default)]
-struct Prefetched(std::sync::atomic::AtomicUsize);
+struct Prefetched(std::sync::atomic::AtomicUsize, std::sync::Mutex<Vec<usize>>);
 
 impl ward_analysis_api::domain::port::TypeFacts for Prefetched {
-    fn facts_of(
+    fn facts_in(
         &self,
         _: &ward_analysis_api::domain::ir::SourceUnit,
+        _: Option<&ward_analysis_api::domain::ir::SyntaxNode>,
         _: &[ward_analysis_api::domain::ir::Span],
         _: &std::collections::BTreeSet<ward_analysis_api::domain::types::FactKind>,
     ) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
@@ -127,6 +128,30 @@ impl ward_analysis_api::domain::port::TypeFacts for Prefetched {
     fn prefetch(&self) {
         self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
+
+    fn load_ahead(&self, units: &[&ward_analysis_api::domain::ir::SourceUnit]) {
+        self.1.lock().expect("lock").push(units.len());
+    }
+}
+
+#[test]
+fn facts_are_loaded_ahead_only_with_a_thread_to_spare_and_never_on_a_fully_cached_run() {
+    use ward_analysis_engine::domain::rule::RuleCapability;
+    let frontend = frontend();
+    let facts = Arc::new(Prefetched::default());
+    let supports = [support(Python, &frontend).with_type_facts(facts.clone())];
+    let body = "check = \"forbidden-node\"\nkinds = [\"NAME\"]\nmessage = \"m\"\n";
+    let rules = [ward_analysis_engine::domain::rule::RuleDefinition::new("ward:python/names", [Python], RuleCapability::Types, ward_analysis_api::domain::ir::AnalysisSeverity::Error, body).expect("rule")];
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let run = |threads, cache: &MemoryCache| {
+        let limit = Arc::new(ward_analysis_api::domain::port::WorkLimit::new(threads).expect("limit"));
+        drop(super::common::run_cached(&engine().with_work_limit(limit), &units, &supports, &rules, cache, "0"));
+        facts.1.lock().expect("lock").drain(..).collect::<Vec<_>>()
+    };
+    assert_eq!(run(1, &MemoryCache::default()), Vec::<usize>::new(), "one thread loads after the preparation");
+    let cache = MemoryCache::default();
+    assert_eq!(run(2, &cache), [2], "every unit the run analyses is offered");
+    assert_eq!(run(2, &cache), Vec::<usize>::new(), "a fully cached run loads nothing");
 }
 
 #[test]

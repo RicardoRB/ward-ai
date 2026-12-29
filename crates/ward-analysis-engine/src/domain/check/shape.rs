@@ -26,7 +26,7 @@
 //! tokens. `$~x` binds a folded spelling: the text without quotes, a leading `@`, `_` or `-`, in lower
 //! case, so a later `$~x` meets a name and a string that spell the same words in another case.
 use super::walk::{COMMENT_KIND, leaf_text, leaves, spaced_text};
-use crate::domain::regex::JavaRegex;
+use crate::domain::regex::{JavaRegex, Patterns};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -107,9 +107,22 @@ impl Shape {
     /// # Errors
     /// Fails with the reason when `text` is not a shape.
     pub fn parse(text: &str) -> Result<Self, String> {
+        Self::parse_with(text, None)
+    }
+
+    /// Like `parse`, with the regexes of the shape shared through `patterns`.
+    ///
+    /// # Errors
+    /// Fails with the reason when `text` is not a shape.
+    pub fn parse_sharing(text: &str, patterns: &Patterns) -> Result<Self, String> {
+        Self::parse_with(text, Some(patterns))
+    }
+
+    fn parse_with(text: &str, patterns: Option<&Patterns>) -> Result<Self, String> {
         let mut parser = Parser {
             chars: text.chars().collect(),
             at: 0,
+            patterns,
         };
         let pattern = parser.pattern()?;
         parser.skip_space();
@@ -142,6 +155,29 @@ impl Shape {
         self.0.matches(node, true, &mut captures).then_some(captures)
     }
 
+    /// The kinds of a shape `(^ (kinds …))`, which a node or a node below it has. A caller that asks one tree many times
+    /// keeps the nodes of these kinds and asks [`Self::matches_sought`] of each.
+    #[must_use]
+    pub fn sought_kinds(&self) -> Option<&[String]> {
+        match self.sought()? {
+            Pattern::Node { kinds, .. } if !kinds.is_empty() => Some(kinds),
+            _ => None,
+        }
+    }
+
+    /// Whether `node` itself has the shape inside `(^ …)`, a `$name` already bound in `bound` keeping its value.
+    #[must_use]
+    pub fn matches_sought(&self, node: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        self.sought().is_some_and(|inner| inner.matches(node, true, &mut bound.to_vec()))
+    }
+
+    fn sought(&self) -> Option<&Pattern> {
+        match &self.0 {
+            Pattern::Within(inner) => Some(inner),
+            _ => None,
+        }
+    }
+
     /// Whether the shape holds a `$name` capture, so that what it matches depends on `bound`.
     #[must_use]
     pub fn has_captures(&self) -> bool {
@@ -155,13 +191,14 @@ impl Shape {
     }
 }
 
-struct Parser {
+struct Parser<'p> {
     chars: Vec<char>,
     at: usize,
+    patterns: Option<&'p Patterns>,
 }
 
 // The cursor over the pattern text.
-impl Parser {
+impl Parser<'_> {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.at).copied()
     }
@@ -182,7 +219,7 @@ impl Parser {
 }
 
 // Parsing the parts of a pattern.
-impl Parser {
+impl Parser<'_> {
     fn pattern(&mut self) -> Result<Pattern, String> {
         self.skip_space();
         if self.peek() != Some('(') {
@@ -380,7 +417,7 @@ impl Parser {
             }
         }
         self.at += 1;
-        JavaRegex::new(&pattern).map_err(|error| error.to_string())
+        self.patterns.map_or_else(|| JavaRegex::new(&pattern), |patterns| patterns.compiled(&pattern)).map_err(|error| error.to_string())
     }
 
     /// The kinds `a|'b'|c`; empty for the wildcard `_`.
@@ -413,22 +450,17 @@ impl Parser {
 }
 
 /// The children of `node` that are code, not comments.
-fn code(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    node.children
-        .iter()
-        .filter(|child| child.kind != COMMENT_KIND)
-        .collect()
+fn code(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    node.children.iter().filter(|child| child.kind != COMMENT_KIND)
 }
 
-/// The nodes from `node` down through its single code children.
-fn wrappers(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut chain = vec![node];
-    let mut current = node;
-    while let [only] = code(current)[..] {
-        chain.push(only);
-        current = only;
-    }
-    chain
+/// The nodes from `node` down through its single code children. A search asks this of every node below another, so it
+/// makes no list.
+fn wrappers(node: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
+    std::iter::successors(Some(node), |above| {
+        let mut below = code(above);
+        below.next().filter(|_| below.next().is_none())
+    })
 }
 
 type Captures = Vec<(String, String)>;
@@ -438,11 +470,13 @@ impl Pattern {
     fn matches(&self, node: &SyntaxNode, exact: bool, captures: &mut Captures) -> bool {
         match self {
             Self::Node { kinds, items } => {
-                let candidates = if exact { vec![node] } else { wrappers(node) };
-                candidates.into_iter().any(|candidate| {
+                let mut candidates = wrappers(node).take(if exact { 1 } else { usize::MAX });
+                candidates.any(|candidate| {
                     let mark = captures.len();
-                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind))
-                        && sequence(items, &code(candidate), captures);
+                    let fits = (kinds.is_empty() || kinds.iter().any(|kind| candidate.kind == *kind)) && {
+                        let children: Vec<&SyntaxNode> = code(candidate).collect();
+                        anchors_hold(items, &children) && sequence(items, &children, captures)
+                    };
                     if !fits {
                         captures.truncate(mark);
                     }
@@ -476,9 +510,7 @@ impl Pattern {
 
 fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
     shape.matches(node, false, captures)
-        || code(node)
-            .into_iter()
-            .any(|child| within(shape, child, captures))
+        || code(node).any(|child| within(shape, child, captures))
 }
 
 /// A string literal without its quotes (double or single), or a template reference without its
@@ -515,6 +547,26 @@ fn bind(capture: Option<&Capture>, node: &SyntaxNode, captures: &mut Captures) -
             captures.push((name.clone(), text));
             true
         }
+    }
+}
+
+/// Whether the tokens and names at a fixed place fit their child: those before the first gap or repeat count from the front,
+/// those after the last from the back. It searches nothing, so it runs before `sequence` searches below a child.
+fn anchors_hold(items: &[Item], children: &[&SyntaxNode]) -> bool {
+    let fixed = |item: &&Item| matches!(item, Item::Pattern(_));
+    let head = items.iter().take_while(fixed).count();
+    let tail = items[head..].iter().rev().take_while(fixed).count();
+    let length = if head == items.len() { children.len() == head } else { children.len() >= head + tail };
+    length
+        && items[..head].iter().zip(children).all(|(item, child)| token_fits(item, child))
+        && items[items.len() - tail..].iter().rev().zip(children.iter().rev()).all(|(item, child)| token_fits(item, child))
+}
+
+/// Whether `child` can fit `item`, as far as a token kind or a name alone can tell.
+fn token_fits(item: &Item, child: &SyntaxNode) -> bool {
+    match item {
+        Item::Pattern(Pattern::Leaf { test: test @ (Test::Kinds(_, None) | Test::Names(_)), .. }) => test.holds(child),
+        _ => true,
     }
 }
 
@@ -560,22 +612,24 @@ fn sequence(items: &[Item], children: &[&SyntaxNode], captures: &mut Captures) -
 
 impl Test {
     fn holds(&self, node: &SyntaxNode) -> bool {
-        let chain = wrappers(node);
-        let bottom = chain[chain.len() - 1];
+        let bottom = || wrappers(node).last().unwrap_or(node);
         match self {
             Self::Any => true,
             Self::Kinds(kinds, regex) => {
-                chain.iter().any(|n| kinds.iter().any(|kind| n.kind == *kind))
+                wrappers(node).any(|n| kinds.iter().any(|kind| n.kind == *kind))
                     && regex.as_ref().is_none_or(|re| {
+                        let bottom = bottom();
                         bottom.children.is_empty() && re.is_match(leaf_text(bottom))
                     })
             }
             Self::Names(names) => {
+                let bottom = bottom();
                 bottom.children.is_empty()
                     && !bottom.kind.starts_with('\'')
                     && names.contains(leaf_text(bottom))
             }
             Self::NotNames(names) => {
+                let bottom = bottom();
                 bottom.children.is_empty()
                     && CHAIN_KINDS.contains(&bottom.kind.as_str())
                     && !names.contains(leaf_text(bottom))
@@ -778,6 +832,35 @@ mod tests {
         assert!(!holds("(& (call #g ..) (^ #secret))", &call));
         assert!(!holds("(& (call #f ..) (^ #other))", &call));
         assert!(holds("(& (call #f ..) (! (^ #other)))", &call));
+    }
+
+    #[test]
+    fn a_token_at_a_fixed_place_is_compared_before_the_search_below() {
+        // each level searches all below it: without the tokens first this takes time of the fourth power of the depth
+        let chain = |last: &str| {
+            (0..400).fold(name("a"), |inner, level| {
+                let method = if level == 399 { last } else { "other" };
+                node("expression", vec![inner, token("'.'", "."), token("NON_KEYWORD_IDENTIFIER", method)])
+            })
+        };
+        let shape = "(expression (^ (expression (^ (expression (^ (expression (^ (expression #a)) '.' #new)) '.' #append)) '.' #truncate)) '.' #open)";
+        let started = std::time::Instant::now();
+        assert!(!holds(shape, &chain("other")));
+        assert!(!holds(shape, &chain("open")));
+        assert!(started.elapsed().as_secs() < 30);
+    }
+
+    #[test]
+    fn the_tokens_at_both_ends_are_compared_with_the_children_there() {
+        let call = node("call", vec![name("f"), token("'('", "("), name("a"), token("','", ","), name("b"), token("')'", ")")]);
+        assert!(holds("(call #f '(' .. ')')", &call));
+        assert!(holds("(call #f .. #b ')')", &call));
+        assert!(holds("(call .. #a .. #b ')')", &call));
+        assert!(!holds("(call #g .. ')')", &call));
+        assert!(!holds("(call .. #a ')')", &call));
+        assert!(!holds("(call #f '(' #a ')')", &call));
+        assert!(!holds("(call #f '(' _ ',' _ ')' ')')", &call));
+        assert!(holds("(call #f '(' (+ (expression _)) .. ')')", &call));
     }
 
     #[test]

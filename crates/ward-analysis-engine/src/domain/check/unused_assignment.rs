@@ -7,7 +7,7 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::visits;
-use crate::domain::flow::{AccessSite, ReachingDefinitions};
+use crate::domain::flow::{AccessSite, DefinitionSet, ReachingDefinitions};
 use crate::domain::rule::RuleMatch;
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{
@@ -52,13 +52,16 @@ impl UnusedAssignmentCheck {
         let reaching = ReachingDefinitions::observed(graph);
         let captured = declarations_with(graph, AccessKind::Capture, |_| true);
         let reads = reads_of(graph);
+        let used = reaching.reaching_any(reaching.uses());
+        let finallies = read_finallies(&reaching, finallies, &reads);
+        let handlers = read_handlers(handlers, &reads);
         reaching
             .definitions()
             .iter()
-            .filter(|definition| !is_read(&reaching, definition))
+            .filter(|definition| !reaching.holds(&used, definition))
             .filter(|definition| !captured.contains(&definition.access.declaration))
-            .filter(|definition| !held_by_finally(&reaching, definition, finallies, &reads))
-            .filter(|definition| !held_by_handler(definition, handlers, &reads))
+            .filter(|definition| !held_by_finally(&reaching, definition, &finallies))
+            .filter(|definition| !held_by_handler(definition, &handlers))
             .filter(|definition| reportable(definition, &reaching))
             .map(|definition| {
                 let access = &definition.access;
@@ -85,16 +88,6 @@ impl RuleCheck for UnusedAssignmentCheck {
             .as_ref()
             .map_or_else(Vec::new, |flow| self.found(root, &flow.graphs))
     }
-}
-
-/// Whether some read sees the value of `definition`.
-fn is_read(reaching: &ReachingDefinitions, definition: &AccessSite) -> bool {
-    reaching.uses().iter().any(|read| {
-        reaching
-            .reaching(read)
-            .iter()
-            .any(|d| d.key() == definition.key())
-    })
 }
 
 /// An initializer and a parameter's incoming value are findings only when a later write replaces
@@ -166,17 +159,6 @@ fn reads_of(graph: &ControlFlowGraph) -> Vec<(Span, Span)> {
         .collect()
 }
 
-/// The graph has an exception edge only from the end of a block, so a write in a `try` body that a
-/// later write of the block replaces looks unread even when the `catch` clause reads the variable
-/// after the call that threw: a write in a `try` body of a variable that its `catch` clause reads is kept.
-fn held_by_handler(definition: &AccessSite, handlers: &[Handler], reads: &[(Span, Span)]) -> bool {
-    let access = &definition.access;
-    handlers.iter().any(|handler| {
-        inside(handler.body, access.span)
-            && reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(handler.catch, *at))
-    })
-}
-
 /// Where each variable is declared that has an access of `kind` whose span passes `keep`.
 fn declarations_with(
     graph: &ControlFlowGraph,
@@ -192,19 +174,71 @@ fn declarations_with(
         .collect()
 }
 
+/// A `try` body, and the variables of the graph that its `catch` clause reads.
+struct ReadHandler {
+    body: Span,
+    read: HashSet<Span>,
+}
+
+fn read_handlers(handlers: &[Handler], reads: &[(Span, Span)]) -> Vec<ReadHandler> {
+    handlers
+        .iter()
+        .map(|handler| ReadHandler { body: handler.body, read: read_within(reads, handler.catch) })
+        .filter(|handler| !handler.read.is_empty())
+        .collect()
+}
+
+/// The declarations of the reads that are in `part`.
+fn read_within(reads: &[(Span, Span)], part: Span) -> HashSet<Span> {
+    reads
+        .iter()
+        .filter(|(_, at)| inside(part, *at))
+        .map(|(declaration, _)| *declaration)
+        .collect()
+}
+
+/// The graph has an exception edge only from the end of a block, so a write in a `try` body that a
+/// later write of the block replaces looks unread even when the `catch` clause reads the variable
+/// after the call that threw: a write in a `try` body of a variable that its `catch` clause reads is kept.
+fn held_by_handler(definition: &AccessSite, handlers: &[ReadHandler]) -> bool {
+    let access = &definition.access;
+    handlers
+        .iter()
+        .any(|handler| inside(handler.body, access.span) && handler.read.contains(&access.declaration))
+}
+
+/// A `finally` clause, the variables of the graph that it reads and the writes that reach a write
+/// of the `try` or `catch` block before it.
+struct ReadFinally<'a> {
+    finally: &'a Finally,
+    read: HashSet<Span>,
+    reach_later: DefinitionSet,
+}
+
+fn read_finallies<'a>(
+    reaching: &ReachingDefinitions,
+    finallies: &'a [Finally],
+    reads: &[(Span, Span)],
+) -> Vec<ReadFinally<'a>> {
+    finallies
+        .iter()
+        .map(|finally| (finally, read_within(reads, finally.clause)))
+        .filter(|(_, read)| !read.is_empty())
+        .map(|(finally, read)| {
+            let later = reaching.definitions().iter().filter(|later| finally.follows(later.access.span));
+            ReadFinally { finally, read, reach_later: reaching.reaching_any(later) }
+        })
+        .collect()
+}
+
 /// The graph has an exception edge to the `finally` clause only from the end of a block, so a value
 /// that the clause reads is kept when an exception can still leave the `try` with it: the write is in
 /// the `try` or `catch` block, or it reaches a write there, which may throw before it assigns.
-fn held_by_finally(reaching: &ReachingDefinitions, definition: &AccessSite, finallies: &[Finally], reads: &[(Span, Span)]) -> bool {
+fn held_by_finally(reaching: &ReachingDefinitions, definition: &AccessSite, finallies: &[ReadFinally]) -> bool {
     let access = &definition.access;
-    finallies.iter().any(|finally| {
-        reads.iter().any(|(declaration, at)| *declaration == access.declaration && inside(finally.clause, *at))
-            && (finally.follows(access.span)
-                || reaching.definitions().iter().any(|later| {
-                    later.access.declaration == access.declaration
-                        && finally.follows(later.access.span)
-                        && reaching.reaching(later).iter().any(|d| d.key() == definition.key())
-                }))
+    finallies.iter().any(|read| {
+        read.read.contains(&access.declaration)
+            && (read.finally.follows(access.span) || reaching.holds(&read.reach_later, definition))
     })
 }
 
@@ -231,7 +265,7 @@ mod tests {
     }
 
     fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
-        VariableAccess { name: name.to_owned(), kind, span, declaration }
+        VariableAccess { name: name.into(), kind, span, declaration }
     }
 
     fn edge(target: usize) -> FlowEdge {

@@ -994,7 +994,15 @@ run; nothing else depends on it. Entries are not pruned yet, so the directory gr
 The same directory also holds each file's summary (its exports, imports and declared names) and a
 reverse-dependency index, which the gate rewrites after every clean run. A rule that reads other files
 keys each file on the names of the files it imports and the files that import it, so an edit
-analyzes again only the files around the change. Deleting `.ward/cache/` still forces a full run.
+analyzes again only the files around the change. For the rules that follow data or types into other
+files, a file is analyzed again only when something it reads from another file changed, such as a
+signature, a type or where a value goes; a comment, an indentation or a function body that no other
+file reads analyzes only the edited file. Deleting `.ward/cache/` still forces a full run.
+
+For Java and Kotlin it also holds the classes each file declares. A run reads them for the unchanged
+files and parses only the edited ones to know the types of the project, plus the files that name a
+class that an edit added or removed. `--verbose` prints `event=jvm-types files=<count>
+parsed=<count> cached=<count> entries_ms=<time>`.
 
 The project-wide rules (the rules over all files at once, the architecture tables and
 `ward-architecture.toml`, unused definitions, import cycles, and duplicate code) are cached in the
@@ -1005,7 +1013,9 @@ source folders of a Maven or Gradle module, and the effective `tsconfig.json` op
 `extends` chain and the workspace packages). A second run with no change reads their findings and
 parses nothing for them. An edit to a Java file runs again only the Java project rules and the Java
 duplicate-code group. The unused-definition, import-cycle and architecture rules read every
-language's files, so an edit to any file runs them again; findings equal those of a cold run.
+language's files, so an edit to any file runs them again; findings equal those of a cold run. A rule
+that runs again may keep a summary of each file in the same directory, as the C# flag parameter rule
+does, so that it parses only the files that changed.
 `--verbose` prints `event=project-stage-cache stage=<name> outcome=hit|miss` for each stage, and
 `event=files-analysed-again files=<count> unnamed=<count> paths=[...]` with the first 50 files that a
 run with cached results analyzed again.
@@ -1556,9 +1566,11 @@ known. They appear in [JSON](/reference/json-output/) and SARIF output.
 ## Partial checks
 
 `ward init` writes a [`[checks.<name>.paths]` table](/configuration/ward-toml/#partial-checks)
-for `secrets`, `openapi-lint`, and
-`openapi-diff`. After an agent
-edit, and for the files a commit stages, a gate:
+for `ward-format`, `secrets`, `openapi-lint`, and
+`openapi-diff`. It writes none for `ward`, which needs none: after an edit it
+[analyses the edited files only](/commands/check/#the-ward-check-after-an-edit), and for a commit it runs on
+the whole project, with the project rules. After an agent
+edit, and for the files a commit stages, a gate with a table:
 
 - is skipped when no edited file is in its `match`;
 - runs in full when one of its `full` files was edited;
@@ -1576,8 +1588,8 @@ In a Turborepo workspace, the type-check and test gates have no table and always
 
 
 The forms above were verified against the real tools: a path format a tool does not understand
-analyzes no files and passes. The full check at the end of an agent turn, Git hooks, and CI always
-check the whole project.
+analyzes no files and passes. The full check at the end of an agent turn and CI check the whole
+project. Git hooks pass the changed files, so the tables apply to them too.
 
 ## Legacy identifiers
 

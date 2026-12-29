@@ -73,7 +73,7 @@ impl NullChecks {
             let name = test.get(1).unwrap_or_else(|| test.text(2));
             if let Some((callee, key)) = self.lookups.get(name) {
                 let mut site = plain_site(FlowSiteKind::Call, NULL_CHECKED, key, Vec::new(), span);
-                site.annotations = vec![callee.clone(), name.to_owned()];
+                site.annotations = vec![callee.clone(), name.to_owned()].into();
                 flow.record(Vec::new(), vec![site]);
             }
         }
@@ -99,7 +99,7 @@ impl NullChecks {
             if let Some((callee, key)) = self.calls.get(result) {
                 let mut site =
                     plain_site(FlowSiteKind::Call, LENGTH_CHECKED, key, Vec::new(), span);
-                site.annotations = vec![callee.clone(), result.to_owned(), list.to_owned()];
+                site.annotations = vec![callee.clone(), result.to_owned(), list.to_owned()].into();
                 flow.record(Vec::new(), vec![site]);
             }
         }

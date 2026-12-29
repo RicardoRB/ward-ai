@@ -3,10 +3,10 @@ name: Rust
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**", "packaging/**", ".github/workflows/rust-package.yml", ".github/workflows/release.yml"]
   push:
     branches: [main]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**", "packaging/**", ".github/workflows/rust-package.yml", ".github/workflows/release.yml"]
 
 # A newer push to the same pull request or branch replaces its run: stale runs held the mutation runners for hours.
 concurrency:

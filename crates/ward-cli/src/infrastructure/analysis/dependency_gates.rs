@@ -4,6 +4,7 @@
 use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
 use crate::application::run_mode::RunMode;
+use crate::domain::partial::Focus;
 use crate::domain::config::{GateConfiguration, Resolve};
 use crate::domain::gate::{GateResult, QualityGate};
 use crate::domain::project::{BuildTool, Project, ProjectDiscovery};
@@ -55,7 +56,7 @@ impl DependencyNativeGates {
 }
 
 impl NativeGates for DependencyNativeGates {
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         if !TYPES.contains(&check.gate_type.as_str()) || !check.command.is_empty() {
             return self.others.create(check, focus);
         }
@@ -252,7 +253,7 @@ mod tests {
     }
 
     fn run(gates: &DependencyNativeGates, check: &GateConfiguration, project: &Project) -> GateResult {
-        gates.create(check, &[]).execute(project)
+        gates.create(check, &Focus::Project).execute(project)
     }
 
     #[test]

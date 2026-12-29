@@ -1,9 +1,9 @@
 //! Calls of this module's functions, and methods against the classes they override.
 use super::bodies::child;
-use super::class_index::class_assignments;
-use super::helpers::{Param, decorator_names_near, of_kinds, split_list, values_of};
+use super::class_index::{assignments_by_class, bases_of};
+use super::helpers::{Param, decorator_names_near, of_kinds, split_list, spells, values_of};
 use crate::domain::summary::origins::Origins;
-use super::shapes::{class_name, class_name_of};
+use super::shapes::{class_head, class_name, class_name_of};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -22,8 +22,6 @@ const WRITABLE_DESCRIPTORS: [&str; 4] = [
     "cached_property.cached_property",
     "sqlalchemy.ext.hybrid.hybrid_property",
 ];
-static BASES: Pattern =
-    Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
 
 struct Signature {
     positional: Vec<Param>,
@@ -79,7 +77,7 @@ fn function_name(function: &SyntaxNode) -> String {
     function
         .children
         .windows(2)
-        .find(|pair| text(&pair[0]) == "def")
+        .find(|pair| spells(&pair[0], "def"))
         .map(|pair| text(&pair[1]))
         .unwrap_or_default()
 }
@@ -249,6 +247,7 @@ pub fn same_module_call(problem: &str) -> Option<FindBoxed> {
     })
 }
 
+#[derive(Default)]
 struct Members {
     methods: BTreeMap<String, bool>,
     finals: BTreeSet<String>,
@@ -272,54 +271,32 @@ fn decorated_starting(ancestors: &[&SyntaxNode], prefix: &str) -> bool {
         .is_some_and(|a| a.kind == "decorated" && text(a).starts_with(prefix))
 }
 
-fn first(pattern: &Pattern, source: &str) -> String {
-    pattern
-        .captures(source)
+/// The name a function declares, read from its text before the body: the text of the whole
+/// function is long, and `def name` is always before it.
+fn declared_name(function: &SyntaxNode) -> String {
+    FUNCTION_NAME
+        .captures(&class_head(function))
         .map(|c| c.text(1).to_owned())
         .unwrap_or_default()
 }
 
-fn members(root: &SyntaxNode, name: &str) -> Members {
-    let mut found = Members {
-        methods: BTreeMap::new(),
-        finals: BTreeSet::new(),
-        attributes: class_assignments(root, name),
-    };
-    for visit in of_kinds(root, &["funcdef"]) {
-        if owner(&visit.ancestors) == name {
-            let method = first(&FUNCTION_NAME, &text(visit.node));
-            found.methods.insert(
-                method.clone(),
-                decorated_starting(&visit.ancestors, "@property"),
-            );
-            if decorated_starting(&visit.ancestors, "@final") {
-                found.finals.insert(method);
-            }
-        }
-    }
-    for visit in of_kinds(root, &["classdef"]) {
-        let source = text(visit.node);
-        if class_name_of(&source) == name {
-            found.attributes.extend(
-                SELF_ASSIGN
-                    .captures_all(&source)
-                    .iter()
-                    .map(|c| c.text(1).to_owned()),
-            );
-        }
-    }
-    found
+/// The name and the text of each class of the file, in order.
+fn declared_classes(root: &SyntaxNode) -> Vec<(String, String)> {
+    of_kinds(root, &["classdef"])
+        .into_iter()
+        .map(|visit| {
+            let source = text(visit.node);
+            (class_name_of(&source), source)
+        })
+        .collect()
 }
 
-fn bases(class_text: &str) -> Vec<String> {
-    BASES.captures(class_text).map_or_else(Vec::new, |header| {
-        header
-            .text(1)
-            .split(',')
-            .filter(|b| !b.contains('=') && !b.trim().is_empty())
-            .map(|b| b.trim().to_owned())
-            .collect()
-    })
+/// The bases of each class name; the last class of a name wins.
+fn bases_by_name(classes: &[(String, String)]) -> HashMap<String, Vec<String>> {
+    classes
+        .iter()
+        .map(|(name, source)| (name.clone(), bases_of(source)))
+        .collect()
 }
 
 struct Model {
@@ -331,28 +308,62 @@ struct Model {
 }
 
 fn model(root: &SyntaxNode) -> Model {
+    let classes = declared_classes(root);
     let mut found = Model {
-        bases: HashMap::new(),
+        bases: bases_by_name(&classes),
         members: HashMap::new(),
         shared_names: BTreeSet::new(),
     };
-    for visit in of_kinds(root, &["classdef"]) {
-        let source = text(visit.node);
-        let name = class_name_of(&source);
-        if found.members.contains_key(&name) {
-            found.shared_names.insert(name.clone());
-        }
-        found.bases.insert(name.clone(), bases(&source));
-        found.members.insert(name.clone(), members(root, &name));
+    for (name, source) in &classes {
+        add_class(&mut found, name, source);
     }
+    add_methods(root, &mut found.members);
+    add_assignments(root, &mut found.members);
     found
+}
+
+/// Records the name of a class and what its methods assign to `self`.
+fn add_class(model: &mut Model, name: &str, source: &str) {
+    if model.members.contains_key(name) {
+        model.shared_names.insert(name.to_owned());
+    }
+    let assigned = SELF_ASSIGN.captures_all(source);
+    model
+        .members
+        .entry(name.to_owned())
+        .or_default()
+        .attributes
+        .extend(assigned.iter().map(|c| c.text(1).to_owned()));
+}
+
+/// Adds each function to the class it is a method of; the last method of a name wins.
+fn add_methods(root: &SyntaxNode, members: &mut HashMap<String, Members>) {
+    for visit in of_kinds(root, &["funcdef"]) {
+        if let Some(own) = members.get_mut(&owner(&visit.ancestors)) {
+            let method = declared_name(visit.node);
+            if decorated_starting(&visit.ancestors, "@final") {
+                own.finals.insert(method.clone());
+            }
+            own.methods
+                .insert(method, decorated_starting(&visit.ancestors, "@property"));
+        }
+    }
+}
+
+/// Adds the names each class assigns directly in its body.
+fn add_assignments(root: &SyntaxNode, members: &mut HashMap<String, Members>) {
+    for (class, assigned) in assignments_by_class(root) {
+        if let Some(own) = members.get_mut(&class) {
+            own.attributes.extend(assigned);
+        }
+    }
 }
 
 fn overrides(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
     let mut found = Vec::new();
     for visit in of_kinds(root, &["funcdef"]) {
         let class = owner(&visit.ancestors);
-        let name = first(&FUNCTION_NAME, &text(visit.node));
+        let name = declared_name(visit.node);
         if class.is_empty() || name.is_empty() {
             continue;
         }
@@ -385,7 +396,7 @@ fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|visit| {
-            let name = first(&FUNCTION_NAME, &text(visit.node));
+            let name = declared_name(visit.node);
             let class = owner(&visit.ancestors);
             !model.shared_names.contains(&class)
                 && model
@@ -398,7 +409,7 @@ fn hidden(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
         .collect()
 }
 
-fn parent_init(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
+fn parent_init(root: &SyntaxNode, bases: &HashMap<String, Vec<String>>) -> Vec<Hit> {
     of_kinds(root, &["atom_expr"])
         .into_iter()
         .filter(|visit| {
@@ -408,8 +419,7 @@ fn parent_init(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
                 let target = call.text(1);
                 !class.is_empty()
                     && target != "object"
-                    && !model
-                        .bases
+                    && !bases
                         .get(&class)
                         .is_some_and(|b| b.iter().any(|x| x == target))
             })
@@ -421,7 +431,7 @@ fn parent_init(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
 fn finals(root: &SyntaxNode, model: &Model) -> Vec<Hit> {
     let mut found = Vec::new();
     for visit in of_kinds(root, &["funcdef"]) {
-        let name = first(&FUNCTION_NAME, &text(visit.node));
+        let name = declared_name(visit.node);
         for base in model
             .bases
             .get(&owner(&visit.ancestors))
@@ -452,14 +462,16 @@ pub fn class_override(problem: &str) -> Option<FindBoxed> {
     ]
     .contains(&problem.as_str())
     .then(|| {
-        Box::new(move |root: &SyntaxNode, _: &_| {
-            let model = model(root);
-            match problem.as_str() {
-                "invalid-overridden-method" => overrides(root, &model),
-                "method-hidden" => hidden(root, &model),
-                "non-parent-init-called" => parent_init(root, &model),
-                _ => finals(root, &model),
-            }
-        }) as FindBoxed
+        Box::new(move |root: &SyntaxNode, _: &_| override_hits(&problem, root)) as FindBoxed
     })
+}
+
+fn override_hits(problem: &str, root: &SyntaxNode) -> Vec<Hit> {
+    match problem {
+        // Reads the bases only, so it builds no members.
+        "non-parent-init-called" => parent_init(root, &bases_by_name(&declared_classes(root))),
+        "invalid-overridden-method" => overrides(root, &model(root)),
+        "method-hidden" => hidden(root, &model(root)),
+        _ => finals(root, &model(root)),
+    }
 }

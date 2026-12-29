@@ -8,9 +8,10 @@ use crate::application::selection;
 use crate::domain::config::{CacheSettings, ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
 use crate::domain::finding::RuleCount;
 use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
-use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
+use crate::domain::partial::{Focus, GatePlan, PartialCheckPlan, PartialRun, PathExistence, Scope};
 use crate::domain::paths;
 use crate::domain::project::{Project, ProjectDiscovery, ProjectInspection, TaskRunner};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -92,6 +93,8 @@ pub struct CheckService {
     mode: Rc<RunMode>,
     preflight: Option<Box<dyn GatePreflight>>,
     members: Option<Rc<dyn ProjectDiscovery>>,
+    /// The build and type configuration that the `ward` analysis reads, by file name.
+    configuration_files: BTreeSet<String>,
 }
 
 /// Construction and the optional collaborators of the service.
@@ -102,7 +105,7 @@ impl CheckService {
         factory: GateFactory,
         existence: Box<dyn PathExistence>,
     ) -> CheckService {
-        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()), preflight: None, members: None }
+        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()), preflight: None, members: None, configuration_files: BTreeSet::new() }
     }
 
     /// Checks the enabled gates against the project before any of them is created.
@@ -114,6 +117,12 @@ impl CheckService {
     /// Finds the own-language members of a Turborepo root, which are checked as projects of their own.
     pub fn with_members(mut self, discovery: Rc<dyn ProjectDiscovery>) -> CheckService {
         self.members = Some(discovery);
+        self
+    }
+
+    /// The files whose edit runs the whole `ward` check after it, besides Ward's own.
+    pub fn with_configuration_files(mut self, names: BTreeSet<String>) -> CheckService {
+        self.configuration_files = names;
         self
     }
 
@@ -258,7 +267,8 @@ impl CheckService {
 /// The partial check of the edited paths.
 impl CheckService {
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
-    /// a `paths` table is skipped, narrowed to the paths or run in full, as the plan decides.
+    /// a `paths` table is skipped, narrowed to the paths or run in full, as the plan decides; the
+    /// plan also decides for a `ward` check by the profiles of the run (see [`PartialRun`]).
     pub fn check_partial(
         &self,
         start: &Path,
@@ -300,13 +310,14 @@ impl CheckService {
 
     fn partial_of(&self, project: &Project, paths: &[PathBuf], options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         let project = project.clone();
-        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &partial_profiles(options), &options.gates)? else {
+        let profiles = partial_profiles(options);
+        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)? else {
             return Ok(CheckReport::new(project, Vec::new()));
         };
         let plan = if paths.is_empty() {
             PartialCheckPlan::without_paths(&selected.checks)
         } else {
-            PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
+            PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref(), self.partial_run(&profiles))
         };
         let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
         let selected = cached(naming(selected, &project.root, &named, options.production_only), options);
@@ -315,6 +326,14 @@ impl CheckService {
         let results = runner::run(&project, &gates, options.fail_fast, progress);
         let results = limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules);
         Ok(scoped(CheckReport::new(project, results), &plan, paths))
+    }
+
+    fn partial_run(&self, profiles: &[String]) -> PartialRun<'_> {
+        if profiles.iter().all(|profile| profile == EDIT_PROFILE) {
+            PartialRun::AfterEdit { configuration_files: &self.configuration_files }
+        } else {
+            PartialRun::Profiles
+        }
     }
 
     fn detect(&self, start: &Path) -> Result<Project, WardError> {
@@ -331,8 +350,8 @@ impl CheckService {
             max_findings: selected.max_findings,
             cache: selected.cache.clone(),
         };
-        let focus: Vec<(String, Vec<String>)> =
-            plan.gates.iter().filter(|gate| !gate.focus.is_empty()).map(|gate| (gate.gate.clone(), gate.focus.clone())).collect();
+        let focus: Vec<(String, Focus)> =
+            plan.gates.iter().filter(|gate| gate.focus != Focus::Project).map(|gate| (gate.gate.clone(), gate.focus.clone())).collect();
         let mut created = self.factory.create(&executed, &focus).into_iter();
         let mut gates: Vec<Box<dyn QualityGate>> = Vec::with_capacity(selected.checks.len());
         for check in &selected.checks {
@@ -479,11 +498,11 @@ mod tests {
         }
     }
 
-    struct Focused(Rc<RefCell<Vec<Vec<String>>>>);
+    struct Focused(Rc<RefCell<Vec<Focus>>>);
 
     impl NativeGates for Focused {
-        fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
-            self.0.borrow_mut().push(focus.to_vec());
+        fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
+            self.0.borrow_mut().push(focus.clone());
             Box::new(Named(check.name.clone()))
         }
     }
@@ -502,7 +521,7 @@ mod tests {
     struct Setup {
         service: CheckService,
         commands: Rc<RefCell<Vec<Vec<String>>>>,
-        focus: Rc<RefCell<Vec<Vec<String>>>>,
+        focus: Rc<RefCell<Vec<Focus>>>,
     }
 
     fn project() -> Project {
@@ -528,7 +547,7 @@ mod tests {
 
     fn setup(found: Option<Project>, checks: Vec<GateConfiguration>) -> Setup {
         let commands = Rc::new(RefCell::new(Vec::new()));
-        let focus = Rc::new(RefCell::new(Vec::new()));
+        let focus: Rc<RefCell<Vec<Focus>>> = Rc::new(RefCell::new(Vec::new()));
         let factory = GateFactory::new(Rc::new(Commands(Rc::clone(&commands))), Box::new(Focused(Rc::clone(&focus))));
         let configuration = WardConfiguration { checks, max_findings: 50, cache: Default::default() };
         let service = CheckService::new(Box::new(Inspect(found)), Box::new(Fixed(configuration)), factory, Box::new(Everything));
@@ -745,7 +764,7 @@ mod tests {
         let edited = [PathBuf::from("/p/src/a.py"), PathBuf::from("/p/src/../src/a.py"), PathBuf::from("/elsewhere/x")];
         let report = setup.service.check_partial(Path::new("/p"), &edited, &options(&[]), &mut NoProgress).unwrap();
         assert_eq!(setup.commands.borrow().as_slice(), [vec!["tool".to_owned(), "src/a.py".to_owned()]]);
-        assert_eq!(setup.focus.borrow().as_slice(), [vec!["src/a.py".to_owned()]]);
+        assert_eq!(setup.focus.borrow().as_slice(), [Focus::Analyse(vec!["src/a.py".to_owned()])]);
         let scopes: Vec<Option<GateScope>> = report.results.iter().map(|r| r.scope).collect();
         assert_eq!(scopes, [Some(GateScope::Narrowed), Some(GateScope::Narrowed), Some(GateScope::Skipped)]);
         // A path outside the project is reported as the platform writes it.

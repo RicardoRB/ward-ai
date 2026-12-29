@@ -319,12 +319,13 @@ commercial Arcmutate history plugin.
 
 ### Generated files
 
-- **`ward.toml`** includes [`partial` tables](/configuration/gates/#partial-checks) for
-  `ward`, `ward-format`, and `secrets`. The check after each agent edit, and the
-  pre-commit hook, skip gates the change cannot affect and narrow these tools to the edited or
-  staged files. Other gates, `ward check` without `--path`, the pre-push hook, and CI still check
-  the whole project. `secrets` scans those files itself, so it sees changes that are not yet
-  committed.
+- **`ward.toml`** includes [`paths` tables](/configuration/gates/#partial-checks) for
+  `ward-format` and `secrets`. The check after each agent edit, and the Git hooks, skip these gates
+  when the change cannot affect them and narrow them to the changed files. `ward check` without
+  `--path` and CI check the whole project. The `ward` check needs no table: after an edit it
+  [analyses the edited files only](/commands/check/#the-ward-check-after-an-edit), and the Git hooks run
+  it on the whole project. `secrets` scans files itself,
+  so it sees changes that are not yet committed.
 - **`ward.toml` architecture tables.** `[[checks.ward.layers]]` holds the boundary of the style, and
   `ward:architecture/layers` checks it. Under `strict`, `[checks.ward.cycles]` lists the source roots
   whose slices must not form cycles, and `[[checks.ward.independence]]` lists the feature modules that
@@ -733,7 +734,8 @@ sections to `.git/hooks/pre-commit` and `.git/hooks/pre-push`:
 - Each section goes after the shebang and before your own logic. It does not replace the hook.
 - pre-commit runs `ward check --profile pre-commit` with each staged file as a
   `--path`, so [partial checks](/configuration/gates/#partial-checks) cover the commit's files;
-  pre-push runs `ward check --profile pre-push` on the whole project.
+  pre-push runs `ward check --profile pre-push` with each file changed since the upstream, and in full
+  without an upstream.
 - Re-run the option to refresh the sections.
 - `--remove-quality-hooks` removes only Ward's marked sections. It keeps your content, executable
   permissions, and other Ward integrations.

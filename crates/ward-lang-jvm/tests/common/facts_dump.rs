@@ -133,14 +133,14 @@ fn render(facts: &SpanFacts) -> String {
     if !facts.annotations.is_empty() {
         out += &format!(" | ann={}", listed(&facts.annotations));
     }
-    if !facts.scopes.is_empty() {
-        out += &format!(" | scopes={}", listed(&facts.scopes));
+    if !facts.more.scopes.is_empty() {
+        out += &format!(" | scopes={}", listed(&facts.more.scopes));
     }
-    if !facts.overrides.is_empty() {
-        out += &format!(" | over={}", listed(&facts.overrides.iter().map(call).collect::<Vec<_>>()));
+    if !facts.more.overrides.is_empty() {
+        out += &format!(" | over={}", listed(&facts.more.overrides.iter().map(call).collect::<Vec<_>>()));
     }
-    if !facts.thrown.is_empty() {
-        out += &format!(" | thrown={}", references(&facts.thrown));
+    if !facts.more.thrown.is_empty() {
+        out += &format!(" | thrown={}", references(&facts.more.thrown));
     }
     if let Some(value) = &facts.constant {
         out += &format!(" | const={}", constant(value));

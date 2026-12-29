@@ -35,3 +35,11 @@ final class Regrow {
     return buffer;
   }
 }
+
+final class CommentBeforeFinal {
+  char first(String text) {
+    // one letter is the usual case
+    final char letter = text.charAt(0);
+    return letter;
+  }
+}

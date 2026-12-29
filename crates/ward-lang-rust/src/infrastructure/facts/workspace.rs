@@ -3,13 +3,14 @@
 //! toolchain's `rust-src`, and when they are absent the database has no `core` and every fact that
 //! needs a std type is unknown. No build script runs and no procedural macro is loaded.
 use super::layout::{Package, packages};
+use super::roots::Roots;
 use ra_ap_ide_db::{ChangeWithProcMacros, FxHashMap, RootDatabase, base_db::{SourceRoot, target::{Arch, TargetData}}};
 use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::{
     ProjectWorkspace, ProjectWorkspaceKind, RustSourceWorkspaceConfig, Sysroot,
     project_json::{ProjectJson, ProjectJsonData},
 };
-use ra_ap_vfs::{FileId, Vfs, VfsPath, file_set::FileSetConfig};
+use ra_ap_vfs::{FileId, Vfs, VfsPath, file_set::FileSet};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -135,6 +136,19 @@ fn read_library_files(vfs: &mut Vfs, library: &Path) {
     }
 }
 
+/// One source root for each group of the project's packages (see [`Roots`]), then one for the
+/// standard library and one for any other file.
+fn source_roots(vfs: &Vfs, files: &BTreeMap<String, FileId>, groups: &Roots, library: &VfsPath) -> Vec<SourceRoot> {
+    let project: BTreeMap<FileId, usize> = files.iter().map(|(path, file)| (*file, groups.of_file(path))).collect();
+    let own = groups.count();
+    let mut sets = vec![FileSet::default(); own + 2];
+    for (file, path) in vfs.iter() {
+        let set = project.get(&file).copied().unwrap_or_else(|| own + usize::from(!path.starts_with(library)));
+        sets[set].insert(file, path.clone());
+    }
+    sets.into_iter().enumerate().map(|(set, files)| if set < own { SourceRoot::new_local(files) } else { SourceRoot::new_library(files) }).collect()
+}
+
 /// The database of the project whose Rust files are `units` (path, text) and whose other files
 /// are `manifests`; the reason when it cannot be built.
 pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>, library: Option<&(PathBuf, PathBuf)>) -> Result<Loaded, &'static str> {
@@ -203,12 +217,7 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>,
             change.change_file(changed.file_id, text);
         }
     }
-    let mut config = FileSetConfig::builder();
-    config.add_file_set(vec![VfsPath::from(abs(ROOT))]);
-    config.add_file_set(vec![VfsPath::from(library_abs)]);
-    let sets = config.build().partition(&vfs);
-    let roots: Vec<SourceRoot> = sets.into_iter().enumerate().map(|(i, set)| if i == 0 { SourceRoot::new_local(set) } else { SourceRoot::new_library(set) }).collect();
-    change.set_roots(roots);
+    change.set_roots(source_roots(&vfs, &files, &Roots::of(units, &all), &VfsPath::from(library_abs)));
     change.set_crate_graph(graph);
     change.set_proc_macros(Default::default());
     let mut db = RootDatabase::new(None);

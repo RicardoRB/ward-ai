@@ -147,10 +147,10 @@ fn parameter_site(access: &VariableAccess) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Parameter,
         name: access.name.clone(),
-        qualifier: String::new(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: vec![ANY.to_owned()],
-        arguments: Vec::new(),
+        annotations: vec![ANY.to_owned()].into(),
+        arguments: Default::default(),
         span: access.span,
     }
 }

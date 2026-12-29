@@ -1,7 +1,8 @@
 //! What the engine knows of the frontend of one language.
 use crate::domain::rule::RuleCapability;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
@@ -23,6 +24,10 @@ pub struct FrontendSupport {
     project_languages: BTreeSet<AnalysisLanguage>,
     work: Arc<dyn FileWork>,
     cache: Option<Arc<dyn AnalysisCache>>,
+    /// How many parses panicked; the clones of one support share it.
+    panics: Arc<AtomicUsize>,
+    /// [`Self::project_digest`] once computed; the clones of one support share it.
+    digest: Arc<OnceLock<String>>,
 }
 
 /// A suppression that hides nothing.
@@ -59,6 +64,8 @@ impl FrontendSupport {
             project_languages: BTreeSet::new(),
             work: Arc::new(UntimedFileWork),
             cache: None,
+            panics: Arc::default(),
+            digest: Arc::default(),
         }
     }
 
@@ -97,6 +104,7 @@ impl FrontendSupport {
     pub fn with_type_facts(mut self, facts: Arc<dyn TypeFacts>) -> Self {
         self.capabilities.insert(RuleCapability::Types);
         self.type_facts = Some(facts);
+        self.digest = Arc::default();
         self
     }
 
@@ -106,6 +114,7 @@ impl FrontendSupport {
     pub fn with_scopes(mut self, scopes: Arc<dyn ScopeAnalysis>) -> Self {
         self.capabilities.insert(RuleCapability::Scopes);
         self.scopes = Some(scopes);
+        self.digest = Arc::default();
         self
     }
 
@@ -115,6 +124,7 @@ impl FrontendSupport {
     pub fn with_flow(mut self, flow: Arc<dyn ControlFlowLowering>) -> Self {
         self.capabilities.insert(RuleCapability::Cfg);
         self.flow = Some(flow);
+        self.digest = Arc::default();
         self
     }
 
@@ -140,6 +150,7 @@ impl FrontendSupport {
     #[must_use]
     pub fn for_project(&self, project: &ProjectContext) -> Self {
         let mut projected = self.clone();
+        projected.digest = Arc::default();
         projected.scopes = self
             .scopes
             .as_ref()
@@ -195,9 +206,15 @@ impl FrontendSupport {
     pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
         let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
         if parsed.is_err() {
+            self.panics.fetch_add(1, Ordering::Relaxed);
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
+    }
+
+    /// How many parses of this support and of its clones have panicked.
+    pub(super) fn panics(&self) -> usize {
+        self.panics.load(Ordering::Relaxed)
     }
 
     /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on
@@ -229,6 +246,19 @@ impl FrontendSupport {
         self.suppression.as_ref()
     }
 
+    /// A digest of what the scopes, the lowering and the type facts of the language read of the
+    /// whole project, files of other languages included; empty when they read nothing of it. It is
+    /// part of the key of every unit of the language.
+    #[must_use]
+    pub fn project_digest(&self) -> &str {
+        self.digest.get_or_init(|| {
+            let scopes = self.scopes.as_ref().map(|scopes| scopes.project_digest()).unwrap_or_default();
+            let flow = self.flow.as_ref().map(|flow| flow.project_digest()).unwrap_or_default();
+            let facts = self.type_facts.as_ref().map(|facts| facts.project_digest()).unwrap_or_default();
+            scopes + &flow + &facts
+        })
+    }
+
     /// The language.
     #[must_use]
     pub const fn language(&self) -> AnalysisLanguage {
@@ -239,6 +269,12 @@ impl FrontendSupport {
     #[must_use]
     pub fn provides(&self, capability: RuleCapability) -> bool {
         self.capabilities.contains(&capability)
+    }
+
+    /// The frontend that parses, for what parses again after the support is gone.
+    #[must_use]
+    pub fn shared_frontend(&self) -> Arc<dyn LanguageFrontend> {
+        Arc::clone(&self.frontend)
     }
 
     /// The frontend that parses.

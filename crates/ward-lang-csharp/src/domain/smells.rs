@@ -47,50 +47,64 @@ const TEST_ATTRIBUTES: [&str; 9] = [
 const SKIPPED_PARAMETER_MODIFIERS: [&str; 5] = ["ref", "out", "in", "params", "this"];
 
 /// A parameter as a call sees it.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Parameter {
-    name: String,
-    written: String,
-    optional: bool,
-    variadic: bool,
+    pub(super) name: String,
+    pub(super) optional: bool,
+    pub(super) variadic: bool,
+    /// Whether its written type can take a `bool`.
+    pub(super) takes_bool: bool,
 }
 
 pub(super) fn parameters(list: &SyntaxNode) -> Vec<Parameter> {
-    children(list, "parameter")
-        .map(|p| Parameter {
-            name: name_text(p),
-            written: child(p, "type_").map(text).unwrap_or_default(),
-            optional: child(p, "default_argument").is_some(),
-            variadic: children(p, "parameter_modifier").any(|m| text(m) == "params"),
-        })
-        .collect()
+    children(list, "parameter").map(parameter).collect()
+}
+
+fn parameter(node: &SyntaxNode) -> Parameter {
+    let variadic = children(node, "parameter_modifier").any(|m| text(m) == "params");
+    let written = child(node, "type_").map(text).unwrap_or_default();
+    Parameter { name: name_text(node), optional: child(node, "default_argument").is_some(), variadic, takes_bool: can_take_bool(&written, variadic) }
+}
+
+fn can_take_bool(written: &str, variadic: bool) -> bool {
+    let written = written.trim_end_matches('?');
+    let element = if variadic { written.trim_end_matches("[]") } else { written };
+    !element.ends_with(']') && !NEVER_BOOL.contains(&element)
+}
+
+/// Where a literal is among the arguments of its call.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Arguments {
+    /// The position of an argument with no name.
+    pub(super) position: Option<usize>,
+    /// The name of a named argument.
+    pub(super) name: Option<String>,
+    /// How many arguments the call passes.
+    pub(super) count: usize,
 }
 
 /// Whether an overload with `parameters` can take the literal call.
-pub(super) fn takes(parameters: &[Parameter], call: &LiteralArgument<'_>) -> bool {
+pub(super) fn takes(parameters: &[Parameter], call: &Arguments) -> bool {
     let required = parameters.iter().filter(|p| !p.optional && !p.variadic).count();
     let variadic = parameters.last().filter(|p| p.variadic);
-    if call.arguments < required || (call.arguments > parameters.len() && variadic.is_none()) {
+    if call.count < required || (call.count > parameters.len() && variadic.is_none()) {
         return false;
     }
-    let target = match (&call.argument, call.position) {
+    let target = match (&call.name, call.position) {
         (Some(name), _) => parameters.iter().find(|p| p.name == *name),
         (None, Some(position)) => parameters.get(position).or(variadic),
         (None, None) => None,
     };
-    target.is_some_and(|p| {
-        let written = p.written.trim_end_matches('?');
-        let element = if p.variadic { written.trim_end_matches("[]") } else { written };
-        !element.ends_with(']') && !NEVER_BOOL.contains(&element)
-    })
+    target.is_some_and(|p| p.takes_bool)
 }
 
 /// A `bool` parameter of a visible method, with the positions a literal can reach it by.
 pub(super) struct Candidate<'t> {
     pub(super) method: String,
     pub(super) constructor: bool,
-    index: usize,
+    pub(super) index: usize,
     count: usize,
-    name: String,
+    pub(super) name: String,
     pub(super) node: &'t SyntaxNode,
     body: &'t SyntaxNode,
 }
@@ -100,9 +114,7 @@ pub(super) struct LiteralArgument<'t> {
     /// The method; for a constructor the written type, `this` or `base`.
     pub(super) method: String,
     pub(super) constructor: bool,
-    position: Option<usize>,
-    argument: Option<String>,
-    arguments: usize,
+    pub(super) arguments: Arguments,
     /// The nodes from the root of the file to the call, the call last.
     pub(super) path: Vec<&'t SyntaxNode>,
 }
@@ -130,12 +142,12 @@ impl FileFlags<'_> {
 }
 
 pub(super) fn passes_literal(call: &LiteralArgument<'_>, candidate: &Candidate<'_>) -> bool {
-    !call.constructor && call.method == candidate.method && call.arguments <= candidate.count && reaches(call, candidate)
+    !call.constructor && call.method == candidate.method && call.arguments.count <= candidate.count && reaches(&call.arguments, candidate.index, &candidate.name)
 }
 
-/// Whether the literal of `call` is at the parameter of `candidate`.
-pub(super) fn reaches(call: &LiteralArgument<'_>, candidate: &Candidate<'_>) -> bool {
-    call.position == Some(candidate.index) || call.argument.as_deref() == Some(candidate.name.as_str())
+/// Whether the literal of `call` is at the parameter at `index` named `name`.
+pub(super) fn reaches(call: &Arguments, index: usize, name: &str) -> bool {
+    call.position == Some(index) || call.name.as_deref() == Some(name)
 }
 
 fn attribute_names(node: &SyntaxNode) -> Vec<String> {
@@ -304,9 +316,7 @@ fn literal_arguments<'t>(list: &SyntaxNode, method: &str, constructor: bool, pat
             found.push(LiteralArgument {
                 method: method.to_owned(),
                 constructor,
-                position: named.is_none().then_some(position),
-                argument: named.clone(),
-                arguments: arguments.len(),
+                arguments: Arguments { position: named.is_none().then_some(position), name: named.clone(), count: arguments.len() },
                 path: path.to_vec(),
             });
         }

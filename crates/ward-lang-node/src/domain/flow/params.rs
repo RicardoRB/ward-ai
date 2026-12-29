@@ -59,21 +59,21 @@ fn parameter(formal: &SyntaxNode, types: &mut NodeTypes, found: &mut Vec<FlowSit
             if REQUEST_MEMBERS.contains(&member.as_str()) {
                 let mut site =
                     plain_site(FlowSiteKind::Parameter, member, "", Vec::new(), formal.span);
-                site.annotations = vec![EXPRESS_REQUEST.to_owned()];
+                site.annotations = vec![EXPRESS_REQUEST.to_owned()].into();
                 found.push(site);
             }
         }
     }
     if !decorators.is_empty() {
         let mut site = plain_site(FlowSiteKind::Parameter, name, "", Vec::new(), formal.span);
-        site.annotations = decorators;
+        site.annotations = decorators.into();
         found.push(site);
     }
     for binding in names.iter().map(|name| text(name)) {
         if !NOT_INPUT.contains(&binding.as_str()) && !is_request(formal) {
             let mut site =
                 plain_site(FlowSiteKind::Parameter, binding, "", Vec::new(), formal.span);
-            site.annotations = vec![ANY.to_owned()];
+            site.annotations = vec![ANY.to_owned()].into();
             found.push(site);
         }
     }

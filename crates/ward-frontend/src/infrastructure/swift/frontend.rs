@@ -6,7 +6,8 @@ use super::lexer::{Channel, Token, lex};
 use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::Grammar;
-use crate::infrastructure::source::{Shaped, Tok, counted, span_between, token_span};
+use crate::infrastructure::measure::{Measured, SWIFT, measure};
+use crate::infrastructure::source::{Shaped, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, KindNames, SourceUnit, Span, SyntaxNode,
 };
@@ -35,19 +36,38 @@ impl SwiftFrontend {
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("top_level", Span::NOWHERE)))
     }
 
+    /// The tree of `text` read as a fragment, or none when it is no Swift program: a syntax error,
+    /// or a text that the parser panics on, which it does every time.
+    #[must_use]
+    pub fn fragment(text: &str) -> Option<SyntaxNode> {
+        let shaped = on_parser_thread(|| parse_text(text, u64::MAX)).ok()?.ok()?;
+        Some(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("top_level", Span::NOWHERE)))
+    }
+
     /// The tree of `text`, or none when it has more than `max_nodes` nodes: a file with more
     /// tokens than that is not parsed, and a parse with more rule nodes and tokens is not mapped.
     fn tree_within(text: &str, max_nodes: u64) -> Result<Shaped, Rejected> {
-        std::thread::scope(|scope| {
-            std::thread::Builder::new()
-                .name("swift-parser".into())
-                .stack_size(PARSER_STACK)
-                .spawn_scoped(scope, || parse_text(text, max_nodes))
-                .map_or(Err((1, 1, "the parser thread did not start")), |thread| {
-                    thread.join().unwrap_or(Err((1, 1, "the parser failed")))
-                })
-        })
+        raised(|| parse_text(text, max_nodes))
     }
+}
+
+/// What `parse` gives on the parser thread. Its panic is raised again on this thread, as that of
+/// any frontend: a syntax error would say that the text is wrong and be remembered for it.
+fn raised<T: Send>(parse: impl FnOnce() -> T + Send) -> T {
+    on_parser_thread(parse).unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
+/// Runs `parse` on a thread with the parser's stack; the error is its panic. A thread that cannot
+/// start is a panic of the caller: no other stack is known to hold the deepest nesting the parser
+/// accepts, and an overflow aborts the process.
+fn on_parser_thread<T: Send>(parse: impl FnOnce() -> T + Send) -> std::thread::Result<T> {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name("swift-parser".into())
+            .stack_size(PARSER_STACK)
+            .spawn_scoped(scope, parse)
+            .map_or_else(|error| std::panic::panic_any(format!("the Swift parser thread did not start: {}", error.kind())), std::thread::ScopedJoinHandle::join)
+    })
 }
 
 /// What the formatter's safety checks read: the line of the first lexer or syntax error, every
@@ -261,9 +281,18 @@ fn comment(token: &Token) -> SyntaxNode {
     node
 }
 
+impl SwiftFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &SWIFT, |piece, max| {
+            Self::tree_within(piece, max).map_err(|(line, column, _)| (line, column))
+        })
+    }
+}
+
 impl LanguageFrontend for SwiftFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::tree_within(unit.text(), max_nodes).map_err(|(line, column, _)| (line, column)), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -295,6 +324,12 @@ impl LanguageFrontend for SwiftFrontend {
 mod tests {
     use super::*;
     use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    #[test]
+    fn a_panic_of_the_parser_is_raised_and_not_a_syntax_error() {
+        let outcome = std::panic::catch_unwind(|| raised(|| -> Result<Shaped, Rejected> { std::panic::panic_any("the parser broke") }));
+        assert_eq!(outcome.err().and_then(|panic| panic.downcast_ref::<&str>().copied()), Some("the parser broke"));
+    }
 
     fn dense() -> String {
         "let x = [1, 2]\n".repeat(300)

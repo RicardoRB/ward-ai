@@ -223,12 +223,12 @@ message = "undefined is the default; leave the value out"
 [[rules]]
 id = "ward:typescript/no-common-js"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-no-common-js"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression 'require') arguments)",

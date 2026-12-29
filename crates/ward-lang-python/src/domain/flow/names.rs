@@ -73,7 +73,7 @@ impl NameAccesses {
             if !self.excluded.contains(&used.name) {
                 let span = within(&token.span, &characters, used.from, used.to);
                 out.push(VariableAccess {
-                    name: used.name,
+                    name: used.name.into(),
                     kind: AccessKind::Read,
                     span,
                     declaration: span,
@@ -197,7 +197,7 @@ impl NameAccesses {
         let word = first_text(name);
         if !self.excluded.contains(&word) {
             out.push(VariableAccess {
-                name: word,
+                name: word.into(),
                 kind,
                 span: name.span,
                 declaration: name.span,

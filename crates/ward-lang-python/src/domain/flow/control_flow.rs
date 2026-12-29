@@ -12,7 +12,7 @@ use super::literals;
 use super::lowering::Lowering;
 use super::never;
 use super::params::{Parameters, decorators_of};
-use super::project;
+use super::project::{FactEntries, ProjectFiles};
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -29,8 +29,20 @@ const SELF_NEVER: [&str; 2] = ["self.fail", "self.skipTest"];
 /// The control-flow lowering of Python.
 #[derive(Clone, Debug, Default)]
 pub struct PythonControlFlow {
+    /// How the facts of the files are kept between runs.
+    entries: Option<Arc<dyn FactEntries>>,
     project_enums: BTreeSet<String>,
     project_never: BTreeSet<String>,
+}
+
+impl PythonControlFlow {
+    /// The same lowering, keeping the facts of the files in the cache of a run as `entries` says.
+    /// Without it nothing is read from or written to the cache.
+    #[must_use]
+    pub fn with_fact_entries(mut self, entries: Arc<dyn FactEntries>) -> Self {
+        self.entries = Some(entries);
+        self
+    }
 }
 
 impl ControlFlowLowering for PythonControlFlow {
@@ -49,10 +61,14 @@ impl ControlFlowLowering for PythonControlFlow {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
-        Some(Arc::new(Self {
-            project_enums: project::enums(project),
-            project_never: project::never_returning(project),
-        }))
+        let mut files = ProjectFiles::load(project, self.entries.as_deref());
+        let lowering = Self {
+            entries: self.entries.clone(),
+            project_enums: files.enums(),
+            project_never: files.never_returning(),
+        };
+        files.save("flow");
+        Some(Arc::new(lowering))
     }
 
     fn project_digest(&self) -> String {
@@ -178,7 +194,7 @@ fn definition(definition: &SyntaxNode, facts: &FileFacts, decorators: &[&SyntaxN
     let parameters = Parameters::of(definition, decorators, &facts.enums);
     let mut usable = facts.collections.clone();
     for access in &parameters.accesses {
-        usable.remove(&access.name);
+        usable.remove(access.name.as_str());
     }
     let aliases = inner_aliases(definition, &facts.aliases);
     let name = first_of_kind(definition, "name")

@@ -78,13 +78,23 @@ pub fn require_unique(
     file: &[RuleDefinition],
 ) -> Result<(), RuleConfigurationError> {
     let mut ids = BTreeSet::new();
-    for rule in loaded.iter().chain(file) {
-        if !ids.insert(rule.id()) {
-            return Err(RuleConfigurationError::new(format!(
-                "Analysis rule id '{}' is defined more than once. Each rule needs its own id.",
-                rule.id()
-            )));
-        }
+    claim_ids(&mut ids, loaded)?;
+    claim_ids(&mut ids, file)
+}
+
+/// Adds the ids of `file` to `ids`, or none of them when one is taken. A caller that loads many files keeps one `ids`, so
+/// that each file costs its own rules and not all those loaded before it.
+///
+/// # Errors
+/// Fails, naming the id, when `file` repeats an id of `ids` or of itself.
+pub fn claim_ids(ids: &mut BTreeSet<String>, file: &[RuleDefinition]) -> Result<(), RuleConfigurationError> {
+    let mut own = BTreeSet::new();
+    if let Some(rule) = file.iter().find(|rule| ids.contains(rule.id()) || !own.insert(rule.id())) {
+        return Err(RuleConfigurationError::new(format!(
+            "Analysis rule id '{}' is defined more than once. Each rule needs its own id.",
+            rule.id()
+        )));
     }
+    ids.extend(own.into_iter().map(str::to_owned));
     Ok(())
 }

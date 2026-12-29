@@ -23,8 +23,8 @@ const VISIBILITY: [&str; 3] = ["public", "package", "private"];
 /// The tags one JSDoc block gives its declaration.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tags {
-    names: BTreeSet<String>,
-    access: Option<String>,
+    pub(crate) names: BTreeSet<String>,
+    pub(crate) access: Option<String>,
 }
 
 impl Tags {

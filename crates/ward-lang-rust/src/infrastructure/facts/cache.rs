@@ -3,10 +3,10 @@
 //! declarations of each file.
 use super::{ANALYZER, Part, Project, code, stored, surface::{self, Surfaces}};
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Arc, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::SourceUnit;
-use ward_analysis_api::domain::port::{AnalysisCache, phase};
+use ward_analysis_api::domain::port::{AnalysisCache, WorkLimit, phase};
 use ward_analysis_api::domain::types::SpanFacts;
 
 /// The facts of one part of a file, by span key.
@@ -44,22 +44,71 @@ impl Recent {
     }
 }
 
+/// The gate of each key whose work is under way: its thread holds it.
+type Gates = BTreeMap<(String, Part), Arc<Mutex<()>>>;
+
+/// The work of this run that is under way, so that each is done by one thread at a time.
+#[derive(Default)]
+pub(super) struct Flights(Mutex<Gates>);
+
+impl Flights {
+    /// What `known` gives for `key`, else what `work` gives, which only one thread at a time runs
+    /// for a key: the others wait, without their permit of `limit`, and then ask `known` again.
+    /// `work` has to record what it gives where `known` reads it, and must ask for nothing that
+    /// waits here. A thread whose `work` panics or gives none leaves the key to the next one.
+    fn once<R>(&self, key: &(String, Part), limit: &WorkLimit, known: impl Fn() -> Option<R>, work: impl FnOnce() -> Option<R>) -> Option<R> {
+        loop {
+            if let Some(found) = known() {
+                return Some(found);
+            }
+            let gate = Arc::clone(self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(key.clone()).or_default());
+            let _held = match gate.try_lock() {
+                Ok(held) => held,
+                Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+                Err(TryLockError::WouldBlock) => {
+                    limit.lending(|| drop(gate.lock()));
+                    continue;
+                }
+            };
+            // Another thread may have finished between the look and the claim.
+            let done = known().or_else(work);
+            if done.is_some() {
+                self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(key);
+            }
+            return done;
+        }
+    }
+}
+
+/// The digest of `parts`, each framed by its length.
+fn framed_digest(parts: &[&str]) -> String {
+    let mut framed = String::new();
+    for part in parts {
+        framed.push_str(&part.chars().count().to_string());
+        framed.push(':');
+        framed.push_str(part);
+        framed.push(';');
+    }
+    sha256(&framed)
+}
+
 impl Project {
     /// The facts of one part of the file at `path`: those of this run, else those the cache keeps
     /// for the same inputs, else worked out (which loads the analyzer) and kept for the next run.
+    /// The threads that ask for the same ones at once wait for one of them to work them out.
     pub(super) fn answers(&self, path: &str, part: Part) -> Option<Answer> {
         let key = (path.to_owned(), part);
-        if let Some(answer) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
-            return Some(answer);
-        }
         let unit = &self.units[*self.positions.get(path)?];
-        let stored = self.cache.as_ref().map(|cache| (cache, self.stored_key(unit, part)));
-        let answer = match self.kept_answer(path, part, stored.as_ref()) {
-            Some(answer) => answer,
-            None => self.fresh_answer(unit, part, stored.as_ref())?,
-        };
-        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(key, Arc::clone(&answer));
-        Some(answer)
+        let known = || self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(&key);
+        self.flights.once(&key, &self.limit, known, || {
+            let stored = self.cache.as_ref().map(|cache| (cache, self.stored_key(unit, part)));
+            let answer = match self.kept_answer(path, part, stored.as_ref()) {
+                Some(answer) => answer,
+                None => self.fresh_answer(unit, part, stored.as_ref())?,
+            };
+            self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(key.clone(), Arc::clone(&answer));
+            Some(answer)
+        })
     }
 
     /// The answer the cache keeps under the key of this run's inputs.
@@ -87,15 +136,19 @@ impl Project {
     pub(super) fn stored_key(&self, unit: &SourceUnit, part: Part) -> String {
         let code = self.code.get_or_init(code::version);
         let surfaces = self.surfaces();
-        let parts = ["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()];
-        let mut framed = String::new();
-        for part in parts {
-            framed.push_str(&part.chars().count().to_string());
-            framed.push(':');
-            framed.push_str(part);
-            framed.push(';');
-        }
-        sha256(&framed)
+        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()])
+    }
+
+    /// The key that says a run has missed `unit` as it is, with what its facts read of the other
+    /// files: a file without it is one that no run has analysed like this.
+    pub(super) fn missed_key(&self, unit: &SourceUnit) -> String {
+        let surfaces = self.surfaces();
+        framed_digest(&["rust-missed", unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global()])
+    }
+
+    /// Whether `cache` keeps no facts of either part of `unit`.
+    pub(super) fn lacks_facts(&self, cache: &dyn AnalysisCache, unit: &SourceUnit) -> bool {
+        ![Part::Resolution, Part::Typed].iter().any(|part| cache.contains(&self.stored_key(unit, *part)))
     }
 
     /// What the facts of the standard library depend on: the sysroot, the size and time of the
@@ -140,6 +193,9 @@ impl Project {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::mpsc;
+    use std::time::Duration;
 
     fn key(index: usize) -> (String, Part) {
         (format!("src/file{index}.rs"), Part::Typed)
@@ -189,5 +245,54 @@ mod tests {
         assert!(recent.get(&("src/lib.rs".to_owned(), Part::Resolution)).is_some_and(|kept| Arc::ptr_eq(&kept, &names)));
         assert!(recent.get(&("src/lib.rs".to_owned(), Part::Typed)).is_some_and(|kept| Arc::ptr_eq(&kept, &types)));
         assert!(recent.get(&("src/other.rs".to_owned(), Part::Typed)).is_none());
+    }
+
+    /// Asks `flights` for `key` on `threads` threads at once, on a limit of `limit`, with work that
+    /// lasts a while, and counts how often it ran.
+    fn asked_at_once(limit: &WorkLimit, threads: usize) -> usize {
+        let (flights, ran, known) = (Flights::default(), AtomicUsize::new(0), Mutex::new(None));
+        let asked: Vec<usize> = (0..threads).collect();
+        let answers = limit.map(&asked, |_| {
+            flights.once(&key(0), limit, || *known.lock().expect("known"), || {
+                ran.fetch_add(1, Ordering::SeqCst);
+                std::thread::sleep(Duration::from_millis(50));
+                *known.lock().expect("known") = Some(7);
+                Some(7)
+            })
+        });
+        assert_eq!(answers, vec![Some(7); threads]);
+        ran.load(Ordering::SeqCst)
+    }
+
+    /// Fails when `task` has not ended after half a minute.
+    fn ends(task: impl FnOnce() + Send + 'static) {
+        let (done, ended) = mpsc::channel();
+        std::thread::spawn(move || {
+            task();
+            done.send(()).expect("send");
+        });
+        ended.recv_timeout(Duration::from_secs(30)).expect("the work ends");
+    }
+
+    #[test]
+    fn one_of_the_threads_that_ask_for_a_key_at_once_does_the_work() {
+        ends(|| {
+            for threads in [1, 2, 4] {
+                let limit = WorkLimit::new(threads).expect("limit");
+                assert_eq!(asked_at_once(&limit, 8), 1, "{threads} threads");
+                assert_eq!(limit.map(&[1], |item| *item), [1], "the permits are back");
+            }
+        });
+    }
+
+    #[test]
+    fn work_that_panics_or_gives_nothing_leaves_the_key_to_the_next_thread() {
+        ends(|| {
+            let (flights, limit) = (Flights::default(), WorkLimit::serial());
+            assert_eq!(flights.once(&key(0), &limit, || None::<u8>, || None), None);
+            let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| flights.once(&key(0), &limit, || None::<u8>, || panic!("the rule stops"))));
+            assert!(panicked.is_err());
+            assert_eq!(flights.once(&key(0), &limit, || None, || Some(2)), Some(2));
+        });
     }
 }

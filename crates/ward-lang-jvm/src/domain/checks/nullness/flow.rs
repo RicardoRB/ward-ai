@@ -9,7 +9,9 @@ use ward_analysis_engine::domain::check::{text, visits};
 
 /// Calls that test their first argument for null, or throw when it is null.
 pub(super) const CHECKS: [&str; 6] = ["requireNonNull", "nonNull", "isNull", "notNull", "assertNotNull", "checkNotNull"];
-const EMPTINESS: [&str; 14] = [
+const EMPTINESS: [&str; 16] = [
+    "StringUtil.isBlank",
+    "StringUtil.isEmpty",
     "CollectionUtils.isEmpty",
     "CollectionUtils.isNotEmpty",
     "ObjectUtils.isEmpty",

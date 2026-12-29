@@ -15,6 +15,7 @@ mod rule_fixtures_views;
 
 mod ancestor_boundary;
 mod class_defaults;
+mod class_members;
 mod common;
 mod corpus;
 mod fixtures;
@@ -28,4 +29,5 @@ mod partner_guards;
 mod path_guards;
 mod rule_contract;
 mod scenarios;
+mod shared_work;
 mod signature_decorators;

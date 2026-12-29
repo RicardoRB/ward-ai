@@ -1,9 +1,10 @@
 //! The entry points of a project: the files its manifests name, and by convention the index, test
 //! and config files. Unused-file and unused-export reports skip them.
 
-use super::manifest::Value;
+use super::build_output;
 use super::manifests::{Manifest, by_directory};
 use super::tool_commands;
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::Builtin;
@@ -21,7 +22,7 @@ const ROLES: [&str; 3] = ["test", "spec", "config"];
 const INDEX: &str = "index";
 
 /// The project files that are entry points: the manifest fields that name a file (main, module,
-/// types, bin, exports), the source files that a script, a `ward.toml` gate command or a README
+/// types, bin, exports), or the source it is built from when it is in a build folder, the source files that a script, a `ward.toml` gate command or a README
 /// code block names, resolved from the manifest's directory, the files that a `tsconfig` named by a
 /// command lists, the files beside a script that waits for its input file, the config files of the tools the project uses, the
 /// scripts the root `index.html` loads, and by convention an index file, a test or a config file.
@@ -42,7 +43,7 @@ pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<S
     entries.extend(tool_commands::open_inputs(&commands, paths));
     entries.extend(tool_commands::tool_configs(&commands, manifests.values(), paths));
     for owner in manifests.values() {
-        entries.extend(field_entries(owner, paths));
+        entries.extend(field_entries(owner, files, paths));
     }
     entries
 }
@@ -65,29 +66,30 @@ fn index_html_entries(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSe
 }
 
 /// The files that a manifest's entry fields name.
-fn field_entries(owner: &Manifest, paths: &BTreeSet<String>) -> BTreeSet<String> {
+fn field_entries(owner: &Manifest, files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
     let mut entries = BTreeSet::new();
+    // The tsconfigs are read only for a target that names no file.
+    let outputs = OnceCell::new();
     for field in ENTRY_FIELDS {
-        if let Some(member) = owner.manifest.member(field) {
-            add_named(owner, &member.value, paths, &mut entries);
+        let Some(member) = owner.manifest.member(field) else { continue };
+        for text in member.value.text_leaves() {
+            let target = resolve_from(&owner.directory, &text);
+            let mut named = named_by(&target, paths);
+            if named.is_empty() {
+                named = build_output::sources(outputs.get_or_init(|| build_output::of(files, &owner.directory)), &target, paths);
+            }
+            entries.extend(named);
         }
     }
     entries
 }
 
-fn add_named(
-    owner: &Manifest,
-    value: &Value,
-    paths: &BTreeSet<String>,
-    entries: &mut BTreeSet<String>,
-) {
-    for text in value.text_leaves() {
-        let path = resolve_from(&owner.directory, &text);
-        if text.contains(WILDCARD) {
-            entries.extend(paths.iter().filter(|p| wildcard_matches(&path, p)).cloned());
-        } else if paths.contains(&path) {
-            entries.insert(path);
-        }
+/// The files of `paths` that `target`, a path or a wildcard, names.
+fn named_by(target: &str, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    if target.contains(WILDCARD) {
+        paths.iter().filter(|path| wildcard_matches(target, path)).cloned().collect()
+    } else {
+        paths.get(target).cloned().into_iter().collect()
     }
 }
 

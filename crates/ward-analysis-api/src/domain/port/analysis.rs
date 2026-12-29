@@ -190,6 +190,15 @@ pub trait FileSummarizer: Send + Sync {
     fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
 }
 
+/// What the type facts read of files that are not analysed.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct OutsideReads {
+    /// A digest of what they read for each file that reads any, part of the key of its outcome.
+    pub files: BTreeMap<String, String>,
+    /// What a later run checks before it takes the outcomes of the whole run from the cache.
+    pub record: String,
+}
+
 /// Links the summaries of a project into dependency edges.
 pub trait DependencyResolver: Send + Sync {
     /// The edges between `summaries`.
@@ -198,6 +207,24 @@ pub trait DependencyResolver: Send + Sync {
     /// The edges along which a taint rule reads other files, `resolve`'s by default.
     fn flow_edges(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
         self.resolve(summaries)
+    }
+
+    /// What the type facts read for the files of `summaries` through files that have no summary
+    /// here, such as those the run leaves out; nothing by default.
+    fn outside_reads(&self, _summaries: &[FileSummary]) -> OutsideReads {
+        OutsideReads::default()
+    }
+
+    /// [`Self::outside_reads`] for the keys of the units at `units` alone, which a check after an
+    /// edit asks for: each of them reads the same as there, and the record may leave out the rest.
+    fn outside_reads_of(&self, summaries: &[FileSummary], units: &BTreeSet<String>) -> OutsideReads {
+        let _ = units;
+        self.outside_reads(summaries)
+    }
+
+    /// Whether what [`Self::outside_reads`] wrote in `record` still holds.
+    fn outside_unchanged(&self, _record: &str) -> bool {
+        true
     }
 
     /// The files that start the program, none by default.
@@ -265,13 +292,16 @@ pub trait TypeResolver: Send + Sync {
 
 /// Answers type facts for the spans of a file.
 pub trait TypeFacts: Send + Sync {
-    /// The facts of `kinds` for `spans` of `unit`.
-    fn facts_of(
-        &self,
-        unit: &SourceUnit,
-        spans: &[Span],
-        kinds: &BTreeSet<FactKind>,
-    ) -> Arc<UnitTypeFacts>;
+    /// The facts of `kinds` for `spans` of `unit`, for a caller that holds no tree of it.
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    /// [`Self::facts_of`] for a caller that may hold `tree`, which is what the frontend of the
+    /// unit's language gives for its text and reported no diagnostic for. Facts that would parse
+    /// the unit read `tree` instead, so no second tree is held; with none they parse it, and the
+    /// answer is the same. Facts implement this one, so a type that wraps facts passes the tree on.
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts>;
 
     /// Whether the facts of a span are the same whatever other spans are asked about in the same
     /// call. Then the spans of several rules are asked about at once, and each rule is shown its
@@ -295,6 +325,18 @@ pub trait TypeFacts: Send + Sync {
     fn prefetch_missed(&self, _missed: &[&SourceUnit]) {
         self.prefetch();
     }
+
+    /// Loads, on the calling thread, what [`Self::prefetch_missed`] would start for the files among
+    /// `units`, all that a run analyses, that no run has analysed as they are now: the run then
+    /// misses them for sure, so the load can go beside the preparation that finds the other misses.
+    /// Nothing by default, and nothing when no such file needs it.
+    fn load_ahead(&self, _units: &[&SourceUnit]) {}
+
+    /// Works ahead of the first ask about `unit`, of which the rules of the run will ask `kinds`.
+    /// May block for as long as the work takes: the run calls it on a thread of its own, when the
+    /// rules of the unit run in groups, and an ask waits for what it is working on. Nothing by
+    /// default.
+    fn work_ahead(&self, _unit: &SourceUnit, _kinds: &BTreeSet<FactKind>) {}
 
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {

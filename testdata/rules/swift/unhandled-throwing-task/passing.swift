@@ -12,3 +12,14 @@ func run() {
     // Task { try await load() }
     let text = "Task { try await load() }"
 }
+func start(_ xs: [Int]?, ids: [Int]) {
+    let mapped = ids.map { id in Task { try await load(id) } }
+    let marked = ids.map({ id in Task(priority: .high) { try await load(id) } })
+    let optional = xs?.map { Task { try await load($0) } }
+    let chained = ids.filter { $0 > 0 }.map { id in
+        // the value of the closure
+        Task { try await load(id) }
+    }
+    let kept = ids.compactMap { id in Task(priority: .low) { try await load(id) } }
+    let flat = ids.flatMap({ id in Task { try await load(id) } })
+}

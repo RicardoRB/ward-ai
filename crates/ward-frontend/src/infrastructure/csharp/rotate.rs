@@ -25,13 +25,43 @@ enum Item<'t> {
 impl B<'_, '_> {
     /// `n` regrouped, when an access in it took a binary receiver.
     pub(super) fn regroup(&self, n: Node) -> Option<(J, Lv)> {
-        if !broken(n) {
+        if !self.broken(n) {
             return None;
         }
         let mut items = Vec::new();
         flatten(n, &mut items);
         let mut items = items.into_iter().peekable();
         Some(self.climb(&mut items, 0))
+    }
+
+    /// Whether an access chain in the operands of `n` has a binary receiver.
+    fn broken(&self, n: Node) -> bool {
+        if swallowing(n).is_some() {
+            return true;
+        }
+        if n.kind() == "binary_expression" {
+            return self.broken_binary(n);
+        }
+        if !is_chain(n.kind()) {
+            return false;
+        }
+        let mut ops = Vec::new();
+        let base = unroll(n, &mut ops);
+        base.kind() == "binary_expression"
+    }
+
+    fn broken_binary(&self, n: Node) -> bool {
+        if self.unbroken.borrow().contains(&n.id()) {
+            return false;
+        }
+        let broken = [field(n, "left"), field(n, "right")]
+            .into_iter()
+            .flatten()
+            .any(|operand| self.broken(operand));
+        if !broken {
+            self.unbroken.borrow_mut().insert(n.id());
+        }
+        broken
     }
 
     /// A chain whose receiver tree-sitter took as a unary expression: `await a?.b` comes as
@@ -127,25 +157,6 @@ fn precedence(op: &str) -> u8 {
     }
 }
 
-/// Whether an access chain in the operands of `n` has a binary receiver.
-fn broken(n: Node) -> bool {
-    if swallowing(n).is_some() {
-        return true;
-    }
-    if n.kind() == "binary_expression" {
-        return [field(n, "left"), field(n, "right")]
-            .into_iter()
-            .flatten()
-            .any(broken);
-    }
-    if !is_chain(n.kind()) {
-        return false;
-    }
-    let mut ops = Vec::new();
-    let base = unroll(n, &mut ops);
-    base.kind() == "binary_expression"
-}
-
 fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {
     if n.kind() == "binary_expression"
         && let (Some(left), Some(op), Some(right)) =
@@ -188,11 +199,55 @@ fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::CSharpFrontend;
     use super::precedence;
+    use ward_analysis_api::domain::ir::SyntaxNode;
 
     #[test]
     fn a_binary_operator_binds_tighter_the_higher_its_precedence_and_unknown_ones_bind_last() {
         let levels = ["*", "/", "%", "+", "-", "<<", ">>>", "<=", "!=", "&", "^", "|", "&&", "||", "??"].map(precedence);
         assert_eq!(levels, [10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    }
+
+    /// The `+ a` steps of a long chain.
+    const STEPS: usize = 3_000;
+
+    /// A stack that holds the recursion down such a chain.
+    const STACK: usize = 256 << 20;
+
+    fn source_of_nodes<'t>(node: &SyntaxNode, text: &'t str, sources: &mut Vec<&'t str>) {
+        sources.extend(node.span.byte_range(text).map(|range| &text[range]));
+        node.children.iter().for_each(|child| source_of_nodes(child, text, sources));
+    }
+
+    /// Whether the value `value` is grouped with `s?.M` and what follows it as one operand of
+    /// `||`, and not with `q || s` as the receiver of the access.
+    fn assert_the_access_belongs_to_the_last_operand(value: &str, operand: &str) {
+        let text = format!("class A {{ void N() {{ var v = {value}; }} }}");
+        let tree = CSharpFrontend::shape_text(&text).expect("shapes");
+        let mut sources = Vec::new();
+        source_of_nodes(&tree, &text, &mut sources);
+        assert!(sources.contains(&operand), "the right operand of || is one node");
+        assert!(!sources.contains(&"q || s"), "q || s is no receiver");
+    }
+
+    fn on_a_large_stack(check: fn()) {
+        std::thread::Builder::new().stack_size(STACK).spawn(check).expect("thread").join().expect("check");
+    }
+
+    #[test]
+    fn a_binary_receiver_at_the_far_end_of_a_long_chain_is_regrouped() {
+        on_a_large_stack(|| {
+            let operand = format!("s?.M{}", " + a".repeat(STEPS));
+            assert_the_access_belongs_to_the_last_operand(&format!("q || {operand}"), &operand);
+        });
+    }
+
+    #[test]
+    fn a_binary_receiver_after_a_long_chain_is_regrouped() {
+        on_a_large_stack(|| {
+            let value = format!("a{} || q || s?.M == 1", " + a".repeat(STEPS));
+            assert_the_access_belongs_to_the_last_operand(&value, "s?.M == 1");
+        });
     }
 }

@@ -17,6 +17,7 @@ use super::file::TaintFinding;
 use super::local::{LocalMethod, MARK};
 use super::spec::{Entries, TaintSpec};
 use super::summary::{MethodSummary, ProjectSummaries, sink_entries, with_parameter_source};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowStep};
 
@@ -51,7 +52,7 @@ impl Targets {
     /// The methods that the sink of `finding` is a call of, for the argument it holds.
     fn reached<'t>(&'t self, finding: &'t TaintFinding) -> impl Iterator<Item = &'t str> {
         self.0
-            .get(&finding.sink.name)
+            .get(finding.sink.name.as_str())
             .into_iter()
             .flatten()
             .filter(|(_, entries)| entries.iter().any(|entry| entry.matches(&finding.sink) && entry.arguments.contains(&finding.argument)))
@@ -61,10 +62,12 @@ impl Targets {
 
 /// The callers of every method of `methods` that a value from a source of `spec` reaches, by
 /// following each graph of `graphs` and then each method that a value reached. `summaries` tell
-/// which parameters of a method reach a sink.
-pub(super) fn of(
-    graphs: &[ControlFlowGraph],
+/// which parameters of a method reach a sink. A method of `changed` is read in place of the one of
+/// its key in `methods`.
+pub(super) fn of<'g>(
+    graphs: impl IntoIterator<Item = Cow<'g, ControlFlowGraph>>,
     methods: &BTreeMap<String, LocalMethod>,
+    changed: &BTreeMap<&str, &LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
     spec: &TaintSpec,
     fields: &Fields,
@@ -76,9 +79,9 @@ pub(super) fn of(
     }
     let mut pending: VecDeque<(String, usize)> = VecDeque::new();
     for graph in graphs {
-        let by = describe(graph);
-        let widened = fields::spec_for(graph, spec, fields);
-        for finding in analysis::run(graph, &widened) {
+        let by = describe(&graph);
+        let widened = fields::spec_for(&graph, spec, fields);
+        for finding in analysis::run(&graph, &widened) {
             let caller = Caller { source: finding.source.clone(), by: by.clone(), assumptions: finding.assumptions.clone() };
             for key in targets.reached(&finding) {
                 record(&mut found, &mut pending, key, finding.argument, caller.clone());
@@ -87,7 +90,7 @@ pub(super) fn of(
     }
     let seeded = with_parameter_source(spec);
     while let Some((key, index)) = pending.pop_front() {
-        let Some(method) = methods.get(&key) else { continue };
+        let Some(method) = changed.get(key.as_str()).copied().or_else(|| methods.get(&key)) else { continue };
         let parameters = method.parameters();
         let Some(parameter) = parameters.get(index).filter(|_| parameters.len() == method.arity) else { continue };
         let Some(passed) = found.get(&key).and_then(|at| at.get(&index)).cloned() else { continue };

@@ -109,3 +109,21 @@ fn the_digest_changes_with_the_facts_of_the_project() {
     let two = digest(&[("a.py", "from enum import Enum\nclass B(Enum):\n    X = 1\n")]);
     assert_ne!(one, two);
 }
+
+/// A Python body name writes no arity, so the engine counts the parameter accesses: `self` and
+/// `cls` are among them, and no parameter is left out of the count. A `(*)` name has no method.
+#[test]
+fn every_parameter_of_a_method_is_an_access_and_the_name_writes_no_arity() {
+    let source = "class Shop:\n    def plain(self, item, count=1, note=None):\n        def inner(self, other):\n            pass\n\n    @staticmethod\n    def fixed(self, item):\n        pass\n\n    @classmethod\n    def made(cls, item):\n        pass\n\n    def many(self, *args, **kwargs):\n        pass\n";
+    let graphs = dump(source, "shop.py");
+    let found: Vec<(&str, usize)> = graphs
+        .split("graph ")
+        .skip(1)
+        .map(|graph| (graph.lines().next().unwrap_or_default(), graph.matches("p:").count()))
+        .collect();
+    assert_eq!(
+        found,
+        [("<module>", 0), ("shop#Shop", 0), ("shop#plain", 4), ("shop#inner", 2), ("shop#fixed", 2), ("shop#made", 2), ("shop#many(*)", 3)],
+        "{graphs}"
+    );
+}

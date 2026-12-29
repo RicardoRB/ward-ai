@@ -10,10 +10,9 @@ use super::value_flow::{NodeValueFlow, Visiting};
 use crate::domain::syntax::{first_of, parts, text};
 use std::cell::Cell;
 use std::collections::HashSet;
-use std::sync::Arc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::RelatedFile;
+use ward_analysis_engine::domain::check::RelatedFiles;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::{BINARY_PARTS, NEW_PARTS};
 
@@ -108,7 +107,7 @@ impl<'g> NodeSafeValues<'g> {
         graphs: &'g [ControlFlowGraph],
         unit: &'g SourceUnit,
         root: &'g SyntaxNode,
-        related: &'g [Arc<RelatedFile>],
+        related: &'g RelatedFiles,
     ) -> Self {
         Self {
             root: Some(root),

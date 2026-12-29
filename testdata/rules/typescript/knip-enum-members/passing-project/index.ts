@@ -1,3 +1,4 @@
 import { Color } from './passing';
+export { Shade as Tint } from './passing-barrel';
 
-export const c = [Color.Red, Color.Green, Color.Blue];
+export const c = [Color.Red];

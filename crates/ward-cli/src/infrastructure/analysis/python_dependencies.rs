@@ -14,6 +14,11 @@ use ward_lang_python::domain::summary::PythonFileSummarizer;
 pub struct PythonDependencyAdapters;
 
 impl DependencyAdapters for PythonDependencyAdapters {
+    /// The files that say where the sources of the project are.
+    fn configuration_files(&self) -> &'static [&'static str] {
+        &["pyproject.toml", "setup.py", "setup.cfg"]
+    }
+
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
         if units.iter().all(|unit| unit.language() != AnalysisLanguage::Python) {
             return Vec::new();

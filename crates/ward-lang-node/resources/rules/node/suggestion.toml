@@ -365,12 +365,12 @@ message = "eval can be harmful"
 [[rules]]
 id = "ward:typescript/no-extend-native"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-no-extend-native"
 kinds = ["singleExpression"]
 with-child = ["'='"]
 shape = [
@@ -382,12 +382,12 @@ message = "do not extend a native prototype"
 [[rules]]
 id = "ward:javascript/no-extend-native"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-no-extend-native"
 kinds = ["singleExpression"]
 with-child = ["'='"]
 shape = [

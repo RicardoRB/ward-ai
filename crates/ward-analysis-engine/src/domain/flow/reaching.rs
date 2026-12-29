@@ -1,10 +1,17 @@
 //! Reaching definitions of one graph: for each read, the writes of the variable that may have run
 //! last, and which writes a later write hides.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use live::Live;
+use std::collections::{BTreeMap, HashMap};
+use std::ops::Range;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, VariableAccess,
 };
+
+mod live;
+#[cfg(test)]
+mod tests;
 
 /// One variable access of a graph: the block it is in, its place among the accesses of that block
 /// and the access itself.
@@ -26,15 +33,66 @@ impl AccessSite {
     }
 }
 
-type Variable = (String, Span);
-
 /// The definitions that reach each access of a graph.
+///
+/// Each write is held once, in `definitions`. The writes of one variable have slots next to each
+/// other, so the set that reaches an access is one bit for each write of its variable, and accesses
+/// that the same writes reach, one after the other, share it. A set costs at most an eighth of a byte
+/// for each write of the variable, not a copy of each write that is in it.
 #[derive(Debug, Clone)]
 pub struct ReachingDefinitions {
     definitions: Vec<AccessSite>,
     uses: Vec<AccessSite>,
-    reaching: BTreeMap<(usize, usize), Vec<AccessSite>>,
-    overwritten: BTreeSet<(usize, usize)>,
+    slots: Slots,
+    reaching: BTreeMap<(usize, usize), Reached>,
+    overwritten: DefinitionSet,
+}
+
+/// The writes of one variable that reach one access, bit 0 for the first write of the variable.
+#[derive(Debug, Clone)]
+struct Reached {
+    variable: usize,
+    bits: Arc<[u64]>,
+}
+
+/// Some writes of a graph, the bits of each variable in the order of its writes.
+#[derive(Debug, Clone, Default)]
+pub struct DefinitionSet(Vec<Vec<u64>>);
+
+impl DefinitionSet {
+    fn of(variables: usize) -> Self {
+        Self(vec![Vec::new(); variables])
+    }
+
+    fn holds(&self, write: Place) -> bool {
+        self.0
+            .get(write.variable)
+            .and_then(|words| words.get(write.nth / 64))
+            .is_some_and(|word| word >> (write.nth % 64) & 1 == 1)
+    }
+
+    fn remove(&mut self, write: Place) {
+        if let Some(word) = self.0[write.variable].get_mut(write.nth / 64) {
+            *word &= !(1 << (write.nth % 64));
+        }
+    }
+
+    fn add_all(&mut self, reached: &Reached) {
+        let words = &mut self.0[reached.variable];
+        words.resize(words.len().max(reached.bits.len()), 0);
+        for (own, more) in words.iter_mut().zip(reached.bits.iter()) {
+            *own |= more;
+        }
+    }
+
+    /// Adds the writes that `write` hides: the ones that reach it, itself apart.
+    fn add_hidden(&mut self, reached: &Reached, write: Place) {
+        let held = self.holds(write);
+        self.add_all(reached);
+        if !held {
+            self.remove(write);
+        }
+    }
 }
 
 impl ReachingDefinitions {
@@ -52,44 +110,26 @@ impl ReachingDefinitions {
     }
 
     fn build(graph: &ControlFlowGraph, clean_replaces: bool) -> Self {
-        let writes = Writes::of(graph);
-        let entries = entry_states(graph, &writes);
-        let mut uses = Vec::new();
-        let mut reaching = BTreeMap::new();
-        let mut overwritten = BTreeSet::new();
-        for block in graph.blocks() {
-            let mut current = entries[block.id].clone();
-            let block_sites = sites(block);
-            for (position, site) in block_sites.iter().enumerate() {
-                let site = site.clone();
-                if is_write(&site.access) {
-                    let before = writes.reaching(&current, &site);
-                    // A write that a read of the same span follows only narrows the value a guard
-                    // proved; it hides no earlier write from the code. A declaration that a loop
-                    // runs again binds a new variable, so it hides none either.
-                    if !narrows(&block_sites, position) && site.access.span != site.access.declaration {
-                        overwritten.extend(
-                            before
-                                .iter()
-                                .filter(|earlier| earlier.key() != site.key())
-                                .map(AccessSite::key),
-                        );
-                    }
-                    reaching.insert(site.key(), before);
-                    if clean_replaces || !narrows(&block_sites, position) {
-                        writes.apply(&mut current, &site);
-                    } else {
-                        writes.add(&mut current, &site);
-                    }
-                } else if is_read(&site.access) {
-                    reaching.insert(site.key(), writes.reaching(&current, &site));
-                    uses.push(site);
-                }
-            }
+        let (definitions, slots, numbers) = Slots::of(graph);
+        let mut sweep = Sweep {
+            clean_replaces,
+            slots: &slots,
+            numbers: &numbers,
+            latest: vec![Arc::from([]); slots.variables.len()],
+            uses: Vec::new(),
+            reaching: BTreeMap::new(),
+            overwritten: DefinitionSet::of(slots.variables.len()),
+            next: 0,
+        };
+        let entries = entry_states(graph, &slots, &definitions);
+        for (block, entry) in graph.blocks().iter().zip(entries) {
+            sweep.block(block, entry);
         }
+        let Sweep { uses, reaching, overwritten, .. } = sweep;
         Self {
-            definitions: writes.sites,
+            definitions,
             uses,
+            slots,
             reaching,
             overwritten,
         }
@@ -107,40 +147,213 @@ impl ReachingDefinitions {
         &self.uses
     }
 
-    /// The writes that may reach `site`, in block order.
+    /// The reads of the block `block`, in order.
     #[must_use]
-    pub fn reaching(&self, site: &AccessSite) -> &[AccessSite] {
-        self.reaching.get(&site.key()).map_or(&[], Vec::as_slice)
+    pub fn uses_in(&self, block: usize) -> &[AccessSite] {
+        let start = self.uses.partition_point(|site| site.block < block);
+        let end = self.uses.partition_point(|site| site.block <= block);
+        &self.uses[start..end]
+    }
+
+    /// The writes that may reach `site`, in block order.
+    pub fn reaching(&self, site: &AccessSite) -> impl Iterator<Item = &AccessSite> {
+        self.reaching
+            .get(&site.key())
+            .into_iter()
+            .flat_map(move |reached| self.writes_of(reached))
+    }
+
+    fn writes_of<'a>(&'a self, reached: &'a Reached) -> impl Iterator<Item = &'a AccessSite> {
+        let first = self.slots.variables[reached.variable].start;
+        ones(&reached.bits).map(move |nth| &self.definitions[self.slots.definition_at[first + nth]])
+    }
+
+    /// The writes that reach any of `sites`, found without a step for each write of each site.
+    #[must_use]
+    pub fn reaching_any<'a>(&self, sites: impl IntoIterator<Item = &'a AccessSite>) -> DefinitionSet {
+        let mut found = DefinitionSet::of(self.slots.variables.len());
+        for reached in sites.into_iter().filter_map(|site| self.reaching.get(&site.key())) {
+            found.add_all(reached);
+        }
+        found
+    }
+
+    /// Whether `set` holds the write `definition`.
+    #[must_use]
+    pub fn holds(&self, set: &DefinitionSet, definition: &AccessSite) -> bool {
+        self.definitions
+            .binary_search_by_key(&definition.key(), AccessSite::key)
+            .is_ok_and(|number| set.holds(self.slots.places[number]))
     }
 
     /// Whether a later write hides `definition` on some path.
     #[must_use]
     pub fn overwritten(&self, definition: &AccessSite) -> bool {
-        self.overwritten.contains(&definition.key())
+        self.holds(&self.overwritten, definition)
     }
 }
 
-fn sites(block: &BasicBlock) -> Vec<AccessSite> {
-    block
-        .accesses
+/// The numbers of the bits that are set in `words`, ascending.
+fn ones(words: &[u64]) -> impl Iterator<Item = usize> + '_ {
+    words.iter().enumerate().flat_map(|(at, word)| {
+        std::iter::successors(Some(*word), |rest| Some(rest & rest.wrapping_sub(1)))
+            .take_while(|rest| *rest != 0)
+            .map(move |rest| at * 64 + rest.trailing_zeros() as usize)
+    })
+}
+
+/// The variable of a write, and which of its writes it is.
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    variable: usize,
+    nth: usize,
+}
+
+/// Where each write is in the sets: the writes of one variable have slots next to each other, in
+/// block order, so what concerns one variable concerns one run of bits.
+#[derive(Debug, Clone)]
+struct Slots {
+    /// The place of each definition.
+    places: Vec<Place>,
+    /// The slots of each variable.
+    variables: Vec<Range<usize>>,
+    /// The definition of each slot.
+    definition_at: Vec<usize>,
+}
+
+type Variable<'g> = (&'g str, Span);
+type Numbers<'g> = HashMap<Variable<'g>, usize>;
+
+fn variable_of(access: &VariableAccess) -> Variable<'_> {
+    (access.name.as_str(), access.declaration)
+}
+
+impl Slots {
+    /// The writes of `graph` in block order, their slots and the number of each written variable.
+    fn of(graph: &ControlFlowGraph) -> (Vec<AccessSite>, Self, Numbers<'_>) {
+        let mut numbers = Numbers::new();
+        let mut definitions = Vec::new();
+        let mut places = Vec::new();
+        let mut counts = Vec::new();
+        for block in graph.blocks() {
+            for (index, access) in block.accesses.iter().enumerate().filter(|(_, a)| is_write(a)) {
+                let variable = *numbers.entry(variable_of(access)).or_insert(counts.len());
+                if variable == counts.len() {
+                    counts.push(0);
+                }
+                places.push(Place { variable, nth: counts[variable] });
+                counts[variable] += 1;
+                definitions.push(site_of(block, index, access));
+            }
+        }
+        let variables = runs(&counts);
+        let mut definition_at = vec![0; places.len()];
+        for (number, place) in places.iter().enumerate() {
+            definition_at[variables[place.variable].start + place.nth] = number;
+        }
+        (definitions, Self { places, variables, definition_at }, numbers)
+    }
+
+    fn slot(&self, number: usize) -> usize {
+        let place = self.places[number];
+        self.variables[place.variable].start + place.nth
+    }
+}
+
+/// One run of slots after the other, of the lengths `counts`.
+fn runs(counts: &[usize]) -> Vec<Range<usize>> {
+    let mut end = 0;
+    counts
         .iter()
-        .enumerate()
-        .map(|(index, access)| AccessSite {
-            block: block.id,
-            index,
-            access: access.clone(),
+        .map(|count| {
+            end += count;
+            end - count..end
         })
         .collect()
 }
 
+fn site_of(block: &BasicBlock, index: usize, access: &VariableAccess) -> AccessSite {
+    AccessSite {
+        block: block.id,
+        index,
+        access: access.clone(),
+    }
+}
+
+/// The walk over the accesses of each block that records what reaches them.
+struct Sweep<'a> {
+    clean_replaces: bool,
+    slots: &'a Slots,
+    numbers: &'a Numbers<'a>,
+    /// The set recorded last for each variable.
+    latest: Vec<Arc<[u64]>>,
+    uses: Vec<AccessSite>,
+    reaching: BTreeMap<(usize, usize), Reached>,
+    overwritten: DefinitionSet,
+    /// The number of the next write: the walk meets them in the order of the definitions.
+    next: usize,
+}
+
+impl Sweep<'_> {
+    fn block(&mut self, block: &BasicBlock, mut current: Live) {
+        for (index, access) in block.accesses.iter().enumerate() {
+            if is_write(access) {
+                self.write(block, index, &mut current);
+            } else if is_read(access) {
+                self.read(block, index, &current);
+            }
+        }
+    }
+
+    fn write(&mut self, block: &BasicBlock, index: usize, current: &mut Live) {
+        let place = self.slots.places[self.next];
+        let slot = self.slots.slot(self.next);
+        self.next += 1;
+        let narrowing = narrows(&block.accesses, index);
+        let access = &block.accesses[index];
+        if let Some(before) = self.record((block.id, index), place.variable, current) {
+            // A write that a read of the same span follows only narrows the value a guard
+            // proved; it hides no earlier write from the code. A declaration that a loop
+            // runs again binds a new variable, so it hides none either.
+            if !narrowing && access.span != access.declaration {
+                self.overwritten.add_hidden(&before, place);
+            }
+        }
+        if self.clean_replaces || !narrowing {
+            current.clear(&self.slots.variables[place.variable]);
+        }
+        current.add(slot);
+    }
+
+    fn read(&mut self, block: &BasicBlock, index: usize, current: &Live) {
+        let access = &block.accesses[index];
+        if let Some(variable) = self.numbers.get(&variable_of(access)) {
+            self.record((block.id, index), *variable, current);
+        }
+        self.uses.push(site_of(block, index, access));
+    }
+
+    /// Records the writes of `variable` in `current` as what reaches the access `key`.
+    fn record(&mut self, key: (usize, usize), variable: usize, current: &Live) -> Option<Reached> {
+        let bits = current.extract(&self.slots.variables[variable]);
+        if bits.is_empty() {
+            return None;
+        }
+        if *self.latest[variable] != *bits {
+            self.latest[variable] = bits.into();
+        }
+        let reached = Reached { variable, bits: Arc::clone(&self.latest[variable]) };
+        self.reaching.insert(key, reached.clone());
+        Some(reached)
+    }
+}
+
 /// Whether the write at `position` is a clean write: the read that follows it names the same
 /// variable at the same span, as no source write does.
-fn narrows(block: &[AccessSite], position: usize) -> bool {
-    let write = &block[position].access;
-    block.get(position + 1).is_some_and(|next| {
-        next.access.kind == AccessKind::Read
-            && next.access.span == write.span
-            && next.access.declaration == write.declaration
+fn narrows(accesses: &[VariableAccess], position: usize) -> bool {
+    let write = &accesses[position];
+    accesses.get(position + 1).is_some_and(|next| {
+        next.kind == AccessKind::Read && next.span == write.span && next.declaration == write.declaration
     })
 }
 
@@ -152,110 +365,7 @@ fn is_read(access: &VariableAccess) -> bool {
     matches!(access.kind, AccessKind::Read | AccessKind::Capture)
 }
 
-/// A set of write numbers, one bit each. A large method has thousands of writes and blocks, and each
-/// block holds two of these sets.
-#[derive(Clone, PartialEq, Eq)]
-struct Live(Vec<u64>);
-
-impl Live {
-    fn of(writes: usize) -> Self {
-        Self(vec![0; writes.div_ceil(64)])
-    }
-
-    fn holds(&self, number: usize) -> bool {
-        self.0[number / 64] >> (number % 64) & 1 == 1
-    }
-
-    fn add(&mut self, number: usize) {
-        self.0[number / 64] |= 1 << (number % 64);
-    }
-
-    fn remove(&mut self, number: usize) {
-        self.0[number / 64] &= !(1 << (number % 64));
-    }
-
-    fn add_all(&mut self, other: &Self) {
-        for (own, more) in self.0.iter_mut().zip(&other.0) {
-            *own |= more;
-        }
-    }
-}
-
-/// The writes of a graph, numbered, and the numbers of the writes of each variable, ascending.
-struct Writes {
-    sites: Vec<AccessSite>,
-    of_variable: HashMap<Variable, Vec<usize>>,
-    numbers: BTreeMap<(usize, usize), usize>,
-}
-
-fn variable_of(access: &VariableAccess) -> Variable {
-    (access.name.clone(), access.declaration)
-}
-
-impl Writes {
-    fn of(graph: &ControlFlowGraph) -> Self {
-        let mut writes = Self {
-            sites: Vec::new(),
-            of_variable: HashMap::new(),
-            numbers: BTreeMap::new(),
-        };
-        for block in graph.blocks() {
-            for site in sites(block).into_iter().filter(|s| is_write(&s.access)) {
-                let number = writes.sites.len();
-                writes.numbers.insert(site.key(), number);
-                writes
-                    .of_variable
-                    .entry(variable_of(&site.access))
-                    .or_default()
-                    .push(number);
-                writes.sites.push(site);
-            }
-        }
-        writes
-    }
-
-    /// The writes of the variable that `site` names.
-    fn same(&self, site: &AccessSite) -> &[usize] {
-        self.of_variable.get(&variable_of(&site.access)).map_or(&[], Vec::as_slice)
-    }
-
-    fn apply(&self, current: &mut Live, site: &AccessSite) {
-        for number in self.same(site) {
-            current.remove(*number);
-        }
-        self.add(current, site);
-    }
-
-    fn add(&self, current: &mut Live, site: &AccessSite) {
-        if let Some(number) = self.numbers.get(&site.key()) {
-            current.add(*number);
-        }
-    }
-
-    fn reaching(&self, current: &Live, site: &AccessSite) -> Vec<AccessSite> {
-        self.same(site)
-            .iter()
-            .filter(|number| current.holds(**number))
-            .map(|number| self.sites[*number].clone())
-            .collect()
-    }
-
-    /// For each block, the last write of each variable it writes, with all writes of that variable.
-    fn last_of_blocks(&self, blocks: usize) -> Vec<Vec<(usize, &[usize])>> {
-        let mut last = vec![Vec::new(); blocks];
-        for same in self.of_variable.values() {
-            for (at, number) in same.iter().enumerate() {
-                let block = self.sites[*number].block;
-                if same.get(at + 1).is_none_or(|next| self.sites[*next].block != block) {
-                    last[block].push((*number, same.as_slice()));
-                }
-            }
-        }
-        last
-    }
-}
-
-fn entry_states(graph: &ControlFlowGraph, writes: &Writes) -> Vec<Live> {
+fn entry_states(graph: &ControlFlowGraph, slots: &Slots, definitions: &[AccessSite]) -> Vec<Live> {
     let count = graph.blocks().len();
     let mut predecessors: Vec<Vec<usize>> = vec![Vec::new(); count];
     for block in graph.blocks() {
@@ -263,8 +373,8 @@ fn entry_states(graph: &ControlFlowGraph, writes: &Writes) -> Vec<Live> {
             predecessors[edge.target].push(block.id);
         }
     }
-    let last = writes.last_of_blocks(count);
-    let mut entries = vec![Live::of(writes.sites.len()); count];
+    let last = last_of_blocks(count, slots, definitions);
+    let mut entries = vec![Live::of(definitions.len()); count];
     let mut outs = entries.clone();
     let mut changed = true;
     while changed {
@@ -274,7 +384,7 @@ fn entry_states(graph: &ControlFlowGraph, writes: &Writes) -> Vec<Live> {
             for pred in &predecessors[id] {
                 entries[id].add_all(&outs[*pred]);
             }
-            let result = transfer(&entries[id], &last[id]);
+            let result = transfer(&entries[id], &last[id], slots);
             if result != outs[id] {
                 outs[id] = result;
                 changed = true;
@@ -284,52 +394,25 @@ fn entry_states(graph: &ControlFlowGraph, writes: &Writes) -> Vec<Live> {
     entries
 }
 
-fn transfer(entry: &Live, last: &[(usize, &[usize])]) -> Live {
-    let mut result = entry.clone();
-    for (number, same) in last {
-        for other in *same {
-            result.remove(*other);
+/// For each block, the number of the last write of each variable that it writes.
+fn last_of_blocks(blocks: usize, slots: &Slots, definitions: &[AccessSite]) -> Vec<Vec<usize>> {
+    let mut last = vec![Vec::new(); blocks];
+    let mut seen: Vec<Option<usize>> = vec![None; slots.variables.len()];
+    for (number, site) in definitions.iter().enumerate().rev() {
+        let variable = slots.places[number].variable;
+        if seen[variable] != Some(site.block) {
+            seen[variable] = Some(site.block);
+            last[site.block].push(number);
         }
-        result.add(*number);
     }
-    result
+    last
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ward_analysis_api::domain::ir::{FlowEdge, FlowEdgeKind};
-
-    fn at(line: usize) -> Span {
-        Span::new(line, 1, line, 2, line * 10, line * 10 + 1).expect("span")
+fn transfer(entry: &Live, last: &[usize], slots: &Slots) -> Live {
+    let mut result = entry.clone();
+    for number in last {
+        result.clear(&slots.variables[slots.places[*number].variable]);
+        result.add(slots.slot(*number));
     }
-
-    fn access(name: &str, kind: AccessKind, line: usize) -> VariableAccess {
-        VariableAccess { name: name.to_owned(), kind, span: at(line), declaration: Span::NOWHERE }
-    }
-
-    fn block(id: usize, successors: &[usize], accesses: Vec<VariableAccess>) -> BasicBlock {
-        let successors =
-            successors.iter().map(|target| FlowEdge { target: *target, kind: FlowEdgeKind::Normal }).collect();
-        BasicBlock { accesses, ..BasicBlock::plain(id, Vec::new(), successors) }
-    }
-
-    /// `v0..v99 = …; while (…) { read v0..v99; v99 = … }`: more writes than one word of bits holds.
-    #[test]
-    fn a_loop_gives_each_read_the_writes_of_its_own_variable_alone() {
-        let names: Vec<String> = (0..100).map(|n| format!("v{n}")).collect();
-        let first = names.iter().enumerate().map(|(n, name)| access(name, AccessKind::Write, n + 1)).collect();
-        let mut body: Vec<_> =
-            names.iter().enumerate().map(|(n, name)| access(name, AccessKind::Read, n + 200)).collect();
-        body.push(access("v99", AccessKind::Write, 400));
-        let blocks = vec![block(0, &[2], first), block(1, &[], Vec::new()), block(2, &[2, 1], body)];
-        let graph = ControlFlowGraph::new("m", at(1), blocks, 0, 1).expect("graph");
-        let reaching = ReachingDefinitions::of(&graph);
-        let lines = |n: usize| -> Vec<usize> {
-            reaching.reaching(&reaching.uses()[n]).iter().map(|site| site.access.span.start_line()).collect()
-        };
-        assert_eq!((lines(0), lines(70), lines(99)), (vec![1], vec![71], vec![100, 400]));
-        assert!(reaching.overwritten(&reaching.definitions()[99]));
-        assert!(!reaching.overwritten(&reaching.definitions()[0]));
-    }
+    result
 }
