@@ -44,25 +44,48 @@ impl Tests<'_> {
     }
 }
 
-/// Whether `node` is left out of the crate of `cfg` with `test` and built without it.
-pub(super) fn only_without(node: &SyntaxNode, cfg: &CfgOptions) -> bool {
-    conditions(node, cfg).iter().any(|condition| holds(condition, cfg, true) == Some(false) && holds(condition, cfg, false) != Some(false))
+/// Whether the configuration leaves `node` out of the crate of `cfg`, which has `test`: another
+/// build, without it or with another feature or platform, can read the node.
+pub(super) fn left_out(node: &SyntaxNode, cfg: &CfgOptions) -> bool {
+    conditions(node, cfg).iter().any(|condition| holds(condition, cfg, true) == Some(false))
 }
 
-/// Whether the file at `path`, which no crate with `test` holds, is a module of the build without
-/// it: a `mod` of a file beside or above it declares it under such a condition.
-pub(super) fn declared_without_test(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str) -> bool {
-    let Some(stem) = path.strip_suffix(".rs") else { return false };
+/// Whether `node` or an item around it is only built with `test`, whatever else its condition says.
+pub(super) fn needs_test(node: &SyntaxNode, cfg: &CfgOptions) -> bool {
+    node.ancestors().any(|around| conditions(&around, cfg).iter().any(requires_test))
+}
+
+fn requires_test(condition: &CfgExpr) -> bool {
+    match condition {
+        CfgExpr::Atom(CfgAtom::Flag(name)) => name.as_str() == "test",
+        CfgExpr::All(all) => all.iter().any(requires_test),
+        CfgExpr::Any(any) => !any.is_empty() && any.iter().all(requires_test),
+        CfgExpr::Invalid | CfgExpr::Atom(_) | CfgExpr::Not(_) => false,
+    }
+}
+
+/// Whether the file at `path`, which no crate holds, is a module that the configuration leaves out:
+/// a `mod` of a file beside or above it declares it under such a condition, or its own `#![cfg]`
+/// does not hold. Gives whether only a build with `test` reads it.
+pub(super) fn declared_left_out(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str) -> Option<bool> {
+    let stem = path.strip_suffix(".rs")?;
     let stem = stem.strip_suffix("/mod").unwrap_or(stem);
     let (folder, name) = stem.rsplit_once('/').unwrap_or(("", stem));
     let beside = ["mod.rs", "lib.rs", "main.rs"].map(|file| if folder.is_empty() { file.to_owned() } else { format!("{folder}/{file}") });
-    beside.into_iter().chain([format!("{folder}.rs")]).filter(|parent| parent != path).any(|parent| {
-        let Some(file) = files.get(&parent) else { return false };
-        let Some(editioned) = sema.attach_first_edition_opt(*file) else { return declared_without_test(sema, files, &parent) && declares(&plain_tree(sema.db, *file), name) };
+    beside.into_iter().chain([format!("{folder}.rs")]).filter(|parent| parent != path).find_map(|parent| {
+        let file = *files.get(&parent)?;
+        let Some(editioned) = sema.attach_first_edition_opt(file) else {
+            return declares(&plain_tree(sema.db, file), name).then(|| declared_left_out(sema, files, &parent))?;
+        };
         let tree = sema.parse(editioned);
-        let Some(cfg) = sema.scope(tree.syntax()).map(|scope| scope.module().krate(sema.db).cfg(sema.db)) else { return false };
-        let declaration = tree.syntax().descendants().filter_map(ast::Module::cast).find(|module| module.item_list().is_none() && module.name().is_some_and(|own| own.text() == name));
-        declaration.is_some_and(|module| module.syntax().ancestors().any(|around| only_without(&around, cfg)))
+        let cfg = sema.scope(tree.syntax())?.module().krate(sema.db).cfg(sema.db);
+        let own = plain_tree(sema.db, *files.get(path)?);
+        let mut declarations = tree.syntax().descendants().filter_map(ast::Module::cast).filter(|module| module.item_list().is_none() && module.name().is_some_and(|own| own.text() == name));
+        declarations.find_map(|module| {
+            let around = module.syntax();
+            let left = around.ancestors().any(|around| left_out(&around, cfg)) || left_out(own.syntax(), cfg);
+            left.then(|| needs_test(around, cfg) || needs_test(own.syntax(), cfg))
+        })
     })
 }
 

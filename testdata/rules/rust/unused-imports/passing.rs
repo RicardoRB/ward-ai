@@ -87,3 +87,14 @@ use std::time::Duration;
 
 #[cfg(not(test))]
 pub fn wait(_: Duration) {}
+
+mod held_for_a_feature {
+    pub(crate) struct Featured;
+}
+
+use held_for_a_feature::Featured;
+
+#[cfg(feature = "full")]
+pub fn featured() -> Featured {
+    Featured
+}

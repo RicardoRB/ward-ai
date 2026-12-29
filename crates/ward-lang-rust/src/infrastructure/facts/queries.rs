@@ -168,10 +168,6 @@ impl<'a> Hidden<'a> {
     }
 }
 
-/// Whether `name`, a mention in a `use` of the item that `tree` imports into `module`, is no use
-/// of that import: it is in `tree`, it names the item by a path of its own (`use a::b::c;`), or it
-/// ends another plain import of the module. A `use` whose path goes through the imported name
-/// (`use b::c;`), re-exports it or renames it uses the import.
 /// Whether `token` is a mention of `name`, not the place that declares it.
 fn mentions(token: &ra_ap_syntax::SyntaxToken, name: &str) -> bool {
     token.text() == name && token.parent().is_some_and(|holder| ast::NameRef::can_cast(holder.kind()) || holder.kind() == ra_ap_syntax::SyntaxKind::TOKEN_TREE)
@@ -189,6 +185,10 @@ fn names_one(names: &BTreeSet<String>, name: &str) -> bool {
     names.contains(name) || names.iter().any(joins)
 }
 
+/// Whether `name`, a mention in a `use` of the item that `tree` imports into `module`, is no use
+/// of that import: it is in `tree`, it names the item by a path of its own (`use a::b::c;`), or it
+/// ends another plain import of the module. A `use` whose path goes through the imported name
+/// (`use b::c;`), re-exports it or renames it uses the import.
 fn is_own_import(sema: &Semantics<'_, RootDatabase>, name: &ra_ap_syntax::SyntaxNode, module: hir::Module, tree: &ast::UseTree) -> bool {
     let Some(other) = name.ancestors().find_map(ast::UseTree::cast) else { return false };
     if sema.scope(name).is_none_or(|scope| scope.module() != module) {
@@ -392,8 +392,8 @@ fn is_active(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
 
 /// What a file hides: the names inside an attribute or a macro call that cannot be expanded, every
 /// name of a file that an `include!` it holds names (the analyzer reads the included file as a file
-/// of its own, so the uses in it are never found as uses of the including module), and the names of
-/// the code that only the build without `test` reads.
+/// of its own, so the uses in it are never found as uses of the including module), and the names
+/// that the code which the configuration leaves out refers to.
 fn hidden_in(tests: &Tests<'_>, files: &BTreeMap<String, FileId>, path: &str) -> Names {
     let mut names = Names::default();
     hide_file(tests, files, path, &mut names, &mut BTreeSet::new());
@@ -407,11 +407,12 @@ fn parse_once(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileI
     visited.insert(path.to_owned()).then(|| sema.parse(editioned))
 }
 
-/// Every name of the file at `path` when no crate holds it and the build without `test` does.
+/// Every name of the file at `path` when no crate holds it since the configuration leaves it out.
 fn hide_shipped_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut Names) {
     let Some(file) = files.get(path).filter(|file| sema.file_to_module_defs(**file).next().is_none()) else { return };
-    if tested::declared_without_test(sema, files, path) {
-        names.shipped.extend(idents(tested::plain_tree(sema.db, *file).syntax()));
+    if let Some(tests) = tested::declared_left_out(sema, files, path) {
+        let into = if tests { &mut names.tests } else { &mut names.shipped };
+        into.extend(references(tested::plain_tree(sema.db, *file).syntax()));
     }
 }
 
@@ -422,8 +423,9 @@ fn hide_file(tests: &Tests<'_>, files: &BTreeMap<String, FileId>, path: &str, na
     let Some(&file) = files.get(path) else { return };
     let cfg = sema.scope(tree.syntax()).map(|scope| scope.module().krate(sema.db).cfg(sema.db));
     for node in tree.syntax().descendants() {
-        if cfg.is_some_and(|cfg| tested::only_without(&node, cfg)) {
-            names.shipped.extend(idents(&node));
+        if let Some(cfg) = cfg.filter(|cfg| tested::left_out(&node, cfg)) {
+            let into = if tests.only(file, &node) || tested::needs_test(&node, cfg) { &mut names.tests } else { &mut names.shipped };
+            into.extend(references(&node));
         }
         let found = hidden_by(sema, &node);
         let included = ast::MacroCall::cast(node.clone()).and_then(|call| included_path(&call, path));
@@ -545,7 +547,26 @@ fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, 
 /// The identifiers that `node` spells, without those of a path from the root of the standard library
 /// (`::std::rc::Rc`), which names no import or item of the project.
 fn idents(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = String> {
-    let tokens: Vec<_> = node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(|t| !t.kind().is_trivia()).collect();
+    names_of(node.descendants_with_tokens().filter_map(|e| e.into_token()))
+}
+
+/// The names of `node` other than those it gives to the items it declares and those of paths into
+/// the standard library, which are no use of an item of that name.
+fn references(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = String> {
+    let declares = |token: &ra_ap_syntax::SyntaxToken| token.parent().filter(|name| ast::Name::can_cast(name.kind())).and_then(|name| name.parent()).is_some_and(|item| ast::Item::can_cast(item.kind()));
+    names_of(node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(move |token| !declares(token) && !of_standard_library(token)))
+}
+
+/// Whether `token` is part of a `use` or of a path that starts at `std`, `core` or `alloc`.
+fn of_standard_library(token: &ra_ap_syntax::SyntaxToken) -> bool {
+    let imported = token.parent_ancestors().filter_map(ast::UseTree::cast).last().and_then(|tree| tree.path());
+    let written = || token.parent_ancestors().skip_while(|around| !ast::Path::can_cast(around.kind())).take_while(|around| ast::PathSegment::can_cast(around.kind()) || ast::Path::can_cast(around.kind())).filter_map(ast::Path::cast).last();
+    let first = imported.or_else(written).and_then(|path| path.first_segment()?.name_ref());
+    first.is_some_and(|first| ["std", "core", "alloc"].iter().any(|library| first.text() == *library))
+}
+
+fn names_of(found: impl Iterator<Item = ra_ap_syntax::SyntaxToken>) -> impl Iterator<Item = String> {
+    let tokens: Vec<_> = found.filter(|t| !t.kind().is_trivia()).collect();
     let words = paths_merged(&tokens);
     let names = (0..words.len()).filter(|&at| words[at].1 && !in_standard_path(&words, at)).map(|at| words[at].0.clone());
     names.collect::<Vec<_>>().into_iter()

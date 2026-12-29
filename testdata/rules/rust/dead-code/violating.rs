@@ -81,3 +81,10 @@ const UNCAPTURED: &str = "failed";
 
 #[doc = "{UNCAPTURED}"]
 pub struct Failed;
+
+fn not_named_with_a_feature() {}
+
+#[cfg(feature = "full")]
+mod full {
+    pub fn go() {}
+}

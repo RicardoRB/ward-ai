@@ -223,3 +223,28 @@ const MSG: &str = "failed";
 #[derive(Error)]
 #[error("{MSG}")]
 pub struct Failed;
+
+// Used only by code that the configuration leaves out, and by its tests.
+pub(crate) fn only_with_a_feature() {}
+
+#[cfg(feature = "full")]
+mod full {
+    pub fn go() {
+        crate::only_with_a_feature();
+    }
+}
+
+#[cfg(test)]
+mod feature_tests {
+    #[test]
+    fn calls() {
+        super::only_with_a_feature();
+    }
+}
+
+fn only_on_windows() {}
+
+#[cfg(windows)]
+pub fn windows_entry() {
+    only_on_windows();
+}

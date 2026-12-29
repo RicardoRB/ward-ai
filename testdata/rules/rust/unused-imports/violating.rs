@@ -51,3 +51,12 @@ mod tests {
         let _ = Duration::ZERO;
     }
 }
+
+mod held_but_unnamed {
+    pub(crate) struct Unnamed;
+}
+
+use held_but_unnamed::Unnamed;
+
+#[cfg(feature = "full")]
+pub fn unfeatured() {}

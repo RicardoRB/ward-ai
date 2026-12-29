@@ -57,3 +57,11 @@ pub fn through_reference(shared: &std::rc::Rc<String>) -> usize {
 pub fn qualified(boxed: Box<String>) -> usize {
   String::len(&*boxed)
 }
+
+fn sized(item: &String) -> usize {
+  item.len()
+}
+
+pub fn boxed_value(boxed: Box<String>) -> usize {
+  sized(&*boxed)
+}

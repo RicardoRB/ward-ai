@@ -400,3 +400,38 @@ fn a_name_that_a_format_string_of_an_attribute_captures_is_a_use() {
     assert!(!unused(&source, "CODE"));
     assert!(unused(&source, "IDLE"));
 }
+
+#[test]
+fn a_name_in_code_that_the_configuration_leaves_out_is_a_use() {
+    let items = "use a::Held;\nmod a { pub(crate) struct Held; }\npub(crate) fn run() {}\nfn idle() {}\n";
+    for off in ["feature = \"full\"", "windows", ELSEWHERE] {
+        let call = "pub fn go() { crate::run(); let _ = crate::Held; }\n";
+        let inline = format!("{items}#[cfg({off})]\nmod real {{\n    {call}}}\n");
+        let single = format!("{items}#[cfg({off})]\n{call}");
+        let apart = format!("{items}#[cfg({off})]\nmod real;\n");
+        let inner = format!("#![cfg({off})]\n{call}");
+        let cases = [
+            vec![("src/lib.rs", inline.as_str())],
+            vec![("src/lib.rs", single.as_str())],
+            vec![("src/lib.rs", apart.as_str()), ("src/real.rs", call)],
+            vec![("src/lib.rs", apart.as_str()), ("src/real.rs", "mod deep;\n"), ("src/real/deep.rs", call)],
+            vec![("src/lib.rs", apart.as_str()), ("src/real/mod.rs", "mod deep;\n"), ("src/real/deep.rs", call)],
+        ];
+        for files in cases {
+            let probe = Probe::in_packages(&[("Cargo.toml", PACKAGE)], &files, "src/lib.rs");
+            assert!(!resolved(&probe, "run", &Resolved::UnusedItem), "{files:?}");
+            assert!(!resolved(&probe, "a::Held", &Resolved::UnusedImport), "{files:?}");
+            assert!(resolved(&probe, "idle", &Resolved::UnusedItem), "{files:?}");
+        }
+        let library = format!("{items}mod real;\n");
+        let probe = Probe::in_packages(&[("Cargo.toml", PACKAGE)], &[("src/lib.rs", library.as_str()), ("src/real.rs", inner.as_str())], "src/lib.rs");
+        assert!(!resolved(&probe, "run", &Resolved::UnusedItem), "inner {off}");
+    }
+}
+
+#[test]
+fn a_declaration_in_code_that_the_configuration_leaves_out_is_no_use() {
+    let twin = "fn idle() {}\n#[cfg(windows)]\nfn idle() {}\n#[cfg(windows)]\nmod other { fn idle() { let _ = std::mem::drop::<u8>; } }\nfn drop() {}\n";
+    assert!(unused(twin, "idle"));
+    assert!(unused(twin, "drop"));
+}

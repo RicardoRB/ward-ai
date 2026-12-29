@@ -65,3 +65,16 @@ impl Sinkish for std::io::Cursor<&mut [u8]> {
 		std::io::Write::write(&mut *self, data)
 	}
 }
+// `&boxed` would ask the box to implement the trait.
+pub trait Shown {
+	fn show(&self) -> usize;
+}
+fn shown(item: &dyn Shown) -> usize {
+	item.show()
+}
+fn changed(item: &mut dyn Shown) -> usize {
+	item.show()
+}
+pub fn boxed_trait_object(mut boxed: Box<dyn Shown>, shared: std::rc::Rc<dyn Shown>) -> usize {
+	shown(&*boxed) + changed(&mut *boxed) + shown(&*shared)
+}
