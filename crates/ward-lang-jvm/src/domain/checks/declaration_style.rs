@@ -1,6 +1,7 @@
 //! Java checks on the declarations of a type: constructors, fields, overrides, `final` where it
 //! changes nothing, interfaces of static methods and permitted subtypes that need no list.
 use super::jnodes::{Member, field_names, holder_modifiers, kid, kids, members_of, modifiers, name};
+use super::per_instance_locals::holds_object_state;
 use super::style_nodes::{call_arguments, call_name, token, type_declarations, type_name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -280,7 +281,7 @@ fn declared_types<'a>(root: &'a SyntaxNode, holders: &[&str]) -> Vec<&'a SyntaxN
         .collect()
 }
 
-/// A `ThreadLocal` that is not held in a static field.
+/// A `ThreadLocal` that is not held in a static field, unless it holds state of its object.
 pub fn thread_local_usage() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
@@ -292,7 +293,8 @@ pub fn thread_local_usage() -> FindBoxed {
             let static_field = visit.node.kind == "fieldDeclaration"
                 && visit.ancestors.last().is_some_and(|p| p.kind == "memberDeclaration")
                 && visit.ancestors.iter().rev().nth(1).is_some_and(|h| holder_modifiers(h).iter().any(|m| m == "static"));
-            if !static_field {
+            let of_its_object = visit.node.kind == "fieldDeclaration" && holds_object_state(&visit);
+            if !static_field && !of_its_object {
                 hits.push(Hit::at(ty.span));
             }
         }

@@ -1,0 +1,204 @@
+//! `cancel(true)` on a future. `CompletableFuture` documents that the flag has no effect on it, so a
+//! receiver the file shows to be one interrupts no thread.
+use super::bindings::{Binding, plain_name, reassigned, resolve, unwrapped};
+use super::jnodes::{holder_modifiers, imported, kid, kids, name, resolves};
+use super::style_nodes::{TYPE_KINDS, call_arguments, call_name, call_on};
+use super::support::{FindBoxed, Hit, all_descendants, descendants};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{Visit, text, visits};
+
+const COMPLETABLE: &str = "CompletableFuture";
+const QUALIFIED: &str = "java.util.concurrent.CompletableFuture";
+const MEMBER: &str = "classBodyDeclaration";
+/// The static methods of `CompletableFuture` that return one.
+const FACTORIES: [&str; 8] = ["completedFuture", "completedStage", "supplyAsync", "runAsync", "failedFuture", "allOf", "anyOf", "failedStage"];
+/// The methods of a `CompletableFuture` that return another.
+const STAGES: [&str; 16] = [
+    "thenApply", "thenApplyAsync", "thenAccept", "thenAcceptAsync", "thenRun", "thenRunAsync", "thenCompose", "thenComposeAsync",
+    "thenCombine", "whenComplete", "handle", "exceptionally", "orTimeout", "completeOnTimeout", "copy", "toCompletableFuture",
+];
+/// How far a value is followed through locals and calls, which also ends a cycle.
+const DEPTH: usize = 6;
+
+/// What one file says about the names of its types.
+struct Names {
+    /// Whether a bare `CompletableFuture` is the one of the JDK.
+    imported: bool,
+}
+
+/// A `cancel(true)` on a receiver that may run its task on a thread.
+pub fn interrupting_cancel() -> FindBoxed {
+    Box::new(|root, _| {
+        let names = Names { imported: imports_completable(root) };
+        visits(root, &|k| k == "methodCall")
+            .into_iter()
+            .filter(|call| cancels_interrupting(call.node) && !has_no_thread(&names, call))
+            .map(|call| Hit::at(call.node.span))
+            .collect()
+    })
+}
+
+fn imports_completable(root: &SyntaxNode) -> bool {
+    let imports: BTreeSet<String> = imported(root);
+    let own = visits(root, &|k| TYPE_KINDS.contains(&k)).iter().any(|v| name(v.node) == COMPLETABLE);
+    let another = imports.iter().any(|i| i != QUALIFIED && i.ends_with(".CompletableFuture"));
+    !own && !another && resolves(&imports, COMPLETABLE, QUALIFIED)
+}
+
+fn cancels_interrupting(call: &SyntaxNode) -> bool {
+    let arguments = call_arguments(call);
+    call_name(call) == "cancel" && matches!(arguments.as_slice(), [only] if text(only) == "true")
+}
+
+fn has_no_thread(names: &Names, call: &Visit<'_>) -> bool {
+    let Some((receiver, _)) = call.parent().and_then(call_on) else { return false };
+    completable(names, call, receiver, DEPTH)
+}
+
+fn is_completable_name(names: &Names, written: &str) -> bool {
+    let bare = written.split('<').next().unwrap_or_default();
+    bare == QUALIFIED || (bare == COMPLETABLE && names.imported)
+}
+
+/// Whether the expression, read at the place of `at`, is a `CompletableFuture`.
+fn completable(names: &Names, at: &Visit<'_>, expression: &SyntaxNode, depth: usize) -> bool {
+    let Some(depth) = depth.checked_sub(1) else { return false };
+    let expression = unwrapped(expression);
+    if let Some(written) = plain_name(expression) {
+        return named_value(names, at, &written, depth);
+    }
+    match expression.children.as_slice() {
+        [new, creator] if new.kind == "'new'" => creates_completable(names, creator),
+        [only] if only.kind == "methodCall" => own_method(names, at, &call_name(only), depth),
+        [receiver, dot, selected] if dot.kind == "'.'" => selected_value(names, at, receiver, selected, depth),
+        _ => false,
+    }
+}
+
+/// `new CompletableFuture<>()`, not an anonymous subclass, which may override `cancel`.
+fn creates_completable(names: &Names, creator: &SyntaxNode) -> bool {
+    let class_body = kid(creator, "classCreatorRest").and_then(|rest| kid(rest, "classBody"));
+    class_body.is_none() && kid(creator, "createdName").is_some_and(|created| is_completable_name(names, &text(created)))
+}
+
+fn selected_value(names: &Names, at: &Visit<'_>, receiver: &SyntaxNode, selected: &SyntaxNode, depth: usize) -> bool {
+    let on_this = text(receiver) == "this";
+    if selected.kind == "identifier" {
+        return on_this && field_value(names, at, &text(selected), depth);
+    }
+    if selected.kind != "methodCall" {
+        return false;
+    }
+    let called = call_name(selected);
+    if on_this {
+        own_method(names, at, &called, depth)
+    } else if is_completable_name(names, &text(receiver)) {
+        FACTORIES.contains(&called.as_str())
+    } else {
+        STAGES.contains(&called.as_str()) && completable(names, at, receiver, depth)
+    }
+}
+
+fn named_value(names: &Names, at: &Visit<'_>, written: &str, depth: usize) -> bool {
+    match resolve(at, written) {
+        Some(Binding::Local { value, scope }) => {
+            declared_completable(names, scope, written, at)
+                || value.is_some_and(|value| !reassigned(scope, written) && completable(names, at, value, depth))
+        }
+        Some(Binding::Parameter) => parameter_completable(names, at, written),
+        Some(Binding::Field) => field_value(names, at, written, depth),
+        None => false,
+    }
+}
+
+/// Whether the local `written` of `scope`, declared last before `at`, has the type written.
+fn declared_completable(names: &Names, scope: &SyntaxNode, written: &str, at: &Visit<'_>) -> bool {
+    all_descendants(scope)
+        .into_iter()
+        .filter(|n| matches!(n.kind.as_str(), "localVariableDeclaration" | "resource"))
+        .filter(|n| n.span.start_offset() < at.node.span.start_offset() && declares(n, written))
+        .last()
+        .is_some_and(|declaration| typed(names, declaration))
+}
+
+fn declares(declaration: &SyntaxNode, written: &str) -> bool {
+    descendants(declaration, "variableDeclaratorId").into_iter().any(|id| name(id) == written)
+}
+
+fn typed(names: &Names, declaration: &SyntaxNode) -> bool {
+    let ty = kid(declaration, "typeType").or_else(|| kid(declaration, "typeTypeOrVoid"));
+    ty.is_some_and(|ty| is_completable_name(names, &text(ty)))
+}
+
+/// Whether the nearest parameter `written` is declared a `CompletableFuture`.
+fn parameter_completable(names: &Names, at: &Visit<'_>, written: &str) -> bool {
+    at.ancestors
+        .iter()
+        .rev()
+        .flat_map(|a| ["formalParameters", "lambdaParameters"].iter().filter_map(|kind| kid(a, kind)))
+        .flat_map(|list| descendants(list, "formalParameter"))
+        .find(|parameter| declares(parameter, written))
+        .is_some_and(|parameter| typed(names, parameter))
+}
+
+/// Whether the nearest field `written` is declared a `CompletableFuture`, or is final and starts
+/// from one.
+fn field_value(names: &Names, at: &Visit<'_>, written: &str, depth: usize) -> bool {
+    let found = at.ancestors.iter().rev().filter(|a| a.kind == "classBody" || a.kind == "enumBodyDeclarations").find_map(|body| {
+        kids(body, MEMBER).into_iter().find_map(|member| {
+            let field = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
+            declares(field, written).then_some((member, field))
+        })
+    });
+    let Some((member, field)) = found else { return false };
+    let is_final = holder_modifiers(member).iter().any(|m| m == "final");
+    typed(names, field) || (is_final && starts_completable(names, at, field, written, depth))
+}
+
+fn starts_completable(names: &Names, at: &Visit<'_>, field: &SyntaxNode, written: &str, depth: usize) -> bool {
+    descendants(field, "variableDeclarator")
+        .into_iter()
+        .filter(|declarator| declares(declarator, written))
+        .filter_map(|declarator| kid(declarator, "variableInitializer").and_then(|v| kid(v, "expression")))
+        .any(|value| completable(names, at, value, depth))
+}
+
+/// Whether every method `called` of the classes around `at` returns a `CompletableFuture`: by its
+/// return type, or, when no subclass can replace it, by every value it returns.
+fn own_method(names: &Names, at: &Visit<'_>, called: &str, depth: usize) -> bool {
+    let bodies = at.ancestors.iter().enumerate().rev().filter(|(_, a)| a.kind == "classBody" || a.kind == "enumBodyDeclarations");
+    for (index, body) in bodies {
+        let methods: Vec<(&SyntaxNode, &SyntaxNode)> = kids(body, MEMBER).into_iter().filter_map(|m| method_named(m, called)).collect();
+        if !methods.is_empty() {
+            return methods.iter().all(|(member, method)| returns_completable(names, &at.ancestors[..=index], member, method, depth));
+        }
+    }
+    false
+}
+
+fn method_named<'a>(member: &'a SyntaxNode, called: &str) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
+    let declared = kid(member, "memberDeclaration")?.children.first()?;
+    let method = kid(declared, "methodDeclaration").unwrap_or(declared);
+    (method.kind == "methodDeclaration" && name(method) == called).then_some((member, method))
+}
+
+fn returns_completable(names: &Names, path: &[&SyntaxNode], member: &SyntaxNode, method: &SyntaxNode, depth: usize) -> bool {
+    let fixed = holder_modifiers(member).iter().any(|m| matches!(m.as_str(), "private" | "static" | "final"));
+    typed(names, method) || (fixed && returns_values(names, path, method, depth))
+}
+
+fn returns_values(names: &Names, path: &[&SyntaxNode], method: &SyntaxNode, depth: usize) -> bool {
+    let returns: Vec<Visit<'_>> = visits(method, &|k| k == "statement")
+        .into_iter()
+        .filter(|v| v.node.children.first().is_some_and(|c| c.kind == "'return'"))
+        .filter(|v| !v.ancestors.iter().any(|a| a.kind == "lambdaExpression" || a.kind == "classCreatorRest"))
+        .collect();
+    !returns.is_empty()
+        && returns.into_iter().all(|mut statement| {
+            let mut ancestors = path.to_vec();
+            ancestors.extend(&statement.ancestors);
+            statement.ancestors = ancestors;
+            kid(statement.node, "expression").is_some_and(|value| completable(names, &statement, value, depth))
+        })
+}
