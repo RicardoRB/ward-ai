@@ -60,3 +60,24 @@ class Planner(private val queue: Queue) {
         pending.map({ it })
     }
 }
+
+class Gong {
+    fun strike(after: () -> Unit, times: Int = 1) {}
+}
+
+fun strikes(gong: Gong, spare: Gong?) {
+    gong.strike({ })
+    spare?.strike({ })
+    Gong().strike({ })
+    val made = Gong()
+    made.strike({ })
+}
+
+class Temple(private val gong: Gong) {
+    private val second = Gong()
+
+    fun dawn() {
+        gong.strike({ })
+        second.strike({ })
+    }
+}

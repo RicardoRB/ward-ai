@@ -73,6 +73,14 @@ impl<'a> File<'a> {
         self.inherited(class, call, &mut BTreeSet::new())
     }
 
+    /// What a member call of an instance of `class` reaches: a member of the class is not certain
+    /// when a supertype that the file does not declare may give another one.
+    pub(super) fn instance_reaches(&self, class: &'a SyntaxNode, call: &Lookup<'_>) -> Option<Callee> {
+        let found = self.class_level(class, call)?;
+        let open = matches!(self.inherited(class, call, &mut BTreeSet::new()), Some(Callee::Hidden));
+        Some(if open { Callee::Hidden } else { found })
+    }
+
     /// What the supertypes of `class` and of its companion give the name: those of the file by
     /// their declarations, the others by the facts of the class.
     fn inherited(&self, class: &'a SyntaxNode, call: &Lookup<'_>, seen: &mut BTreeSet<usize>) -> Option<Callee> {

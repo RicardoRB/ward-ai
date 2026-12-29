@@ -1,7 +1,6 @@
 //! The finders that read how a collection is handled: a cast to a mutable type, a long chain of
 //! operations that builds a collection at each step, and a call that passes many values unnamed.
 use super::callee::{Args, Signature};
-use super::scopes::outer_receiver;
 use super::visibility::{Callee, File};
 use super::{Options, child, declared, has_modifier, operand};
 use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
@@ -265,8 +264,7 @@ fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], 
             Callee::Value => return None,
             _ => None,
         },
-        Some(_) => outer_receiver(ancestors, ancestors.len() - 1)
-            .and_then(|receiver| file.members_called(receiver, &callee, &args, ancestors)),
+        Some(_) => file.member_signatures(&callee, &args, ancestors),
     };
     let count = match declared {
         Some(found) => over_limit(&found, args.unnamed, max),

@@ -1,5 +1,6 @@
 import java.util.logging.Level
 import java.util.logging.Logger
+import legacy.Stamp
 
 class Point(val x: Int, val y: Int, val z: Int, val w: Int)
 
@@ -49,5 +50,86 @@ fun apply(action: (Int, Int, Int, Int) -> Unit) {
 class Forwarder(private val logger: Logger) {
     fun forward() {
         logger.logp(Level.INFO, "Forwarder", "forward", "done")
+    }
+}
+
+class Ledger {
+    fun add(tag: String, vararg parts: String) {}
+}
+
+class Books(private val ledger: Ledger) {
+    private val spare = Ledger()
+
+    fun write(other: Ledger?) {
+        ledger.add("a", "b", "c", "d", "e")
+        spare.add("a", "b", "c", "d", "e")
+        other?.add("a", "b", "c", "d", "e")
+        Ledger().add("a", "b", "c", "d", "e")
+        val made = Ledger()
+        made.add("a", "b", "c", "d", "e")
+    }
+}
+
+class Mixer {
+    fun mix(a: Int, b: Int, c: Int, d: Int) {}
+}
+
+fun shadowed(mixer: Mixer, rows: List<Sink>, sink: Sink) {
+    rows.forEach { mixer -> mixer.mix(1, 2, 3, 4) }
+    with(sink) {
+        val mixer: Sink = sink
+        mixer.mix(1, 2, 3, 4)
+    }
+}
+
+fun reassigned(other: Sink) {
+    var mixer = Mixer()
+    mixer = other.mixer()
+    mixer.mix(1, 2, 3, 4)
+}
+
+class Deferred {
+    private val mixer by lazy { Mixer() }
+
+    fun go() {
+        mixer.mix(1, 2, 3, 4)
+    }
+}
+
+class Desk {
+    class Pen {
+        fun draw(a: Int, b: Int, c: Int, d: Int) {}
+    }
+}
+
+fun sketch(pen: Pen) {
+    pen.draw(1, 2, 3, 4)
+}
+
+class Courier : Carrier() {
+    fun stamp(mark: String) {}
+
+    fun weigh(a: Int, b: Int, c: Int, d: Int) {}
+}
+
+fun deliver(courier: Courier) {
+    courier.send(1, 2, 3, 4)
+    courier.weigh(1, 2, 3, 4)
+}
+
+class Stamp {
+    fun press(a: Int, b: Int, c: Int, d: Int) {}
+}
+
+fun seal(stamp: Stamp) {
+    stamp.press(1, 2, 3, 4)
+    Stamp().press(1, 2, 3, 4)
+}
+
+class Painter(private val mixer: Mixer, private val canvas: Sink) {
+    fun repaint() {
+        with(canvas) {
+            mixer.mix(1, 2, 3, 4)
+        }
     }
 }

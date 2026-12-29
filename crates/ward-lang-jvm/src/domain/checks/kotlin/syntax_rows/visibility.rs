@@ -2,10 +2,10 @@
 //! it stands.
 use super::callee::{Args, Signature, constructors, function_signature, name_of};
 use super::scopes::{
-    Extension, declarations_of_file, declares_under, enclosing_class, extension_receiver, holds_statics, imports_of,
+    CLASS_LIKE, Extension, declarations_of_file, declares_under, enclosing_class, extension_receiver, holds_statics, imports_of,
     members, package_of,
 };
-use super::collections::written_type;
+use super::variables::{Variable, variable};
 use super::{declared, operand};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -42,6 +42,10 @@ pub(super) struct File<'a> {
     pub(super) package: String,
     /// The classes and objects of the file by simple name.
     pub(super) classes: BTreeMap<String, Vec<&'a SyntaxNode>>,
+    /// The class or block that holds each nested or local class, by where the class starts.
+    pub(super) holders: BTreeMap<usize, &'a SyntaxNode>,
+    /// The names of the functions of the file.
+    pub(super) functions: BTreeSet<String>,
     /// The names of the type aliases of the file.
     pub(super) aliases: BTreeSet<String>,
     /// The full names of the top-level classes of the file.
@@ -60,15 +64,21 @@ impl<'a> File<'a> {
     pub(super) fn new(root: &'a SyntaxNode, types: &'a UnitTypeFacts) -> Self {
         let package = package_of(root);
         let mut classes: BTreeMap<String, Vec<&SyntaxNode>> = BTreeMap::new();
+        let mut holders = BTreeMap::new();
         for visit in visits(root, &|kind| matches!(kind, "classDeclaration" | "objectDeclaration")) {
             classes.entry(name_of(visit.node)).or_default().push(visit.node);
+            let holds = |node: &&&SyntaxNode| node.kind == "statements" || CLASS_LIKE.contains(&node.kind.as_str());
+            if let Some(holder) = visit.ancestors.iter().rev().find(holds) {
+                holders.insert(visit.node.span.start_offset(), *holder);
+            }
         }
         let own = declarations_of_file(root)
             .filter(|d| d.kind == "classDeclaration")
             .map(|d| if package.is_empty() { name_of(d) } else { format!("{package}.{}", name_of(d)) })
             .collect();
         let aliases = declared(root, &["typeAlias"]);
-        Self { root, types, package, classes, aliases, own, imports: imports_of(root) }
+        let functions = declared(root, &["functionDeclaration"]);
+        Self { root, types, package, classes, holders, functions, aliases, own, imports: imports_of(root) }
     }
 
     /// The signatures of the file that accept `args` among the members `name` of the classes
@@ -107,8 +117,8 @@ impl<'a> File<'a> {
         let head = operand(head);
         let classes: Vec<&SyntaxNode> = match head.kind.as_str() {
             "thisExpression" if text(head) == "this" => enclosing_class(ancestors).into_iter().collect(),
-            "simpleIdentifier" if written_type(&text(head), ancestors).is_none() => {
-                self.classes.get(&text(head)).into_iter().flatten().copied().filter(|c| holds_statics(c)).collect()
+            "simpleIdentifier" if matches!(variable(head, ancestors).0, Variable::Absent) => {
+                self.class_named(&text(head), ancestors).filter(|class| holds_statics(class)).into_iter().collect()
             }
             _ => Vec::new(),
         };

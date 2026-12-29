@@ -32,3 +32,33 @@ class Painter(private val canvas: Canvas) {
         canvas.line(0, 0, 10, 10)
     }
 }
+
+class Alone {
+    fun joinAll(a: String, b: String, c: String, d: String, e: String): String = a + b + c + d + e
+}
+
+fun two(target: Alone) = target.joinAll("a", "b", "c", "d", "e")
+
+fun four() = Alone().joinAll("a", "b", "c", "d", "e")
+
+fun five() {
+    val made = Alone()
+    made.joinAll("a", "b", "c", "d", "e")
+}
+
+class Holder(private val joiner: Alone) {
+    private val spare: Alone = Alone()
+    private val lazyFree = Alone()
+
+    fun run() {
+        joiner.joinAll("a", "b", "c", "d", "e")
+        spare.joinAll("a", "b", "c", "d", "e")
+        lazyFree.joinAll("a", "b", "c", "d", "e")
+    }
+}
+
+fun maybe(target: Alone?) = target?.joinAll("a", "b", "c", "d", "e")
+
+private val shared = Alone()
+
+fun fromTopLevel() = shared.joinAll("a", "b", "c", "d", "e")

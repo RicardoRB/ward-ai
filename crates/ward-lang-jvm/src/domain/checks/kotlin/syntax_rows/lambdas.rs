@@ -2,7 +2,6 @@
 //! lines, braces around a one-line branch, and a lambda that could follow the parentheses.
 use super::callee::{Args, ends_in_lambda};
 use super::receivers::MemberCall;
-use super::scopes::outer_receiver;
 use super::visibility::{Callee, File};
 use super::{Options, child, operand};
 use crate::domain::checks::kotlin::support::{descendants, text_of};
@@ -60,9 +59,7 @@ impl<'n, 'a> LambdaCall<'n, 'a> {
 
     /// Whether a member call can take its lambda after the parentheses.
     fn qualified(&self, file: &File<'a>, standard: &BTreeSet<String>) -> bool {
-        let receiver = outer_receiver(self.ancestors, self.ancestors.len() - 1);
-        let own = receiver.and_then(|head| file.members_called(head, &self.name, &self.args, self.ancestors));
-        if let Some(found) = own {
+        if let Some(found) = file.member_signatures(&self.name, &self.args, self.ancestors) {
             return found.iter().all(|signature| signature.takes_last(self.args.count()));
         }
         self.by_facts(file).unwrap_or_else(|| {

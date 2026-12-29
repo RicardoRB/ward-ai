@@ -1,8 +1,8 @@
 //! What is known of the receiver of a member call that ends in a lambda: whether no member of it
 //! can take that lambda anywhere but last, so the function of the standard library is the callee.
 use super::callee::Args;
-use super::resolution::Named;
-use super::scopes::declared_type;
+use super::scopes::plain_type;
+use super::variables::{Variable, variable};
 use super::visibility::{Callee, File, Lookup};
 use super::{child, operand};
 use std::collections::BTreeSet;
@@ -36,7 +36,7 @@ pub(super) struct MemberCall<'n> {
 }
 
 /// The receiver of the member call whose operation ends `ancestors`, as the source writes it.
-enum Written<'n, 'a> {
+pub(super) enum Written<'n, 'a> {
     /// One expression, the head of its postfix.
     Head(&'a SyntaxNode, &'n [&'a SyntaxNode]),
     /// The result of a call, with the ancestors of the postfix that makes it.
@@ -45,7 +45,7 @@ enum Written<'n, 'a> {
     Other,
 }
 
-fn written<'n, 'a>(ancestors: &'n [&'a SyntaxNode]) -> Written<'n, 'a> {
+pub(super) fn written<'n, 'a>(ancestors: &'n [&'a SyntaxNode]) -> Written<'n, 'a> {
     let [above @ .., outer, operation] = ancestors else { return Written::Other };
     let Some(head) = outer.children.first() else { return Written::Other };
     let qualified = above.last().is_some_and(|parent| parent.kind == OPERATION);
@@ -65,7 +65,13 @@ fn is_literal(head: &SyntaxNode) -> bool {
 /// The type written for the name that `head` is, when the declaration it names writes one.
 fn declared_of(head: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<String> {
     let value = operand(head);
-    (value.kind == "simpleIdentifier").then(|| declared_type(&text(value), ancestors)).flatten()
+    if value.kind != "simpleIdentifier" {
+        return None;
+    }
+    match variable(value, ancestors).0 {
+        Variable::Typed(ty) => plain_type(ty),
+        Variable::Absent | Variable::Unread | Variable::SetFrom(_) => None,
+    }
 }
 
 impl<'a> File<'a> {
@@ -73,6 +79,13 @@ impl<'a> File<'a> {
     /// lambda last: by the members the file declares, or because no member of it has that name and
     /// the function of the standard library does.
     pub(super) fn receiver_takes_last(&self, call: &MemberCall<'_>, ancestors: &[&'a SyntaxNode]) -> bool {
+        if let Some(class) = self.instance_of(ancestors) {
+            return match self.instance_reaches(class, &Lookup { name: call.name, args: call.args }) {
+                None => self.extends_standard(call),
+                Some(Callee::Declared(found)) => found.iter().all(|signature| signature.takes_last(call.args.count())),
+                Some(_) => false,
+            };
+        }
         match written(ancestors) {
             Written::Head(head, above) => self.head_takes_last(call, head, above),
             Written::Call(postfix, above) => self.yields_standard(postfix, above) && self.extends_standard(call),
@@ -84,18 +97,11 @@ impl<'a> File<'a> {
         if is_literal(head) {
             return self.extends_standard(call);
         }
-        let lookup = Lookup { name: call.name, args: call.args };
-        match declared_of(head, above).map_or(Named::Unknown, |ty| self.named_receiver(&ty, &lookup)) {
-            Named::Nothing => self.extends_standard(call),
-            Named::Reaches(Callee::Declared(found)) => {
-                found.iter().all(|signature| signature.takes_last(call.args.count()))
-            }
-            Named::Reaches(_) => false,
-            Named::Unknown => {
-                let members = self.types.members_of(&head.span);
-                members.is_some_and(|members| !self.may_have(members, call.name)) && self.extends_standard(call)
-            }
+        if declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty)) {
+            return self.extends_standard(call);
         }
+        let members = self.types.members_of(&head.span);
+        members.is_some_and(|members| !self.may_have(members, call.name)) && self.extends_standard(call)
     }
 
     /// Whether the name is a function of the standard library that takes its lambda last, and no

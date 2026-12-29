@@ -36,3 +36,27 @@ class Roster {
         "title".let({ println(it) })
     }
 }
+
+class Bell {
+    fun ring(times: Int, after: () -> Unit) {}
+}
+
+fun typed(bell: Bell, spare: Bell?) {
+    bell.ring(1, { })
+    spare?.ring(1, { })
+}
+
+fun constructed() {
+    Bell().ring(1, { })
+    val made = Bell()
+    made.ring(1, { })
+}
+
+class Tower(private val bell: Bell) {
+    private val second = Bell()
+
+    fun noon() {
+        bell.ring(12, { })
+        second.ring(12, { })
+    }
+}

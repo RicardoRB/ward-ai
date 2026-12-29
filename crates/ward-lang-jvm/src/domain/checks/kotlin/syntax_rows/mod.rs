@@ -16,6 +16,7 @@ mod expressions;
 mod finally_returns;
 mod forbidden;
 mod imports;
+mod instances;
 mod lambdas;
 mod layout;
 mod members;
@@ -23,6 +24,7 @@ mod names;
 mod nullable;
 mod properties;
 mod suspensions;
+mod variables;
 mod visibility;
 
 pub use annotations::{annotation_location, annotation_on_same_line};

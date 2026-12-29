@@ -1,6 +1,6 @@
 //! How the Kotlin syntax tree nests declarations: what a node declares or binds, the members of a
 //! class and the receiver that an extension or a lambda has.
-use super::callee::{class_body, class_parameters, declarations, values};
+use super::callee::{class_body, declarations, values};
 use super::collections::type_name;
 use super::{child, has_token, operand};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -50,36 +50,6 @@ pub(super) fn binds(node: &SyntaxNode, name: &str) -> bool {
         "catchBlock" => child(node, "simpleIdentifier").is_some_and(|n| text(n) == name),
         _ => false,
     }
-}
-
-/// The declaration of the variable `name` that `node` itself holds: a parameter, or a local,
-/// class or top-level property.
-pub(super) fn declaration_in<'n>(node: &'n SyntaxNode, name: &str) -> Option<&'n SyntaxNode> {
-    let found = |holder: &'n SyntaxNode| holder_of(holder, name);
-    let inside = |kinds: &[&str]| node.children.iter().filter(|c| kinds.contains(&c.kind.as_str())).find_map(found);
-    let property = |d: &'n SyntaxNode| (d.kind == "propertyDeclaration").then(|| found(d)).flatten();
-    match node.kind.as_str() {
-        "functionDeclaration" | "secondaryConstructor" => inside(&["functionValueParameters"]),
-        "functionLiteral" => inside(&["lambdaParameters"]),
-        "forExpression" => inside(&["variableDeclaration", "multiVariableDeclaration"]),
-        "statements" => declarations(node).find_map(property),
-        "kotlinFile" => declarations_of_file(node).find_map(property),
-        kind if CLASS_LIKE.contains(&kind) => class_parameters(node)
-            .into_iter()
-            .find_map(found)
-            .or_else(|| members(node).find_map(property)),
-        _ => None,
-    }
-}
-
-/// The node at or below `node`, outside expressions, that declares the variable `name`.
-pub(super) fn holder_of<'n>(node: &'n SyntaxNode, name: &str) -> Option<&'n SyntaxNode> {
-    let named = matches!(node.kind.as_str(), "variableDeclaration" | "parameter" | "classParameter")
-        && child(node, "simpleIdentifier").is_some_and(|n| text(n) == name);
-    if named {
-        return Some(node);
-    }
-    node.children.iter().filter(|c| c.kind != "expression").find_map(|c| holder_of(c, name))
 }
 
 /// The name of a written type that names a class, as `List` in `List<Int>?`; a function type names
@@ -145,20 +115,6 @@ pub(super) fn outer_receiver<'a>(above: &[&'a SyntaxNode], at: usize) -> Option<
     let outer = above.get(at.checked_sub(1)?)?;
     let first = outer.children.get(1).is_some_and(|second| std::ptr::eq(second, above[at]));
     outer.children.first().filter(|_| first)
-}
-
-/// The type written for `name` by the nearest declaration around `ancestors`. `None` when that
-/// declaration writes none, and when a supertype may declare the name.
-pub(super) fn declared_type(name: &str, ancestors: &[&SyntaxNode]) -> Option<String> {
-    for node in ancestors.iter().rev() {
-        if let Some(holder) = declaration_in(node, name) {
-            return holder.children.iter().find(|c| c.kind == "type").and_then(plain_type);
-        }
-        if CLASS_LIKE.contains(&node.kind.as_str()) && !supertypes(node).is_empty() {
-            return None;
-        }
-    }
-    None
 }
 
 pub(super) fn declarations_of_file(root: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> + Clone {

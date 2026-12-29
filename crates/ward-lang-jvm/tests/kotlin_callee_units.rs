@@ -147,3 +147,77 @@ fn a_method_of_the_jdk_takes_its_lambda_last_and_no_named_arguments() {
     assert_eq!(beside(&braces(), source, "package other\n"), [5]);
     assert_eq!(beside(&arguments(), source, "package other\n"), Vec::<usize>::new());
 }
+
+const PEN: &str = "class Pen { fun draw(a: Int, b: Int, c: Int, d: Int) {} }\n";
+
+/// The lines `named-arguments` reports in `source` after the class `Pen`, counted from `source`.
+fn pen_lines(source: &str) -> Vec<usize> {
+    alone(&arguments(), &format!("{PEN}{source}")).into_iter().map(|line| line - 1).collect()
+}
+
+#[test]
+fn a_local_declared_after_the_call_does_not_say_what_the_name_is() {
+    let later = "fun f() {\n    pen.draw(1, 2, 3, 4)\n    val pen = Pen()\n}\n";
+    assert_eq!(pen_lines(later), Vec::<usize>::new());
+    let hidden = "fun f(pen: Pen) {\n    pen.draw(1, 2, 3, 4)\n    val pen: Other = other()\n    pen.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(hidden), [2]);
+}
+
+#[test]
+fn a_type_parameter_an_alias_and_two_classes_of_the_name_leave_the_class_unknown() {
+    let generic = "fun <Pen : Sink> f(pen: Pen) = pen.draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(generic), Vec::<usize>::new());
+    let outer = "class Box<Pen>(private val pen: Pen) {\n    fun f() = pen.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(outer), Vec::<usize>::new());
+    let alias = "typealias Pen = Sink\nfun f(pen: Pen) = pen.draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(alias), Vec::<usize>::new());
+    let twice = "object Desk { class Pen }\nfun f(pen: Pen) = pen.draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(twice), Vec::<usize>::new());
+    let qualified = "fun f(pen: Desk.Pen) = pen.draw(1, 2, 3, 4)\nfun g(make: (Int) -> Pen) = make.draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(qualified), Vec::<usize>::new());
+}
+
+#[test]
+fn a_nearer_declaration_of_the_name_decides_or_leaves_the_receiver_unknown() {
+    let when = "val pen = Pen()\nfun f() = when (val pen = next()) {\n    else -> pen.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(when), Vec::<usize>::new());
+    let destructured = "val pen = Pen()\nfun f() {\n    val (pen, other) = next()\n    pen.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(destructured), Vec::<usize>::new());
+    let looped = "val pen = Pen()\nfun f(all: List<Sink>) {\n    for (pen in all) pen.draw(1, 2, 3, 4)\n    try { } catch (pen: Fault) { pen.draw(1, 2, 3, 4) }\n}\n";
+    assert_eq!(pen_lines(looped), Vec::<usize>::new());
+    let got = "class C {\n    val pen: Pen get() = next()\n    fun f() = pen.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(got), Vec::<usize>::new());
+    let smart = "fun f(pen: Pen) {\n    with(pen) { pen.draw(1, 2, 3, 4) }\n}\n";
+    assert_eq!(pen_lines(smart), [2]);
+}
+
+#[test]
+fn a_constructor_call_is_not_one_when_something_else_has_the_name() {
+    let function = "fun Pen(): Sink = sink()\nfun f() = Pen().draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(function), Vec::<usize>::new());
+    let value = "fun f(Pen: () -> Sink) = Pen().draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(value), Vec::<usize>::new());
+    let imported = "import a.Pen\nfun f() = Pen().draw(1, 2, 3, 4)\n";
+    let source = format!("{}{PEN}", imported);
+    assert_eq!(alone(&arguments(), &source), Vec::<usize>::new());
+    let shadowed = "val made = Pen()\nclass C {\n    fun Pen(): Sink = sink()\n    fun f() = made.draw(1, 2, 3, 4)\n}\n";
+    assert_eq!(pen_lines(shadowed), Vec::<usize>::new());
+}
+
+#[test]
+fn an_implicit_receiver_hides_a_property_but_not_a_parameter() {
+    let property = "class C(private val pen: Pen, private val sheet: Sheet) {\n    fun f() {\n        with(sheet) { pen.draw(1, 2, 3, 4) }\n        sheet.apply { pen.draw(1, 2, 3, 4) }\n    }\n}\n";
+    assert_eq!(pen_lines(property), Vec::<usize>::new());
+    let parameter = "fun f(pen: Pen, sheet: Sheet) {\n    with(sheet) { pen.draw(1, 2, 3, 4) }\n    with(pen) { pen.draw(1, 2, 3, 4) }\n}\n";
+    assert_eq!(pen_lines(parameter), [2, 3]);
+    let extension = "val pen = Pen()\nfun Sheet.f() = pen.draw(1, 2, 3, 4)\nfun g() = pen.draw(1, 2, 3, 4)\n";
+    assert_eq!(pen_lines(extension), [3]);
+}
+
+#[test]
+fn an_object_name_that_is_also_imported_is_not_read_as_the_object() {
+    let object = "class Desk {\n    object Tool { fun use(a: Int, b: Int, c: Int, d: Int) {} }\n    fun f() = Tool.use(1, 2, 3, 4)\n}\n";
+    assert_eq!(alone(&arguments(), object), [3]);
+    let imported = format!("import a.Tool\n{object}");
+    assert_eq!(alone(&arguments(), &imported), Vec::<usize>::new());
+}
