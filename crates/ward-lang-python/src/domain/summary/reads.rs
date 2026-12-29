@@ -119,7 +119,7 @@ impl Reads<'_, '_> {
 fn usage_of(node: &SyntaxNode, at: usize, usage: Usage) -> Usage {
     let last = node.children.len().saturating_sub(1);
     match node.kind.as_str() {
-        "expr_stmt" if at % 2 == 0 && at < last && is_assignment(&node.children[1]) => Usage::Store,
+        "expr_stmt" if at.is_multiple_of(2) && at < last && is_assignment(&node.children[1]) => Usage::Store,
         "del_stmt" => Usage::Store,
         "comparison" if at == last && is_literal_membership(node) => Usage::Lookup,
         _ if is_list(node) || node.children.len() == 1 => usage,

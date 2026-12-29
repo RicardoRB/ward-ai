@@ -109,10 +109,10 @@ impl Search<'_> {
             }
             "lambdef" | "sync_comp_for" => return,
             "expr_stmt" => self.assignment(node, found),
-            "for_stmt" | "with_item" | "except_clause" | "namedexpr_test" | "import_name" | "import_from" => {
-                if other_target(node).is_some_and(|target| self.names(target)) {
-                    found.push(false);
-                }
+            "for_stmt" | "with_item" | "except_clause" | "namedexpr_test" | "import_name" | "import_from"
+                if other_target(node).is_some_and(|target| self.names(target)) =>
+            {
+                found.push(false);
             }
             _ => {}
         }

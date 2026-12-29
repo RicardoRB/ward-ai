@@ -120,8 +120,7 @@ fn local_declaration<'a>(scope: &'a SyntaxNode, written: &str, at: &Visit<'_>) -
     all_descendants(scope)
         .into_iter()
         .filter(|n| matches!(n.kind.as_str(), "localVariableDeclaration" | "resource"))
-        .filter(|n| n.span.start_offset() < at.node.span.start_offset() && declares(n, written))
-        .last()
+        .rfind(|n| n.span.start_offset() < at.node.span.start_offset() && declares(n, written))
 }
 
 /// Whether the local `written` of `scope`, declared last before `at`, has the type written.

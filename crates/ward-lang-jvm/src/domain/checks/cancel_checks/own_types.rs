@@ -130,7 +130,7 @@ fn methods_named<'a>(body: &'a SyntaxNode, called: &str) -> Vec<&'a SyntaxNode> 
 
 /// Whether the written type, read at a place with these ancestors, is a type of the file that is no
 /// future.
-fn is_own<'a>(ancestors: &[&'a SyntaxNode], ty: &SyntaxNode) -> bool {
+fn is_own(ancestors: &[&SyntaxNode], ty: &SyntaxNode) -> bool {
     let Some(root) = ancestors.first().copied() else { return false };
     match written_name(ty).map(|path| named(ancestors, &path)) {
         Some(Named::Declared(declaration)) => never_future(root, declaration, &mut BTreeSet::new()),
