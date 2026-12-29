@@ -1,0 +1,149 @@
+//! What the rules that ask for the callee of a call decide from the file alone, and what they read
+//! from the facts of a project of several files.
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_lang_jvm::domain::checks::kotlin::syntax_rows::{
+    forbidden_method_call, named_arguments, unnecessary_braces_around_trailing_lambda,
+};
+use ward_lang_jvm::domain::checks::support::TypedHitCheck;
+
+#[path = "common/kotlin_project.rs"]
+mod kotlin_project;
+
+use kotlin_project::unit;
+
+fn arguments() -> TypedHitCheck {
+    named_arguments(3, "{value}".to_owned())
+}
+
+fn output() -> TypedHitCheck {
+    forbidden_method_call(BTreeSet::from(["print".to_owned(), "println".to_owned()]), "{value}".to_owned())
+}
+
+fn braces() -> TypedHitCheck {
+    let standard = ["filter", "forEach", "let", "map", "run"].iter().map(|name| (*name).to_owned()).collect();
+    unnecessary_braces_around_trailing_lambda(standard, "braces".to_owned())
+}
+
+fn lines(found: Vec<RuleMatch>) -> Vec<usize> {
+    found.into_iter().filter_map(|found| found.span).map(|span| span.start_line()).collect()
+}
+
+/// The lines `check` reports in `source` with no type fact.
+fn alone(check: &TypedHitCheck, source: &str) -> Vec<usize> {
+    let main = unit("Main.kt", source);
+    let tree = KotlinFrontend.parse(&main).tree;
+    lines(check.matches_typed(&tree, &main, &UnitTypeFacts::default()))
+}
+
+/// The lines `check` reports in `source` beside the file `other`, with the native facts.
+fn beside(check: &TypedHitCheck, source: &str, other: &str) -> Vec<usize> {
+    lines(kotlin_project::beside(check, source, other, &[FactKind::Call, FactKind::Members]))
+}
+
+#[test]
+fn the_declaration_in_the_file_says_which_arguments_can_be_named() {
+    let named = "fun f(a: Int, b: Int, c: Int, d: Int) {}\nfun g() = f(1, 2, 3, 4)\n";
+    assert_eq!(alone(&arguments(), named), [2]);
+    let vararg = "fun f(vararg a: Int) {}\nfun g() = f(1, 2, 3, 4)\n";
+    assert_eq!(alone(&arguments(), vararg), Vec::<usize>::new());
+    let late = "class C(a: Int, b: Int, c: Int, vararg rest: Int)\nfun g() = C(1, 2, 3, 4, 5)\n";
+    assert_eq!(alone(&arguments(), late), Vec::<usize>::new());
+}
+
+#[test]
+fn a_local_value_or_an_imported_name_is_not_the_declaration_of_the_file() {
+    let value = "fun f(a: Int, b: Int, c: Int, d: Int) {}\nfun g(f: (Int, Int, Int, Int) -> Unit) = f(1, 2, 3, 4)\n";
+    assert_eq!(alone(&arguments(), value), Vec::<usize>::new());
+    let imported = "import a.f\nfun g() = f(1, 2, 3, 4)\nclass C { fun f(a: Int, b: Int, c: Int, d: Int) {} }\n";
+    assert_eq!(alone(&arguments(), imported), Vec::<usize>::new());
+}
+
+#[test]
+fn print_is_the_standard_one_unless_something_nearer_has_the_name() {
+    let free = "class C { fun println(a: String) {} }\nfun g() { println(\"x\") }\nfun kotlinOwn() = print(1)\n";
+    assert_eq!(alone(&output(), free), [2, 3]);
+    let imported = "import kotlin.io.println\nfun g() = println(\"x\")\n";
+    assert_eq!(alone(&output(), imported), [2]);
+    let member = "open class Base { fun println(a: String) {} }\nclass C : Base() {\n    fun g() = println(\"x\")\n}\n";
+    assert_eq!(alone(&output(), member), Vec::<usize>::new());
+    let inherited = "open class Base\nclass C : Base() {\n    fun g() = println(\"x\")\n}\n";
+    assert_eq!(alone(&output(), inherited), [3]);
+    let other_arity = "fun println(a: Int, b: Int) {}\nfun g() = println(\"x\")\n";
+    assert_eq!(alone(&output(), other_arity), [2]);
+    let receiver = "fun Sheet.dump() {\n    println(\"x\")\n}\n";
+    assert_eq!(alone(&output(), receiver), Vec::<usize>::new());
+}
+
+#[test]
+fn the_order_of_the_parameters_in_the_file_says_whether_the_lambda_can_follow() {
+    let last = "fun f(a: Int, block: () -> Unit) {}\nfun g() = f(1, { })\n";
+    assert_eq!(alone(&braces(), last), [2]);
+    let first = "fun f(block: () -> Unit, a: Int = 0) {}\nfun g() = f({ })\n";
+    assert_eq!(alone(&braces(), first), Vec::<usize>::new());
+    let vararg = "class C { fun run(vararg blocks: () -> Unit) {}\n    fun g() = run({ })\n}\n";
+    assert_eq!(alone(&braces(), vararg), Vec::<usize>::new());
+    let unknown = "fun g(target: Target) = target.addListener(\"x\", { })\n";
+    assert_eq!(alone(&braces(), unknown), Vec::<usize>::new());
+}
+
+const WORKER: &str = "package shop\nclass Worker : Base() {\n    fun report() {\n        println(\"x\")\n    }\n}\n";
+
+#[test]
+fn an_ancestor_declared_in_another_file_of_the_project_leaves_print_unknown() {
+    let base = "package shop\nopen class Base {\n    fun println(vararg parts: String) {}\n}\n";
+    assert_eq!(beside(&output(), WORKER, base), Vec::<usize>::new());
+    let silent = "package shop\nopen class Base\n";
+    assert_eq!(beside(&output(), WORKER, silent), Vec::<usize>::new());
+    let library = "package shop\nclass Worker : Thread() {\n    fun report() {\n        println(\"x\")\n    }\n}\n";
+    assert_eq!(beside(&output(), library, silent), [4]);
+}
+
+#[test]
+fn a_class_of_another_file_does_not_say_which_parameter_takes_many_values() {
+    let other = "package shop\nclass Log {\n    fun add(tag: String, vararg parts: Any) {}\n}\n";
+    let source = "package shop\nclass Shop(private val log: Log) {\n    fun open() {\n        log.add(\"a\", \"b\", \"c\", \"d\", \"e\")\n        log.add(\"a\", { })\n    }\n}\n";
+    assert_eq!(beside(&arguments(), source, other), Vec::<usize>::new());
+    assert_eq!(beside(&braces(), source, other), Vec::<usize>::new());
+}
+
+#[test]
+fn a_standard_name_is_reported_on_a_receiver_known_to_take_the_lambda_last() {
+    let property = "class C {\n    private val names: List<String> = emptyList()\n    fun f() {\n        names.forEach({ })\n    }\n}\n";
+    assert_eq!(alone(&braces(), property), [4]);
+    let chain = "fun f(xs: List<Int>?) {\n    listOf(1).map({ it })\n    xs?.filter { true }?.map({ it })\n    \"a\".let({ it })\n}\n";
+    assert_eq!(alone(&braces(), chain), [2, 3, 4]);
+    let own = "class Job { fun run(step: () -> Unit) {} }\nfun f(job: Job) = job.run({ })\n";
+    assert_eq!(alone(&braces(), own), [2]);
+}
+
+#[test]
+fn a_standard_name_on_an_unknown_receiver_is_not_reported() {
+    let lambda = "fun f(xs: List<Job>) = xs.forEach { it.map({ }) }\n";
+    assert_eq!(alone(&braces(), lambda), Vec::<usize>::new());
+    let shadowed = "class C(private val names: List<Int>) {\n    fun f() {\n        val names = other()\n        names.map({ it })\n        names.filter { true }.map({ it })\n    }\n}\n";
+    assert_eq!(alone(&braces(), shadowed), Vec::<usize>::new());
+    let redeclared = "class List\nfun f(xs: Rows, ys: List) {\n    xs.map({ it })\n    ys.map({ it })\n}\n";
+    assert_eq!(alone(&braces(), redeclared), [4]);
+    let extension = "fun <T> List<T>.map(block: (T) -> Unit, limit: Int = 0) {}\nfun f(xs: List<Int>) = xs.map({ })\n";
+    assert_eq!(alone(&braces(), extension), Vec::<usize>::new());
+}
+
+#[test]
+fn a_class_of_another_file_may_take_the_lambda_before_a_default() {
+    let other = "package shop\nclass Job {\n    fun run(step: () -> Unit, retries: Int = 0) {}\n}\n";
+    let source = "package shop\nclass Shop(private val job: Job) {\n    fun open() {\n        job.run({ })\n    }\n}\n";
+    assert_eq!(beside(&braces(), source, other), Vec::<usize>::new());
+    assert_eq!(alone(&braces(), source), Vec::<usize>::new());
+}
+
+#[test]
+fn a_method_of_the_jdk_takes_its_lambda_last_and_no_named_arguments() {
+    let source = "import java.util.concurrent.Executor\nimport java.util.logging.Logger\nclass Jobs(private val pool: Executor, private val log: Logger) {\n    fun start() {\n        pool.execute({ })\n        log.logp(null, \"a\", \"b\", \"c\")\n    }\n}\n";
+    assert_eq!(beside(&braces(), source, "package other\n"), [5]);
+    assert_eq!(beside(&arguments(), source, "package other\n"), Vec::<usize>::new());
+}

@@ -143,6 +143,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
+        project_ancestors: strings(members.get("projectAncestors"))?,
         ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
         base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
@@ -247,7 +248,10 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
         overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
-        body: BodyFacts::default(),
+        body: BodyFacts {
+            declared_by_project: flag(call.get("declaredByProject")),
+            ..BodyFacts::default()
+        },
     })
 }
 

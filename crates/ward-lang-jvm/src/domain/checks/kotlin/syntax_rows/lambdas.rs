@@ -1,10 +1,98 @@
 //! The finders that read lambdas and `when` branches: the implicit `it` of a lambda that spans
-//! lines, and braces around a one-line branch.
-use super::{Options, child};
+//! lines, braces around a one-line branch, and a lambda that could follow the parentheses.
+use super::callee::{Args, ends_in_lambda};
+use super::receivers::MemberCall;
+use super::scopes::outer_receiver;
+use super::visibility::{Callee, File};
+use super::{Options, child, operand};
 use crate::domain::checks::kotlin::support::{descendants, text_of};
+use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::visits;
-use ward_analysis_engine::domain::rule::RuleMatch;
+use ward_analysis_api::domain::types::FactKind;
+use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+const POSTFIX: &str = "postfixUnaryExpression";
+const OPERATION: &str = "postfixUnaryOperation";
+
+/// A call that ends in a lambda inside its parentheses.
+struct LambdaCall<'n, 'a> {
+    node: &'a SyntaxNode,
+    ancestors: &'n [&'a SyntaxNode],
+    name: String,
+    args: Args,
+}
+
+impl<'n, 'a> LambdaCall<'n, 'a> {
+    fn of(node: &'a SyntaxNode, ancestors: &'n [&'a SyntaxNode]) -> Option<Self> {
+        let [head, operation, ..] = node.children.as_slice() else { return None };
+        let suffix = child(operation, "callSuffix").filter(|suffix| ends_in_lambda(suffix))?;
+        let head = operand(head);
+        (head.kind == "simpleIdentifier").then(|| Self { node, ancestors, name: text(head), args: Args::of(suffix) })
+    }
+
+    /// Whether the facts of the callee put the lambda last, when they name the callee. A class of
+    /// another file of the project does not say which parameter is a `vararg`, so it is unknown.
+    fn by_facts(&self, file: &File<'_>) -> Option<bool> {
+        let target = file.target_of(self.node, &self.name)?;
+        let count = self.args.count();
+        if !target.body.declared_by_project {
+            return Some(target.parameters.len() == count && !target.is_varargs);
+        }
+        let own = target.declaring_type.as_ref().is_some_and(|t| file.declares_class(&t.name));
+        let found = if own { file.members_of_target(target, &self.args) } else { Vec::new() };
+        Some(!found.is_empty() && found.iter().all(|signature| signature.takes_last(count)))
+    }
+
+    /// Whether a call without a receiver can take its lambda after the parentheses.
+    fn unqualified(&self, file: &File<'a>, standard: &BTreeSet<String>) -> bool {
+        match file.resolve(&self.name, &self.args, self.ancestors) {
+            Callee::Declared(found) => found.iter().all(|signature| signature.takes_last(self.args.count())),
+            Callee::Value => false,
+            Callee::Hidden => self.by_facts(file) == Some(true),
+            Callee::Imported(path) if !path.starts_with("kotlin.") => self.by_facts(file) == Some(true),
+            Callee::Imported(_) | Callee::Free => {
+                self.by_facts(file).unwrap_or_else(|| standard.contains(&self.name))
+            }
+        }
+    }
+
+    /// Whether a member call can take its lambda after the parentheses.
+    fn qualified(&self, file: &File<'a>, standard: &BTreeSet<String>) -> bool {
+        let receiver = outer_receiver(self.ancestors, self.ancestors.len() - 1);
+        let own = receiver.and_then(|head| file.members_called(head, &self.name, &self.args, self.ancestors));
+        if let Some(found) = own {
+            return found.iter().all(|signature| signature.takes_last(self.args.count()));
+        }
+        self.by_facts(file).unwrap_or_else(|| {
+            let call = MemberCall { name: &self.name, args: &self.args, standard };
+            file.receiver_takes_last(&call, self.ancestors)
+        })
+    }
+}
+
+/// A call whose last argument is a lambda inside the parentheses that could be written after them.
+/// It is reported when the callee is known to take it last: by its declaration in the file, by the
+/// facts, or as one of the functions of the standard library in `standard`, called without a
+/// receiver or on a receiver known to have no member of that name.
+#[must_use]
+pub fn unnecessary_braces_around_trailing_lambda(standard: BTreeSet<String>, message: String) -> TypedHitCheck {
+    let need = FactNeed::of(&[POSTFIX, "atomicExpression"], &[FactKind::Call, FactKind::Members]);
+    let find: TypedHitFind = Box::new(move |root, types| {
+        let file = File::new(root, types);
+        visits(root, &|kind| kind == POSTFIX)
+            .into_iter()
+            .filter_map(|visit| {
+                let call = LambdaCall::of(visit.node, &visit.ancestors)?;
+                let member = visit.parent().is_some_and(|parent| parent.kind == OPERATION);
+                let fits = if member { call.qualified(&file, &standard) } else { call.unqualified(&file, &standard) };
+                fits.then(|| Hit::at(visit.node.span))
+            })
+            .collect()
+    });
+    TypedHitCheck::new(message, need, find)
+}
 
 /// A lambda that spans several lines, declares no parameter and reads the implicit `it`.
 #[must_use]

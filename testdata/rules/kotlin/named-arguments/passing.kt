@@ -1,3 +1,6 @@
+import java.util.logging.Level
+import java.util.logging.Logger
+
 class Point(val x: Int, val y: Int, val z: Int, val w: Int)
 
 fun draw(a: Int, b: Int, c: Int, d: Int) {}
@@ -10,10 +13,41 @@ fun use() {
     // draw(1, 2, 3, 4) is the call of the old version
 }
 
-class Logger {
-    fun trace(a: Int, b: Int, c: Int, d: Int) {}
+class Brush {
+    fun paint(a: Int, b: Int, c: Int, d: Int) {}
 }
 
-fun forward(logger: java.util.logging.Logger) {
-    logger.trace(1, 2, 3, 4)
+fun stroke() {
+    paint(1, 2, 3, 4)
+}
+
+fun elements() {
+    val primes = listOf(2, 3, 5, 7, 11)
+    val bytes = byteArrayOf(1, 2, 3, 4, 5)
+    val names = setOf("a", "b", "c", "d")
+    val grid = arrayOf(1, 2, 3, 4)
+}
+
+fun total(vararg values: Int) = values.sum()
+
+fun join(first: String, vararg rest: String) = first + rest.joinToString()
+
+fun fill(a: Int, b: Int) {}
+
+fun fill(vararg values: Int) {}
+
+fun sums() {
+    total(1, 2, 3, 4, 5)
+    join("a", "b", "c", "d")
+    fill(1, 2, 3, 4)
+}
+
+fun apply(action: (Int, Int, Int, Int) -> Unit) {
+    action(1, 2, 3, 4)
+}
+
+class Forwarder(private val logger: Logger) {
+    fun forward() {
+        logger.logp(Level.INFO, "Forwarder", "forward", "done")
+    }
 }

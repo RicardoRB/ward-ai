@@ -107,6 +107,7 @@ impl FactTable<'_> {
     /// The target of a resolved call, with what its result holds.
     fn called(&self, found: &Found<JvmMethod>) -> Option<CallTarget> {
         let mut called = target(&found.owner, &found.member)?;
+        called.body.declared_by_project = self.classes().declares(&found.owner.name);
         called.body.result_holds = self.classes().result_holds(found);
         Some(called)
     }
@@ -211,6 +212,7 @@ impl FactTable<'_> {
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
             unresolved_methods: class.unresolved.len(),
+            project_ancestors: names.iter().filter(|name| self.classes().declares(name)).map(|name| display(name)).collect(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface

@@ -3,6 +3,11 @@
 //! rule; `SyntaxRowCheck` pairs a finder with the options of its rule body.
 mod annotations;
 mod arrays;
+mod callee;
+mod known;
+mod receivers;
+mod resolution;
+mod scopes;
 mod chains;
 mod classes;
 mod collections;
@@ -18,6 +23,7 @@ mod names;
 mod nullable;
 mod properties;
 mod suspensions;
+mod visibility;
 
 pub use annotations::{annotation_location, annotation_on_same_line};
 pub use arrays::array_trailing_comma;
@@ -30,7 +36,7 @@ pub use suspensions::suspend_fun_swallowed_cancellation;
 pub use properties::{property_used_before_declaration, unnecessary_inner_class};
 pub use classes::{class_ordering, complex_interface, method_overloading, use_data_class};
 pub use imports::{custom_import_order, import_order, unnecessary_fully_qualified_type};
-pub use lambdas::{braces_on_when_statements, multiline_lambda_it_parameter};
+pub use lambdas::{braces_on_when_statements, multiline_lambda_it_parameter, unnecessary_braces_around_trailing_lambda};
 pub use expressions::{
     collapsible_if, nested_for_depth, nested_if_depth, nested_try_depth, simplify_boolean_expression,
     simplify_boolean_return, string_literal_equality,

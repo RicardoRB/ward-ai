@@ -142,6 +142,10 @@ pub struct BodyFacts {
     pub equals: Option<Arc<EqualsBody>>,
     /// What the result holds; none when it is not known.
     pub result_holds: Option<ResultHolds>,
+    /// Whether the project's sources declare the method, so they hold its body; false when unknown.
+    /// A stored class of another file does not say everything its source does, such as which
+    /// parameter of a Kotlin method is a `vararg`.
+    pub declared_by_project: bool,
 }
 
 /// The method a call resolves to.
@@ -229,6 +233,9 @@ pub struct TypeMembers {
     pub ancestors: Vec<TypeRef>,
     /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
     pub ancestor_kinds: Vec<TypeKind>,
+    /// The names of `ancestors` that the project's sources declare, not a library; empty when the
+    /// language does not give them.
+    pub project_ancestors: Vec<String>,
     /// The direct base class with its type arguments; none for an interface, for the root class,
     /// and where the language does not give it.
     pub base_class: Option<TypeRef>,

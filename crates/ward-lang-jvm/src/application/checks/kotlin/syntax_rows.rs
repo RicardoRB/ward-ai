@@ -1,5 +1,6 @@
 //! Builds the Kotlin checks of the rows that read the syntax tree from their rule bodies. A body
 //! names its `message`, and where the rule has them a `max` and a `pattern`.
+use crate::domain::checks::support::TypedHitCheck;
 use crate::domain::checks::kotlin::syntax_rows::{
     self as rows, Find, Options, SyntaxRowCheck,
 };
@@ -8,7 +9,7 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, Find); 46] = [
+const FINDERS: [(&str, Find); 44] = [
     ("kotlin-annotation-location", rows::annotation_location),
     ("kotlin-annotation-on-same-line", rows::annotation_on_same_line),
     ("kotlin-array-trailing-comma", rows::array_trailing_comma),
@@ -48,9 +49,7 @@ const FINDERS: [(&str, Find); 46] = [
     ("kotlin-explicit-element-access", rows::explicit_element_access),
     ("kotlin-dont-downcast-collection-types", rows::dont_downcast_collection_types),
     ("kotlin-forbidden-annotation", rows::forbidden_annotation),
-    ("kotlin-forbidden-method-call", rows::forbidden_method_call),
     ("kotlin-n-path", rows::n_path_complexity),
-    ("kotlin-named-arguments", rows::named_arguments),
     ("kotlin-property-used-before-declaration", rows::property_used_before_declaration),
     ("kotlin-unnecessary-inner-class", rows::unnecessary_inner_class),
     ("kotlin-return-from-finally", rows::return_from_finally),
@@ -74,18 +73,44 @@ fn build(body: &RuleBody, find: Find) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(SyntaxRowCheck::new(options, find))))
 }
 
-/// The one row that reads the type facts: which calls construct a class.
-fn data_abstraction_coupling(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+/// Makes the check of a row from the body of its rule.
+type MakeTyped = fn(&RuleBody) -> Result<TypedHitCheck, BodyError>;
+
+/// The rows that read the type facts, by check name.
+const TYPED: [(&str, MakeTyped); 4] = [
+    ("kotlin-class-data-abstraction-coupling", data_abstraction_coupling),
+    ("kotlin-forbidden-method-call", forbidden_method_call),
+    ("kotlin-named-arguments", named_arguments),
+    ("kotlin-unnecessary-braces-around-trailing-lambda", braces_around_trailing_lambda),
+];
+
+fn data_abstraction_coupling(body: &RuleBody) -> Result<TypedHitCheck, BodyError> {
     let max = body.integer_or("max", 0)?;
-    let check = rows::class_data_abstraction_coupling(max, body.required("message")?);
-    Ok(BuiltCheck::Unit(Box::new(check)))
+    Ok(rows::class_data_abstraction_coupling(max, body.required("message")?))
+}
+
+fn forbidden_method_call(body: &RuleBody) -> Result<TypedHitCheck, BodyError> {
+    Ok(rows::forbidden_method_call(body.optional_strings("names")?, body.required("message")?))
+}
+
+fn named_arguments(body: &RuleBody) -> Result<TypedHitCheck, BodyError> {
+    let max = body.integer_or("max", 0)?;
+    Ok(rows::named_arguments(max, body.required("message")?))
+}
+
+fn braces_around_trailing_lambda(body: &RuleBody) -> Result<TypedHitCheck, BodyError> {
+    let standard = body.optional_strings("names")?;
+    Ok(rows::unnecessary_braces_around_trailing_lambda(standard, body.required("message")?))
 }
 
 /// The checks of this family, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
+    let typed = TYPED.iter().map(|&(name, make)| {
+        (name.to_owned(), CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(make(body)?)))))
+    });
     FINDERS
         .iter()
         .map(|&(name, find)| (name.to_owned(), CheckFactory::new(move |body| build(body, find))))
-        .chain([("kotlin-class-data-abstraction-coupling".to_owned(), CheckFactory::new(data_abstraction_coupling))])
+        .chain(typed)
         .collect()
 }

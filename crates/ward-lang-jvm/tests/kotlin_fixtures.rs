@@ -69,13 +69,15 @@ fn every_implemented_kotlin_rule_matches_its_fixtures() {
 }
 
 /// The rules whose fixtures 0.12.4's native Kotlin facts do not type either, so the facts of the
-/// port, which match 0.12.4's node for node (`kotlin_types`), cannot pass them.
-const LIMITED_AS_IN_0_12: [(&str, &str); 8] = [
+/// port, which match 0.12.4's node for node (`kotlin_types`), cannot pass them; and those whose
+/// fixtures need a library the native facts are not given.
+const LIMITED_AS_IN_0_12: [(&str, &str); 9] = [
     ("ward:kotlin/avoid-referential-equality", "only class bodies are typed; the operands are parameters of a top-level function"),
     ("ward:kotlin/has-platform-type", "only top-level classes are typed; the local class in a function is not"),
     ("ward:kotlin/ignored-return-value", "the receiver's class is not declared in the fixture"),
     ("ward:kotlin/implicit-default-locale", "top-level functions, reads through `this` and extension calls are not typed"),
     ("ward:kotlin/map-get-with-not-null-assertion-operator", "only class bodies are typed; the map is a parameter of a top-level function"),
+    ("ward:kotlin/named-arguments", "a class compiled from Kotlin needs a Kotlin library on the class path, which the fixture has not"),
     ("ward:kotlin/redundant-suspend-modifier", "calls of top-level functions, as `println` and `plain`, are not resolved"),
     ("ward:kotlin/unreachable-catch-block", "Kotlin's default imports are not read, so IOException does not resolve"),
     ("ward:kotlin/unsafe-cast", "a written Int is the primitive int, not the boxed Integer"),
