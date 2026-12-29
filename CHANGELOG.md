@@ -12,6 +12,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 - Ward can be installed and updated with Homebrew (`brew install ward-ai-hq/tap/ward`) and Scoop, and each release has
   `.deb` and `.rpm` packages for Linux on x86_64 and ARM64 (#1405).
+- With `--verbose`, each event line says how many milliseconds after the start of the run it was written, and a line
+  says how long lowering a file for its rules took (#1406).
 
 ### Changed
 
