@@ -39,6 +39,8 @@ const SOURCES: [&str; 49] = [
     include_str!("targets/tests.rs"),
     include_str!("together.rs"),
     include_str!("tests.rs"),
+    include_str!("session/tests.rs"),
+    include_str!("tools.rs"),
     include_str!("typed.rs"),
     include_str!("typed/batch14.rs"),
     include_str!("typed/bounds.rs"),
