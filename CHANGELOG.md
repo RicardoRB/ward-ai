@@ -234,6 +234,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   exception, such as `new OrderException("m", new Exception("x"))` (#1409).
 - `ward:typescript/abbreviation-as-word-in-name` and `ward:javascript/abbreviation-as-word-in-name` accept an
   upper-case constant name with leading underscores or `$`, such as `__BUILD_LABEL` (#1409).
+- `ward:python/magic-number` accepts a single digit compared with a local variable that only ever holds `len(..)`, as
+  it accepts `len(value) == 3` (#1409).
 
 ## [0.14.0] - 2026-12-26
 
