@@ -1,0 +1,116 @@
+use super::over;
+use crate::infrastructure::facts::surface::{self, Surfaces};
+use std::collections::BTreeMap;
+
+fn surfaces(files: &[(&str, &str)]) -> Surfaces {
+    Surfaces::new(files.iter().map(|(path, text)| ((*path).to_owned(), surface::read(text))).collect(), &BTreeMap::new(), "std")
+}
+
+/// How many bodies of the files can be too heavy.
+fn heavy(files: &[&str]) -> usize {
+    let paths: Vec<String> = (0..files.len()).map(|at| format!("src/f{at}.rs")).collect();
+    let files: Vec<(&str, &str)> = paths.iter().map(String::as_str).zip(files.iter().copied()).collect();
+    surfaces(&files).heavy().values().map(|bodies| bodies.starts.len()).sum()
+}
+
+fn function(body: &str) -> String {
+    format!("fn f() {{\n{body}\n}}\n")
+}
+
+/// A line with one literal and one operation.
+fn sums(times: usize) -> String {
+    function(&"    x + 1;\n".repeat(times))
+}
+
+#[test]
+fn each_limit_holds_on_one_side_and_not_on_the_other() {
+    assert!(!over(2000, 2000, 0));
+    assert!(over(2001, 2001, 0));
+    assert!(!over(2001, 2000, 0), "the smaller of the two counts");
+    assert!(!over(u64::MAX, 0, u64::MAX));
+    assert!(!over(1000, 1000, 49));
+    assert!(over(1000, 1000, 50));
+    assert!(over(u64::MAX, u64::MAX, u64::MAX), "no overflow");
+}
+
+#[test]
+fn a_plain_body_is_counted_by_its_literals_and_operations() {
+    assert_eq!(heavy(&[&sums(2000)]), 0);
+    assert_eq!(heavy(&[&sums(2001)]), 1);
+    assert_eq!(heavy(&[&function(&"    x + 1u8;\n".repeat(3000))]), 0, "a suffix settles the type");
+    assert_eq!(heavy(&[&function(&"    x = 1;\n".repeat(3000))]), 0, "an assignment is no operation");
+    assert_eq!(heavy(&[&function(&"    x += 1;\n".repeat(2001))]), 1);
+    assert_eq!(heavy(&[&function(&"    (|a| a)(x + 1);\n".repeat(224))]), 1, "closures multiply");
+    assert_eq!(heavy(&[&function(&"    (|a| a)(x + 1);\n".repeat(222))]), 0);
+    assert_eq!(heavy(&[&format!("const C: u8 = 0{};\n", " + 1".repeat(2001))]), 1);
+    assert_eq!(heavy(&[&format!("static C: u8 = 0{};\n", " + 1".repeat(2001))]), 1);
+}
+
+/// `calls` calls of `name` with `args`.
+fn calling(name: &str, args: &str, calls: usize) -> String {
+    function(&format!("    {name}!({args});\n").repeat(calls))
+}
+
+/// A macro that writes fifty sums, far more than what a macro that nothing defines is taken for.
+fn many_sums(name: &str) -> String {
+    format!("macro_rules! {name} {{\n    ($x:expr) => {{\n        $x{}\n    }};\n}}\n", " + 1".repeat(50))
+}
+
+const SUM: &str = "macro_rules! sum {\n    ($x:expr) => {\n        $x + 1\n    };\n}\n";
+
+#[test]
+fn a_macro_of_the_project_counts_what_it_writes() {
+    let calls = calling("sum", "a", 500);
+    assert_eq!(heavy(&[SUM, &calls]), 0);
+    assert_eq!(heavy(&[SUM, &calling("sum", "a", 2001)]), 1);
+    let repeated = "macro_rules! all {\n    ($($x:expr),*) => {\n        $( $x += 1; )*\n    };\n}\n";
+    let many = vec!["a"; 2001].join(", ");
+    assert_eq!(heavy(&[repeated, &calling("all", &many, 1)]), 1, "a repetition counts once for each token given");
+    assert_eq!(heavy(&[repeated, &calling("all", "a, b", 2)]), 0);
+    let chained = "macro_rules! many {\n    ($x:expr) => {\n        sum!($x); sum!($x); sum!($x); sum!($x);\n    };\n}\n";
+    assert_eq!(heavy(&[&many_sums("sum"), chained, &calling("many", "a", 11)]), 1, "a macro calls a macro");
+    assert_eq!(heavy(&[chained, &calling("many", "a", 11)]), 0, "a macro that nothing defines writes little");
+}
+
+#[test]
+fn a_macro_that_cannot_be_bounded_makes_the_body_a_candidate() {
+    let little = calling("go", "a", 1);
+    assert_eq!(heavy(&["macro_rules! go {\n    ($x:tt) => {\n        go!($x)\n    };\n}\n", &little]), 1, "recursion");
+    assert_eq!(heavy(&["macro_rules! go {\n    ($m:ident) => {\n        $m!(1)\n    };\n}\n", &little]), 1, "a macro passed by name");
+    assert_eq!(heavy(&[&calling("include", "\"a.rs\"", 1)]), 1);
+    let named = "macro_rules! define {\n    ($n:ident) => {\n        macro_rules! $n {\n            () => {};\n        }\n    };\n}\n";
+    assert_eq!(heavy(&[named, &little]), 1, "any unknown name can be one that a macro defines");
+    assert_eq!(heavy(&[named, &calling("println", "\"a\"", 1)]), 0, "but not one of the standard library");
+}
+
+#[test]
+fn a_macro_is_found_by_the_name_an_import_gives_it_and_in_a_token_tree() {
+    let user = format!("use crate::sum as total;\n{}", calling("total", "a", 50));
+    assert_eq!(heavy(&[&many_sums("sum"), &user]), 1);
+    assert_eq!(heavy(&[&user]), 0);
+    let inside = format!("wrap! {{\n{SUM}}}\n");
+    assert_eq!(heavy(&[&inside, &calling("sum", "a", 2001)]), 1);
+    let wrapped = format!("wrap! {{\n{}}}\n", many_sums("sum"));
+    assert_eq!(heavy(&[&wrapped, &calling("sum", "a", 50)]), 1);
+    let second = "macro two($x:expr) {\n    $x + 1 + 1\n}\n";
+    assert_eq!(heavy(&[second, &calling("two", "a", 1001)]), 1, "a macro 2.0 definition");
+}
+
+#[test]
+fn the_operators_of_a_token_tree_are_read_as_the_lexer_would() {
+    let written = |line: &str, times: usize| heavy(&[&calling("m", &line.repeat(times), 1)]);
+    assert_eq!(written("a <<= 1; ", 2001), 1);
+    assert_eq!(written("a << 1; ", 1998), 0, "a pair is one operation");
+    assert_eq!(written("a = 1, b => 1, c -> 1; ", 2000), 0, "no operation");
+    assert_eq!(written("|a| a + 1; ", 224), 1, "two bars are a closure");
+}
+
+#[test]
+fn a_read_kept_as_text_gives_the_same_bodies() {
+    let text = format!("use a::b as c;\n{SUM}macro_rules! all {{\n    ($($x:expr),*) => {{ $( $x + 1; )* }};\n}}\n{}", calling("sum", "all!(1, 2)", 2001));
+    let kept = surface::Read::decode(&surface::read(&text).encode()).expect("a kept read");
+    let restored = Surfaces::new(vec![("a.rs".into(), kept)], &BTreeMap::new(), "std");
+    let fresh = surfaces(&[("a.rs", &text)]);
+    assert_eq!(fresh.heavy()["a.rs"].starts, restored.heavy()["a.rs"].starts);
+    assert_eq!((fresh.heavy()["a.rs"].digest, fresh.of("a.rs")), (restored.heavy()["a.rs"].digest, restored.of("a.rs")));
+}

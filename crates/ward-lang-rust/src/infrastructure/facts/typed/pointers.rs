@@ -5,6 +5,7 @@
 //!
 //! It also answers whether every call of a function awaits what it returns on the spot.
 use crate::infrastructure::facts::copies;
+use crate::infrastructure::facts::large::LeftOut;
 use crate::infrastructure::facts::surface::is_awaited;
 use crate::infrastructure::facts::usage::captured_names;
 use ra_ap_hir::{self as hir, AsAssocItem as _, AssocItemContainer, EditionedFileId, Semantics};
@@ -32,17 +33,28 @@ pub(super) struct Pointers<'a> {
     /// The files that spell a name.
     spelling: &'a dyn Fn(&str) -> Vec<FileId>,
     read: RefCell<HashMap<EditionedFileId, Rc<Mentions>>>,
+    /// The bodies the database does not hold, where a pointer could be taken unseen.
+    left_out: &'a LeftOut,
 }
 
 impl<'a> Pointers<'a> {
-    pub(super) fn new(spelling: &'a dyn Fn(&str) -> Vec<FileId>) -> Pointers<'a> {
-        Pointers { spelling, read: RefCell::new(HashMap::new()) }
+    pub(super) fn new(spelling: &'a dyn Fn(&str) -> Vec<FileId>, left_out: &'a LeftOut) -> Pointers<'a> {
+        Pointers { spelling, read: RefCell::new(HashMap::new()), left_out }
+    }
+
+    /// Whether a body left out of one of the files that spell `name` mentions it.
+    fn unseen(&self, db: &RootDatabase, declared: hir::Function, name: &str) -> bool {
+        let files: Vec<FileId> = self.files(db, declared, name).into_iter().map(|file| file.file_id(db)).collect();
+        self.left_out.mentioned(&files, name)
     }
 
     /// Whether every use of `declared` in the project is a call, as the analyzer's search for its
     /// uses answers it.
     pub(super) fn only_calls(&self, sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, declared: hir::Function) -> bool {
         let name = declared.name(db).as_str().to_owned();
+        if self.unseen(db, declared, &name) {
+            return false;
+        }
         let found = self.not_called(db, declared, &name);
         // For such a name only the mentions that can be part of a path count, as for the analyzer's
         // own search for it. That search is not asked: told no place to look, it follows the type of
@@ -59,6 +71,9 @@ impl<'a> Pointers<'a> {
     /// nothing keeps that value. A mention in the tokens of a macro may keep it.
     pub(super) fn only_awaited(&self, sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, declared: hir::Function) -> bool {
         let name = declared.name(db).as_str().to_owned();
+        if self.unseen(db, declared, &name) {
+            return false;
+        }
         let definitions = copies_of(sema, declared);
         self.files(db, declared, &name).into_iter().all(|file| {
             let text = db.file_text(file.file_id(db)).text(db).clone();

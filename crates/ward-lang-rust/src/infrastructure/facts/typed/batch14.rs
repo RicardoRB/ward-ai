@@ -213,6 +213,9 @@ impl Reader<'_> {
     fn only_called(&self, function: &ast::Fn) -> bool {
         let (Some(root), Some(name)) = (function.syntax().ancestors().last(), function.name()) else { return false };
         let own = Some(name.syntax().text_range());
+        if self.left_out.is_some_and(|bodies| bodies.mentions(&name.text())) {
+            return false;
+        }
         usage::spelled(&root, name.text()).into_iter().filter(|token| Some(token.text_range()) != own).all(|token| {
             let method = token.parent().and_then(ast::NameRef::cast).and_then(|reference| ast::MethodCallExpr::cast(reference.syntax().parent()?));
             let path = token.parent_ancestors().find_map(ast::PathExpr::cast);

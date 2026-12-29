@@ -6,6 +6,7 @@
 //! anywhere the walk does not read (a macro call, a closure that moves it, a path of another shape)
 //! leaves the place without a note, so the rules stay silent there.
 use super::constants;
+use super::large::File as LeftFile;
 use super::lines::Lines;
 use super::writers;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, Semantics};
@@ -32,8 +33,8 @@ pub(super) const REDUNDANT_ITER_CLONED: &str = "usage:redundant-iter-cloned";
 pub(super) const UNUSED_TRAIT_NAME: &str = "usage:unused-trait-name";
 
 /// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, elsewhere: &'a dyn Fn(&str) -> bool) -> BTreeMap<String, Vec<String>> {
-    let mut usage = Usage { sema, db, lines, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere };
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, (elsewhere, left_out): (&'a dyn Fn(&str) -> bool, Option<&'a LeftFile>)) -> BTreeMap<String, Vec<String>> {
+    let mut usage = Usage { sema, db, lines, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere, left_out };
     for node in root.descendants() {
         if let Some(function) = ast::Fn::cast(node.clone()) {
             usage.in_function(&function);
@@ -61,6 +62,8 @@ struct Usage<'a> {
     traits_called: Option<Vec<hir::Trait>>,
     /// Whether a file other than this one spells a name.
     elsewhere: &'a dyn Fn(&str) -> bool,
+    /// The bodies of the file that the database does not hold, where a mention is not seen.
+    left_out: Option<&'a LeftFile>,
 }
 
 /// The outermost closure or `async` block without `move` around `mention` that `call` is not in: it
@@ -373,7 +376,7 @@ impl Usage<'_> {
         let uses = uses_of(function.syntax(), &name, pattern);
         let only_writes = uses.iter().all(|token| {
             let call = local_path(token).and_then(|path| receiver_of(&path));
-            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call)) || writers::handed_to_a_writer(self.sema, self.db, token)
+            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call)) || writers::handed_to_a_writer(self.sema, self.db, token, self.left_out)
         });
         if only_writes && !uses.is_empty() && let Some(binding) = pattern.name() {
             self.note(binding.syntax().text_range(), COLLECTION_NEVER_READ);
@@ -434,6 +437,9 @@ impl Usage<'_> {
     /// the file when nothing outside it can name it.
     fn needless_cast_of_item(&mut self, item: &SyntaxNode, name: Option<ast::Name>, ty: Option<ast::Type>, value: Option<ast::Expr>, public: bool) {
         let Some(label) = name.as_ref().map(|name| name.text().to_string()) else { return };
+        if self.left_out.is_some_and(|bodies| bodies.mentions(&label)) {
+            return;
+        }
         let enclosing = item.ancestors().skip(1).find_map(ast::Fn::cast);
         let scope = match enclosing {
             Some(function) => function.syntax().clone(),
@@ -534,6 +540,9 @@ impl Usage<'_> {
         let Some(name) = path.segment().and_then(|segment| segment.name_ref()).map(|name| name.text().to_string()) else { return false };
         // A module of another file sees this file's imports through `super`, so no file may spell the name.
         if self.has_child_files() && (self.elsewhere)(&name) {
+            return false;
+        }
+        if self.left_out.is_some_and(|bodies| bodies.mentions(&name) || bodies.comments(&name)) {
             return false;
         }
         let spelled_once = spelled(&self.file, &name).len() == 1;

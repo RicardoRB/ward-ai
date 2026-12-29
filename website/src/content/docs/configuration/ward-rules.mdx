@@ -386,6 +386,22 @@ attributes, `use`, `mod` and macro definitions, the manifests) and which other f
 the file declares or imports. Editing the body of a function leaves the key of every other file as it
 was.
 
+### Very large function bodies
+
+Ward does not work out the types inside a function body that is over a fixed limit. The time to infer the types of
+such a body grows with the integer literals that have no type suffix and that stand under operators, above all next to
+closures, and one body can take minutes. The body is counted after its macros are expanded, where `D` is the smaller of
+two counts: the integer literals without a suffix and the binary operations. It is over the limit when `D` is over
+2,000, or when `D` times the number of its closures plus one is over 50,000. Hand-written code is far below that; a test
+that a macro expands to thousands of literals can pass it. The value of a `const` or `static` counts in the same way.
+
+Inside such a function the rules above report nothing. Its signature is left out too, since nothing says how the
+parameters are used. The other rules read it as usual, the functions and items declared inside it and the rest of the
+file keep their types, and whatever it names counts as used, so no import or item is reported as unused because of it.
+The decision depends only on the source, so every machine and every run, cached or not, gives the same findings.
+`ward check --verbose` names each such function with the event `rust_facts_body_left_out`. To have it checked, split it
+or give its literals a type suffix.
+
 ## Cache
 
 The result cache key includes each rule's resolved options and severity, so changing a value re-runs

@@ -7,7 +7,8 @@
 //! This file holds the port's adapter ([`CompilerFacts`]) and the state of a project; the loaded
 //! database and the work of one file are in `session.rs`, the warm cache, its key and the cached
 //! read of the declarations in `cache.rs`, and the facts themselves in `queries.rs` (names) and
-//! `typed.rs` (types, calls, traits).
+//! `typed.rs` (types, calls, traits). The bodies too heavy for the type inference are told by
+//! `weight.rs` and left out by `large.rs`.
 mod asm;
 mod attribute_names;
 mod borrows;
@@ -21,6 +22,7 @@ mod expression_types;
 mod exports;
 mod gate;
 mod imports;
+mod large;
 mod layout;
 mod lines;
 mod liveness;
@@ -37,6 +39,7 @@ mod typed;
 mod uninhabited;
 mod unsafe_ops;
 mod usage;
+mod weight;
 mod workspace;
 mod writers;
 mod written;

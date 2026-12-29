@@ -2,6 +2,7 @@
 //! only adds to it, passing a collection to it is not a read of the collection. The summary is read
 //! off the callee's own body, and only for a callee declared in this file: a callee of another file
 //! leaves the call a read, so the lint stays silent there.
+use super::large::File as LeftFile;
 use super::usage::{bindings, captured_in_text, is_library, local_path, method_name, name_of, plain, receiver_of, spelled, uses_of, WRITES};
 use ra_ap_hir::{self as hir, AssocItemContainer, AsAssocItem, HasSource, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -10,8 +11,9 @@ use ra_ap_syntax::{AstNode, SyntaxToken, ast};
 const COLLECTIONS: [&str; 7] = ["Vec", "VecDeque", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "BinaryHeap"];
 
 /// Whether the mention `token` is `&mut name` given as an argument to a function of this file that
-/// only adds to that parameter.
-pub(super) fn handed_to_a_writer(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, token: &SyntaxToken) -> bool {
+/// only adds to that parameter. `left_out` are the bodies of the file that the database does not hold,
+/// which say nothing about what a function does.
+pub(super) fn handed_to_a_writer(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, token: &SyntaxToken, left_out: Option<&LeftFile>) -> bool {
     let Some(path) = local_path(token) else { return false };
     let Some(borrow) = path.syntax().parent().and_then(ast::RefExpr::cast) else { return false };
     if borrow.mut_token().is_none() || borrow.raw_token().is_some() {
@@ -32,7 +34,8 @@ pub(super) fn handed_to_a_writer(sema: &Semantics<'_, RootDatabase>, db: &RootDa
     } else {
         return false;
     };
-    only_adds_to(sema, db, token, callee, index)
+    let unseen = left_out.is_some_and(|bodies| callee.source(db).is_some_and(|source| bodies.blanks(source.value.syntax().text_range().start().into())));
+    !unseen && only_adds_to(sema, db, token, callee, index)
 }
 
 /// Whether `callee` is a plain function or inherent method of the file of `mention`, whose

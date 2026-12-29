@@ -44,6 +44,13 @@ impl Handles {
         answer
     }
 
+    /// Changes the database, once no handle of it is left. It waits for every question, so it must
+    /// not be called from one.
+    pub(super) fn change(&self, change: impl FnOnce(&mut RootDatabase)) {
+        let _alone = self.asking.write().unwrap_or_else(PoisonError::into_inner);
+        change(&mut self.db.lock().unwrap_or_else(PoisonError::into_inner));
+    }
+
     fn release(&self) {
         let _alone = self.asking.write().unwrap_or_else(PoisonError::into_inner);
         let started = std::time::Instant::now();

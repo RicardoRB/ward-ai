@@ -23,6 +23,7 @@ use call_target::target;
 use spelling::{is_library, path_of, type_ref};
 
 use super::imports::Imports;
+use super::large::{File as LeftFile, LeftOut};
 use super::lines::Lines;
 use super::{uninhabited, unsafe_ops};
 use ra_ap_hir::{self as hir, HasAttrs, HasVisibility, ModuleDef, PathResolution, Semantics};
@@ -38,10 +39,11 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `project` is the file of each unit and the root files of the libraries; `spelling` gives the
+/// `project` is the file of each unit, the root files of the libraries and the bodies the database
+/// does not hold; `spelling` gives the
 /// files that spell a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
-    let (files, libs) = project;
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+    let (files, libs, left_out) = project;
     let file = files.get(path)?;
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
@@ -56,9 +58,10 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let binary = !libs.contains(&krate.root_file(db));
-        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling), imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let own = left_out.file(*file);
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, &spelled_elsewhere) {
+        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, (&spelled_elsewhere, own)) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         for (key, notes) in super::liveness::read(&sema, db, &lines, tree.syntax()) {
@@ -71,6 +74,9 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         reader.drop_tainted();
         reader.drop_dependent();
         super::tested::drop_left_out(&sema, tree.syntax(), &lines, &mut reader.facts);
+        if let Some(bodies) = own {
+            bodies.drop_facts(&lines, &mut reader.facts);
+        }
         Some(reader.facts)
     })
 }
@@ -84,6 +90,8 @@ struct Reader<'a> {
     /// Whether the crate is a binary, whose items nothing outside it can name.
     binary: bool,
     pointers: pointers::Pointers<'a>,
+    /// The bodies of the file that the database does not hold.
+    left_out: Option<&'a LeftFile>,
     imports: Imports,
     facts: BTreeMap<String, SpanFacts>,
     /// The body each fact was read in, by where the body starts and ends.

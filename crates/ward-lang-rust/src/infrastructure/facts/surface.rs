@@ -39,8 +39,16 @@
 //! does, and from a list of what is held across `await`, which it leaves empty
 //! (`coroutine_hidden_types` of `ra_ap_hir_ty`). An analyzer that fills that list makes the body
 //! readable: `an_async_body_edit_that_no_other_file_reads` of `partial_check` then fails.
+//!
+//! One kind of body reaches other files through what it leaves unsaid. A body too heavy for the type
+//! inference is blanked before the analyzer is asked ([`large`](super::large)), and what it uses then
+//! counts by name instead of by resolution, so the facts of a file that owns a name spelled there
+//! change when the body crosses the limit. For a file with a body that can be that heavy
+//! ([`Surfaces::heavy`]), the digest of those bodies joins the uses of every name the file spells,
+//! and the key of the file itself. A project without such a body has the keys it had.
 use super::attribute_names;
 use super::usage::captured_names;
+use super::weight;
 use super::written::Written;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
@@ -59,6 +67,8 @@ pub(super) struct Read {
     spelled: BTreeSet<String>,
     /// The digest of the ways the left-out bodies write each name.
     written: BTreeMap<String, u64>,
+    /// What the file says about the weight of the bodies of the project.
+    texts: weight::Texts,
 }
 
 /// The keys of every file of a project.
@@ -70,6 +80,8 @@ pub(super) struct Surfaces {
     spelling: BTreeMap<String, u64>,
     /// The positions in `paths` of the files that spell each name, to look a name up in them only.
     spellers: BTreeMap<String, Vec<u32>>,
+    /// The bodies that can be too heavy for the type inference, by path.
+    heavy: BTreeMap<String, weight::Heavy>,
 }
 
 impl Surfaces {
@@ -86,19 +98,24 @@ impl Surfaces {
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
         let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         let opaque_alias = reads.iter().any(|(_, read)| read.opaque_alias);
+        let heavy = weight::heavy(reads.iter().map(|(path, read)| (path.as_str(), &read.texts)));
         for (index, (path, read)) in reads.iter().enumerate() {
+            let left_out = heavy.get(path);
             hash.feed(path);
             hash.number(if opaque_alias { read.whole } else { read.declarations });
             for name in &read.spelled {
                 let digest = spelling.entry(name.clone()).or_default();
                 digest.number(index as u64);
                 digest.number(read.written.get(name).copied().unwrap_or_default());
+                if let Some(bodies) = left_out {
+                    digest.number(bodies.digest);
+                }
                 spellers.entry(name.clone()).or_default().push(index as u32);
             }
         }
         let spelling = spelling.into_iter().map(|(name, files)| (name, files.value)).collect();
         let (paths, reads): (Vec<String>, Vec<Read>) = reads.into_iter().unzip();
-        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers }
+        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers, heavy }
     }
 
     /// What every file reads of the declarations of the project: a digest of all of them, the
@@ -112,11 +129,19 @@ impl Surfaces {
         self.spellers.get(name).into_iter().flatten().map(|index| self.paths[*index as usize].as_str())
     }
 
+    /// The bodies that can be too heavy for the type inference, by the path of their file.
+    pub(super) fn heavy(&self) -> &BTreeMap<String, weight::Heavy> {
+        &self.heavy
+    }
+
     /// The key of the facts of the file at `path`; empty for a path the project does not hold.
     pub(super) fn of(&self, path: &str) -> String {
         let Ok(index) = self.paths.binary_search_by(|candidate| candidate.as_str().cmp(path)) else { return String::new() };
         let mut hash = Fnv::default();
         hash.feed(&self.global);
+        if let Some(bodies) = self.heavy.get(path) {
+            hash.number(bodies.digest);
+        }
         for name in &self.own[index] {
             hash.feed(name);
             hash.number(self.spelling.get(name).copied().unwrap_or_default());
@@ -129,7 +154,7 @@ impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
         let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
-        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written }).to_string()
+        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "b": self.texts.encode() }).to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
@@ -139,7 +164,8 @@ impl Read {
         let digest = |key: &str| -> Option<u64> { value.get(key)?.as_str()?.parse().ok() };
         let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
         let written = value.get("m")?.as_object()?.iter().map(|(name, ways)| ways.as_u64().map(|ways| (name.clone(), ways))).collect::<Option<_>>()?;
-        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written })
+        let texts = weight::Texts::decode(value.get("b")?)?;
+        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written, texts })
     }
 }
 
@@ -167,6 +193,7 @@ struct Walk {
     spelled: BTreeSet<String>,
     written: Written,
     own: BTreeSet<String>,
+    weights: weight::Reader,
     /// For each body left out, `impl` and macro definition around the walk, whether it is kept.
     around: Vec<bool>,
 }
@@ -184,16 +211,19 @@ impl Walk {
         declared_name(node, &mut self.own);
         spell_attribute_names(node, &mut self.spelled);
         self.written.enter(node);
+        self.weights.enter(node);
     }
 
     fn leave(&mut self, node: &SyntaxNode) {
         self.written.leave(node);
+        self.weights.leave(node);
         if decides(node).is_some() {
             self.around.pop();
         }
     }
 
     fn token(&mut self, token: &SyntaxToken) {
+        self.weights.token(token);
         let kind = token.kind();
         match kind {
             SyntaxKind::IDENT => self.identifier(token),
@@ -226,8 +256,8 @@ impl Walk {
     }
 
     fn finish(self) -> Read {
-        let Self { declarations, whole, opaque_alias, spelled, written, own, .. } = self;
-        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish() }
+        let Self { declarations, whole, opaque_alias, spelled, written, own, weights, .. } = self;
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts: weights.finish() }
     }
 }
 
@@ -598,6 +628,24 @@ mod tests {
     fn a_format_capture_spells_its_name() {
         assert!(read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("helper"));
         assert!(!read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("other"));
+    }
+
+    /// Crossing the limit changes what the facts of the other files read of the body, so it changes
+    /// their keys.
+    #[test]
+    fn a_body_that_becomes_too_heavy_changes_the_key_of_the_files_whose_names_it_spells() {
+        let other = ("src/c.rs", "pub(crate) fn other() {}\n");
+        let body = |lines: usize| format!("fn go() {{\n    crate::a::helper();\n{}}}\n", "    x + 1;\n".repeat(lines));
+        let (light, limit, past) = (body(1), body(2000), body(2001));
+        let of = |text: &str| keys(&[OWNER, ("src/b.rs", text), other]);
+        let (light, limit, past) = (of(&light), of(&limit), of(&past));
+        assert!(light.heavy().is_empty() && limit.heavy().is_empty());
+        assert_eq!(light.of("src/a.rs"), limit.of("src/a.rs"), "a project without such a body keeps its keys");
+        assert_eq!(light.of("src/c.rs"), limit.of("src/c.rs"));
+        assert_ne!(limit.of("src/a.rs"), past.of("src/a.rs"));
+        assert_ne!(limit.of("src/b.rs"), past.of("src/b.rs"));
+        assert_eq!(limit.of("src/c.rs"), past.of("src/c.rs"), "no name of it is spelled there");
+        assert_eq!(limit.global(), past.global());
     }
 
     #[test]

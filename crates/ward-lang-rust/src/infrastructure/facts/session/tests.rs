@@ -97,7 +97,7 @@ fn project() -> Option<(Project, Vec<SourceUnit>)> {
 fn unregistered(project: &Project) -> Session {
     let units: Vec<(&str, &str)> = project.units.iter().map(|unit| (unit.path(), unit.text())).collect();
     let loaded = workspace::load(&units, &project.manifests, project.toolchain()).expect("loaded");
-    Session { db: Handles::new(loaded.db, 0), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart }
+    Session { db: Handles::new(loaded.db, 0), files: loaded.files, libs: loaded.libs, tests: loaded.tests, apart: loaded.apart, left_out: std::sync::OnceLock::new() }
 }
 
 fn answers(project: &Project, units: &[SourceUnit]) -> Vec<String> {
