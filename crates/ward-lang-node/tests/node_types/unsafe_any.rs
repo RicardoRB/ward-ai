@@ -302,6 +302,20 @@ fn the_call_signatures_of_intersections_bases_and_objects_give_the_context() {
 }
 
 #[test]
+fn an_argument_of_a_callee_that_intersects_function_types_takes_their_parameter() {
+    returns_reported(&[
+        "declare const o: { all: (<T>(u: string, p?: () => string) => T) & (<T>(p?: () => string) => T) }; o.all('u', () => { return v; });",
+        "declare const f: ((u: string, p: () => string) => void) & ((p: () => string) => void); f(() => { return v; });",
+        "declare const o: { all: ((u: string, p: { a: () => string }) => void) & ((p: { a: () => string }) => void) }; o.all('u', { a: () => { return v; } });",
+    ]);
+    returns_silent(&[
+        "declare const f: ((u: string, p: () => any) => void) & ((p: () => any) => void); f(() => { return v; });",
+        "declare const f: ((p: () => string) => void) & ((p: () => any) => void); f(() => { return v; });",
+        "declare const f: ((p: () => string) => void) & Gone; f(() => { return v; });",
+    ]);
+}
+
+#[test]
 fn a_context_that_cannot_be_read_is_not_reported() {
     returns_silent(&[
         "const a: Gone = () => { return v; };",

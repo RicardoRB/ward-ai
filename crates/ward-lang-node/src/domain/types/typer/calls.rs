@@ -131,6 +131,19 @@ impl<'t> Typer<'t> {
         callable(&self.type_of(callee))
     }
 
+    /// The signatures of a callee typed as an intersection of function types, none when a part of
+    /// it is no written function type: that part may add a signature that is not read here.
+    pub(super) fn intersected_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
+        let found = parts(callee);
+        let ty = match member_name(&found) {
+            Some(name) => self.find_member(&non_null(self.type_of(found[0])), &name).map(|member| member.ty),
+            None => Some(self.type_of(callee)),
+        };
+        let Some(TsType::Inter(intersected)) = ty else { return Vec::new() };
+        let written = intersected.iter().all(|part| matches!(part, TsType::Fn(_)));
+        if written { intersected.iter().flat_map(callable).collect() } else { Vec::new() }
+    }
+
     fn argument_types(&self, arguments: &[&'t SyntaxNode], sigs: &[Sig]) -> Vec<TsType> {
         let function = |argument: &'t SyntaxNode| is_function_argument(argument);
         // the arguments that are no function decide the overload, and with it the types that the

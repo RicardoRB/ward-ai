@@ -342,7 +342,12 @@ impl<'t> Typer<'t> {
     /// The signatures of the callee that take as many type arguments as the call writes.
     fn function_signatures(&self, call: &'t SyntaxNode, written: usize) -> Vec<Candidate> {
         let Some(callee) = parts(call).first().copied() else { return Vec::new() };
-        let sigs = self.context_sigs(without_type_arguments(callee)).into_iter();
+        let callee = without_type_arguments(callee);
+        let mut sigs = self.context_sigs(callee);
+        if sigs.is_empty() {
+            sigs = self.intersected_sigs(callee);
+        }
+        let sigs = sigs.into_iter();
         sigs.filter(|sig| sig.type_params.len() >= written).map(|sig| Candidate { bound: sig.type_params.clone(), own: Vec::new(), sig }).collect()
     }
 
