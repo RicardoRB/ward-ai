@@ -111,9 +111,30 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Every run takes less memory: Ward no longer holds the compiled rules of languages that the project has no file of,
   and the flow of the unchanged files that a check follows data into takes less room, so the check after an edit of a
   large project gains too (#1395).
+- The compiler facts of a Rust project cover its tests, benches and examples too, so the typed Rust rules report there as
+  in the rest of the code. Before, only libraries and binaries were loaded and those files gave no such findings. An
+  edit below `src` still loads none of them (#1359).
+- The Rust compiler facts release what they keep between questions, so a first run of a large Rust project takes less
+  memory, for a few percent more processor time. A check after an edit does not release anything (#1359).
 
 ### Fixed
 
+- `ward:rust/dead-code` and `ward:rust/unused-imports` tell tests from the code that ships: an item or import of a
+  library or binary that only tests use is reported, and an item of a test is alive when any test uses it. A name counts
+  as used in code that a `cfg` leaves out, such as a Cargo feature or another platform, and where a macro that Ward does
+  not expand can read it (#1359).
+- `ward:rust/unused-peekable` reports an iterator that is given to a function or adapter that takes any iterator, and
+  stays silent for a trait or macro whose use of the iterator it cannot see (#1359).
+- `ward:rust/inefficient-to-string` no longer reports `to_string` on a `&&str` (#1359).
+- `ward:rust/explicit-auto-deref` no longer reports `&*value` given to a method whose trait decides its parameter by a
+  type argument or `Self`, as `From::from` and `PartialEq::eq` do: without the `*` the call would not compile or would
+  reach another implementation. `ward:rust/unnecessary-fallible-conversions` no longer reports `try_from` or `try_into`
+  when the conversion has an error of its own (#1359).
+- `ward:rust/needless-pass-by-value` no longer reports a parameter that an `async move` block takes, nor one of an
+  `async fn` or of a function returning `impl Trait` when some call does not await the result on the spot: a reference
+  would not live long enough there (#1359).
+- `ward:rust/redundant-clone` no longer reports a clone of a value that a closure, such as the one of a lazy iterator,
+  still borrows (#1359).
 - A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
 - An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
   hidden type, such as whether it is `Send`, as they were before the edit (#1406).
@@ -230,6 +251,15 @@ still change behavior. Breaking changes are called out under **Changed**.
   report. The file is now an error of the check, the other files are analysed, and nothing made without it is read by
   a later check that can parse it. A TypeScript or JavaScript project with a file that always crashes the parser
   analyses every file again in each check.
+- `ward:csharp/reserved-exception-type` no longer reports a general exception built as the inner exception of another
+  exception, such as `new OrderException("m", new Exception("x"))` (#1409).
+- `ward:typescript/abbreviation-as-word-in-name` and `ward:javascript/abbreviation-as-word-in-name` accept an
+  upper-case constant name with leading underscores or `$`, such as `__BUILD_LABEL` (#1409).
+- `ward:python/magic-number` accepts a single digit compared with a local variable that only ever holds `len(..)`, as
+  it accepts `len(value) == 3` (#1409).
+- The Swift naming rules, such as `ward:swift/local-final-variable-name`, read an escaped name without its backticks, and
+  `ward:swift/discouraged-optional-boolean` is silent on a `Bool?` that a protocol of the Swift standard library requires
+  in the signature of a method, such as `encodeIfPresent(_:forKey:)` (#1409).
 
 ## [0.14.0] - 2026-12-26
 

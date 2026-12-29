@@ -23,7 +23,7 @@ fn a_rust_types_rule_reports_nothing_when_no_type_is_known() {
         let name = rule.id().strip_prefix("ward:").expect("ward id");
         let folder = repository().join("testdata/rules").join(name);
         let text = fs::read_to_string(folder.join("violating.rs")).expect("violating fixture");
-        let unit = SourceUnit::new("violating.rs", AnalysisLanguage::Rust, &text).expect("unit");
+        let unit = SourceUnit::new("violating.rs", AnalysisLanguage::Rust, text).expect("unit");
         let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, std::slice::from_ref(rule));
         let found: Vec<_> = result.findings().iter().filter(|f| f.rule_id() == rule.id()).collect();
         let expected = if SYNTACTIC.contains(&rule.id()) { fs::read_to_string(folder.join("expected.txt")).expect("expected findings") } else { String::new() };

@@ -2,6 +2,7 @@
 //! message is reported at each. Registration by name is in `application::checks`.
 mod aliased_text;
 mod bare_raise;
+mod length_locals;
 mod local_bindings;
 mod created_collections;
 mod loop_handlers;

@@ -39,14 +39,14 @@ const LANGUAGES: [AnalysisLanguage; 10] = [
 #[test]
 fn every_analysis_language_but_openapi_and_android_has_a_formatter() {
     let root = std::env::temp_dir().join(format!("ward-formatter-registry-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     fs::create_dir_all(root.join(".git")).expect("create");
     let files: Vec<&str> = LANGUAGES.into_iter().filter_map(unformatted).map(|(file, text)| {
         fs::write(root.join(file), text).expect("write");
         file
     }).collect();
     let output = Command::new(env!("CARGO_BIN_EXE_ward")).args(["format", "--check", "--format", "json"]).current_dir(&root).output().expect("run ward");
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     let report: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
     let listed = report["files"].as_array().expect("files");
     for file in files {

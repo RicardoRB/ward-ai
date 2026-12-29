@@ -63,7 +63,7 @@ fn findings(engine: &RuleEngine, rule: &RuleDefinition, file: &Path) -> Vec<Stri
     let text = fs::read_to_string(file).expect("a fixture");
     let name = file.file_name().expect("a name").to_string_lossy().into_owned();
     let language = *rule.languages().iter().next().expect("a language");
-    let unit = SourceUnit::new(&name, language, &text).expect("unit");
+    let unit = SourceUnit::new(name, language, text).expect("unit");
     let supports = [
         typescript_support(Arc::new(TypeScriptFrontend)),
         javascript_support(Arc::new(JavaScriptFrontend)),

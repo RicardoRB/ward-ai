@@ -71,7 +71,7 @@ fn fixtures_of(kind: &str, language: &str, extensions: &[&str]) -> Vec<(String, 
 /// The pairs the strict preset finds over the passing fixtures of `language`.
 fn found_pairs(language: &str, extensions: &[&str]) -> BTreeSet<(String, String)> {
     let dir = std::env::temp_dir().join(format!("ward-cross-findings-{language}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     for kind in ["passing", "violating"] {
         for (name, fixture) in fixtures_of(kind, language, extensions) {
             let target = dir.join("fixtures").join(&name).join(kind).join(fixture.file_name().expect("file name"));
@@ -83,7 +83,7 @@ fn found_pairs(language: &str, extensions: &[&str]) -> BTreeSet<(String, String)
     fs::write(dir.join("ward-rules.toml"), format!("version = 1\n\n[select]\npreset = \"strict\"\nlanguages = [\"{language}\"]\n")).expect("ward-rules.toml");
     let (stdout, stderr) = run_check(&dir, &[]);
     let report = parse_report(&stdout, &stderr);
-    let _ = fs::remove_dir_all(&dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     let mut on_passing = BTreeSet::new();
     let mut on_violating = BTreeSet::new();
     for finding in report["checks"].as_array().expect("checks").iter().flat_map(|check| check["findings"].as_array().into_iter().flatten()) {

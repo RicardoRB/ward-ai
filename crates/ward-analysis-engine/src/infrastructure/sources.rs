@@ -47,7 +47,7 @@ mod tests {
     /// A fresh folder with `a.rs`, `notes.txt` and `deep/b.rs`.
     fn tree(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-engine-sources-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(dir.join("deep")).expect("folder");
         fs::write(dir.join("a.rs"), "ascii(\"x+\")").expect("file");
         fs::write(dir.join("notes.txt"), "ascii(\"ignored\")").expect("file");
@@ -62,7 +62,7 @@ mod tests {
         texts.sort();
         assert_eq!(texts, ["ascii(\"x+\")", "ascii(\"y(\")"]);
         assert!(rust_sources(&dir.join("missing")).is_err());
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 
     #[test]
@@ -70,6 +70,6 @@ mod tests {
         let dir = tree("report");
         let (found, broken) = built_in_pattern_report_in(&dir, &["ascii"]).expect("readable");
         assert_eq!((found, broken), (2, vec!["y(".to_owned()]));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     }
 }

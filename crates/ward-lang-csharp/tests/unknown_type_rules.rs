@@ -66,8 +66,8 @@ fn unknown_type_case(directory: &Path) -> PathBuf {
 
 fn reported(engine: &(RuleEngine, Vec<FrontendSupport>), rule: &RuleDefinition, directory: &Path) -> Vec<String> {
     let file = unknown_type_case(directory);
-    let text = fs::read_to_string(&file).expect("fixture");
-    let unit = SourceUnit::new("violating.cs", AnalysisLanguage::CSharp, &text).expect("unit");
+    let text = fs::read_to_string(file).expect("fixture");
+    let unit = SourceUnit::new("violating.cs", AnalysisLanguage::CSharp, text).expect("unit");
     let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, std::slice::from_ref(rule));
     assert!(result.execution_errors().is_empty() && result.not_run().is_empty(), "{} did not run", rule.id());
     sorted_keys(&result, rule.id())

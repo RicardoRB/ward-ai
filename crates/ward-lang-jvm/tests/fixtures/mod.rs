@@ -74,7 +74,7 @@ pub(crate) fn engine(language: &Language, registry: CheckRegistry) -> Engine {
     let path = repository()
         .join("crates/ward-lang-jvm/resources/rules/modifiers")
         .join(language.modifiers);
-    let text = fs::read_to_string(&path).expect("the modifier table");
+    let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table(language.modifiers, &text).expect("modifier table");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(Modifiers(table)));
     let mut support = FrontendSupport::new(language.language, language.frontend.clone());

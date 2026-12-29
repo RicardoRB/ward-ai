@@ -6,6 +6,7 @@ mod clamp;
 mod expression_types;
 mod expressions;
 mod gate;
+mod peekable;
 mod receivers;
 mod refined;
 mod resolution;
@@ -16,6 +17,7 @@ mod uninhabited;
 mod usage;
 mod zombie;
 
+pub use peekable::only_iterated;
 pub use receivers::{BOOL_ASSERT, CLAMP_BOUNDS, GET_THEN_CHECK, INSTANT_ELAPSED, IO_AMOUNT, PEEKABLE_BINDING};
 pub use refined::{Refine, Verdict, refined};
 pub use batch14::{needless_pass_by_ref_mut, needless_pass_by_value, transmute_undefined_repr};

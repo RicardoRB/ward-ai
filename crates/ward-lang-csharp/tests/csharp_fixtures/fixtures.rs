@@ -75,7 +75,7 @@ fn support_units(file: &Path) -> Vec<SourceUnit> {
         .iter()
         .map(|path| {
             let text = fs::read_to_string(path).expect("support file");
-            SourceUnit::new(format!("{name}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, &text).expect("unit")
+            SourceUnit::new(format!("{name}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, text).expect("unit")
         })
         .collect()
 }

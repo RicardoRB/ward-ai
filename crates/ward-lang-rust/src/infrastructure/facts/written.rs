@@ -1,11 +1,11 @@
 //! How the left-out bodies of a file write each name: what a name resolves to there follows from
 //! it, so two texts that give every name the same ways resolve every name alike (#1406).
 //!
-//! A way is one mention: the path it is part of, what holds it, whether it is a call, whether a
-//! binding of the name is in scope, and the scopes around it that say what names mean there (their
+//! A way is one mention: the path it is part of, what holds it, whether it is a call and whether
+//! that call is awaited, whether a binding of the name is in scope, and the scopes around it that say what names mean there (their
 //! `use`s, local items, generic parameters, `else` branches and statement macros). The ways of a
 //! name are a set, so a mention written as another one already is changes nothing.
-use super::surface::{Fnv, is_called, is_comment};
+use super::surface::{Fnv, is_awaited, is_called, is_comment};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, ast, ast::HasGenericParams, ast::HasLoopBody as _, ast::HasName as _};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,7 +31,7 @@ pub(super) struct Written {
 
 impl Written {
     pub(super) fn enter(&mut self, node: &SyntaxNode) {
-        if !opens_scope(node.kind()) {
+        if !opens_scope(node) {
             return;
         }
         let around = self.scopes.last().map_or(0, |scope| scope.chain);
@@ -54,7 +54,7 @@ impl Written {
     /// A binding is in scope from the end of what declares it, so the value of a `let` still reads
     /// the name from outside.
     pub(super) fn leave(&mut self, node: &SyntaxNode) {
-        if opens_scope(node.kind()) {
+        if opens_scope(node) {
             self.scopes.pop();
         }
         let pattern = match node.kind() {
@@ -149,11 +149,13 @@ fn in_macro(hash: &mut Fnv, tree: &SyntaxNode, token: &SyntaxToken) {
 }
 
 /// A mention in the syntax tree. A method or a field is what its receiver's type says and no fact
-/// reads which, so every such mention is written alike.
+/// reads which, so such mentions differ only in whether they are awaited calls, which the notes of
+/// an `async fn` read.
 fn in_tree(hash: &mut Fnv, holder: &SyntaxNode, token: &SyntaxToken) {
     let Some(user) = holder.parent() else { return };
     if matches!(user.kind(), SyntaxKind::METHOD_CALL_EXPR | SyntaxKind::FIELD_EXPR) {
         hash.feed("member");
+        hash.byte(u8::from(is_awaited(token)));
         return;
     }
     hash.number(u64::from(u16::from(holder.kind())));
@@ -166,6 +168,7 @@ fn in_tree(hash: &mut Fnv, holder: &SyntaxNode, token: &SyntaxToken) {
         }
     }
     hash.byte(u8::from(is_called(token)));
+    hash.byte(u8::from(is_awaited(token)));
 }
 
 /// What holds a path: a path that is the value of a field without a name of its own is read as
@@ -182,9 +185,19 @@ fn feed_tokens(hash: &mut Fnv, node: &SyntaxNode) {
     node.descendants_with_tokens().filter_map(|part| part.into_token()).filter(|token| !is_comment(token.kind())).for_each(|token| hash.feed(token.text()));
 }
 
-fn opens_scope(kind: SyntaxKind) -> bool {
+fn opens_scope(node: &SyntaxNode) -> bool {
     use SyntaxKind::{BLOCK_EXPR, CLOSURE_EXPR, FOR_EXPR, IF_EXPR, MATCH_ARM, WHILE_EXPR};
-    is_item(kind) || matches!(kind, BLOCK_EXPR | CLOSURE_EXPR | FOR_EXPR | IF_EXPR | MATCH_ARM | WHILE_EXPR)
+    is_item(node.kind()) || matches!(node.kind(), BLOCK_EXPR | CLOSURE_EXPR | FOR_EXPR | IF_EXPR | MATCH_ARM | WHILE_EXPR) || conditions(node).next().is_some()
+}
+
+/// The attributes of `node` that say which builds hold it: whether a mention is in test code is
+/// part of how it writes its name (#1359).
+fn conditions(node: &SyntaxNode) -> impl Iterator<Item = ast::Attr> {
+    let said = |attribute: &ast::Attr| {
+        let names_tests = || attribute.path().and_then(|path| path.segment()?.name_ref()).is_some_and(|name| name.text() == "test" || name.text() == "bench");
+        matches!(attribute.meta(), Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))) || names_tests()
+    };
+    node.children().filter_map(ast::Attr::cast).filter(said)
 }
 
 fn is_item(kind: SyntaxKind) -> bool {
@@ -212,6 +225,7 @@ fn marker(node: &SyntaxNode) -> Option<u64> {
     if is_else_branch(node) {
         hash.feed("else");
     }
+    conditions(node).for_each(|attribute| feed_tokens(&mut hash, attribute.syntax()));
     match node.kind() {
         SyntaxKind::BLOCK_EXPR => ast::BlockExpr::cast(node.clone()).and_then(|block| block.stmt_list()).into_iter().for_each(|list| list.syntax().children().for_each(|child| statement(&mut hash, &child))),
         SyntaxKind::FN => ast::Fn::cast(node.clone()).into_iter().for_each(|function| generics(&mut hash, &function)),

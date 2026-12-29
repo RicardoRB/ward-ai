@@ -5,7 +5,12 @@
 //! lambda defaults, decorator arguments, subscripts and slices (`x[3]`, `Literal[3]`), the radix
 //! of `int(...)`, operands of bitwise operators, `sys.version_info` comparisons, `__hash__`, test
 //! files (`tests/`, `test_*.py`, `*_test.py`, `conftest.py`) and test functions and classes.
-use super::helpers::{bare_name, is_token};
+//!
+//! A single digit compared with a length is also left alone, whether the length is written there
+//! (`len(rv) == 3`) or held by a local that only ever holds one (`size = len(rv)`, then
+//! `size == 3`); see `length_locals`.
+use super::helpers::{bare_name, is_token, unwrap_any};
+use super::length_locals::is_length;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Sources, Visit, text, visits};
@@ -69,7 +74,7 @@ fn climb<'t>(visit: &Visit<'t>) -> (Option<&'t SyntaxNode>, Step) {
     let mut negative = None;
     let mut child = visit.node;
     for parent in visit.ancestors.iter().rev().copied() {
-        match step(parent, child) {
+        match step(parent, child, visit) {
             Step::Up => {
                 if is_minus(parent) {
                     negative = Some(parent);
@@ -86,13 +91,13 @@ fn is_minus(node: &SyntaxNode) -> bool {
     node.kind == "expr" && node.children.len() == 2 && is_token(&node.children[0], "-")
 }
 
-fn step(parent: &SyntaxNode, child: &SyntaxNode) -> Step {
+fn step(parent: &SyntaxNode, child: &SyntaxNode, visit: &Visit<'_>) -> Step {
     match parent.kind.as_str() {
         "atom" | "testlist_star_expr" | "testlist" | "test" | "or_test" | "and_test"
         | "not_test" | "namedexpr_test" | "testlist_comp" | "arglist" | "star_expr" => Step::Up,
         "argument" => argument_step(parent, child),
         "expr" => expression_step(parent),
-        "comparison" => comparison_step(parent),
+        "comparison" => comparison_step(parent, &visit.ancestors),
         "atom_expr" => receiver_step(parent, child),
         "trailer" => trailer_step(parent),
         "dictorsetmaker" => dictionary_step(parent, child),
@@ -120,7 +125,7 @@ fn expression_step(expression: &SyntaxNode) -> Step {
     }
 }
 
-fn comparison_step(comparison: &SyntaxNode) -> Step {
+fn comparison_step(comparison: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Step {
     if !comparison.children.iter().any(|part| part.kind == "comp_op") {
         return Step::Up;
     }
@@ -132,40 +137,24 @@ fn comparison_step(comparison: &SyntaxNode) -> Step {
             let spelled = text(operand);
             VERSION_READERS.iter().any(|reader| spelled.starts_with(reader))
         });
-    if reads_version || arity_check(comparison) { Step::Exempt } else { Step::Report }
+    if reads_version || arity_check(comparison, ancestors) { Step::Exempt } else { Step::Report }
 }
 
 /// `len(t) == 3`: a single digit compared with the length of a value checks the arity of a tuple
 /// or a sequence form, and a name would add nothing; a larger limit (`len(email) > 320`) is
-/// reported.
-fn arity_check(comparison: &SyntaxNode) -> bool {
+/// reported. A local that only holds the length counts as the length itself.
+fn arity_check(comparison: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let [left, operator, right] = comparison.children.as_slice() else {
         return false;
     };
     let ordering = ["==", "!=", "<", "<=", ">", ">="].contains(&text(operator).trim());
-    ordering && ((length_call(left) && single_digit(right)) || (length_call(right) && single_digit(left)))
-}
-
-fn length_call(operand: &SyntaxNode) -> bool {
-    let chain = only_child(operand);
-    chain.kind == "atom_expr"
-        && chain.children.len() == 2
-        && text(&chain.children[0]) == "len"
-        && is_call(&chain.children[1])
+    let checks = |digit, length| single_digit(digit) && is_length(length, ancestors);
+    ordering && (checks(right, left) || checks(left, right))
 }
 
 fn single_digit(operand: &SyntaxNode) -> bool {
-    let leaf = only_child(operand);
+    let leaf = unwrap_any(operand);
     leaf.kind == "NUMBER" && text(leaf).len() == 1
-}
-
-/// The node under a chain of wrappers that each hold one child.
-fn only_child(node: &SyntaxNode) -> &SyntaxNode {
-    let mut current = node;
-    while let [child] = current.children.as_slice() {
-        current = child;
-    }
-    current
 }
 
 /// A number that starts a chain (`5 .real`) is a receiver; one inside a call's parentheses is an

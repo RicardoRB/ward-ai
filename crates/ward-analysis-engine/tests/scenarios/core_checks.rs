@@ -221,6 +221,18 @@ fn identifier_pattern_checks_the_whole_name_and_honours_an_exempt_attribute() {
 }
 
 #[test]
+fn identifier_pattern_reads_a_name_without_the_escape_character_that_wraps_it() {
+    let named = |name: &str| branch("file", vec![branch("funcdef", vec![leaf("NAME", name, 1, 5)])]);
+    let body = "check = \"identifier-pattern\"\nkinds = [\"funcdef\"]\nname = \"NAME\"\npattern = \"[a-z_]+\"\nmessage = \"{value}\"\n";
+    let escaped = format!("{body}escape = '`'\n");
+    assert!(reported(&escaped, "a.swift", "x", named("`protocol`")).is_empty());
+    assert_eq!(reported(&escaped, "a.swift", "x", named("`Bad`")), vec!["1:5:Bad"]);
+    // without the key the backticks are part of the name
+    assert_eq!(reported(body, "a.swift", "x", named("`protocol`")), vec!["1:5:`protocol`"]);
+    assert!(failure(&format!("{body}escape = \"``\"\n")).contains("escape"));
+}
+
+#[test]
 fn lines_count_from_the_first_token_that_is_not_blank() {
     let tree = || branch("file", vec![leaf("NL", "\n", 3, 1), leaf("ID", "a", 4, 1), leaf("ID", "b", 6, 1)]);
     let body = |max: usize| format!("check = \"lines\"\nkinds = [\"file\"]\nmax = {max}\nmessage = \"{{value}} over {{max}}\"\n");

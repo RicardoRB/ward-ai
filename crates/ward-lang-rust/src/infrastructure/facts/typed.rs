@@ -38,8 +38,10 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `spelling` gives the files that spell a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+/// `project` is the file of each unit and the root files of the libraries; `spelling` gives the
+/// files that spell a name; `minimum` is the least Rust version the package supports.
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+    let (files, libs) = project;
     let file = files.get(path)?;
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
@@ -48,10 +50,12 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let sema = Semantics::new(db);
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
+        if super::queries::left_out(&sema, db, tree.syntax()) {
+            return None;
+        }
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let root = krate.root_file(db);
-        let binary = files.iter().any(|(name, id)| *id == root && name.ends_with("main.rs"));
+        let binary = !libs.contains(&krate.root_file(db));
         let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling), imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, &spelled_elsewhere) {
@@ -66,6 +70,7 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         reader.drop_fallback_units();
         reader.drop_tainted();
         reader.drop_dependent();
+        super::tested::drop_left_out(&sema, tree.syntax(), &lines, &mut reader.facts);
         Some(reader.facts)
     })
 }
