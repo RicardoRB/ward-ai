@@ -272,6 +272,39 @@ fn a_parameter_the_body_only_reads_is_better_borrowed() {
 }
 
 #[test]
+fn a_parameter_that_a_move_closure_or_an_async_move_block_takes_is_not_only_read() {
+    let source = "struct Owned { n: u32 }\n\
+        fn closure(a: Owned) -> u32 { let c = move || a.n; c() }\n\
+        fn block(b: Owned) { let f = async move { b.n }; drop(f); }\n\
+        fn inner(c: Owned) { let f = move || { let g = || c.n; g() }; drop(f); }\n\
+        fn around(d: Owned) { let f = || { let g = move || d.n; g() }; f(); }";
+    let probe = Probe::new(source);
+    for taken in ["a:Owned", "b:Owned", "c:Owned", "d:Owned"] {
+        assert!(pass(&probe, taken).is_empty(), "{taken}");
+    }
+}
+
+#[test]
+fn a_function_whose_result_may_hold_its_borrows_is_reported_only_when_every_call_awaits_it() {
+    let source = "struct Owned { n: u32 } struct S;\n\
+        macro_rules! run { ($e:expr) => { drop($e) }; }\n\
+        async fn awaited(a: Owned) -> u32 { a.n }\n\
+        async fn held(b: Owned) -> u32 { b.n }\n\
+        async fn expanded(c: Owned) -> u32 { c.n }\n\
+        async fn uncalled(d: Owned) -> u32 { d.n }\n\
+        impl S { async fn waited(&self, e: Owned) -> u32 { e.n } async fn kept(&self, f: Owned) -> u32 { f.n } }\n\
+        fn opaque(g: Owned) -> impl Sized { g.n }\n\
+        async fn go() { awaited(Owned { n: 1 }).await; held(Owned { n: 1 }).await; let x = held(Owned { n: 2 }); x.await; run!(expanded(Owned { n: 1 })); S.waited(Owned { n: 1 }).await; let y = S.kept(Owned { n: 1 }); y.await; opaque(Owned { n: 1 }); }";
+    let probe = Probe::new(source);
+    for reported in ["a:Owned", "d:Owned", "e:Owned"] {
+        assert_eq!(pass(&probe, reported), ["needless-pass:by-value"], "{reported}");
+    }
+    for silent in ["b:Owned", "c:Owned", "f:Owned", "g:Owned"] {
+        assert!(pass(&probe, silent).is_empty(), "{silent}");
+    }
+}
+
+#[test]
 fn a_function_of_a_trait_or_with_a_pointer_taken_keeps_its_parameters() {
     let source = "struct Owned { n: u32 } struct S; trait T { fn m(&self, o: Owned) -> u32; }\n\
         impl T for S { fn m(&self, o: Owned) -> u32 { o.n } }\n\

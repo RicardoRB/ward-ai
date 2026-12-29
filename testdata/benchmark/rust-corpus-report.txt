@@ -3,9 +3,9 @@
 # tokio tokio-1.54.1, archive sha-256 3d84bf16b8fdbb19b6455dfa5971cead60e0ddbd9ee1aa368a4b4206998f9bdd.
 # fd 10.5.2, archive sha-256 8991b6504cac33c00528050622dfe3f2a0db1be1a6faf99f69b46d1a8f737dc5.
 # zoxide 0.11.0, archive sha-256 86f29b85c02341f05d41407357bb061934ad0e9cb4c620cb14be39bf45a36508.
-# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in rust-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, all of them up to 20 and else a sample of 20 chosen with a fixed seed (tests/support/precision.rs of ward-analysis-engine). The run has no compiler type facts, so a rule that needs a type it cannot see reports nothing here.
+# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in rust-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, all of them up to 20 and else a sample of 20 chosen with a fixed seed (tests/support/precision.rs of ward-analysis-engine). Each project is run on its own with the compiler type facts that ward check gives it; a package whose facts cannot be built is named on stderr and its typed rules report nothing.
 # The cost of the run is in rust-corpus-cost.txt.
-# Regenerate: run WARD_CORPUS_RUST=1 cargo test --release -p ward-lang-rust --test rust_fixtures corpus, then take each rule's count from target/rust-corpus-findings.txt.
+# Regenerate: run WARD_CORPUS_RUST=1 cargo test --release -p ward-lang-rust --test rust_fixtures corpus, which writes target/rust-corpus-report.txt in this form.
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0

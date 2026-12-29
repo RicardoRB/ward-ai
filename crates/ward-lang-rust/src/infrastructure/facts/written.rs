@@ -1,11 +1,11 @@
 //! How the left-out bodies of a file write each name: what a name resolves to there follows from
 //! it, so two texts that give every name the same ways resolve every name alike (#1406).
 //!
-//! A way is one mention: the path it is part of, what holds it, whether it is a call, whether a
-//! binding of the name is in scope, and the scopes around it that say what names mean there (their
+//! A way is one mention: the path it is part of, what holds it, whether it is a call and whether
+//! that call is awaited, whether a binding of the name is in scope, and the scopes around it that say what names mean there (their
 //! `use`s, local items, generic parameters, `else` branches and statement macros). The ways of a
 //! name are a set, so a mention written as another one already is changes nothing.
-use super::surface::{Fnv, is_called, is_comment};
+use super::surface::{Fnv, is_awaited, is_called, is_comment};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, ast, ast::HasGenericParams, ast::HasLoopBody as _, ast::HasName as _};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -149,11 +149,13 @@ fn in_macro(hash: &mut Fnv, tree: &SyntaxNode, token: &SyntaxToken) {
 }
 
 /// A mention in the syntax tree. A method or a field is what its receiver's type says and no fact
-/// reads which, so every such mention is written alike.
+/// reads which, so such mentions differ only in whether they are awaited calls, which the notes of
+/// an `async fn` read.
 fn in_tree(hash: &mut Fnv, holder: &SyntaxNode, token: &SyntaxToken) {
     let Some(user) = holder.parent() else { return };
     if matches!(user.kind(), SyntaxKind::METHOD_CALL_EXPR | SyntaxKind::FIELD_EXPR) {
         hash.feed("member");
+        hash.byte(u8::from(is_awaited(token)));
         return;
     }
     hash.number(u64::from(u16::from(holder.kind())));
@@ -166,6 +168,7 @@ fn in_tree(hash: &mut Fnv, holder: &SyntaxNode, token: &SyntaxToken) {
         }
     }
     hash.byte(u8::from(is_called(token)));
+    hash.byte(u8::from(is_awaited(token)));
 }
 
 /// What holds a path: a path that is the value of a field without a name of its own is read as

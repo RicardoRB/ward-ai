@@ -2,7 +2,10 @@
 //! signature. A plain call never does, so the syntax of the files that spell the name answers for
 //! those, and the analyzer's search, which infers every body it looks into, is asked only about the
 //! mentions that are not plainly calls.
+//!
+//! It also answers whether every call of a function awaits what it returns on the spot.
 use crate::infrastructure::facts::copies;
+use crate::infrastructure::facts::surface::is_awaited;
 use crate::infrastructure::facts::usage::captured_names;
 use ra_ap_hir::{self as hir, AsAssocItem as _, AssocItemContainer, EditionedFileId, Semantics};
 use ra_ap_ide_db::{
@@ -52,16 +55,35 @@ impl<'a> Pointers<'a> {
         })
     }
 
-    /// The mentions of `name` that are not plainly calls in the source root of the crate of
-    /// `declared`, which is all the analyzer searches for a function that is not `pub`; no other
-    /// function is asked about.
-    fn not_called(&self, db: &RootDatabase, declared: hir::Function, name: &str) -> Vec<(EditionedFileId, TextRange, bool)> {
+    /// Whether every call of `declared` in the project awaits what it returns right there, so that
+    /// nothing keeps that value. A mention in the tokens of a macro may keep it.
+    pub(super) fn only_awaited(&self, sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, declared: hir::Function) -> bool {
+        let name = declared.name(db).as_str().to_owned();
+        let definitions = copies_of(sema, declared);
+        self.files(db, declared, &name).into_iter().all(|file| {
+            let text = db.file_text(file.file_id(db)).text(db).clone();
+            let held = not_awaited(ast::SourceFile::parse(&text, file.edition(db)).tree().syntax(), &name);
+            held.into_iter().all(|range| {
+                let scope = SearchScope::file_range(hir::FileRange { file_id: file, range });
+                definitions.iter().all(|definition| definition.usages(sema).in_scope(&scope).all().iter().next().is_none())
+            })
+        })
+    }
+
+    /// The files that spell `name` in the source root of the crate of `declared`, which is all the
+    /// analyzer searches for a function that is not `pub`; no other function is asked about.
+    fn files(&self, db: &RootDatabase, declared: hir::Function, name: &str) -> Vec<EditionedFileId> {
         let spelled: BTreeSet<FileId> = [name.to_owned(), format!("r#{name}")].iter().flat_map(|written| (self.spelling)(written)).collect();
         let krate = declared.module(db).krate(db);
         let root = db.file_source_root(krate.root_file(db)).source_root_id(db);
+        let own = spelled.into_iter().filter(|file| db.file_source_root(*file).source_root_id(db) == root);
+        own.map(|file| EditionedFileId::new(db, file, krate.edition(db))).collect()
+    }
+
+    /// The mentions of `name` that are not plainly calls.
+    fn not_called(&self, db: &RootDatabase, declared: hir::Function, name: &str) -> Vec<(EditionedFileId, TextRange, bool)> {
         let mut found = Vec::new();
-        for file in spelled.into_iter().filter(|file| db.file_source_root(*file).source_root_id(db) == root) {
-            let file = EditionedFileId::new(db, file, krate.edition(db));
+        for file in self.files(db, declared, name) {
             if let Some(mentions) = self.mentions(db, file).get(name) {
                 found.extend(mentions.iter().map(|(range, path)| (file, *range, *path)));
             }
@@ -109,6 +131,13 @@ fn called(name: &ast::NameRef) -> bool {
     let path = name.syntax().ancestors().find_map(ast::PathExpr::cast);
     let callee = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
     method || callee.is_some()
+}
+
+/// The tokens below `root` spelled `name` that neither declare it nor call it with an `.await`.
+fn not_awaited(root: &SyntaxNode, name: &str) -> Vec<TextRange> {
+    let spelled = root.descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| token.kind() == SyntaxKind::IDENT && token.text().trim_start_matches("r#") == name);
+    let used = spelled.filter(|token| !token.parent().is_some_and(|parent| ast::Name::can_cast(parent.kind())));
+    used.filter(|token| !is_awaited(token)).map(|token| token.text_range()).collect()
 }
 
 /// Every mention below `root` that is not plainly a call: the tokens of macro calls, the names that
