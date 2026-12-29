@@ -40,6 +40,8 @@ mod project;
 mod python_facts;
 #[path = "partial_check/rust_bodies.rs"]
 mod rust_bodies;
+#[path = "partial_check/rust_early_load.rs"]
+mod rust_early_load;
 #[path = "partial_check/rust_edit_back.rs"]
 mod rust_edit_back;
 #[path = "partial_check/rust_resolution.rs"]

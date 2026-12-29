@@ -145,6 +145,22 @@ impl Project {
     fn toolchain(&self) -> Option<&(PathBuf, PathBuf)> {
         self.toolchain.get_or_init(self.library).as_ref()
     }
+
+    /// Takes the load of the run for the calling thread or the one it hands it to: no other is
+    /// started, and the load works out the crates of the files `lacking` at once.
+    fn claim_load(&self, lacking: Vec<String>) {
+        let files = lacking.len();
+        if self.wanted.set(lacking).is_err() {
+            log::debug!("event=rust_facts_prefetch_already_decided files={files}");
+        }
+        self.loading.store(true, Ordering::SeqCst);
+    }
+
+    /// Loads the analyzer on the calling thread.
+    fn load_now(&self) {
+        let loaded = self.session().is_some();
+        log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
+    }
 }
 
 /// Adds to `known` what `facts` hold of the kinds asked: the type, the call target and the members
@@ -254,21 +270,37 @@ impl TypeFacts for CompilerFacts {
 
     /// Loads the analyzer for the files that no run has missed as they are and that lack facts:
     /// this run misses them. A file that a run missed and that asked for no fact does not load it.
+    /// Nothing when a load of this run is already under way.
     fn load_ahead(&self, units: &[&SourceUnit]) {
         let Some(project) = &self.project else { return };
         let Some(cache) = &project.cache else { return };
+        if project.loading.load(Ordering::SeqCst) {
+            return;
+        }
         let new = |unit: &&&SourceUnit| project.positions.contains_key(unit.path()) && !cache.contains(&project.missed_key(unit));
         let lacking: Vec<String> = units.iter().filter(new).filter(|unit| project.lacks_facts(cache.as_ref(), unit)).map(|unit| unit.path().to_owned()).collect();
         if lacking.is_empty() {
             return;
         }
         log::debug!("event=rust_facts_prefetch_started files={} lacking_facts={} ahead=true", project.units.len(), lacking.len());
-        if project.wanted.set(lacking).is_err() {
-            log::debug!("event=rust_facts_prefetch_already_decided files={}", units.len());
+        project.claim_load(lacking);
+        project.load_now();
+    }
+
+    /// The load of [`Self::load_ahead`] for the files whose text no run has seen (see
+    /// [`Project::seen`]), which this run therefore misses and which lack facts.
+    fn load_early(&self, units: &[&SourceUnit]) -> Option<Box<dyn FnOnce() + Send>> {
+        let project = self.project.as_ref()?;
+        let cache = project.cache.as_ref()?;
+        let new = |unit: &&&SourceUnit| project.positions.contains_key(unit.path()) && !project.seen(cache.as_ref(), unit);
+        let unseen: Vec<String> = units.iter().filter(new).map(|unit| unit.path().to_owned()).collect();
+        if unseen.is_empty() {
+            return None;
         }
-        project.loading.store(true, Ordering::SeqCst);
-        let loaded = project.session().is_some();
-        log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
+        log::debug!("event=rust_facts_prefetch_started files={} lacking_facts={} early=true", project.units.len(), unseen.len());
+        project.claim_load(unseen);
+        let project = Arc::clone(project);
+        Some(Box::new(move || project.load_now()))
     }
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a

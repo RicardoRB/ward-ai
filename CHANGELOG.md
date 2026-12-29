@@ -43,6 +43,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   as `too-complex`, not as a syntax error (#1299).
 - A check no longer waits for the memory of the run to be freed before it reports and ends, so a check of a large
   project ends sooner (#1406).
+- The check after an edit of a Rust file starts to load what it knows of the project's types sooner when the file is
+  new or changed, so it ends sooner (#1406).
 - By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
   table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
   check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
