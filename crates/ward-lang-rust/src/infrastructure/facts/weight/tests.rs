@@ -73,6 +73,25 @@ fn a_macro_of_the_project_counts_what_it_writes() {
 }
 
 #[test]
+fn the_arguments_of_the_standard_macros_count() {
+    let asserts = |line: &str, times| heavy(&[&function(&line.repeat(times))]);
+    assert_eq!(asserts("    assert!(x == 1 << 5);\n", 2100), 1);
+    assert_eq!(asserts("    assert!(matches!(x, y if y == format!(\"{}\", 1 << 5)));\n", 2100), 1, "in calls within calls");
+    assert_eq!(asserts("    assert!(x);\n", 2), 0);
+}
+
+#[test]
+fn a_variable_used_where_it_is_bound_is_repeated_once_for_each_use() {
+    let each = "macro_rules! all {\n    ($($x:expr),*) => {\n        $( ok &= $x; )*\n    };\n}\n";
+    let given = |count: usize| calling("all", &vec!["1"; count].join(", "), 1);
+    assert_eq!(heavy(&[each, &given(300)]), 0, "300 literals, not 300 for each repetition");
+    assert_eq!(heavy(&[each, &given(2001)]), 1);
+    let crossed = "macro_rules! all {\n    ($x:expr; $($y:tt),*) => {\n        $( ok &= $x; )*\n    };\n}\n";
+    let many = format!("1; {}", vec!["a"; 1100].join(", "));
+    assert_eq!(heavy(&[crossed, &calling("all", &many, 1)]), 1, "a variable bound outside is repeated");
+}
+
+#[test]
 fn a_macro_that_cannot_be_bounded_makes_the_body_a_candidate() {
     let little = calling("go", "a", 1);
     assert_eq!(heavy(&["macro_rules! go {\n    ($x:tt) => {\n        go!($x)\n    };\n}\n", &little]), 1, "recursion");

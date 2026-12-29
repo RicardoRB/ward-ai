@@ -28,6 +28,9 @@ const WITH_CLOSURES_LIMIT: u64 = 50_000;
 /// A count that stands for anything: what a macro that cannot be bounded writes.
 const INFINITE: u64 = u64::MAX;
 
+/// What a macro that the project does not define may write beside its arguments.
+const OUTSIDE: Weight = Weight { ints: 2, ops: 2, closures: 2, tokens: 0 };
+
 /// Whether a body with `ints` untyped integer literals, `ops` binary operations and `closures`
 /// closures is too heavy for the type inference.
 pub(super) fn over(ints: u64, ops: u64, closures: u64) -> bool {
@@ -77,6 +80,15 @@ struct Piece {
     calls: Vec<Call>,
     /// The repetitions written `$( .. )*` or `$( .. )+`.
     groups: Vec<Piece>,
+}
+
+impl Piece {
+    /// What the text writes: its own tokens, its repetitions once each and the arguments of its
+    /// calls, each call with what a macro outside the project may write beside them.
+    fn written(&self) -> Weight {
+        let calls = self.calls.iter().map(|call| call.args.written().plus(OUTSIDE));
+        calls.chain(self.groups.iter().map(Piece::written)).fold(self.own, Weight::plus)
+    }
 }
 
 /// A macro call; a macro that the text does not name has an empty name.

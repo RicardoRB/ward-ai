@@ -82,10 +82,10 @@ impl Reader {
     }
 }
 
-/// Whether the expansion of the body can be too heavy: its own text is, or it calls a macro that
-/// may write more than its arguments.
+/// Whether the expansion of the body can be too heavy: what it writes, the arguments of its calls
+/// included, is too heavy, or it calls a macro that may write more than its arguments.
 fn can_matter(piece: &Piece) -> bool {
-    piece.own.is_over() || calls_unknown(piece)
+    piece.written().is_over() || calls_unknown(piece)
 }
 
 fn calls_unknown(piece: &Piece) -> bool {

@@ -90,16 +90,21 @@ pub(super) fn settle(db: &Handles, files: &BTreeMap<String, FileId>, tests: &BTr
     let started = std::time::Instant::now();
     db.change(|db| {
         let mut change = ChangeWithProcMacros::default();
+        let mut changed = false;
         hir::attach_db(db, || {
             let sema = Semantics::new(db);
             let counting = Counting { tests: Tests { sema: &sema, roots: tests }, db, files };
             for (path, bodies) in heavy {
                 if let Some((file, text)) = counting.file(path, &bodies.starts, &mut left_out) {
                     change.change_file(file, Some(text));
+                    changed = true;
                 }
             }
         });
-        db.apply_change(change);
+        // Even a change of nothing makes the analyzer check again what it knows.
+        if changed {
+            db.apply_change(change);
+        }
     });
     let candidates: usize = heavy.values().map(|bodies| bodies.starts.len()).sum();
     log::debug!("event=rust_facts_bodies_counted candidates={candidates} files_changed={} elapsed_ms={}", left_out.files.len(), started.elapsed().as_millis());

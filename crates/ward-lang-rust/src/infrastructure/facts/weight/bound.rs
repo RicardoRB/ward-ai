@@ -1,14 +1,11 @@
 //! The bound of the expansion of each body over the macros of the whole project. A macro is known
 //! by the last segment of its name, so several of a name give the heaviest of their arms.
-use super::{Call, Piece, STANDARD, Texts, Weight};
+use super::{Call, OUTSIDE, Piece, STANDARD, Texts, Weight};
 use crate::infrastructure::facts::surface::Fnv;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// How many calls the bound of one body follows before it takes the body for unbounded.
 const STEPS: u32 = 20_000;
-
-/// What a macro that the project does not define may write beside its arguments.
-const OUTSIDE: Weight = Weight { ints: 2, ops: 2, closures: 2, tokens: 0 };
 
 /// The bodies of one file that can be too heavy: where each starts, and one digest of their texts.
 #[derive(Default)]
@@ -60,7 +57,7 @@ impl<'a> Macros<'a> {
     }
 
     fn bound(&'a self, piece: &Piece) -> Weight {
-        Expansion { macros: self, steps: 0, inside: BTreeSet::new() }.expand(piece, Weight::default())
+        Expansion { macros: self, steps: 0, inside: BTreeSet::new() }.expand(piece, Weight::default(), 0)
     }
 
     /// The names of the project's macros that `name` can stand for.
@@ -84,25 +81,23 @@ impl<'a> Macros<'a> {
     }
 }
 
-/// What the text of `piece` writes, the arguments of its calls and its repetitions once each.
-fn written(piece: &Piece) -> Weight {
-    let calls = piece.calls.iter().map(|call| written(&call.args));
-    calls.chain(piece.groups.iter().map(written)).fold(piece.own, Weight::plus)
-}
-
 impl<'a> Expansion<'a> {
-    /// What `piece` expands to when the arguments of the macro it is an arm of weigh `args`.
-    fn expand(&mut self, piece: &Piece, args: Weight) -> Weight {
+    /// What `piece`, `depth` repetitions deep, expands to when the arguments of the macro it is an
+    /// arm of weigh `args`. What the piece writes itself is repeated with the repetitions around it.
+    /// All the instances of a metavariable together are at most the arguments, so its uses are only
+    /// repeated by the repetitions deeper than the one that binds it.
+    fn expand(&mut self, piece: &Piece, args: Weight, depth: u32) -> Weight {
         let repeats = args.tokens.max(1);
-        let mut total = piece.own;
+        let around = repeats.saturating_pow(depth);
+        let mut total = piece.own.times(around);
         for (&extra, &uses) in &piece.vars {
             total = total.plus(args.times(repeats.saturating_pow(extra).saturating_mul(uses)));
         }
         for group in &piece.groups {
-            total = total.plus(self.expand(group, args).times(repeats));
+            total = total.plus(self.expand(group, args, depth.saturating_add(1)));
         }
         for call in &piece.calls {
-            total = total.plus(self.call(call, args));
+            total = total.plus(self.call(call, args).times(around));
         }
         total
     }
@@ -112,7 +107,7 @@ impl<'a> Expansion<'a> {
         if self.steps > STEPS || call.name.is_empty() || call.name == "include" {
             return Weight::UNBOUNDED;
         }
-        let given = written(&call.args).max(self.expand(&call.args, args));
+        let given = call.args.written().max(self.expand(&call.args, args, 0));
         let defined = self.macros.defined(&call.name);
         if defined.is_empty() {
             let unknown = self.macros.dynamic_names && !STANDARD.contains(&call.name.as_str());
@@ -127,7 +122,7 @@ impl<'a> Expansion<'a> {
             return Weight::UNBOUNDED;
         }
         let macros = self.macros;
-        let heaviest = macros.arms[name].iter().fold(Weight::default(), |heaviest, arm| heaviest.max(self.expand(arm, args)));
+        let heaviest = macros.arms[name].iter().fold(Weight::default(), |heaviest, arm| heaviest.max(self.expand(arm, args, 0)));
         self.inside.remove(name);
         heaviest
     }
