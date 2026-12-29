@@ -3,7 +3,7 @@
 use super::{Part, Project, queries, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, PoisonError};
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_analysis_api::domain::port::phase;
@@ -14,6 +14,10 @@ use ward_analysis_api::domain::types::SpanFacts;
 pub(super) struct Session {
     pub(super) db: Mutex<RootDatabase>,
     pub(super) files: BTreeMap<String, FileId>,
+    /// The root files of the libraries.
+    libs: BTreeSet<FileId>,
+    /// The files whose source root holds only tests, benches and examples, with their root.
+    apart: BTreeMap<FileId, usize>,
 }
 
 impl Project {
@@ -33,7 +37,7 @@ impl Project {
                 let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
                 queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
-                Some(Session { db: Mutex::new(loaded.db), files: loaded.files })
+                Some(Session { db: Mutex::new(loaded.db), files: loaded.files, libs: loaded.libs, apart: loaded.apart })
             }
             Err(reason) => {
                 log::info!("event=rust_facts_unavailable reason={reason} files={}", units.len());
@@ -63,13 +67,13 @@ impl Project {
     }
 
     fn resolution(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
-        let context = queries::Context { db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
+        let context = queries::Context { db, files: &session.files, apart: &session.apart, surfaces: self.surfaces(), hidden: &self.hidden };
         queries::answer(&context, unit.path(), unit.text())
     }
 
     fn typed(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
         let spelling = |name: &str| self.surfaces().spelling(name).filter_map(|other| session.files.get(other).copied()).collect();
-        typed::answer(db, &session.files, path, unit.text(), &spelling, gate::msrv::of_file(self.parsed_manifests(), path))
+        typed::answer(db, (&session.files, &session.libs), path, unit.text(), &spelling, gate::msrv::of_file(self.parsed_manifests(), path))
     }
 }

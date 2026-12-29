@@ -29,3 +29,5 @@ toml = "1"
 ward-analysis-engine = { path = "../ward-analysis-engine", features = ["verify-shared"] }
 ward-frontend = { path = "../ward-frontend" }
 ward-native-gates = { path = "../ward-native-gates" }
+# The tests read which crates the analyzer worked out from its spans (#1359).
+tracing = "0.1"

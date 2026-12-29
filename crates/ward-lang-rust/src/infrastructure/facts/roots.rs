@@ -3,25 +3,36 @@
 //! read from `cargo`, and a question about a file works out its package alone. Packages of which
 //! one can hold a file of the other in a crate share a root: a package inside the `src` folder of
 //! another, and packages of which a file names a file of the other, as `#[path]` and `include!` do.
-use super::layout::Package;
+//!
+//! The folders of the tests, benches and examples of a package have a root of their own too
+//! (#1359): the crate graph always holds those crates, and a question about a file of `src` must
+//! not work them out. They share a root with what they name, as packages do.
+use super::layout::{Package, folded};
+use super::targets::{Kind, Target};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The group of every file and, by the number of a package, the package whose group it is in.
+/// The group of every file and, by the number of a folder, the folder whose group it is in.
 pub(super) struct Roots {
-    /// The directory of each package, then none: the files outside every package.
+    /// The directory of each package, then none for the files outside every package, then the
+    /// folders of tests, benches and examples.
     directories: Vec<String>,
+    /// How many of the directories are not folders of tests, benches and examples.
+    packaged: usize,
     parents: Vec<usize>,
 }
 
 impl Roots {
-    /// The groups of the files of `units` (path, text) in `packages`.
-    pub(super) fn of(units: &[(&str, &str)], packages: &[Package]) -> Roots {
+    /// The groups of the files of `units` (path, text) in `packages` with their `targets`.
+    pub(super) fn of(units: &[(&str, &str)], packages: &[Package], targets: &[Target]) -> Roots {
         let mut directories: Vec<String> = packages.iter().map(|package| package.directory.clone()).collect();
         // The files outside every package: a package at the root holds them itself.
         if !directories.iter().any(String::is_empty) {
             directories.push(String::new());
         }
-        let mut roots = Roots { parents: (0..directories.len()).collect(), directories };
+        let packaged = directories.len();
+        let apart: BTreeSet<String> = targets.iter().filter_map(|target| folder_apart(target, packages, targets)).filter(|folder| !directories.contains(folder)).collect();
+        directories.extend(apart);
+        let mut roots = Roots { parents: (0..directories.len()).collect(), directories, packaged };
         roots.join_nested();
         roots.join_named(units);
         roots
@@ -33,15 +44,20 @@ impl Roots {
         (0..group).filter(|&other| self.find(other) == other).count()
     }
 
+    /// The number of the source root of the file at `path` when that root holds only tests, benches
+    /// and examples; none for a file whose root also holds other code.
+    pub(super) fn apart(&self, path: &str) -> Option<usize> {
+        (self.find(self.package_of(path)) >= self.packaged).then(|| self.of_file(path))
+    }
+
     /// How many source roots the project has.
     pub(super) fn count(&self) -> usize {
         (0..self.parents.len()).filter(|&package| self.find(package) == package).count()
     }
 
-    /// The package whose directory holds `path` most closely.
+    /// The folder, of a package or of its tests, that holds `path` most closely.
     fn package_of(&self, path: &str) -> usize {
-        let holds = |directory: &str| directory.is_empty() || path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'));
-        self.directories.iter().enumerate().filter(|(_, directory)| holds(directory)).max_by_key(|(_, directory)| directory.len()).map_or(0, |(package, _)| package)
+        deepest(&self.directories, path)
     }
 
     fn find(&self, package: usize) -> usize {
@@ -75,8 +91,10 @@ impl Roots {
         let folders = folders_of(&files);
         for (path, text) in units {
             let own = self.package_of(path);
+            // What `CARGO_MANIFEST_DIR` stands for.
+            let manifest = self.directories[deepest(&self.directories[..self.packaged], path)].clone();
             for named in named_files(text) {
-                for target in resolved(path, &self.directories[own], named) {
+                for target in resolved(path, &manifest, named) {
                     if files.contains(target.as_str()) {
                         let other = self.package_of(&target);
                         self.join(own, other);
@@ -84,7 +102,7 @@ impl Roots {
                 }
             }
             for named in named_paths(text) {
-                for target in resolved(path, &self.directories[own], named) {
+                for target in resolved(path, &manifest, named) {
                     for file in folders.get(target.as_str()).into_iter().flatten() {
                         let other = self.package_of(file);
                         self.join(own, other);
@@ -93,6 +111,35 @@ impl Roots {
             }
         }
     }
+}
+
+/// The number of the folder of `directories` that holds `path` most closely.
+fn deepest(directories: &[String], path: &str) -> usize {
+    let held = |(_, directory): &(usize, &String)| holds(directory, path);
+    directories.iter().enumerate().filter(held).max_by_key(|(_, directory)| directory.len()).map_or(0, |(number, _)| number)
+}
+
+/// Whether `path` lies below the folder `directory`.
+fn holds(directory: &str, path: &str) -> bool {
+    directory.is_empty() || path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// The folder that gets a source root of its own for `target`, a test, bench or example. None when
+/// the folder is a package's own, holds or lies in a `src` folder, or holds the root of a library or
+/// binary of the package: the files there belong with that code.
+fn folder_apart(target: &Target, packages: &[Package], targets: &[Target]) -> Option<String> {
+    if matches!(target.kind, Kind::Lib | Kind::Bin) {
+        return None;
+    }
+    let package = &packages[target.package].directory;
+    let usual = folded(package, target.kind.folder())?;
+    let folder = if holds(&usual, &target.file) { usual } else { target.file.rsplit_once('/').map_or("", |(folder, _)| folder).to_owned() };
+    let source = |directory: &str| folded(directory, "src").unwrap_or_default();
+    let in_a_source = packages.iter().any(|other| folder == source(&other.directory) || holds(&source(&other.directory), &folder));
+    let holds_the_source = holds(&folder, &source(package));
+    let holds_code = targets.iter().any(|other| other.package == target.package && matches!(other.kind, Kind::Lib | Kind::Bin) && holds(&folder, &other.file));
+    let own = packages.iter().any(|other| other.directory == folder);
+    (!folder.is_empty() && !own && !in_a_source && !holds_the_source && !holds_code).then_some(folder)
 }
 
 /// Every folder of `files` with the files below it; the root of the project is the empty folder.
@@ -134,31 +181,18 @@ fn resolved(file: &str, package: &str, named: &str) -> Vec<String> {
     bases.filter_map(|base| folded(&base, &named)).collect()
 }
 
-/// `relative` below `base` with `.` and `..` folded; none when it leaves the project.
-fn folded(base: &str, relative: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for part in base.split('/').chain(relative.split('/')) {
-        match part {
-            "." | "" => {}
-            ".." => drop(parts.pop()?),
-            other => parts.push(other),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn package(directory: &str) -> Package {
-        Package { name: "p".to_owned(), directory: directory.to_owned(), edition: "2021".to_owned(), dependencies: Vec::new() }
+        Package { directory: directory.to_owned(), ..Package::loose() }
     }
 
     /// Whether the files of the two paths share a source root.
     fn shared(directories: &[&str], units: &[(&str, &str)], one: &str, other: &str) -> bool {
         let packages: Vec<Package> = directories.iter().map(|directory| package(directory)).collect();
-        let roots = Roots::of(units, &packages);
+        let roots = Roots::of(units, &packages, &[]);
         assert!(roots.of_file(one) < roots.count() && roots.of_file(other) < roots.count());
         roots.of_file(one) == roots.of_file(other)
     }
@@ -202,5 +236,42 @@ mod tests {
     fn a_package_inside_the_source_folder_of_another_shares_its_root() {
         assert!(shared(&["", "src/inner"], &[("src/lib.rs", ""), ("src/inner/mod.rs", "")], "src/lib.rs", "src/inner/mod.rs"));
         assert!(!shared(&["", "crates/a"], &[("src/lib.rs", ""), (A, "")], "src/lib.rs", A));
+    }
+
+    /// Whether each file of `asked` is in a source root of tests, benches and examples alone, in a
+    /// package in `crates/a` with the targets `targets`.
+    fn apart(targets: &[(Kind, &str)], asked: &[&str]) -> Vec<bool> {
+        let packages = [package("crates/a")];
+        let targets: Vec<Target> = targets.iter().map(|(kind, file)| Target { kind: *kind, name: "t".to_owned(), file: (*file).to_owned(), package: 0 }).collect();
+        let roots = Roots::of(&[], &packages, &targets);
+        asked.iter().map(|path| roots.apart(path).is_some()).collect()
+    }
+
+    #[test]
+    fn the_folders_of_tests_benches_and_examples_have_roots_of_their_own() {
+        let targets = [(Kind::Test, "crates/a/tests/u/main.rs"), (Kind::Bench, "crates/a/benches/b.rs"), (Kind::Example, "crates/a/demo/e.rs"), (Kind::Bin, "crates/a/src/bin/x.rs")];
+        let asked = ["crates/a/tests/common/mod.rs", "crates/a/benches/b.rs", "crates/a/demo/e.rs", "crates/a/src/bin/x.rs", "crates/a/src/lib.rs", "crates/a/build.rs"];
+        assert_eq!(apart(&targets, &asked), [true, true, true, false, false, false]);
+    }
+
+    #[test]
+    fn a_folder_that_holds_other_code_stays_with_its_package() {
+        for file in ["crates/a/t.rs", "crates/a/src/tests/t.rs", "crates/a/src/t.rs", "crates/t.rs", "t.rs"] {
+            assert_eq!(apart(&[(Kind::Test, file)], &[file]), [false], "{file}");
+        }
+        for code in [Kind::Lib, Kind::Bin] {
+            let targets = [(Kind::Test, "crates/a/demo/t.rs"), (code, "crates/a/demo/code.rs")];
+            assert_eq!(apart(&targets, &["crates/a/demo/t.rs"]), [false]);
+        }
+    }
+
+    #[test]
+    fn a_test_folder_shares_the_root_of_what_it_names() {
+        let packages = [package("")];
+        let targets = [Target { kind: Kind::Test, name: "t".to_owned(), file: "tests/t.rs".to_owned(), package: 0 }];
+        let units = [("src/util.rs", ""), ("tests/t.rs", "#[path = \"../src/util.rs\"]\nmod util;\n")];
+        let roots = Roots::of(&units, &packages, &targets);
+        assert_eq!(roots.of_file("tests/t.rs"), roots.of_file("src/util.rs"));
+        assert_eq!(roots.apart("tests/t.rs"), None);
     }
 }

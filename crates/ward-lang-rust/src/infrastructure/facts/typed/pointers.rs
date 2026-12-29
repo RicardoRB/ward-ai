@@ -2,6 +2,7 @@
 //! signature. A plain call never does, so the syntax of the files that spell the name answers for
 //! those, and the analyzer's search, which infers every body it looks into, is asked only about the
 //! mentions that are not plainly calls.
+use crate::infrastructure::facts::copies;
 use crate::infrastructure::facts::usage::captured_names;
 use ra_ap_hir::{self as hir, AsAssocItem as _, AssocItemContainer, EditionedFileId, Semantics};
 use ra_ap_ide_db::{
@@ -16,7 +17,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
-/// The longest name the analyzer searches for by the path of its type instead of by its uses.
+/// The longest name the analyzer searches for by the path of its type instead of by its uses, when
+/// it is told no place to look.
 const SHORT_NAME: usize = 7;
 
 /// Where a file mentions a name other than as a call, and whether the mention can be part of a path.
@@ -39,13 +41,14 @@ impl<'a> Pointers<'a> {
     pub(super) fn only_calls(&self, sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, declared: hir::Function) -> bool {
         let name = declared.name(db).as_str().to_owned();
         let found = self.not_called(db, declared, &name);
-        // For such a name the analyzer only reads paths, and only when it is not told where to look.
-        if name.len() <= SHORT_NAME && is_inherent_without_self(db, declared) {
-            return !found.iter().any(|(_, _, path)| *path) || calls(&Definition::Function(declared).usages(sema).all());
-        }
-        found.into_iter().all(|(file_id, range, _)| {
+        // For such a name only the mentions that can be part of a path count, as for the analyzer's
+        // own search for it. That search is not asked: told no place to look, it follows the type of
+        // a public `impl` into every crate that depends on this one, tests and benches among them.
+        let paths_only = name.len() <= SHORT_NAME && is_inherent_without_self(db, declared);
+        let definitions = copies_of(sema, declared);
+        found.into_iter().filter(|(_, _, path)| *path || !paths_only).all(|(file_id, range, _)| {
             let scope = SearchScope::file_range(hir::FileRange { file_id, range });
-            calls(&Definition::Function(declared).usages(sema).in_scope(&scope).all())
+            definitions.iter().all(|definition| calls(&definition.usages(sema).in_scope(&scope).all()))
         })
     }
 
@@ -75,8 +78,16 @@ impl<'a> Pointers<'a> {
     }
 }
 
-/// Whether the analyzer finds the uses of the function by the path of its type: an associated
-/// function of an inherent implementation that takes no `self`.
+/// The function as each crate that holds its file knows it, so a pointer taken in any of them counts.
+fn copies_of<'db>(sema: &Semantics<'db, RootDatabase>, declared: hir::Function) -> Vec<Definition<'db>> {
+    let definition = Definition::Function(declared);
+    let Some(source) = sema.source(declared) else { return vec![definition] };
+    let file = source.file_id.original_file(sema.db).file_id(sema.db);
+    copies::of(sema, definition, file, source.value.syntax())
+}
+
+/// Whether the function is used by the path of its type only: an associated function of an
+/// inherent implementation that takes no `self`.
 fn is_inherent_without_self(db: &RootDatabase, declared: hir::Function) -> bool {
     let inherent = match declared.as_assoc_item(db).map(|item| item.container(db)) {
         Some(AssocItemContainer::Impl(block)) => block.trait_(db).is_none() && block.self_ty(db).as_adt().is_some(),

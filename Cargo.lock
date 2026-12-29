@@ -2309,6 +2309,7 @@ dependencies = [
  "regex",
  "serde_json",
  "toml",
+ "tracing",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",

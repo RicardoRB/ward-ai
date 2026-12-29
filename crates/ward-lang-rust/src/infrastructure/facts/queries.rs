@@ -2,9 +2,10 @@
 //! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
 //! span that Ward's own syntax tree gives the same place.
 use super::attribute_names;
+use super::copies;
 use super::lines::Lines;
 use super::surface::Surfaces;
-use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{self as hir, AsAssocItem, HasAttrs as _, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
     RootDatabase,
     defs::Definition,
@@ -34,6 +35,11 @@ pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>) {
                 let _ = krate.root_module(db).scope(db, None);
             }
         }
+        if log::log_enabled!(log::Level::Debug) {
+            let mut names: Vec<String> = seen.iter().filter_map(|krate| krate.display_name(db)).map(|name| name.to_string()).collect();
+            names.sort_unstable();
+            log::debug!("event=rust_facts_crates_prepared count={} crates={}", names.len(), names.join(","));
+        }
     });
 }
 
@@ -42,6 +48,8 @@ pub(super) fn prepare(db: &RootDatabase, wanted: Option<&[FileId]>) {
 pub(super) struct Context<'a> {
     pub db: &'a RootDatabase,
     pub files: &'a BTreeMap<String, FileId>,
+    /// The files whose source root holds only tests, benches and examples, with their root.
+    pub apart: &'a BTreeMap<FileId, usize>,
     pub surfaces: &'a Surfaces,
     pub hidden: &'a Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
 }
@@ -52,9 +60,12 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
     let file = context.files.get(path)?;
     hir::attach_db(context.db, || {
         let sema = Semantics::new(context.db);
-        let hidden = Hidden { sema: &sema, context };
+        let hidden = Hidden { sema: &sema, context, asking: context.apart.get(file).copied() };
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
+        if left_out(&sema, context.db, tree.syntax()) {
+            return None;
+        }
         let mut facts = BTreeMap::new();
         let lines = Lines::new(text);
         let mut mark = |range: TextRange, fact: Resolved| {
@@ -80,17 +91,35 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
     })
 }
 
+/// Whether the build configuration leaves out the whole file of `tree`, by its own `#![cfg(..)]`.
+/// Such a crate root is a module with nothing in it, where every import would seem unused.
+pub(super) fn left_out(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, tree: &ra_ap_syntax::SyntaxNode) -> bool {
+    sema.scope(tree).map(|scope| scope.module()).is_some_and(|module| module.attrs(db).cfgs(db).is_some_and(|cfg| module.krate(db).cfg(db).check(cfg) == Some(false)))
+}
+
 /// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
 /// macro is never loaded), where a use of an item is hidden from the semantic model. Only the files
 /// that spell a name are read for it, and what a file hides is worked out once.
 struct Hidden<'a> {
     sema: &'a Semantics<'a, RootDatabase>,
     context: &'a Context<'a>,
+    /// The source root of the file asked about, when it holds only tests, benches and examples.
+    asking: Option<usize>,
 }
 
-impl Hidden<'_> {
+impl<'a> Hidden<'a> {
+    /// The files that spell `name` and can hold a use of an item of the file asked about. Tests,
+    /// benches and examples cannot name a private item of other code, and reading them would work
+    /// out their crates.
+    fn spelling<'n>(&'n self, name: &'n str) -> impl Iterator<Item = &'a str> + 'n {
+        self.context.surfaces.spelling(name).filter(|path| {
+            let root = self.context.files.get(*path).and_then(|file| self.context.apart.get(file));
+            root.is_none_or(|root| Some(*root) == self.asking)
+        })
+    }
+
     fn contains(&self, name: &str) -> bool {
-        self.context.surfaces.spelling(name).any(|path| self.of_file(path).contains(name))
+        self.spelling(name).any(|path| self.of_file(path).contains(name))
     }
 
     fn of_file(&self, path: &str) -> Arc<BTreeSet<String>> {
@@ -166,6 +195,25 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
     unused && !hidden.contains(&spelled)
 }
 
+/// The built-in attributes that leave an item as it is. Any other one can have the item used where
+/// the analyzer does not see it: the compiler, a test harness or the linker calls it, a lint is set
+/// for it, or it is a macro of another crate, which is never expanded here and may do anything.
+const INERT: [&str; 13] = ["doc", "inline", "cold", "must_use", "derive", "repr", "deprecated", "track_caller", "non_exhaustive", "target_feature", "warn", "deny", "forbid"];
+
+/// The tools whose attributes only speak to the tool.
+const TOOLS: [&str; 3] = ["rustfmt", "clippy", "diagnostic"];
+
+/// Whether the attribute written as `text` (`#[inline]`, `#[clippy::msrv = ".."]`) changes nothing
+/// about who uses its item.
+fn inert(text: &str) -> bool {
+    let inside = text.split_once('[').map_or("", |(_, inside)| inside.trim_start());
+    let name = inside.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':')).next().unwrap_or_default();
+    match name.split_once("::") {
+        Some((tool, _)) => TOOLS.contains(&tool),
+        None => INERT.contains(&name),
+    }
+}
+
 /// The name of a crate-private item that nothing but itself names.
 fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned: ra_ap_ide_db::base_db::EditionedFileId, node: &ra_ap_syntax::SyntaxNode) -> Option<TextRange> {
     let (definition, name, restricted, attributes): (Definition<'_>, ast::Name, bool, Vec<String>) = if let Some(f) = ast::Fn::cast(node.clone()) {
@@ -190,12 +238,13 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned:
     };
     let spelled = name.text();
     let entry = spelled == "main" || spelled.starts_with('_');
-    let kept = attributes.iter().any(|a| ["allow", "expect", "test", "no_mangle", "export_name", "used", "proc_macro", "cfg"].iter().any(|k| a.contains(k)));
+    let kept = !attributes.iter().all(|attribute| inert(attribute));
     if entry || kept || !restricted || !is_active(sema, node) {
         return None;
     }
-    let used = used_elsewhere(sema, &definition, editioned, node.text_range());
-    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definition, spelled)).then(|| name.syntax().text_range())
+    let definitions = copies::of(sema, definition, editioned.file_id(sema.db), node);
+    let used = definitions.iter().any(|definition| used_elsewhere(sema, definition, editioned, node.text_range()));
+    (!used && !hidden.contains(spelled) && !shorthand_use(sema, hidden, &definitions, spelled)).then(|| name.syntax().text_range())
 }
 
 /// Whether the analyzer finds a use of the item outside its own text.
@@ -211,14 +260,14 @@ fn used_elsewhere<'db>(sema: &Semantics<'db, RootDatabase>, definition: &Definit
 /// Whether a struct literal anywhere names the item as a field shorthand (`Hooks { open }`). The
 /// analyzer reads that name as the field only and reports no use of the function, constant or
 /// static that gives the field its value, so the files that spell the name are read for it.
-fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definition: &Definition<'_>, name: &str) -> bool {
-    hidden.context.surfaces.spelling(name).any(|path| {
+fn shorthand_use(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, definitions: &[Definition<'_>], name: &str) -> bool {
+    hidden.spelling(name).any(|path| {
         let Some(editioned) = hidden.context.files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return false };
         let tree = sema.parse(editioned);
         tree.syntax().descendants().filter_map(ast::RecordExprField::cast).filter(|field| field.colon_token().is_none()).any(|field| {
             let Some(ast::Expr::PathExpr(expr)) = field.expr() else { return false };
             let Some(path) = expr.path().filter(|path| path.qualifier().is_none() && path.segment().and_then(|s| s.name_ref()).is_some_and(|n| n.text() == name)) else { return false };
-            matches!(sema.resolve_path(&path), Some(PathResolution::Def(def)) if Definition::from(def) == *definition)
+            matches!(sema.resolve_path(&path), Some(PathResolution::Def(def)) if definitions.contains(&Definition::from(def)))
         })
     })
 }
