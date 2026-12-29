@@ -17,6 +17,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
+  minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
+  checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
 - A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
   with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
   unresolved one at a time (#1406).
