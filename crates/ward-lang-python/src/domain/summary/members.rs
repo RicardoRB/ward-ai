@@ -6,6 +6,7 @@
 //! Upgrade by reading each decorator's target and every target element.
 
 use super::origins::{IMPORTED_PREFIX, Origins};
+use super::objects;
 use super::owners::Owners;
 use crate::domain::exports::top_level_statements;
 use crate::domain::flow::top_level_class_bases;
@@ -172,11 +173,16 @@ fn collect_attributes(node: &SyntaxNode, origins: &Origins, owners: &mut Owners<
     owners.leave(scope);
 }
 
-/// Who owns the object the attribute is stored on; empty for the code's own objects.
+/// Who owns the object the attribute is stored on; empty for the code's own objects that no class
+/// around the store names.
 fn attribute_detail(target: &SyntaxNode, origins: &Origins, owners: &Owners<'_>) -> String {
     let root = tokens(target).first().map_or("", |first| text(first));
     if !OWN_ROOTS.contains(&root) {
-        return owners.detail(target);
+        return objects::holder_of(owners, target);
+    }
+    let words: Vec<&str> = tokens(target).into_iter().map(text).collect();
+    if let Some(own) = objects::own_detail(owners, &words) {
+        return own;
     }
     held_module(target, origins).map_or_else(String::new, |module| format!("{IMPORTED_PREFIX}{module}"))
 }

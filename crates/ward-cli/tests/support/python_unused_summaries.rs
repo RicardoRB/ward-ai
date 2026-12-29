@@ -161,6 +161,61 @@ fn an_attribute_of_an_imported_name_is_reported_while_the_project_has_that_modul
     );
 }
 
+#[test]
+fn a_method_of_the_owner_in_another_file_that_reads_its_dictionary_uses_the_attribute() {
+    const DUMPING: &str = "class Settings:\n    def dump(self):\n        return dict(self.__dict__)\n";
+    let files = [("app/__init__.py", ""), ("app/settings.py", SETTINGS), ("app/use.py", TUNE)];
+    sequence(
+        &files,
+        TUNED,
+        vec![
+            ("a method reads the dictionary", Edit::Write("app/settings.py", DUMPING), &[]),
+            ("the method is removed", Edit::Write("app/settings.py", SETTINGS), TUNED),
+        ],
+    );
+}
+
+#[test]
+fn a_method_of_a_base_in_a_third_file_that_reads_the_dictionary_uses_the_attribute() {
+    const COMMON: &str = "class Common:\n    pass\n";
+    const DUMPING: &str = "class Common:\n    def dump(self):\n        return vars(self)\n";
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/common.py", COMMON),
+        ("app/settings.py", "from app.common import Common\n\n\nclass Settings(Common):\n    pass\n"),
+        ("app/use.py", TUNE),
+    ];
+    sequence(
+        &files,
+        TUNED,
+        vec![
+            ("the base reads the dictionary", Edit::Write("app/common.py", DUMPING), &[]),
+            ("the base reads nothing", Edit::Write("app/common.py", COMMON), TUNED),
+        ],
+    );
+}
+
+#[test]
+fn a_third_file_that_reads_the_attributes_of_an_imported_instance_uses_them() {
+    const SESSION: &[&str] = &["app/use.py unused-attribute session"];
+    const QUIET: &str = "REPORT = None\n";
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/settings.py", SETTINGS),
+        ("app/state.py", "from app.settings import Settings\n\ncurrent = Settings()\n"),
+        ("app/use.py", "from app.state import current\n\n\ndef main():\n    current.session = 1\n"),
+        ("app/report.py", QUIET),
+    ];
+    sequence(
+        &files,
+        SESSION,
+        vec![
+            ("vars reads the instance", Edit::Write("app/report.py", "from app.state import current\n\nREPORT = vars(current)\n"), &[]),
+            ("vars is removed", Edit::Write("app/report.py", QUIET), SESSION),
+        ],
+    );
+}
+
 /// A comment moves every place in its file and changes none of what other files read.
 #[test]
 fn a_comment_in_another_file_changes_no_unused_finding() {

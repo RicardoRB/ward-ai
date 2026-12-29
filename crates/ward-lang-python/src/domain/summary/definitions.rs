@@ -148,8 +148,8 @@ fn is_app_config(statement: &SyntaxNode) -> bool {
 /// Every identifier under `tree` except the name a `def` or `class` introduces and the name an
 /// assignment stores on a target, plus the entries of a literal `__all__`, which export a name
 /// without using it, and the whitelisted names of an imported unittest or mock. Entries with a `:`
-/// are no identifiers: the names that string literals give to loaders, and the module's classes
-/// with their bases.
+/// are no identifiers: the names that string literals give to loaders, the module's classes with
+/// their bases, its instances, and the objects whose attributes it reads by name at run time.
 #[must_use]
 pub fn used_names(tree: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();

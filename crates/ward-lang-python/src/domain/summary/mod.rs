@@ -6,8 +6,10 @@ mod entries;
 mod imports;
 mod members;
 mod names;
+mod objects;
 pub mod origins;
 mod owners;
+mod reads;
 mod strings;
 
 use super::exports;

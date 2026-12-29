@@ -177,13 +177,14 @@ fn exempt(strategy: Strategy, symbol: &Symbol, names: &Names) -> bool {
 }
 
 /// Whether something else than a spelled name reads `symbol`: a test runner finds a class that
-/// derives from a test case class, a loader resolves a function or attribute from a string, and
-/// the attribute of an object that is not the project's may be read by whoever owns it.
+/// derives from a test case class, a loader resolves a function or attribute from a string, the
+/// attribute of an object that is not the project's may be read by whoever owns it, and the project
+/// itself may read every attribute of an object by name at run time.
 fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
     match symbol.kind.as_str() {
         "class" => names.test_cases.contains(&symbol.name),
         "function" => loaded_by_string(&symbol.name, names),
-        "attribute" => loaded_by_string(&symbol.name, names) || !names.owners.owns(&symbol.detail),
+        "attribute" => loaded_by_string(&symbol.name, names) || !names.owners.owns(&symbol.detail) || names.owners.reads_by_name(&symbol.detail),
         _ => false,
     }
 }
@@ -518,5 +519,83 @@ mod tests {
             ("its_own_base", "ref:Selfish"),
         ];
         assert_eq!(reported_attributes(&owners, project), ["in_a_cycle", "in_a_cycle_too", "its_own_base"]);
+    }
+
+    /// The reads of `detail` entries of one file over the classes of `app/models.py`.
+    fn reading(entries: &[&str]) -> Vec<(String, FileSummary)> {
+        let classes = ["class:Base=", "class:Middle=Base,Mixin", "class:Mixin=", "class:Leaf=Middle", "class:Sibling=Base", "class:Other="];
+        vec![file("app/models.py", &[], &classes), file("app/state.py", &[], &["instance:current=Leaf"]), file("app/reads.py", &[], entries)]
+    }
+
+    const CLASS_STORES: [(&str, &str); 6] = [
+        ("on_base", "self:Base"),
+        ("on_middle", "owner:app.models.Middle"),
+        ("on_mixin", "self:Mixin"),
+        ("on_leaf", "owner:Leaf"),
+        ("on_sibling", "self:Sibling"),
+        ("on_other", "self:Other"),
+    ];
+
+    #[test]
+    fn a_read_of_an_object_covers_every_class_that_can_be_part_of_it_and_no_sibling() {
+        let middle = reading(&["reads:own:self:Middle"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, middle), ["on_sibling", "on_other"]);
+        let sibling = reading(&["reads:own:owner:.models.Sibling"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, sibling), ["on_middle", "on_mixin", "on_leaf", "on_other"]);
+        let library = reading(&["reads:own:owner:vendor.Middle", "reads:own:owner:make"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, library).len(), CLASS_STORES.len());
+    }
+
+    #[test]
+    fn a_read_through_classes_whose_bases_form_a_cycle_ends() {
+        let project = vec![file("app/models.py", &[], &["class:Ping=Pong", "class:Pong=Ping", "reads:own:self:Ping"])];
+        assert_eq!(reported_attributes(&[("on_ping", "self:Ping"), ("on_pong", "self:Pong")], project), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_read_of_an_imported_instance_covers_its_classes() {
+        let read = reading(&["reads:own:import:app.state.current"]);
+        let owners = [("set_on_it", "import:state.current"), ("on_leaf", "owner:Leaf"), ("on_other", "owner:Other")];
+        assert_eq!(reported_attributes(&owners, read), ["on_other"]);
+    }
+
+    #[test]
+    fn a_namespace_of_an_instance_does_not_show_what_its_class_holds() {
+        let owners = [("on_instance", "owner:Other"), ("on_self", "self:Other"), ("on_class", "ref:Other"), ("on_cls", "cls:Other")];
+        let instance = reading(&["reads:own:owner:Other"]);
+        assert_eq!(reported_attributes(&owners, instance), ["on_class", "on_cls"]);
+        let by_name = reading(&["reads:all:self:Other"]);
+        assert_eq!(reported_attributes(&owners, by_name), Vec::<String>::new());
+        let class = reading(&["reads:own:import:app.models.Other"]);
+        assert_eq!(reported_attributes(&owners, class), ["on_instance", "on_self"]);
+    }
+
+    #[test]
+    fn a_read_of_a_module_covers_what_is_set_on_it_however_it_is_imported() {
+        let modules = || vec![file("src/shop/state.py", &[], &[]), file("src/shop/conf/__init__.py", &[], &[])];
+        let owners = [("on_state", "import:shop.state"), ("on_conf", "import:.conf")];
+        let with = |path: &str, entry: &str| {
+            let mut project = modules();
+            project.push(file(path, &[], &[entry]));
+            project
+        };
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:own:import:.state")), ["on_conf"]);
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:all:import:src.shop.conf")), ["on_state"]);
+        assert_eq!(reported_attributes(&owners, with("src/shop/conf/__init__.py", "reads:own:globals")), ["on_state"]);
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:own:import:vendor.state")), ["on_state", "on_conf"]);
+    }
+
+    #[test]
+    fn a_module_that_reads_its_own_globals_covers_only_imports_that_end_its_path() {
+        let owners = [("on_state", "import:shop.state"), ("on_short", "import:.state")];
+        let reading = |path: &str, entry: &str| {
+            let mut project = vec![file("shop/state.py", &[], &[]), file("state.py", &[], &[]), file("__init__.py", &[], &[])];
+            project.push(file(path, &[], &[entry]));
+            reported_attributes(&owners, project)
+        };
+        assert_eq!(reading("state.py", "reads:own:globals"), ["on_state"]);
+        assert_eq!(reading("shop/state.py", "reads:own:globals"), Vec::<String>::new());
+        assert_eq!(reading("__init__.py", "reads:own:globals"), ["on_state", "on_short"]);
+        assert_eq!(reading("reads.py", "reads:own:import:."), ["on_state", "on_short"]);
     }
 }

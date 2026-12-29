@@ -1,6 +1,7 @@
 //! Whose object an attribute of a Python file is stored on. Every attribute asks, so the lookups are
 //! built once for the run and each question costs a few hash lookups.
 
+use super::reads::{Hierarchy, Reads, reached};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use ward_analysis_api::domain::ir::FileSummary;
 
@@ -9,9 +10,9 @@ pub(super) const PYTHON_SUFFIX: &str = ".py";
 // code's own: nobody can name it, or an instance of a type, a name of the file, or an imported
 // name. A leading dot marks a relative import.
 const UNKNOWN_OWNER: &str = "foreign";
-const OWNER: &str = "owner:";
-const REFERENCE: &str = "ref:";
-const IMPORT: &str = "import:";
+pub(super) const OWNER: &str = "owner:";
+pub(super) const REFERENCE: &str = "ref:";
+pub(super) const IMPORT: &str = "import:";
 /// An attribute of `self` holding an object that an absolute import supplies, with the module
 /// after the prefix.
 pub(super) const IMPORTED_ATTRIBUTE: &str = "imported:";
@@ -48,12 +49,21 @@ pub(super) struct Owners<'a> {
     /// Every contiguous run of the parts of a Python path, since the source root can be any folder.
     modules: HashSet<&'a str>,
     /// The names of the classes of the project.
-    classes: HashSet<&'a str>,
+    pub(super) classes: HashSet<&'a str>,
     /// The classes that derive from no class outside the project that could read their attributes.
     own_classes: HashSet<&'a str>,
-    /// For a module (any trailing run of a path, or none) and a top-level name: whether every
-    /// instance they can name is of an own class.
-    instances: HashMap<(&'a str, &'a str), bool>,
+    /// For a module (any trailing run of a path, or none) and a top-level name: where in
+    /// `instances` stand the instances they can name.
+    named: HashMap<(&'a str, &'a str), usize>,
+    instances: Vec<Instances<'a>>,
+    reads: Reads<'a>,
+}
+
+/// The instances that one module and name can stand for.
+pub(super) struct Instances<'a> {
+    /// Whether every one is of an own class.
+    own: bool,
+    pub(super) types: Vec<&'a str>,
 }
 
 impl<'a> Owners<'a> {
@@ -65,10 +75,14 @@ impl<'a> Owners<'a> {
             modules: modules(summaries),
             classes: bases.keys().copied().collect(),
             own_classes: HashSet::new(),
-            instances: HashMap::new(),
+            named: HashMap::new(),
+            instances: Vec::new(),
+            reads: Reads::default(),
         };
-        owners.own_classes = owners.without_library_heirs(&bases);
-        owners.instances = owners.owned_instances(summaries);
+        let hierarchy = Hierarchy::of(&owners, &bases);
+        owners.own_classes = without_library_heirs(&owners, &bases, &hierarchy);
+        owners.add_instances(summaries);
+        owners.reads = Reads::of(&owners, summaries, &hierarchy);
         owners
     }
 
@@ -90,6 +104,12 @@ impl<'a> Owners<'a> {
         detail != UNKNOWN_OWNER
     }
 
+    /// Whether code of the project reads the attributes of the object that `detail` names, without
+    /// spelling their names.
+    pub(super) fn reads_by_name(&self, detail: &str) -> bool {
+        self.reads.cover(self, detail)
+    }
+
     fn owns_imported(&self, imported: &str) -> bool {
         if !self.is_local(imported) {
             return false;
@@ -98,12 +118,12 @@ impl<'a> Owners<'a> {
         if self.classes.contains(class) {
             return self.own_classes.contains(class);
         }
-        self.is_module(imported) || self.is_own_instance(imported)
+        self.is_module(imported) || self.instance(imported).is_some_and(|found| found.own)
     }
 
     /// Whether a dotted name can stand for something of the project: a bare name of the file, a
     /// relative import, or an import of one of the project's modules.
-    fn is_local(&self, dotted: &str) -> bool {
+    pub(super) fn is_local(&self, dotted: &str) -> bool {
         dotted.starts_with('.') || dotted.split_once('.').is_none_or(|(first, _)| self.packages.contains(first))
     }
 
@@ -112,72 +132,72 @@ impl<'a> Owners<'a> {
     }
 
     /// Whether the dotted name is a module or package of the project, wherever the source root is.
-    fn is_module(&self, dotted: &str) -> bool {
-        self.modules.contains(dotted.trim_start_matches('.').replace('.', "/").as_str())
+    pub(super) fn is_module(&self, dotted: &str) -> bool {
+        self.modules.contains(module_path(dotted).as_str())
     }
 
-    /// Whether the imported name is an instance that a module of the project creates from a class
-    /// of the project.
-    fn is_own_instance(&self, dotted: &str) -> bool {
+    /// The instances that a module of the project creates under the imported name.
+    pub(super) fn instance(&self, dotted: &str) -> Option<&Instances<'a>> {
         let dotted = dotted.trim_start_matches('.');
         let (module, name) = dotted.rsplit_once('.').unwrap_or(("", dotted));
-        self.instances.get(&(module.replace('.', "/").as_str(), name)) == Some(&true)
+        let at = self.named.get(&(module.replace('.', "/").as_str(), name)).copied();
+        at.map(|at| &self.instances[at])
     }
 
-    /// The classes of `bases` that are not of a library: a class is of one when a base of it is
-    /// outside the project, or is of a library itself. Bases can form a cycle.
-    fn without_library_heirs(&self, bases: &HashMap<&'a str, Vec<&'a str>>) -> HashSet<&'a str> {
-        let mut heirs: HashMap<&str, Vec<&str>> = HashMap::new();
-        let mut library: HashSet<&str> = HashSet::new();
-        for (&name, of_name) in bases {
-            for base in of_name.iter().filter(|base| !PLAIN_BASES.contains(base)) {
-                let class = last_part(base);
-                if self.is_local(base) && self.classes.contains(class) {
-                    heirs.entry(class).or_default().push(name);
-                } else {
-                    library.insert(name);
-                }
-            }
-        }
-        let mut pending: Vec<&str> = library.iter().copied().collect();
-        while let Some(name) = pending.pop() {
-            for &heir in heirs.get(name).into_iter().flatten() {
-                if library.insert(heir) {
-                    pending.push(heir);
-                }
-            }
-        }
-        self.classes.difference(&library).copied().collect()
+    /// The project class that a dotted name stands for.
+    pub(super) fn project_class(&self, dotted: &'a str) -> Option<&'a str> {
+        let class = last_part(dotted);
+        (self.is_local(dotted) && self.classes.contains(class)).then_some(class)
     }
 
-    fn owned_instances(&self, summaries: &'a BTreeMap<String, FileSummary>) -> HashMap<(&'a str, &'a str), bool> {
-        let mut found = HashMap::new();
+    fn add_instances(&mut self, summaries: &'a BTreeMap<String, FileSummary>) {
         for (path, summary) in summaries {
             let Some(module) = path.strip_suffix(PYTHON_SUFFIX) else { continue };
             let module = without_package_file(module);
             for (name, typed) in summary.used_names.iter().filter_map(|entry| entry.strip_prefix(INSTANCE_ENTRY)?.split_once('=')) {
-                let own = self.is_own_type(typed);
+                let (own, class) = (self.is_own_type(typed), self.project_class(typed));
                 for suffix in trailing_runs(module) {
-                    *found.entry((suffix, name)).or_insert(true) &= own;
+                    let at = *self.named.entry((suffix, name)).or_insert(self.instances.len());
+                    if at == self.instances.len() {
+                        self.instances.push(Instances { own: true, types: Vec::new() });
+                    }
+                    self.instances[at].own &= own;
+                    self.instances[at].types.extend(class);
                 }
             }
         }
-        found
     }
 }
 
-fn last_part(dotted: &str) -> &str {
+pub(super) fn last_part(dotted: &str) -> &str {
     dotted.rsplit('.').next().unwrap_or(dotted)
 }
 
+pub(super) fn module_path(dotted: &str) -> String {
+    dotted.trim_start_matches('.').replace('.', "/")
+}
+
+/// The classes of `bases` that are not of a library: a class is of one when a base of it is
+/// outside the project, or is of a library itself. Bases can form a cycle.
+fn without_library_heirs<'a>(
+    owners: &Owners<'a>,
+    bases: &HashMap<&'a str, Vec<&'a str>>,
+    hierarchy: &Hierarchy<'a>,
+) -> HashSet<&'a str> {
+    let outside = |base: &&'a str| !PLAIN_BASES.contains(base) && owners.project_class(base).is_none();
+    let direct = bases.iter().filter(|(_, of_name)| of_name.iter().any(outside)).map(|(&name, _)| name);
+    let library = reached(direct.collect(), &hierarchy.heirs);
+    owners.classes.difference(&library).copied().collect()
+}
+
 /// The path of a module without its suffix; a package file stands for its folder.
-fn without_package_file(module: &str) -> &str {
+pub(super) fn without_package_file(module: &str) -> &str {
     let (folder, name) = module.rsplit_once('/').unwrap_or(("", module));
     if name == PACKAGE_FILE { folder } else { module }
 }
 
 /// The path, each of its ends that starts at a folder, and the empty one that any module matches.
-fn trailing_runs(path: &str) -> impl Iterator<Item = &str> {
+pub(super) fn trailing_runs(path: &str) -> impl Iterator<Item = &str> {
     let inner = path.match_indices('/').map(|(slash, _)| &path[slash + 1..]);
     std::iter::once(path).chain(inner).chain(std::iter::once(""))
 }

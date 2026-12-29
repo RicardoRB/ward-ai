@@ -57,7 +57,7 @@ impl Classes<'_, '_> {
 }
 
 /// The arguments of a header, split at the commas outside brackets.
-fn arguments<'w, 't>(words: &'w [&'t str]) -> Vec<&'w [&'t str]> {
+pub(super) fn arguments<'w, 't>(words: &'w [&'t str]) -> Vec<&'w [&'t str]> {
     let mut depth = 0_usize;
     words
         .split(|word| {
