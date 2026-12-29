@@ -25,6 +25,9 @@ mod initialised;
 mod jvm_index_cases;
 #[path = "partial_check/jvm_index.rs"]
 mod jvm_index;
+#[path = "partial_check/language_groups.rs"]
+mod language_groups;
+
 #[path = "partial_check/languages.rs"]
 mod languages;
 #[path = "partial_check/methods.rs"]

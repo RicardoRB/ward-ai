@@ -8,12 +8,12 @@ use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, FindingDetail, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisFailed, DependencySupport, LanguageFrontend, ParseResult};
 
-fn span() -> Span {
+pub(super) fn span() -> Span {
     Span::new(1, 1, 1, 2, 0, 1).expect("span")
 }
 
 /// Gives a diagnostic for a text that says `broken` and panics on one that says `panic`.
-struct Parser;
+pub(super) struct Parser;
 
 impl LanguageFrontend for Parser {
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -55,7 +55,7 @@ impl CompiledRule for Fake {
     }
 }
 
-struct Matcher;
+pub(super) struct Matcher;
 
 impl RuleMatcher for Matcher {
     fn compile(&self, definition: &RuleDefinition) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
@@ -66,7 +66,7 @@ impl RuleMatcher for Matcher {
     }
 }
 
-fn rule(id: &str, language: AnalysisLanguage, capability: RuleCapability, body: &str) -> RuleDefinition {
+pub(super) fn rule(id: &str, language: AnalysisLanguage, capability: RuleCapability, body: &str) -> RuleDefinition {
     RuleDefinition::new(id, [language], capability, AnalysisSeverity::Error, body).expect("rule")
 }
 
@@ -96,22 +96,26 @@ impl Project {
     /// A partial run of the `edited` paths, or a full run when there are none.
     fn run(&self, files: &[(&str, &str)], rules: &[RuleDefinition], edited: &[&str]) -> CachedRun {
         let units: Vec<SourceUnit> = files.iter().map(|(path, text)| SourceUnit::new(*path, language(path), *text).expect("unit")).collect();
-        let frontends = Self::frontends();
-        let inputs = StageInputs { cache: &self.cache, version: "1", release: "1", extra: "", units: &units, frontends: &frontends };
-        let edited: Vec<String> = edited.iter().map(|path| (*path).to_owned()).collect();
-        if edited.is_empty() { self.engine.run_cached(&inputs, rules) } else { self.engine.run_edited(&inputs, rules, &edited) }
+        run_over((&self.engine, &self.cache), (&units, &Self::frontends()), rules, edited)
     }
+}
+
+/// A partial run of the `edited` paths over `units`, or a full run when there are none.
+pub(super) fn run_over((engine, cache): (&RuleEngine, &Kept), (units, frontends): (&[SourceUnit], &[FrontendSupport]), rules: &[RuleDefinition], edited: &[&str]) -> CachedRun {
+    let inputs = StageInputs { cache, version: "1", release: "1", extra: "", units, frontends };
+    let edited: Vec<String> = edited.iter().map(|path| (*path).to_owned()).collect();
+    if edited.is_empty() { engine.run_cached(&inputs, rules) } else { engine.run_edited(&inputs, rules, &edited) }
 }
 
 fn language(path: &str) -> AnalysisLanguage {
     if path.ends_with(".py") { AnalysisLanguage::Python } else { AnalysisLanguage::Java }
 }
 
-fn messages(run: &CachedRun) -> Vec<&str> {
+pub(super) fn messages(run: &CachedRun) -> Vec<&str> {
     run.result.findings().iter().map(AnalysisFinding::message).collect()
 }
 
-fn messages_of<'r>(run: &'r CachedRun, path: &str) -> Vec<&'r str> {
+pub(super) fn messages_of<'r>(run: &'r CachedRun, path: &str) -> Vec<&'r str> {
     run.result.findings().iter().filter(|finding| finding.file() == Some(path)).map(AnalysisFinding::message).collect()
 }
 

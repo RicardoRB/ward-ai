@@ -197,7 +197,7 @@ fn edges_of(
 }
 
 /// Each distinct resolver with the languages it is registered for, in registration order.
-fn resolver_groups(
+pub(in crate::application::rule) fn resolver_groups(
     dependencies: &[DependencySupport],
 ) -> Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> {
     let mut groups: Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> = Vec::new();
