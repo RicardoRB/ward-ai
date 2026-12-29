@@ -70,3 +70,13 @@ impl Pair {
     self.first.clone()
   }
 }
+
+pub fn after_a_closure_was_consumed(base: String, names: Vec<String>) -> usize {
+  let total = names.into_iter().map(|_| base.clone().len()).sum::<usize>();
+  total + consume(base.clone())
+}
+
+pub fn beside_a_move_closure(base: String, other: String) -> usize {
+  let size = move || other.len();
+  consume(base.clone()) + size()
+}
