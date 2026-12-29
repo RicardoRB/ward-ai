@@ -22,14 +22,13 @@ pub struct CorpusProject {
     pub manifests: BTreeMap<String, String>,
 }
 
-/// A package of a project whose files have no compiler facts, so its typed rules report nothing: it has no
-/// crate root, or (as a crate of re-exports only) no expression whose type the facts know.
+/// A package of a project none of whose files have compiler facts, so its typed rules report nothing: no
+/// expression of them has a type the facts know.
 #[derive(Debug, PartialEq, Eq)]
 pub struct WithoutFacts {
     /// The directory of its manifest, empty for the root package.
     pub directory: String,
     pub name: String,
-    pub reason: &'static str,
     pub files: usize,
 }
 
@@ -151,11 +150,7 @@ impl CorpusProject {
             .iter()
             .zip(&files)
             .filter(|(_, files)| !files.iter().any(|position| with_facts[*position]))
-            .map(|((directory, name), files)| {
-                let rooted = ["src/lib.rs", "src/main.rs"].iter().any(|root| self.units.iter().any(|unit| unit.path() == below(directory, root)));
-                let reason = if rooted { "no expression of its files has a known type" } else { "no src/lib.rs or src/main.rs" };
-                WithoutFacts { directory: directory.clone(), name: name.clone(), reason, files: files.len() }
-            })
+            .map(|((directory, name), files)| WithoutFacts { directory: directory.clone(), name: name.clone(), files: files.len() })
             .collect();
         assert!(
             lacking.len() < packages.len(),

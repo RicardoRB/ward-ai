@@ -281,7 +281,9 @@ pub fn implicit_clone(message: String) -> Box<dyn RuleCheck> {
     })
 }
 
-/// `.to_string()` on a value of two or more references to a type that has a `to_string` of its own.
+/// `.to_string()` on a value of two or more references to a `String` or a `Cow<str>`. The standard
+/// library has its fast path for these only directly; `str` has it behind any usual number of
+/// references too, so it is never reported.
 #[must_use]
 pub fn inefficient_to_string(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
@@ -291,7 +293,7 @@ pub fn inefficient_to_string(message: String) -> Box<dyn RuleCheck> {
                 let Some(call) = method_call(node).filter(|call| call.name == "to_string" && call.arguments.is_empty()) else { return false };
                 let Some(received) = types.type_of(&call.receiver.span) else { return false };
                 let held = without_references(received);
-                let special = matches!(held.name.as_str(), "String" | "str") || (held.name == "Cow" && held.arguments.first().is_some_and(|inner| inner.name == "str"));
+                let special = held.name == "String" || (held.name == "Cow" && held.arguments.first().is_some_and(|inner| inner.name == "str"));
                 special && reference_depth(received) >= 2 && has_note(types, &node.span, "std_method")
             })
             .filter_map(|node| method_name(node).map(|segment| segment.span))

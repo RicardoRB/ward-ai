@@ -42,8 +42,8 @@ impl Corpus {
     fn add(&mut self, name: &str, files: usize, run: &ProjectRun) {
         assert!(run.result.execution_errors().is_empty(), "{name}: {:?}", run.result.execution_errors());
         for package in &run.without_facts {
-            let WithoutFacts { directory, name: package, reason, files } = package;
-            eprintln!("{name}: no facts for package {package} ({directory}): {reason}; {files} Rust files");
+            let WithoutFacts { directory, name: package, files } = package;
+            eprintln!("{name}: no facts for package {package} ({directory}): no expression of its files has a known type; {files} Rust files");
         }
         eprintln!("{name}: files {files} | with facts {} | {:.1} s", run.files_with_facts, run.seconds);
         self.findings.extend(run.result.findings().iter().map(|finding| in_folder(finding, name)));
@@ -115,7 +115,7 @@ fn writes_the_findings_of_the_pinned_corpora() {
     assert_eq!(counted, expected, "the counts of rust-corpus-report.txt");
 }
 
-/// A package without a crate root is named and its typed rules report nothing.
+/// A package whose only file belongs to no Cargo target is named and its typed rules report nothing.
 #[test]
 fn the_corpus_run_names_the_packages_that_have_no_facts() {
     let source = "pub fn check(done: bool) {\n    assert_eq!(done, true);\n}\n";
@@ -127,7 +127,7 @@ fn the_corpus_run_names_the_packages_that_have_no_facts() {
     };
     let selected: Vec<_> = rules().into_iter().filter(|rule| rule.id() == "ward:rust/bool-assert-comparison").collect();
     let run = project.run(&selected);
-    let rootless = WithoutFacts { directory: "rootless".to_owned(), name: "rootless".to_owned(), reason: "no src/lib.rs or src/main.rs", files: 1 };
+    let rootless = WithoutFacts { directory: "rootless".to_owned(), name: "rootless".to_owned(), files: 1 };
     assert_eq!(run.without_facts, [rootless]);
     assert_eq!(run.files_with_facts, 1);
     let found: Vec<_> = run.result.findings().iter().filter_map(AnalysisFinding::file).collect();
