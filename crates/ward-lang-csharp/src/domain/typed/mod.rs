@@ -85,6 +85,9 @@ mod range_operator;
 mod reach;
 mod readonly_span;
 mod readonly_struct;
+mod redundant_lambda;
+mod redundant_lambda_callee;
+mod redundant_lambda_constructor;
 mod reference_cycle;
 mod regex_calls;
 mod response_headers;
@@ -94,8 +97,10 @@ mod search_values;
 mod serialization;
 mod serialized;
 mod sets;
+mod settable_collection;
 mod shaped;
 mod should_be_property;
+mod single_character;
 mod spans;
 mod static_function;
 mod storage_sas;
@@ -292,6 +297,9 @@ const RULES: &[(&str, Entry)] = &[
     ("search-values-not-cached", (search_values::KINDS, &[FactKind::Type], search_values::find)),
     ("span-instead-of-readonly-span", (readonly_span::KINDS, &[FactKind::Type, FactKind::Members], readonly_span::find)),
     ("redundant-boolean-comparison", (boolean_comparison::KINDS, &[FactKind::Type], boolean_comparison::find)),
+    ("single-character-string-argument", (single_character::KINDS, &[FactKind::Type], single_character::find)),
+    ("redundant-lambda", (redundant_lambda::KINDS, &[FactKind::Type, FactKind::Call, FactKind::Members], redundant_lambda::find)),
+    ("settable-collection-property", (settable_collection::KINDS, &[FactKind::Type, FactKind::Members], settable_collection::find)),
     ("dictionary-keys-contains", (dictionary_keys::KINDS, &[FactKind::Type, FactKind::Members], dictionary_keys::find)),
     ("string-search-without-comparison", (string_search::KINDS, &[FactKind::Type], string_search::without_comparison)),
     ("index-of-contains-comparison", (string_search::KINDS, &[FactKind::Type], string_search::index_of_contains)),
