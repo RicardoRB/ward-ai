@@ -759,7 +759,7 @@ pub(super) mod tests {
         for rule in 0..40 {
             let sink = if rule % 2 == 0 { "callexec" } else { "callquery" };
             let spec = TaintSpec::new(vec![entry("callload", Vec::new())], vec![entry(sink, vec![0])], Vec::new(), Vec::new());
-            let _ = run_viewed(&own, &around, &shared, None, &spec);
+            assert!(run_viewed(&own, &around, &shared, None, &spec).is_empty(), "no loaded value reaches {sink}");
         }
         assert_eq!(before, (6, 6, 0), "the known and declared methods, sites, bound types, reached methods and facts, twice");
         assert_eq!(shared.alone_work(), before, "no rule builds any of them again");

@@ -801,7 +801,7 @@ mod tests {
     fn verified_against_alone(shared: FileShared) {
         let (own, related) = verified_file();
         let alone = Alone::of(&own, RelatedGraphs::new(related.iter().cloned().collect()));
-        let _ = shared.verified("Caller.java", &own, &related, alone);
+        shared.verify("Caller.java", &own, &related, &alone);
     }
 
     fn verified_file() -> (Vec<ControlFlowGraph>, RelatedGraphs) {
