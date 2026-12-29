@@ -332,10 +332,11 @@ pub trait TypeFacts: Send + Sync {
     /// Nothing by default, and nothing when no such file needs it.
     fn load_ahead(&self, _units: &[&SourceUnit]) {}
 
-    /// Told, before the first ask about `unit`, the kinds of fact that the rules of the run will ask
-    /// of it, so that facts which work out their kinds apart can work them out at the same time.
-    /// Nothing by default.
-    fn will_ask(&self, _unit: &SourceUnit, _kinds: &BTreeSet<FactKind>) {}
+    /// Works ahead of the first ask about `unit`, of which the rules of the run will ask `kinds`.
+    /// May block for as long as the work takes: the run calls it on a thread of its own, when the
+    /// rules of the unit run in groups, and an ask waits for what it is working on. Nothing by
+    /// default.
+    fn work_ahead(&self, _unit: &SourceUnit, _kinds: &BTreeSet<FactKind>) {}
 
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {

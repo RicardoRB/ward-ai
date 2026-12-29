@@ -73,8 +73,6 @@ struct Project {
     wanted: OnceLock<Vec<String>>,
     /// Set once a thread of the run loads the facts ahead of the files that ask, so no other is started.
     loading: AtomicBool,
-    /// The files whose two parts are both sure to be asked, and that have not been asked yet.
-    expected: Mutex<BTreeSet<String>>,
     answers: Mutex<cache::Recent>,
     flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
@@ -134,7 +132,6 @@ impl Project {
             session: OnceLock::new(),
             wanted: OnceLock::new(),
             loading: AtomicBool::new(false),
-            expected: Mutex::new(BTreeSet::new()),
             answers: Mutex::new(cache::Recent::default()),
             flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
@@ -208,9 +205,9 @@ impl TypeFacts for CompilerFacts {
         true
     }
 
-    fn will_ask(&self, unit: &SourceUnit, kinds: &BTreeSet<FactKind>) {
-        if let Some(project) = self.project.as_ref().filter(|_| parts_asked(kinds).len() > 1) {
-            project.expect_both(unit.path());
+    fn work_ahead(&self, unit: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        if let Some(project) = &self.project {
+            project.work_ahead(unit.path(), &parts_asked(kinds));
         }
     }
 

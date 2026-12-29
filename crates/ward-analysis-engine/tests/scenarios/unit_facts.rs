@@ -20,8 +20,8 @@ type Calls = Vec<(Vec<Span>, BTreeSet<FactKind>)>;
 struct Recording {
     alone: bool,
     calls: Mutex<Calls>,
-    /// The kinds of each announcement, with the number of calls made before it.
-    announced: Mutex<Vec<(usize, BTreeSet<FactKind>)>>,
+    /// The kinds of each call to work ahead.
+    ahead: Mutex<Vec<BTreeSet<FactKind>>>,
 }
 
 impl TypeFacts for Recording {
@@ -38,9 +38,8 @@ impl TypeFacts for Recording {
         self.alone
     }
 
-    fn will_ask(&self, _: &SourceUnit, kinds: &BTreeSet<FactKind>) {
-        let before = self.calls.lock().expect("calls").len();
-        self.announced.lock().expect("announced").push((before, kinds.clone()));
+    fn work_ahead(&self, _: &SourceUnit, kinds: &BTreeSet<FactKind>) {
+        self.ahead.lock().expect("ahead").push(kinds.clone());
     }
 }
 
@@ -107,7 +106,7 @@ fn run(alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
 fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Vec<String>>) {
     let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
     let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
-    let facts = Arc::new(Recording { alone, calls: Mutex::default(), announced: Mutex::default() });
+    let facts = Arc::new(Recording { alone, calls: Mutex::default(), ahead: Mutex::default() });
     let rules: Vec<RuleDefinition> = needs
         .iter()
         .enumerate()
@@ -128,7 +127,8 @@ fn run_on(threads: usize, alone: bool, needs: &[(&str, &str)]) -> (Calls, Vec<Ve
         .collect();
     let calls = facts.calls.lock().expect("calls").clone();
     let union: BTreeSet<FactKind> = calls.iter().flat_map(|(_, kinds)| kinds.iter().copied()).collect();
-    assert_eq!(*facts.announced.lock().expect("announced"), [(0, union)], "every kind is announced once, before the first ask");
+    let ahead = if threads > 1 { vec![union] } else { Vec::new() };
+    assert_eq!(*facts.ahead.lock().expect("ahead"), ahead, "the rules that run in groups have every kind worked ahead, once");
     (calls, seen)
 }
 
@@ -182,7 +182,7 @@ fn rules_whose_nodes_are_the_same_spans_share_one_answer_even_when_their_needs_d
 fn a_file_whose_rules_ask_for_several_answers_is_parsed_once() {
     let tree = branch("file", vec![leaf("NAME", "x", 1, 1), leaf("CALL", "y", 1, 3), leaf("NAME", "z", 1, 5)]);
     let frontend = Arc::new(FixedFrontend::default().with("a.py", tree, vec![]));
-    let facts = Arc::new(Parsing { frontend: Arc::clone(&frontend), recorded: Recording { alone: true, calls: Mutex::default(), announced: Mutex::default() } });
+    let facts = Arc::new(Parsing { frontend: Arc::clone(&frontend), recorded: Recording { alone: true, calls: Mutex::default(), ahead: Mutex::default() } });
     let rules: Vec<RuleDefinition> = ["type", "call"]
         .iter()
         .map(|fact| {
@@ -197,4 +197,40 @@ fn a_file_whose_rules_ask_for_several_answers_is_parsed_once() {
     assert_eq!(result.findings().len(), 4);
     assert_eq!(facts.recorded.calls.lock().expect("calls").len(), 2);
     assert_eq!(frontend.parses(), 1);
+}
+
+/// Facts whose work ahead fails.
+struct Failing;
+
+impl TypeFacts for Failing {
+    fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, _: &[Span], _: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        Arc::new(UnitTypeFacts::default())
+    }
+
+    fn work_ahead(&self, _: &SourceUnit, _: &BTreeSet<FactKind>) {
+        panic!("no facts ahead");
+    }
+}
+
+/// A run of one rule that reads types on two threads over `a.py`, which `frontend` may not parse.
+fn run_failing(frontend: FixedFrontend) -> Vec<String> {
+    let body = "check = \"seen\"\nkinds = \"NAME\"\nfact = \"type\"\n";
+    let rule = RuleDefinition::new("ward:python/seen", [Python], RuleCapability::Types, AnalysisSeverity::Error, body).expect("rule");
+    let registry = CheckRegistry::new(vec![Box::new(Provider)]).expect("registry");
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry))).with_work_limit(Arc::new(WorkLimit::new(2).expect("limit")));
+    let supports = [support(Python, &Arc::new(frontend)).with_type_facts(Arc::new(Failing))];
+    let result = run_cached(&engine, &[unit("a.py", Python, "x")], &supports, &[rule], &MemoryCache::default(), "1").result;
+    result.execution_errors().iter().map(|error| error.reason.clone()).collect()
+}
+
+#[test]
+fn a_panic_of_the_work_ahead_is_raised_to_the_run() {
+    let tree = branch("file", vec![leaf("NAME", "x", 1, 1)]);
+    let failed = std::panic::catch_unwind(|| run_failing(FixedFrontend::default().with("a.py", tree, vec![])));
+    assert_eq!(failed.expect_err("the panic").downcast_ref::<&str>(), Some(&"no facts ahead"));
+}
+
+#[test]
+fn a_file_that_does_not_parse_has_nothing_worked_ahead() {
+    assert!(!run_failing(FixedFrontend::default()).is_empty(), "the file is reported");
 }

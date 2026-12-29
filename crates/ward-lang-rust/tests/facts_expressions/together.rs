@@ -32,8 +32,9 @@ fn facts_of(facts: &dyn TypeFacts, unit: &SourceUnit, kinds: &[FactKind]) -> Str
 }
 
 /// The typed and then the resolution facts of the file at `edited`, after a load for it alone on
-/// `threads` threads, and how many entries the cache gained with the first of the two asks.
-fn asked(threads: usize, edited: usize, announced: bool) -> (String, String, usize) {
+/// `threads` threads, and how many entries the cache gained when the facts of `ahead` were worked
+/// ahead of the first ask.
+fn asked(threads: usize, edited: usize, ahead: &[FactKind]) -> (String, String, usize) {
     let units: Vec<SourceUnit> = FILES.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Rust, *text).expect("unit")).collect();
     let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
     let limit = Arc::new(WorkLimit::new(threads).expect("limit"));
@@ -42,24 +43,24 @@ fn asked(threads: usize, edited: usize, announced: bool) -> (String, String, usi
     let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
     let unit = &units[edited];
     facts.prefetch_missed(&[unit]);
-    if announced {
-        facts.will_ask(unit, &BTreeSet::from([FactKind::Type, FactKind::Resolution]));
-    }
     let entries = || cache.0.lock().unwrap_or_else(PoisonError::into_inner).len();
     let before = entries();
-    let typed = facts_of(facts.as_ref(), unit, &[FactKind::Type, FactKind::Call, FactKind::Members, FactKind::Constant]);
+    facts.work_ahead(unit, &ahead.iter().copied().collect::<BTreeSet<_>>());
     let gained = entries() - before;
+    let typed = facts_of(facts.as_ref(), unit, &[FactKind::Type, FactKind::Call, FactKind::Members, FactKind::Constant]);
     (typed, facts_of(facts.as_ref(), unit, &[FactKind::Resolution]), gained)
 }
 
 #[test]
-fn the_part_that_is_sure_to_be_asked_is_worked_out_beside_the_one_asked() {
+fn facts_worked_ahead_on_spare_threads_are_those_that_are_asked_for() {
+    let both = [FactKind::Type, FactKind::Resolution];
     for edited in 0..FILES.len() {
-        let (typed, resolution, one) = asked(1, edited, true);
-        assert_eq!(asked(1, edited, false), (typed.clone(), resolution.clone(), one), "one thread works out what is asked");
+        let (typed, resolution, _) = asked(1, edited, &[]);
+        assert_eq!(asked(1, edited, &both), (typed.clone(), resolution.clone(), 0), "one thread works ahead of nothing");
         for threads in [2, 4] {
-            assert_eq!(asked(threads, edited, false), (typed.clone(), resolution.clone(), one), "nothing is sure: {threads} threads");
-            assert_eq!(asked(threads, edited, true), (typed.clone(), resolution.clone(), one + 1), "{threads} threads");
+            assert_eq!(asked(threads, edited, &[]), (typed.clone(), resolution.clone(), 0), "no rule reads facts: {threads} threads");
+            assert_eq!(asked(threads, edited, &both[..1]), (typed.clone(), resolution.clone(), 1), "{threads} threads");
+            assert_eq!(asked(threads, edited, &both), (typed.clone(), resolution.clone(), 2), "{threads} threads");
         }
     }
 }

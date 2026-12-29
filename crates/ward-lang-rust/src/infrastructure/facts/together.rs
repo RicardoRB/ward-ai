@@ -1,10 +1,9 @@
-//! The two parts of a file's facts worked out at the same time, when both are sure to be asked and
-//! the run has threads that no other file needs (#1406). Each part has its own gate, its own handle
+//! The facts of a file worked out ahead of its rules and its two parts at the same time, when the
+//! run has threads that no other file needs (#1406). Each part has its own gate, its own handle
 //! of the database and its own semantics, so neither waits for the other.
 use super::cache::Answer;
 use super::{Part, Project};
 use std::panic::resume_unwind;
-use std::sync::PoisonError;
 
 /// The stack of the thread that takes the second part: that of the run's workers.
 const STACK_BYTES: usize = 8 * 1024 * 1024;
@@ -17,21 +16,19 @@ impl Project {
         threads > 1 && self.wanted.get().is_some_and(|wanted| wanted.len() < threads && wanted.iter().any(|file| file == path))
     }
 
-    /// Notes that both parts of the file at `path` will be asked, when it has threads to spare.
-    pub(super) fn expect_both(&self, path: &str) {
+    /// Works out the `parts` of the file at `path` that the rules will ask, when the run has
+    /// threads to spare: an ask waits for the part under way.
+    pub(super) fn work_ahead(&self, path: &str, parts: &[Part]) {
         if self.has_spare_threads(path) {
-            self.expected.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned());
+            drop(self.answers_of(path, parts));
         }
     }
 
     /// The answers of the `parts` of the file at `path`, each with its part; none when one of them
-    /// cannot be had. With threads to spare, the first time that both parts are sure to be asked, a
-    /// thread of its own works out the other one beside the first.
+    /// cannot be had. With threads to spare and both parts asked, a thread of its own works out the
+    /// second beside the first.
     pub(super) fn answers_of(&self, path: &str, parts: &[Part]) -> Option<Vec<(Part, Answer)>> {
-        let expected = self.expected.lock().unwrap_or_else(PoisonError::into_inner).remove(path);
-        let both = expected || (parts.len() > 1 && self.has_spare_threads(path));
-        let Some(&first) = parts.first().filter(|_| both) else { return self.one_by_one(path, parts) };
-        let other = if first == Part::Typed { Part::Resolution } else { Part::Typed };
+        let (&[first, other], true) = (parts, self.has_spare_threads(path)) else { return self.one_by_one(path, parts) };
         std::thread::scope(|scope| {
             let beside = std::thread::Builder::new().name("ward-rust-facts".to_owned()).stack_size(STACK_BYTES).spawn_scoped(scope, move || drop(self.answers(path, other)));
             let answer = self.answers(path, first);

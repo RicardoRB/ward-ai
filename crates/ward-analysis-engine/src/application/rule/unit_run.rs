@@ -12,6 +12,7 @@ use crate::domain::rule::{
     CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
 };
 use std::sync::Arc;
+use std::thread::{Scope, ScopedJoinHandle};
 use ward_analysis_api::domain::ir::{AnalysisFinding, ControlFlowGraph, FindingDetail, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisFailed, FilePhase, FileWork, ScopeAnalysis, WorkLimit, time};
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -19,6 +20,9 @@ use ward_analysis_api::domain::scope::UnitScopes;
 /// How many groups of the rules of one file each thread gets, so that a thread that finishes its
 /// group early takes another.
 const GROUPS_PER_THREAD: usize = 4;
+
+/// The stack of the thread that works facts out ahead: that of the run's workers.
+const STACK_BYTES: usize = 8 * 1024 * 1024;
 
 /// What the rules run with, whatever the unit.
 #[derive(Clone, Copy)]
@@ -72,24 +76,18 @@ impl<'a> Running<'a> {
     /// The outcome of each of `units`, in order, as [`Self::unit`] gives it, with the rules of each
     /// unit run in groups on the workers of `limit`. Each unit is parsed and lowered once; each
     /// group has its own shared work and related trees, and the groups of a unit share its type
-    /// facts.
+    /// facts, which are worked ahead of them on a thread of their own from the parse of the unit on.
     pub(super) fn in_groups(self, units: &[&SourceUnit], limit: &WorkLimit) -> Vec<(RuleRunCollector, bool)> {
-        let ready = limit.map(units, |unit| self.ready(unit));
-        let groups: Vec<(usize, &[&PreparedRule])> = ready
-            .iter()
-            .enumerate()
-            .filter(|(_, ready)| ready.root.is_some())
-            .flat_map(|(at, ready)| ready.rules.chunks(group_size(ready.rules.len(), limit.threads())).map(move |group| (at, group)))
-            .collect();
-        log::debug!("event=rule-groups units={} groups={}", units.len(), groups.len());
-        let ran = limit.map(&groups, |(at, group)| self.group(units[*at], &ready[*at], group));
-        let at: Vec<usize> = groups.iter().map(|(at, _)| *at).collect();
-        let mut outcomes: Vec<(RuleRunCollector, bool)> = ready.into_iter().map(|ready| (ready.collector, false)).collect();
-        for (at, (collector, read)) in at.into_iter().zip(ran) {
-            outcomes[at].0.add_all(collector);
-            outcomes[at].1 |= read;
-        }
-        outcomes
+        std::thread::scope(|scope| {
+            let (ready, ahead): (Vec<_>, Vec<_>) = limit.map(units, |unit| self.ready(unit, scope)).into_iter().unzip();
+            let outcomes = run_groups(self, units, ready, limit);
+            for work in ahead.into_iter().flatten() {
+                if let Err(payload) = work.join() {
+                    std::panic::resume_unwind(payload);
+                }
+            }
+            outcomes
+        })
     }
 
     /// The rules that cover `unit`, in rule order.
@@ -108,19 +106,28 @@ impl<'a> Running<'a> {
         tree.get(unit, frontend, collector)
     }
 
-    /// Parses `unit` and builds what its groups share, when a rule covers it.
-    fn ready(self, unit: &SourceUnit) -> Ready<'a> {
+    /// Parses `unit` and builds what its groups share, when a rule covers it. The second value is
+    /// the thread of `scope` that works out its facts, started as soon as the unit is parsed.
+    fn ready<'scope, 'env>(self, unit: &'env SourceUnit, scope: &'scope Scope<'scope, 'env>) -> (Ready<'a>, Option<ScopedJoinHandle<'scope, ()>>)
+    where
+        'a: 'env,
+    {
         let rules = self.rules_of(unit);
         let frontend = self.support.get(&unit.language());
         let facts = UnitFacts::new(frontend.and_then(FrontendSupport::type_facts), rules.iter().copied());
         let mut ready = Ready { collector: RuleRunCollector::default(), rules, frontend, root: None, built: None, facts };
-        let Some(frontend) = ready.frontend.filter(|_| !ready.rules.is_empty()) else { return ready };
+        let Some(frontend) = ready.frontend.filter(|_| !ready.rules.is_empty()) else { return (ready, None) };
         let mut tree = self.tree_of(unit);
         self.parse(unit, frontend, &mut tree, &mut ready.collector);
         ready.root = tree.into_tree();
+        let ahead = ready.root.as_ref().and_then(|_| ready.facts.to_ask()).and_then(|(facts, kinds)| {
+            let thread = std::thread::Builder::new().name("ward-facts-ahead".to_owned()).stack_size(STACK_BYTES);
+            // Without the thread, the first rule that asks works the facts out.
+            thread.spawn_scoped(scope, move || facts.work_ahead(unit, &kinds)).ok()
+        });
         let read = ready.rules.iter().any(|rule| rule.rule.as_ref().is_some_and(|rule| reads_views(rule.definition().capability())));
         ready.built = ready.root.as_ref().filter(|_| read).map(|root| self.build(unit, root, frontend));
-        ready
+        (ready, ahead)
     }
 
     /// The outcome of `group`, some of the rules of the unit that `ready` holds.
@@ -177,6 +184,25 @@ impl<'a> Running<'a> {
             work: SharedWork::default(),
         }
     }
+}
+
+/// Runs the rules of each of `units`, which `ready` holds, in groups on the workers of `limit`.
+fn run_groups<'a>(running: Running<'a>, units: &[&SourceUnit], ready: Vec<Ready<'a>>, limit: &WorkLimit) -> Vec<(RuleRunCollector, bool)> {
+    let groups: Vec<(usize, &[&PreparedRule])> = ready
+        .iter()
+        .enumerate()
+        .filter(|(_, ready)| ready.root.is_some())
+        .flat_map(|(at, ready)| ready.rules.chunks(group_size(ready.rules.len(), limit.threads())).map(move |group| (at, group)))
+        .collect();
+    log::debug!("event=rule-groups units={} groups={}", units.len(), groups.len());
+    let ran = limit.map(&groups, |(at, group)| running.group(units[*at], &ready[*at], group));
+    let at: Vec<usize> = groups.iter().map(|(at, _)| *at).collect();
+    let mut outcomes: Vec<(RuleRunCollector, bool)> = ready.into_iter().map(|ready| (ready.collector, false)).collect();
+    for (at, (collector, read)) in at.into_iter().zip(ran) {
+        outcomes[at].0.add_all(collector);
+        outcomes[at].1 |= read;
+    }
+    outcomes
 }
 
 /// How many of `rules` rules go in one group on `threads` threads.
