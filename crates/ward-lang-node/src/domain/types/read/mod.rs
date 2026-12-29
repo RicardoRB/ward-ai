@@ -5,6 +5,7 @@ mod members;
 pub mod sigs;
 
 use super::model::{Decl, DeclKind, Export, FileDecls, Header, Import, TsType};
+use super::outline::{is_never_untyped, outline};
 use super::parse::parse;
 use super::tree::{child, children, find, find_all, has_token, leaves, parts, text, unquote, variable_name};
 pub use members::decorators;
@@ -322,7 +323,10 @@ fn interface(node: &SyntaxNode, flags: u32) -> Decl {
 
 fn alias(node: &SyntaxNode, flags: u32) -> Decl {
     let header = Header { type_params: sigs::type_params(child(node, "typeParameters")), ..Header::default() };
-    let ty = child(node, "type_").map_or(TsType::Unknown, |ty| parse(leaves(ty)));
+    let written = child(node, "type_").map(leaves).unwrap_or_default();
+    let ty = parse(written.clone());
+    let unread = ty == TsType::Unknown && is_never_untyped(&outline(written));
+    let flags = flags | if unread { Decl::NOT_ANY } else { 0 };
     Decl { kind: DeclKind::Alias, name: text(identifier(node)), header, members: Vec::new(), ty, body: Vec::new(), flags }
 }
 

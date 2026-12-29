@@ -19,31 +19,35 @@ struct TyParser {
     cursor: TokenCursor,
 }
 
-impl TyParser {
-    fn ty(&mut self) -> TsType {
-        if self.cursor.has_failed() {
-            return TsType::Unknown;
-        }
-        let first = self.union();
-        if self.cursor.at("extends") { self.cursor.fail() } else { first }
-    }
+/// What the reader of types and the reader of their outlines share: how `|` and `&` join types.
+pub(super) trait TypeReader {
+    fn cursor(&mut self) -> &mut TokenCursor;
+
+    /// One type that neither `|` nor `&` joins.
+    fn postfix(&mut self) -> TsType;
 
     fn union(&mut self) -> TsType {
-        self.cursor.accept("|");
+        self.cursor().accept("|");
         let mut parts = vec![self.intersection()];
-        while !self.cursor.has_failed() && self.cursor.accept("|") {
+        while !self.cursor().has_failed() && self.cursor().accept("|") {
             parts.push(self.intersection());
         }
         if parts.len() == 1 { parts.remove(0) } else { TsType::Union(parts) }
     }
 
     fn intersection(&mut self) -> TsType {
-        self.cursor.accept("&");
+        self.cursor().accept("&");
         let mut parts = vec![self.postfix()];
-        while !self.cursor.has_failed() && self.cursor.accept("&") {
+        while !self.cursor().has_failed() && self.cursor().accept("&") {
             parts.push(self.postfix());
         }
         if parts.len() == 1 { parts.remove(0) } else { TsType::Inter(parts) }
+    }
+}
+
+impl TypeReader for TyParser {
+    fn cursor(&mut self) -> &mut TokenCursor {
+        &mut self.cursor
     }
 
     fn postfix(&mut self) -> TsType {
@@ -56,6 +60,16 @@ impl TyParser {
             current = TsType::array_of(current);
         }
         current
+    }
+}
+
+impl TyParser {
+    fn ty(&mut self) -> TsType {
+        if self.cursor.has_failed() {
+            return TsType::Unknown;
+        }
+        let first = self.union();
+        if self.cursor.at("extends") { self.cursor.fail() } else { first }
     }
 
     fn primary(&mut self) -> TsType {

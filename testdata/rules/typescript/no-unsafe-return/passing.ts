@@ -37,3 +37,68 @@ declare const a: any;
 function h(): any {
   return a;
 }
+
+
+
+
+
+type Json = any;
+async function i(): Promise<Json> {
+  return a;
+}
+const j: () => any = () => {
+  return a;
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function open<T>(): T extends string ? any : string {
+  return a;
+}
+function read<T>(): T["value"] {
+  return a;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+const loose = list.map<any>((n) => {
+  return a;
+});
+
+
+
+const kept = list.filter((n) => {
+  return a;
+});

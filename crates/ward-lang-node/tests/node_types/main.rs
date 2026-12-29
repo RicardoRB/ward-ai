@@ -13,3 +13,4 @@ mod scenarios;
 mod sort_and_catch;
 mod typed_rules;
 mod switch_default;
+mod unsafe_any;

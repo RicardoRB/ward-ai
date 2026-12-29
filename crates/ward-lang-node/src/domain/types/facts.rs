@@ -8,10 +8,11 @@ use super::program::Sym;
 use super::read::decorators;
 use super::refs::{bases, constant, members_of, shape_of, sym_of_type, target, type_ref};
 use super::tree::{child, has_token, parts, text, variable_name};
+use super::takes_any::Takes;
 use super::typer::{Call, Typer};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeShape};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeRef, TypeShape};
 
 const CLASS: &str = "classDeclaration";
 const CLASS_ELEMENT: &str = "classElement";
@@ -52,11 +53,12 @@ impl<'t> FactBuilder<'t> {
             _ => Vec::new(),
         };
         let overrides = if asked(FactKind::Overrides) { first_list(nodes, |node| self.overrides(node)) } else { Vec::new() };
-        let none = ty.is_none() && shape.is_none() && call.is_none() && constant_value.is_none() && overrides.is_empty();
+        let declared = if asked(FactKind::Type) { first(nodes, |node| self.declared_result(node)) } else { None };
+        let none = ty.is_none() && declared.is_none() && shape.is_none() && call.is_none() && constant_value.is_none() && overrides.is_empty();
         if none && annotations.is_empty() {
             return None;
         }
-        let more = MoreFacts { scopes, overrides, ..MoreFacts::default() }.into();
+        let more = MoreFacts { scopes, overrides, function_result: declared, ..MoreFacts::default() }.into();
         Some(SpanFacts { ty, shape: shape.map(Box::new), call: call.map(Box::new), annotations, constant: constant_value, members: members.map(std::sync::Arc::new), more })
     }
 
@@ -64,7 +66,7 @@ impl<'t> FactBuilder<'t> {
         exprs::is_expression(&node.kind).then(|| self.typer.type_of(node))
     }
 
-    fn type_fact(&self, node: &'t SyntaxNode) -> Option<ward_analysis_api::domain::types::TypeRef> {
+    fn type_fact(&self, node: &'t SyntaxNode) -> Option<TypeRef> {
         if exprs::is_expression(&node.kind) {
             return type_ref(&self.typer.type_of(node));
         }
@@ -73,6 +75,17 @@ impl<'t> FactBuilder<'t> {
         }
         let site = self.typer.model.site(&variable_name(node)?.span)?;
         type_ref(&self.typer.variable(site))
+    }
+
+    /// Whether what a function or a variable declares takes `any`, as its function result: `any`
+    /// when it does, `never` when it does not and `unknown` when that cannot be told.
+    fn declared_result(&self, node: &'t SyntaxNode) -> Option<TypeRef> {
+        let name = match self.typer.declared_takes(node)? {
+            Takes::Yes => "any",
+            Takes::Unknown => "unknown",
+            Takes::No => "never",
+        };
+        TypeRef::of(name).ok()
     }
 
     fn call(&self, node: &'t SyntaxNode) -> Option<CallTarget> {

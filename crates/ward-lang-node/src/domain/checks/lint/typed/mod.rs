@@ -5,6 +5,7 @@ mod assertions;
 mod booleans;
 mod conditions;
 mod declared;
+mod declared_result;
 mod disposables;
 mod enum_assignment;
 mod operands;
@@ -54,6 +55,11 @@ pub trait TypedFind: Send + Sync {
         vec![FactKind::Type]
     }
 
+    /// The nodes besides the expressions whose facts the check reads.
+    fn declaring_nodes(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The places in `root` where the check fails, given the type facts.
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch>;
 
@@ -84,7 +90,9 @@ impl<F: TypedFind> RuleCheck for Typed<F> {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION, SEQUENCE, TEMPLATE], &self.find.kinds())
+        let mut nodes = vec![EXPRESSION, SEQUENCE, TEMPLATE];
+        nodes.extend(self.find.declaring_nodes());
+        FactNeed::of(&nodes, &self.find.kinds())
     }
 
     fn matches_typed(

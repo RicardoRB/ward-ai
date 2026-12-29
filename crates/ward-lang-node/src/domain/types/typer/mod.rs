@@ -4,6 +4,7 @@
 mod any;
 mod calls;
 mod compare;
+mod declared;
 mod filter;
 mod functions;
 mod names;

@@ -2,14 +2,12 @@
 //! where their type is lost.
 
 use super::{
-    ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, children, is_any,
-    is_primitive, type_of, unsafe_arguments, value_kind,
+    ARGUMENTS, EXPRESSION, TEMPLATE, TypedFind, ValueKind, declared_result, is_any, is_primitive,
+    type_of, unsafe_arguments, value_kind,
 };
 use crate::domain::checks::type_text::split_outer;
 use crate::domain::flags::Flags;
-use crate::domain::checks::lint::text::{
-    TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
-};
+use crate::domain::checks::lint::text::{has_token, is_token, nodes_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
@@ -346,60 +344,14 @@ pub(super) fn is_any_value(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
     type_of(types, node).is_some_and(is_any)
 }
 
-/// Whether a function node declares `any` or `unknown` as its return type: its returns are then
-/// intentional, whatever they return.
-fn declares_untyped_return(node: &SyntaxNode) -> bool {
-    let owner = children_of(node, "callSignature").into_iter().next().unwrap_or(node);
-    children_of(owner, "typeAnnotation")
-        .first()
-        .is_some_and(|annotation| matches!(text_of(annotation).replace(':', "").trim(), "any" | "unknown"))
-}
-
-fn is_function_node(node: &SyntaxNode) -> bool {
-    matches!(node.kind.as_str(), "arrowFunctionDeclaration" | "anonymousFunction" | "generatorMethod")
-        || !children_of(node, "callSignature").is_empty()
-}
-
-fn collect_returns<'a>(types: &UnitTypeFacts, node: &'a SyntaxNode, exempt: bool, found: &mut Vec<&'a SyntaxNode>) {
-    let exempt = if is_function_node(node) { declares_untyped_return(node) } else { exempt };
-    if node.kind == "returnStatement" && !exempt {
-        found.extend(children(node, SEQUENCE).filter(|value| is_any_value(types, value)));
-    }
-    for child in &node.children {
-        collect_returns(types, child, exempt, found);
-    }
-}
-
-fn returns<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    let mut found = Vec::new();
-    collect_returns(types, root, false, &mut found);
-    found
-}
-
-fn declarations<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    nodes_of(root, "variableDeclaration")
-        .into_iter()
-        .filter_map(|declaration| {
-            let annotations = children_of(declaration, "typeAnnotation");
-            let declared = annotations
-                .first()
-                .map(|annotation| text_of(annotation).replace(':', ""));
-            let typed = annotations.len() == 1
-                && declaration.children.len() == TYPED_DECLARATION_PARTS
-                && declared.is_some_and(|ty| ty != "any" && ty != "unknown");
-            last(declaration).filter(|init| typed && is_any_value(types, init))
-        })
-        .collect()
-}
-
 impl UnsafeAnyCheck {
     /// The places of the site's unsafe values; `scopes` says what the file itself writes, which
     /// the argument site also reads.
     fn found(&self, root: &SyntaxNode, types: &UnitTypeFacts, scopes: Option<&ScopeView>) -> Vec<RuleMatch> {
         let found = match self.site {
-            UnsafeSite::Return => returns(types, root),
+            UnsafeSite::Return => declared_result::returns(types, root),
             UnsafeSite::Argument => unsafe_arguments::find(root, types, scopes),
-            UnsafeSite::Assignment => declarations(types, root),
+            UnsafeSite::Assignment => declared_result::declarations(types, root),
             UnsafeSite::Call | UnsafeSite::Member => self.expressions(types, root),
         };
         found.into_iter().map(|node| RuleMatch::at(node.span, self.message.clone())).collect()
@@ -412,6 +364,14 @@ impl TypedFind for UnsafeAnyCheck {
         match self.site {
             UnsafeSite::Argument => vec![FactKind::Type, FactKind::Call],
             _ => vec![FactKind::Type],
+        }
+    }
+
+    fn declaring_nodes(&self) -> &'static [&'static str] {
+        match self.site {
+            UnsafeSite::Return => &declared_result::FUNCTIONS,
+            UnsafeSite::Assignment => &[declared_result::VARIABLE],
+            _ => &[],
         }
     }
 

@@ -123,7 +123,7 @@ impl<'t> Typer<'t> {
             .collect()
     }
 
-    fn context_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
+    pub(super) fn context_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
         let found = parts(callee);
         if let Some(name) = member_name(&found) {
             return self.find_member(&non_null(self.type_of(found[0])), &name).map(|member| if member.sigs.is_empty() { callable(&member.ty) } else { member.sigs }).unwrap_or_default();
@@ -132,13 +132,10 @@ impl<'t> Typer<'t> {
     }
 
     fn argument_types(&self, arguments: &[&'t SyntaxNode], sigs: &[Sig]) -> Vec<TsType> {
-        let function = |argument: &'t SyntaxNode| function_of(exprs::argument_value(argument)).is_some();
+        let function = |argument: &'t SyntaxNode| is_function_argument(argument);
         // the arguments that are no function decide the overload, and with it the types that the
         // parameters of the others get
-        let values: Vec<TsType> = arguments
-            .iter()
-            .map(|argument| if exprs::is_spread(argument) || function(argument) { TsType::Unknown } else { self.type_of(exprs::argument_value(argument)) })
-            .collect();
+        let values = self.value_types(arguments);
         let context = fitting(sigs, &values)
             .filter(|sig| arguments.iter().enumerate().all(|(index, argument)| function(argument) || settles(sigs, &values, index, sig)));
         let context = context.map(|sig| apply_sig(&Sig { type_params: Vec::new(), ..sig.clone() }, &inferred(sig, &values), None));
@@ -151,6 +148,14 @@ impl<'t> Typer<'t> {
             types[index] = self.type_of(value);
         }
         types
+    }
+
+    /// The types of the arguments that are no function, unknown for one that is or is spread.
+    pub(super) fn value_types(&self, arguments: &[&'t SyntaxNode]) -> Vec<TsType> {
+        arguments
+            .iter()
+            .map(|argument| if exprs::is_spread(argument) || is_function_argument(argument) { TsType::Unknown } else { self.type_of(exprs::argument_value(argument)) })
+            .collect()
     }
 
     fn contextualize_function(&self, node: &SyntaxNode, expected: &TsType) {
@@ -168,7 +173,7 @@ fn via_type(callee: &TsType, args: &[TsType]) -> Option<Call> {
     pick(&callable(callee), args).map(|(sig, returns)| Call { owner: String::new(), name, sig, returns, is_static: true })
 }
 
-fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
     if exprs::is_name_kind(&target.kind) {
         return Some(target);
     }
@@ -179,8 +184,12 @@ fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
     constructed_name(found[0])
 }
 
-fn constructors(sym: &Sym) -> Vec<Sig> {
+pub(super) fn constructors(sym: &Sym) -> Vec<Sig> {
     sym.of(DeclKind::Class).into_iter().flat_map(|located| located.decl.header.constructs.iter().map(|sig| apply_sig(sig, &Subst::new(), Some(&located.scope)))).collect()
+}
+
+fn is_function_argument(argument: &SyntaxNode) -> bool {
+    function_of(exprs::argument_value(argument)).is_some()
 }
 
 fn function_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -259,18 +268,18 @@ fn settles(sigs: &[Sig], args: &[TsType], index: usize, sig: &Sig) -> bool {
 }
 
 /// The type one argument has for `param`: the element of a rest parameter.
-fn element_type(param: &Param) -> &TsType {
+pub(super) fn element_type(param: &Param) -> &TsType {
     match (&param.ty, param.rest) {
         (TsType::Arr(element), true) => element.as_ref(),
         (ty, _) => ty,
     }
 }
 
-fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
+pub(super) fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
     sig.params.get(index).or_else(|| if sig.is_varargs() { sig.params.last() } else { None })
 }
 
-fn compatible(sig: &Sig, args: &[TsType]) -> bool {
+pub(super) fn compatible(sig: &Sig, args: &[TsType]) -> bool {
     args.iter().enumerate().all(|(index, arg)| parameter(sig, index).is_none_or(|param| !clash(element_type(param), arg)))
 }
 

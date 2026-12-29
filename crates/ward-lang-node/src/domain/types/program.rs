@@ -263,6 +263,11 @@ impl Module {
         self.declared.get(name).and_then(|decls| Sym::of_decls(decls, &self.lookup()))
     }
 
+    /// Whether the module declares or imports `name`, which then is not the global one.
+    pub fn binds(&self, name: &str) -> bool {
+        self.declared.contains_key(name) || self.file.imports.contains_key(name)
+    }
+
     fn names(&self) -> Vec<String> {
         self.declared.keys().cloned().collect()
     }
