@@ -529,8 +529,7 @@ fn rust_warm_and_cold_runs_agree_after_every_edit() {
                 "use std::process::Command;\n\npub struct Shell;\n\nimpl Shell {\n    pub fn start(text: String) {\n        let line = text;\n        Command::new(line).status().unwrap();\n    }\n}\n",
             ],
             ("src/extra.rs", "pub fn extra() {}\n"),
-            // The compiler facts keep an `impl` block whole, so a body edit of a method analyses every file.
-            None,
+            Some(1),
         ),
     );
 }

@@ -246,3 +246,39 @@ fn the_toolchain_key_follows_the_size_of_the_core_source_of_the_toolchain() {
     assert!(missing.contains(":None:"), "no core source, no stamp: {missing}");
     std::fs::remove_dir_all(&sysroot).expect("clean");
 }
+
+fn typed_answer(facts: &dyn TypeFacts, unit: &SourceUnit) -> Arc<UnitTypeFacts> {
+    let whole = Span::from_byte_range(unit.text(), unit.text().find("v.len").expect("call")..unit.text().find("()\n").expect("call") + 2).expect("span");
+    facts.facts_of(unit, &[whole], &BTreeSet::from([FactKind::Type, FactKind::Call]))
+}
+
+/// A crate of two files, its facts on a limit of `threads` permits.
+fn lengths(threads: usize) -> (Vec<SourceUnit>, Arc<Kept>, Arc<WorkLimit>, Arc<dyn TypeFacts>) {
+    let text = "pub fn run(v: Vec<u8>) -> usize {\n    v.len()\n}\n";
+    let units = vec![unit("src/lib.rs", "mod a;\n"), unit("src/a.rs", text)];
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+    let cache = Arc::new(Kept::default());
+    let limit = Arc::new(WorkLimit::new(threads).expect("limit"));
+    let context = ProjectContext::new(units.clone(), manifests, Arc::new(NoFrontend), limit.clone()).with_cache(cache.clone());
+    let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+    (units, cache, limit, facts)
+}
+
+#[test]
+fn the_facts_of_a_file_asked_before_during_and_after_the_load_are_the_same() {
+    for threads in [1, 2, 4] {
+        let (units, _, _, alone) = lengths(threads);
+        let expected = typed_answer(alone.as_ref(), &units[1]);
+        assert_eq!(expected.is_empty(), workspace::library_directory().is_none());
+        let (units, cache, limit, facts) = lengths(threads);
+        facts.project_digest();
+        let declarations = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len();
+        facts.prefetch();
+        let asked: Vec<usize> = (0..8).collect();
+        let during = limit.map(&asked, |_| typed_answer(facts.as_ref(), &units[1]));
+        assert!(during.iter().all(|answer| *answer == expected), "{threads} threads");
+        assert_eq!(typed_answer(facts.as_ref(), &units[1]), expected);
+        let kept = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len() - declarations;
+        assert_eq!(kept, usize::from(!expected.is_empty()), "the answer of the file is worked out and kept once");
+    }
+}

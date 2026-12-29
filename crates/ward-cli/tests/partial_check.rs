@@ -35,6 +35,10 @@ mod own_methods;
 mod project;
 #[path = "partial_check/python_facts.rs"]
 mod python_facts;
+#[path = "partial_check/rust_bodies.rs"]
+mod rust_bodies;
+#[path = "partial_check/rust_resolution.rs"]
+mod rust_resolution;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;
 #[path = "partial_check/stored_rounds.rs"]

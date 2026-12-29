@@ -52,7 +52,7 @@ impl Reader<'_> {
     }
 
     fn span_of(&self, range: TextRange) -> Option<Span> {
-        Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok()
+        self.lines.span(usize::from(range.start())..usize::from(range.end())).ok()
     }
 
     /// The units of a body, each told whether it uses a name that depends on an unresolved type.

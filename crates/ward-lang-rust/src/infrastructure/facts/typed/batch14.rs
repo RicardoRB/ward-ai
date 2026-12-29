@@ -5,11 +5,10 @@
 //! a note on the place the rule reports, left out whenever the analyzer does not know every type
 //! the answer rests on.
 use super::{Reader, is_library};
-use crate::infrastructure::facts::{expression_types, usage};
+use crate::infrastructure::facts::{expression_types, usage, usage::captured_names};
 use ra_ap_hir::{self as hir, ModuleDef, PathResolution, Semantics};
-use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
+use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList as _, ast::HasName as _};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 pub(super) const IMPLICIT_CLONE_AGGREGATE: &str = "implicit-clone:aggregate";
@@ -106,7 +105,7 @@ impl Reader<'_> {
     /// Adds `note` to the place the range `range` of the item `owner` is spelled at in the file.
     fn note_range(&mut self, owner: &SyntaxNode, range: TextRange, note: &str) {
         let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
-        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        let Ok(span) = self.lines.span(usize::from(range.start())..usize::from(range.end())) else { return };
         if in_file {
             self.facts.entry(UnitTypeFacts::key(&span)).or_default().annotations.push(note.to_owned());
         }
@@ -194,16 +193,15 @@ impl Reader<'_> {
         if usage::captured_in_text(body.syntax(), &name) || usage::bindings(function.syntax(), &name).len() != 1 {
             return false;
         }
-        if !self.only_called(function) || !self.referenced_only_by_calls(declared) {
-            return false;
-        }
         let mentions = usage::spelled(body.syntax(), &name);
-        !mentions.is_empty()
+        let read_in_the_body = !mentions.is_empty()
             && mentions.iter().all(|token| {
                 let Some(path) = usage::local_path(token) else { return false };
                 let nested = path.syntax().ancestors().take_while(|up| up != body.syntax()).any(|up| matches!(up.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN));
                 !nested && self.reads_only(&outer_place(&path))
-            })
+            });
+        // Last, what reads more than the body: the file for the name, then the project for the uses.
+        read_in_the_body && self.only_called(function) && self.pointers.only_calls(self.sema, self.db, declared)
     }
 
     /// Whether the function is mentioned in its file only where it is called, so that no function
@@ -217,16 +215,6 @@ impl Reader<'_> {
             let called = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
             method.is_some() || called.is_some()
         })
-    }
-
-    /// Whether every mention of the function in the other files of the project is a call, found by
-    /// the analyzer's search for its uses; a function pointer taken there fixes its signature too.
-    fn referenced_only_by_calls(&self, declared: hir::Function) -> bool {
-        let found = Definition::Function(declared).usages(self.sema).all();
-        found.iter().all(|(_, references)| references.iter().all(|reference| match &reference.name {
-            FileReferenceNode::NameRef(name) => called(name),
-            _ => false,
-        }))
     }
 
     /// Whether the use of the place only reads it: a method that takes `&self`, a shared borrow, or a
@@ -262,14 +250,6 @@ impl Reader<'_> {
     }
 }
 
-/// Whether a name is the method of a call or the callee of a call.
-fn called(name: &ast::NameRef) -> bool {
-    let method = name.syntax().parent().and_then(ast::MethodCallExpr::cast).is_some();
-    let path = name.syntax().ancestors().find_map(ast::PathExpr::cast);
-    let callee = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
-    method || callee.is_some()
-}
-
 /// The place a path is part of: the path itself, widened over the field accesses, dereferences,
 /// parentheses and indexings that start from it.
 fn outer_place(path: &ast::PathExpr) -> SyntaxNode {
@@ -290,24 +270,4 @@ fn outer_place(path: &ast::PathExpr) -> SyntaxNode {
         place = parent;
     }
     place
-}
-
-/// The names `{name}`, `{name:?}` and the like that a format string captures.
-fn captured_names(literal: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut rest = literal;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
-        if let Some(escaped) = after.strip_prefix('{') {
-            rest = escaped;
-            continue;
-        }
-        let length = after.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(after.len());
-        let name = &after[..length];
-        if name.starts_with(|c: char| c.is_alphabetic() || c == '_') && after[length..].starts_with(['}', ':']) {
-            found.push(name.to_owned());
-        }
-        rest = after;
-    }
-    found
 }

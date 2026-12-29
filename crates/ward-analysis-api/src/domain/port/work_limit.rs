@@ -10,21 +10,12 @@ use std::thread::{self, ThreadId};
 const STACK_BYTES: usize = 8 * 1024 * 1024;
 
 /// A fixed number of permits that threads hold while they analyse a file. A thread that waits for
-/// other work lends its permit through [`WorkLimit::map`].
+/// other work lends its permit through [`WorkLimit::map`] or [`WorkLimit::lending`].
 pub struct WorkLimit {
     threads: usize,
     free: Mutex<usize>,
     released: Condvar,
     holders: Mutex<HashSet<ThreadId>>,
-}
-
-/// A permit that goes back when it is dropped, also when the work panics.
-struct Permit<'a>(&'a WorkLimit);
-
-impl Drop for Permit<'_> {
-    fn drop(&mut self) {
-        self.0.release();
-    }
 }
 
 /// The permit of a thread in `holders`: it goes back unless the thread lent it and has not taken it
@@ -97,11 +88,6 @@ impl WorkLimit {
         *free -= 1;
     }
 
-    fn acquire(&self) -> Permit<'_> {
-        self.wait_for_permit();
-        Permit(self)
-    }
-
     fn release(&self) {
         *locked(&self.free) += 1;
         self.released.notify_one();
@@ -116,6 +102,23 @@ impl WorkLimit {
         task()
     }
 
+    /// Runs `task`, which waits for work of other threads, without the permit of the calling
+    /// thread, if it holds one, and takes the permit back afterwards. A panic in `task` ends the
+    /// thread's claim on the permit.
+    pub fn lending<R>(&self, task: impl FnOnce() -> R) -> R {
+        let current = thread::current().id();
+        let lent = locked(&self.holders).remove(&current);
+        if lent {
+            self.release();
+        }
+        let result = task();
+        if lent {
+            self.wait_for_permit();
+            locked(&self.holders).insert(current);
+        }
+        result
+    }
+
     /// Applies `work` to every item on up to `threads` worker threads, each holding a permit while
     /// it works, and returns the results in the order of the items. The calling thread lends its
     /// permit, if it holds one, until the items are done. A panic in `work` ends the call and is
@@ -124,16 +127,7 @@ impl WorkLimit {
         if items.is_empty() {
             return Vec::new();
         }
-        let current = thread::current().id();
-        let lent = locked(&self.holders).remove(&current);
-        if lent {
-            self.release();
-        }
-        let outcome = self.on_workers(items, &work);
-        if lent {
-            self.wait_for_permit();
-            locked(&self.holders).insert(current);
-        }
+        let outcome = self.lending(|| self.on_workers(items, &work));
         outcome.unwrap_or_else(|payload| resume_unwind(payload))
     }
 
@@ -176,12 +170,49 @@ impl WorkLimit {
     ) {
         let _stop = StopOnPanic { next, total: items.len() };
         while next.load(Ordering::SeqCst) < items.len() {
-            let _permit = self.acquire();
-            let index = next.fetch_add(1, Ordering::SeqCst);
-            if let Some(item) = items.get(index) {
-                let result = work(item);
-                locked(slots)[index] = Some(result);
-            }
+            // Held as [`Self::holding`] holds it, so that `work` can lend it while it waits.
+            self.holding(|| {
+                let index = next.fetch_add(1, Ordering::SeqCst);
+                if let Some(item) = items.get(index) {
+                    let result = work(item);
+                    locked(slots)[index] = Some(result);
+                }
+            });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// Runs `task` on a thread of its own and fails when it has not ended after half a minute.
+    fn ends(task: impl FnOnce() + Send + 'static) {
+        let (done, ended) = mpsc::channel();
+        thread::spawn(move || {
+            task();
+            done.send(()).expect("send");
+        });
+        ended.recv_timeout(Duration::from_secs(30)).expect("the work ends");
+    }
+
+    #[test]
+    fn workers_that_wait_without_their_permit_leave_it_for_the_work_they_wait_for() {
+        ends(|| {
+            for threads in [1, 2] {
+                let limit = WorkLimit::new(threads).expect("limit");
+                let gate = Mutex::new(());
+                let held = locked(&gate);
+                thread::scope(|scope| {
+                    let waiting = scope.spawn(|| limit.map(&[1, 2, 3], |_| limit.lending(|| drop(locked(&gate)))));
+                    assert_eq!(limit.map(&[1, 2], |item| *item), [1, 2], "the permits are free while the workers wait");
+                    drop(held);
+                    assert_eq!(waiting.join().expect("waiting").len(), 3);
+                });
+                assert_eq!(*locked(&limit.free), threads, "every permit is back");
+            }
+        });
     }
 }

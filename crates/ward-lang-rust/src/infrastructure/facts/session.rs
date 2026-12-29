@@ -30,7 +30,8 @@ impl Project {
         match workspace::load(&units, &self.manifests, self.toolchain()) {
             Ok(loaded) => {
                 let loaded_in = started.elapsed().as_millis();
-                queries::prepare(&loaded.db);
+                let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
+                queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
                 Some(Session { db: Mutex::new(loaded.db), files: loaded.files })
             }
@@ -68,7 +69,7 @@ impl Project {
 
     fn typed(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
-        let spelled_elsewhere = |name: &str| self.surfaces().spelling(name).any(|other| other != path);
-        typed::answer(db, &session.files, path, unit.text(), &spelled_elsewhere, gate::msrv::of_file(self.parsed_manifests(), path))
+        let spelling = |name: &str| self.surfaces().spelling(name).filter_map(|other| session.files.get(other).copied()).collect();
+        typed::answer(db, &session.files, path, unit.text(), &spelling, gate::msrv::of_file(self.parsed_manifests(), path))
     }
 }

@@ -77,6 +77,18 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
   summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
   the whole project (#1395).
+- An edit inside a Rust method no longer analyses every Rust file again, only the edited file and the files that read
+  what the edit changes (#1406).
+- A check after editing a Rust file takes less CPU and time: the rules that ask for the compiler's facts of one file
+  at the same moment now work them out once (#1406).
+- A check after editing a long Rust file takes less CPU for the compiler's facts: each fact is placed by a line index
+  of the file in place of counting from its start (#1406).
+- The Rust rules about a parameter passed by value or by `&mut` search the project for the uses of a function only
+  when its body allows a finding, so a check after an edit takes less CPU, with the same findings (#1406).
+- Those rules read the calls of a function from the syntax and ask the compiler facts only about its mentions that
+  are not calls, so a check after an edit no longer reads the bodies of every caller, with the same findings (#1406).
+- The compiler facts of a Cargo workspace keep each package apart unless one holds a file of another, so a check
+  after an edit reads only the crates of the edited package and those they depend on, with the same findings (#1406).
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).
@@ -86,6 +98,14 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
+  hidden type, such as whether it is `Send`, as they were before the edit (#1406).
+- The Rust injection rules no longer take a `Query` or another generic type of an extractor's name for request data
+  when it has two or more type arguments, or when the file takes it from a crate that is no web framework, such as the
+  `Query` of an entity component system (#1406).
+- An edit inside a Rust function that only changes what a name means there, such as another local `use`, a binding
+  that shadows it or another path in front of it, or that adds its use as a capture of a format string, no longer
+  leaves the findings of the file that declares or imports the name as they were before the edit (#1406).
 - `knip-enum-members` treats an enum that a package publishes as public, also through `export { a } from`, and reads
   the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
   that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
