@@ -1,7 +1,6 @@
 //! #1406: a Rust file is edited and then edited back to a text that a run has already missed. No
 //! load of the compiler facts starts early for such a text, and every check after an edit reports what
-//! a check without a cache reports. Whether the load of a new text starts early is left to chance in a
-//! project this small, whose preparation is over at once; the unit tests of the facts cover it.
+//! a check without a cache reports. `rust_early_load` covers the load of a new text.
 
 use crate::edited_project::Project;
 use crate::project::project;
@@ -64,7 +63,9 @@ fn edited_back(path: &str, texts: (&str, &str), asks: bool, jobs: &str) -> Vec<u
     let first = step(&warm, path, texts.0, jobs);
     assert!(first.2.contains(STARTS) && (jobs != "1" || !first.1), "{what}: a new text starts a load, not early with one job: {}", first.2);
     let asked = first.2.contains(&format!("event=rust_facts_cache outcome=miss path={path}"));
-    assert_eq!(asked, asks, "{what}: the case is not the one it names: {}", first.2);
+    // With threads to spare the early load works out what the rules read of the file before it is
+    // parsed, so also for a file that does not parse and that no rule then asks about.
+    assert_eq!(asked, asks || jobs != "1", "{what}: the case is not the one it names: {}", first.2);
     let edited = step(&warm, path, texts.1, jobs);
     assert!(edited.2.contains(STARTS), "{what}: the edit is new: {}", edited.2);
     let back = step(&warm, path, texts.0, jobs);
