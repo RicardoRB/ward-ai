@@ -13,6 +13,7 @@ use crate::domain::rule::{
 };
 use std::sync::Arc;
 use std::thread::{Scope, ScopedJoinHandle};
+use std::time::{Duration, Instant};
 use ward_analysis_api::domain::ir::{AnalysisFinding, ControlFlowGraph, FindingDetail, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisFailed, FilePhase, FileWork, ScopeAnalysis, WorkLimit, time};
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -20,6 +21,9 @@ use ward_analysis_api::domain::scope::UnitScopes;
 /// How many groups of the rules of one file each thread gets, so that a thread that finishes its
 /// group early takes another.
 const GROUPS_PER_THREAD: usize = 4;
+
+/// The shortest lowering of a file that is logged.
+const SLOW_LOWERING: Duration = Duration::from_millis(50);
 
 /// The stack of the thread that works facts out ahead: that of the run's workers.
 const STACK_BYTES: usize = 8 * 1024 * 1024;
@@ -169,7 +173,10 @@ impl<'a> Running<'a> {
         Built {
             scopes: frontend.scopes().map(|analysis| (analysis.analyze(unit, root), analysis.clone())),
             flow: frontend.flow().map(|lowering| {
+                // The second lowering of the file; the first is that of the preparation.
+                let started = Instant::now();
                 let graphs = lowering.lower(unit, root).graphs;
+                log_slow_lowering(unit, started.elapsed());
                 let (around, taint) = self.related.of(unit.path(), &graphs);
                 (graphs, around, Arc::new(taint))
             }),
@@ -183,6 +190,14 @@ impl<'a> Running<'a> {
             flow: built.flow.map(|(graphs, related, taint)| FlowView { graphs, related, files: self.related.files_of(unit.path()), taint }),
             work: SharedWork::default(),
         }
+    }
+}
+
+/// Says how long lowering `unit` took when it is long enough to matter in the timeline of a check;
+/// a line for every file would bury the other events.
+fn log_slow_lowering(unit: &SourceUnit, took: Duration) {
+    if took >= SLOW_LOWERING {
+        log::debug!("event=unit-lowered path={} elapsed_ms={}", unit.path(), took.as_millis());
     }
 }
 
