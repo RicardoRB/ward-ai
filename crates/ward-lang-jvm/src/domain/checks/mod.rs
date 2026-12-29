@@ -195,6 +195,7 @@ pub mod related_types;
 pub mod result_checks;
 pub mod serialization;
 pub mod shape;
+pub mod shared_maps;
 pub mod shared_variable;
 pub mod symbol_calls;
 pub mod symbol_facts;
