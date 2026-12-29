@@ -111,7 +111,7 @@ impl Project {
         let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
         let files = ProjectFiles::new(BTreeMap::from([("package.json".to_owned(), "{}".to_owned())]));
         let before = self.echo.0.load(Ordering::SeqCst);
-        let found = engine.run_project_cached(&inputs, &rules, &files);
+        let (found, _) = engine.run_project_cached(&inputs, &rules, &files);
         let mut messages: Vec<String> = found.iter().map(|f: &AnalysisFinding| f.message().to_owned()).collect();
         messages.sort();
         (messages, self.echo.0.load(Ordering::SeqCst) - before)

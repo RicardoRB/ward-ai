@@ -220,6 +220,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   now fails the check like a crash of any other parser.
 - After a parser crashed on a file, later checks could take that failure, or findings made without the file, from the
   cache instead of parsing it again.
+- A parser that crashed only while the rules over the whole project read a file left the file out of a check that
+  could pass; the check now fails.
 
 ## [0.14.0] - 2026-12-26
 

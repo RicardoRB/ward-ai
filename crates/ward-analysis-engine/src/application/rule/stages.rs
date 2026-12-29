@@ -6,6 +6,7 @@ use super::engine::RuleEngine;
 use super::file_entry::Store;
 use super::frontend::FrontendSupport;
 use super::symbols::{self, summary_cache};
+use super::trees::unparsed_error;
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
@@ -41,10 +42,10 @@ impl RuleEngine {
     /// together, so a check that another covers is still left out, and a group is read from the
     /// cache while no file of its languages changed.
     #[must_use]
-    pub fn run_project_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition], files: &ProjectFiles) -> Vec<AnalysisFinding> {
+    pub fn run_project_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition], files: &ProjectFiles) -> Outcome {
         let reads = |rule: &RuleDefinition| project_reads(rule, inputs.frontends);
         let groups = merged(rules.iter().map(|rule| (reads(rule), rule.clone())).collect());
-        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "project", &languages, &own, || (self.project_rules(&of(inputs.units, &languages), inputs.frontends, &own, files, Some((inputs.cache, inputs.release))), Vec::new())).0).collect()
+        together(groups.into_iter().map(|(languages, own)| self.group(inputs, "project", &languages, &own, || (self.project_rules(&of(inputs.units, &languages), inputs.frontends, &own, files, Some((inputs.cache, inputs.release))), Vec::new()))))
     }
 
     /// The findings and architecture errors of the symbols rules among `rules`. They read the
@@ -69,7 +70,7 @@ impl RuleEngine {
     /// The findings of the duplicate-code rules among `rules`; each language is compared and cached
     /// on its own.
     #[must_use]
-    pub fn run_duplicates_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition]) -> Vec<AnalysisFinding> {
+    pub fn run_duplicates_cached(&self, inputs: &StageInputs, rules: &[RuleDefinition]) -> Outcome {
         let mut groups: BTreeMap<Languages, Vec<RuleDefinition>> = BTreeMap::new();
         for rule in rules.iter().filter(|rule| super::duplicates::is_duplicate_rule(rule)) {
             groups.entry(rule.languages().iter().take(1).copied().collect()).or_default().push(rule.clone());
@@ -77,21 +78,32 @@ impl RuleEngine {
         // A miss parses only the files that have no stored tokens.
         let store = Store { cache: inputs.cache, release: inputs.release };
         let found = |languages: &Languages, own: &[RuleDefinition]| super::duplicates::run(own, &of(inputs.units, languages), inputs.frontends, self.limit(), Some(store));
-        groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "duplicates", &languages, &own, || (found(&languages, &own), Vec::new())).0).collect()
+        together(groups.into_iter().map(|(languages, own)| self.group(inputs, "duplicates", &languages, &own, || (found(&languages, &own), Vec::new()))))
     }
 
     fn group(&self, inputs: &StageInputs, stage: &str, languages: &Languages, rules: &[RuleDefinition], work: impl FnOnce() -> Outcome) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
         let name = format!("{stage}:{languages:?}");
-        // A file that a frontend panics on is left out of what the stage gives, so that is not kept.
-        let panics = || inputs.frontends.iter().map(FrontendSupport::panics).sum::<usize>();
+        // A file that a frontend panics on is left out of what the stage gives: that is an error
+        // of the run, and what the stage gave is not kept.
         let stage = || {
-            let before = panics();
-            let (findings, errors) = work();
-            RuleRunCollector { findings, errors, panicked: panics() != before, ..RuleRunCollector::default() }
+            let seen: Vec<usize> = inputs.frontends.iter().map(FrontendSupport::panics).collect();
+            let (findings, mut errors) = work();
+            let new: BTreeSet<String> = inputs.frontends.iter().zip(seen).flat_map(|(frontend, seen)| frontend.panicked_since(seen)).collect();
+            errors.extend(new.iter().map(|path| unparsed_error(path)));
+            RuleRunCollector { findings, errors, panicked: !new.is_empty(), ..RuleRunCollector::default() }
         };
         let (findings, errors, _) = self.kept_stage(inputs.cache, (inputs.version, &name), (&[rules], &of(inputs.units, languages), inputs.extra), stage);
         (findings, errors)
     }
+}
+
+/// The findings and errors of the groups of a stage, in order.
+fn together(groups: impl Iterator<Item = Outcome>) -> Outcome {
+    groups.fold(Outcome::default(), |mut all, (findings, errors)| {
+        all.0.extend(findings);
+        all.1.extend(errors);
+        all
+    })
 }
 
 /// The units written in one of `languages`.
