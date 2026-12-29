@@ -6,7 +6,7 @@
 
 use crate::domain::dependency::{RustCrate, module_in};
 use crate::domain::trees::{child, children, is_token, name, text};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -15,6 +15,8 @@ const MANIFEST: &str = "Cargo.toml";
 /// Names that a path means as the libraries of Rust, whatever a package of the project is called.
 const LIBRARIES: [&str; 3] = ["std", "core", "alloc"];
 const MODULE: &str = "module";
+/// The first segments of a path that start inside the crate of the file.
+const OWN_ROOTS: [&str; 4] = ["crate", "self", "super", "Self"];
 /// The items that declare a type.
 const TYPE_ITEMS: [&str; 5] = ["structStruct", "tupleStruct", "enumeration", "union_", "trait_"];
 /// The paths that a type or a call writes.
@@ -103,6 +105,13 @@ impl Scope {
         self.types.of_value(name, &self.imports)
     }
 
+    /// The crate that the file says the path written as `segments` comes from, through its `use`s; none where it
+    /// names no crate, or where the file leaves the name open: a bare name that no `use` brings, a type, a module of
+    /// the file, or a name that a glob of the project or of a crate of `bringing` may bring.
+    pub(super) fn origin(&self, segments: &[String], bringing: &dyn Fn(&str) -> bool) -> Option<String> {
+        self.imports.origin(segments, bringing)
+    }
+
     /// The owner of the function of the file that a bare call of `called` names.
     pub(super) fn declaring(&self, called: &str) -> Option<String> {
         (self.functions.contains(called) && !self.bound.contains(called)).then(|| self.owner())
@@ -147,16 +156,22 @@ struct Imports {
     modules: Rc<HashSet<String>>,
     /// Whether a `use` brings every name of a path out of the project.
     outside_glob: bool,
+    /// The path that each name a `use` brings in was written as.
+    written: Rc<HashMap<String, Vec<String>>>,
+    /// The first segments of the paths whose every name a `use` brings.
+    globbed: Rc<HashSet<String>>,
 }
 
 impl Imports {
     fn new(module: Vec<String>, crates: BTreeMap<String, String>) -> Self {
-        Self { module, crates: Rc::new(crates), names: Rc::default(), modules: Rc::default(), outside_glob: false }
+        let (names, modules, written, globbed) = Default::default();
+        Self { module, crates: Rc::new(crates), names, modules, outside_glob: false, written, globbed }
     }
 
     /// What the paths of the inline module `node` mean.
     fn inline(&self, node: &SyntaxNode) -> Self {
-        let mut inner = Self { names: Rc::default(), modules: Rc::default(), outside_glob: false, ..self.clone() };
+        let mut inner = Self::new(self.module.clone(), BTreeMap::new());
+        inner.crates = Rc::clone(&self.crates);
         inner.module.extend(child(node, "identifier").map(name));
         node.children.iter().for_each(|item| inner.read_items(item));
         inner
@@ -169,6 +184,44 @@ impl Imports {
     /// The path that a `use` gives `name`, when it is one of the project.
     fn path_of(&self, name: &str) -> Option<Vec<String>> {
         self.names.get(name)?.clone()
+    }
+
+    /// See `Scope::origin`. A path that starts with `::` has an empty first segment and names a crate.
+    fn origin(&self, segments: &[String], bringing: &dyn Fn(&str) -> bool) -> Option<String> {
+        if let [first, name, ..] = segments
+            && first.is_empty()
+        {
+            return Some(name.clone());
+        }
+        let mut path = segments.to_vec();
+        // each `use` may start with a name that another brings; the bound ends a cycle of them
+        for followed in 0..=self.written.len() {
+            let first = path.first()?;
+            if OWN_ROOTS.contains(&first.as_str()) || self.modules.contains(first) {
+                return None;
+            }
+            match self.written.get(first) {
+                Some(used) if used.first() != Some(first) => {
+                    path.splice(..1, used.iter().cloned());
+                }
+                Some(_) => return (!self.brought(bringing, false)).then(|| first.clone()),
+                None => {
+                    let bare = path.len() == 1 && followed == 0;
+                    let open = bare || first.starts_with(char::is_uppercase) || self.brought(bringing, followed == 0);
+                    return (!open).then(|| first.clone());
+                }
+            }
+        }
+        None
+    }
+
+    /// Whether a glob may bring the first name of a path: one of a crate of `bringing` and, for a path that no
+    /// `use` names, one of the project.
+    fn brought(&self, bringing: &dyn Fn(&str) -> bool, in_full: bool) -> bool {
+        self.globbed.iter().any(|root| {
+            let own = OWN_ROOTS.contains(&root.as_str()) || self.modules.contains(root) || self.crates.contains_key(root);
+            bringing(root) || (in_full && own)
+        })
     }
 
     /// The path of the function `last` in the module that `segments` names; none for a type.
@@ -219,6 +272,8 @@ impl Imports {
         }
         if tree.children.iter().any(|c| is_token(c, "'*'")) {
             self.outside_glob |= !segments.is_empty() && self.resolve(&segments).is_none();
+            let root = segments.iter().find(|segment| !segment.is_empty()).cloned();
+            Rc::make_mut(&mut self.globbed).extend(root);
             return;
         }
         if written.is_none() {
@@ -230,6 +285,9 @@ impl Imports {
         let alias = child(tree, "identifier").map(name).or_else(|| segments.last().cloned());
         if let Some(alias) = alias {
             let path = self.resolve(&segments);
+            // `use ::name::..` names the crate as `use name::..` does
+            let used = segments.iter().skip_while(|segment| segment.is_empty()).cloned().collect();
+            Rc::make_mut(&mut self.written).insert(alias.clone(), used);
             Rc::make_mut(&mut self.names).insert(alias, path);
         }
     }
@@ -315,6 +373,37 @@ pub(super) fn crate_roots(files: &BTreeMap<String, String>) -> BTreeMap<String, 
         roots.entry(name).and_modify(|known| *known = None).or_insert(Some(root));
     }
     roots.into_iter().filter_map(|(name, root)| Some((name, root?))).collect()
+}
+
+/// The names that a path can write for a crate of the project: the packages and their libraries, and the
+/// dependencies that a manifest takes from a folder, or renames from a crate of `web`.
+pub(super) fn own_crate_names(files: &BTreeMap<String, String>, web: &dyn Fn(&str) -> bool) -> BTreeSet<String> {
+    let manifests = files.iter().filter(|(path, _)| *path == MANIFEST || path.ends_with("/Cargo.toml"));
+    let mut names = BTreeSet::new();
+    manifests.filter_map(|(_, text)| text.parse::<toml::Table>().ok()).for_each(|table| {
+        let declared = ["package", "lib"].iter().filter_map(|key| table.get(*key)?.get("name")?.as_str());
+        names.extend(declared.map(|name| name.replace('-', "_")));
+        dependencies(&table, web, &mut names);
+    });
+    names
+}
+
+/// The names that the dependency tables at or below `table` give a folder or a renamed crate of `web`.
+fn dependencies(table: &toml::Table, web: &dyn Fn(&str) -> bool, names: &mut BTreeSet<String>) {
+    for (key, value) in table {
+        let Some(value) = value.as_table() else { continue };
+        if !key.ends_with("dependencies") {
+            dependencies(value, web, names);
+            continue;
+        }
+        for (name, dependency) in value {
+            let package = dependency.get("package").and_then(toml::Value::as_str);
+            let renamed = package.is_some_and(|package| web(&package.replace('-', "_")));
+            if renamed || dependency.get("path").is_some() {
+                names.insert(name.replace('-', "_"));
+            }
+        }
+    }
 }
 
 fn package_name(manifest: &str) -> Option<String> {

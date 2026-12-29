@@ -16,11 +16,11 @@ use super::scopes::scopes_of;
 use crate::domain::trees::{all, child, children, find, name, text};
 use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
 use body::BodyLowering;
-use params::{Handler, is_routed, parameter_sites};
+use params::{Handler, Names, is_routed, parameter_sites};
 use paths::Scope;
 use results::Variables;
 use sites::{RustFlowSites, field_types, locals};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
@@ -49,6 +49,8 @@ pub struct RustControlFlow {
     crates: Arc<BTreeMap<String, String>>,
     /// Whether the project is known, so calls say where it may declare what they call.
     project: bool,
+    /// The names that a path can write for a crate of the project.
+    own_crates: Arc<BTreeSet<String>>,
 }
 
 impl RustControlFlow {
@@ -56,7 +58,7 @@ impl RustControlFlow {
     /// already built them does not build them again.
     #[must_use]
     pub fn sharing(scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { scopes: Some(scopes), crates: Arc::default(), project: false }
+        Self { scopes: Some(scopes), crates: Arc::default(), project: false, own_crates: Arc::default() }
     }
 }
 
@@ -75,6 +77,7 @@ impl ControlFlowLowering for RustControlFlow {
             fields: Rc::new(if self.project { field_types(tree) } else { HashMap::new() }),
             web_file: uses_web_framework(tree),
             routed: false,
+            own_crates: self.project.then(|| Arc::clone(&self.own_crates)),
             result: ControlFlowResult {
                 graphs: Vec::new(),
                 failures: Vec::new(),
@@ -87,11 +90,15 @@ impl ControlFlowLowering for RustControlFlow {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
-        Some(Arc::new(Self { scopes: self.scopes.clone(), crates: Arc::new(paths::crate_roots(&project.files)), project: true }))
+        let crates = Arc::new(paths::crate_roots(&project.files));
+        let own_crates = Arc::new(paths::own_crate_names(&project.files, &params::is_web_crate));
+        Some(Arc::new(Self { scopes: self.scopes.clone(), crates, project: true, own_crates }))
     }
 
     fn project_digest(&self) -> String {
-        self.crates.iter().map(|(name, root)| format!("{name}={root};")).collect()
+        let roots: String = self.crates.iter().map(|(name, root)| format!("{name}={root};")).collect();
+        let own: String = self.own_crates.iter().map(|name| format!("{name};")).collect();
+        format!("{roots}{own}")
     }
 }
 
@@ -120,6 +127,7 @@ struct Collector<'a> {
     fields: Rc<HashMap<String, Vec<String>>>,
     web_file: bool,
     routed: bool,
+    own_crates: Option<Arc<BTreeSet<String>>>,
     result: ControlFlowResult,
 }
 
@@ -158,7 +166,10 @@ impl Collector<'_> {
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
         let returned = child(node, "functionReturnType").map(|_| body);
         let calls = Rc::clone(scope);
-        self.lower(&graph, params, body, node.span, Parts { marks: parameter_sites(params, handler), returned, calls });
+        // the types of the parameters mean what the module's names mean, not what the body brings in
+        let names = Names { scope: &place.scope, own_crates: self.own_crates.as_deref() };
+        let marks = parameter_sites(params, handler, names);
+        self.lower(&graph, params, body, node.span, Parts { marks, returned, calls });
     }
 
     fn deferred(&mut self, node: &SyntaxNode, place: &Place) {

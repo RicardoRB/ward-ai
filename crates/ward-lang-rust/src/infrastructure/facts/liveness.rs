@@ -3,6 +3,7 @@
 //! the value or anything that borrows from it. Only a function that holds such a candidate call is
 //! lowered; a body the analyzer cannot lower, or that suspends (an `async` body), is left without a
 //! note and the run says so with `--verbose`, so the rule stays silent there.
+use super::lines::Lines;
 use super::usage::{owned_clone, used_mutably};
 use ra_ap_hir::{self as hir, InFile, Semantics, db::HirDatabase};
 use ra_ap_hir_def::{DefWithBodyId, expr_store::Body, hir::ExprOrPatId};
@@ -15,14 +16,13 @@ use ra_ap_ide_db::{RootDatabase, famous_defs::FamousDefs};
 use ra_ap_syntax::ast::HasArgList;
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The note of a clone after which nothing reads the cloned value.
 const REDUNDANT_CLONE: &str = "usage:redundant-clone";
 
-/// The notes of the unit whose text is `text`, by the key of the span they are given at.
-pub(super) fn read(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, text: &str, root: &SyntaxNode) -> BTreeMap<String, Vec<String>> {
+/// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
+pub(super) fn read(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, lines: &Lines<'_>, root: &SyntaxNode) -> BTreeMap<String, Vec<String>> {
     let mut notes: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for function in root.descendants().filter_map(ast::Fn::cast) {
         let candidates = candidates(sema, db, &function);
@@ -32,7 +32,7 @@ pub(super) fn read(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, text: 
         }
         for range in unread_after(sema, db, &function, &candidates) {
             let bytes = usize::from(range.start())..usize::from(range.end());
-            if let Ok(span) = Span::from_byte_range(text, bytes) {
+            if let Ok(span) = lines.span(bytes) {
                 notes.entry(UnitTypeFacts::key(&span)).or_default().push(REDUNDANT_CLONE.to_owned());
             }
         }
