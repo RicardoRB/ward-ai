@@ -123,21 +123,21 @@ ward:rust/missing-fields-in-debug
 ward:rust/similar-names
 ward:rust/single-call-fn
 ward:rust/unnecessary-trailing-comma
-# opt-in (#1375): Debug placeholders no longer count, but most findings are a value of the local environment or command line, which only the project can call untrusted; 1 right, 0 wrong, 4 undecided on the corpora, and on 487 published packages 2 wrong (the name of an HTTP header, which holds no line break; fixed since) and 11 undecided
+# opt-in (#1375): Debug placeholders no longer count, but most findings are a value of the local environment or command line, which only the project can call untrusted; 1 right, 0 wrong, 4 undecided on the corpora, and on 486 published packages 2 wrong (the name of an HTTP header, which holds no line break; fixed since) and 11 undecided
 ward:rust/log-forging
-# opt-in (#1375): reports only a string whose every braced name is a local or parameter in scope; no findings on the corpora and 3 on 487 published packages, all right: too few to prove 90 %, and always low confidence
+# opt-in (#1375): reports only a string whose every braced name is a local or parameter in scope; no findings on the corpora and 3 on 486 published packages, all right: too few to prove 90 %, and always low confidence
 ward:rust/literal-string-with-formatting-args
-# opt-in (#1375): reports only an owned local Vec, VecDeque or BinaryHeap that nothing names after the loop (type facts); no findings on the corpora nor on 487 published packages, so nothing proves its precision
+# opt-in (#1375): reports only an owned local Vec, VecDeque or BinaryHeap that nothing names after the loop (type facts); no findings on the corpora nor on 486 published packages, so nothing proves its precision
 ward:rust/iter-with-drain
-# opt-in (#1375): reports only a slice, a Vec or a boxed slice (type facts); no findings on the corpora; on 487 published packages 10 right and 3 wrong, all three fixed since, so no fresh sample proves 90 % yet
+# opt-in (#1375): reports only a slice, a Vec or a boxed slice (type facts); no findings on the corpora; on 486 published packages 10 right and 3 wrong, all three fixed since, so no fresh sample proves 90 % yet
 ward:rust/missing-asserts-for-indexing
-# opt-in (#1375): a matter of style, so the owner decides on a preset; it reads the rust-version, the edition and the standard macro from the facts; all 49 findings on the corpora and 1,046 on 487 published packages are right
+# opt-in (#1375): a matter of style, so the owner decides on a preset; it reads the rust-version, the edition and the standard macro from the facts; all 49 findings on the corpora and 1,046 on 486 published packages are right
 ward:rust/uninlined-format-args
 # blocked (#1375): needs whether a MAC covers the ciphertext the cipher reads, often in another function; no findings on the corpora
 ward:rust/unauthenticated-cbc
 # blocked (#1375): needs repr(transparent) noted on a struct's type facts, since such a wrapper of a primitive is one access; no labelled findings on the corpora
 ward:rust/volatile-composites
-# opt-in (#1375): it decides from types, and no wrong shape was found in its code; measured with type facts, it has no findings on the corpora nor on 487 published packages, so nothing proves its precision
+# opt-in (#1375): it decides from types, and no wrong shape was found in its code; measured with type facts, it has no findings on the corpora nor on 486 published packages, so nothing proves its precision
 ward:rust/coerce-container-to-any
 # blocked (#1375): needs a labelled corpus run; no wrong shape was found in their code; no labelled findings on the corpora
 ward:rust/suspicious-operation-groupings
