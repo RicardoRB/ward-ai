@@ -6,7 +6,7 @@ use crate::application::rule::file_entry::{Entries, Store};
 use crate::application::rule::frontend::FrontendSupport;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 
 /// What the summaries of a run cost: files summarized and files read from the cache.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -23,12 +23,15 @@ pub(in crate::application::rule) fn summaries(
     units: &[SourceUnit],
     frontends: &[FrontendSupport],
     dependencies: &[DependencySupport],
+    limit: &WorkLimit,
 ) -> (BTreeMap<String, FileSummary>, SummaryWork) {
     let entries = Entries::new(frontends, dependencies, Some(store));
     let mut found = BTreeMap::new();
     let mut work = SummaryWork::default();
-    for unit in units {
-        let Some((summary, parsed)) = entries.summary(unit) else { continue };
+    // Each entry is its own file of the cache, so they are read as many at a time as the limit allows.
+    let read = limit.map(units, |unit| entries.summary(unit));
+    for (unit, read) in units.iter().zip(read) {
+        let Some((summary, parsed)) = read else { continue };
         work.summarized += usize::from(parsed);
         work.cached += usize::from(!parsed);
         if let Some(summary) = summary {

@@ -2,7 +2,7 @@
 //! members of its body.
 use super::trees::child;
 use super::types::{declared_name, inherited};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of node that declare or extend a type. An actor is a class declaration.
@@ -70,14 +70,26 @@ fn collect_members<'a>(node: &'a SyntaxNode, kinds: &[&str], found: &mut Vec<&'a
     }
 }
 
-/// What every type of the project inherits.
+/// What each type declaration of one file inherits, by type name.
+pub type FileSupertypes = BTreeMap<String, BTreeSet<String>>;
+
+/// What every type of the file inherits.
 #[must_use]
-pub fn supertypes(trees: &BTreeMap<String, SyntaxNode>) -> Supertypes {
-    let mut table = Supertypes::new();
-    for declaration in trees.values().flat_map(type_declarations) {
+pub fn file_supertypes(root: &SyntaxNode) -> FileSupertypes {
+    let mut table = FileSupertypes::new();
+    for declaration in type_declarations(root) {
         if let Some(name) = type_name(declaration) {
             table.entry(name).or_default().extend(inherited(head(declaration)));
         }
+    }
+    table
+}
+
+/// What every type of the project inherits, from what each file says.
+pub fn supertypes<'a>(files: impl Iterator<Item = &'a FileSupertypes>) -> Supertypes {
+    let mut table = Supertypes::new();
+    for (name, inherits) in files.flatten() {
+        table.entry(name.clone()).or_default().extend(inherits.iter().cloned());
     }
     table
 }

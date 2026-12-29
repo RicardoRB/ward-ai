@@ -6,7 +6,7 @@
 //! reported; upgrade by reading `pyproject.toml` entry points.
 
 use crate::domain::rule::RuleDefinition;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisLanguage, Certainty, FileSummary, FindingDetail, Symbol,
 };
@@ -81,10 +81,10 @@ pub(super) fn is_rule(rule: &RuleDefinition) -> bool {
 }
 
 /// The names read, assigned and only conformed to, over every summary.
-struct Names {
-    used: BTreeSet<String>,
-    assigned: BTreeSet<String>,
-    conformance: BTreeSet<String>,
+struct Names<'a> {
+    used: HashSet<&'a str>,
+    assigned: HashSet<&'a str>,
+    conformance: HashSet<&'a str>,
     test_cases: BTreeSet<String>,
     modules: BTreeSet<String>,
 }
@@ -96,18 +96,19 @@ pub(super) fn findings(
     summaries: &BTreeMap<String, FileSummary>,
     files: &BTreeMap<String, String>,
 ) -> Vec<AnalysisFinding> {
-    let mut used: BTreeSet<String> = summaries
+    // The names of the whole project are many and are only looked up, so the sets borrow them.
+    let used: HashSet<&str> = summaries
         .values()
-        .flat_map(|summary| summary.used_names.iter().cloned())
+        .flat_map(|summary| summary.used_names.iter().map(String::as_str))
+        .chain(template_words(files))
         .collect();
-    used.extend(template_words(files));
     let assigned = summaries
         .values()
-        .flat_map(|summary| summary.assigned_names.iter().cloned())
+        .flat_map(|summary| summary.assigned_names.iter().map(String::as_str))
         .collect();
     let conformance = used
         .iter()
-        .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX).map(str::to_owned))
+        .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX))
         .collect();
     let names = Names {
         used,
@@ -125,7 +126,7 @@ pub(super) fn findings(
 fn rule_findings(
     rule: &RuleDefinition,
     summaries: &BTreeMap<String, FileSummary>,
-    names: &Names,
+    names: &Names<'_>,
 ) -> Vec<AnalysisFinding> {
     let Some((strategy, kind, mode)) = binding(rule.id()) else {
         return Vec::new();
@@ -284,35 +285,19 @@ fn finding(
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of
-/// `{{ project.get_n_down }}`.
-fn template_words(files: &BTreeMap<String, String>) -> BTreeSet<String> {
-    let mut words = BTreeSet::new();
-    for (path, text) in files {
-        if TEMPLATE_SUFFIXES.iter().any(|suffix| path.ends_with(suffix)) {
-            collect_words(text, &mut words);
-        }
-    }
-    words
+/// `{{ project.get_n_down }}`. Templates and generated pages can be megabytes of repeated words, so
+/// each word is a slice of its file.
+fn template_words(files: &BTreeMap<String, String>) -> impl Iterator<Item = &str> {
+    files
+        .iter()
+        .filter(|(path, _)| TEMPLATE_SUFFIXES.iter().any(|suffix| path.ends_with(suffix)))
+        .flat_map(|(_, text)| words(text))
 }
 
-fn collect_words(text: &str, words: &mut BTreeSet<String>) {
-    let mut current = String::new();
-    for character in text.chars().chain(std::iter::once(' ')) {
-        if character.is_ascii_alphanumeric() || character == '_' {
-            current.push(character);
-        } else {
-            push_word(&mut current, words);
-        }
-    }
-}
-
-/// A word starts with a letter or an underscore; digits only continue it.
-fn push_word(current: &mut String, words: &mut BTreeSet<String>) {
-    let word = std::mem::take(current);
-    let start = word.find(|c: char| c.is_ascii_alphabetic() || c == '_');
-    if let Some(start) = start {
-        words.insert(word[start..].to_owned());
-    }
+/// The words of `text`: a word starts with a letter or an underscore; digits only continue it.
+fn words(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter_map(|run| run.find(|c: char| c.is_ascii_alphabetic() || c == '_').map(|start| &run[start..]))
 }
 
 #[cfg(test)]
@@ -363,6 +348,12 @@ mod tests {
         ];
         let files = vec![file("app/a.py", &declared, &["used_fn"])];
         assert_eq!(reported("ward:python/unused-function", files), ["app/a.py:orphan:High"]);
+    }
+
+    #[test]
+    fn a_template_word_starts_with_a_letter_or_an_underscore() {
+        let found: Vec<&str> = words("{{ project.get_n_down }} 12px 007 _a1 año").collect();
+        assert_eq!(found, ["project", "get_n_down", "px", "_a1", "a", "o"]);
     }
 
     #[test]

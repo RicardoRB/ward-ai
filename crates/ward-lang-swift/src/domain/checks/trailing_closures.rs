@@ -12,11 +12,12 @@
 //! declare is reported when the closure is unlabelled or the only argument, and left alone when a
 //! labelled closure follows other arguments, since only the callee shows where a trailing closure
 //! binds.
+use super::over_facts::{FactsCheck, Place};
 use super::trees::{child, children, descendants, leaves, token};
 use super::types::declared_name;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::ProjectMatch;
 
 const CALL: &str = "postfix_expression";
@@ -46,16 +47,23 @@ pub struct TrailingClosure {
     pub message: String,
 }
 
-impl ProjectCheck for TrailingClosure {
-    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let declarations = Declarations::of(trees);
+impl FactsCheck for TrailingClosure {
+    type Facts = ClosureFacts;
+
+    fn read(&self, root: &SyntaxNode) -> ClosureFacts {
+        let mut facts = ClosureFacts::default();
+        facts.collect(root, None);
+        collect_calls(root, None, false, &mut facts.calls);
+        facts
+    }
+
+    fn report(&self, files: BTreeMap<&str, ClosureFacts>) -> Vec<ProjectMatch> {
+        let declarations = Declarations::of(files.values());
         let mut found = Vec::new();
-        for (path, tree) in trees {
-            let mut calls = Vec::new();
-            collect_calls(tree, None, false, &mut calls);
-            found.extend(calls.into_iter().filter(|call| declarations.allows(call)).map(|call| ProjectMatch {
-                path: path.clone(),
-                span: Some(call.at.span),
+        for (path, file) in &files {
+            found.extend(file.calls.iter().filter(|call| declarations.allows(call)).map(|call| ProjectMatch {
+                path: (*path).to_owned(),
+                span: Some(call.at.0),
                 message: self.message.clone(),
             }));
         }
@@ -63,21 +71,33 @@ impl ProjectCheck for TrailingClosure {
     }
 }
 
+/// What a type says about whether it can hold a closure.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+enum TypeForm {
+    /// An array or a dictionary, which holds none.
+    Collection,
+    /// A type by its name, which the project or the standard types decide.
+    Named(String),
+    /// Anything that may hold a closure.
+    Other,
+}
+
 /// One parameter of a declared function or initializer.
-#[derive(Debug, Clone)]
-struct Parameter<'a> {
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct Parameter {
     /// The argument label, or none for `_`.
     label: Option<String>,
     /// Whether the parameter has a default value, so a call may leave it out.
     defaulted: bool,
     /// Whether the parameter is variadic.
     variadic: bool,
-    /// The type annotation of the parameter.
-    annotation: Option<&'a SyntaxNode>,
+    /// The type of the parameter; none without a type or with an attribute, such as
+    /// `@escaping`.
+    annotation: Option<TypeForm>,
 }
 
 /// What a call names as its callee.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 enum Callee {
     /// A function or method, or a type by its name for its initializers.
     Name(String),
@@ -86,16 +106,17 @@ enum Callee {
 }
 
 /// A call whose last argument is a closure inside the parentheses.
-struct Call<'a> {
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct Call {
     /// What a finding points at: the called member's name, so a call deep in a chain is found
     /// where it is written, or the whole call when it has no member name.
-    at: &'a SyntaxNode,
+    at: Place,
     callee: Option<Callee>,
     /// The label of each argument, in order; none for an unlabelled one.
     labels: Vec<Option<String>>,
 }
 
-impl Call<'_> {
+impl Call {
     /// Whether the closure is labelled and follows other arguments: the shape whose trailing form
     /// only the callee's parameters decide.
     fn needs_callee(&self) -> bool {
@@ -103,27 +124,22 @@ impl Call<'_> {
     }
 }
 
-/// The parameter lists of the functions and initializers the project declares, with the types and
-/// typealiases it declares.
-#[derive(Default)]
-struct Declarations<'a> {
-    functions: HashMap<String, Vec<Vec<Parameter<'a>>>>,
-    initializers: HashMap<String, Vec<Vec<Parameter<'a>>>>,
-    types: HashSet<String>,
-    aliases: HashMap<String, &'a SyntaxNode>,
+/// What one file declares that decides about a call, and its calls with a closure.
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClosureFacts {
+    /// Each function by its name, in document order.
+    functions: Vec<(String, Vec<Parameter>)>,
+    /// Each initializer by its type, in document order.
+    initializers: Vec<(String, Vec<Parameter>)>,
+    types: Vec<String>,
+    /// Each typealias, in document order: the last one of a name counts.
+    aliases: Vec<(String, TypeForm)>,
+    calls: Vec<Call>,
 }
 
-/// Collecting the declarations of the project.
-impl<'a> Declarations<'a> {
-    fn of(trees: &'a BTreeMap<String, SyntaxNode>) -> Self {
-        let mut declarations = Self::default();
-        for tree in trees.values() {
-            declarations.collect(tree, None);
-        }
-        declarations
-    }
-
-    fn collect(&mut self, node: &'a SyntaxNode, owner: Option<&str>) {
+/// Reading the declarations of a file.
+impl ClosureFacts {
+    fn collect(&mut self, node: &SyntaxNode, owner: Option<&str>) {
         match node.kind.as_str() {
             "function_declaration" | "protocol_method_declaration" => self.add_function(node),
             "initializer_declaration" | "protocol_initializer_declaration" => self.add_initializer(node, owner),
@@ -132,51 +148,78 @@ impl<'a> Declarations<'a> {
         }
         let named = TYPE_DECLARATIONS.contains(&node.kind.as_str()).then(|| declared_name(node)).flatten();
         if let (Some(name), false) = (&named, node.kind == "extension_declaration") {
-            self.types.insert(name.clone());
+            self.types.push(name.clone());
         }
         let inner = named.as_deref().or(owner);
         node.children.iter().for_each(|c| self.collect(c, inner));
     }
 
-    fn add_function(&mut self, declaration: &'a SyntaxNode) {
+    fn add_function(&mut self, declaration: &SyntaxNode) {
         let name = child(declaration, "function_name").and_then(|n| child(n, "declaration_identifier")).and_then(identifier);
         let clause = child(declaration, "function_signature").and_then(|s| child(s, "parameter_clause"));
         if let (Some(name), Some(clause)) = (name, clause) {
-            self.functions.entry(name).or_default().push(parameters(clause));
+            self.functions.push((name, parameters(clause)));
         }
     }
 
-    fn add_initializer(&mut self, declaration: &'a SyntaxNode, owner: Option<&str>) {
+    fn add_initializer(&mut self, declaration: &SyntaxNode, owner: Option<&str>) {
         if let Some(clause) = child(declaration, "parameter_clause") {
             let owner = owner.unwrap_or_default().to_owned();
-            self.initializers.entry(owner).or_default().push(parameters(clause));
+            self.initializers.push((owner, parameters(clause)));
         }
     }
 
-    fn add_alias(&mut self, declaration: &'a SyntaxNode) {
+    fn add_alias(&mut self, declaration: &SyntaxNode) {
         let name = child(declaration, "typealias_name").and_then(identifier);
         let target = child(declaration, "typealias_assignment").and_then(|a| child(a, "type_"));
         if let (Some(name), Some(target)) = (name, target) {
-            self.aliases.insert(name, target);
+            self.aliases.push((name, type_form(target)));
         }
     }
 }
 
+/// The parameter lists of the functions and initializers the project declares, with the types and
+/// typealiases it declares.
+#[derive(Default)]
+struct Declarations<'a> {
+    functions: HashMap<&'a str, Vec<&'a [Parameter]>>,
+    initializers: HashMap<&'a str, Vec<&'a [Parameter]>>,
+    types: HashSet<&'a str>,
+    aliases: HashMap<&'a str, &'a TypeForm>,
+}
+
 /// Deciding whether a call may use a trailing closure.
 impl<'a> Declarations<'a> {
+    /// The declarations of the files, given in path order.
+    fn of(files: impl Iterator<Item = &'a ClosureFacts>) -> Self {
+        let mut declarations = Self::default();
+        for file in files {
+            for (name, params) in &file.functions {
+                declarations.functions.entry(name).or_default().push(params);
+            }
+            for (owner, params) in &file.initializers {
+                declarations.initializers.entry(owner).or_default().push(params);
+            }
+            declarations.types.extend(file.types.iter().map(String::as_str));
+            declarations.aliases.extend(file.aliases.iter().map(|(name, form)| (name.as_str(), form)));
+        }
+        declarations
+    }
+
     /// The parameter lists a callee may name.
-    fn candidates(&self, callee: &Callee) -> Vec<&Vec<Parameter<'a>>> {
+    fn candidates(&self, callee: &Callee) -> Vec<&'a [Parameter]> {
+        let named = |table: &HashMap<&str, Vec<&'a [Parameter]>>, name: &str| table.get(name).cloned().unwrap_or_default();
         match callee {
-            Callee::Name(name) if starts_upper(name) => self.functions.get(name).into_iter().chain(self.initializers.get(name)).flatten().collect(),
-            Callee::Name(name) => self.functions.get(name).into_iter().flatten().collect(),
-            Callee::Init(Some(owner)) => self.initializers.get(owner).into_iter().flatten().collect(),
-            Callee::Init(None) => self.initializers.values().flatten().collect(),
+            Callee::Name(name) if starts_upper(name) => [named(&self.functions, name), named(&self.initializers, name)].concat(),
+            Callee::Name(name) => named(&self.functions, name),
+            Callee::Init(Some(owner)) => named(&self.initializers, owner),
+            Callee::Init(None) => self.initializers.values().flatten().copied().collect(),
         }
     }
 
     /// Whether the call is reported: by every declaration whose labels fit it, or by its shape
     /// when the project declares none.
-    fn allows(&self, call: &Call<'_>) -> bool {
+    fn allows(&self, call: &Call) -> bool {
         let verdicts: Vec<bool> = call.callee.as_ref().map_or_else(Vec::new, |callee| {
             self.candidates(callee)
                 .into_iter()
@@ -192,40 +235,41 @@ impl<'a> Declarations<'a> {
     /// Whether a trailing closure binds where the last argument does: every parameter the call
     /// leaves out between the argument before the closure and the closure's own parameter holds no
     /// closure, and the closure's parameter is no variadic one.
-    fn safe(&self, params: &[Parameter<'_>], bound: &[usize]) -> bool {
+    fn safe(&self, params: &[Parameter], bound: &[usize]) -> bool {
         let Some((&target, before)) = bound.split_last() else {
             return false;
         };
         let first_free = before.last().map_or(0, |&previous| previous + 1);
-        !params[target].variadic && params[first_free.min(target)..target].iter().all(|p| self.holds_no_closure(p.annotation))
+        !params[target].variadic
+            && params[first_free.min(target)..target].iter().all(|p| p.annotation.as_ref().is_some_and(|form| self.is_value_type(form, 0)))
     }
 
-    /// Whether a parameter of the type annotation `annotation` cannot take a closure.
-    fn holds_no_closure(&self, annotation: Option<&SyntaxNode>) -> bool {
-        let Some(annotation) = annotation else {
-            return false;
-        };
-        child(annotation, "attributes").is_none() && child(annotation, "type_").is_some_and(|t| self.is_value_type(t, 0))
-    }
-
-    /// Whether `type_` is a type that holds no closure, following typealiases `depth` deep.
-    fn is_value_type(&self, type_: &SyntaxNode, depth: usize) -> bool {
-        if depth > ALIAS_DEPTH || !descendants(type_, "function_type").is_empty() {
+    /// Whether `form` is a type that holds no closure, following typealiases `depth` deep.
+    fn is_value_type(&self, form: &TypeForm, depth: usize) -> bool {
+        if depth > ALIAS_DEPTH {
             return false;
         }
-        let bare = unoptional(type_);
-        match bare.kind.as_str() {
-            "array_type" | "dictionary_type" => true,
-            "type_identifier" => type_name(bare).is_some_and(|name| self.is_value_name(&name, depth)),
-            _ => false,
+        match form {
+            TypeForm::Collection => true,
+            TypeForm::Named(name) => match self.aliases.get(name.as_str()) {
+                Some(target) => self.is_value_type(target, depth + 1),
+                None => self.types.contains(name.as_str()) || VALUE_TYPES.contains(&name.as_str()),
+            },
+            TypeForm::Other => false,
         }
     }
+}
 
-    fn is_value_name(&self, name: &str, depth: usize) -> bool {
-        match self.aliases.get(name) {
-            Some(target) => self.is_value_type(target, depth + 1),
-            None => self.types.contains(name) || VALUE_TYPES.contains(&name),
-        }
+/// What the syntax of `type_` says about it.
+fn type_form(type_: &SyntaxNode) -> TypeForm {
+    if !descendants(type_, "function_type").is_empty() {
+        return TypeForm::Other;
+    }
+    let bare = unoptional(type_);
+    match bare.kind.as_str() {
+        "array_type" | "dictionary_type" => TypeForm::Collection,
+        "type_identifier" => type_name(bare).map_or(TypeForm::Other, TypeForm::Named),
+        _ => TypeForm::Other,
     }
 }
 
@@ -273,26 +317,27 @@ fn identifier(node: &SyntaxNode) -> Option<String> {
     Some(text.trim_matches('`').to_owned())
 }
 
-fn parameters(clause: &SyntaxNode) -> Vec<Parameter<'_>> {
+fn parameters(clause: &SyntaxNode) -> Vec<Parameter> {
     let Some(list) = child(clause, "parameter_list") else {
         return Vec::new();
     };
     children(list, "parameter").map(parameter).collect()
 }
 
-fn parameter(node: &SyntaxNode) -> Parameter<'_> {
+fn parameter(node: &SyntaxNode) -> Parameter {
     let name = child(node, "external_parameter_name").or_else(|| child(node, "local_parameter_name"));
     let label = name.and_then(identifier).filter(|label| label != "_");
+    let annotation = child(node, "type_annotation").filter(|annotation| child(annotation, "attributes").is_none());
     Parameter {
         label,
         defaulted: child(node, "default_argument_clause").is_some(),
         variadic: child(node, "range_operator").is_some(),
-        annotation: child(node, "type_annotation"),
+        annotation: annotation.and_then(|annotation| child(annotation, "type_")).map(type_form),
     }
 }
 
 /// The parameter each argument binds to, or none when the labels do not fit the parameters.
-fn bind(params: &[Parameter<'_>], labels: &[Option<String>]) -> Option<Vec<usize>> {
+fn bind(params: &[Parameter], labels: &[Option<String>]) -> Option<Vec<usize>> {
     let mut bound = Vec::with_capacity(labels.len());
     let mut next = 0;
     for label in labels {
@@ -344,7 +389,7 @@ fn has_closure(node: &SyntaxNode) -> bool {
 
 /// The calls below `node` whose last argument is a closure inside the parentheses, outside
 /// conditions, where a trailing closure is not allowed, and not already followed by one.
-fn collect_calls<'a>(node: &'a SyntaxNode, parent: Option<&'a SyntaxNode>, in_condition: bool, out: &mut Vec<Call<'a>>) {
+fn collect_calls(node: &SyntaxNode, parent: Option<&SyntaxNode>, in_condition: bool, out: &mut Vec<Call>) {
     let in_condition = in_condition || node.kind == "condition_list";
     if node.kind == CALL && !in_condition && !parent.is_some_and(has_trailing_closure) {
         out.extend(call(node));
@@ -356,7 +401,7 @@ fn has_trailing_closure(node: &SyntaxNode) -> bool {
     node.kind == CALL && child(node, "trailing_closure").is_some()
 }
 
-fn call(node: &SyntaxNode) -> Option<Call<'_>> {
+fn call(node: &SyntaxNode) -> Option<Call> {
     let parts = code(node);
     let (clause, head) = parts.split_last()?;
     if clause.kind != CLAUSE || head.is_empty() {
@@ -372,7 +417,7 @@ fn call(node: &SyntaxNode) -> Option<Call<'_>> {
         return None;
     }
     let labels = arguments.iter().map(|a| child(a, "label_identifier").and_then(identifier)).collect();
-    Some(Call { at: callee_name(head[0]).unwrap_or(node), callee: callee(head[0]), labels })
+    Some(Call { at: Place(callee_name(head[0]).unwrap_or(node).span), callee: callee(head[0]), labels })
 }
 
 /// Whether an argument is a closure, labelled or not, and nothing else.
@@ -422,7 +467,7 @@ fn member(parts: &[&SyntaxNode]) -> Option<Callee> {
 mod tests {
     use super::*;
 
-    fn param(label: Option<&str>, defaulted: bool) -> Parameter<'static> {
+    fn param(label: Option<&str>, defaulted: bool) -> Parameter {
         Parameter { label: label.map(str::to_owned), defaulted, variadic: false, annotation: None }
     }
 
