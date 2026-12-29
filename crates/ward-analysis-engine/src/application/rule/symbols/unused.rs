@@ -6,53 +6,20 @@
 //! `pyproject.toml` entry points. A function or attribute that a whole string literal names counts
 //! as loaded by it.
 
+use super::owners::{IMPORTED_ATTRIBUTE, Owners, PYTHON_SUFFIX};
 use crate::domain::rule::RuleDefinition;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisLanguage, Certainty, FileSummary, FindingDetail, Symbol,
 };
 
-const PYTHON_SUFFIX: &str = ".py";
 const DUNDER: &str = "__";
 const TEST_PREFIX: &str = "test";
 const ENTRY_FUNCTION: &str = "main";
-// What the Python summary says about the object an attribute is stored on, when it is not the
-// code's own: nobody can name it, or an instance of a type, a name of the file, or an imported
-// name. A leading dot marks a relative import.
-const UNKNOWN_OWNER: &str = "foreign";
-const OWNER: &str = "owner:";
-const REFERENCE: &str = "ref:";
-const IMPORT: &str = "import:";
-// An attribute of `self` holding an object that an absolute import supplies, with the module
-// after the prefix, and the bases of a class with their dotted names after theirs.
-const IMPORTED_ATTRIBUTE: &str = "imported:";
+// The bases of a class with their dotted names after the prefix.
 const CLASS_BASES: &str = "bases:";
-// A class of a file with its bases, a top-level name with the type of what it holds, and a name
-// that a string literal gives to a loader: entries among the used names of a Python summary.
-const CLASS_ENTRY: &str = "class:";
-const INSTANCE_ENTRY: &str = "instance:";
-const PACKAGE_FILE: &str = "__init__";
+// A name that a string literal gives to a loader, an entry among the used names of a Python summary.
 const STRING_NAME: &str = "string:";
-// The bases that read no attribute of the class that derives from them.
-const PLAIN_BASES: [&str; 17] = [
-    "object",
-    "ABC",
-    "abc.ABC",
-    "Protocol",
-    "typing.Protocol",
-    "typing_extensions.Protocol",
-    "Generic",
-    "typing.Generic",
-    "typing_extensions.Generic",
-    "enum.Enum",
-    "enum.IntEnum",
-    "enum.StrEnum",
-    "enum.Flag",
-    "enum.IntFlag",
-    "enum.ReprEnum",
-    "Enum",
-    "IntEnum",
-];
 // The classes that a test runner finds by deriving from them.
 const TEST_CASE_ROOTS: [&str; 4] = [
     "unittest.TestCase",
@@ -116,12 +83,7 @@ struct Names<'a> {
     assigned: HashSet<&'a str>,
     conformance: HashSet<&'a str>,
     test_cases: BTreeSet<String>,
-    modules: BTreeSet<String>,
-    paths: Vec<Vec<&'a str>>,
-    /// The type of every top-level instance, by its name, with the path of its file.
-    instances: BTreeMap<&'a str, Vec<(Vec<&'a str>, &'a str)>>,
-    /// The bases of every class of the project, one list for each class of the name.
-    classes: BTreeMap<&'a str, Vec<Vec<&'a str>>>,
+    owners: Owners<'a>,
 }
 
 /// The findings of the unused-definition `rules` over `summaries`; the words of the template files
@@ -145,16 +107,12 @@ pub(super) fn findings(
         .iter()
         .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX))
         .collect();
-    let classes = classes(&used);
     let names = Names {
-        classes,
-        paths: module_paths(summaries),
-        instances: instances(summaries),
+        owners: Owners::new(summaries, &used),
         used,
         assigned,
         conformance,
         test_cases: test_cases(summaries),
-        modules: project_modules(summaries),
     };
     rules
         .iter()
@@ -225,119 +183,13 @@ fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
     match symbol.kind.as_str() {
         "class" => names.test_cases.contains(&symbol.name),
         "function" => loaded_by_string(&symbol.name, names),
-        "attribute" => loaded_by_string(&symbol.name, names) || !owned_by_project(&symbol.detail, names),
+        "attribute" => loaded_by_string(&symbol.name, names) || !names.owners.owns(&symbol.detail),
         _ => false,
     }
 }
 
 fn loaded_by_string(name: &str, names: &Names) -> bool {
     names.used.contains(format!("{STRING_NAME}{name}").as_str())
-}
-
-/// Whether the object an attribute is stored on is the code's own, or a class or module of the
-/// project. An owner that nobody can name, or one of a library, may read the attribute itself.
-fn owned_by_project(detail: &str, names: &Names) -> bool {
-    if let Some(module) = detail.strip_prefix(IMPORTED_ATTRIBUTE) {
-        return names.modules.contains(module);
-    }
-    if let Some(owner) = detail.strip_prefix(OWNER) {
-        return is_local(owner, names) && own_class(last_part(owner), names);
-    }
-    if let Some(imported) = detail.strip_prefix(IMPORT) {
-        if !is_local(imported, names) {
-            return false;
-        }
-        let class = last_part(imported);
-        if names.classes.contains_key(class) {
-            return own_class(class, names);
-        }
-        return is_module(imported, names) || own_instance(imported, names);
-    }
-    if let Some(name) = detail.strip_prefix(REFERENCE) {
-        return name.split('.').all(|part| names.classes.contains_key(part)) && own_class(last_part(name), names);
-    }
-    detail != UNKNOWN_OWNER
-}
-
-/// Whether a dotted name can stand for something of the project: a bare name of the file, a
-/// relative import, or an import of one of the project's modules.
-fn is_local(dotted: &str, names: &Names) -> bool {
-    dotted.starts_with('.') || dotted.split_once('.').is_none_or(|(first, _)| names.modules.contains(first))
-}
-
-fn last_part(dotted: &str) -> &str {
-    dotted.rsplit('.').next().unwrap_or(dotted)
-}
-
-/// Whether the dotted name is a module or package of the project, wherever the source root is.
-fn is_module(dotted: &str, names: &Names) -> bool {
-    let parts: Vec<&str> = dotted.trim_start_matches('.').split('.').collect();
-    names.paths.iter().any(|path| path.windows(parts.len()).any(|window| window == parts))
-}
-
-/// Whether the imported name is an instance that a module of the project creates from a class of
-/// the project.
-fn own_instance(dotted: &str, names: &Names) -> bool {
-    let mut module: Vec<&str> = dotted.trim_start_matches('.').split('.').collect();
-    let Some(name) = module.pop() else { return false };
-    let mut types = names
-        .instances
-        .get(name)
-        .into_iter()
-        .flatten()
-        .filter(|(path, _)| is_module_path(path, &module))
-        .map(|(_, typed)| *typed)
-        .peekable();
-    types.peek().is_some() && types.all(|typed| is_local(typed, names) && own_class(last_part(typed), names))
-}
-
-/// Whether the file at `path` is the module `module`, or the package file of that name.
-fn is_module_path(path: &[&str], module: &[&str]) -> bool {
-    let path = path.strip_suffix(&[PACKAGE_FILE]).unwrap_or(path);
-    path.ends_with(module)
-}
-
-fn instances(summaries: &BTreeMap<String, FileSummary>) -> BTreeMap<&str, Vec<(Vec<&str>, &str)>> {
-    let mut found: BTreeMap<&str, Vec<(Vec<&str>, &str)>> = BTreeMap::new();
-    for (path, summary) in summaries {
-        let Some(module) = path.strip_suffix(PYTHON_SUFFIX) else { continue };
-        for (name, typed) in summary.used_names.iter().filter_map(|entry| entry.strip_prefix(INSTANCE_ENTRY)?.split_once('=')) {
-            found.entry(name).or_default().push((module.split('/').collect(), typed));
-        }
-    }
-    found
-}
-
-/// Whether `name` is a class of the project that derives from no class outside it that could read
-/// its attributes.
-fn own_class(name: &str, names: &Names) -> bool {
-    names.classes.contains_key(name) && !derives_from_library(name, names, &mut BTreeSet::new())
-}
-
-fn derives_from_library<'a>(name: &'a str, names: &Names<'a>, seen: &mut BTreeSet<&'a str>) -> bool {
-    if !seen.insert(name) {
-        return false;
-    }
-    names.classes.get(name).into_iter().flatten().flatten().any(|base| {
-        if PLAIN_BASES.contains(base) {
-            return false;
-        }
-        let class = last_part(base);
-        !(is_local(base, names) && names.classes.contains_key(class)) || derives_from_library(class, names, seen)
-    })
-}
-
-fn classes<'a>(used: &HashSet<&'a str>) -> BTreeMap<&'a str, Vec<Vec<&'a str>>> {
-    let mut found: BTreeMap<&str, Vec<Vec<&str>>> = BTreeMap::new();
-    for (name, bases) in used.iter().filter_map(|entry| entry.strip_prefix(CLASS_ENTRY)?.split_once('=')) {
-        found.entry(name).or_default().push(bases.split(',').filter(|base| !base.is_empty()).collect());
-    }
-    found
-}
-
-/// The path of every Python file without its suffix, as its parts.
-fn module_paths(summaries: &BTreeMap<String, FileSummary>) -> Vec<Vec<&str>> {
-    summaries.keys().filter_map(|path| path.strip_suffix(PYTHON_SUFFIX)).map(|path| path.split('/').collect()).collect()
 }
 
 /// The names of the classes that derive from a test case class of the standard library, directly
@@ -368,22 +220,6 @@ fn test_cases(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
 
 fn derives(base: &str, cases: &BTreeSet<String>) -> bool {
     TEST_CASE_ROOTS.contains(&base) || cases.contains(base.rsplit('.').next().unwrap_or(base))
-}
-
-/// The top-level names of the modules and packages that the project's own Python files make: the
-/// first folder of a path, or the file's name without its suffix at the root; any folder of the
-/// path counts, since a scan may start above the source root.
-fn project_modules(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
-    summaries
-        .keys()
-        .filter(|path| path.ends_with(PYTHON_SUFFIX))
-        .flat_map(|path| {
-            path.trim_end_matches(PYTHON_SUFFIX)
-                .split('/')
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 /// Whether the Python rules scan the file at `path`.
@@ -587,5 +423,100 @@ mod tests {
     fn a_finding_in_a_tests_folder_is_low_certainty_whatever_the_definition() {
         let files = vec![file("src/tests/helper.py", &[("orphan", "function", "")], &[]), file("src/helper.py", &[("lonely", "function", "")], &[])];
         assert_eq!(reported("ward:python/unused-function", files), ["src/helper.py:lonely:High", "src/tests/helper.py:orphan:Low"]);
+    }
+
+    /// The names of the attributes of `app/use.py` that are reported as unused, one attribute for
+    /// each (name, detail) of `owners`, with `project` as the other files.
+    fn reported_attributes(owners: &[(&str, &str)], mut project: Vec<(String, FileSummary)>) -> Vec<String> {
+        let declared: Vec<_> = owners.iter().map(|(name, detail)| (*name, "attribute", *detail)).collect();
+        project.push(file("app/use.py", &declared, &[]));
+        reported("ward:python/unused-attribute", project)
+            .iter()
+            .map(|found| found.split(':').nth(1).unwrap_or_default().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_module_under_a_source_root_is_named_by_any_contiguous_run_of_its_path() {
+        let project = vec![file("src/shop/web/views.py", &[], &[]), file("src/shop/web/__init__.py", &[], &[])];
+        let owners = [
+            ("on_module", "import:shop.web.views"),
+            ("on_package", "import:shop.web"),
+            ("on_inner_run", "import:web.views"),
+            ("from_root", "import:src.shop.web"),
+            ("skips_a_folder", "import:shop.views"),
+            ("part_of_a_folder_name", "import:shop.we"),
+            ("part_of_the_first_name", "import:sho.web"),
+            ("relative_module", "import:.web.views"),
+            ("only_dots", "import:."),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["on_module", "on_package", "on_inner_run", "from_root", "relative_module"]);
+    }
+
+    #[test]
+    fn an_imported_instance_is_owned_when_every_instance_it_can_name_is_of_a_project_class() {
+        let project = vec![
+            file("src/shop/models.py", &[], &["class:Settings=", "class:Remote=vendor.Client"]),
+            file("src/shop/state/store.py", &[], &["instance:current=Settings", "instance:db=sqlite3.Connection"]),
+            file("src/shop/plugins/__init__.py", &[], &["instance:registry=Settings"]),
+            file("src/first/conf.py", &[], &["instance:shared=Settings"]),
+            file("src/second/conf.py", &[], &["instance:shared=Remote"]),
+            file("__init__.py", &[], &["instance:root=Settings"]),
+        ];
+        let owners = [
+            ("nested", "import:shop.state.store.current"),
+            ("short_run", "import:store.current"),
+            ("in_package_file", "import:shop.plugins.registry"),
+            ("package_file_by_name", "import:shop.plugins.__init__.registry"),
+            ("relative_name_only", "import:.current"),
+            ("one_of_two_named", "import:first.conf.shared"),
+            ("either_of_two", "import:conf.shared"),
+            ("either_relative", "import:.shared"),
+            ("of_a_library_type", "import:shop.state.store.db"),
+            ("skips_a_folder", "import:shop.store.current"),
+            ("part_of_a_folder_name", "import:state.tore.current"),
+            ("in_the_root_package", "import:.root"),
+            ("no_such_instance", "import:shop.state.store.missing"),
+        ];
+        assert_eq!(
+            reported_attributes(&owners, project),
+            ["nested", "short_run", "in_package_file", "relative_name_only", "one_of_two_named", "in_the_root_package"]
+        );
+    }
+
+    #[test]
+    fn a_class_reads_its_own_attributes_unless_a_library_class_is_above_it() {
+        let project = vec![
+            file(
+                "app/models.py",
+                &[],
+                &[
+                    "class:Ping=Pong",
+                    "class:Pong=Ping",
+                    "class:Tick=Tock",
+                    "class:Tock=Tick,vendor.Base",
+                    "class:Top=vendor.Base",
+                    "class:Middle=Top",
+                    "class:Leaf=Middle",
+                    "class:Twin=",
+                    "class:Heir=Twin",
+                    "class:Selfish=Selfish",
+                ],
+            ),
+            file("app/other.py", &[], &["class:Twin=vendor.Base"]),
+        ];
+        let owners = [
+            ("in_a_cycle", "owner:Ping"),
+            ("in_a_cycle_too", "owner:Pong"),
+            ("cycle_below_library", "owner:Tick"),
+            ("cycle_with_library", "owner:Tock"),
+            ("under_library", "owner:Top"),
+            ("two_below_library", "owner:Middle"),
+            ("three_below_library", "owner:Leaf"),
+            ("one_of_two_classes_is_a_library_one", "owner:Twin"),
+            ("below_such_a_name", "owner:Heir"),
+            ("its_own_base", "ref:Selfish"),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["in_a_cycle", "in_a_cycle_too", "its_own_base"]);
     }
 }

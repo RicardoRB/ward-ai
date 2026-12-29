@@ -6,6 +6,7 @@ mod accessibility;
 pub mod architecture;
 mod cyclic;
 mod general;
+mod owners;
 pub(in crate::application::rule) mod summary_cache;
 mod unique_annotation;
 mod unused;
