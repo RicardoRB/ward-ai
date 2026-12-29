@@ -22,6 +22,8 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, Dependen
 use ward_analysis_api::domain::port::{DependencySupport, OutsideReads, WorkLimit};
 use crate::domain::check::{RelatedFile, RelatedFiles};
 use crate::domain::flow::RelatedGraphs;
+#[cfg(any(test, feature = "verify-shared"))]
+use crate::domain::flow::taint::Alone;
 use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, ProjectCalls, ProjectShared, SitePostings, may_vouch, slim};
 
 /// The graphs of the files each unit reaches through its dependencies.
@@ -278,20 +280,20 @@ impl Related {
         let Some(&id) = self.ids.get(path) else {
             return (RelatedGraphs::default(), FileShared::default());
         };
-        let own = slim(own);
-        let (related, shared) = self.around(path, id, &own);
+        let slimmed = slim(own);
+        let (related, shared) = self.around(path, id, &slimmed);
+        // what is read alone takes the file's own graphs with all their nodes, as its rules do
         #[cfg(any(test, feature = "verify-shared"))]
-        let shared = self.with_full(shared, path, id, &own);
+        let shared = self.verified(shared, (path, id), &related, &slimmed, own);
+        #[cfg(any(test, feature = "verify-shared"))]
+        let shared = self.with_full(shared, (path, id), &slimmed, own);
         (related, shared)
     }
 
     /// What `of` gives for the file `id`, whose own graphs as others read them are `own`.
     fn around(&self, path: &str, id: u32, own: &[ControlFlowGraph]) -> (RelatedGraphs, FileShared) {
         if let Some((related, shared)) = self.in_component(id, own) {
-            let shared = shared.with_catalog(Arc::clone(&self.catalog));
-            #[cfg(any(test, feature = "verify-shared"))]
-            shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
-            return (related, shared);
+            return (related, shared.with_catalog(Arc::clone(&self.catalog)));
         }
         let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
@@ -303,8 +305,6 @@ impl Related {
         let related = RelatedGraphs::new(related);
         let shared = FileShared::default().with_catalog(Arc::clone(&self.catalog));
         let shared = if own == self.graphs[id as usize].as_slice() { self.reading_postings(shared, id, &closure, around) } else { shared };
-        #[cfg(any(test, feature = "verify-shared"))]
-        shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(related.iter().cloned().collect()));
         (related, shared)
     }
 
@@ -345,26 +345,6 @@ impl Related {
             .with_declarations(&self.declarations, with_own, related)
     }
 
-    /// Verify mode: `shared` with the graphs that `around` reads for the file `id` with all their
-    /// nodes, when some of them are slim.
-    #[cfg(any(test, feature = "verify-shared"))]
-    fn with_full(&self, shared: FileShared, path: &str, id: u32, own: &[ControlFlowGraph]) -> FileShared {
-        let mut files = self.closure[id as usize].ids();
-        if may_vouch(own) || may_vouch(&self.graphs_of(&files)) {
-            let around = self.dependents_around(path, &files);
-            files.extend(around);
-        }
-        if files.iter().all(|file| self.full[*file as usize].is_none()) {
-            return shared;
-        }
-        let full = files
-            .iter()
-            .flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize]))
-            .cloned()
-            .collect();
-        shared.with_full_related(path, RelatedGraphs::new(full))
-    }
-
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
         files.iter().flat_map(|file| &self.graphs[*file as usize]).cloned().collect()
     }
@@ -388,6 +368,40 @@ impl Related {
     #[cfg(test)]
     fn closure_names(&self, path: &str) -> Vec<String> {
         self.closure_at(path).iter().map(|file| self.names[*file as usize].clone()).collect()
+    }
+}
+
+// What verify mode compares the shared parts of a file with.
+#[cfg(any(test, feature = "verify-shared"))]
+impl Related {
+    /// Verify mode: `shared`, whose parts are built from the file's `slimmed` graphs and `related`,
+    /// compared with the parts built from its `own` graphs and the graphs read for it alone.
+    fn verified(&self, shared: FileShared, (path, id): (&str, u32), related: &RelatedGraphs, slimmed: &[ControlFlowGraph], own: &[ControlFlowGraph]) -> FileShared {
+        let alone = if shared.in_component() {
+            self.graphs_of(&self.closure[id as usize].ids())
+        } else {
+            related.iter().cloned().collect()
+        };
+        shared.verified(path, slimmed, related, Alone::of(own, RelatedGraphs::new(alone)))
+    }
+
+    /// Verify mode: `shared` with what is read alone of the graphs that `around` reads for the file
+    /// `id` with all their nodes, when some of them are slim.
+    fn with_full(&self, shared: FileShared, (path, id): (&str, u32), slimmed: &[ControlFlowGraph], own: &[ControlFlowGraph]) -> FileShared {
+        let mut files = self.closure[id as usize].ids();
+        if may_vouch(slimmed) || may_vouch(&self.graphs_of(&files)) {
+            let around = self.dependents_around(path, &files);
+            files.extend(around);
+        }
+        if files.iter().all(|file| self.full[*file as usize].is_none()) {
+            return shared;
+        }
+        let full = files
+            .iter()
+            .flat_map(|file| self.full[*file as usize].as_ref().unwrap_or(&self.graphs[*file as usize]))
+            .cloned()
+            .collect();
+        shared.with_full_related(path, Alone::of(own, RelatedGraphs::new(full)))
     }
 }
 
@@ -728,6 +742,27 @@ pub(super) mod tests {
             // the known and the declared methods of the closure come from the postings, not from its graphs.
             assert_eq!(shared.builds(), 3, "{name}");
         }
+    }
+
+    #[test]
+    fn many_rules_over_one_file_read_the_parts_that_verify_mode_built_for_it_once() {
+        use crate::domain::flow::taint::{Alone, TaintEntry, TaintSpec, run_viewed};
+        use ward_analysis_api::domain::ir::FlowSiteKind;
+        let related = lowered(&[("A.java", "A load exec query"), ("B.java", "B load")], vec![("A.java", "B.java")]);
+        let own = own(&related, "A.java");
+        let (around, shared) = related.of("A.java", &own);
+        // no graph here is slim, so the full graphs are given by hand
+        let full = Alone::of(&own, RelatedGraphs::new(around.iter().cloned().collect()));
+        let shared = shared.with_full_related("A.java", full);
+        let entry = |name: &str, guarded: Vec<usize>| TaintEntry::new(FlowSiteKind::Call, name, None, None, guarded);
+        let before = shared.alone_work();
+        for rule in 0..40 {
+            let sink = if rule % 2 == 0 { "callexec" } else { "callquery" };
+            let spec = TaintSpec::new(vec![entry("callload", Vec::new())], vec![entry(sink, vec![0])], Vec::new(), Vec::new());
+            let _ = run_viewed(&own, &around, &shared, None, &spec);
+        }
+        assert_eq!(before, (6, 6, 0), "the known and declared methods, sites, bound types, reached methods and facts, twice");
+        assert_eq!(shared.alone_work(), before, "no rule builds any of them again");
     }
 
     #[test]

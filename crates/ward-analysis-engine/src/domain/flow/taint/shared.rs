@@ -204,10 +204,78 @@ pub struct FileShared {
     closure_sites: Option<ClosureSites>,
     /// What the file and the files around it declare, read from the project's postings.
     closure_declared: Option<(Known, Declared, ClosureExternals)>,
-    /// Verify mode (#1395): the path of the file and the graphs around it with their syntax nodes,
-    /// when those the rules read are slim.
+    /// Verify mode (#1395): the path of the file and what is read alone of the graphs around it with
+    /// their syntax nodes, when those the rules read are slim.
     #[cfg(any(test, feature = "verify-shared"))]
-    full: Option<(String, RelatedGraphs)>,
+    full: Option<(String, Box<Alone>)>,
+    /// Verify mode: what is read alone of the graphs around the file that the rules read.
+    #[cfg(any(test, feature = "verify-shared"))]
+    alone: Kept,
+    /// How many times a rule found nothing kept and read the file alone again.
+    #[cfg(test)]
+    rebuilt: AtomicUsize,
+}
+
+/// Verify mode: the graphs around a file read for it alone, and the parts built from them alone,
+/// with no component, catalog or postings. Every part is built here, before any rule is in sight,
+/// so no rule can influence one: a shared part that depended on the first rule that read it would
+/// still differ from the part here. Only the near methods, which depend on the project of a rule,
+/// wait for it. The rules of the file read these parts instead of building them again each time.
+#[cfg(any(test, feature = "verify-shared"))]
+#[derive(Debug)]
+pub struct Alone {
+    related: RelatedGraphs,
+    shared: FileShared,
+}
+
+/// Verify mode: where the parts read alone of a file come from.
+#[cfg(any(test, feature = "verify-shared"))]
+#[derive(Debug, Default)]
+enum Kept {
+    /// None are kept: a rule builds them.
+    #[default]
+    Nothing,
+    /// These parts are those of an [`Alone`]: they were built from the graphs alone already, and
+    /// building them again would only compare the same function with itself.
+    Itself,
+    Held(Box<Alone>),
+}
+
+/// Verify mode: the parts read alone that one rule reads.
+#[cfg(any(test, feature = "verify-shared"))]
+pub(super) enum AloneParts<'a> {
+    Kept(&'a RelatedGraphs, &'a FileShared),
+    Built(Box<Alone>),
+}
+
+#[cfg(any(test, feature = "verify-shared"))]
+impl AloneParts<'_> {
+    pub(super) fn parts(&self) -> (&RelatedGraphs, &FileShared) {
+        match self {
+            Self::Kept(related, shared) => (related, shared),
+            Self::Built(alone) => alone.parts(),
+        }
+    }
+}
+
+#[cfg(any(test, feature = "verify-shared"))]
+impl Alone {
+    /// Every part of the file whose own graphs are `graphs`, with `related` around it.
+    #[must_use]
+    pub fn of(graphs: &[ControlFlowGraph], related: RelatedGraphs) -> Self {
+        let shared = FileShared { alone: Kept::Itself, ..FileShared::default() };
+        shared.known(graphs, &related);
+        shared.site_index(graphs, &related);
+        shared.own_sites(graphs);
+        shared.bound(graphs, &related);
+        shared.declared(graphs, &related);
+        shared.facts(graphs, &related);
+        Self { related, shared }
+    }
+
+    pub(super) fn parts(&self) -> (&RelatedGraphs, &FileShared) {
+        (&self.related, &self.shared)
+    }
 }
 
 // Building the shared part of a file.
@@ -271,19 +339,47 @@ impl FileShared {
     }
 }
 
-// The graphs that verify mode compares the slim ones with.
+// What verify mode reads alone, to compare with what is shared and with the slim graphs.
 #[cfg(any(test, feature = "verify-shared"))]
 impl FileShared {
-    /// These parts of the file at `path`, whose related graphs with all their nodes are `full`.
+    /// These parts of the file at `path`, whose related graphs with all their nodes `full` reads.
     #[must_use]
-    pub fn with_full_related(mut self, path: &str, full: RelatedGraphs) -> Self {
-        self.full = Some((path.to_owned(), full));
+    pub fn with_full_related(mut self, path: &str, full: Alone) -> Self {
+        self.full = Some((path.to_owned(), Box::new(full)));
         self
     }
 
-    /// The path and the full related graphs given to `with_full_related`.
-    pub(super) fn full_related(&self) -> Option<(&str, &RelatedGraphs)> {
-        self.full.as_ref().map(|(path, full)| (path.as_str(), full))
+    /// The path and what was given to `with_full_related`.
+    pub(super) fn full_related(&self) -> Option<(&str, &Alone)> {
+        self.full.as_ref().map(|(path, full)| (path.as_str(), full.as_ref()))
+    }
+
+    /// What a rule reads alone of the file whose own graphs are `graphs`, with `related` around it:
+    /// the parts kept by `verified`, these parts when they were built alone, else parts built now.
+    pub(super) fn alone<'a>(&'a self, graphs: &[ControlFlowGraph], related: &'a RelatedGraphs) -> AloneParts<'a> {
+        match &self.alone {
+            Kept::Itself => AloneParts::Kept(related, self),
+            Kept::Held(alone) => AloneParts::Kept(&alone.related, &alone.shared),
+            Kept::Nothing => {
+                #[cfg(test)]
+                self.rebuilt.fetch_add(1, Ordering::Relaxed);
+                AloneParts::Built(Box::new(Alone::of(graphs, RelatedGraphs::new(related.iter().cloned().collect()))))
+            }
+        }
+    }
+
+    /// How many parts were built for the kept graphs and for the full ones, and how many times a
+    /// rule read the file alone again.
+    #[cfg(test)]
+    pub(crate) fn alone_work(&self) -> (usize, usize, usize) {
+        let kept = match &self.alone {
+            Kept::Held(alone) => Some(alone.as_ref()),
+            _ => None,
+        };
+        let full = self.full.as_ref().map(|(_, full)| full.as_ref());
+        let held = [kept, full].map(|alone| alone.map_or(0, |alone| alone.shared.builds()));
+        let again = [Some(self), kept.map(|alone| &alone.shared), full.map(|alone| &alone.shared)];
+        (held[0], held[1], again.into_iter().flatten().map(|shared| shared.rebuilt.load(Ordering::Relaxed)).sum())
     }
 }
 
@@ -391,10 +487,20 @@ impl FileShared {
     }
 
     /// Verify mode: panics, naming the part, when a part that these parts share differs from the
-    /// part `alone` builds for the same file from `alone_related`, the graphs read for it alone.
+    /// part that `alone` built for the same file from the graphs read for it alone; else gives these
+    /// parts keeping `alone`, for the rules of the file to read.
     #[cfg(any(test, feature = "verify-shared"))]
-    pub fn verify(&self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: &Self, alone_related: &RelatedGraphs) {
+    #[must_use]
+    pub fn verified(mut self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: Alone) -> Self {
+        self.verify(path, graphs, related, &alone);
+        self.alone = Kept::Held(Box::new(alone));
+        self
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn verify(&self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: &Alone) {
         let same = |part: &str, equal: bool| assert!(equal, "shared taint part `{part}` of {path} differs from the part built for the file alone");
+        let (alone_related, alone) = alone.parts();
         same("related graphs", related.iter().eq(alone_related.iter()));
         same("known methods", self.known(graphs, related) == alone.known(graphs, alone_related));
         same("site names", self.site_names(graphs, related) == alone.site_names(graphs, alone_related));
@@ -689,6 +795,87 @@ mod tests {
         assert!(third.reach(&files[2], &third_related).contains_key("Shop#rate/1"), "one file declares it");
         let first = FileShared::within(component);
         assert!(first.reach(&files[0], &RelatedGraphs::around(all, 0..2)).contains_key("Shop#price/1"), "only the second file declares it");
+    }
+
+    /// The own and related graphs of a file, and what verify mode reads alone of them.
+    fn verified_against_alone(shared: FileShared) {
+        let (own, related) = verified_file();
+        let alone = Alone::of(&own, RelatedGraphs::new(related.iter().cloned().collect()));
+        let _ = shared.verified("Caller.java", &own, &related, alone);
+    }
+
+    fn verified_file() -> (Vec<ControlFlowGraph>, RelatedGraphs) {
+        let own = vec![graph("Caller#run(0)", vec![call("clean")])];
+        let related = vec![graph("Helper#clean(1)", vec![call("trim"), parameter("@Body", "Order")])];
+        (own, RelatedGraphs::new(related))
+    }
+
+    /// Own and related graphs that no part of `verified_file` matches.
+    fn other_file() -> (Vec<ControlFlowGraph>, RelatedGraphs) {
+        let own = vec![graph("Other#go(0)", vec![call("wash")])];
+        let related = vec![graph("Tool#wash(1)", vec![call("scrub"), parameter("@Path", "Item")])];
+        (own, RelatedGraphs::new(related))
+    }
+
+    #[test]
+    fn parts_built_from_the_graphs_of_the_file_pass_the_check() {
+        let (own, related) = verified_file();
+        let shared = FileShared::default();
+        shared.facts(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `known methods` of Caller.java differs")]
+    fn known_methods_built_from_other_graphs_fail_the_check() {
+        let (own, related) = other_file();
+        let shared = FileShared::default();
+        shared.known(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `site names` of Caller.java differs")]
+    fn site_names_built_from_other_graphs_fail_the_check() {
+        let (own, related) = other_file();
+        let shared = FileShared::default();
+        shared.site_index(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `bound types` of Caller.java differs")]
+    fn bound_types_built_from_other_graphs_fail_the_check() {
+        let (own, related) = other_file();
+        let shared = FileShared::default();
+        shared.bound(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `declared methods` of Caller.java differs")]
+    fn declared_methods_built_from_other_graphs_fail_the_check() {
+        let (own, related) = other_file();
+        let shared = FileShared::default();
+        shared.declared(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `reached methods` of Caller.java differs")]
+    fn reached_methods_built_from_other_graphs_fail_the_check() {
+        let (own, related) = other_file();
+        let shared = FileShared::default();
+        shared.reach(&own, &related);
+        verified_against_alone(shared);
+    }
+
+    #[test]
+    #[should_panic(expected = "shared taint part `reached method facts` of Caller.java differs")]
+    fn facts_that_differ_from_those_of_the_reached_methods_fail_the_check() {
+        let shared = FileShared::default();
+        shared.facts.set(ReachFacts::default()).expect("no facts yet");
+        verified_against_alone(shared);
     }
 
     #[test]
