@@ -93,6 +93,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   are not calls, so a check after an edit no longer reads the bodies of every caller, with the same findings (#1406).
 - The compiler facts of a Cargo workspace keep each package apart unless one holds a file of another, so a check
   after an edit reads only the crates of the edited package and those they depend on, with the same findings (#1406).
+- With two or more jobs, a run that analyses an edited Rust file starts to load the compiler facts beside the
+  preparation of the files in place of after it, so it is faster, with the same findings (#1406).
 - A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
   are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
   one variable no longer takes memory with the square of its length (#1395).

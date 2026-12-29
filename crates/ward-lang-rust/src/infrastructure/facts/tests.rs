@@ -282,3 +282,29 @@ fn the_facts_of_a_file_asked_before_during_and_after_the_load_are_the_same() {
         assert_eq!(kept, usize::from(!expected.is_empty()), "the answer of the file is worked out and kept once");
     }
 }
+
+/// A one-file project that loads on two threads over `cache`, reporting its phases to `work`.
+fn kept_project(lib: &SourceUnit, cache: &Arc<Kept>, work: &Arc<Recorded>) -> Arc<dyn TypeFacts> {
+    let limit = Arc::new(WorkLimit::new(2).expect("limit"));
+    let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), limit).with_work(work.clone()).with_cache(cache.clone());
+    CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project")
+}
+
+#[test]
+fn only_a_file_that_no_run_has_missed_loads_the_facts_ahead() {
+    let cache = Arc::new(Kept::default());
+    let lib = unit("src/lib.rs", "pub fn run() {}\n");
+    let loads = |lib: &SourceUnit, ask: &dyn Fn(&dyn TypeFacts)| {
+        let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+        ask(kept_project(lib, &cache, &work).as_ref());
+        work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rules: rust compiler facts").count()
+    };
+    assert_eq!(loads(&lib, &|facts| facts.load_ahead(&[&lib])), 1, "no run has seen it");
+    let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+    let missing = kept_project(&lib, &cache, &work);
+    missing.load_ahead(&[&lib]);
+    missing.prefetch_missed(&[&lib]);
+    assert_eq!(loads(&lib, &|facts| facts.load_ahead(&[&lib])), 0, "a run missed it, and it asked for no fact");
+    let edited = unit("src/lib.rs", "pub fn run() { }\n");
+    assert_eq!(loads(&edited, &|facts| facts.load_ahead(&[&edited])), 1, "an edit is new");
+}

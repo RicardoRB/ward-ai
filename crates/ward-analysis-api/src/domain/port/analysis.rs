@@ -326,6 +326,12 @@ pub trait TypeFacts: Send + Sync {
         self.prefetch();
     }
 
+    /// Loads, on the calling thread, what [`Self::prefetch_missed`] would start for the files among
+    /// `units`, all that a run analyses, that no run has analysed as they are now: the run then
+    /// misses them for sure, so the load can go beside the preparation that finds the other misses.
+    /// Nothing by default, and nothing when no such file needs it.
+    fn load_ahead(&self, _units: &[&SourceUnit]) {}
+
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
         String::new()
