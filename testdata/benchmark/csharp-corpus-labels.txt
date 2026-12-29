@@ -1428,6 +1428,7 @@ ward:csharp/region-directive | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObj
 ward:csharp/region-directive | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:41 | tp | #region JPropertyList wraps a nested class, a real region directive
 ward:csharp/region-directive | newtonsoft-json/Src/Newtonsoft.Json/WriteState.cs:1 | tp | #region License wrapping the file header, a real region directive
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:121 | tp | throw new NullReferenceException(...) throws a reserved type
+ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:23 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:33 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:63 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:75 | tp | throw new NullReferenceException(...) throws a reserved type
@@ -1435,7 +1436,6 @@ ward:csharp/reserved-exception-type | eshop/src/Identity.API/Quickstart/Account/
 ward:csharp/reserved-exception-type | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:42 | tp | throws a plain Exception for an invalid return URL
 ward:csharp/reserved-exception-type | eshop/src/Identity.API/UsersSeed.cs:37 | tp | throws a plain Exception in the user seed
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/ErrorHandlingAttribute.cs:59 | tp | throws a plain Exception in a sample
-ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/ExceptionTests.cs:71 | fp | the Exception is only built as the inner exception of a JsonWriterException in a test, not thrown
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:1507 | tp | throws a plain Exception in a test helper
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:5356 | tp | throws a plain Exception in a test
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:1104 | tp | throws a plain Exception from a test stream
@@ -2719,6 +2719,7 @@ ward:csharp/region-directive | newtonsoft-json/Src/Newtonsoft.Json/Linq/JPropert
 ward:csharp/region-directive | newtonsoft-json/Src/Newtonsoft.Json/WriteState.cs:1 | tp | #region License wrapping the file header, a real region directive
 ward:csharp/region-directive | fluentvalidation/src/FluentValidation/AsyncValidatorInvokedSynchronouslyException.cs:1 | tp | #region License wrapping the file header, a real region directive
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:121 | tp | throw new NullReferenceException(...) throws a reserved type
+ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:23 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:33 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:63 | tp | throw new NullReferenceException(...) throws a reserved type
 ward:csharp/reserved-exception-type | eshop/src/ClientApp/Animations/FadeToAnimation.cs:75 | tp | throw new NullReferenceException(...) throws a reserved type
@@ -2726,7 +2727,6 @@ ward:csharp/reserved-exception-type | eshop/src/Identity.API/Quickstart/Account/
 ward:csharp/reserved-exception-type | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:42 | tp | throws a plain Exception for an invalid return URL
 ward:csharp/reserved-exception-type | eshop/src/Identity.API/UsersSeed.cs:37 | tp | throws a plain Exception in the user seed
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/ErrorHandlingAttribute.cs:59 | tp | throws a plain Exception in a sample
-ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/ExceptionTests.cs:71 | fp | the Exception is only built as the inner exception of a JsonWriterException in a test, not thrown
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:1507 | tp | throws a plain Exception in a test helper
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:5356 | tp | throws a plain Exception in a test
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:1104 | tp | throws a plain Exception from a test stream

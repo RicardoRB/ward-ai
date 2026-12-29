@@ -519,7 +519,6 @@ ward:python/logging-f-string | flask/src/flask/app.py:875 | tp | logger.error is
 ward:python/magic-number | flask/examples/celery/src/task_app/tasks.py:14 | tp | sleep delay 5 seconds is an unnamed literal passed to time.sleep
 ward:python/magic-number | flask/examples/tutorial/flaskr/blog.py:52 | tp | literal HTTP status 404 passed to abort in production code
 ward:python/magic-number | flask/examples/tutorial/flaskr/blog.py:55 | tp | literal HTTP status 403 passed to abort in production code
-ward:python/magic-number | flask/src/flask/app.py:1194 | fp | len_rv == 3 checks the arity of a view return tuple (the 3-tuple form); a structural check, not a magic value, and the length comes through a variable so the len() exemption does not see it
 ward:python/magic-number | flask/src/flask/app.py:497 | tp | redirect status codes 307 and 308 written bare in a set membership test
 ward:python/magic-number | httpx/httpx/_auth.py:201 | tp | literal HTTP status 401 compared bare
 ward:python/magic-number | httpx/httpx/_auth.py:307 | tp | byte count 8 passed inline to os.urandom
@@ -534,6 +533,7 @@ ward:python/magic-number | httpx/httpx/_status_codes.py:50 | tp | bare status ra
 ward:python/magic-number | httpx/httpx/_status_codes.py:57 | tp | bare status range bounds 200 and 299 in the success check
 ward:python/magic-number | httpx/httpx/_status_codes.py:64 | tp | bare status range bounds 300 and 399 in the redirect check
 ward:python/magic-number | httpx/httpx/_status_codes.py:71 | tp | bare status range bounds 400 and 499 in the client error check
+ward:python/magic-number | httpx/httpx/_status_codes.py:78 | tp | bare status range bounds 500 and 599 in the server error check
 ward:python/magic-number | httpx/httpx/_transports/wsgi.py:95 | tp | default ports 80 and 443 as dict values with no named constant
 ward:python/magic-number | httpx/httpx/_urlparse.py:414 | tp | default ports 21, 80 and 443 as dict values with no named constant
 ward:python/method-name | httpx/httpx/_urlparse.py:478 | tp | module-level function named PERCENT is upper-case, not snake_case

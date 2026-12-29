@@ -243,6 +243,7 @@ fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltChe
         kind: body.required("name")?,
         skip: body.optional_strings("skip")?,
         position: position(body)?,
+        escape: escape(body)?,
     };
     Ok(unit(IdentifierPatternCheck::new(
         filter(body, table.clone())?,
@@ -251,6 +252,18 @@ fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltChe
         body.required("message")?,
         regex(body, "exempt-attribute")?,
     )))
+}
+
+/// The one character of the `escape` key, if the body has it.
+fn escape(body: &RuleBody) -> Result<Option<char>, BodyError> {
+    let Some(written) = body.string("escape")? else {
+        return Ok(None);
+    };
+    let mut characters = written.chars();
+    match (characters.next(), characters.next()) {
+        (Some(only), None) => Ok(Some(only)),
+        _ => Err(BodyError::Invalid("escape must be one character".to_owned())),
+    }
 }
 
 fn target(value: &str) -> Result<Target, BodyError> {
@@ -298,6 +311,7 @@ fn legacy_name_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCh
         kind: body.required("name")?,
         skip: body.optional_strings("skip")?,
         position: Position::default(),
+        escape: None,
     };
     Ok(unit(IdentifierPatternCheck::new(
         filter,

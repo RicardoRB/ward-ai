@@ -77,17 +77,11 @@ fn globs(manifest: &Table, key: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ward_analysis_api::domain::best_effort::best_effort;
     use std::fs;
 
     fn root(files: &[(&str, &str)]) -> PathBuf {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!("ward-cargo-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
-        for (name, content) in files {
-            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
-            fs::write(root.join(name), content).unwrap();
-        }
-        root
+        crate::infrastructure::dependency::scratch_project::scratch("cargo", files)
     }
 
     #[test]
@@ -95,7 +89,7 @@ mod tests {
         let text = "[dependencies]\nSerde_Json = \"1\"\nalias = { package = \"real_name\", version = \"1\" }\n[dev-dependencies]\nserde-json = \"1\"\ntempfile = \"3\"\n[build-dependencies]\ncc = \"1\"\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n";
         let dir = root(&[("Cargo.toml", text)]);
         let manifest = CargoManifest::read(&dir, &dir).unwrap();
-        let _ = fs::remove_dir_all(&dir);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         let declared: Vec<String> = manifest.declared.iter().map(|(name, scope)| format!("{name}:{}", scope.name())).collect();
         assert_eq!(declared, ["serde-json:runtime", "real-name:runtime", "cc:runtime", "tempfile:test", "libc:runtime"]);
     }
@@ -106,7 +100,7 @@ mod tests {
         let error = CargoManifest::read(&dir, &dir).unwrap_err();
         assert_eq!((error.subject.as_str(), error.reason.as_str()), ("Cargo.toml", "it is not valid TOML"));
         let member = CargoManifest::read(&dir, &dir.join("sub")).unwrap();
-        let _ = fs::remove_dir_all(&dir);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         assert_eq!((member.manifest.as_str(), member.declared.len()), ("sub/Cargo.toml", 0));
     }
 
@@ -115,10 +109,10 @@ mod tests {
         let text = "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/old\"]\n";
         let dir = root(&[("Cargo.toml", text), ("crates/a/Cargo.toml", ""), ("crates/old/Cargo.toml", ""), ("crates/none/readme", "")]);
         let found: Vec<String> = members(&dir).iter().map(|member| member.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let _ = fs::remove_dir_all(&dir);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         assert_eq!(found, ["crates/a"]);
         let plain = root(&[("Cargo.toml", "[package]\nname = \"x\"\n"), ("crates/a/Cargo.toml", "")]);
         assert!(members(&plain).is_empty());
-        let _ = fs::remove_dir_all(&plain);
+        best_effort("temp-dir-removal-failed", fs::remove_dir_all(&plain));
     }
 }

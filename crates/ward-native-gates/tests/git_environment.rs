@@ -11,7 +11,7 @@ use ward_native_gates::infrastructure::process::{git_command, isolate_git, Proce
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ward-git-env-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     fs::create_dir_all(&dir).expect("folder");
     fs::canonicalize(dir).expect("canonical")
 }

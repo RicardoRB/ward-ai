@@ -44,6 +44,8 @@ mod rust_bodies;
 mod rust_edit_back;
 #[path = "partial_check/rust_resolution.rs"]
 mod rust_resolution;
+#[path = "partial_check/rust_targets.rs"]
+mod rust_targets;
 #[path = "partial_check/scenarios.rs"]
 mod scenarios;
 #[path = "partial_check/stored_rounds.rs"]

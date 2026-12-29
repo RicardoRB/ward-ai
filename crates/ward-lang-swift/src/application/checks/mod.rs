@@ -6,7 +6,7 @@ use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment}
 use crate::domain::checks::flag_callers::FlagParameterCheck;
 use crate::domain::checks::over_facts::OverFacts;
 use crate::domain::checks::repeated_block;
-use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
+use crate::domain::checks::{xct_matchers, optional_booleans, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
@@ -85,6 +85,10 @@ const FINDERS: &[(&str, Find)] = &[
     (
         "swift-discouraged-optional-collection",
         optional_collections::discouraged_optional_collection,
+    ),
+    (
+        "swift-discouraged-optional-boolean",
+        optional_booleans::discouraged_optional_boolean,
     ),
     ("swift-right-curly", layout::right_curly),
     (

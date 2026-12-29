@@ -60,7 +60,7 @@ fn ward_toml_accepts(path: &str) -> bool {
     fs::create_dir_all(&dir).expect("create");
     fs::write(dir.join("ward.toml"), document).expect("write");
     let verdict = TomlConfigurationReader.read(&dir.join("ward.toml")).err().map(|error| error.to_string());
-    let _ = fs::remove_dir_all(&dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     verdict.is_none_or(|message| !["Unknown top-level key", "is no longer supported", "is not a key of this table"].iter().any(|unknown| message.contains(unknown)))
 }
 

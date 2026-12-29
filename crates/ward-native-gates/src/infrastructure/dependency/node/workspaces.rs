@@ -73,13 +73,13 @@ mod tests {
     fn found(files: &[(&str, &str)]) -> Vec<String> {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-nodews-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for (name, content) in files {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
         }
         let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         names
     }
 

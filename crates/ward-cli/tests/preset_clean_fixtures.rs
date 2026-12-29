@@ -69,8 +69,8 @@ impl Project {
     /// Writes the configuration the way a user gets it: `ward init --preset <preset> --yes`, which
     /// writes `ward.toml` (the `ward` and `ward-format` gates among others) and `ward-rules.toml`.
     fn init(&self, preset: &str) {
-        let _ = fs::remove_file(self.0.join("ward.toml"));
-        let _ = fs::remove_file(self.0.join("ward-rules.toml"));
+        ward_analysis_api::domain::best_effort::best_effort("temporary-file-removal-failed", fs::remove_file(self.0.join("ward.toml")));
+        ward_analysis_api::domain::best_effort::best_effort("temporary-file-removal-failed", fs::remove_file(self.0.join("ward-rules.toml")));
         let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["init", "--preset", preset, "--yes"]).current_dir(&self.0).output().expect("run ward init");
         assert!(out.status.success(), "ward init --preset {preset} failed:\n{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     }
@@ -127,7 +127,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 

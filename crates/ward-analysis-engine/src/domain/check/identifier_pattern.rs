@@ -21,6 +21,18 @@ pub struct NameSite {
     pub skip: BTreeSet<String>,
     /// Where the declaration stands.
     pub position: Position,
+    /// The character that may wrap a name without being part of it, such as a Swift backtick.
+    pub escape: Option<char>,
+}
+
+impl NameSite {
+    /// `written` without the escape character that wraps it, or `written` itself.
+    fn unescaped<'a>(&self, written: &'a str) -> &'a str {
+        self.escape
+            .and_then(|escape| written.strip_prefix(escape)?.strip_suffix(escape))
+            .filter(|inner| !inner.is_empty())
+            .unwrap_or(written)
+    }
 }
 
 /// Checks the name of each selected declaration against a pattern the whole name must match.
@@ -97,11 +109,12 @@ impl RuleCheck for IdentifierPatternCheck {
             .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit, &[]))
             .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
             .filter_map(|name| {
-                let own = text(name);
-                (!self.pattern.is_whole_match(&own)).then(|| {
+                let written = text(name);
+                let own = self.name.unescaped(&written);
+                (!self.pattern.is_whole_match(own)).then(|| {
                     RuleMatch::at(
                         name.span,
-                        self.message.replace("{value}", &own).replace("{max}", ""),
+                        self.message.replace("{value}", own).replace("{max}", ""),
                     )
                 })
             })

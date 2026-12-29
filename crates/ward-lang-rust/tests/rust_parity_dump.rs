@@ -59,7 +59,7 @@ fn the_dumps_of_the_fixtures_keep_their_digests() {
     let scopes = RustScopes::new(Arc::new(RustBuiltins));
     for file in files {
         let text = fs::read_to_string(&file).expect("file");
-        let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, &text).expect("unit");
+        let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, text).expect("unit");
         let parsed = RustFrontend.parse(&unit);
         if !parsed.diagnostics.is_empty() {
             continue;

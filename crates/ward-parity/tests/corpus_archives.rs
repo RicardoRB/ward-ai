@@ -16,7 +16,9 @@ fn testdata() -> PathBuf {
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ward-corpus-archives-{}-{name}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).expect("remove the old folder");
+    }
     fs::create_dir_all(&dir).expect("scratch");
     dir
 }
@@ -100,7 +102,7 @@ fn a_tampered_archive_fails_before_anything_is_unpacked() {
     let run = fetch(&dir, &"0".repeat(64), &archive);
     let output = String::from_utf8_lossy(&run.stderr).into_owned();
     let unpacked = dir.join("out/java").exists();
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).expect("clean up");
     assert!(!run.status.success());
     assert!(output.contains("sha-256 mismatch"), "{output}");
     assert!(!unpacked);
@@ -112,7 +114,7 @@ fn an_archive_with_the_pinned_hash_is_unpacked_and_linked() {
     let archive = tar(&dir);
     let run = fetch(&dir, &sha256(&archive), &archive);
     let (file, link) = (dir.join("out/java/top/File.java").exists(), dir.join("out/archives/java/commons.tar.gz").exists());
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).expect("clean up");
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     assert!(file && link);
 }
@@ -133,7 +135,7 @@ fn the_group_filter_fetches_only_the_named_groups() {
         .expect("sh runs");
     let present = |path: &str| dir.join("out").join(path).exists();
     let seen = (present("kotlin/top"), present("javascript/top"), present("typescript"), present("archives/typescript"));
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).expect("clean up");
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     assert_eq!(seen, (true, true, false, false));
 }

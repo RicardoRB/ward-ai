@@ -45,7 +45,7 @@ impl Root {
     fn new() -> Root {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!("ward-agent-contract-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).expect("create");
         Root(fs::canonicalize(dir).expect("temp dir"))
     }
@@ -53,7 +53,7 @@ impl Root {
 
 impl Drop for Root {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 
@@ -210,7 +210,8 @@ fn a_user_owned_file_in_the_way_is_planned_as_a_conflict_and_nothing_is_written(
         fs::write(target, "user-owned\n").expect("user file");
         let plan = integration.plan(&root.0, &IntegrationRequest::install()).expect("plan");
         let before = snapshot(&root.0);
-        let _ = integration.integrate(&root.0, &IntegrationRequest::install());
+        let result = integration.integrate(&root.0, &IntegrationRequest::install()).expect("integrate");
+        assert_eq!(result.status, ward_cli::domain::agent::IntegrationStatus::Conflict, "{}", integration.id());
         assert!(plan.iter().any(|change| change.action == FileAction::Conflict), "{}: {plan:?}", integration.id());
         assert_eq!(snapshot(&root.0), before, "{}: a conflicting install must write nothing", integration.id());
     }

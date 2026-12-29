@@ -187,7 +187,8 @@ impl Reader<'_> {
 /// Parameters that a function only reads.
 impl Reader<'_> {
     /// Whether the body mentions the binding, only to read what it holds, and nowhere the walk does
-    /// not read (a macro, a closure, a shadowing binding, a path that is not a call).
+    /// not read (a macro, a closure, an `async move` block, a shadowing binding, a path that is not
+    /// a call).
     fn only_read(&self, function: &ast::Fn, declared: hir::Function, binding: &ast::IdentPat) -> bool {
         let (Some(body), Some(name)) = (function.body(), binding.name().map(|name| name.text().to_string())) else { return false };
         if usage::captured_in_text(body.syntax(), &name) || usage::bindings(function.syntax(), &name).len() != 1 {
@@ -197,11 +198,14 @@ impl Reader<'_> {
         let read_in_the_body = !mentions.is_empty()
             && mentions.iter().all(|token| {
                 let Some(path) = usage::local_path(token) else { return false };
-                let nested = path.syntax().ancestors().take_while(|up| up != body.syntax()).any(|up| matches!(up.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN));
-                !nested && self.reads_only(&outer_place(&path))
+                let taken = path.syntax().ancestors().take_while(|up| up != body.syntax()).any(|up| takes_its_captures(&up));
+                !taken && self.reads_only(&outer_place(&path))
             });
         // Last, what reads more than the body: the file for the name, then the project for the uses.
-        read_in_the_body && self.only_called(function) && self.pointers.only_calls(self.sema, self.db, declared)
+        read_in_the_body
+            && self.only_called(function)
+            && self.pointers.only_calls(self.sema, self.db, declared)
+            && (!may_keep_borrows(function) || self.pointers.only_awaited(self.sema, self.db, declared))
     }
 
     /// Whether the function is mentioned in its file only where it is called, so that no function
@@ -248,6 +252,21 @@ impl Reader<'_> {
     fn copied(&self, expr: &ast::Expr) -> bool {
         self.sema.type_of_expr(expr).is_some_and(|info| !info.original.contains_unknown() && info.original.is_copy(self.db))
     }
+}
+
+/// Whether `node` may own what it captures of the code around it: a closure or an `async move` block
+/// may outlive the call, so it cannot take a reference in its place. A nested function has its own
+/// names.
+fn takes_its_captures(node: &SyntaxNode) -> bool {
+    let block = ast::BlockExpr::cast(node.clone()).is_some_and(|block| block.async_token().is_some() && block.move_token().is_some());
+    block || matches!(node.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN)
+}
+
+/// Whether what the function returns may hold the borrows of its parameters: the future of an
+/// `async fn`, and an `impl Trait`. A caller that keeps it may ask for `'static`.
+fn may_keep_borrows(function: &ast::Fn) -> bool {
+    let opaque = function.ret_type().is_some_and(|ret| ret.syntax().descendants().any(|part| part.kind() == SyntaxKind::IMPL_TRAIT_TYPE));
+    function.async_token().is_some() || opaque
 }
 
 /// The place a path is part of: the path itself, widened over the field accesses, dereferences,

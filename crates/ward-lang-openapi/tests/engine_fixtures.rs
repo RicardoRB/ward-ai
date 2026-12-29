@@ -51,7 +51,7 @@ fn findings(
 ) -> Vec<String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
-    let unit = SourceUnit::new(&name, AnalysisLanguage::OpenApi, &text).expect("unit");
+    let unit = SourceUnit::new(name, AnalysisLanguage::OpenApi, text).expect("unit");
     engine
         .0
         .run_project(&[unit], &engine.1, std::slice::from_ref(rule))

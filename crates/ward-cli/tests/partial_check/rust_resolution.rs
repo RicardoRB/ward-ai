@@ -139,3 +139,17 @@ fn a_format_capture_that_starts_using_a_constant_of_another_file() {
     let cases: [Case; 1] = [("capture", "let x = 0u8;\n    println!(\"{x}\");", "let x = 0u8;\n    println!(\"{LIMIT}\");")];
     assert_eq!(stale(&[DEAD], &files, CHILD, &cases, true), Vec::<String>::new());
 }
+
+/// An `async fn` is reported only while every call awaits it, which a body of another file decides
+/// without changing how often it spells the name or what the name means.
+#[test]
+fn a_call_in_another_file_that_stops_awaiting_an_async_function() {
+    let owner = ("src/owner.rs", "pub(crate) async fn helper(big: crate::Big) -> usize {\n    big.0.len()\n}\n\npub(crate) struct Shell;\n\nimpl Shell {\n    pub(crate) async fn serve(&self, big: crate::Big) -> usize {\n        big.0.len()\n    }\n}\n");
+    let files = [("src/a.rs", ""), ("src/b.rs", ""), owner];
+    let user = ("src/user.rs", "pub async fn go(big: crate::Big, other: crate::Big) {\n    @\n}\n");
+    let cases: [Case; 2] = [
+        ("function", "crate::owner::helper(big).await;\n    crate::owner::Shell.serve(other).await;", "let _f = crate::owner::helper(big);\n    crate::owner::Shell.serve(other).await;"),
+        ("method", "crate::owner::helper(big).await;\n    crate::owner::Shell.serve(other).await;", "crate::owner::helper(big).await;\n    let _f = crate::owner::Shell.serve(other);"),
+    ];
+    assert_eq!(stale(&[BY_VALUE], &files, user, &cases, true), Vec::<String>::new());
+}

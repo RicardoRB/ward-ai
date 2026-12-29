@@ -9,5 +9,6 @@ mod packages;
 mod pointers;
 mod resolution;
 mod support;
+mod targets;
 mod together;
 mod typed;

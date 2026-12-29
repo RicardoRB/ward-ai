@@ -34,7 +34,7 @@ fn reports(stmt: &str, facts: &[Fact]) -> Vec<String> {
         .map(|(at, len, json)| format!("\"3:{}-3:{}\": {json}", 5 + at, 4 + at + len))
         .collect();
     let types = parse_type_facts(&format!("{{{}}}", entries.join(","))).expect("facts");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     TypedHitCheck::new("{value}".to_owned(), need(), always_throws())
         .matches_typed(&tree, &unit, &types)

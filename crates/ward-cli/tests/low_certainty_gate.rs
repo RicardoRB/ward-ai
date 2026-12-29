@@ -41,13 +41,13 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 
 fn assert_gate_passes_with_the_low_error_finding(project: &Project) {
     let out = project.check_json();
-    let json = String::from_utf8(out.stdout.clone()).expect("utf-8 stdout");
+    let json = String::from_utf8(out.stdout).expect("utf-8 stdout");
     assert_eq!(out.status.code(), Some(0), "{json}\n{}", String::from_utf8_lossy(&out.stderr));
     assert!(json.contains("\"name\":\"ward\"") && json.contains("\"status\":\"PASSED\""), "{json}");
     assert!(json.contains("ward:rust/vec-resize-to-zero"), "the finding is still reported: {json}");

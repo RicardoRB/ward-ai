@@ -54,7 +54,7 @@ fn check(name: &str) {
     let project = copied(&case);
     let cold = findings(&project);
     let warm = findings(&project);
-    let _ = fs::remove_dir_all(&project);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project));
     assert_eq!(cold, expected(&case), "{name}");
     assert_eq!(warm, cold, "{name}: a warm run reports what a cold one does");
 }

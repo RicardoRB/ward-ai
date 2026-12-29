@@ -375,6 +375,12 @@ path the analysis cannot resolve (an unresolved dependency, a module the build c
 these rules report nothing, and `ward check --verbose` prints an `event=rust_facts_unavailable reason=...`
 line that says why. A trait imported only for its methods is never reported.
 
+Every target of a package is loaded: the library, the binaries, the tests, the benches and the examples, with
+`cfg(test)` on for the packages of the project. No Cargo feature is enabled, not even the default ones, so these
+rules report nothing in code that needs a feature. A name used there still counts as used for
+`ward:rust/dead-code` and `ward:rust/unused-imports`, while a use that only tests make does not keep an item or an
+import of a library or binary alive.
+
 The cache key of such a file covers the declarations of the other files (signatures, visibility,
 attributes, `use`, `mod` and macro definitions, the manifests) and which other files spell a name that
 the file declares or imports. Editing the body of a function leaves the key of every other file as it

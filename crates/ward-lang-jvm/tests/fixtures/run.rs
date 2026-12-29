@@ -80,7 +80,7 @@ impl CaseRunner for Run<'_> {
 
     fn positions(&self, rule: &RuleDefinition, file: &Path) -> Result<Vec<String>, String> {
         let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-        let unit = SourceUnit::new(unit_name(file), self.engine.language, &text).expect("unit");
+        let unit = SourceUnit::new(unit_name(file), self.engine.language, text).expect("unit");
         let supports = supports_for(self, file, &unit);
         let result = self
             .engine

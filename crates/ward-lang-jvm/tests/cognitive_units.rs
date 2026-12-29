@@ -25,7 +25,7 @@ fn scores(body: &str, max: usize) -> Vec<String> {
         message: "{value}/{max}".to_owned(),
     };
     let text = format!("class A {{\n{body}\n}}\n");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     check
         .matches(&tree, &unit)
