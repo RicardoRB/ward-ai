@@ -141,3 +141,78 @@ fn only_a_name_written_in_capitals_makes_a_constant() {
 fn a_float_next_to_an_allowed_value_is_not_that_value() {
     assert_eq!(found("f(1.0000000000000002)\n"), ["1.0000000000000002"]);
 }
+
+/// A function that holds `size = len(rv)`, runs `body` and compares `size == 3`.
+fn after(body: &str) -> Vec<String> {
+    found(&format!("def f(rv):\n    size = len(rv)\n{body}    return size == 3\n"))
+}
+
+#[test]
+fn leaves_a_local_that_only_holds_a_length_alone() {
+    assert_eq!(after(""), Vec::<String>::new());
+    let source = "def f(rv):\n    a = size = len(rv)\n    b: int = len(rv)\n    return 3 != size and b <= 4\n";
+    assert_eq!(found(source), Vec::<String>::new());
+    assert_eq!(found("async def f(rv):\n    size = len(rv)\n    return size >= 3\n"), Vec::<String>::new());
+    assert_eq!(found("ok = (size := len(rv)) == 3\n"), Vec::<String>::new());
+}
+
+#[test]
+fn leaves_a_local_alone_when_the_name_is_only_read_or_is_part_of_another_target() {
+    let body = "    del size\n    self.size = None\n    rv[size] = rv\n    g(size=rv, *size)\n    size: int\n";
+    assert_eq!(after(body), Vec::<String>::new());
+}
+
+#[test]
+fn reports_a_local_that_something_else_also_binds() {
+    let bodies = [
+        "    size = rv\n",
+        "    size: int = rv\n",
+        "    size += 1\n",
+        "    size, b = rv\n",
+        "    [b, *size] = rv\n",
+        "    (size) = rv\n",
+        "    for size in rv:\n        pass\n",
+        "    for a, *size in rv:\n        pass\n",
+        "    with rv as size:\n        pass\n",
+        "    with rv as (a, size):\n        pass\n",
+        "    try:\n        pass\n    except E as size:\n        pass\n",
+        "    g(size := rv)\n",
+        "    g([size for size in rv])\n",
+        "    g([(size := x) for x in rv])\n",
+        "    g(lambda *size: 0)\n",
+        "    g(lambda **size: 0)\n",
+        "    import size\n",
+        "    import size.sub\n",
+        "    import os as size\n",
+        "    from os import size\n",
+        "    from os import sep as size\n",
+        "    def size():\n        pass\n",
+        "    class size:\n        pass\n",
+        "    def g(a, *, size=None):\n        pass\n",
+        "    def g(*size: int):\n        pass\n",
+        "    def g[size](a):\n        pass\n",
+        "    type size = int\n",
+        "    match rv:\n        case size:\n            pass\n",
+        "    match rv:\n        case [a, *size]:\n            pass\n",
+        "    match rv:\n        case Point(x=size):\n            pass\n",
+        "    match rv:\n        case {'a': 1, **size}:\n            pass\n",
+        "    match rv:\n        case [a] as size:\n            pass\n",
+        "    global size\n",
+    ];
+    for body in bodies {
+        assert_eq!(after(body), ["3"], "{body}");
+    }
+}
+
+#[test]
+fn reports_a_local_whose_only_assignment_is_not_a_length_in_the_function() {
+    let values = ["len(rv) - 1", "len(rv) or 3", "len(rv),", "count(rv)", "x.len(rv)", "len"];
+    for value in values {
+        let source = format!("def f(rv):\n    size = {value}\n    return size == 3\n");
+        assert_eq!(found(&source), ["3"], "{value}");
+    }
+    assert_eq!(found("size = len(rv)\nok = size == 3\n"), ["3"]);
+    assert_eq!(found("class A:\n    size = len(rv)\n    if size == 3:\n        pass\n"), ["3"]);
+    assert_eq!(found("def f(rv):\n    size = len(rv)\n    class A:\n        if size == 3:\n            pass\n"), ["3"]);
+    assert_eq!(found("def f(rv):\n    def g():\n        size = len(rv)\n    return size == 3\n"), ["3"]);
+}
