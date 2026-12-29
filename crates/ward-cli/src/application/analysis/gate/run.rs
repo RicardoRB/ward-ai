@@ -12,7 +12,7 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
-use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with};
+use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with, release};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
 
@@ -43,7 +43,13 @@ impl AnalysisGate {
         let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
         // A file that an index went on without was not checked in full, so it fails the run.
         let errors = each_once(run.execution_errors(), faulted.errors());
-        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), counts, waiting)
+        let result = RuleRunResult::new(kept, errors, run.not_run().to_vec());
+        // The engine shares the dependency analyses, so it goes first and the index is the last
+        // owner of what it holds. The cache is finished, and no drop of an index or of a run does
+        // more than free memory.
+        drop(engine);
+        release((index, run));
+        (result, counts, waiting)
     }
 
     /// The manifests the project checks read, the frontends that know the project and the
