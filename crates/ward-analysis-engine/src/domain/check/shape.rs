@@ -26,7 +26,7 @@
 //! tokens. `$~x` binds a folded spelling: the text without quotes, a leading `@`, `_` or `-`, in lower
 //! case, so a later `$~x` meets a name and a string that spell the same words in another case.
 use super::walk::{COMMENT_KIND, leaf_text, leaves, spaced_text};
-use crate::domain::regex::JavaRegex;
+use crate::domain::regex::{JavaRegex, Patterns};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -107,9 +107,22 @@ impl Shape {
     /// # Errors
     /// Fails with the reason when `text` is not a shape.
     pub fn parse(text: &str) -> Result<Self, String> {
+        Self::parse_with(text, None)
+    }
+
+    /// Like `parse`, with the regexes of the shape shared through `patterns`.
+    ///
+    /// # Errors
+    /// Fails with the reason when `text` is not a shape.
+    pub fn parse_sharing(text: &str, patterns: &Patterns) -> Result<Self, String> {
+        Self::parse_with(text, Some(patterns))
+    }
+
+    fn parse_with(text: &str, patterns: Option<&Patterns>) -> Result<Self, String> {
         let mut parser = Parser {
             chars: text.chars().collect(),
             at: 0,
+            patterns,
         };
         let pattern = parser.pattern()?;
         parser.skip_space();
@@ -178,13 +191,14 @@ impl Shape {
     }
 }
 
-struct Parser {
+struct Parser<'p> {
     chars: Vec<char>,
     at: usize,
+    patterns: Option<&'p Patterns>,
 }
 
 // The cursor over the pattern text.
-impl Parser {
+impl Parser<'_> {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.at).copied()
     }
@@ -205,7 +219,7 @@ impl Parser {
 }
 
 // Parsing the parts of a pattern.
-impl Parser {
+impl Parser<'_> {
     fn pattern(&mut self) -> Result<Pattern, String> {
         self.skip_space();
         if self.peek() != Some('(') {
@@ -403,7 +417,7 @@ impl Parser {
             }
         }
         self.at += 1;
-        JavaRegex::new(&pattern).map_err(|error| error.to_string())
+        self.patterns.map_or_else(|| JavaRegex::new(&pattern), |patterns| patterns.compiled(&pattern)).map_err(|error| error.to_string())
     }
 
     /// The kinds `a|'b'|c`; empty for the wildcard `_`.

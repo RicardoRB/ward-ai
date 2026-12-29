@@ -160,6 +160,14 @@ pub trait RuleMatcher: Send + Sync {
     /// Fails when the body is malformed.
     fn compile(&self, definition: &RuleDefinition)
         -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+
+    /// Like `compile`, for a rule that the run will hold: what equal rules hold may be shared.
+    ///
+    /// # Errors
+    /// Fails as `compile` does.
+    fn compile_held(&self, definition: &RuleDefinition) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        self.compile(definition)
+    }
 }
 
 #[cfg(test)]
