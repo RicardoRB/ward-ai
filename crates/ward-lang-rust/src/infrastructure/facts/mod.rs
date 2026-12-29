@@ -32,6 +32,7 @@ mod surface;
 mod targets;
 mod tested;
 mod together;
+mod tools;
 mod typed;
 mod uninhabited;
 mod unsafe_ops;
