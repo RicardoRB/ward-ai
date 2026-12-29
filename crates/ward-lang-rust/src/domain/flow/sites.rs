@@ -4,6 +4,7 @@
 //! groups of tokens between its top-level commas.
 use super::accesses::{Lowered, contains};
 use super::build_scripts::reads_cargo_variable;
+use super::escaped::debug_written;
 use super::outcomes;
 use super::paths::Scope;
 use super::results::Variables;
@@ -71,6 +72,7 @@ impl RustFlowSites {
             found.extend(self.marks(node));
         } else if matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
             found.extend(macro_call(node));
+            found.extend(debug_written(node));
         }
     }
 
@@ -204,7 +206,7 @@ fn macro_arguments(inside: &SyntaxNode) -> Vec<Span> {
     groups
 }
 
-fn joined(from: Span, to: Span) -> Span {
+pub(super) fn joined(from: Span, to: Span) -> Span {
     Span::new(
         from.start_line(),
         from.start_column(),
