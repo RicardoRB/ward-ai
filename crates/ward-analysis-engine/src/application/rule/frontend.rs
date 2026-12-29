@@ -1,8 +1,8 @@
 //! What the engine knows of the frontend of one language.
+use super::parse_faults::ParseFaults;
 use crate::domain::rule::RuleCapability;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
@@ -24,8 +24,12 @@ pub struct FrontendSupport {
     project_languages: BTreeSet<AnalysisLanguage>,
     work: Arc<dyn FileWork>,
     cache: Option<Arc<dyn AnalysisCache>>,
-    /// How many parses panicked; the clones of one support share it.
-    panics: Arc<AtomicUsize>,
+    /// The file of each parse that panicked, in order; the clones of one support share it.
+    panicked: Arc<Mutex<Vec<String>>>,
+    /// Where the panics of the frontend that the project indexes parse with are recorded.
+    faults: Option<ParseFaults>,
+    /// The files the indexes lack, a part of the project digest; see `FaultedRun::seal`.
+    lacking: String,
     /// [`Self::project_digest`] once computed; the clones of one support share it.
     digest: Arc<OnceLock<String>>,
 }
@@ -64,7 +68,9 @@ impl FrontendSupport {
             project_languages: BTreeSet::new(),
             work: Arc::new(UntimedFileWork),
             cache: None,
-            panics: Arc::default(),
+            panicked: Arc::default(),
+            faults: None,
+            lacking: String::new(),
             digest: Arc::default(),
         }
     }
@@ -166,11 +172,38 @@ impl FrontendSupport {
         projected
     }
 
+    /// The same frontend whose project indexes go on without a file that a parse panics on, which
+    /// `faults` records.
+    #[must_use]
+    pub fn with_faults(mut self, faults: ParseFaults) -> Self {
+        self.faults = Some(faults);
+        self
+    }
+
+    /// The same frontend whose project digest says that its indexes lack the files of `lacking`,
+    /// which `FaultedRun::seal` gives. One that lacks none and is given none keeps the digest it
+    /// has, which some languages take long to make.
+    #[must_use]
+    pub fn lacking(mut self, lacking: &str) -> Self {
+        if self.lacking != lacking {
+            lacking.clone_into(&mut self.lacking);
+            self.digest = Arc::default();
+        }
+        self
+    }
+
+    /// The same frontend parsing with `frontend`.
+    #[must_use]
+    pub fn with_frontend(mut self, frontend: Arc<dyn LanguageFrontend>) -> Self {
+        self.frontend = frontend;
+        self
+    }
+
     /// The same frontend, knowing the project made of `units` and the other `files` by path; its
     /// per-file project work runs on the threads of `limit`.
     #[must_use]
     pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
-        let project = ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work));
+        let project = ProjectContext::new(units.to_vec(), files.clone(), self.shared_frontend(), Arc::clone(limit)).with_work(Arc::clone(&self.work));
         self.for_project(&match &self.cache {
             Some(cache) => project.with_cache(Arc::clone(cache)),
             None => project,
@@ -206,7 +239,7 @@ impl FrontendSupport {
     pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
         let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
         if parsed.is_err() {
-            self.panics.fetch_add(1, Ordering::Relaxed);
+            self.panicked.lock().unwrap_or_else(PoisonError::into_inner).push(unit.path().to_owned());
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
@@ -214,7 +247,13 @@ impl FrontendSupport {
 
     /// How many parses of this support and of its clones have panicked.
     pub(super) fn panics(&self) -> usize {
-        self.panics.load(Ordering::Relaxed)
+        self.panicked.lock().unwrap_or_else(PoisonError::into_inner).len()
+    }
+
+    /// The files of the parses that panicked after the first `seen`: a file that had panicked
+    /// before is among them when it panicked again.
+    pub(super) fn panicked_since(&self, seen: usize) -> Vec<String> {
+        self.panicked.lock().unwrap_or_else(PoisonError::into_inner).iter().skip(seen).cloned().collect()
     }
 
     /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on
@@ -255,7 +294,7 @@ impl FrontendSupport {
             let scopes = self.scopes.as_ref().map(|scopes| scopes.project_digest()).unwrap_or_default();
             let flow = self.flow.as_ref().map(|flow| flow.project_digest()).unwrap_or_default();
             let facts = self.type_facts.as_ref().map(|facts| facts.project_digest()).unwrap_or_default();
-            scopes + &flow + &facts
+            scopes + &flow + &facts + &self.lacking
         })
     }
 
@@ -274,7 +313,11 @@ impl FrontendSupport {
     /// The frontend that parses, for what parses again after the support is gone.
     #[must_use]
     pub fn shared_frontend(&self) -> Arc<dyn LanguageFrontend> {
-        Arc::clone(&self.frontend)
+        let frontend = Arc::clone(&self.frontend);
+        match &self.faults {
+            Some(faults) => faults.guard(frontend),
+            None => frontend,
+        }
     }
 
     /// The frontend that parses.

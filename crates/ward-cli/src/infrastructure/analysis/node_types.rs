@@ -20,6 +20,7 @@ use ward_analysis_api::application::DigestHasher;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::application::rule::ParseFaults;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::dependency::{NodeProjectLayout, index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
@@ -39,7 +40,17 @@ const SKIPPED_DIRECTORIES: [&str; 9] = ["node_modules", ".git", ".ward", "dist",
 const EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 /// The TypeScript and JavaScript facts of a project, one source for both languages.
-pub struct NodeTypeFactsAdapters;
+#[derive(Default)]
+pub struct NodeTypeFactsAdapters {
+    faults: ParseFaults,
+}
+
+impl NodeTypeFactsAdapters {
+    #[must_use]
+    pub const fn new(faults: ParseFaults) -> Self {
+        Self { faults }
+    }
+}
 
 impl TypeFactsAdapters for NodeTypeFactsAdapters {
     /// The `.d.ts` files it reads are sources: an edit of one checks that file.
@@ -52,7 +63,7 @@ impl TypeFactsAdapters for NodeTypeFactsAdapters {
     }
 
     fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> {
-        let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), project: OnceLock::new(), installed: OnceLock::new(), facts: OnceLock::new() });
+        let facts: Arc<dyn TypeFacts> = Arc::new(NodeTypes { root: absolute(root), project: OnceLock::new(), installed: OnceLock::new(), facts: OnceLock::new(), faults: self.faults.clone() });
         vec![(AnalysisLanguage::TypeScript, Arc::clone(&facts)), (AnalysisLanguage::JavaScript, facts)]
     }
 }
@@ -68,6 +79,7 @@ struct NodeTypes {
     project: OnceLock<NodeProject>,
     /// The digest of the declarations that every unit may read.
     installed: OnceLock<String>,
+    faults: ParseFaults,
     facts: OnceLock<NativeNodeTypeFacts>,
 }
 
@@ -77,7 +89,7 @@ impl NodeTypes {
     }
 
     fn opened(&self) -> &NativeNodeTypeFacts {
-        self.facts.get_or_init(|| open(&self.root, self.project()))
+        self.facts.get_or_init(|| open(&self.root, self.project(), &self.faults))
     }
 }
 
@@ -162,18 +174,38 @@ fn packages_in(files: &ProjectDeclarationFiles, modules: &str) -> Vec<String> {
     entries(modules).into_iter().flat_map(scoped).collect()
 }
 
-fn open(root: &Path, project: &NodeProject) -> NativeNodeTypeFacts {
+fn open(root: &Path, project: &NodeProject, faults: &ParseFaults) -> NativeNodeTypeFacts {
     let layout = Arc::clone(&project.layout);
     log::debug!("event=native-node-types-opened files={}", layout.files.len());
     let options = Arc::clone(&layout);
     let project_files = layout.files.clone();
-    let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
+    let frontend = faults.guard(Arc::new(NodeFrontend));
     let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
     let files = Arc::new(ProjectDeclarationFiles::new(root.to_path_buf()));
-    let cache = Arc::new(DiskDeclarationCache::under(root));
+    let cache = Arc::new(UntilAFault { cache: DiskDeclarationCache::under(root), seen: faults.seen(), faults: faults.clone() });
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
     NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)))
+}
+
+/// Keeps declarations until a parse panics: the program keeps what it read of a file whatever the
+/// parse said, under a key that says nothing of it.
+struct UntilAFault {
+    cache: DiskDeclarationCache,
+    seen: usize,
+    faults: ParseFaults,
+}
+
+impl DeclarationCache for UntilAFault {
+    fn load(&self, key: &str) -> Option<Vec<u8>> {
+        self.cache.load(key)
+    }
+
+    fn store(&self, key: &str, bytes: &[u8]) {
+        if self.faults.seen() == self.seen {
+            self.cache.store(key, bytes);
+        }
+    }
 }
 
 /// Parses a file with the frontend of its language, as 0.12.x's shared frontend does.
@@ -367,8 +399,8 @@ mod tests {
 
     #[test]
     fn the_adapter_answers_for_typescript_and_javascript_with_one_source() {
-        assert_eq!(NodeTypeFactsAdapters.languages(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
-        let facts = NodeTypeFactsAdapters.for_project(Path::new("."));
+        assert_eq!(NodeTypeFactsAdapters::default().languages(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
+        let facts = NodeTypeFactsAdapters::default().for_project(Path::new("."));
         assert_eq!(facts.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
     }
 
@@ -396,7 +428,7 @@ mod tests {
         let unit = SourceUnit::new("src/app.ts", AnalysisLanguage::TypeScript, &text).unwrap();
         let at = text.rfind("load(1)").unwrap();
         let span = Span::from_byte_range(&text, at..at + "load(1)".len()).unwrap();
-        let adapters = NodeTypeFactsAdapters.for_project(&root);
+        let adapters = NodeTypeFactsAdapters::default().for_project(&root);
         assert_eq!(adapters.iter().map(|(language, _)| *language).collect::<Vec<_>>(), [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]);
         let facts = adapters[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("string"));
@@ -410,7 +442,7 @@ mod tests {
         write(&root, "node_modules/pkg/index.d.ts", "export declare function load(id: number): number;\n");
         let changed = ProjectDeclarationFiles::new(root.clone());
         assert_ne!(changed.package_hash("node_modules/pkg").unwrap(), hash);
-        let facts = NodeTypeFactsAdapters.for_project(&root)[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
+        let facts = NodeTypeFactsAdapters::default().for_project(&root)[0].1.facts_of(&unit, std::slice::from_ref(&span), &BTreeSet::from([FactKind::Type]));
         assert_eq!(facts.type_of(&span).map(|ty| ty.display()).as_deref(), Some("number"));
         assert_eq!(fs::read_dir(root.join(CACHE_DIRECTORY)).unwrap().count(), 2);
         fs::remove_dir_all(dir).unwrap();
@@ -418,7 +450,7 @@ mod tests {
 
     fn unit_digest_of(root: &Path, path: &str, language: AnalysisLanguage) -> String {
         let unit = SourceUnit::new(path, language, "").unwrap();
-        NodeTypeFactsAdapters.for_project(root)[0].1.unit_digest(&unit)
+        NodeTypeFactsAdapters::default().for_project(root)[0].1.unit_digest(&unit)
     }
 
     #[cfg(unix)]

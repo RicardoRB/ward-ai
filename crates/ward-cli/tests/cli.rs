@@ -773,7 +773,7 @@ fn stage_timings(log: &str) -> Vec<(String, u64)> {
     log.lines()
         .filter_map(|line| line.split_once("event=stage_timing stage=\"").map(|(_, rest)| rest))
         .filter_map(|rest| rest.split_once("\" elapsed_ms="))
-        .map(|(stage, ms)| (stage.to_owned(), ms.trim().parse().expect("elapsed_ms is a number")))
+        .map(|(stage, rest)| (stage.to_owned(), rest.split_whitespace().next().and_then(|ms| ms.parse().ok()).expect("elapsed_ms is a number")))
         .collect()
 }
 

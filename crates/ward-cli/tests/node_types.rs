@@ -39,7 +39,7 @@ fn span(text: &str, token: &str) -> Span {
 fn ask(root: &Path, path: &str, text: &str, spans: &[Span]) -> std::sync::Arc<UnitTypeFacts> {
     let kinds: BTreeSet<FactKind> = [FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Annotations, FactKind::Overrides, FactKind::Throws, FactKind::Constant, FactKind::Members].into();
     let unit = SourceUnit::new(path, AnalysisLanguage::TypeScript, text).unwrap();
-    NodeTypeFactsAdapters.for_project(root)[0].1.facts_of(&unit, spans, &kinds)
+    NodeTypeFactsAdapters::default().for_project(root)[0].1.facts_of(&unit, spans, &kinds)
 }
 
 #[test]

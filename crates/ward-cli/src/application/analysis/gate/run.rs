@@ -12,9 +12,9 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
-use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine, StageInputs, languages_read_with};
+use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with};
 use ward_analysis_engine::application::selection::RuleSet;
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
 
 impl AnalysisGate {
     /// What the check runs: the whole check, or after an edit only the edited files (see
@@ -23,8 +23,10 @@ impl AnalysisGate {
     pub(super) fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts, usize) {
         let (units, project) = sources;
         let (architecture, all_typed) = extras;
-        let cache = self.toolkit.caches.open(root, &self.settings.cache);
-        let index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules)), &cache));
+        let faulted = self.toolkit.faults.run(self.toolkit.caches.open(root, &self.settings.cache));
+        let cache = faulted.cache();
+        let mut index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules)), &cache));
+        index.frontends = keyed_on_faults(index.frontends, &faulted);
         let engine = self.toolkit.engine.clone().with_dependencies(index.dependencies.clone());
         let version = project_version(&self.toolkit.version, &index.frontends);
         let inputs = StageInputs { cache: cache.as_ref(), version: &version, release: &self.toolkit.version, extra: "", units, frontends: &index.frontends };
@@ -39,7 +41,8 @@ impl AnalysisGate {
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
-        let errors = run.execution_errors().to_vec();
+        // A file that an index went on without was not checked in full, so it fails the run.
+        let errors = each_once(run.execution_errors(), faulted.errors());
         (RuleRunResult::new(kept, errors, run.not_run().to_vec()), counts, waiting)
     }
 
@@ -53,7 +56,7 @@ impl AnalysisGate {
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
         let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| {
-            let typed = with_types(support, typed);
+            let typed = with_types(support, typed).with_faults(toolkit.faults.clone());
             // A support's index is read only for the units of its own language: each parses what it needs of
             // the others itself (the Java facts the Kotlin files and the reverse, the TypeScript and
             // JavaScript lowering both). So a language without files is not indexed; its support keeps its
@@ -91,17 +94,18 @@ impl AnalysisGate {
         let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
-        let (findings, architecture_errors) = engine.phase("project rules", || {
+        let (findings, stage_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            findings.extend(engine.run_project_cached(&inputs, rules, manifests));
+            let (project_findings, project_errors) = engine.run_project_cached(&inputs, rules, manifests);
+            findings.extend(project_findings);
             let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &index.dependencies, &symbols, &index.files);
             findings.extend(symbol_findings);
-            findings.extend(duplicates);
-            (findings, architecture_errors)
+            findings.extend(duplicates.0);
+            (findings, [duplicates.1, project_errors, architecture_errors].concat())
         });
-        let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
+        let errors = each_once(run.execution_errors(), stage_errors);
         let counts = FileCounts { analysed: cached.analyzed, from_cache: cached.cached };
         (RuleRunResult::new(Vec::new(), errors, run.not_run().to_vec()), findings, counts)
     }
@@ -146,6 +150,16 @@ impl AnalysisGate {
     }
 }
 
+/// `frontends` whose digests, and with them the keys of the run, hold the files that their indexes
+/// went on without. Some index only for their digest, so each is taken once before the run is
+/// sealed.
+fn keyed_on_faults(frontends: Vec<FrontendSupport>, faulted: &FaultedRun) -> Vec<FrontendSupport> {
+    let digested = frontends.iter().filter(|support| !support.project_digest().is_empty()).count();
+    log::debug!("event=project-digests languages={digested}");
+    let lacking = faulted.seal();
+    frontends.into_iter().map(|support| support.lacking(&lacking)).collect()
+}
+
 /// What the gate reads of the project before it runs a rule.
 struct Index {
     files: BTreeMap<String, String>,
@@ -175,4 +189,16 @@ pub(super) fn with_types(support: &FrontendSupport, typed: &[LanguageTypeFacts])
 fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
     let digest: Vec<&str> = frontends.iter().map(FrontendSupport::project_digest).collect();
     if digest.iter().all(|digest| digest.is_empty()) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
+}
+
+/// The errors of the files of a run, then those of its stages that are not among them: a file that
+/// a parser fails on in both is one error.
+fn each_once(run: &[RuleExecutionError], stages: Vec<RuleExecutionError>) -> Vec<RuleExecutionError> {
+    let mut errors = run.to_vec();
+    for error in stages {
+        if !errors.contains(&error) {
+            errors.push(error);
+        }
+    }
+    errors
 }

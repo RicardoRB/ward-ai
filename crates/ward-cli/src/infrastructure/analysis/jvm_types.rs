@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_engine::application::rule::ParseFaults;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmIndex, JvmLibrary, KotlinTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
@@ -16,20 +17,21 @@ use ward_lang_jvm::infrastructure::types::{jdk_for_release, ClasspathLibrary};
 pub struct JvmTypeFactsAdapters {
     /// The engine release that names the build, which the stored class models are kept under.
     release: String,
+    faults: ParseFaults,
 }
 
 impl Default for JvmTypeFactsAdapters {
     /// The adapters of the package version, for a caller that keeps nothing between builds.
     fn default() -> Self {
-        Self::new(env!("CARGO_PKG_VERSION"))
+        Self::new(env!("CARGO_PKG_VERSION"), ParseFaults::default())
     }
 }
 
 impl JvmTypeFactsAdapters {
     /// The adapters of the engine release `release`.
     #[must_use]
-    pub fn new(release: impl Into<String>) -> Self {
-        Self { release: release.into() }
+    pub fn new(release: impl Into<String>, faults: ParseFaults) -> Self {
+        Self { release: release.into(), faults }
     }
 }
 
@@ -44,7 +46,7 @@ impl TypeFactsAdapters for JvmTypeFactsAdapters {
     }
 
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
-        facts(root, &self.release, |image| image)
+        facts(root, (&self.release, &self.faults), |image| image)
     }
 
     fn for_classpath(&self, root: &Path, file: &str) -> Result<Vec<LanguageTypeFacts>, WardError> {
@@ -52,20 +54,20 @@ impl TypeFactsAdapters for JvmTypeFactsAdapters {
             .map_err(|_| WardError::new(format!("'java-classpath' names '{file}', which cannot be read")))?;
         let entries = entries(root, &text);
         log::debug!("event=java-classpath entries={}", entries.len());
-        Ok(facts(root, &self.release, |image| Arc::new(ClasspathLibrary::new(image, &entries))))
+        Ok(facts(root, (&self.release, &self.faults), |image| Arc::new(ClasspathLibrary::new(image, &entries))))
     }
 }
 
 /// The Java and Kotlin facts over the library that `library` builds from the JDK classes of the
 /// release of the project at `root`; none without a JDK.
-fn facts(root: &Path, release: &str, library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
+fn facts(root: &Path, (release, faults): (&str, &ParseFaults), library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
     match jdk_for_release(java_release(root)) {
         Some(jdk) => {
             // One index for both: each parses the files of the other language too.
             let index = Arc::new(JvmIndex::new(library(jdk), release));
             vec![
-                (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::sharing(Arc::clone(&index), Arc::new(KotlinFrontend)))),
-                (AnalysisLanguage::Kotlin, Arc::new(KotlinTypeFacts::sharing(index, Arc::new(JavaFrontend)))),
+                (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::sharing(Arc::clone(&index), faults.guard(Arc::new(KotlinFrontend))))),
+                (AnalysisLanguage::Kotlin, Arc::new(KotlinTypeFacts::sharing(index, faults.guard(Arc::new(JavaFrontend))))),
             ]
         }
         None => {

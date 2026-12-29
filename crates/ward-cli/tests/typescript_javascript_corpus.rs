@@ -96,7 +96,7 @@ struct Run {
 fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Run {
     let units = node_sources::units(root, &|found| found == corpus.language);
     let toolkit = bundled_toolkit();
-    let dependencies = NodeDependencyAdapters.for_project(root, &units);
+    let dependencies = NodeDependencyAdapters::default().for_project(root, &units);
     let frontends = node_sources::typed_frontends(&toolkit.frontends, root);
     // The gate gives each frontend the manifests of the project too, as the runtime globals a config declares.
     let files = manifests(root);

@@ -12,6 +12,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 - Ward can be installed and updated with Homebrew (`brew install ward-ai-hq/tap/ward`) and Scoop, and each release has
   `.deb` and `.rpm` packages for Linux on x86_64 and ARM64 (#1405).
+- With `--verbose`, each debug event line says how many milliseconds after the start of the run it was written, and a
+  line says how long a slow lowering of a file for its rules took (#1406).
 
 ### Changed
 
@@ -220,6 +222,12 @@ still change behavior. Breaking changes are called out under **Changed**.
   now fails the check like a crash of any other parser.
 - After a parser crashed on a file, later checks could take that failure, or findings made without the file, from the
   cache instead of parsing it again.
+- A parser that crashed only while the rules over the whole project read a file left the file out of a check that
+  could pass; the check now fails.
+- A parser that crashed on a file while the project was being indexed ended the whole check with exit code 101 and no
+  report. The file is now an error of the check, the other files are analysed, and nothing made without it is read by
+  a later check that can parse it. A TypeScript or JavaScript project with a file that always crashes the parser
+  analyses every file again in each check.
 
 ## [0.14.0] - 2026-12-26
 
