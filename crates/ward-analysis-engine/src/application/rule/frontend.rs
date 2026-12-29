@@ -1,6 +1,7 @@
 //! What the engine knows of the frontend of one language.
 use crate::domain::rule::RuleCapability;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -23,6 +24,8 @@ pub struct FrontendSupport {
     project_languages: BTreeSet<AnalysisLanguage>,
     work: Arc<dyn FileWork>,
     cache: Option<Arc<dyn AnalysisCache>>,
+    /// How many parses panicked; the clones of one support share it.
+    panics: Arc<AtomicUsize>,
     /// [`Self::project_digest`] once computed; the clones of one support share it.
     digest: Arc<OnceLock<String>>,
 }
@@ -61,6 +64,7 @@ impl FrontendSupport {
             project_languages: BTreeSet::new(),
             work: Arc::new(UntimedFileWork),
             cache: None,
+            panics: Arc::default(),
             digest: Arc::default(),
         }
     }
@@ -202,9 +206,15 @@ impl FrontendSupport {
     pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
         let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
         if parsed.is_err() {
+            self.panics.fetch_add(1, Ordering::Relaxed);
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
+    }
+
+    /// How many parses of this support and of its clones have panicked.
+    pub(super) fn panics(&self) -> usize {
+        self.panics.load(Ordering::Relaxed)
     }
 
     /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on

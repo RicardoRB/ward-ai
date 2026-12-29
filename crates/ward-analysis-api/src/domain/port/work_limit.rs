@@ -3,7 +3,8 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::any::Any;
-use std::panic::resume_unwind;
+use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, ThreadId};
 
@@ -121,13 +122,19 @@ impl WorkLimit {
 
     /// Applies `work` to every item on up to `threads` worker threads, each holding a permit while
     /// it works, and returns the results in the order of the items. The calling thread lends its
-    /// permit, if it holds one, until the items are done. A panic in `work` ends the call and is
-    /// raised again here.
+    /// permit, if it holds one, until the items are done. When the system starts no thread, or
+    /// fewer than asked for, the items that no worker takes are done on the calling thread. A panic
+    /// in `work` ends the call and is raised again here.
     pub fn map<T: Sync, R: Send>(&self, items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+        self.map_starting(items, work, |_| Ok(()))
+    }
+
+    /// [`Self::map`], starting each worker only when `start` lets it, so that tests can fail a start.
+    fn map_starting<T: Sync, R: Send>(&self, items: &[T], work: impl Fn(&T) -> R + Sync, start: impl Fn(usize) -> io::Result<()>) -> Vec<R> {
         if items.is_empty() {
             return Vec::new();
         }
-        let outcome = self.lending(|| self.on_workers(items, &work));
+        let outcome = self.lending(|| self.on_workers(items, &work, &start));
         outcome.unwrap_or_else(|payload| resume_unwind(payload))
     }
 
@@ -135,30 +142,33 @@ impl WorkLimit {
         &self,
         items: &[T],
         work: &(impl Fn(&T) -> R + Sync),
+        start: &impl Fn(usize) -> io::Result<()>,
     ) -> Result<Vec<R>, Box<dyn Any + Send>> {
         let next = AtomicUsize::new(0);
         let slots: Mutex<Vec<Option<R>>> = Mutex::new((0..items.len()).map(|_| None).collect());
         let failure = thread::scope(|scope| {
             let handles: Vec<_> = (0..self.threads.min(items.len()))
                 .filter_map(|worker| {
-                    thread::Builder::new()
-                        .name(format!("ward-analysis-{}", worker + 1))
-                        .stack_size(STACK_BYTES)
-                        .spawn_scoped(scope, || self.drain(items, work, &next, &slots))
-                        .ok()
+                    let spawned = start(worker).and_then(|()| {
+                        thread::Builder::new()
+                            .name(format!("ward-analysis-{}", worker + 1))
+                            .stack_size(STACK_BYTES)
+                            .spawn_scoped(scope, || self.drain(items, work, &next, &slots))
+                    });
+                    spawned.inspect_err(|error| log::debug!("event=analysis-thread-failed worker={} error={}", worker + 1, error.kind())).ok()
                 })
                 .collect();
             handles.into_iter().find_map(|handle| handle.join().err())
         });
-        match failure {
-            Some(payload) => Err(payload),
-            None => Ok(slots
-                .into_inner()
-                .unwrap_or_else(PoisonError::into_inner)
-                .into_iter()
-                .flatten()
-                .collect()),
+        if let Some(payload) = failure {
+            return Err(payload);
         }
+        // What no worker took: everything when none started, else normally nothing.
+        catch_unwind(AssertUnwindSafe(|| self.drain(items, work, &next, &slots)))?;
+        let slots = slots.into_inner().unwrap_or_else(PoisonError::into_inner);
+        let results: Vec<R> = slots.into_iter().flatten().collect();
+        assert_eq!(results.len(), items.len(), "an item of a map has no result");
+        Ok(results)
     }
 
     fn drain<T, R>(
@@ -213,6 +223,60 @@ mod tests {
                 });
                 assert_eq!(*locked(&limit.free), threads, "every permit is back");
             }
+        });
+    }
+
+    /// Lets the first `workers` workers start and fails the start of the others.
+    fn first(workers: usize) -> impl Fn(usize) -> io::Result<()> {
+        move |worker| if worker < workers { Ok(()) } else { Err(io::Error::from(io::ErrorKind::WouldBlock)) }
+    }
+
+    fn permits_are_back(limit: &WorkLimit) {
+        assert_eq!(*locked(&limit.free), limit.threads(), "every permit is back");
+        assert!(locked(&limit.holders).is_empty(), "no thread holds a permit");
+    }
+
+    #[test]
+    fn a_map_whose_workers_do_not_start_gives_every_result_in_order() {
+        ends(|| {
+            let items: Vec<usize> = (0..50).collect();
+            for started in [0, 1, 3] {
+                let limit = WorkLimit::new(4).expect("limit");
+                assert_eq!(limit.map_starting(&items, |item| *item, first(started)), items, "{started} started");
+                permits_are_back(&limit);
+                limit.holding(|| {
+                    assert_eq!(limit.map_starting(&items, |item| *item, first(started)), items, "{started} started, the caller holds");
+                    assert!(locked(&limit.holders).contains(&thread::current().id()), "the caller has its permit back");
+                    assert_eq!(*locked(&limit.free), 3);
+                });
+                permits_are_back(&limit);
+            }
+        });
+    }
+
+    #[test]
+    fn a_panic_in_the_work_surfaces_with_its_message_however_many_workers_start() {
+        ends(|| {
+            for started in [0, 1, 2] {
+                let limit = WorkLimit::new(2).expect("limit");
+                let run = || limit.map_starting(&[1, 2, 3], |item| assert_ne!(*item, 2, "item two fails"), first(started));
+                let payload = catch_unwind(AssertUnwindSafe(run)).expect_err("the panic surfaces");
+                assert!(payload.downcast_ref::<String>().is_some_and(|message| message.contains("item two fails")), "{started} started");
+                permits_are_back(&limit);
+                limit.holding(|| assert!(catch_unwind(AssertUnwindSafe(run)).is_err()));
+                permits_are_back(&limit);
+            }
+        });
+    }
+
+    #[test]
+    fn a_map_in_a_map_with_one_permit_and_no_workers_ends() {
+        ends(|| {
+            let limit = WorkLimit::new(1).expect("limit");
+            let inner = |outer: &usize| limit.map_starting(&[*outer, 10], |item| *item, first(0));
+            let found = limit.holding(|| limit.map_starting(&[1, 2], inner, first(0)));
+            assert_eq!(found, [vec![1, 10], vec![2, 10]]);
+            permits_are_back(&limit);
         });
     }
 }

@@ -110,6 +110,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
 - An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
   hidden type, such as whether it is `Send`, as they were before the edit (#1406).
 - The Rust injection rules no longer take a `Query` or another generic type of an extractor's name for request data
@@ -215,6 +216,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - `ward:python/misplaced-bare-raise` accepts a bare `raise` under a test of `sys.exc_info()` (#1375).
 - `ward:python/first-word-uncapitalized` accepts a docstring that opens with an assignment (#1375).
 - `ward:python/type-check-without-type-error` accepts a test for a sentinel of the file (#1375).
+- A crash of the Swift parser, or a parser thread that could not start, was reported as a syntax error of the file; it
+  now fails the check like a crash of any other parser.
+- After a parser crashed on a file, later checks could take that failure, or findings made without the file, from the
+  cache instead of parsing it again.
 
 ## [0.14.0] - 2026-12-26
 
