@@ -110,6 +110,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
 - An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
   hidden type, such as whether it is `Send`, as they were before the edit (#1406).
 - The Rust injection rules no longer take a `Query` or another generic type of an extractor's name for request data
