@@ -62,11 +62,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["type_"]
-shape = [
-  "(type_ #Bool '?')",
-]
+check = "swift-discouraged-optional-boolean"
 message = "prefer a non-optional Bool"
 '''
 
