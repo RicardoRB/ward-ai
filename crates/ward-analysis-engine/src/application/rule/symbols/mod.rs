@@ -13,7 +13,7 @@ mod unused;
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
@@ -65,30 +65,20 @@ fn join(
     files: &BTreeMap<String, String>,
     summaries: &BTreeMap<String, FileSummary>,
 ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
-    let t = std::time::Instant::now();
     let edges = edges(units, dependencies, summaries);
-    log::debug!("event=TIMING step=edges ms={}", t.elapsed().as_millis());
-    let t = std::time::Instant::now();
     let unused: Vec<&RuleDefinition> = chosen
         .iter()
         .copied()
         .filter(|r| unused::is_rule(r))
         .collect();
     let mut findings = unused::findings(&unused, summaries, files);
-    log::debug!("event=TIMING step=unused ms={}", t.elapsed().as_millis());
-    let t = std::time::Instant::now();
-    // The accessibility rules ask for the module of every file that spells a public name, so the
-    // language of a path is looked up, not searched for.
-    let languages: HashMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
     let module_of = |path: &str| {
-        let language = *languages.get(path)?;
+        let language = units.iter().find(|unit| unit.path() == path)?.language();
         dependencies.iter().find(|support| support.language == language)?.resolver.module_of(path)
     };
     for rule in chosen.iter().filter(|rule| accessibility::is_rule(rule)) {
         findings.extend(accessibility::findings(rule, summaries, &module_of));
     }
-    log::debug!("event=TIMING step=access ms={}", t.elapsed().as_millis());
-    let t = std::time::Instant::now();
     for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
         findings.extend(cyclic::findings(rule, &edges));
     }

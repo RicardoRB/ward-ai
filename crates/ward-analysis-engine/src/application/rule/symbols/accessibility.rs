@@ -22,7 +22,7 @@ pub(super) fn findings(
     module_of: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<AnalysisFinding> {
     let swift: Vec<&FileSummary> = summaries.values().filter(|summary| summary.path.ends_with(SWIFT_SUFFIX)).collect();
-    let mut users: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut users: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for summary in &swift {
         let spelled: BTreeSet<&str> = summary
             .used_names
@@ -30,7 +30,7 @@ pub(super) fn findings(
             .map(|name| name.strip_prefix(CONFORMANCE_PREFIX).unwrap_or(name))
             .collect();
         for name in spelled {
-            users.entry(name).or_default().push(&summary.path);
+            users.entry(name.to_owned()).or_default().push(&summary.path);
         }
     }
     let mut findings = Vec::new();
@@ -53,7 +53,7 @@ fn only_in_module(
     declaring: &str,
     module: &str,
     name: &str,
-    users: &BTreeMap<&str, Vec<&str>>,
+    users: &BTreeMap<String, Vec<&str>>,
     module_of: &dyn Fn(&str) -> Option<String>,
 ) -> bool {
     let others: Vec<&&str> = users.get(name).into_iter().flatten().filter(|path| **path != declaring).collect();
