@@ -181,11 +181,14 @@ impl FrontendSupport {
     }
 
     /// The same frontend whose project digest says that its indexes lack the files of `lacking`,
-    /// which `FaultedRun::seal` gives.
+    /// which `FaultedRun::seal` gives. One that lacks none and is given none keeps the digest it
+    /// has, which some languages take long to make.
     #[must_use]
     pub fn lacking(mut self, lacking: &str) -> Self {
-        lacking.clone_into(&mut self.lacking);
-        self.digest = Arc::default();
+        if self.lacking != lacking {
+            lacking.clone_into(&mut self.lacking);
+            self.digest = Arc::default();
+        }
         self
     }
 

@@ -152,7 +152,10 @@ impl AnalysisCache for Keeping {
 mod tests {
     use super::*;
     use crate::application::rule::FrontendSupport;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use ward_analysis_api::domain::ir::AnalysisLanguage;
+    use ward_analysis_api::domain::port::TypeFacts;
+    use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 
     /// Crashes on the files whose name starts with `odd`.
     struct Faulty;
@@ -242,6 +245,32 @@ mod tests {
         let _ = parse(&faults, "odder.py");
         run.cache().write("later", "");
         assert_eq!(keys(&written), ["after"]);
+    }
+
+    /// Facts that count how often their digest is asked for.
+    #[derive(Default)]
+    struct Counted(AtomicUsize);
+
+    impl TypeFacts for Counted {
+        fn facts_in(&self, _: &SourceUnit, _: Option<&SyntaxNode>, _: &[Span], _: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+            Arc::default()
+        }
+
+        fn project_digest(&self) -> String {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            "facts".to_owned()
+        }
+    }
+
+    #[test]
+    fn a_healthy_run_takes_each_project_digest_once_and_a_missing_file_changes_it() {
+        let facts = Arc::new(Counted::default());
+        let support = FrontendSupport::new(AnalysisLanguage::Python, Arc::new(Faulty)).with_type_facts(Arc::clone(&facts) as Arc<dyn TypeFacts>);
+        let whole = support.project_digest().to_owned();
+        let healthy = support.lacking("");
+        assert_eq!(healthy.project_digest(), whole);
+        assert_eq!(facts.0.load(Ordering::SeqCst), 1);
+        assert_ne!(healthy.lacking("6;odd.py").project_digest(), whole);
     }
 
     #[test]
