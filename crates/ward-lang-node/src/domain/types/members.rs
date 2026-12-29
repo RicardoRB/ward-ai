@@ -123,6 +123,9 @@ impl Members {
 
     fn statics(&self, type_name: &str, reference: Option<&Arc<NameRef>>, name: &str, depth: usize) -> Option<Found> {
         let sym = reference.and_then(|reference| reference.sym())?;
+        if name == "prototype" && !sym.of(DeclKind::Class).is_empty() {
+            return Some(prototype(type_name, reference, &sym));
+        }
         for located in &sym.parts {
             let decl = &located.decl;
             for member in &decl.members {
@@ -163,6 +166,14 @@ pub fn boxed(name: &str) -> Option<&'static str> {
         "symbol" => Some("Symbol"),
         _ => None,
     }
+}
+
+/// The `prototype` of a class is the class itself, with `any` for each of its type parameters, and
+/// not the `any` that every function has by that name.
+fn prototype(type_name: &str, reference: Option<&Arc<NameRef>>, sym: &Sym) -> Found {
+    let arity = sym.of(DeclKind::Class).iter().map(|located| located.decl.header.type_params.len()).max().unwrap_or(0);
+    let ty = TsType::Named(type_name.to_owned(), vec![TsType::named("any"); arity], reference.cloned());
+    Found { member: Member::new("prototype", ty.clone(), Vec::new(), 0, Vec::new()), sigs: Vec::new(), ty, owner: type_name.to_owned() }
 }
 
 /// Whether `ty` is `null` or `undefined`.

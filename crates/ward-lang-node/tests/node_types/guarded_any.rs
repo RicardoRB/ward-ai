@@ -42,3 +42,10 @@ fn a_guard_that_cannot_be_resolved_leaves_the_value_unknown() {
         "import { isGone } from 'gone'; function f(v: any) { if (!isGone(v)) { return; } take(v); v = other; }",
     ]);
 }
+
+#[test]
+fn the_prototype_of_a_class_is_the_class() {
+    let classes = "declare function take(n: object): void; declare class Plain { a: number } declare class Box<T> { a: T } ";
+    argument_silent(classes, &["take(Plain.prototype);", "take(Box.prototype);", "function f() { take(Plain.prototype); }"]);
+    argument_reports(classes, &["declare const other: { prototype: any }; take(other.prototype);"]);
+}
