@@ -48,13 +48,14 @@ fn library_texts<'db>(db: &'db RootDatabase, crates: &[Crate]) -> Vec<&'db str> 
 /// `library` can answer to. With `proc_macros`, a crate of the project is a macro crate to the
 /// analyzer, so the attributes it declares resolve.
 fn unresolvable<'a>(texts: &[&'a str], library: &[&str], proc_macros: bool) -> BTreeSet<&'a str> {
+    let paths: Vec<(&str, &str)> = texts.iter().flat_map(|text| attribute_paths(text)).collect();
+    let written = |name: &str| paths.iter().any(|(first, _)| *first == name);
     let mut declared: BTreeSet<&str> = texts.iter().chain(library).flat_map(|text| declared_macros(text)).collect();
     // A built-in attribute that a `use` renames answers to its new name.
-    declared.extend(texts.iter().flat_map(|text| following(text, "as")));
-    if proc_macros || texts.iter().any(|text| text.contains("crate_type")) {
+    declared.extend(texts.iter().flat_map(|text| renamed(text)));
+    if proc_macros || written("crate_type") {
         declared.extend(texts.iter().flat_map(|text| proc_macro_attributes(text)));
     }
-    let paths: Vec<(&str, &str)> = texts.iter().flat_map(|text| attribute_paths(text)).collect();
     let resolving: BTreeSet<&str> = paths.iter().filter(|(_, last)| declared.contains(last)).map(|(first, _)| *first).collect();
     let firsts = paths.iter().map(|(first, _)| *first);
     firsts.filter(|name| !declared.contains(name) && !resolving.contains(name) && SyntaxKind::from_keyword(name, Edition::CURRENT).is_none()).collect()
@@ -62,21 +63,50 @@ fn unresolvable<'a>(texts: &[&'a str], library: &[&str], proc_macros: bool) -> B
 
 /// The names of the macros that `text` declares.
 fn declared_macros(text: &str) -> impl Iterator<Item = &str> {
-    following(text, "macro_rules").chain(following(text, "macro"))
+    text.match_indices("macro").filter(|(at, _)| starts_a_word(text, *at) && !commented(text, *at)).filter_map(|(at, keyword)| {
+        let rest = &text[at + keyword.len()..];
+        let (name, rest) = named(rest.strip_prefix("_rules").unwrap_or(rest))?;
+        (rest.is_empty() || rest.starts_with(['{', '(', '['])).then_some(name)
+    })
 }
 
-/// The identifier after each `keyword` of `text`, past the `!` of `macro_rules!`.
-fn following<'a>(text: &'a str, keyword: &'a str) -> impl Iterator<Item = &'a str> {
-    text.match_indices(keyword).filter_map(move |(at, _)| {
-        let rest = &text[at + keyword.len()..];
-        let word = !text[..at].ends_with(in_identifier) && !rest.starts_with(in_identifier);
-        word.then(|| identifier(rest.trim_start().trim_start_matches('!').trim_start())).filter(|name| !name.is_empty())
-    })
+/// The names that the `use` declarations of `text` rename to.
+fn renamed(text: &str) -> impl Iterator<Item = &str> {
+    let renames = text.match_indices(" as ").filter(|(at, _)| !commented(text, *at) && in_use_declaration(&text[..*at]));
+    renames.filter_map(|(at, keyword)| named(&text[at + keyword.len() - 1..]).map(|(name, _)| name))
+}
+
+/// Whether the statement that `before` ends in, comments aside, holds the word `use`.
+fn in_use_declaration(before: &str) -> bool {
+    let lines = before.rsplit('\n').map(|line| line.split("//").next().unwrap_or_default());
+    let statement = lines.enumerate().take_while(|(back, line)| *back == 0 || !line.contains(';'));
+    statement.into_iter().any(|(_, line)| line.match_indices("use").any(|(at, word)| starts_a_word(line, at) && !line[at + word.len()..].starts_with(in_identifier)))
+}
+
+/// The identifier that `rest` begins with, past the `!` of `macro_rules!`, and what is written
+/// after it; none when `rest` goes on the word before it or holds no name.
+fn named(rest: &str) -> Option<(&str, &str)> {
+    if rest.starts_with(in_identifier) {
+        return None;
+    }
+    let rest = rest.trim_start().trim_start_matches('!').trim_start();
+    let name = identifier(rest);
+    (!name.is_empty()).then(|| (name, rest[name.len()..].trim_start()))
+}
+
+fn starts_a_word(text: &str, at: usize) -> bool {
+    !text[..at].ends_with(in_identifier)
+}
+
+/// Whether a comment starts before `at` on its line, which is where prose would pass for code.
+fn commented(text: &str, at: usize) -> bool {
+    let line = text[..at].rfind('\n').map_or(0, |end| end + 1);
+    text[line..at].contains("//")
 }
 
 /// The names of the functions that `text` marks as attribute macros.
 fn proc_macro_attributes(text: &str) -> impl Iterator<Item = &str> {
-    text.match_indices("proc_macro_attribute").filter_map(|(at, _)| following(&text[at..], "fn").next())
+    text.match_indices("proc_macro_attribute").filter_map(|(at, _)| named(text[at..].split_once("fn")?.1).map(|(name, _)| name))
 }
 
 /// The first and the last segment of the path of each attribute written in `text`.
@@ -121,8 +151,14 @@ mod tests {
     #[test]
     fn a_name_that_a_macro_answers_to_is_left_to_the_analyzer() {
         let library = ["pub macro test($item:item) {}", "macro_rules! vec { () => {} }"];
-        let text = "#[test] #[vec] #[own] #[tools::test] #[tools::other] #[check]\nmacro_rules! own { () => {} }\nuse core::prelude::v1::test as check;\n";
+        let text = "#[test] #[vec] #[own] #[tools::test] #[tools::other] #[check] #[second]\nmacro_rules! own { () => {} }\nuse core::prelude::v1::test as check;\npub use core::prelude::v1::{\n    // one; of them\n    test as second,\n};\n";
         assert!(names(&[text], &library, false).is_empty());
+    }
+
+    #[test]
+    fn prose_about_a_macro_or_a_rename_leaves_no_name_out() {
+        let text = "/// Use it as tracked, the macro returns (a value).\n#[tracked] #[returns] #[value]\nfn a() {\n    let s = \"case 400 as value\"; // the macro value(..)\n    let used = user as value;\n}\n";
+        assert_eq!(names(&[text], &[], false), ["returns", "tracked", "value"]);
     }
 
     #[test]
