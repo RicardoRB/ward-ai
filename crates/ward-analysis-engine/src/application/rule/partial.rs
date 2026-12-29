@@ -1,4 +1,5 @@
 //! The check after an edit: the run of the edited units alone, over the same keys as a full run.
+use super::release::release;
 use super::bits::Bits;
 use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
@@ -41,7 +42,9 @@ impl RuleEngine {
         let read: Vec<String> = targets.iter().map(|unit| unit.path().to_owned()).filter(|path| related.unparsed.contains(path)).collect();
         collector.unread(&read);
         let waiting = prepared_waiting(&own, &prepared);
-        CachedRun { result: collector.result(), analyzed, cached, waiting }
+        let result = collector.result();
+        release((related, prepared));
+        CachedRun { result, analyzed, cached, waiting }
     }
 
     /// The ids of the rules of `rules` that [`Self::run_edited`] leaves to the full check, since they
