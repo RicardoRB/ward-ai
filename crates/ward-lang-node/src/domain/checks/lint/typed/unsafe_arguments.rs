@@ -3,7 +3,7 @@
 //! signature comes from the call fact, or from the function or method the file itself declares. A
 //! parameter that neither gives, or that names a type parameter, is unknown and reports nothing.
 
-use super::declared::is_narrowed;
+use super::declared::{is_guarded, is_narrowed};
 use super::operands::is_any_value;
 use super::{ARGUMENTS, EXPRESSION, type_of};
 use crate::domain::checks::type_text::split_outer;
@@ -74,6 +74,7 @@ impl<'a> Calls<'a, '_> {
         let ancestors = &site.visit.ancestors;
         self.written().type_of(value, ancestors).is_some_and(|ty| ty == "any")
             && !is_narrowed(self.root, &joined(unwrap(value)))
+            && !is_guarded(self.root, &joined(unwrap(value)))
     }
 
     /// What the parameter at `index` does with the argument; a spread one fills that parameter and

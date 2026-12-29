@@ -34,6 +34,12 @@ impl<'t> Typer<'t> {
         if !named && !matches!(&declared, TsType::Union(_)) {
             return declared;
         }
+        let any = declared.name() == Some("any");
+        if any && self.model.uses_of(binding).assigned()
+            && let Some(assigned) = self.after_assignment(node, binding)
+        {
+            return assigned;
+        }
         if let Some(computed) = self.computed(node, binding, &declared) {
             return computed;
         }
@@ -59,7 +65,9 @@ impl<'t> Typer<'t> {
     /// The type that the tests over `node` leave, when every test of the name is one of them, each
     /// can be read and the name is never written.
     fn computed(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> Option<TsType> {
-        if self.model.uses_of(binding).assigned() {
+        // a declared `any` stays `any` whatever is assigned to it, so only a test after the last
+        // assignment narrows it, which `after_assignment` has settled
+        if self.model.uses_of(binding).assigned() && declared.name() != Some("any") {
             return None;
         }
         let all = self.expand(declared, 0);
@@ -251,7 +259,7 @@ fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {
     outer.span.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.span.end_offset()
 }
 
-fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
+pub(super) fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     contains_span(outer, &inner.span)
 }
 
@@ -279,7 +287,7 @@ fn endless(statement: &SyntaxNode) -> bool {
 }
 
 /// The kind of what a `statement` node holds.
-fn kind_of(statement: &SyntaxNode) -> &str {
+pub(super) fn kind_of(statement: &SyntaxNode) -> &str {
     parts(statement).first().map_or("", |inner| inner.kind.as_str())
 }
 

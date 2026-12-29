@@ -9,6 +9,7 @@ mod filter;
 mod functions;
 mod names;
 mod narrowing;
+mod reassigned;
 mod tests_over;
 mod values;
 
