@@ -1,4 +1,5 @@
 //! What the engine knows of the frontend of one language.
+use super::parse_faults::ParseFaults;
 use crate::domain::rule::RuleCapability;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
@@ -25,6 +26,10 @@ pub struct FrontendSupport {
     cache: Option<Arc<dyn AnalysisCache>>,
     /// The file of each parse that panicked, in order; the clones of one support share it.
     panicked: Arc<Mutex<Vec<String>>>,
+    /// Where the panics of the frontend that the project indexes parse with are recorded.
+    faults: Option<ParseFaults>,
+    /// The files the indexes lack, a part of the project digest; see `FaultedRun::seal`.
+    lacking: String,
     /// [`Self::project_digest`] once computed; the clones of one support share it.
     digest: Arc<OnceLock<String>>,
 }
@@ -64,6 +69,8 @@ impl FrontendSupport {
             work: Arc::new(UntimedFileWork),
             cache: None,
             panicked: Arc::default(),
+            faults: None,
+            lacking: String::new(),
             digest: Arc::default(),
         }
     }
@@ -165,11 +172,38 @@ impl FrontendSupport {
         projected
     }
 
+    /// The same frontend whose project indexes go on without a file that a parse panics on, which
+    /// `faults` records.
+    #[must_use]
+    pub fn with_faults(mut self, faults: ParseFaults) -> Self {
+        self.faults = Some(faults);
+        self
+    }
+
+    /// The same frontend whose project digest says that its indexes lack the files of `lacking`,
+    /// which `FaultedRun::seal` gives. One that lacks none and is given none keeps the digest it
+    /// has, which some languages take long to make.
+    #[must_use]
+    pub fn lacking(mut self, lacking: &str) -> Self {
+        if self.lacking != lacking {
+            lacking.clone_into(&mut self.lacking);
+            self.digest = Arc::default();
+        }
+        self
+    }
+
+    /// The same frontend parsing with `frontend`.
+    #[must_use]
+    pub fn with_frontend(mut self, frontend: Arc<dyn LanguageFrontend>) -> Self {
+        self.frontend = frontend;
+        self
+    }
+
     /// The same frontend, knowing the project made of `units` and the other `files` by path; its
     /// per-file project work runs on the threads of `limit`.
     #[must_use]
     pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
-        let project = ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work));
+        let project = ProjectContext::new(units.to_vec(), files.clone(), self.shared_frontend(), Arc::clone(limit)).with_work(Arc::clone(&self.work));
         self.for_project(&match &self.cache {
             Some(cache) => project.with_cache(Arc::clone(cache)),
             None => project,
@@ -260,7 +294,7 @@ impl FrontendSupport {
             let scopes = self.scopes.as_ref().map(|scopes| scopes.project_digest()).unwrap_or_default();
             let flow = self.flow.as_ref().map(|flow| flow.project_digest()).unwrap_or_default();
             let facts = self.type_facts.as_ref().map(|facts| facts.project_digest()).unwrap_or_default();
-            scopes + &flow + &facts
+            scopes + &flow + &facts + &self.lacking
         })
     }
 
@@ -279,7 +313,11 @@ impl FrontendSupport {
     /// The frontend that parses, for what parses again after the support is gone.
     #[must_use]
     pub fn shared_frontend(&self) -> Arc<dyn LanguageFrontend> {
-        Arc::clone(&self.frontend)
+        let frontend = Arc::clone(&self.frontend);
+        match &self.faults {
+            Some(faults) => faults.guard(frontend),
+            None => frontend,
+        }
     }
 
     /// The frontend that parses.

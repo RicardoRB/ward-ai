@@ -1,5 +1,6 @@
 //! What the `ward` gate needs from the project and from the engine.
 
+use ward_analysis_engine::application::rule::ParseFaults;
 use crate::domain::config::{CacheSettings, WardError};
 use crate::domain::oversize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -175,6 +176,9 @@ pub struct ProjectReads {
 /// The engine of a run with the rules it can choose from and the frontends it can use.
 pub struct RuleToolkit {
     pub engine: RuleEngine,
+    /// The panics of the frontends that build the indexes of the project; the adapters that parse
+    /// with a frontend of their own record theirs here too.
+    pub faults: ParseFaults,
     pub frontends: Vec<FrontendSupport>,
     pub catalog: Vec<RuleDefinition>,
     /// The rule files that could not be read, which the gate reports instead of ignoring.

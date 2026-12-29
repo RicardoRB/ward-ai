@@ -222,6 +222,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   cache instead of parsing it again.
 - A parser that crashed only while the rules over the whole project read a file left the file out of a check that
   could pass; the check now fails.
+- A parser that crashed on a file while the project was being indexed ended the whole check with exit code 101 and no
+  report. The file is now an error of the check, the other files are analysed, and nothing made without it is read by
+  a later check that can parse it. A TypeScript or JavaScript project with a file that always crashes the parser
+  analyses every file again in each check.
 
 ## [0.14.0] - 2026-12-26
 

@@ -15,6 +15,7 @@ mod matcher;
 mod metadata;
 mod modifiers;
 mod partition;
+mod parse_faults;
 mod partial;
 mod prepared;
 mod project;
@@ -32,6 +33,7 @@ mod type_facts_json;
 mod unit_facts;
 mod unit_run;
 
+pub use parse_faults::{FaultedRun, ParseFaults};
 pub use body::{BodyError, RuleBody};
 pub use cache::CachedRun;
 pub use catalog::{RuleLoad, RuleSource, claim_ids, load_rules, require_unique};

@@ -2,6 +2,7 @@
 //! from the root and workspace `package.json` files and from the `tsconfig.json` of each source
 //! directory, with its `extends` chain merged, as 0.12.x's `NodeLayouts` and `NodeTsConfigs` do.
 
+use ward_analysis_engine::application::rule::ParseFaults;
 use super::node_project_sources::WalkedSources;
 use super::node_types::{DiskDeclarationCache, NodeFrontend};
 use crate::application::analysis::DependencyAdapters;
@@ -24,7 +25,17 @@ const JSON_EXTENSION: &str = ".json";
 const MAX_EXTENDS_DEPTH: usize = 10;
 
 /// The TypeScript and JavaScript dependency support of a project.
-pub struct NodeDependencyAdapters;
+#[derive(Default)]
+pub struct NodeDependencyAdapters {
+    faults: ParseFaults,
+}
+
+impl NodeDependencyAdapters {
+    #[must_use]
+    pub const fn new(faults: ParseFaults) -> Self {
+        Self { faults }
+    }
+}
 
 impl DependencyAdapters for NodeDependencyAdapters {
     /// What the layout reads; an `extends` base under another name is not one of them.
@@ -41,7 +52,7 @@ impl DependencyAdapters for NodeDependencyAdapters {
             NodeResolver::new(layout(root, files.clone())),
             files,
             Arc::new(WalkedSources::new(root)),
-            Arc::new(NodeFrontend),
+            self.faults.guard(Arc::new(NodeFrontend)),
             Arc::new(DiskDeclarationCache::under(root)),
         ));
         let summarizer = Arc::new(KeyedNodeSummarizer);
@@ -387,7 +398,7 @@ mod tests {
         write(root, "tsconfig.json", r#"{"extends": "./tsconfig.base"}"#);
         let unit = |path: &str| SourceUnit::new(path, AnalysisLanguage::TypeScript, "").expect("unit");
         let units = [unit("src/main.ts"), unit("src/lib/util.ts"), unit("packages/ui/src/index.ts")];
-        let supports = NodeDependencyAdapters.for_project(root, &units);
+        let supports = NodeDependencyAdapters::default().for_project(root, &units);
         assert_eq!(supports.len(), 2);
         let span = Span::from_byte_range("", 0..0).expect("span");
         let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, deferred: false };

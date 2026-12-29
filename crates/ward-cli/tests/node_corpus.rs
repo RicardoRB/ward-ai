@@ -32,7 +32,7 @@ fn repository() -> PathBuf {
 fn counts(root: &Path, rules: &[RuleDefinition], prefix: &str) -> BTreeMap<String, usize> {
     let units = node_sources::units(root, &|_| true);
     let toolkit = bundled_toolkit();
-    let dependencies = NodeDependencyAdapters.for_project(root, &units);
+    let dependencies = NodeDependencyAdapters::default().for_project(root, &units);
     let frontends = node_sources::typed_frontends(&toolkit.frontends, root);
     let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     let places: BTreeSet<(String, String, usize)> = result
