@@ -43,6 +43,7 @@ fn parse_once(
 ) -> Option<SyntaxNode> {
     let Some(result) = support.parse(unit) else {
         collector.record_error(unparsed_error(unit.path()));
+        collector.panicked = true;
         return None;
     };
     match result.diagnostics.into_iter().next() {

@@ -1,6 +1,7 @@
 //! The whole-project stages of the gate through the result cache. Each stage runs once for each
 //! group of rules that read the same languages, over the units of those languages only, so an edit
 //! to a file of one language reads the cached results of the groups that do not read it.
+use super::collector::RuleRunCollector;
 use super::engine::RuleEngine;
 use super::file_entry::Store;
 use super::frontend::FrontendSupport;
@@ -81,7 +82,14 @@ impl RuleEngine {
 
     fn group(&self, inputs: &StageInputs, stage: &str, languages: &Languages, rules: &[RuleDefinition], work: impl FnOnce() -> Outcome) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
         let name = format!("{stage}:{languages:?}");
-        let (findings, errors, _) = self.cached_stage(inputs.cache, (inputs.version, &name), &[rules], &of(inputs.units, languages), inputs.extra, work);
+        // A file that a frontend panics on is left out of what the stage gives, so that is not kept.
+        let panics = || inputs.frontends.iter().map(FrontendSupport::panics).sum::<usize>();
+        let stage = || {
+            let before = panics();
+            let (findings, errors) = work();
+            RuleRunCollector { findings, errors, panicked: panics() != before, ..RuleRunCollector::default() }
+        };
+        let (findings, errors, _) = self.kept_stage(inputs.cache, (inputs.version, &name), (&[rules], &of(inputs.units, languages), inputs.extra), stage);
         (findings, errors)
     }
 }

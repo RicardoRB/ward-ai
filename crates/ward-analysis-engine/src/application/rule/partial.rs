@@ -38,6 +38,8 @@ impl RuleEngine {
         let analyzed = outcomes.len() - cached;
         log::debug!("event=edited-run units={} analyzed={analyzed} cached={cached}", targets.len());
         outcomes.into_iter().for_each(|(run, _)| collector.add_all(run));
+        let read: Vec<String> = targets.iter().map(|unit| unit.path().to_owned()).filter(|path| related.unparsed.contains(path)).collect();
+        collector.unread(&read);
         let waiting = prepared_waiting(&own, &prepared);
         CachedRun { result: collector.result(), analyzed, cached, waiting }
     }
@@ -122,5 +124,7 @@ fn rules_of(rules: &[RuleDefinition], units: &[&SourceUnit]) -> Vec<RuleDefiniti
 
 #[cfg(test)]
 mod group_tests;
+#[cfg(test)]
+mod panic_tests;
 #[cfg(test)]
 mod tests;

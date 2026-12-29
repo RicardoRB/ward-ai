@@ -6,5 +6,5 @@ use ward_frontend::infrastructure::swift::SwiftFrontend;
 /// `ParseFragment` of the commented-out-code check.
 #[must_use]
 pub fn parse_fragment(text: &str) -> Option<SyntaxNode> {
-    SwiftFrontend::tree(text).ok()
+    SwiftFrontend::fragment(text)
 }

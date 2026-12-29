@@ -255,9 +255,11 @@ fn severity_of(key: &str) -> Option<AnalysisSeverity> {
     .find(|severity| severity_key(*severity) == key)
 }
 
-/// Text for a run, or none when a finding carries a flow that the entry cannot hold: that unit is
-/// analysed again next time.
+/// Text for a run, or none when a frontend panicked while it was made: it is made again next time.
 fn encode(run: &RuleRunCollector) -> Option<String> {
+    if run.panicked {
+        return None;
+    }
     let findings: Vec<Value> = run.findings.iter().map(encode_finding).collect();
     let errors: Vec<Value> = run.errors.iter().map(encode_error).collect();
     Some(json!({ "findings": findings, "errors": errors }).to_string())
