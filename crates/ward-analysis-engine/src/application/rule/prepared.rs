@@ -31,7 +31,10 @@ pub(super) fn prepare_all(
     rules
         .iter()
         .filter(|rule| rule.capability() != RuleCapability::Text)
-        .map(|rule| held(prepare(rule, support, matcher, collector), &present))
+        .map(|rule| {
+            let runs = rule.languages().iter().any(|language| present.contains(language));
+            held(prepare(rule, support, matcher, runs, collector), &present)
+        })
         .collect()
 }
 
@@ -58,6 +61,7 @@ fn prepare(
     definition: &RuleDefinition,
     support: &Support,
     matcher: &dyn RuleMatcher,
+    runs: bool,
     collector: &mut RuleRunCollector,
 ) -> PreparedRule {
     let runnable: Vec<AnalysisLanguage> = definition
@@ -78,7 +82,7 @@ fn prepare(
             need: FactNeed::none(),
         };
     }
-    let rule = compile(definition, matcher, collector);
+    let rule = compile(definition, matcher, runs, collector);
     let need = rule.as_ref().map_or_else(FactNeed::none, |rule| rule.needs());
     PreparedRule { rule, runnable, need }
 }
@@ -86,9 +90,11 @@ fn prepare(
 fn compile(
     definition: &RuleDefinition,
     matcher: &dyn RuleMatcher,
+    runs: bool,
     collector: &mut RuleRunCollector,
 ) -> Option<Box<dyn CompiledRule>> {
-    match matcher.compile(definition) {
+    let compiled = if runs { matcher.compile_held(definition) } else { matcher.compile(definition) };
+    match compiled {
         Ok(rule) => Some(rule),
         Err(_) => {
             log::debug!("event=rule-compile-failed rule={}", definition.id());
