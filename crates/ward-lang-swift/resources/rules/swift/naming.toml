@@ -3,6 +3,8 @@
 # checks, with the default patterns of the Java naming rules (the standard preset). Each rule reports
 # the first name of each declaration that its filter selects. Swift's `let` is a final binding, so it
 # is the constant form of each variable rule.
+# The backticks that escape a keyword used as a name are not part of the name, so each rule that
+# reads the name node sets `escape` and its pattern sees the name without them.
 
 [[rules]]
 id = "ward:swift/type-name"
@@ -14,6 +16,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration"]
 name = "declaration_identifier"
 skip = ["attributes"]
@@ -30,10 +33,11 @@ category = "naming"
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["function_declaration"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
-pattern = '`?[a-z][a-zA-Z0-9]*`?'
+pattern = '[a-z][a-zA-Z0-9]*'
 message = "method name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -48,12 +52,13 @@ category = "naming"
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["constant_declaration", "variable_declaration"]
 not-modifiers = ["static"]
 not-inside = ["code_block", "closure_expression"]
 name = "declaration_identifier"
 skip = ["attributes"]
-pattern = '`?[a-z][a-zA-Z0-9]*`?'
+pattern = '[a-z][a-zA-Z0-9]*'
 message = "property name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -83,11 +88,12 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["constant_declaration"]
 modifiers = ["static"]
 name = "declaration_identifier"
 skip = ["attributes"]
-pattern = '`?[a-z][a-zA-Z0-9]*`?'
+pattern = '[a-z][a-zA-Z0-9]*'
 message = "constant name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -101,12 +107,13 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["constant_declaration", "variable_declaration"]
 not-modifiers = ["static"]
 not-inside = ["code_block", "closure_expression"]
 name = "declaration_identifier"
 skip = ["attributes"]
-pattern = '`?_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+`?'
+pattern = '_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+'
 message = "field name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -120,6 +127,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["variable_declaration"]
 inside = ["code_block"]
 name = "declaration_identifier"
@@ -138,6 +146,7 @@ presets = ["strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["constant_declaration"]
 inside = ["code_block"]
 name = "declaration_identifier"
@@ -156,6 +165,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration", "function_declaration", "constant_declaration", "variable_declaration", "parameter"]
 not-modifiers = ["static"]
 name = "declaration_identifier"
@@ -174,10 +184,11 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["function_declaration"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
-pattern = '`?_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+`?'
+pattern = '_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+'
 message = "method name '{value}' does not match the name pattern of this rule"
 '''
 [[rules]]
@@ -190,6 +201,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["parameter"]
 name = "label_identifier"
 skip = ["attributes", "external_parameter_name"]
@@ -207,6 +219,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["closure_parameter_clause_identifier_list"]
 name = "declaration_identifier"
 skip = ["attributes"]
@@ -224,6 +237,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["catch_clause"]
 name = "identifier_pattern"
 skip = ["attributes", "code_block"]
@@ -241,6 +255,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["generic_parameter"]
 inside = ["class_declaration", "struct_declaration", "enum_declaration"]
 not-inside = ["function_declaration"]
@@ -259,6 +274,7 @@ category = "naming"
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
+escape = '`'
 kinds = ["generic_parameter"]
 inside = ["function_declaration"]
 name = "declaration_identifier"

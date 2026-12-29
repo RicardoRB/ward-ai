@@ -236,6 +236,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   upper-case constant name with leading underscores or `$`, such as `__BUILD_LABEL` (#1409).
 - `ward:python/magic-number` accepts a single digit compared with a local variable that only ever holds `len(..)`, as
   it accepts `len(value) == 3` (#1409).
+- The Swift naming rules, such as `ward:swift/local-final-variable-name`, read an escaped name without its backticks, and
+  `ward:swift/discouraged-optional-boolean` is silent on a `Bool?` that a protocol of the Swift standard library requires
+  in the signature of a method, such as `encodeIfPresent(_:forKey:)` (#1409).
 
 ## [0.14.0] - 2026-12-26
 
