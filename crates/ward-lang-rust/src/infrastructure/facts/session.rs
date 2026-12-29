@@ -1,6 +1,6 @@
 //! The loaded analyzer database (#1248) and the work of asking it for the facts of one part of a
 //! file; the cache around that work is in `cache.rs`.
-use super::{Part, Project, queries, typed, workspace, gate};
+use super::{Part, Project, queries, tools, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
 use std::collections::BTreeMap;
@@ -28,8 +28,9 @@ impl Project {
         let started = std::time::Instant::now();
         let units: Vec<(&str, &str)> = self.units.iter().map(|unit| (unit.path(), unit.text())).collect();
         match workspace::load(&units, &self.manifests, self.toolchain()) {
-            Ok(loaded) => {
+            Ok(mut loaded) => {
                 let loaded_in = started.elapsed().as_millis();
+                tools::register(&mut loaded.db, &units);
                 let wanted = self.wanted.get().map(|paths| paths.iter().filter_map(|path| loaded.files.get(path).copied()).collect::<Vec<_>>());
                 queries::prepare(&loaded.db, wanted.as_deref());
                 log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
@@ -73,3 +74,6 @@ impl Project {
         typed::answer(db, &session.files, path, unit.text(), &spelling, gate::msrv::of_file(self.parsed_manifests(), path))
     }
 }
+
+#[cfg(test)]
+mod tests;

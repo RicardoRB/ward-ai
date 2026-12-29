@@ -28,6 +28,7 @@ mod session;
 mod stored;
 mod surface;
 mod together;
+mod tools;
 mod typed;
 mod uninhabited;
 mod unsafe_ops;
