@@ -201,8 +201,8 @@ pub(super) fn names_parameter(db: &RootDatabase, ty: &hir::Type<'_>) -> bool {
     found
 }
 
-/// The type a `&*value` is given to: the parameter of the function it is an argument of, or the
-/// type a `let` writes.
+/// The type a `&*value` is given to: the type a `let` writes, or the parameter of the function it
+/// is an argument of, as the function is declared.
 fn expected_reference<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, borrow: &ast::RefExpr) -> Option<hir::Type<'db>> {
     if let Some(statement) = borrow.syntax().parent().and_then(ast::LetStmt::cast) {
         return sema.resolve_type(&statement.ty()?);
@@ -210,32 +210,51 @@ fn expected_reference<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDat
     let list = borrow.syntax().parent().and_then(ast::ArgList::cast)?;
     let position = list.args().position(|argument| argument.syntax() == borrow.syntax())?;
     let call = list.syntax().parent()?;
-    let params = if let Some(method) = ast::MethodCallExpr::cast(call.clone()) {
-        sema.resolve_method_call(&method).map(|function| function.params_without_self(db))
-    } else {
-        let callee = ast::CallExpr::cast(call).and_then(|call| call.expr());
-        let path = callee.and_then(|callee| match callee { ast::Expr::PathExpr(path) => path.path(), _ => None })?;
-        // `Trait::f(&mut *x)` leaves the type of `x` to the argument: nothing converts it, and the analyzer
-        // resolves the path to the one impl the argument picks, so that impl's parameter would look concrete.
-        let through_trait = path.qualifier().is_some_and(|qualifier| matches!(sema.resolve_path(&qualifier), Some(PathResolution::Def(ModuleDef::Trait(_)))));
-        match sema.resolve_path(&path).filter(|_| !through_trait) {
-            Some(PathResolution::Def(ModuleDef::Function(function))) => Some(function.assoc_fn_params(db)),
-            _ => None,
-        }
+    let params = match ast::MethodCallExpr::cast(call.clone()) {
+        Some(method) => declaration(db, sema.resolve_method_call(&method)?).params_without_self(db),
+        None => declaration(db, called_by_path(sema, &ast::CallExpr::cast(call)?)?).assoc_fn_params(db),
     };
-    params?.get(position).map(|param| param.ty().clone())
+    params.get(position).map(|param| param.ty().clone())
+}
+
+/// The function a call by path reaches. `Trait::f(&mut *x)` leaves the type of `x` to the argument:
+/// nothing converts it, and the analyzer resolves the path to the one impl the argument picks, so
+/// that impl's parameter would look concrete.
+fn called_by_path(sema: &Semantics<'_, RootDatabase>, call: &ast::CallExpr) -> Option<hir::Function> {
+    let Some(ast::Expr::PathExpr(callee)) = call.expr() else { return None };
+    let path = callee.path()?;
+    let through_trait = path.qualifier().is_some_and(|qualifier| matches!(sema.resolve_path(&qualifier), Some(PathResolution::Def(ModuleDef::Trait(_)))));
+    match sema.resolve_path(&path).filter(|_| !through_trait) {
+        Some(PathResolution::Def(ModuleDef::Function(function))) => Some(function),
+        _ => None,
+    }
+}
+
+/// The function whose parameters say what a call of `function` takes: for a method of a trait or of
+/// an implementation of one, the method the trait declares. `From<&str>` for a type names `&str` in
+/// its implementation, while the trait takes a type parameter that the argument itself decides.
+fn declaration(db: &RootDatabase, function: hir::Function) -> hir::Function {
+    let Some(owner) = function.as_assoc_item(db).and_then(|item| item.container_or_implemented_trait(db)) else { return function };
+    let name = function.name(db);
+    let declared = owner.items(db).into_iter().find_map(|item| match item {
+        hir::AssocItem::Function(candidate) if candidate.name(db) == name => Some(candidate),
+        _ => None,
+    });
+    declared.unwrap_or(function)
 }
 
 /// `&*value` or `&mut *value` given where a function takes a reference of exactly that type, or to
 /// a `let` that writes it, and `value` is a smart pointer or a collection, not a reference:
-/// `&value` would be converted to it.
+/// `&value` would be converted to it. A trait object is not such a type: `&value` of a `Box<dyn T>`
+/// given where `&dyn T` is expected asks for the box itself to implement `T`.
 fn auto_deref_argument<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, borrow: &ast::RefExpr) -> bool {
     let Some(ast::Expr::PrefixExpr(deref)) = borrow.expr() else { return false };
     let (Some(ast::UnaryOp::Deref), Some(inner)) = (deref.op_kind(), deref.expr()) else { return false };
     let Some(param) = expected_reference(sema, db, borrow) else { return false };
     let (Some(written), Some(held)) = (sema.type_of_expr(&ast::Expr::RefExpr(borrow.clone())), sema.type_of_expr(&inner)) else { return false };
     let held = held.original;
-    let concrete = param.as_reference().is_some() && !param.contains_unknown() && !names_parameter(db, &param);
+    let names_no_trait_object = param.as_reference().is_some_and(|(referent, _)| referent.as_dyn_trait().is_none());
+    let concrete = names_no_trait_object && !param.contains_unknown() && !names_parameter(db, &param);
     concrete && written.original == param && held.as_adt().is_some() && !held.contains_unknown()
 }
 

@@ -25,7 +25,7 @@ impl UnknownTypes for Unknown {
         };
         let (file, suffix) = unknown_type_case(directory, cases(directory, extension), present);
         let text = fs::read_to_string(&file).expect("fixture");
-        let unit = SourceUnit::new(unit_name(&file), self.engine.language, &text).expect("unit");
+        let unit = SourceUnit::new(unit_name(&file), self.engine.language, text).expect("unit");
         reported_on(&self.engine.rules, &self.engine.supports, unit, rule, directory, &suffix)
     }
 }

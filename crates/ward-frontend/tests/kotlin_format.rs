@@ -83,7 +83,7 @@ fn committed() -> Vec<(PathBuf, PathBuf)> {
 fn golden(folder: &Path, name: &str, variant: &str) -> FormatResult {
     let base = folder.join(format!("{name}.{variant}"));
     let refused = PathBuf::from(format!("{}.refused", base.display()));
-    if let Ok(text) = fs::read_to_string(&refused) {
+    if let Ok(text) = fs::read_to_string(refused) {
         let (reason, line) = text.trim_end().split_once('\n').expect("reason and line");
         return FormatResult::Refused {
             reason: reason.to_owned(),

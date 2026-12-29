@@ -723,7 +723,7 @@ mod tests {
         let shared = FileShared::default();
         for rule in 0..40 {
             let sink = if rule % 2 == 0 { "exec" } else { "query" };
-            let _ = run_shared(&own, &related, &shared, None, &spec("read", sink));
+            assert_eq!(run_shared(&own, &related, &shared, None, &spec("read", sink)).len(), 1, "{rule}");
         }
         assert_eq!(shared.builds(), 5, "the sites, the known methods, the declared methods, the reached methods and their facts");
     }
@@ -798,10 +798,10 @@ mod tests {
     }
 
     /// The own and related graphs of a file, and what verify mode reads alone of them.
-    fn verified_against_alone(shared: FileShared) {
+    fn verified_against_alone(shared: &FileShared) {
         let (own, related) = verified_file();
         let alone = Alone::of(&own, RelatedGraphs::new(related.iter().cloned().collect()));
-        let _ = shared.verified("Caller.java", &own, &related, alone);
+        shared.verify("Caller.java", &own, &related, &alone);
     }
 
     fn verified_file() -> (Vec<ControlFlowGraph>, RelatedGraphs) {
@@ -822,7 +822,7 @@ mod tests {
         let (own, related) = verified_file();
         let shared = FileShared::default();
         shared.facts(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -831,7 +831,7 @@ mod tests {
         let (own, related) = other_file();
         let shared = FileShared::default();
         shared.known(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -840,7 +840,7 @@ mod tests {
         let (own, related) = other_file();
         let shared = FileShared::default();
         shared.site_index(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -849,7 +849,7 @@ mod tests {
         let (own, related) = other_file();
         let shared = FileShared::default();
         shared.bound(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -858,7 +858,7 @@ mod tests {
         let (own, related) = other_file();
         let shared = FileShared::default();
         shared.declared(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -867,7 +867,7 @@ mod tests {
         let (own, related) = other_file();
         let shared = FileShared::default();
         shared.reach(&own, &related);
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]
@@ -875,7 +875,7 @@ mod tests {
     fn facts_that_differ_from_those_of_the_reached_methods_fail_the_check() {
         let shared = FileShared::default();
         shared.facts.set(ReachFacts::default()).expect("no facts yet");
-        verified_against_alone(shared);
+        verified_against_alone(&shared);
     }
 
     #[test]

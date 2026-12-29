@@ -78,7 +78,7 @@ fn support_units(file: &Path) -> Vec<SourceUnit> {
         .map(|path| {
             let text = fs::read_to_string(path).expect("support file");
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-            SourceUnit::new(format!("support/{name}"), AnalysisLanguage::Swift, &text).expect("unit")
+            SourceUnit::new(format!("support/{name}"), AnalysisLanguage::Swift, text).expect("unit")
         })
         .collect()
 }
@@ -93,7 +93,7 @@ impl Swift {
     /// The `line:column` of each finding of the rule with `certainty`.
     fn positions_of(&self, rule: &RuleDefinition, file: &Path, certainty: Certainty) -> Result<Vec<String>, String> {
         let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-        let unit = SourceUnit::new(unit_name(file), AnalysisLanguage::Swift, &text).expect("unit");
+        let unit = SourceUnit::new(unit_name(file), AnalysisLanguage::Swift, text).expect("unit");
         let supports = supports_for(&self.engine, file);
         let mut units = vec![unit];
         units.extend(support_units(file));
@@ -145,7 +145,7 @@ impl UnknownTypes for Swift {
     fn found(&self, rule: &RuleDefinition, directory: &Path) -> Vec<String> {
         let (file, suffix) = unknown_type_case(directory, self.cases(directory), |stem| self.fixture(directory, stem));
         let text = fs::read_to_string(&file).expect("fixture");
-        let unit = SourceUnit::new(unit_name(&file), AnalysisLanguage::Swift, &text).expect("unit");
+        let unit = SourceUnit::new(unit_name(&file), AnalysisLanguage::Swift, text).expect("unit");
         reported_on(&self.engine.0, &self.engine.1, unit, rule, directory, &suffix)
     }
 }
@@ -206,7 +206,7 @@ fn every_swift_rule_reads_a_very_long_string_literal() {
         .collect();
     let literal = format!("\"{}\"", "a\\n".repeat(100_000));
     let text = LONG_LITERAL_SOURCE.replace("LITERAL", &literal);
-    let unit = SourceUnit::new("LongLiteral.swift", AnalysisLanguage::Swift, &text).expect("unit");
+    let unit = SourceUnit::new("LongLiteral.swift", AnalysisLanguage::Swift, text).expect("unit");
     let engine = engine(registry);
     let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, &rules);
     assert!(result.execution_errors().is_empty(), "{:?}", result.execution_errors());

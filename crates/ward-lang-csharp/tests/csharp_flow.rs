@@ -26,7 +26,7 @@ fn every_syntax_fixture_gives_the_java_scopes_and_graphs() {
     assert_eq!(names.len(), 16);
     for name in names {
         let text = fs::read_to_string(sources.join(&name)).expect("fixture");
-        let unit = SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit");
+        let unit = SourceUnit::new(&name, AnalysisLanguage::CSharp, text).expect("unit");
         let tree = CSharpFrontend.parse(&unit).tree;
         let mut actual = dump(&CSharpScopes::of(&tree));
         for graph in CSharpControlFlow.lower(&unit, &tree).graphs {

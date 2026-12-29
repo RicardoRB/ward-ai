@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn projects_of_every_toolchain_below_the_root_are_found_but_not_the_root_or_skipped_folders() {
         let root = std::env::temp_dir().join(format!("ward-discovery-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         for dir in ["a/deep/er/est/too", "b", "node_modules/x", ".venv/y", "c", "d"] {
             fs::create_dir_all(root.join(dir)).unwrap();
         }
@@ -60,7 +60,7 @@ mod tests {
             fs::write(root.join(marker), "").unwrap();
         }
         let names: Vec<String> = FileSystemProjectDiscovery.nested(&root).iter().map(|project| project.root.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(names, ["a", "b", "c", "d"]);
     }
 }

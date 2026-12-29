@@ -19,3 +19,15 @@ impl Mine {
 pub fn own(mine: &&Mine) -> String {
     mine.to_string()
 }
+
+pub fn borrowed_twice(first: &&str, second: &&&str) -> (String, String) {
+    (first.to_string(), second.to_string())
+}
+
+pub fn listed(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| word.to_string()).collect()
+}
+
+pub fn fixed(name: &&'static str) -> String {
+    name.to_string()
+}

@@ -152,7 +152,7 @@ mod tests {
         root.file("brew/Cellar/ward/0.14.1/INSTALL_RECEIPT.json", "{}");
         let link = root.0.join("brew/bin/ward");
         fs::create_dir_all(link.parent().unwrap()).unwrap();
-        std::os::unix::fs::symlink(&binary, &link).unwrap();
+        std::os::unix::fs::symlink(binary, &link).unwrap();
         assert_eq!(root.inspect(&link, "macos"), Installation::Homebrew);
     }
 

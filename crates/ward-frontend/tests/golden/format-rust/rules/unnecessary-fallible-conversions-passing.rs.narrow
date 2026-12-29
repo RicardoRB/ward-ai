@@ -49,3 +49,106 @@ pub fn narrow_trait(big: i64) -> u8 {
 pub fn unknown_path(value: Missing) -> u32 {
   TryInto::try_into(value).unwrap()
 }
+
+pub struct Other(pub u8);
+
+// The target has a `From`, but not for the type of this argument, and its own `TryFrom` can fail.
+pub struct Label(pub u8);
+
+impl From<&Other> for Label {
+  fn from(other: &Other) -> Self {
+    Label(other.0)
+  }
+}
+
+impl<'a> TryFrom<&'a str> for Label {
+  type Error = std::num::ParseIntError;
+
+  fn try_from(text: &'a str) -> Result<Self, Self::Error> {
+    text.parse().map(Label)
+  }
+}
+
+pub fn parsed(text: &str) -> bool {
+  Label::try_from(text).is_err()
+}
+
+pub fn annotated(text: &str) -> bool {
+  let label: Result<Label, _> = text.try_into();
+  label.is_err()
+}
+
+pub fn parsed_path(text: &'static str) -> bool {
+  TryInto::<Label>::try_into(text).is_err() || <Label as TryFrom<&str>>::try_from(text).is_err()
+}
+
+// A `From` of a type the analyzer does not know might be one of any type.
+pub struct Token(pub u8);
+
+impl From<&Generated> for Token {
+  fn from(_: &Generated) -> Self {
+    Token(0)
+  }
+}
+
+impl TryFrom<&str> for Token {
+  type Error = std::num::ParseIntError;
+
+  fn try_from(text: &str) -> Result<Self, Self::Error> {
+    text.parse().map(Token)
+  }
+}
+
+pub fn token(text: &str) -> bool {
+  Token::try_from(text).is_err()
+}
+
+pub fn token_into(text: &str) -> bool {
+  let token: Result<Token, _> = text.try_into();
+  token.is_err()
+}
+
+// Owned and borrowed are two sources: `From<&str>` says nothing of `String`.
+pub struct Port(pub u16);
+
+impl From<&Port> for Port {
+  fn from(port: &Port) -> Self {
+    Port(port.0)
+  }
+}
+
+impl TryFrom<String> for Port {
+  type Error = std::num::ParseIntError;
+
+  fn try_from(text: String) -> Result<Self, Self::Error> {
+    text.parse().map(Port)
+  }
+}
+
+pub fn port(text: String) -> bool {
+  Port::try_from(text).is_err()
+}
+
+pub struct Count(pub usize);
+
+impl<T: Into<u64>> From<Vec<T>> for Count {
+  fn from(items: Vec<T>) -> Self {
+    Count(items.len())
+  }
+}
+
+impl TryFrom<&str> for Count {
+  type Error = std::num::ParseIntError;
+
+  fn try_from(text: &str) -> Result<Self, Self::Error> {
+    text.parse().map(Count)
+  }
+}
+
+pub fn count(text: &str) -> bool {
+  Count::try_from(text).is_err()
+}
+
+pub fn unknown_target(text: &str) -> bool {
+  Absent::try_from(text).is_err()
+}

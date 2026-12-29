@@ -85,7 +85,7 @@ category = "complexity"
 presets = ["standard", "strict"]
 body = '''
 check = "rust-explicit-auto-deref"
-message = "this borrows a dereference to give the type the function takes, which the reference converts to by itself; pass `&value`"
+message = "the compiler does this dereference by itself; pass `&value`, or call the method on the value"
 '''
 
 [[rules]]
