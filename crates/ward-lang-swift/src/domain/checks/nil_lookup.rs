@@ -2,7 +2,7 @@
 //! Swift resolves it, and what that declaration says.
 use super::nil_coalescing::Name;
 use super::nil_declarations::{Binding, Declarations, Optionality, Read};
-use super::nil_types::Member;
+use super::nil_collections::{Member, element, member as member_of};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -32,7 +32,7 @@ impl<'a> Declarations<'a> {
 
     /// What a subscript of the value `name` is.
     pub(super) fn element(&self, name: Name<'_>, read: Read) -> Optionality {
-        self.agreed(name, read, |type_| self.types.element(type_))
+        self.agreed(name, read, |type_| element(&self.types, type_))
     }
 
     /// What `member` of the value `name` is. Unknown when the file gives the collection types a
@@ -41,7 +41,7 @@ impl<'a> Declarations<'a> {
         if self.extends_collections(member.name()) {
             return Optionality::Unknown;
         }
-        self.agreed(name, read, |type_| self.types.member(type_, member))
+        self.agreed(name, read, |type_| member_of(&self.types, type_, member))
     }
 
     fn extends_collections(&self, member: &str) -> bool {

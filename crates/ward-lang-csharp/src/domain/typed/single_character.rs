@@ -16,6 +16,8 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name", "argument_value"];
 const STRING: &str = "System.String";
 const BUILDER: &str = "System.Text.StringBuilder";
+/// The hex digits that write one UTF-16 code unit: `\u` takes exactly these, `\x` at most these.
+const CODE_UNIT_HEX_DIGITS: usize = 4;
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     member_calls(root)
@@ -65,9 +67,9 @@ fn one_code_unit(body: &str) -> bool {
 fn single_escape(escape: &str) -> bool {
     let hex = |digits: &str| !digits.is_empty() && digits.chars().all(|c| c.is_ascii_hexdigit());
     match escape.strip_prefix('u') {
-        Some(digits) => digits.len() == 4 && hex(digits),
+        Some(digits) => digits.len() == CODE_UNIT_HEX_DIGITS && hex(digits),
         None => match escape.strip_prefix('x') {
-            Some(digits) => digits.len() <= 4 && hex(digits),
+            Some(digits) => digits.len() <= CODE_UNIT_HEX_DIGITS && hex(digits),
             None => matches!(escape, "'" | "\"" | "\\" | "0" | "a" | "b" | "e" | "f" | "n" | "r" | "t" | "v"),
         },
     }

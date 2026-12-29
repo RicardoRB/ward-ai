@@ -5,6 +5,8 @@ mod attribute_definitions;
 mod class_hierarchy;
 mod containers;
 mod name_table;
+mod name_table_bindings;
+mod name_table_builder;
 mod set_removal;
 mod timeout_alias;
 mod bare_raise;

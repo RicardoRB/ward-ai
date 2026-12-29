@@ -1,8 +1,8 @@
 //! `swift-redundant-nil-coalescing`: `x ?? nil`. The operator flattens a double optional, so the
 //! rule reports it only where a declaration in the file shows that `x` is a single optional, and is
 //! silent where `x` may be a double optional or nothing shows what it is.
+use super::nil_collections::Member;
 use super::nil_declarations::{Declarations, Optionality, Read};
-use super::nil_types::Member;
 use super::trees::{child, compact, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
