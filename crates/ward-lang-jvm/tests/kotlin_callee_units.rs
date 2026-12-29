@@ -42,7 +42,7 @@ fn alone(check: &TypedHitCheck, source: &str) -> Vec<usize> {
 
 /// The lines `check` reports in `source` beside the file `other`, with the native facts.
 fn beside(check: &TypedHitCheck, source: &str, other: &str) -> Vec<usize> {
-    lines(kotlin_project::beside(check, source, other, &[FactKind::Call, FactKind::Members]))
+    lines(kotlin_project::beside(check, source, other, &[FactKind::Call, FactKind::Members, FactKind::Shape]))
 }
 
 #[test]
@@ -236,4 +236,22 @@ fn the_constructor_of_a_class_of_the_file_stands_under_a_parent_that_is_not_read
     assert_eq!(beside(&arguments(), &declared, silent), Vec::<usize>::new());
     let spread = "package shop\nclass Many(vararg val parts: Any)\nclass InBase : Base() {\n    fun many() = Many(1, 2, 3, 4)\n}\n";
     assert_eq!(alone(&arguments(), spread), Vec::<usize>::new());
+}
+
+#[test]
+fn an_extension_on_a_library_class_without_the_name_prints_on_the_standard_output() {
+    let other = "package shop\nclass Unrelated\n";
+    let lacking = "package shop\nimport java.net.URI\nfun URI.one() {\n    println(\"x\")\n}\nfun <T : Any> java.net.URI.two(x: T) {\n    println(\"x\")\n}\n";
+    assert_eq!(beside(&output(), lacking, other), [4, 7]);
+    let writer = "package shop\nfun java.io.PrintWriter.six() {\n    println(\"x\")\n}\n";
+    assert_eq!(beside(&output(), writer, other), Vec::<usize>::new());
+    let unresolved = "package shop\nfun Sheet.dump() {\n    println(\"x\")\n}\nfun <T> T.log() {\n    println(\"x\")\n}\n";
+    assert_eq!(beside(&output(), unresolved, other), Vec::<usize>::new());
+    let projects = "package shop\nfun Format.one() {\n    println(\"x\")\n}\n";
+    let format = "package shop\ninterface Format {\n    fun println(x: String)\n}\n";
+    assert_eq!(beside(&output(), projects, format), Vec::<usize>::new());
+    let orphan = "package shop\nclass Format : Missing()\n";
+    assert_eq!(beside(&output(), projects, orphan), Vec::<usize>::new());
+    let library_parent = "package shop\nimport java.util.Date\nclass Job : Date() {\n    fun log() {\n        println(\"x\")\n    }\n}\n";
+    assert_eq!(beside(&output(), library_parent, other), [5]);
 }

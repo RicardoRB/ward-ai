@@ -40,9 +40,7 @@ impl<'a> File<'a> {
         }
         match node.kind.as_str() {
             "statements" => Self::among(declarations(node), call),
-            "functionDeclaration" | "propertyDeclaration" => {
-                self.written_receiver(extension_receiver(node), call)
-            }
+            "functionDeclaration" | "propertyDeclaration" => self.written_receiver(node, above, call),
             "functionLiteral" => match lambda_receiver(node, above)? {
                 Given::Expression(expression) => self.expression_receiver(expression, above, call),
                 Given::Unknown => Some(Callee::Hidden),
@@ -111,17 +109,23 @@ impl<'a> File<'a> {
         (!from_class || !self.facts_rule_out(class, &written, call)).then_some(Callee::Hidden)
     }
 
-    /// What the receiver of an extension, written as its type, gives the call.
-    fn written_receiver(&self, extension: Extension<'_>, call: &Lookup<'_>) -> Option<Callee> {
-        let name = match extension {
+    /// What the receiver of the extension `node`, written as its type, gives the call. An
+    /// extension writes its receiver down, so an unread one may have the name; a lambda does not
+    /// say whether it has one, and only the functions of `lambda_receiver` are taken to give it.
+    fn written_receiver(&self, node: &SyntaxNode, above: &[&SyntaxNode], call: &Lookup<'_>) -> Option<Callee> {
+        let receiver = match extension_receiver(node) {
             Extension::Not => return None,
-            Extension::Unread => None,
-            Extension::Of(receiver) => type_name(receiver),
+            Extension::Unread => return Some(Callee::Hidden),
+            Extension::Of(receiver) => receiver,
         };
-        match name.map(|name| self.named_receiver(&name, call)) {
-            Some(Named::Reaches(callee)) => Some(callee),
-            Some(Named::Nothing) => None,
-            Some(Named::Unknown) | None => Some(Callee::Hidden),
+        let Some(name) = type_name(receiver) else { return Some(Callee::Hidden) };
+        match self.named_receiver(&name, call) {
+            Named::Reaches(callee) => Some(callee),
+            Named::Nothing => None,
+            Named::Unknown => {
+                let lacks = self.library_receiver_lacks(receiver, &name, (node, above), call.name);
+                (!lacks).then_some(Callee::Hidden)
+            }
         }
     }
 

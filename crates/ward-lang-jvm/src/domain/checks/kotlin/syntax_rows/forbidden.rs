@@ -36,7 +36,7 @@ fn reaches_the_standard_output(file: &File<'_>, name: &str, args: &Args, ancesto
 /// gives the name to another, and no enclosing class or implicit receiver may have it.
 #[must_use]
 pub fn forbidden_method_call(names: BTreeSet<String>, message: String) -> TypedHitCheck {
-    let need = FactNeed::of(&["classDeclaration", POSTFIX, "atomicExpression"], &[FactKind::Members]);
+    let need = FactNeed::of(&["classDeclaration", "userType", POSTFIX, "atomicExpression"], &[FactKind::Members, FactKind::Shape]);
     let find: TypedHitFind = Box::new(move |root, types| {
         let file = File::new(root, types);
         visits(root, &|kind| kind == POSTFIX)

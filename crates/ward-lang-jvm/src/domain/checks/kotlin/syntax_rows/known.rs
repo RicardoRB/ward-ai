@@ -1,10 +1,12 @@
 //! What the type facts add to what a file declares: the callee of a call and the members of a
 //! class or a value.
 use super::callee::Args;
+use super::instances::has_type_parameter;
 use super::scopes::declarations_of_file;
 use super::visibility::{File, Lookup};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeMembers};
+use ward_analysis_engine::domain::check::visits;
 
 impl<'a> File<'a> {
     /// Whether the facts of `class` show that the supertypes `written`, which the file does not
@@ -25,6 +27,29 @@ impl<'a> File<'a> {
         members.project_ancestors.iter().any(|name| !self.own.contains(name))
     }
 
+    /// Whether the facts show that the type `written`, the receiver of the extension at the end of
+    /// `place`, is a class of a library with no member called `name`. What is stored of a class
+    /// that another file of the project declares may miss some of its members, and a parent that
+    /// does not resolve, so it is never taken to lack one.
+    pub(super) fn library_receiver_lacks(&self, written: &SyntaxNode, simple: &str, place: (&SyntaxNode, &[&SyntaxNode]), name: &str) -> bool {
+        let (extension, above) = place;
+        // The facts are only asked for a type written at the top level, where no expression
+        // around it can answer for it.
+        let nested = above.iter().any(|node| !matches!(node.kind.as_str(), "kotlinFile" | "topLevelObject"));
+        if nested || self.aliases.contains(simple) || has_type_parameter(extension, simple) {
+            return false;
+        }
+        let Some(user) = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node) else { return false };
+        let library = self.types.reach_of(&user.span).is_none();
+        library
+            && self.types.members_of(&user.span).is_some_and(|members| {
+                !members.unreadable_ancestor
+                    && members.unresolved_methods == 0
+                    && members.project_ancestors.is_empty()
+                    && !holds_member(members, name)
+            })
+    }
+
     /// Whether a value with these members may have a member called `name`.
     pub(super) fn may_have(&self, members: &TypeMembers, name: &str) -> bool {
         members.unreadable_ancestor
@@ -40,6 +65,15 @@ impl<'a> File<'a> {
         let constructed = target.name == "<init>" && declaring == Some(callee);
         (target.name == callee || constructed).then_some(target)
     }
+}
+
+/// Whether the members hold a function, a field or a property getter that `name` may call.
+fn holds_member(members: &TypeMembers, name: &str) -> bool {
+    let mut letters = name.chars();
+    let getter: String = letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default();
+    let getter = format!("get{getter}");
+    members.methods.iter().chain(members.inherited_methods.iter()).any(|m| m.name == name || m.name == getter)
+        || members.fields.iter().chain(members.inherited_fields.iter()).any(|field| field.name == name)
 }
 
 /// Whether the facts' method takes the arguments of the call.

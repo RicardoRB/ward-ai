@@ -34,3 +34,7 @@ fun String.shout() {
 fun describe(count: Int) {
     with(count) { println("count is $this") }
 }
+
+fun java.net.URI.where() {
+    println("an extension on a class that has no println")
+}

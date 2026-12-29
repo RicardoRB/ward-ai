@@ -19,7 +19,7 @@ fn simple_type(node: &SyntaxNode) -> Option<String> {
 }
 
 /// Whether `node` declares a type parameter called `name`.
-fn has_type_parameter(node: &SyntaxNode, name: &str) -> bool {
+pub(super) fn has_type_parameter(node: &SyntaxNode, name: &str) -> bool {
     child(node, "typeParameters").is_some_and(|list| {
         list.children.iter().any(|p| child(p, "simpleIdentifier").is_some_and(|n| text(n) == name))
     })

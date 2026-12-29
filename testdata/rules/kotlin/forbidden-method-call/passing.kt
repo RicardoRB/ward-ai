@@ -74,3 +74,11 @@ fun save(writer: PrintWriter) {
 fun relay(println: (String) -> Unit) {
     println("to the caller")
 }
+
+fun <T> T.trace() {
+    println("a type parameter may have anything")
+}
+
+fun Gauge.read() {
+    println("an unread receiver may have the name")
+}
