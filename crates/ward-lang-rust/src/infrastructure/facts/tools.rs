@@ -113,7 +113,9 @@ fn opens_a_use(text: &str, at: usize) -> bool {
 
 /// The names that a `use` declaration renames to.
 fn renames(declaration: &str) -> impl Iterator<Item = &str> {
-    statement(declaration).flat_map(|(_, code)| found(code, " as ").filter_map(|at| named(&code[at + " as".len()..]).map(|(name, _)| name)))
+    let words = statement(declaration).flat_map(|(_, code)| code.split(|c| !in_identifier(c))).filter(|word| !word.is_empty());
+    let mut renaming = false;
+    words.filter(move |word| std::mem::replace(&mut renaming, *word == "as"))
 }
 
 /// Each line of the statement that `text` begins with, as written and without its comment.
@@ -208,7 +210,7 @@ mod tests {
 
     #[test]
     fn a_rename_is_read_only_from_a_declaration_that_opens_with_use() {
-        let text = "#[a] #[b] #[c] #[d]\nfn f() { use x::y as a; }\n    pub(crate) use x::{\n        y as b,\n    };\nlet used = 1 as c;\nreuse as d;\n";
+        let text = "#[a] #[b] #[c] #[d] #[e] #[f]\nfn f() { use x::y as a; }\nuse x::y as\n    e;\nuse x::y\n    as f;\n    pub(crate) use x::{\n        y as b,\n    };\nlet used = 1 as c;\nreuse as d;\n";
         assert_eq!(names(&[text], &[], false), ["c", "d"]);
     }
 
