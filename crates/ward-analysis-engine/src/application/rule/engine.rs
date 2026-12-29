@@ -557,10 +557,10 @@ pub(super) fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDe
 }
 
 /// The type facts of a language, with the units it answers them for.
-type TypedFacts<'s, 'a> = (AnalysisLanguage, &'s dyn TypeFacts, Vec<&'a SourceUnit>);
+pub(super) type TypedFacts<'s, 'a> = (AnalysisLanguage, &'s dyn TypeFacts, Vec<&'a SourceUnit>);
 
 /// The type facts that the rules of a run read, each with those of `units` in its language.
-fn typed_facts<'s, 'a>(support: &'s Support, rules: &[RuleDefinition], units: &[&'a SourceUnit]) -> Vec<TypedFacts<'s, 'a>> {
+pub(super) fn typed_facts<'s, 'a>(support: &'s Support, rules: &[RuleDefinition], units: &[&'a SourceUnit]) -> Vec<TypedFacts<'s, 'a>> {
     let typed = |language: &AnalysisLanguage| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(language));
     let languages: BTreeSet<AnalysisLanguage> = units.iter().map(|unit| unit.language()).filter(typed).collect();
     let of = |language: &AnalysisLanguage| {

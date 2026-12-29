@@ -279,6 +279,11 @@ impl FrontendSupport {
         self.type_facts.as_deref()
     }
 
+    /// [`Self::type_facts`] for a thread that holds them on its own.
+    pub(super) fn shared_type_facts(&self) -> Option<Arc<dyn TypeFacts>> {
+        self.type_facts.clone()
+    }
+
     /// What the files declare acceptable.
     #[must_use]
     pub fn suppression(&self) -> &dyn FindingSuppression {
