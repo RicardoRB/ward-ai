@@ -40,6 +40,11 @@ pub(in crate::infrastructure::facts) fn parse(manifests: &BTreeMap<String, Strin
         .collect()
 }
 
+/// The minor version of the first Rust 1 with inline captures.
+const CAPTURES_MINOR: u32 = 58;
+/// The first edition in which `panic!` formats a lone string literal.
+const FORMATTING_PANIC_EDITION: u32 = 2021;
+
 /// Which format macros of a file may capture their arguments inline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::infrastructure::facts) enum Captures {
@@ -65,7 +70,7 @@ impl Captures {
 /// What the manifests allow the file at `path` to capture: inline captures came with Rust 1.58, and
 /// `panic!` formats a lone string literal from the 2021 edition on.
 pub(in crate::infrastructure::facts) fn captures(parsed: &Parsed, path: &str) -> Captures {
-    if !of_file(parsed, path).allows(1, 58) {
+    if !of_file(parsed, path).allows(1, CAPTURES_MINOR) {
         Captures::None
     } else if formatting_panic(parsed, path) {
         Captures::All
@@ -82,7 +87,7 @@ fn formatting_panic(parsed: &Parsed, path: &str) -> bool {
         Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => inherited_key(parsed, directory, "edition"),
         written => written,
     };
-    written.and_then(toml::Value::as_str).and_then(|edition| edition.parse::<u32>().ok()).is_some_and(|edition| edition >= 2021)
+    written.and_then(toml::Value::as_str).and_then(|edition| edition.parse::<u32>().ok()).is_some_and(|edition| edition >= FORMATTING_PANIC_EDITION)
 }
 
 /// The deepest package above `path`, with its directory.
