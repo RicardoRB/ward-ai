@@ -62,3 +62,9 @@ fun maybe(target: Alone?) = target?.joinAll("a", "b", "c", "d", "e")
 private val shared = Alone()
 
 fun fromTopLevel() = shared.joinAll("a", "b", "c", "d", "e")
+
+class Tally(val a: Json, val b: Json, val c: Json, val d: Json)
+
+class Ledger(private val entry: Json) : Unlisted() {
+    fun tally() = Tally(entry, entry, entry, entry)
+}

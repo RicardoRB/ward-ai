@@ -262,7 +262,8 @@ fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], 
         None => match file.resolve(&callee, &args, ancestors) {
             Callee::Declared(found) => Some(found),
             Callee::Value => return None,
-            _ => None,
+            Callee::Hidden => file.unshadowed_constructors(&callee, &args, ancestors),
+            Callee::Imported(_) | Callee::Free => None,
         },
         Some(_) => file.member_signatures(&callee, &args, ancestors),
     };

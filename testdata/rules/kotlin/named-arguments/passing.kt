@@ -133,3 +133,9 @@ class Painter(private val mixer: Mixer, private val canvas: Sink) {
         }
     }
 }
+
+class Spread(vararg val parts: Any)
+
+class Fan(vararg val blades: Any) : Unlisted() {
+    fun spread() = Spread(1, 2, 3, 4)
+}

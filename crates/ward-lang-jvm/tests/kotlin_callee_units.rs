@@ -221,3 +221,19 @@ fn an_object_name_that_is_also_imported_is_not_read_as_the_object() {
     let imported = format!("import a.Tool\n{object}");
     assert_eq!(alone(&arguments(), &imported), Vec::<usize>::new());
 }
+
+const NEAR: &str = "package shop\nimport x.Json\nclass Near(val a: Json, val b: Json, val c: Json, val d: Json)\n";
+
+#[test]
+fn the_constructor_of_a_class_of_the_file_stands_under_a_parent_that_is_not_read() {
+    let unresolved = format!("{NEAR}class InBase(val j: Json) : Base() {{\n    fun near() = Near(j, j, j, j)\n}}\n");
+    assert_eq!(alone(&arguments(), &unresolved), [5]);
+    let silent = "package shop\nopen class Base\n";
+    assert_eq!(beside(&arguments(), &unresolved, silent), [5]);
+    let shadowed = "package shop\nopen class Base {\n    fun Near(a: Any, b: Any, c: Any, d: Any) {}\n}\n";
+    assert_eq!(beside(&arguments(), &unresolved, shadowed), Vec::<usize>::new());
+    let declared = format!("{unresolved}fun Near(a: Int, b: Int, c: Int, d: Int) {{}}\n");
+    assert_eq!(beside(&arguments(), &declared, silent), Vec::<usize>::new());
+    let spread = "package shop\nclass Many(vararg val parts: Any)\nclass InBase : Base() {\n    fun many() = Many(1, 2, 3, 4)\n}\n";
+    assert_eq!(alone(&arguments(), spread), Vec::<usize>::new());
+}
