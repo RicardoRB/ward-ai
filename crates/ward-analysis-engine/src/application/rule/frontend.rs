@@ -1,8 +1,7 @@
 //! What the engine knows of the frontend of one language.
 use crate::domain::rule::RuleCapability;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
@@ -24,8 +23,8 @@ pub struct FrontendSupport {
     project_languages: BTreeSet<AnalysisLanguage>,
     work: Arc<dyn FileWork>,
     cache: Option<Arc<dyn AnalysisCache>>,
-    /// How many parses panicked; the clones of one support share it.
-    panics: Arc<AtomicUsize>,
+    /// The file of each parse that panicked, in order; the clones of one support share it.
+    panicked: Arc<Mutex<Vec<String>>>,
     /// [`Self::project_digest`] once computed; the clones of one support share it.
     digest: Arc<OnceLock<String>>,
 }
@@ -64,7 +63,7 @@ impl FrontendSupport {
             project_languages: BTreeSet::new(),
             work: Arc::new(UntimedFileWork),
             cache: None,
-            panics: Arc::default(),
+            panicked: Arc::default(),
             digest: Arc::default(),
         }
     }
@@ -206,7 +205,7 @@ impl FrontendSupport {
     pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
         let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
         if parsed.is_err() {
-            self.panics.fetch_add(1, Ordering::Relaxed);
+            self.panicked.lock().unwrap_or_else(PoisonError::into_inner).push(unit.path().to_owned());
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
@@ -214,7 +213,13 @@ impl FrontendSupport {
 
     /// How many parses of this support and of its clones have panicked.
     pub(super) fn panics(&self) -> usize {
-        self.panics.load(Ordering::Relaxed)
+        self.panicked.lock().unwrap_or_else(PoisonError::into_inner).len()
+    }
+
+    /// The files of the parses that panicked after the first `seen`: a file that had panicked
+    /// before is among them when it panicked again.
+    pub(super) fn panicked_since(&self, seen: usize) -> Vec<String> {
+        self.panicked.lock().unwrap_or_else(PoisonError::into_inner).iter().skip(seen).cloned().collect()
     }
 
     /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on

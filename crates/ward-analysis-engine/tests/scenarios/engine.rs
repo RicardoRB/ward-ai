@@ -222,7 +222,7 @@ impl Stored {
         let supports = self.supports();
         let inputs = StageInputs { cache: &self.cache, version, release, extra: "", units, frontends: &supports };
         let before = self.echo.0.load(Ordering::SeqCst);
-        let found = provider_engine().run_project_cached(&inputs, std::slice::from_ref(rule), &ProjectFiles::empty());
+        let (found, _) = provider_engine().run_project_cached(&inputs, std::slice::from_ref(rule), &ProjectFiles::empty());
         (found, self.echo.0.load(Ordering::SeqCst) - before)
     }
 
@@ -786,7 +786,7 @@ fn an_edit_to_one_language_leaves_the_cached_project_rules_of_another_untouched(
     let cache = MemoryCache::default();
     let run = |units: &[SourceUnit]| {
         let inputs = StageInputs { cache: &cache, version: "0.13.0", release: "0.13.0", extra: "", units, frontends: &supports };
-        engine.run_project_cached(&inputs, &rules, &ProjectFiles::empty())
+        engine.run_project_cached(&inputs, &rules, &ProjectFiles::empty()).0
     };
     let units = [unit("a.py", Python, "x"), unit("A.java", Java, "x")];
     let cold = run(&units);

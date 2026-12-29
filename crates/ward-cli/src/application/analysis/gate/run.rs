@@ -14,7 +14,7 @@ use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLang
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine, StageInputs, languages_read_with};
 use ward_analysis_engine::application::selection::RuleSet;
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
 
 impl AnalysisGate {
     /// What the check runs: the whole check, or after an edit only the edited files (see
@@ -91,17 +91,18 @@ impl AnalysisGate {
         let cached = engine.phase("rule run", || engine.run_cached(&inputs, rules));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
-        let (findings, architecture_errors) = engine.phase("project rules", || {
+        let (findings, stage_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            findings.extend(engine.run_project_cached(&inputs, rules, manifests));
+            let (project_findings, project_errors) = engine.run_project_cached(&inputs, rules, manifests);
+            findings.extend(project_findings);
             let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &index.dependencies, &symbols, &index.files);
             findings.extend(symbol_findings);
-            findings.extend(duplicates);
-            (findings, architecture_errors)
+            findings.extend(duplicates.0);
+            (findings, [duplicates.1, project_errors, architecture_errors].concat())
         });
-        let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
+        let errors = each_once(run.execution_errors(), stage_errors);
         let counts = FileCounts { analysed: cached.analyzed, from_cache: cached.cached };
         (RuleRunResult::new(Vec::new(), errors, run.not_run().to_vec()), findings, counts)
     }
@@ -175,4 +176,16 @@ pub(super) fn with_types(support: &FrontendSupport, typed: &[LanguageTypeFacts])
 fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
     let digest: Vec<&str> = frontends.iter().map(FrontendSupport::project_digest).collect();
     if digest.iter().all(|digest| digest.is_empty()) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
+}
+
+/// The errors of the files of a run, then those of its stages that are not among them: a file that
+/// a parser fails on in both is one error.
+fn each_once(run: &[RuleExecutionError], stages: Vec<RuleExecutionError>) -> Vec<RuleExecutionError> {
+    let mut errors = run.to_vec();
+    for error in stages {
+        if !errors.contains(&error) {
+            errors.push(error);
+        }
+    }
+    errors
 }
