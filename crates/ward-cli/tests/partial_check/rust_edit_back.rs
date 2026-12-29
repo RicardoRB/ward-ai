@@ -1,6 +1,7 @@
 //! #1406: a Rust file is edited and then edited back to a text that a run has already missed. No
 //! load of the compiler facts starts early for such a text, and every check after an edit reports what
-//! a check without a cache reports. `rust_early_load` covers the load of a new text.
+//! a check without a cache reports. Whether the load of a new text starts early is left to chance in a
+//! project this small, whose preparation is over at once; the unit tests of the facts cover it.
 
 use crate::edited_project::Project;
 use crate::project::project;

@@ -92,11 +92,6 @@ fn framed_digest(parts: &[&str]) -> String {
     sha256(&framed)
 }
 
-/// The key the read of the declarations of `unit` is kept under: its content and the facts' code.
-fn surface_key(code: &str, unit: &SourceUnit) -> String {
-    sha256(&format!("rust-surface;{code};{}", unit.text()))
-}
-
 impl Project {
     /// The facts of one part of the file at `path`: those of this run, else those the cache keeps
     /// for the same inputs, else worked out (which loads the analyzer) and kept for the next run.
@@ -169,22 +164,11 @@ impl Project {
         format!("{}:{stamp:?}:{ANALYZER}", sysroot.display())
     }
 
-    /// Whether a run may have seen the text of `unit`: the cache holds the read of its
-    /// declarations. When it does not, no entry holds a miss or facts of this text, so
-    /// [`Self::lacks_facts`] is true and no [`Self::missed_key`] exists. Both of those keys hold
-    /// the text and are made from [`Self::surfaces`], which writes this entry for every file
-    /// before it returns. So no such entry is written without it, whatever the other files declare.
-    /// Should the cache lose this entry and keep one of those, or not take it, a load is started
-    /// that no file may need; no answer changes.
-    pub(super) fn seen(&self, cache: &dyn AnalysisCache, unit: &SourceUnit) -> bool {
-        cache.contains(&surface_key(self.code.get_or_init(code::version), unit))
-    }
-
     /// The read of the declarations of `unit`: kept in the cache under the file's content and the
     /// facts' code, so a warm run parses only the files that changed.
     fn read_surface(&self, unit: &SourceUnit) -> surface::Read {
         let Some(cache) = &self.cache else { return surface::read(unit.text()) };
-        let key = surface_key(self.code.get_or_init(code::version), unit);
+        let key = sha256(&format!("rust-surface;{};{}", self.code.get_or_init(code::version), unit.text()));
         if let Some(read) = cache.read(&key).and_then(|text| surface::Read::decode(&text)) {
             return read;
         }
