@@ -1,4 +1,5 @@
 //! One rule as the rule files declare it.
+use std::sync::Arc;
 use super::{PresetVersion, RuleCapability, RuleOption, RulePreset};
 use crate::domain::language;
 use std::collections::BTreeSet;
@@ -38,7 +39,8 @@ pub struct RuleDefinition {
     languages: BTreeSet<AnalysisLanguage>,
     capability: RuleCapability,
     severity: AnalysisSeverity,
-    body: String,
+    /// Shared, as a run holds several copies of each rule (#1395).
+    body: Arc<str>,
     category: String,
     presets: BTreeSet<RulePreset>,
     options: Vec<RuleOption>,
@@ -107,7 +109,7 @@ impl RuleDefinition {
             languages,
             capability,
             severity,
-            body: body.into(),
+            body: body.into().into(),
             category: String::new(),
             presets: BTreeSet::new(),
             options: Vec::new(),
@@ -170,7 +172,7 @@ impl RuleDefinition {
     /// The same rule with another body.
     #[must_use]
     pub fn with_body(mut self, body: String) -> Self {
-        self.body = body;
+        self.body = body.into();
         self
     }
 

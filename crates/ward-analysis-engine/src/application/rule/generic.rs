@@ -234,7 +234,7 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
 pub(super) fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
     body.optional_strings(key)?
         .iter()
-        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .map(|text| body.patterns().map_or_else(|| Shape::parse(text), |patterns| Shape::parse_sharing(text, patterns)).map_err(BodyError::Invalid))
         .collect()
 }
 
