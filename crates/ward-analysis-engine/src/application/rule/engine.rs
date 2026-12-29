@@ -22,7 +22,7 @@ use std::time::Instant;
 use ward_analysis_api::application::{sha256, sha256_bytes};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{
-    AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
+    AnalysisCache, DependencySupport, FileWork, TypeFacts, UntimedFileWork, WorkLimit, phase,
 };
 
 /// Runs rules only where the frontend of their language provides the capability. A unit or rule
@@ -238,6 +238,23 @@ impl RuleEngine {
     /// covers what the unit reads from the files it follows calls into, so a dependency whose read
     /// surface changed is analysed again; that surface is built from the stored entries of the files.
     pub(super) fn analysed_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, rules_key: &str, digests: &BTreeMap<&str, String>) -> AnalysedRun<'a> {
+        let facts = typed_facts(run.support, run.rules, run.targets);
+        // With one thread the facts load after the preparation, when the misses are known.
+        let ahead = if self.limit.threads() > 1 { facts } else { Vec::new() };
+        std::thread::scope(|scope| {
+            let loading = (!ahead.is_empty()).then(|| scope.spawn(move || ahead.iter().for_each(|(_, facts, own)| facts.load_ahead(own))));
+            let analysed = self.prepared_run(run, store, rules_key, digests);
+            // Joined here so that a panic of the load is raised as it is; one of the run waits for the
+            // load before it leaves the scope.
+            if let Some(Err(payload)) = loading.map(std::thread::ScopedJoinHandle::join) {
+                std::panic::resume_unwind(payload);
+            }
+            analysed
+        })
+    }
+
+    /// [`Self::analysed_run`], while the type facts load what they are sure to need.
+    fn prepared_run<'a>(&self, run: &UnitRun<'a, '_>, store: Store, rules_key: &str, digests: &BTreeMap<&str, String>) -> AnalysedRun<'a> {
         let cache = store.cache;
         let related = phase(self.file_work.as_ref(), "related files", || self.related(run.units, run.frontends, run.rules, Some(store), run.wanted().as_ref()));
         let rounds = Rounds { cache, release: store.release, write: matches!(run.files, Read::All) };
@@ -524,19 +541,33 @@ pub(super) fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDe
     if typed { facts.map(|facts| facts.unit_digest(unit)).unwrap_or_default() } else { String::new() }
 }
 
+/// The type facts of a language, with the units it answers them for.
+type TypedFacts<'s, 'a> = (AnalysisLanguage, &'s dyn TypeFacts, Vec<&'a SourceUnit>);
+
+/// The type facts that the rules of a run read, each with those of `units` in its language.
+fn typed_facts<'s, 'a>(support: &'s Support, rules: &[RuleDefinition], units: &[&'a SourceUnit]) -> Vec<TypedFacts<'s, 'a>> {
+    let typed = |language: &AnalysisLanguage| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(language));
+    let languages: BTreeSet<AnalysisLanguage> = units.iter().map(|unit| unit.language()).filter(typed).collect();
+    let of = |language: &AnalysisLanguage| {
+        let facts = support.get(language).and_then(FrontendSupport::type_facts)?;
+        Some((*language, facts, units.iter().copied().filter(|unit| unit.language() == *language).collect()))
+    };
+    languages.iter().filter_map(of).collect()
+}
+
 /// When the cache has no outcome for some unit (`missed`), tells the type facts of the languages whose rules read
 /// them to start the work every file shares, so it runs beside the rest of the run and not in the
 /// worker of the first file that needs it. A run that is all cache hits starts nothing.
 fn prefetch_facts(missed: &dyn Fn(&SourceUnit) -> bool, support: &Support, rules: &[RuleDefinition], units: &[&SourceUnit]) {
-    let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
-    let missed: Vec<&SourceUnit> = units.iter().copied().filter(|unit| typed(unit.language()) && missed(unit)).collect();
-    let languages: std::collections::BTreeSet<_> = missed.iter().map(|unit| unit.language()).collect();
-    if languages.is_empty() {
+    let mut typed = typed_facts(support, rules, units);
+    typed.iter_mut().for_each(|(.., own)| own.retain(|unit| missed(unit)));
+    typed.retain(|(.., own)| !own.is_empty());
+    if typed.is_empty() {
         return;
     }
-    log::debug!("event=facts_prefetch languages={} missed={}", format_languages(&languages), missed.len());
-    for (language, facts) in languages.iter().filter_map(|language| support.get(language).and_then(FrontendSupport::type_facts).map(|facts| (*language, facts))) {
-        let own: Vec<&SourceUnit> = missed.iter().copied().filter(|unit| unit.language() == language).collect();
+    let languages: BTreeSet<AnalysisLanguage> = typed.iter().map(|(language, ..)| *language).collect();
+    log::debug!("event=facts_prefetch languages={} missed={}", format_languages(&languages), typed.iter().map(|(.., own)| own.len()).sum::<usize>());
+    for (_, facts, own) in typed {
         facts.prefetch_missed(&own);
     }
 }
@@ -600,7 +631,7 @@ impl<'a, 'b> UnitRun<'a, 'b> {
 }
 
 /// The languages as a comma-separated list, for a log event.
-fn format_languages(languages: &std::collections::BTreeSet<AnalysisLanguage>) -> String {
+fn format_languages(languages: &BTreeSet<AnalysisLanguage>) -> String {
     languages.iter().map(|language| format!("{language:?}")).collect::<Vec<_>>().join(",")
 }
 
