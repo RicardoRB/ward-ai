@@ -125,7 +125,7 @@ fn of_annotation(table: &NameTable<'_>, scope: usize, annotation: &SyntaxNode) -
         return Held::Unknown;
     };
     let subscripted = last.children.first().is_some_and(|c| text(c) == "[");
-    let name: String = if subscripted { head } else { &node.children[..] }.iter().map(|part| text(part)).collect();
+    let name: String = if subscripted { head } else { &node.children[..] }.iter().map(text).collect();
     if subscripted && table.imported_as_one_of(scope, &name, &UNIONS) {
         return last.children.get(1).map_or(Held::Unknown, |inside| of_union(table, scope, subscripts(inside)));
     }

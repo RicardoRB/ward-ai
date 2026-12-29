@@ -132,11 +132,16 @@ impl<'t> NameTable<'t> {
 
 /// The name in `self.name`, when the node is exactly that.
 pub(super) fn self_attribute(node: &SyntaxNode) -> Option<String> {
+    attribute_of(node, "self")
+}
+
+/// The name in `owner.name`, when the node is exactly that.
+pub(super) fn attribute_of(node: &SyntaxNode, owner: &str) -> Option<String> {
     let [receiver, trailer] = node.children.as_slice() else {
         return None;
     };
     let [dot, name] = trailer.children.as_slice() else {
         return None;
     };
-    (node.kind == "atom_expr" && text(receiver) == "self" && text(dot) == ".").then(|| text(name))
+    (node.kind == "atom_expr" && text(receiver) == owner && text(dot) == ".").then(|| text(name))
 }

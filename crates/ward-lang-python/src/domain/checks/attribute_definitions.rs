@@ -1,9 +1,10 @@
 //! `attribute-defined-outside-init`: a `self.name` a method sets that nothing reached from the
-//! initializers defines. A base class that the file does not declare may define it, so a class is
-//! judged only when the file holds its whole hierarchy.
+//! initializers and set-up methods defines. A base class that the file does not declare may define
+//! it, so a class is judged only when the file holds its whole hierarchy.
 use super::class_hierarchy::{Hierarchy, Lineage};
 use super::helpers::{binding_targets, of_kinds, unwrap_any};
-use super::name_table::{NameTable, self_attribute};
+use super::name_table::{NameTable, attribute_of, self_attribute};
+use super::setup_methods::{SETUP, SetupUses, first_parameter};
 use super::support::{Hit, Pattern, java_pattern};
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -11,47 +12,64 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const SCOPES: [&str; 4] = ["funcdef", "async_funcdef", "lambdef", "classdef"];
-const DEFINING: [&str; 5] = ["__init__", "__new__", "setUp", "asyncSetUp", "__post_init__"];
+const DEFINING: [&str; 8] =
+    ["__init__", "__new__", "setUp", "asyncSetUp", "__post_init__", "setup_method", "setup_class", "setUpClass"];
+/// The set-up methods that run on the class, so their first parameter, whatever its name, receives
+/// what they set.
+const CLASS_HOOKS: [&str; 2] = ["setup_class", "setUpClass"];
+/// The methods with which a class, or a dataclass, builds its objects itself.
+const INITIALIZERS: [&str; 2] = ["__init__", "__post_init__"];
 static ACCESSOR: Pattern = Pattern::new(|| java_pattern("@\\w+\\.(setter|deleter)"));
 
 fn in_scope(ancestors: &[&SyntaxNode], skip: usize) -> bool {
     ancestors.iter().skip(skip).any(|a| SCOPES.contains(&a.kind.as_str()))
 }
 
-struct Method<'t> {
+pub(super) struct Method<'t> {
     name: String,
-    node: &'t SyntaxNode,
-    /// An initializer or a property setter.
-    defining: bool,
+    pub(super) node: &'t SyntaxNode,
+    /// An initializer, a property setter or a set-up method that always defines.
+    pub(super) defining: bool,
     /// The text of the method, built once however many subclasses reach it.
     source: OnceCell<String>,
 }
 
 /// What one class of the file declares.
 pub(super) struct ClassFacts<'t> {
-    methods: Vec<Method<'t>>,
+    pub(super) methods: Vec<Method<'t>>,
     /// The names of the class body and of its `__slots__`.
     declared: BTreeSet<String>,
-    /// A method such as `__setattr__` decides where a write goes, or an initializer sets names that
-    /// the file does not spell, so nothing tells which attributes exist.
+    /// A method such as `__setattr__` decides where a write goes, so nothing tells which
+    /// attributes exist.
     pub(super) open: bool,
+}
+
+impl ClassFacts<'_> {
+    pub(super) fn declares_initializer(&self) -> bool {
+        INITIALIZERS.iter().any(|name| self.declared.contains(*name))
+    }
+
+    /// Whether the class has a `setup` method that no `__init__` of its own comes before.
+    fn has_bare_setup(&self) -> bool {
+        !self.declares_initializer() && self.methods.iter().any(|method| method.name == SETUP)
+    }
 }
 
 fn definition_name(definition: &SyntaxNode) -> Option<String> {
     definition.children.iter().find(|c| c.kind == "name" || c.kind == "NAME").map(text)
 }
 
-/// The names that a target list binds as written, or the `self.` names.
-fn target_names(target: &SyntaxNode, own: bool, found: &mut BTreeSet<String>) {
+/// The names that a target list binds as written, or the attribute names of a receiver.
+fn target_names(target: &SyntaxNode, receiver: Option<&str>, found: &mut BTreeSet<String>) {
     let inner = unwrap_any(target);
-    if let Some(name) = self_attribute(inner).filter(|_| own) {
+    if let Some(name) = receiver.and_then(|receiver| attribute_of(inner, receiver)) {
         found.insert(name);
     } else if inner.kind == "NAME" {
-        if !own {
+        if receiver.is_none() {
             found.insert(text(inner));
         }
     } else if inner.kind != "atom_expr" {
-        inner.children.iter().for_each(|child| target_names(child, own, found));
+        inner.children.iter().for_each(|child| target_names(child, receiver, found));
     }
 }
 
@@ -88,7 +106,7 @@ fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
             }
         }
     }
-    facts.open |= facts.methods.iter().any(|m| m.name == "__setattr__" || (m.defining && sets_unnamed(m.node)));
+    facts.open = facts.methods.iter().any(|m| m.name == "__setattr__");
     facts
 }
 
@@ -97,7 +115,7 @@ fn add_member<'t>(facts: &mut ClassFacts<'t>, visit: &Visit<'t>) {
     match node.kind.as_str() {
         "expr_stmt" => {
             for target in targets_of(node, false) {
-                target_names(target, false, &mut facts.declared);
+                target_names(target, None, &mut facts.declared);
                 if text(target) == "__slots__" {
                     facts.declared.extend(literal_names(node));
                 }
@@ -117,11 +135,13 @@ fn add_member<'t>(facts: &mut ClassFacts<'t>, visit: &Visit<'t>) {
 
 /// Whether a method sets attributes by names that are not written out, as `setattr(self, key, v)`
 /// and `self.__dict__.update(values)` do.
-fn sets_unnamed(method: &SyntaxNode) -> bool {
+fn sets_unnamed(method: &SyntaxNode, receiver: &str) -> bool {
+    let call = format!("setattr({receiver},");
+    let (dictionary, variables) = (format!("{receiver}.__dict__"), format!("vars({receiver})"));
     of_kinds(method, &["atom_expr"]).into_iter().any(|visit| {
         let source = text(visit.node);
-        let by_call = source.starts_with("setattr(self,") && !source["setattr(self,".len()..].starts_with(['"', '\'']);
-        by_call || source.starts_with("self.__dict__") || source.starts_with("vars(self)")
+        let by_call = source.strip_prefix(&call).is_some_and(|rest| !rest.starts_with(['"', '\'']));
+        by_call || source.starts_with(&dictionary) || source.starts_with(&variables)
     })
 }
 
@@ -133,32 +153,60 @@ fn defining_statements(method: &SyntaxNode) -> Vec<Visit<'_>> {
         .collect()
 }
 
-/// The `self.` names that a method defines, by assignment or `setattr` with a literal name.
-fn defined_by(method: &SyntaxNode, found: &mut BTreeSet<String>) {
+/// The names that a method defines on its receiver, by assignment or `setattr` with a literal name.
+fn defined_by(method: &SyntaxNode, receiver: &str, found: &mut BTreeSet<String>) {
     for visit in defining_statements(method) {
         for target in targets_of(visit.node, true) {
-            target_names(target, true, found);
+            target_names(target, Some(receiver), found);
         }
     }
+    let call = format!("setattr({receiver},");
     for visit in of_kinds(method, &["atom_expr"]) {
-        if text(visit.node).starts_with("setattr(self,") {
+        if text(visit.node).starts_with(&call) {
             found.extend(literal_names(visit.node).into_iter().take(1));
         }
     }
 }
 
-/// The methods of the lineage that run when an object is built: the initializers, and the methods
-/// that one of those calls on `self`.
-fn reached<'a, 't>(lineage: &[&'a ClassFacts<'t>]) -> Vec<&'a Method<'t>> {
+/// A method that runs when an object or its class is set up, with the name under which it receives
+/// what it sets.
+struct Reached<'a, 't> {
+    method: &'a Method<'t>,
+    receiver: String,
+}
+
+impl<'a, 't> Reached<'a, 't> {
+    fn root(method: &'a Method<'t>) -> Self {
+        let class_hook = CLASS_HOOKS.contains(&method.name.as_str());
+        let receiver = class_hook.then(|| first_parameter(method.node)).flatten();
+        Self { method, receiver: receiver.unwrap_or_else(|| "self".to_owned()) }
+    }
+
+    /// A method that this one calls: one called on the class receives it under its own first name.
+    fn callee(&self, method: &'a Method<'t>) -> Self {
+        let own = (self.receiver != "self").then(|| first_parameter(method.node)).flatten();
+        Self { method, receiver: own.unwrap_or_else(|| "self".to_owned()) }
+    }
+
+    fn is(&self, method: &Method<'t>) -> bool {
+        std::ptr::eq(self.method, method)
+    }
+}
+
+/// The methods of the lineage that run at set-up: the defining ones, `setup` when it defines for the
+/// class, and the methods that one of those calls on its receiver.
+fn reached<'a, 't>(lineage: &[&'a ClassFacts<'t>], with_setup: bool) -> Vec<Reached<'a, 't>> {
     let methods: Vec<&Method<'t>> = lineage.iter().flat_map(|class| &class.methods).collect();
-    let mut found: Vec<&Method<'t>> = methods.iter().copied().filter(|m| m.defining).collect();
+    let is_root = |method: &&Method<'t>| method.defining || (with_setup && method.name == SETUP);
+    let mut found: Vec<Reached<'a, 't>> = methods.iter().copied().filter(is_root).map(Reached::root).collect();
     let mut next = 0;
     while next < found.len() {
-        let caller = found[next].source.get_or_init(|| text(found[next].node));
+        let caller = found[next].method.source.get_or_init(|| text(found[next].method.node));
         for method in &methods {
-            let called = caller.contains(&format!("self.{}(", method.name));
-            if called && !found.iter().any(|f| std::ptr::eq(*f, *method)) {
-                found.push(method);
+            let callee = found[next].callee(method);
+            let called = caller.contains(&format!("{}.{}(", found[next].receiver, method.name));
+            if called && !found.iter().any(|f| f.is(method) && f.receiver == callee.receiver) {
+                found.push(callee);
             }
         }
         next += 1;
@@ -166,16 +214,29 @@ fn reached<'a, 't>(lineage: &[&'a ClassFacts<'t>]) -> Vec<&'a Method<'t>> {
     found
 }
 
+/// Whether the always-defining methods of the classes, or the methods they call, hold `method`.
+pub(super) fn set_up_reaches(classes: &[&ClassFacts<'_>], method: &SyntaxNode) -> bool {
+    reached(classes, false).iter().any(|r| std::ptr::eq(r.method.node, method))
+}
+
+/// Whether `setup` defines attributes for the class that the lineage is of.
+fn setup_defines(lineage: &Lineage<'_, '_>, uses: Option<&SetupUses<'_>>) -> bool {
+    uses.filter(|_| !lineage.initialized).is_some_and(|uses| !uses.used(lineage))
+}
+
 /// The assignments of one class that its lineage does not account for.
-fn outside(class: &ClassFacts<'_>, lineage: &Lineage<'_, '_>) -> Vec<Hit> {
-    let reached = reached(&lineage.classes);
+fn outside(class: &ClassFacts<'_>, lineage: &Lineage<'_, '_>, uses: Option<&SetupUses<'_>>) -> Vec<Hit> {
+    let reached = reached(&lineage.classes, setup_defines(lineage, uses));
+    if reached.iter().any(|r| sets_unnamed(r.method.node, &r.receiver)) {
+        return Vec::new();
+    }
     let mut known = lineage.builtin_attributes.clone();
     lineage.classes.iter().for_each(|c| known.extend(c.declared.iter().cloned()));
-    reached.iter().for_each(|m| defined_by(m.node, &mut known));
+    reached.iter().for_each(|r| defined_by(r.method.node, &r.receiver, &mut known));
     class
         .methods
         .iter()
-        .filter(|method| !reached.iter().any(|r| std::ptr::eq(*r, *method)))
+        .filter(|method| !reached.iter().any(|r| r.is(method)))
         .flat_map(|method| self_assignments(method.node))
         .filter(|(_, name)| !known.contains(name))
         .map(|(statement, name)| Hit::with(statement.span, name))
@@ -195,8 +256,9 @@ fn sets_outside(class: &ClassFacts<'_>) -> bool {
     class.methods.iter().any(|method| !method.defining && self_assignments(method.node).next().is_some())
 }
 
-/// A `self.x = ...` outside the initializers, when `x` is defined nowhere they reach, in the class
-/// or in a base. A class whose hierarchy the file does not hold in full is not judged.
+/// A `self.x = ...` outside the initializers and set-up methods, when `x` is defined nowhere they
+/// reach, in the class or in a base. A class whose hierarchy the file does not hold in full is not
+/// judged.
 #[must_use]
 pub fn attribute_outside_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let classes = of_kinds(root, &["classdef"]);
@@ -206,10 +268,11 @@ pub fn attribute_outside_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit>
     }
     let table = NameTable::of(root);
     let hierarchy = Hierarchy::new(&table, &classes, &facts);
+    let uses = facts.iter().any(ClassFacts::has_bare_setup).then(|| SetupUses::of(root, &hierarchy));
     facts
         .iter()
         .enumerate()
-        .filter_map(|(index, class)| Some(outside(class, &hierarchy.lineage(index)?)))
+        .filter_map(|(index, class)| Some(outside(class, &hierarchy.lineage(index)?, uses.as_ref())))
         .flatten()
         .collect()
 }

@@ -1,6 +1,6 @@
 //! The classes a class of the file inherits from, when the file holds all of them: bases declared
 //! here, `object`, a few built-in exceptions and the typing and `abc` bases that add no attribute.
-use super::attribute_definitions::ClassFacts;
+use super::attribute_definitions::{ClassFacts, set_up_reaches};
 use super::helpers::unwrap_any;
 use super::name_table::{Bind, NameTable};
 use std::collections::{BTreeSet, HashMap};
@@ -24,8 +24,14 @@ const DECORATORS: [&str; 4] =
 
 /// A class with everything it inherits from.
 pub(super) struct Lineage<'a, 't> {
+    /// Where the class that the lineage is of stands in the file.
+    pub(super) judged: usize,
     pub(super) classes: Vec<&'a ClassFacts<'t>>,
     pub(super) builtin_attributes: BTreeSet<String>,
+    /// Where the classes of the lineage stand in the file.
+    pub(super) indices: BTreeSet<usize>,
+    /// Some class of the lineage builds its objects with an initializer or a dataclass decorator.
+    pub(super) initialized: bool,
 }
 
 pub(super) struct Hierarchy<'a, 't> {
@@ -43,11 +49,16 @@ impl<'a, 't> Hierarchy<'a, 't> {
 
     /// `None` when some class of the hierarchy is not known, so it may define any attribute.
     pub(super) fn lineage(&self, index: usize) -> Option<Lineage<'a, 't>> {
-        let mut lineage = Lineage { classes: Vec::new(), builtin_attributes: BTreeSet::new() };
-        let mut seen = BTreeSet::new();
+        let mut lineage = Lineage {
+            judged: index,
+            classes: Vec::new(),
+            builtin_attributes: BTreeSet::new(),
+            indices: BTreeSet::new(),
+            initialized: false,
+        };
         let mut pending = vec![index];
         while let Some(at) = pending.pop() {
-            if !seen.insert(at) {
+            if !lineage.indices.insert(at) {
                 continue;
             }
             let class = &self.facts[at];
@@ -55,6 +66,7 @@ impl<'a, 't> Hierarchy<'a, 't> {
                 return None;
             }
             lineage.classes.push(class);
+            lineage.initialized |= class.declares_initializer() || self.is_dataclass(&self.classes[at]);
             self.add_bases(&self.classes[at], &mut pending, &mut lineage)?;
         }
         Some(lineage)
@@ -77,11 +89,7 @@ impl<'a, 't> Hierarchy<'a, 't> {
     }
 
     fn add_base(&self, scope: usize, base: &SyntaxNode, pending: &mut Vec<usize>, lineage: &mut Lineage<'a, 't>) -> Option<()> {
-        let node = unwrap_any(base);
-        let parts: &[SyntaxNode] = if node.kind == "atom_expr" { &node.children } else { std::slice::from_ref(node) };
-        let subscripted = parts.last()?.children.first().is_some_and(|c| text(c) == "[") && parts.len() > 1;
-        let named = &parts[..parts.len() - usize::from(subscripted)];
-        let name: String = named.iter().map(text).collect();
+        let name = base_name(base)?;
         match self.table.lookup(scope, &name) {
             Some([Bind::Class { node, direct: true }]) => {
                 pending.push(*self.by_start.get(&node.span.start_offset())?);
@@ -99,6 +107,55 @@ impl<'a, 't> Hierarchy<'a, 't> {
         Some(())
     }
 
+    /// Whether `method` runs at set-up for an object of the class, by what the class alone declares
+    /// when its lineage is not known.
+    pub(super) fn runs_at_set_up(&self, index: usize, method: &SyntaxNode) -> bool {
+        let lineage = self.lineage(index);
+        let own = [&self.facts[index]];
+        set_up_reaches(lineage.as_ref().map_or(&own[..], |found| &found.classes), method)
+    }
+
+    pub(super) fn table(&self) -> &'a NameTable<'t> {
+        self.table
+    }
+
+    /// The class of the file that `name`, read in `scope`, stands for, when only one statement
+    /// binds it.
+    pub(super) fn class_named(&self, scope: usize, name: &str) -> Option<usize> {
+        match self.table.lookup(scope, name)? {
+            [Bind::Class { node, .. }] => self.index_of(node),
+            _ => None,
+        }
+    }
+
+    pub(super) fn index_of(&self, class: &SyntaxNode) -> Option<usize> {
+        self.by_start.get(&class.span.start_offset()).copied()
+    }
+
+    /// For each class of the file, the classes of the file that name it as a base.
+    pub(super) fn subclasses(&self) -> Vec<Vec<usize>> {
+        let mut found = vec![Vec::new(); self.classes.len()];
+        for (at, class) in self.classes.iter().enumerate() {
+            let scope = self.table.scope_at(&class.ancestors);
+            let bases = base_arguments(class.node).into_iter().filter_map(|argument| match argument.children.as_slice() {
+                [base] => self.class_named(scope, &base_name(base)?),
+                _ => None,
+            });
+            bases.for_each(|base| found[base].push(at));
+        }
+        found
+    }
+
+    fn is_dataclass(&self, class: &Visit<'t>) -> bool {
+        let Some(decorated) = class.ancestors.last().filter(|parent| parent.kind == "decorated") else {
+            return false;
+        };
+        let scope = self.table.scope_at(&class.ancestors);
+        super::helpers::decorator_names(decorated)
+            .iter()
+            .any(|name| self.table.imported_as_one_of(scope, name, &["dataclasses.dataclass"]))
+    }
+
     fn decorators_known(&self, class: &Visit<'t>) -> bool {
         let Some(decorated) = class.ancestors.last().filter(|parent| parent.kind == "decorated") else {
             return true;
@@ -108,6 +165,15 @@ impl<'a, 't> Hierarchy<'a, 't> {
             .iter()
             .all(|name| self.table.imported_as_one_of(scope, name, &DECORATORS))
     }
+}
+
+/// The dotted name of a base, without what a generic base has in brackets.
+fn base_name(base: &SyntaxNode) -> Option<String> {
+    let node = unwrap_any(base);
+    let parts: &[SyntaxNode] = if node.kind == "atom_expr" { &node.children } else { std::slice::from_ref(node) };
+    let subscripted = parts.last()?.children.first().is_some_and(|c| text(c) == "[") && parts.len() > 1;
+    let named = &parts[..parts.len() - usize::from(subscripted)];
+    Some(named.iter().map(text).collect())
 }
 
 /// The arguments between the parentheses of a class header.
