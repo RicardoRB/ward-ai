@@ -139,7 +139,6 @@ ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:65
 ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:717 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:784 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Source/Features/ResponseSerialization.swift:136 | tp | public API returns Bool? (nil when the response is nil); the claim holds, a three-state result is the shape the rule names
-ward:swift/discouraged-optional-boolean | alamofire/Source/Features/URLEncodedFormEncoder.swift:694 | fp | encodeIfPresent(_:forKey:) with a Bool? value is the requirement of KeyedEncodingContainerProtocol, the optional type cannot change
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:378 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:398 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:412 | tp | a Bool is declared optional (tri-state); claim holds
@@ -413,7 +412,6 @@ ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:83
 ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:839 | tp | leading underscore in a local constant name (_requests), not lowerCamel
 ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:840 | tp | leading underscore in a local constant name (_tasks), not lowerCamel
 ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:841 | tp | leading underscore in a local constant name (_descriptions), not lowerCamel
-ward:swift/local-final-variable-name | alamofire/Tests/WebSocketTests.swift:210 | fp | the name is the keyword protocol written with backticks; the rule counted the backticks, the name itself is plain lower case
 ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:104 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
 ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:34 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
 ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:37 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
