@@ -2,7 +2,7 @@
 //! `SwiftMemberDeclarations` and `SwiftUseScan`) writes it: imported modules and spelled names,
 //! declared types, plain functions and stored properties, public declarations, and the names the
 //! file reads and assigns. A name read in an inheritance clause counts as `conformance:<name>`.
-use crate::domain::checks::trees::{text_of, utf8_offset};
+use crate::domain::checks::trees::{descendants, text_of, utf8_offset};
 use crate::domain::scopes::expressions::{assignment, interpolated_words, plain_name};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::LazyLock;
@@ -58,6 +58,8 @@ struct Collected {
     protocol_names: HashSet<Span>,
     declared_names: HashSet<Span>,
     fixed_names: BTreeSet<String>,
+    /// The names of functions that the language calls without naming them.
+    implicit_calls: HashSet<Span>,
 }
 
 fn symbol(name: String, span: Span, kind: &str) -> Symbol {
@@ -164,10 +166,48 @@ fn declare(node: &SyntaxNode, scope: &str, unit: &SourceUnit, found: &mut Collec
     };
     let qualified = if scope.is_empty() { text_of(name) } else { format!("{scope}.{}", text_of(name)) };
     found.types.push(symbol(qualified.clone(), name.span, ""));
+    implicit_calls(node, &mut found.implicit_calls);
     if finds(PUBLIC_HEADER.as_ref(), &header(node, name, unit)) {
         found.publics.push(symbol(qualified.clone(), name.span, "public:type"));
     }
     qualified
+}
+
+const RESULT_BUILDER_METHODS: [&str; 8] = [
+    "buildArray",
+    "buildBlock",
+    "buildEither",
+    "buildExpression",
+    "buildFinalResult",
+    "buildLimitedAvailability",
+    "buildOptional",
+    "buildPartialBlock",
+];
+
+/// Adds the functions of a `@resultBuilder` or `@dynamicCallable` type that the compiler calls.
+fn implicit_calls(declaration: &SyntaxNode, found: &mut HashSet<Span>) {
+    let attributes: Vec<String> = declaration
+        .children
+        .iter()
+        .filter(|c| c.kind == "attributes")
+        .flat_map(|c| descendants(c, "attribute_name"))
+        .map(text_of)
+        .collect();
+    let has = |wanted: &str| attributes.iter().any(|attribute| attribute == wanted);
+    let builder = has("resultBuilder");
+    let callable = has("dynamicCallable");
+    if !builder && !callable {
+        return;
+    }
+    for function in descendants(declaration, "function_declaration") {
+        let Some(name) = function.children.iter().find(|c| c.kind == "function_name") else {
+            continue;
+        };
+        let text = text_of(name);
+        if (builder && RESULT_BUILDER_METHODS.contains(&text.as_str())) || (callable && text == "dynamicallyCall") {
+            found.insert(name.span);
+        }
+    }
 }
 
 fn declare_protocol(node: &SyntaxNode, unit: &SourceUnit, found: &mut Collected) {
@@ -226,6 +266,9 @@ fn declare_function(node: &SyntaxNode, context: Context, unit: &SourceUnit, foun
     let header = header(node, name, unit);
     if context != Context::Local {
         add_public(node, name, unit, "public:function", found);
+    }
+    if found.implicit_calls.contains(&name.span) {
+        return;
     }
     if context != Context::Blocked && whole(PLAIN_FUNCTION_HEADER.as_ref(), &header) {
         found.functions.push(symbol(text_of(name), name.span, "function"));

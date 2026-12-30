@@ -2,10 +2,32 @@ module
   function helper @1:6
   function used @4:6
   constant value @7:5
+  class LineBuilder @9:8
+  class Plain @13:8
   function @1:1
     block @1:22
   function @4:1
     block @4:20
+  class @8:1
+    function buildBlock @10:17
+    function buildNothing @11:17
+    function @10:5
+      parameter parts @10:30
+      block @10:52
+    function @11:5
+      block @11:39
+  class @13:1
+    function dynamicallyCall @14:10
+    function buildEither @15:17
+    function @14:5
+      parameter values @14:40
+      block @14:62
+    function @15:5
+      parameter first @15:29
+      block @15:48
 references
   7:5 value write -> module constant value @7:5
   7:13 used read -> module function used @4:6
+  10:54 parts read -> function parameter parts @10:30
+  14:64 values read -> function parameter values @14:40
+  15:50 first read -> function parameter first @15:29

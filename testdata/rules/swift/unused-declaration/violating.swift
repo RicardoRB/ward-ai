@@ -5,3 +5,12 @@ func used() -> Int {
     return 2
 }
 let value = used()
+@resultBuilder
+struct LineBuilder {
+    static func buildBlock(_ parts: Int...) -> Int { parts.count }
+    static func buildNothing() -> Int { 0 }
+}
+struct Plain {
+    func dynamicallyCall(withArguments values: [Int]) -> Int { values.count }
+    static func buildEither(first: Int) -> Int { first }
+}
