@@ -37,3 +37,61 @@ class Sometimes {
     }
   }
 }
+
+final class PassedByFail {
+  void throwable() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertTrue(t instanceof Throwable);
+    }
+  }
+
+  void error() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertTrue(t instanceof Error);
+    }
+  }
+
+  void sameClass() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertEquals(AssertionError.class, t.getClass());
+    }
+  }
+
+  void instance() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertInstanceOf(java.lang.AssertionError.class, t);
+    }
+  }
+
+  void fluent() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertThat(t).isNotNull().isInstanceOf(Throwable.class);
+    }
+  }
+
+  void matcher() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertThat(t, instanceOf(Error.class));
+    }
+  }
+
+  void present() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertTrue(t != null);
+    }
+  }
+}

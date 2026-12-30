@@ -29,3 +29,24 @@ class Grown {
     }
   }
 }
+
+class Carried {
+  String chain(java.util.List<String> xs) {
+    String result = "";
+    for (String x : xs) {
+      String next = result + x;
+      next += "-";
+      result = next;
+    }
+    return result;
+  }
+
+  String buffered(java.util.List<String> xs, StringBuilder all) {
+    for (String x : xs) {
+      String seen = all.toString();
+      seen += "-";
+      all.append(seen);
+    }
+    return all.toString();
+  }
+}

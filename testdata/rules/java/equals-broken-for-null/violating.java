@@ -39,3 +39,17 @@ class OwnIsNull {
     return getClass() == o.getClass();
   }
 }
+
+class OwnStaticIsNull {
+  static boolean isNull(Object o) {
+    return false;
+  }
+
+  @Override
+  public boolean equals(Object o) { // BAD
+    if (isNull(o)) {
+      return false;
+    }
+    return getClass() == o.getClass();
+  }
+}

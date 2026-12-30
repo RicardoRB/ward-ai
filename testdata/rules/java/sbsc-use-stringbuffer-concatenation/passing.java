@@ -35,3 +35,17 @@ class Fresh {
     }
   }
 }
+
+class FilledFresh {
+  void rows(java.util.Iterator<String> source, String prefix, StringBuilder out) {
+    int row = 0;
+    String read;
+    while (source.hasNext()) {
+      read = source.next();
+      row += 1;
+      String line = prefix + row + read;
+      line += "\n";
+      out.append(line);
+    }
+  }
+}

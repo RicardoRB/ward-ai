@@ -45,3 +45,32 @@ final class Inspected {
     }
   }
 }
+
+final class Told {
+  void excluded() {
+    try {
+      go();
+      fail();
+    } catch (Throwable t) {
+      assertFalse(t instanceof AssertionError);
+    }
+  }
+
+  void fluent() {
+    try {
+      go();
+      fail();
+    } catch (Throwable t) {
+      assertThat(t).isInstanceOf(IllegalStateException.class);
+    }
+  }
+
+  void message() {
+    try {
+      go();
+      fail();
+    } catch (Throwable t) {
+      assertEquals("boom", t.getMessage());
+    }
+  }
+}

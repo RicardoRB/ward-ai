@@ -145,16 +145,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-shape = [
-  "(methodDeclaration _ #equals (formalParameters '(' (formalParameter .. (variableDeclaratorId $p)) ')') .. (^ (expression $p '.' (methodCall #getClass (arguments '(' ')')))))",
-]
-not-shape = [
-  "(^ 'null')",
-  "(^ 'instanceof')",
-  "(^ (expression (| #Objects (expression _ '.' #Objects)) '.' (methodCall #isNull|nonNull (arguments '(' (expressionList (expression $p)) ')'))))",
-]
+check = "equals-broken-for-null"
 message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
 '''
 

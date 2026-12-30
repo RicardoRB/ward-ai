@@ -97,11 +97,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement 'try' (block '{' .. (statement (expression (| (methodCall #fail (arguments ..)) (expression #Assert '.' (methodCall #fail (arguments ..))))) ';') '}') (& (catchClause 'catch' '(' .. (catchType (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable))) $t ')' _) (! (catchClause .. (block '{' .. (blockStatement (| (& (statement 'throw' ..) (^ $t)) (& (statement (expression ..) ';') (^ (methodCall #assertEquals|assertNotEquals|assertSame|assertTrue|assertFalse|assertInstanceOf|assertArrayEquals|assertThat (arguments .. (^ $t) ..)))) (& (statement 'if' '(' (^ $t) ')' ..) (^ (| (statement 'throw' ..) (methodCall #assertEquals|assertNotEquals|assertSame|assertTrue|assertFalse|assertInstanceOf|assertArrayEquals|assertThat|fail (arguments ..))))))) ..)))) ..)",
-]
+check = "fail-swallowed-by-throwable"
 message = "fail() throws an AssertionError that this catch of Throwable swallows; catch a narrower type or use assertThrows"
 '''
 

@@ -239,7 +239,7 @@ fn written_before(visit: &Visit, scope: &SyntaxNode, name: &str) -> bool {
         })
 }
 
-fn is_loop(node: &SyntaxNode) -> bool {
+pub fn is_loop(node: &SyntaxNode) -> bool {
     node.kind == "statement"
         && node
             .children

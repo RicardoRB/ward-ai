@@ -2,12 +2,15 @@
 //! syntax tree of one file decides.
 use super::typed::{Plain, plain_and_low};
 use crate::domain::checks::{
-    cancel_checks, comment_style, declaration_style, expression_style, literal_values, own_case_conversions, resource_copies, shared_maps, subclass_initialization, switch_style,
+    cancel_checks, comment_style, declaration_style, equals_null, expression_style, literal_values, loop_concatenation, own_case_conversions, resource_copies, shared_maps, subclass_initialization, swallowed_fail, switch_style,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
-const PLAIN: [Plain; 25] = [
+const PLAIN: [Plain; 28] = [
+    ("equals-broken-for-null", equals_null::equals_broken_for_null),
+    ("concatenation-in-loop", loop_concatenation::concatenation_in_loop),
+    ("fail-swallowed-by-throwable", swallowed_fail::fail_swallowed_by_throwable),
     ("use-enhanced-switch", switch_style::use_enhanced_switch),
     ("traditional-switch-expression", switch_style::traditional_switch_expression),
     ("when-should-be-used", switch_style::when_should_be_used),
