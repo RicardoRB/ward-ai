@@ -137,7 +137,7 @@ fn single_simple_condition(branch: &SyntaxNode) -> bool {
         return false;
     };
     let text = compact(condition);
-    ["optional_binding_condition", "case_condition"]
+    ["optional_binding_condition", "case_condition", "availability_condition"]
         .iter()
         .all(|kind| descendants(condition, kind).is_empty())
         && !text.contains("&&")
