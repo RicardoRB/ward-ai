@@ -9,6 +9,7 @@ mod derives;
 mod doc_lists;
 mod doc_markup;
 mod doc_sections;
+mod doc_tests;
 mod docs;
 mod evaluation_order;
 mod format_args;
@@ -98,6 +99,11 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
 }
 
 pub use sql_format::without_constant_text;
+
+/// A `#[test]` attribute in a documentation example that rustdoc runs.
+pub fn test_attr_in_doctest(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_tests::test_attr_in_doctest)
+}
 
 /// A link whose target breaks across two lines of a doc comment.
 pub fn doc_broken_link(message: String) -> Box<dyn RuleCheck> {

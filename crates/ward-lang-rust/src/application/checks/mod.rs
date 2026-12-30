@@ -165,6 +165,7 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unnecessary-safety-comment".to_owned(), message_only(lints::unnecessary_safety_comment)),
         ("rust-doc-lazy-continuation".to_owned(), message_only(lints::doc_lazy_continuation)),
         ("rust-doc-overindented-list-items".to_owned(), message_only(lints::doc_overindented_list_items)),
+        ("rust-test-attr-in-doctest".to_owned(), message_only(lints::test_attr_in_doctest)),
         ("rust-doc-broken-link".to_owned(), message_only(lints::doc_broken_link)),
         ("rust-doc-suspicious-footnotes".to_owned(), message_only(lints::doc_suspicious_footnotes)),
         ("rust-doc-markdown".to_owned(), message_only(lints::doc_markdown)),
