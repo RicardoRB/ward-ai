@@ -204,6 +204,7 @@ pub mod qualified_type;
 pub mod quick_checks;
 pub mod redundant_interface;
 pub mod related_types;
+pub mod resource_copies;
 pub mod result_checks;
 pub mod serialization;
 pub mod shape;

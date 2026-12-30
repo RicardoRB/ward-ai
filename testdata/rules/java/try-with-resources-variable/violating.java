@@ -7,3 +7,17 @@ class Reader3 {
     }
   }
 }
+
+class Named {
+  private final InputStream held = null;
+
+  void both() throws Exception {
+    InputStream opened = held;
+    try (InputStream copy = opened) {
+      copy.read();
+    }
+    try (InputStream copy = held) {
+      copy.read();
+    }
+  }
+}
