@@ -14,3 +14,10 @@ struct Help {
         self.names = types.map { $0.name }
     }
 }
+let now = { $0.name }(user)
+let rule = #Predicate<User> { $0.isNew }
+let same = users.map { $0 }
+let a = users.map { $0.name.first! + "x" }
+let b = users.map { $0.name() }
+let c = users.map { -$0.age }
+f {}

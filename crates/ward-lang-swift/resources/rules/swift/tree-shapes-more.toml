@@ -144,8 +144,11 @@ kinds = ["closure_expression"]
 shape = [
   "(closure_expression '{' (postfix_expression Identifier/^\\$0$/ '.' _) '}')",
 ]
+# a key path cannot be called where it stands, and a macro reads the closure itself
+not-parent-path = "primary_expression>postfix_expression>postfix_expression"
 ancestor-kinds = ["postfix_expression"]
 not-ancestor-shape = [
+  "(postfix_expression (primary_expression '#' ..) ..)",
   "(postfix_expression (postfix_expression .. '.' #withLock|withLockUnchecked) ..)",
 ]
 every-ancestor-kinds = ["function_declaration", "initializer_declaration"]
@@ -216,9 +219,9 @@ category = "correctness"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["superclass_method_expression"]
+kinds = ["postfix_expression"]
 shape = [
-  "(superclass_method_expression 'super' '.' #loadView)",
+  "(postfix_expression (postfix_expression (primary_expression (superclass_expression (superclass_method_expression 'super' '.' #loadView)))) (function_call_argument_clause '(' ')'))",
 ]
 message = "do not call super in loadView"
 '''

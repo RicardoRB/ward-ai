@@ -42,15 +42,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
+# only a type that is named can be called without .init; a metatype value cannot
 shape = [
-  "(postfix_expression (postfix_expression _ '.' 'init') function_call_argument_clause)",
-]
-not-shape = [
-  "(postfix_expression 'self'|'super' '.' 'init')",
-  "(postfix_expression (postfix_expression 'self'|'super' '.' 'init') function_call_argument_clause)",
-  # a metatype held in a variable or a property can only be called through .init
-  "(postfix_expression (postfix_expression (| 'type' (primary_expression (declaration_identifier Identifier/^[a-z]/))) '.' 'init') function_call_argument_clause)",
-  "(postfix_expression (postfix_expression (postfix_expression (postfix_expression ..) '.' (declaration_identifier Identifier/^[a-z]/)) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (primary_expression (declaration_identifier Identifier/^[A-Z]/) ..) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (postfix_expression (postfix_expression ..) '.' (declaration_identifier Identifier/^[A-Z]/)) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (primary_expression (self_expression 'Self')) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (postfix_expression (primary_expression (declaration_identifier Identifier/^[A-Z]/)) '.' 'self') '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (primary_expression (literal_expression (| array_literal dictionary_literal))) '.' 'init') function_call_argument_clause)",
 ]
 message = "call the initializer without an explicit .init"
 '''
