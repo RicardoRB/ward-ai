@@ -454,9 +454,10 @@ impl RuleCheck for JsxHandlerPairCheck {
 }
 
 /// Whether the value of an attribute is written as an empty string.
-fn empty_value(attribute: &SyntaxNode, source: &str) -> bool {
+fn empty_value(attribute: &SyntaxNode) -> bool {
     jsx::value(attribute).is_some_and(|value| {
-        let written = jsx::raw(value, source).trim_matches(['{', '}', ' ']);
+        let written = text(value);
+        let written = written.trim_matches(['{', '}', ' ']);
         ["\"\"", "''", "``"].contains(&written)
     })
 }
@@ -466,7 +467,7 @@ fn empty_value(attribute: &SyntaxNode, source: &str) -> bool {
 fn surely_hidden(element: &SyntaxNode, source: &str) -> bool {
     jsx::truthy_attribute(element, "aria-hidden", source).is_some_and(|attribute| {
         jsx::value(attribute).is_none_or(|value| {
-            jsx::raw(value, source).trim_matches(['{', '}', ' ', '"', '\'']) == "true"
+            text(value).trim_matches(['{', '}', ' ', '"', '\'']) == "true"
         })
     })
 }
@@ -502,12 +503,12 @@ pub struct JsxRequiredAttributeCheck {
 }
 
 impl JsxRequiredAttributeCheck {
-    fn violation<'t>(&self, element: &'t SyntaxNode, source: &str) -> Option<&'t SyntaxNode> {
+    fn violation<'t>(&self, element: &'t SyntaxNode) -> Option<&'t SyntaxNode> {
         let Some(present) = jsx::attribute_named(element, &self.attribute) else {
             let named = selected_by(&self.named_by_aria, element)
                 && ["aria-label", "aria-labelledby"]
                     .iter()
-                    .any(|name| jsx::attribute_named(element, name).is_some_and(|label| !empty_value(label, source)));
+                    .any(|name| jsx::attribute_named(element, name).is_some_and(|label| !empty_value(label)));
             let spread = self.missing_on_spread && jsx::has_spread(element);
             return (!named && !spread).then_some(element);
         };
@@ -528,12 +529,12 @@ impl JsxRequiredAttributeCheck {
 }
 
 impl RuleCheck for JsxRequiredAttributeCheck {
-    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let nodes = jsx::tag_nodes(root)
             .into_iter()
             .filter(|element| selected_by(&self.elements, element))
             .filter(|element| !(self.rule.silent_on_spread && jsx::has_spread(element)))
-            .filter_map(|element| self.violation(element, unit.text()))
+            .filter_map(|element| self.violation(element))
             .collect();
         all(nodes, &self.message)
     }

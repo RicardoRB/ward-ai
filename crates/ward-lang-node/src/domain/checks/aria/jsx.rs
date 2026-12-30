@@ -1,7 +1,7 @@
 //! Reading JSX elements and their attributes, shared by the checks of this family. A spread
 //! attribute is not an attribute here: it is a separate node the checks do not read.
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::check::{Visit, leaf_text, text, visits};
 
 /// The kind of an opening element, which carries the attributes of an element with children.
 pub const OPENING: &str = "jsxOpeningElement";
@@ -180,7 +180,16 @@ pub fn literal(attribute: &SyntaxNode) -> Option<String> {
 
 /// The raw source text of a node, quotes or braces included.
 #[must_use]
-pub fn raw<'s>(node: &SyntaxNode, source: &'s str) -> &'s str {
+pub fn raw<'s>(node: &'s SyntaxNode, source: &'s str) -> &'s str {
+    // a single token, such as a string value, is its own source text; finding it in the source
+    // counts the characters from the start of the file
+    let mut token = node;
+    while let [only] = token.children.as_slice() {
+        token = only;
+    }
+    if token.children.is_empty() && token.span == node.span {
+        return leaf_text(token);
+    }
     node.span
         .byte_range(source)
         .map_or("", |range| &source[range])
