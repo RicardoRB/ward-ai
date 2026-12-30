@@ -1,6 +1,7 @@
 //! Class-level checks of how a class is shaped for its callers: a bean without accessors or a
 //! no-argument constructor, and a public method that passes an overridable parameter value into
 //! `doPrivileged` and also uses it outside.
+use super::type_compat::is_final_class;
 use super::class_metrics::parameter_count;
 use super::jnodes::{Member, holder_modifiers, kid, members_of, modifiers, name};
 use super::members::{CONSTRUCTOR, FIELD, METHOD};
@@ -118,7 +119,7 @@ fn accessors_complete(field: &str, ty: &str, methods: &[&SyntaxNode]) -> bool {
 /// What `privileged-parameter-call` reads.
 #[must_use]
 pub fn privileged_need() -> FactNeed {
-    FactNeed::of(&["expression"], &[FactKind::Call, FactKind::Type])
+    FactNeed::of(&["expression"], &[FactKind::Call, FactKind::Type, FactKind::Shape])
 }
 
 struct Use<'a> {
@@ -164,7 +165,9 @@ fn uses_in<'a>(
             }
             let parameter = text(receiver);
             let target = types.call_target(&node.span)?;
-            let overridable = !target.is_static
+            let sealed_off = types.shape_of(&receiver.span).is_some_and(is_final_class);
+            let overridable = !sealed_off
+                && !target.is_static
                 && target.is_final == Some(false)
                 && target.return_type.as_ref().is_some_and(|r| r.name != "void");
             (parameters.contains(&parameter) && overridable).then(|| Use {

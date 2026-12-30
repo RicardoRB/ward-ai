@@ -205,7 +205,8 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "closed-type"
 kinds = ["expression"]
 shape = [
   "(expression (expression (methodCall #getClass (arguments '(' ')'))) '.' (methodCall #getResource|getResourceAsStream (arguments ..)))",

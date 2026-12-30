@@ -12,6 +12,7 @@ check = "call-match"
 declaring-types = ["java.lang.Thread"]
 names = ["start"]
 inside = ["constructorDeclaration"]
+exempt = "closed-type"
 message = "thread started in a constructor; a subclass may see a partly built object"
 '''
 

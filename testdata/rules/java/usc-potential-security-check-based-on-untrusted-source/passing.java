@@ -36,3 +36,29 @@ public class Reader {
     return null;
   }
 }
+
+public class Sizes {
+  public String text(String value) {
+    if (!value.isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> value.trim() + value.isEmpty());
+    }
+    return null;
+  }
+}
+
+public class Boxes {
+  public String name(final Box box) {
+    if (!box.name().isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> box.name());
+    }
+    return null;
+  }
+
+  public static final class Box {
+    String name() {
+      return "a";
+    }
+  }
+}

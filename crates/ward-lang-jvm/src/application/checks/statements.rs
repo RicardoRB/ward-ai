@@ -10,6 +10,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
+use crate::domain::checks::guarded_shape::{self, Guard};
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::initialization;
 use crate::domain::checks::inverted_length_guard;
@@ -39,7 +40,8 @@ use crate::domain::checks::statements as find;
 use crate::domain::checks::sync_accessor;
 use crate::domain::checks::unused;
 use crate::domain::checks::{accessors, class_rules, class_shape};
-use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::check::Shape;
+use ward_analysis_engine::application::rule::{BuiltCheck, BodyError, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
@@ -546,6 +548,7 @@ fn factories_5() -> Vec<(String, CheckFactory)> {
             "unsafe-view-lock".to_owned(),
             plain(lock_exposure::unsafe_view_lock),
         ),
+        ("guarded-shape".to_owned(), CheckFactory::new(guarded)),
         (
             "lock-scope-call".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
@@ -791,4 +794,16 @@ fn javadoc_kind(token: &str) -> String {
         other => other,
     }
     .to_owned()
+}
+
+fn guarded(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shapes = body
+        .strings("shape")?
+        .iter()
+        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let name = body.required("unless")?;
+    let guard = Guard::named(&name).ok_or_else(|| BodyError::Invalid(format!("unless: unknown guard {name}")))?;
+    let kinds = body.strings("kinds")?.into_iter().collect();
+    built(body, guarded_shape::guarded_shape(kinds, shapes, guard))
 }

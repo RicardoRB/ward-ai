@@ -1,6 +1,7 @@
 //! The shapes of a call that meet the criteria of a rule and are still proven harmless. A rule
 //! names its shape with the `exempt` key.
 use super::buffer_bounds::{TYPE_DECLARATIONS, accounted_array};
+use super::closed_type::cannot_be_subclassed;
 use super::compared_charset::harmless_default_charset;
 use super::computed_charset::computed_charset_name;
 use super::conditional_trace::conditional_trace;
@@ -39,6 +40,8 @@ pub enum Exempt {
     ComputedCharsetName,
     /// Deserialization from the stream of a `readObject` or `readExternal` hook or of bytes serialized here.
     TrustedStream,
+    /// A call in a type that can have no subclass.
+    ClosedType,
 }
 
 impl Exempt {
@@ -55,6 +58,7 @@ impl Exempt {
             "locale-overload" => Some(Self::LocaleOverload),
             "computed-charset-name" => Some(Self::ComputedCharsetName),
             "trusted-stream" => Some(Self::TrustedStream),
+            "closed-type" => Some(Self::ClosedType),
             _ => None,
         }
     }
@@ -74,7 +78,8 @@ impl Exempt {
             Self::Nothing
             | Self::DeliberateDiscard
             | Self::ConditionalTrace
-            | Self::DateBoundary => {}
+            | Self::DateBoundary
+            | Self::ClosedType => {}
         }
         need
     }
@@ -92,6 +97,7 @@ impl Exempt {
             Self::LocaleOverload => locale_overload_delegate(visit, types),
             Self::ComputedCharsetName => computed_charset_name(visit, types),
             Self::TrustedStream => trusted_stream(visit, types),
+            Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
         }
     }
 }

@@ -10,3 +10,18 @@ public class Reader {
     return null;
   }
 }
+
+public class Boxed {
+  public String name(Box box) {
+    if (!box.name().isEmpty()) {
+      return AccessController.doPrivileged((PrivilegedAction<String>) () -> box.name());
+    }
+    return null;
+  }
+
+  public static class Box {
+    String name() {
+      return "a";
+    }
+  }
+}
