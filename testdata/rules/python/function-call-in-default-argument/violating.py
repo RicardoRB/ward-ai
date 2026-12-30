@@ -117,3 +117,48 @@ def shim():
 
 def located(where: Path = locate()):
     return where
+
+
+import socket, getpass, tempfile
+from os import environ
+import pathlib
+
+
+def clocked(at: float = time.monotonic_ns()):
+    return at
+
+
+def stamped_at(at: str = time.strftime("%Y")):
+    return at
+
+
+def identified(key: str = str(uuid.uuid1())):
+    return key
+
+
+def from_env(a: str = os.getenv("A"), b: str = environ.get("B"), c: int = os.getpid()):
+    return a, b, c
+
+
+def absolute(path: str = os.path.abspath("x"), home: str = os.path.expanduser("~")):
+    return path, home
+
+
+def working(root: pathlib.Path = pathlib.Path.cwd()):
+    return root
+
+
+def housed(root: Optional[pathlib.Path] = pathlib.Path.home()):
+    return root
+
+
+def resolved(root: pathlib.Path = pathlib.Path(".").resolve()):
+    return root
+
+
+def temporary(path: str = tempfile.mkdtemp()):
+    return path
+
+
+def hosted(host: str = socket.gethostname(), user: str = getpass.getuser()):
+    return host, user

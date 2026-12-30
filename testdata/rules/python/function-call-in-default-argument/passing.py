@@ -46,3 +46,33 @@ def stamped(first=Stamp(LIMIT), second=Stamp(at=-1), third=Stamp((1, 2))):
 
 def placed(where: Path = Path("x"), label: str = str(1)):
     return where, label
+
+
+import datetime
+import os
+import time
+import uuid
+from datetime import timedelta
+from os.path import join
+
+HERE = Path(__file__).parent
+
+
+def joined(a: str = os.path.join(HERE, "x"), b: str = join(HERE, "y"), c: str = os.path.dirname(__file__)):
+    return a, b, c
+
+
+def anchored(a: Path = Path(__file__).resolve(), b: Path = HERE.resolve(), c: Path = Path("/tmp")):
+    return a, b, c
+
+
+def measured(a: str = os.fspath(HERE), b: float = timedelta(days=1).total_seconds(), c: int = datetime.date(2020, 1, 1).year):
+    return a, b, c
+
+
+def fixed_ids(a: str = str(uuid.UUID("0" * 32)), b: str = str(uuid.uuid5(uuid.NAMESPACE_DNS, "x"))):
+    return a, b
+
+
+def formatted(a: str = time.ctime(0), b: str = time.strftime("%Y", time.gmtime(0))):
+    return a, b

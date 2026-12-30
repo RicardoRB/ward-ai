@@ -687,7 +687,7 @@ Each narrows an exemption so that a right finding comes back, or widens one the 
 
 Decided by the coordinator of #1415. Every probe is a fixture case.
 
-- `function-call-in-default-argument`: a call into `time`, `datetime`, `random`, `uuid`, `secrets` or `os`, in the default or in its arguments, is always reported. An annotation exempts a call only for `int`, `float`, `complex`, `bool`, `str`, `bytes`, `Path`, `frozenset`, and `tuple`, `Optional` and unions made only of those.
+- `function-call-in-default-argument`: a call whose answer changes, in the default or in its arguments, is always reported: all of `random` and `secrets`, the clocks of `time`, `now`, `utcnow` and `today`, the time and random UUIDs, the calls that read the process, the environment or a directory, temporary files, the host and user name, and `resolve`, `absolute` or `expanduser` on a path not built from `__file__`. An annotation exempts a call only for `int`, `float`, `complex`, `bool`, `str`, `bytes`, `Path`, `frozenset`, and `tuple`, `Optional` and unions made only of those.
 - Both call-in-default rules: a `NewType` or a frozen dataclass is exempt only when every argument is a literal or the name of a constant (written in capitals). `frozen=True` is read from the `dataclass` decorator itself.
 - `quoted-type-alias`: only a subscript of a name from another library, or of a class of the file that is not generic, keeps its quotes. An attribute of a module that is imported when the line runs does not.
 - `fast-api-unused-path-parameter`: `alias` is read as a keyword argument of the call.
@@ -778,7 +778,7 @@ Matters of taste from these pages, unchanged:
 
 | rule | exception | recommendation |
 |---|---|---|
-| `empty-catch-block` | a comment inside the handler, or a bound name `_`, `ignore…` or `expected…` (Checkstyle `EmptyCatchBlock`, detekt `EmptyCatchBlock`, PMD `EmptyCatchBlock`) | keep: the owner decided for 0.14.0 that an empty handler with only a comment stays reported and gets no exemption |
+| `empty-catch-block` | a comment inside the handler, or a bound name `_`, `ignore…` or `expected…` (Checkstyle `EmptyCatchBlock`, detekt `EmptyCatchBlock`, PMD `EmptyCatchBlock`) | owner decides: for this release an empty handler with only a comment stays reported |
 | `swallowed-exception` | a bound name `_`, `ignore…` or `expected…` (detekt `SwallowedException`) | keep, for the same reason: the name does not make the error handled |
 | `variable-declaration-usage-distance` | a name annotated `Final` (Checkstyle `VariableDeclarationUsageDistance`, `ignoreFinal`) | keep: in Python the declaration can still move to its use |
 | `missing-switch-default` | Checkstyle leaves out `switch` statements with patterns, which the Java compiler checks for exhaustiveness | keep: Python checks no `match` |
