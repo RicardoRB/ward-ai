@@ -16,7 +16,8 @@ const WRAPPERS: &[&str] = &[
 ];
 const SCOPES: &[&str] = &["funcdef", "classdef", "lambdef", "lambdef_nocond"];
 // `abort` is the Flask and Werkzeug helper that always raises an HTTP exception.
-const EXIT_CALLS: &[&str] = &["sys.exit", "os._exit", "exit", "quit", "abort", "flask.abort"];
+const EXIT_CALLS: &[&str] =
+    &["sys.exit", "os._exit", "exit", "quit", "abort", "flask.abort", "assert_never", "typing.assert_never"];
 const CALL_HEAD_TOKENS: usize = 4;
 
 /// The statements of a node, seen through the wrapper nodes of the grammar.
