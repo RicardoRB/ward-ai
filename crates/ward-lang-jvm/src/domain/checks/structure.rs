@@ -243,6 +243,21 @@ fn superclass_name(class: &SyntaxNode) -> Option<String> {
     Some(simple_name(written.split('<').next().unwrap_or(&written)).to_owned())
 }
 
+/// The simple names of the types that `new` expressions with a class body create.
+fn anonymous_superclasses(root: &SyntaxNode) -> Vec<String> {
+    let has_body = |node: &SyntaxNode| kid(node, "classCreatorRest").is_some_and(|rest| kid(rest, "classBody").is_some());
+    visits(root, &|k| k == "creator" || k == "innerCreator")
+        .into_iter()
+        .map(|visit| visit.node)
+        .filter(|creator| has_body(creator))
+        .filter_map(|creator| kid(creator, "createdName").or_else(|| kid(creator, "identifier")))
+        .map(|created| {
+            let written = text(created);
+            simple_name(written.split('<').next().unwrap_or(&written)).to_owned()
+        })
+        .collect()
+}
+
 /// A class with only private constructors that is not final, abstract or extended in the file.
 pub fn final_class() -> FindBoxed {
     Box::new(|root, _| {
@@ -251,6 +266,8 @@ pub fn final_class() -> FindBoxed {
             .iter()
             .filter(|v| v.node.kind == "classDeclaration")
             .filter_map(|v| superclass_name(v.node))
+            // An anonymous class extends the class it creates.
+            .chain(anonymous_superclasses(root))
             .collect();
         all.iter()
             .filter(|v| v.node.kind == "classDeclaration")

@@ -12,3 +12,11 @@ final class Leaf {
   private Leaf() {
   }
 }
+
+class Created {
+  private Created() {
+  }
+
+  static final Object PLAIN = new Created();
+  static final Object OTHER = new Object() {};
+}
