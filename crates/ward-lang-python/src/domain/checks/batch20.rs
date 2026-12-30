@@ -397,6 +397,13 @@ fn path_parameters(decorator: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
+/// Whether a parameter of the list takes `name` through `alias="name"`, which a path parameter
+/// that is no identifier needs.
+fn aliased(parameters: &str, name: &str) -> bool {
+    let written: String = parameters.split_whitespace().collect();
+    ["\"", "'"].iter().any(|quote| written.contains(&format!("alias={quote}{name}{quote}")))
+}
+
 /// A path parameter of a route that its function does not take.
 #[must_use]
 pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
@@ -407,7 +414,9 @@ pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> 
             let source = text(parameters);
             let delegated = source.contains("**") || source.contains("Depends") || source.contains("Security");
             let taken: Vec<String> = own(parameters, &["tfpdef"], &[]).iter().filter_map(|p| leaves(p).first().map(|n| text(n))).collect();
-            let missing = path_parameters(route.decorator).into_iter().find(|name| !taken.contains(name));
+            let missing = path_parameters(route.decorator)
+                .into_iter()
+                .find(|name| !taken.contains(name) && !aliased(&source, name));
             missing.filter(|_| !delegated).map(|name| Hit::with(route.decorator.span, name))
         })
         .collect()

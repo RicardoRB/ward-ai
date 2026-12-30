@@ -11,3 +11,8 @@ def read_item():
 @app.post("/users/{user_id}/posts/{post_id:path}")
 async def write(user_id: int):
     return {}
+
+
+@app.get("/teams/{team-id}")
+def team(identifier: str = Path(alias="other-id")):
+    return identifier
