@@ -6,3 +6,11 @@ public class A {
 }
 public fun top() {}
 fun implicit() {}
+
+class Own : Base() {
+    override fun f() {
+        val local = 1
+    }
+
+    public fun g() {}
+}

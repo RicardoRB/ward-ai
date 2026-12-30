@@ -127,6 +127,9 @@ shape = ["(visibilityModifier 'public')"]
 scope-shape = [
   "(kotlinFile .. (topLevelObject (& (classDeclaration|objectDeclaration|functionDeclaration|propertyDeclaration|typeAlias ..) (! (_ .. (modifierList|functionModifierList .. visibilityModifier|platformModifier ..) ..)))) ..)",
 ]
+# `public` on an override widens a `protected` member; without it the member keeps that visibility.
+ancestor-kinds = ["modifierList", "functionModifierList"]
+not-ancestor-shape = ["(modifierList|functionModifierList .. 'override' ..)"]
 message = "public is the default visibility in Kotlin; leave the modifier out"
 '''
 

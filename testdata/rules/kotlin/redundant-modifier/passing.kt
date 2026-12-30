@@ -9,3 +9,10 @@ class A {
 // public fun top() {}
 val text = "public fun top() {}"
 val publicKey = "key"
+
+class Widened : Base() {
+    public override val x = 2
+    public override fun f() {}
+}
+
+class Holder(public override val id: Int) : Base()
