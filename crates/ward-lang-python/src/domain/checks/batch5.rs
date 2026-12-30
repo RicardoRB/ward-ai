@@ -345,6 +345,37 @@ fn delegates_only(function: &SyntaxNode) -> bool {
     body == plain || body == format!("return{plain}")
 }
 
+/// The default of each parameter that has one, with its name.
+fn written_defaults(function: &SyntaxNode) -> BTreeSet<(String, String)> {
+    let parts = parameter_nodes(function);
+    parts
+        .windows(3)
+        .filter(|w| is_parameter(w[0]) && text(w[1]) == "=")
+        .map(|w| (text(&w[0].children[0]), text(w[2])))
+        .collect()
+}
+
+/// Whether a base class of the file has the method with other defaults, which the override changes.
+fn changes_default(root: &SyntaxNode, ancestors: &[&SyntaxNode], function: &SyntaxNode) -> bool {
+    let Some(class) = ancestors.iter().rev().find(|a| a.kind == "classdef") else {
+        return false;
+    };
+    let bases: Vec<String> = class
+        .children
+        .iter()
+        .filter(|c| c.kind != "block")
+        .flat_map(leaves)
+        .skip(2)
+        .map(text)
+        .collect();
+    let name = defined_name(function);
+    of_kinds(root, &["classdef"])
+        .into_iter()
+        .filter(|visit| defined_name(visit.node).is_some_and(|class| bases.contains(&class)))
+        .flat_map(|visit| of_kinds(visit.node, &["funcdef"]))
+        .any(|base| defined_name(base.node) == name && written_defaults(base.node) != written_defaults(function))
+}
+
 fn own_leaves<'t>(node: &'t SyntaxNode, top: bool, out: &mut Vec<&'t SyntaxNode>) {
     if !top && matches!(node.kind.as_str(), "funcdef" | "classdef" | "lambdef") {
         return;
@@ -418,7 +449,7 @@ pub fn method_body(problem: &str) -> Option<FindBoxed> {
                         }
                     }
                     "useless-parent-delegation" => {
-                        if in_class && delegates_only(function) {
+                        if in_class && delegates_only(function) && !changes_default(root, &visit.ancestors, function) {
                             found.push(Hit::at(function.span));
                         }
                     }
