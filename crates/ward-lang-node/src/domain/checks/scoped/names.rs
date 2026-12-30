@@ -382,6 +382,11 @@ impl<'t> Aliases<'t> {
     }
 }
 
+/// The children of `node` that are no comments.
+fn code(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    node.children.iter().filter(|part| part.kind != "comment").collect()
+}
+
 /// Reports `value! ?? fallback`, like typescript-eslint `no-non-null-asserted-nullish-coalescing`. The
 /// `!` is left out where the compiler needs it to read the variable at all: a variable typed without
 /// `undefined`, declared without a value or `!`, and read in its own function before any assignment.
@@ -426,12 +431,12 @@ impl AssertedNullishCheck {
         false
     }
 
-    /// The operand of `operand! ?? fallback`, when `node` is one.
+    /// The operand of `operand! ?? fallback`, when `node` is one; comments between do not matter.
     fn asserted(node: &SyntaxNode) -> Option<&SyntaxNode> {
-        let [left, operator, _] = node.children.as_slice() else {
+        let [left, operator, _] = code(node)[..] else {
             return None;
         };
-        let [operand, bang] = left.children.as_slice() else {
+        let [operand, bang] = code(left)[..] else {
             return None;
         };
         (text(operator) == "??" && text(bang) == "!").then_some(operand)

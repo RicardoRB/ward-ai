@@ -53,3 +53,5 @@ export function everyEnd(load: () => string): string {
   }
   return held! ?? '';
 }
+let noted = 'n';
+noted! /* why */ ?? '';

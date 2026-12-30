@@ -458,7 +458,9 @@ fn empty_value(attribute: &SyntaxNode) -> bool {
     jsx::value(attribute).is_some_and(|value| {
         let written = text(value);
         let written = written.trim_matches(['{', '}', ' ']);
-        ["\"\"", "''", "``"].contains(&written)
+        ['"', '\'', '`']
+            .iter()
+            .any(|&quote| written.strip_prefix(quote).and_then(|rest| rest.strip_suffix(quote)).is_some_and(|inner| inner.trim().is_empty()))
     })
 }
 

@@ -24,3 +24,5 @@ export default () => {
   const KIND = "KIND";
   return KIND;
 };
+const DEF = "DEF";
+export default { a: DEF };

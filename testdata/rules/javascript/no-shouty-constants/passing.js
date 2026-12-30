@@ -15,6 +15,6 @@ const MAX_ONE = "MAX_ONE";
 const MAX_TWO = "MAX_TWO";
 const MAX_THREE = "MAX_THREE";
 const MAX_FOUR = "MAX_FOUR";
-module.exports = { MAX_ONE, two: MAX_TWO };
+module.exports = { MAX_ONE, MAX_TWO: MAX_TWO };
 exports.MAX_THREE = MAX_THREE;
 module.exports.four = MAX_FOUR;

@@ -113,7 +113,8 @@ fn named_values(value: &SyntaxNode, spans: &mut Vec<Span>) {
     for property in object.children.iter().filter(|part| part.kind == "propertyAssignment") {
         match property.children.as_slice() {
             [shorthand] => spans.push(shorthand.span),
-            [_, colon, named] if colon.kind == "':'" && leaves(named).len() == 1 => spans.push(named.span),
+            // under another key the constant is a value of the object, not an export of its name
+            [key, colon, named] if colon.kind == "':'" && leaf_texts(key) == leaf_texts(named) => spans.push(named.span),
             _ => {}
         }
     }
