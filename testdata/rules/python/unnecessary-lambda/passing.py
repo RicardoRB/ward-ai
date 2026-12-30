@@ -36,3 +36,12 @@ def defined(other):
     callback = lambda value: handler(value)
     handler = other
     return callback
+
+
+current = handlers[0]
+reader = lambda value: current(value)
+current = handlers[1]
+
+stale = handlers[0]
+dropper = lambda value: stale(value)
+del stale

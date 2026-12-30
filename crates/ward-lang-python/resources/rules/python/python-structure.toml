@@ -273,9 +273,9 @@ not-shape = [
 # lambda runs, so the lambda is needed to read it late
 every-ancestor-kinds = ["file_input", "funcdef"]
 every-ancestor-not-shape = [
-  "(file_input .. (| (del_stmt 'del' (| $f (exprlist .. $f ..))) (for_stmt 'for' (| $f (exprlist .. $f ..)) 'in' ..)) ..)",
+  "(file_input .. (| (& (^ (del_stmt 'del' (| $f (exprlist .. $f ..)))) (! (^ (funcdef ..)))) (for_stmt 'for' (| $f (exprlist .. $f ..)) 'in' ..)) ..)",
   "(funcdef .. (^ (| (del_stmt 'del' (| $f (exprlist .. $f ..))) (for_stmt 'for' (| $f (exprlist .. $f ..)) 'in' ..))))",
-  "(| (file_input .. (| (expr_stmt $f '=' ..) (funcdef 'def' $f ..)) .. (expr_stmt $f '=' ..) ..) (funcdef .. (block .. (^ (| (expr_stmt $f '=' ..) (funcdef 'def' $f ..))) .. (^ (expr_stmt $f '=' ..)) ..)))",
+  "(| (file_input .. (| (& (^ (expr_stmt $f '=' ..)) (! (^ (funcdef ..)))) (funcdef 'def' $f ..)) .. (& (^ (expr_stmt $f '=' ..)) (! (^ (funcdef ..)))) ..) (funcdef .. (block .. (^ (| (expr_stmt $f '=' ..) (funcdef 'def' $f ..))) .. (^ (expr_stmt $f '=' ..)) ..)))",
 ]
 message = "the lambda only passes its arguments on to another callable; use the callable itself"
 '''
