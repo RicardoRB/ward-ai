@@ -136,9 +136,12 @@ pub fn after(token: &SyntaxNode) -> Span {
     .unwrap_or(end)
 }
 
-/// The byte offset of the UTF-16 offset `units` of `text`.
+/// The byte offset of the UTF-16 offset `units` of `text`. Text of one byte per unit up to there needs no walk.
 #[must_use]
 pub fn utf8_offset(text: &str, units: usize) -> usize {
+    if text.as_bytes().get(..units).is_some_and(<[u8]>::is_ascii) {
+        return units;
+    }
     let mut seen = 0;
     for (index, c) in text.char_indices() {
         if seen >= units {
@@ -147,4 +150,53 @@ pub fn utf8_offset(text: &str, units: usize) -> usize {
         seen += c.len_utf16();
     }
     text.len()
+}
+
+/// The byte offset of each UTF-16 offset of a text. Built once per file: finding one offset from the start of the text
+/// costs as much as the text before it.
+pub struct Utf8Offsets {
+    /// One entry per UTF-16 unit; none when every unit is one byte.
+    offsets: Option<Vec<usize>>,
+    length: usize,
+}
+
+impl Utf8Offsets {
+    /// The offsets of `text`.
+    #[must_use]
+    pub fn of(text: &str) -> Self {
+        let offsets = (!text.is_ascii()).then(|| {
+            text.char_indices()
+                .flat_map(|(index, c)| std::iter::once(index).chain((c.len_utf16() == 2).then_some(index + c.len_utf8())))
+                .collect()
+        });
+        Self { offsets, length: text.len() }
+    }
+
+    /// The byte offset of the UTF-16 offset `units`; the length of the text for one past its end.
+    #[must_use]
+    pub fn byte(&self, units: usize) -> usize {
+        self.offsets.as_ref().map_or(units.min(self.length), |offsets| offsets.get(units).copied().unwrap_or(self.length))
+    }
+
+    /// The number of UTF-16 units of the text.
+    #[must_use]
+    pub fn units(&self) -> usize {
+        self.offsets.as_ref().map_or(self.length, Vec::len)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Utf8Offsets, utf8_offset};
+
+    #[test]
+    fn the_table_of_a_text_gives_the_offset_that_the_walk_finds() {
+        for text in ["", "ab", "aé😀b", "é", "😀", "plain text, then ñ and 😀 at the end"] {
+            let table = Utf8Offsets::of(text);
+            assert_eq!(table.units(), text.encode_utf16().count(), "{text}");
+            for units in 0..=table.units() + 2 {
+                assert_eq!(table.byte(units), utf8_offset(text, units), "{text} at {units}");
+            }
+        }
+    }
 }
