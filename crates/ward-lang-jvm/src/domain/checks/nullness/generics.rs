@@ -1,7 +1,7 @@
 //! The rules about the nullness of type arguments, such as `List<@Nullable String>`.
 use super::calls::resolve;
 use super::flow::{arguments, returned};
-use super::generic_args::{self as args, Env, declared_of};
+use super::generic_args::{self as args, Argument, Env, declared_of};
 use super::model::Method;
 use super::override_pairs::pairs;
 use super::syntax::{self, first, scan};
@@ -16,7 +16,7 @@ const LOCAL: &str = "localVariableDeclaration";
 const FACTORIES: [&str; 3] = ["List", "Set", "Arrays"];
 const FACTORY_METHODS: [&str; 2] = ["of", "asList"];
 
-fn widen(value: &SyntaxNode, declared: &[bool], env: &Env, hits: &mut Vec<Hit>) {
+fn widen(value: &SyntaxNode, declared: &[Argument], env: &Env, hits: &mut Vec<Hit>) {
     if let Some(actual) = args::of_value(value, env)
         && args::widens(declared, &actual)
     {
@@ -69,7 +69,7 @@ pub(super) fn pass_generic(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 /// The type arguments of the return type of a method.
-fn return_args(method: &Method<'_>) -> Option<Vec<bool>> {
+fn return_args(method: &Method<'_>) -> Option<Vec<Argument>> {
     first(method.node, "typeTypeOrVoid").and_then(declared_of)
 }
 
@@ -134,7 +134,7 @@ pub(super) fn type_parameter(unit: &Unit<'_>) -> Vec<Hit> {
             continue;
         };
         for (allows, given) in declared.iter().zip(&actual) {
-            if *given && !*allows {
+            if *given == Argument::Nullable && !*allows {
                 hits.push(hit(visit.node, name.clone()));
             }
         }
@@ -163,7 +163,7 @@ pub(super) fn inference_failure(unit: &Unit<'_>) -> Vec<Hit> {
             return;
         }
         for local in scan(method.body, &[LOCAL]) {
-            let strict = declared_of(local).is_some_and(|flags| flags.contains(&false));
+            let strict = declared_of(local).is_some_and(|flags| flags.contains(&Argument::NonNull));
             if strict {
                 hits.extend(
                     initializers(local)
