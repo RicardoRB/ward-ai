@@ -1,5 +1,5 @@
 //! What the token trees of macros write: their arguments, and the arms of their definitions.
-use super::{Call, Piece, Texts};
+use super::{Call, Piece, Texts, starts_a_coroutine};
 use ra_ap_syntax::{AstToken, NodeOrToken, SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken, ast};
 use std::collections::BTreeMap;
 
@@ -150,6 +150,7 @@ fn step(elements: &[SyntaxElement], at: usize, found: &mut Found<'_>, building: 
         }
         NodeOrToken::Token(token) => {
             building.piece.own.tokens = building.piece.own.tokens.saturating_add(1);
+            building.piece.own.closures = building.piece.own.closures.saturating_add(u64::from(starts_a_coroutine(token.text())));
             match token.kind() {
                 SyntaxKind::DOLLAR => metavariable(elements, at, found, building),
                 SyntaxKind::IDENT => named(elements, at, found, building),
@@ -164,15 +165,26 @@ fn step(elements: &[SyntaxElement], at: usize, found: &mut Found<'_>, building: 
     }
 }
 
+/// What one run of a repetition writes: its tree and, between runs, its separator.
+fn group(tree: &SyntaxNode, separator: &[SyntaxElement], found: &mut Found<'_>) -> Piece {
+    let mut building = Building::default();
+    read(tree, found, &mut building);
+    let mut at = 0;
+    while at < separator.len() {
+        at += step(separator, at, found, &mut building);
+    }
+    building.finish()
+}
+
 /// `$name`, `$( .. ) sep *` or `$name!( .. )`.
 fn metavariable(elements: &[SyntaxElement], at: usize, found: &mut Found<'_>, building: &mut Building) -> usize {
     if let Some(inner) = tree_at(elements, at + 1) {
         let (taken, repeats) = repetition(elements, at + 2);
         if repeats {
             found.depth += 1;
-            let group = piece(inner, found);
+            let separator = &elements[at + 2..(at + 1 + taken).max(at + 2)];
+            building.piece.groups.push(group(inner, separator, found));
             found.depth -= 1;
-            building.piece.groups.push(group);
         } else {
             read(inner, found, building);
         }

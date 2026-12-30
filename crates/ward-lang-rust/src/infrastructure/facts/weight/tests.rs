@@ -60,7 +60,7 @@ const SUM: &str = "macro_rules! sum {\n    ($x:expr) => {\n        $x + 1\n    }
 
 #[test]
 fn a_macro_of_the_project_counts_what_it_writes() {
-    let calls = calling("sum", "a", 500);
+    let calls = calling("sum", "a", 100);
     assert_eq!(heavy(&[SUM, &calls]), 0);
     assert_eq!(heavy(&[SUM, &calling("sum", "a", 2001)]), 1);
     let repeated = "macro_rules! all {\n    ($($x:expr),*) => {\n        $( $x += 1; )*\n    };\n}\n";
@@ -74,10 +74,56 @@ fn a_macro_of_the_project_counts_what_it_writes() {
 
 #[test]
 fn the_arguments_of_the_standard_macros_count() {
-    let asserts = |line: &str, times| heavy(&[&function(&line.repeat(times))]);
-    assert_eq!(asserts("    assert!(x == 1 << 5);\n", 2100), 1);
-    assert_eq!(asserts("    assert!(matches!(x, y if y == format!(\"{}\", 1 << 5)));\n", 2100), 1, "in calls within calls");
-    assert_eq!(asserts("    assert!(x);\n", 2), 0);
+    // Few calls, far too few for what each may write beside its arguments to count.
+    let sums = vec!["x + 1"; 700].join(", ");
+    assert_eq!(heavy(&[&function(&format!("    format!({sums});\n").repeat(3))]), 1);
+    let nested = function(&format!("    assert!(matches!(x, y if y == format!({sums})));\n").repeat(3));
+    assert_eq!(heavy(&[&nested]), 1, "in calls within calls");
+    assert_eq!(heavy(&[&function(&format!("    format!({sums});\n"))]), 0);
+}
+
+#[test]
+fn an_async_block_counts_as_a_closure() {
+    let blocks = |line: &str| heavy(&[&function(&line.repeat(224))]);
+    assert_eq!(blocks("    let _ = async { x + 1 };\n"), 1);
+    assert_eq!(blocks("    let _ = gen { x + 1 };\n"), 1);
+    assert_eq!(blocks("    let _ = { x + 1 };\n"), 0);
+    assert_eq!(heavy(&[&calling("m", &"async { x + 1 }; ".repeat(224), 1)]), 1, "in a token tree");
+}
+
+#[test]
+fn a_project_macro_of_a_name_that_may_be_defined_elsewhere_counts_its_arguments_too() {
+    let nothing = "macro_rules! swallow {\n    ($($t:tt)*) => {};\n}\n";
+    let sums = "x + 1; ".repeat(2001);
+    assert_eq!(heavy(&[nothing, &calling("swallow", &sums, 1)]), 1);
+}
+
+#[test]
+fn the_separator_of_a_repetition_belongs_to_it() {
+    let all = "macro_rules! all {\n    ($($x:expr),*) => {\n        $( $x )&&*\n    };\n}\n";
+    let given = |count: usize| calling("all", &vec!["1"; count].join(", "), 1);
+    assert_eq!(heavy(&[all, &given(2001)]), 1);
+    assert_eq!(heavy(&[all, &given(400)]), 0);
+}
+
+#[test]
+fn a_file_that_the_current_edition_does_not_parse_keeps_its_bodies() {
+    let text = format!("fn f(gen: u8) {{\n{}}}\n", "    gen + 1;\n".repeat(2001));
+    assert_eq!(heavy(&[&text]), 1);
+}
+
+#[test]
+fn a_body_that_calls_only_standard_names_is_a_candidate_once_the_project_takes_one() {
+    let body = calling("assert", "x", 1);
+    let own = "macro_rules! assert {\n    ($x:expr) => {};\n}\n";
+    assert_eq!(heavy(&[&body]), 0);
+    assert_eq!(heavy(&[own, &body]), 1);
+    assert_eq!(heavy(&["use crate::mine as assert;\n", &body]), 1);
+    assert_eq!(heavy(&[own, "fn f() {}\n"]), 0, "a body without a macro call");
+    let kept = |text: &str| surface::Read::decode(&surface::read(text).encode()).expect("a kept read");
+    let restored = Surfaces::new(vec![("a.rs".into(), kept(own)), ("b.rs".into(), kept(&body))], &BTreeMap::new(), "std");
+    assert_eq!(restored.heavy()["b.rs"].digest, surfaces(&[("a.rs", own), ("b.rs", &body)]).heavy()["b.rs"].digest);
+    assert!(!surface::read("fn f() {}\n").encode().contains("\"b\""), "a file without bodies or macros keeps no field");
 }
 
 #[test]

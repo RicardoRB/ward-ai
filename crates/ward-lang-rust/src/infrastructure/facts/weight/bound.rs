@@ -24,17 +24,30 @@ struct Macros<'a> {
 /// The bodies of each file of `files` (by path) whose expansion can be too heavy.
 pub(in crate::infrastructure::facts) fn heavy<'a>(files: impl Iterator<Item = (&'a str, &'a Texts)> + Clone) -> BTreeMap<String, Heavy> {
     let macros = Macros::of(files.clone().map(|(_, texts)| texts));
+    let shadowed = files.clone().any(|(_, texts)| takes_a_standard_name(texts));
     let found = files.filter_map(|(path, texts)| {
+        let mut candidates: Vec<(u32, u64)> = texts.bodies.iter().filter(|body| macros.bound(&body.piece).is_over()).map(|body| (body.start, body.digest)).collect();
+        if shadowed {
+            candidates.extend_from_slice(&texts.standard);
+            candidates.sort_unstable();
+        }
         let mut heavy = Heavy::default();
         let mut digest = Fnv::default();
-        for body in texts.bodies.iter().filter(|body| macros.bound(&body.piece).is_over()) {
-            heavy.starts.push(body.start);
-            digest.number(body.digest);
+        for (start, body) in candidates {
+            heavy.starts.push(start);
+            digest.number(body);
         }
         heavy.digest = digest.value();
         (!heavy.starts.is_empty()).then(|| (path.to_owned(), heavy))
     });
     found.collect()
+}
+
+/// Whether the file defines or imports a macro under the name of one of the standard library.
+fn takes_a_standard_name(texts: &Texts) -> bool {
+    let defined = texts.macros.keys().map(String::as_str);
+    let imported = texts.aliases.iter().map(|(given, _)| given.as_str());
+    defined.chain(imported).any(|name| STANDARD.contains(&name))
 }
 
 /// The state of the bound of one body.
@@ -113,7 +126,8 @@ impl<'a> Expansion<'a> {
             let unknown = self.macros.dynamic_names && !STANDARD.contains(&call.name.as_str());
             return if unknown { Weight::UNBOUNDED } else { given.plus(OUTSIDE) };
         }
-        defined.into_iter().fold(Weight::default(), |heaviest, name| heaviest.max(self.arms(name, given)))
+        // The standard library or a dependency may define the name too, and be the macro meant.
+        defined.into_iter().fold(given.plus(OUTSIDE), |heaviest, name| heaviest.max(self.arms(name, given)))
     }
 
     /// The heaviest of the arms of `name`; unbounded for a macro that expands itself.

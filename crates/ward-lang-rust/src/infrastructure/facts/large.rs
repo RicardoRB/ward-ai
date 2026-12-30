@@ -35,6 +35,10 @@ pub(super) struct LeftOut {
     included: BTreeSet<String>,
     /// The paths of the files whose bodies were counted, not read from the cache.
     pub(super) counted: BTreeSet<String>,
+    /// How many bodies those are.
+    bodies: usize,
+    /// The paths of the files the database was taken for.
+    pub(super) opened: BTreeSet<String>,
 }
 
 /// What the database no longer holds of one file.
@@ -121,11 +125,11 @@ pub(super) fn settle(db: &Handles, project: (&BTreeMap<String, FileId>, &BTreeSe
             pending.push((candidate, known));
         }
     }
-    let counted: usize = pending.iter().filter(|(_, known)| known.is_none()).map(|(candidate, _)| candidate.starts.len()).sum();
+    left_out.opened = pending.iter().map(|(candidate, _)| candidate.unit.path().to_owned()).collect();
     if !pending.is_empty() {
         change(db, project, pending, cache, &mut left_out);
     }
-    log::debug!("event=rust_facts_bodies_counted counted={counted} kept={kept} files_changed={} elapsed_ms={}", left_out.files.len(), started.elapsed().as_millis());
+    log::debug!("event=rust_facts_bodies_counted counted={} kept={kept} files_changed={} elapsed_ms={}", left_out.bodies, left_out.files.len(), started.elapsed().as_millis());
     left_out
 }
 
@@ -170,20 +174,21 @@ struct Counting<'a> {
 impl Counting<'_> {
     /// The text of the file of `candidate` without the bodies that are over the limit; none when all
     /// of them are within it. They are those of `known`, else counted and written to `cache`: a count
-    /// that panics writes nothing.
+    /// that panics writes nothing. A file that no crate holds has none, which is kept too: the paths,
+    /// the `mod` items and the manifests, which the key holds, decide it.
     fn file(&self, candidate: &Candidate<'_>, known: Option<Vec<Over>>, cache: Option<&dyn AnalysisCache>, left_out: &mut LeftOut) -> Option<String> {
         let (path, file) = (candidate.unit.path(), candidate.file);
         let sema = self.tests.sema;
-        let tree = sema.parse(sema.attach_first_edition_opt(file)?);
-        let original = self.db.file_text(file).text(self.db).to_string();
+        let tree = sema.attach_first_edition_opt(file).map(|file| sema.parse(file));
         let over = known.unwrap_or_else(|| {
-            let counted = self.count(&tree, candidate.starts);
-            left_out.counted.insert(path.to_owned());
+            let counted = tree.as_ref().map(|tree| self.count(tree, candidate.starts, path, left_out)).unwrap_or_default();
             if let (Some(cache), Some(key)) = (cache, &candidate.key) {
                 cache.write(key, &encode(&counted));
             }
             counted
         });
+        let tree = tree?;
+        let original = self.db.file_text(file).text(self.db).to_string();
         let items: Vec<(SyntaxNode, Over)> = tree.syntax().descendants().filter_map(|node| Some((node.clone(), *over.iter().find(|body| is_at(&node, body.start))?))).collect();
         if items.is_empty() {
             return None;
@@ -198,15 +203,22 @@ impl Counting<'_> {
         String::from_utf8(text).ok()
     }
 
-    /// The bodies of the items at `starts` that are over the limit.
-    fn count(&self, tree: &ast::SourceFile, starts: &[u32]) -> Vec<Over> {
+    /// The bodies of the items at `starts` of the file at `path` that are over the limit. A body the
+    /// configuration leaves out is not counted.
+    fn count(&self, tree: &ast::SourceFile, starts: &[u32], path: &str, left_out: &mut LeftOut) -> Vec<Over> {
         let items = tree.syntax().descendants().filter(|node| starts.iter().any(|start| is_at(node, *start)));
-        items.filter_map(|item| self.over(&item)).collect()
+        let mut over = Vec::new();
+        for (item, body) in items.filter_map(|item| Some((item.clone(), self.body_of(&item)?))) {
+            left_out.bodies += 1;
+            left_out.counted.insert(path.to_owned());
+            over.extend(self.over(&item, body));
+        }
+        over
     }
 
-    /// The counts of the function, constant or static `item` when they are over the limit.
-    fn over(&self, item: &SyntaxNode) -> Option<Over> {
-        let body = Body::of(self.db, self.body_of(item)?);
+    /// The counts of `body`, that of `item`, when they are over the limit.
+    fn over(&self, item: &SyntaxNode, body: DefWithBodyId) -> Option<Over> {
+        let body = Body::of(self.db, body);
         let (mut ints, mut ops, mut closures) = (0_u64, 0_u64, 0_u64);
         for (_, expression) in body.exprs() {
             match expression {

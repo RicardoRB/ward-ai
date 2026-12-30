@@ -1,8 +1,8 @@
 //! The read of one file, fed by the walk that reads its declarations, so that a file is walked once.
 use super::tokens::{self, Found};
-use super::{Body, Call, Piece, STANDARD, Texts};
+use super::{Body, Call, Piece, STANDARD, Texts, starts_a_coroutine};
 use crate::infrastructure::facts::surface::Fnv;
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, ast, ast::HasName as _};
+use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast, ast::HasName as _};
 
 /// The state of the read: the bodies the walk is in, the innermost last.
 #[derive(Default)]
@@ -12,6 +12,20 @@ pub(in crate::infrastructure::facts) struct Reader {
 }
 
 impl Reader {
+    /// What the file parsed to `tree` says, for a parse of its own.
+    pub(in crate::infrastructure::facts) fn of(tree: &SyntaxNode) -> Texts {
+        let mut reader = Self::default();
+        for event in tree.preorder_with_tokens() {
+            match event {
+                WalkEvent::Enter(NodeOrToken::Node(node)) => reader.enter(&node),
+                WalkEvent::Leave(NodeOrToken::Node(node)) => reader.leave(&node),
+                WalkEvent::Enter(NodeOrToken::Token(token)) => reader.token(&token),
+                WalkEvent::Leave(NodeOrToken::Token(_)) => {}
+            }
+        }
+        reader.finish()
+    }
+
     pub(in crate::infrastructure::facts) fn enter(&mut self, node: &SyntaxNode) {
         match node.kind() {
             SyntaxKind::FN | SyntaxKind::CONST | SyntaxKind::STATIC => self.open.push(Piece::default()),
@@ -26,11 +40,25 @@ impl Reader {
     pub(in crate::infrastructure::facts) fn leave(&mut self, node: &SyntaxNode) {
         if matches!(node.kind(), SyntaxKind::FN | SyntaxKind::CONST | SyntaxKind::STATIC)
             && let Some(piece) = self.open.pop()
-            && can_matter(&piece)
         {
-            let mut digest = Fnv::default();
-            digest.feed(&node.text().to_string());
-            self.texts.bodies.push(Body { start: node.text_range().start().into(), digest: digest.value(), piece });
+            self.keep(node, piece);
+        }
+    }
+
+    /// Keeps the body of `node`, which writes `piece`, if it can matter now or once a macro of the
+    /// project takes the name of one of the standard library.
+    fn keep(&mut self, node: &SyntaxNode, piece: Piece) {
+        let matters = can_matter(&piece);
+        if !matters && piece.calls.is_empty() {
+            return;
+        }
+        let mut digest = Fnv::default();
+        digest.feed(&node.text().to_string());
+        let (start, digest) = (node.text_range().start().into(), digest.value());
+        if matters {
+            self.texts.bodies.push(Body { start, digest, piece });
+        } else {
+            self.texts.standard.push((start, digest));
         }
     }
 
@@ -43,9 +71,11 @@ impl Reader {
         let Some(parent) = token.parent().filter(|parent| parent.kind() != SyntaxKind::TOKEN_TREE) else { return };
         let number = u64::from(tokens::is_untyped_integer(token));
         let operation = u64::from(parent.kind() == SyntaxKind::BIN_EXPR && kind != SyntaxKind::EQ);
+        let coroutine = u64::from(starts_a_coroutine(token.text()));
         self.add(|piece| {
             piece.own.ints = piece.own.ints.saturating_add(number);
             piece.own.ops = piece.own.ops.saturating_add(operation);
+            piece.own.closures = piece.own.closures.saturating_add(coroutine);
             piece.own.tokens = piece.own.tokens.saturating_add(1);
         });
     }

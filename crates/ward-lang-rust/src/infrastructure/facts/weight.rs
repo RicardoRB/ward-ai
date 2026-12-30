@@ -108,6 +108,11 @@ struct Body {
     piece: Piece,
 }
 
+/// Whether `text` is a keyword whose block the analyzer lowers as a closure.
+fn starts_a_coroutine(text: &str) -> bool {
+    matches!(text, "async" | "gen")
+}
+
 /// What one file says about the weight of the bodies of the project.
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
 pub(super) struct Texts {
@@ -118,6 +123,9 @@ pub(super) struct Texts {
     /// Whether the file defines a macro whose name a metavariable gives.
     dynamic_names: bool,
     bodies: Vec<Body>,
+    /// Where each other body that calls a macro starts, and the digest of its text: a candidate only
+    /// once the project gives a name of [`STANDARD`] to a macro of its own.
+    standard: Vec<(u32, u64)>,
 }
 
 /// The macros of the standard library that a body is not counted for: each writes little beside its

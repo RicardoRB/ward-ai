@@ -267,6 +267,12 @@ fn a_body_the_bound_overrates_is_counted_and_kept() {
 
 /// What settling the run of `files` with `cache` counts, and the lines it leaves out of each file.
 fn settled(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<(&'static str, usize)>) {
+    let (counted, _, lines) = settled_and_opened(files, cache);
+    (counted, lines)
+}
+
+/// [`settled`], with the files the database was taken for.
+fn settled_and_opened(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<String>, Vec<(&'static str, usize)>) {
     let project = project(files, Some(cache));
     let session = project.session().expect("session");
     let left_out = project.settled(session);
@@ -274,7 +280,7 @@ fn settled(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<(&'static str,
         let ranges = left_out.file(session.files[*path]).map(|file| file.ranges.clone()).unwrap_or_default();
         ranges.into_iter().map(|range| (*path, 1 + text[..range.start].matches('\n').count()))
     });
-    (left_out.counted.iter().cloned().collect(), lines.collect())
+    (left_out.counted.iter().cloned().collect(), left_out.opened.iter().cloned().collect(), lines.collect())
 }
 
 /// Two files with a candidate body each, `uses` checks in the first, and one without a candidate.
@@ -287,6 +293,20 @@ fn two_candidates(uses: usize, second: &str, third: &str) -> Files {
         ("src/b.rs", format!("macro_rules! last {{\n    ($x:expr) => {{\n        $x\n    }};\n    (@) => {{\n        last!(@)\n    }};\n}}\npub fn second() -> u8 {{\n{second}    last!(1)\n}}\n")),
         ("src/c.rs", third.to_owned()),
     ]
+}
+
+#[test]
+fn a_file_that_no_module_names_is_asked_once() {
+    if !available() {
+        return;
+    }
+    let cache = Arc::new(Kept::default());
+    let mut files = two_candidates(HEAVY, "", "");
+    files.push(("src/orphan.rs", format!("{CHECK}{}", function("pub fn lost() -> bool", "", HEAVY))));
+    let first = settled_and_opened(&files, &cache);
+    assert_eq!((first.0, first.1), (vec!["src/a.rs".to_owned(), "src/b.rs".to_owned()], vec!["src/a.rs".to_owned(), "src/b.rs".to_owned(), "src/orphan.rs".to_owned()]), "no body of the orphan is counted");
+    let again = settled_and_opened(&files, &cache);
+    assert_eq!((again.0, again.1), (Vec::new(), vec!["src/a.rs".to_owned()]), "only the file with a body to blank");
 }
 
 #[test]

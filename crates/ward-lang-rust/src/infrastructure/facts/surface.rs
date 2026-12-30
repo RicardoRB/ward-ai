@@ -183,7 +183,12 @@ impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
         let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
-        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "b": self.texts.encode(), "e": self.expansion.to_string(), "i": self.includes }).to_string()
+        let mut value = serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "e": self.expansion.to_string(), "i": self.includes });
+        // Most files write no body that calls a macro and define none.
+        if self.texts != weight::Texts::default() {
+            value["b"] = self.texts.encode();
+        }
+        value.to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
@@ -193,7 +198,10 @@ impl Read {
         let digest = |key: &str| -> Option<u64> { value.get(key)?.as_str()?.parse().ok() };
         let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
         let written = value.get("m")?.as_object()?.iter().map(|(name, ways)| ways.as_u64().map(|ways| (name.clone(), ways))).collect::<Option<_>>()?;
-        let texts = weight::Texts::decode(value.get("b")?)?;
+        let texts = match value.get("b") {
+            Some(kept) => weight::Texts::decode(kept)?,
+            None => weight::Texts::default(),
+        };
         let (expansion, includes) = (digest("e")?, value.get("i")?.as_bool()?);
         Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written, texts, expansion, includes })
     }
@@ -201,7 +209,8 @@ impl Read {
 
 /// Reads one file.
 pub(super) fn read(text: &str) -> Read {
-    let tree = SourceFile::parse(text, Edition::CURRENT).tree();
+    let parsed = SourceFile::parse(text, Edition::CURRENT);
+    let tree = parsed.tree();
     let mut walk = Walk::default();
     for event in tree.syntax().preorder_with_tokens() {
         match event {
@@ -211,7 +220,13 @@ pub(super) fn read(text: &str) -> Read {
             WalkEvent::Leave(NodeOrToken::Token(_)) => {}
         }
     }
-    walk.finish()
+    let mut read = walk.finish();
+    // A file of an older edition may name something `gen`, which the current one does not parse, and
+    // a body would be lost or cut: its bodies are read as that edition reads them.
+    if !parsed.errors().is_empty() {
+        read.texts = weight::Reader::of(SourceFile::parse(text, Edition::Edition2021).tree().syntax());
+    }
+    read
 }
 
 /// The state of the walk of one file.
