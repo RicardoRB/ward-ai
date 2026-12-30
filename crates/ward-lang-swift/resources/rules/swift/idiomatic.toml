@@ -371,7 +371,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression #UIImage|NSImage|UIColor|NSColor|Color (function_call_argument_clause '(' (| (function_call_argument #named ':' ..) (function_call_argument_list (function_call_argument #named ':' ..) ..)) ..))",
+  "(postfix_expression #UIImage|NSImage|UIColor|NSColor|Color (function_call_argument_clause '(' (| (function_call_argument #named ':' Static_string_literal) (function_call_argument_list (function_call_argument #named ':' Static_string_literal) ..)) ..))",
 ]
 message = "prefer an asset symbol over a string-based image or color initializer"
 '''
