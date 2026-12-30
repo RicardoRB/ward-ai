@@ -10,8 +10,10 @@ severity = "error"
 category = "style"
 body = '''
 check = "required-node"
-kinds = ["compilationunit", "compactCompilationUnit"]
+kinds = ["compilationunit"]
 child = ["packageDeclaration"]
+# A module declaration and a compact source file cannot declare a package.
+exempt-child = ["modularCompulationUnit"]
 message = "file has no package declaration"
 '''
 
