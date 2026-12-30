@@ -132,7 +132,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
   expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
-  six seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves
+  a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves
   that function without types. The rules that need them report nothing in it, the rest of the file keeps its types, and
   what the function names counts as used. `--verbose` names each one (`event=rust_facts_body_left_out`) (#1406).
 - The Rust rules that need types no longer miss findings in a file with Windows line ends. Ward looked its types up at
