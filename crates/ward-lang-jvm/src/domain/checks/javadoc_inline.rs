@@ -128,6 +128,25 @@ pub fn prefer_code_or_snippet() -> FindBoxed {
     })
 }
 
+/// The HTML start and end tags of a comment, from `<` to `>`. An inline tag cannot stand inside one,
+/// so an entity in an attribute value, such as a `href`, has to stay.
+fn html_tags(chars: &[char]) -> Vec<std::ops::Range<usize>> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < chars.len() {
+        let opens = chars[at] == '<' && chars.get(at + 1).is_some_and(|c| c.is_ascii_alphabetic() || *c == '/');
+        let end = opens.then(|| chars[at + 1..].iter().position(|c| matches!(c, '<' | '>'))).flatten();
+        match end.filter(|&end| chars[at + 1 + end] == '>') {
+            Some(end) => {
+                found.push(at..at + end + 2);
+                at += end + 2;
+            }
+            None => at += 1,
+        }
+    }
+    found
+}
+
 /// An HTML entity for `<`, `>`, `&` or a quote outside `{@code}`, `{@literal}`, `{@snippet}`, `code` and `pre`.
 pub fn prefer_literal() -> FindBoxed {
     Box::new(|root, _| {
@@ -135,7 +154,11 @@ pub fn prefer_literal() -> FindBoxed {
         for comment in all_descendants(root).into_iter().filter(|n| is_javadoc(n)) {
             let (flat, rows) = flatten(comment);
             let inside = regions(&flat.chars);
-            for i in (0..flat.chars.len()).filter(|i| !inside.iter().any(|r| (r.start..r.end).contains(i))) {
+            let markup = html_tags(&flat.chars);
+            let written = |i: &usize| {
+                !inside.iter().any(|r| (r.start..r.end).contains(i)) && !markup.iter().any(|tag| tag.contains(i))
+            };
+            for i in (0..flat.chars.len()).filter(written) {
                 if let Some(entity) = ENTITIES.iter().find(|e| starts(&flat.chars, i, e)) {
                     let (row, place) = flat.at[i];
                     hits.push(Hit::with(rows[row].at(place, comment.span), *entity));
