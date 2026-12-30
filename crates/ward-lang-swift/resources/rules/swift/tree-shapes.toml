@@ -46,6 +46,7 @@ kinds = ["postfix_expression"]
 shape = [
   "(postfix_expression (postfix_expression (primary_expression (declaration_identifier Identifier/^[A-Z]/) ..) '.' 'init') function_call_argument_clause)",
   "(postfix_expression (postfix_expression (postfix_expression (postfix_expression ..) '.' (declaration_identifier Identifier/^[A-Z]/)) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (postfix_expression (postfix_expression ..) '.' (declaration_identifier Identifier/^[A-Z]/) generic_argument_clause) '.' 'init') function_call_argument_clause)",
   "(postfix_expression (postfix_expression (primary_expression (self_expression 'Self')) '.' 'init') function_call_argument_clause)",
   "(postfix_expression (postfix_expression (postfix_expression (primary_expression (declaration_identifier Identifier/^[A-Z]/)) '.' 'self') '.' 'init') function_call_argument_clause)",
   "(postfix_expression (postfix_expression (primary_expression (literal_expression (| array_literal dictionary_literal))) '.' 'init') function_call_argument_clause)",

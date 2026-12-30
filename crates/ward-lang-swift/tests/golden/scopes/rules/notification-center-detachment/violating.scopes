@@ -3,6 +3,12 @@ module
   class Watching @6:13
   class Holder @20:13
   class Stopper @21:13
+  type Hub @30:11 [type_only]
+  type NC @31:11 [type_only]
+  class Env @32:6
+  class Services @33:8
+  class Holder @34:13
+  class Aliased @36:13
   class @1:1
     function stop @2:10
     function @2:5
@@ -23,6 +29,19 @@ module
         block @26:9
           constant listeners @26:16
           block @26:37
+  class @32:1
+    constant center @32:23
+  class @33:1
+    constant shared @33:30
+  class @34:1
+    constant shared @34:33
+    constant center @35:9
+  class @36:1
+    constant hub @37:9
+    function stop @38:10
+    function @38:5
+      parameter center @38:15
+      block @38:27
 references
   3:9 center read -> unresolved
   8:9 bus write -> class variable bus @8:9
@@ -40,3 +59,17 @@ references
   26:16 listeners write -> block constant listeners @26:16
   26:28 injected read -> unresolved open
   26:39 listeners read -> block constant listeners @26:16
+  32:23 center write -> class constant center @32:23
+  32:32 NotificationCenter read -> unresolved
+  33:30 shared write -> class constant shared @33:30
+  33:39 NotificationCenter read -> unresolved
+  34:33 shared write -> class constant shared @34:33
+  34:42 Holder read -> module class Holder @34:13
+  35:9 center write -> class constant center @35:9
+  35:18 NotificationCenter read -> unresolved
+  39:9 Env read -> module class Env @32:6
+  40:9 Services read -> module class Services @33:8
+  41:9 NC read -> module type NC @31:11
+  42:9 hub read -> class constant hub @37:9
+  43:9 center read -> function parameter center @38:15
+  44:9 Holder read -> module class Holder @34:13

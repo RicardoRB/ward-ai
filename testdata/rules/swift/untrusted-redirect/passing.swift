@@ -19,31 +19,6 @@ func note(_ req: Request) -> String {
 let allowedPaths = ["/a", "/b"]
 let namedPages = ["help": "/help", "terms": "/terms"]
 
-func listedRedirect(_ req: Request) -> Response {
-  let next = req.query["next"] ?? "/"
-  if allowedPaths.contains(next) { return req.redirect(to: next) }
-  return req.redirect(to: "/")
-}
-
-func guardedRedirect(_ req: Request) -> Response {
-  let next = req.query["next"] ?? "/"
-  guard allowedPaths.contains(next) else { return req.redirect(to: "/") }
-  return req.redirect(to: next)
-}
-
-func tabledRedirect(_ req: Request) -> Response {
-  let key = req.query["page"] ?? ""
-  return req.redirect(to: namedPages[key] ?? "/")
-}
-
-func switchedRedirect(_ req: Request) -> Response {
-  let key = req.query["page"] ?? ""
-  switch key {
-  case "/b": return req.redirect(to: key)
-  default: return req.redirect(to: "/")
-  }
-}
-
 func testedOnly(_ req: Request) -> Response {
   if req.query["beta"] == "yes" { return req.redirect(to: "/beta") }
   return req.redirect(to: "/")

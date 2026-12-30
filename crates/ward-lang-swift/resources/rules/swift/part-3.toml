@@ -118,18 +118,6 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["function_declaration"]
-shape = [
-  "(function_declaration 'func' Identifier/^test\\w*$/ (parameter_clause '(' ')') (code_block '{' '}'))",
-]
-# only a method of a test class is a test: one that, by its names, inherits XCTest or Quick
-ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "extension_declaration", "protocol_declaration"]
-ancestor-shape = [
-  "(class_declaration .. (type_inheritance_clause .. (^ Identifier/(Test|Tests|TestCase|Spec)$/) ..) ..)",
-  # a test class by its own name, whose base class is named otherwise
-  "(class_declaration .. (class_name (^ Identifier/(Test|Tests)$/)) .. type_inheritance_clause ..)",
-  "(extension_declaration .. (type_identifier (^ Identifier/(Tests|TestCase|Spec)$/)) ..)",
-]
+check = "swift-empty-xctest-method"
 message = "empty test method should be removed or filled in"
 '''

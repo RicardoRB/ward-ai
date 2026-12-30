@@ -983,6 +983,7 @@ Three findings of the probes are not fixed as exceptions of a rule:
 | `lambda-parameter-name, local-final-variable-name` | `xOffset`-shaped names (checkstyle/detekt defaults allow) | pattern | consider allowing: common Swift names, preset rules at error severity |
 | `legacy-objc-type` | allowed_types | none | keep |
 | `magic-number` | constant arrays/call args, `var`/default/named argument, hash | none | exempt literal arrays/calls in `let`; leave the rest |
+| `magic-number` | a `let` computed from literals, such as `24 * 60 * 60` | none | owner decides: accepted so far for TypeScript and JavaScript only |
 | `method-name` | factory named like type (detekt) | pattern | keep |
 | `missing-docs` | accessor/name/line-count options | none | leave |
 | `naming` | trailing underscore, all-caps constants (eslint) | none | keep (Swift uses lowerCamelCase) |
@@ -993,13 +994,16 @@ Three findings of the probes are not fixed as exceptions of a rule:
 
 ## Still reported, and known limits
 
-These rows stay reported, or are fixed only in part. Each is kept because the syntax does not prove the exception.
+**No security rule of the injection family takes an exception from this audit.** A value that the code restricts before a
+sink (a list of allowed values, a test of its characters, a `switch` to literals, a string enum, a number conversion in
+a text, an escaping call) is reported as in 0.14.1, although the rows above call these real false positives. Proofs of
+this kind were written and then removed: a list of the places where a proof ends lost flows that 0.14.1 reports, and a
+closed list of the steps from a value to a named sink needs its own design. This covers command, environment, header,
+HTML, log, path, redirect, regex, SQL, SSRF, template, XML and XPath injection.
+
+The other rows below stay reported, or are fixed only in part.
 
 - `insecure-cookie`: `isSecure: false` on a call that is no cookie. An unknown callee can be a project's wrapper.
-- `xpath-injection`: quotes removed or escaped. The proof needs the place where the value is inserted.
-- `path-injection`: a path that is standardized and then compared by prefix.
-- `html-injection`: a chain of replacements, and `CFXMLCreateStringByEscapingEntities` with own entities.
-- Letters or digits tested alone, for command, SQL (table names) and XPath injection.
 - `tls-verification-disabled`: a pin read through `SecTrustCopyCertificateChain`, held in a `var` or another file, or
   with the operands swapped.
 - `weak-tls-protocol`, `weak-hash`, `weak-cipher`: a refusal with a compound condition or more than the `throw`.
@@ -1018,18 +1022,6 @@ Where a fix is now silent and could be wrong:
 - `empty-xctest-method` misses a test class whose superclass name does not end in `Test`, `Tests`, `TestCase` or `Spec`.
 - `class-delegate-protocol` trusts a parent protocol whose name ends in `Delegate`.
 - `superfluous-else`: a value-returning body that is only `if a { return x } else { call() }`.
-- A security proof does not see what another file changes. A table of the file can be hidden by a member that an
-  extension of another file declares, and `contains` or `allSatisfy` can be redefined there:
-
-      let tables = ["a": "notes"]                       // the proof: every element is a constant
-      // another file: extension Store { var tables: [String: String] { load() } }
-
-      guard !name.contains("/"), !name.contains("..")   // the proof: the name holds neither
-      // another file: extension Sequence { func contains(_ part: String) -> Bool { false } }
-
-  Neither is in the project facts today, and no new cached fact was added for them.
-- A security proof knows a sink by the last part of its name. A function of a library with the name of a sink (`load`,
-  `send`) keeps a proof that another call would end; one that the file declares does not.
 
 ## Found outside the documented exceptions (not fixed here)
 

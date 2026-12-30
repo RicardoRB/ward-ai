@@ -129,10 +129,22 @@ fn rebound_by_pattern(function: &SyntaxNode, name: &str) -> bool {
             "closure_signature" => holds(node),
             "for_in_statement" => child(node, "pattern").is_some_and(holds),
             "case_condition" | "case_label" => binds(node) && holds(node),
+            // `let (trust, _) = other` and `(trust, _) = other`
+            "pattern_initializer" | "optional_binding_condition" => {
+                child(node, "pattern").is_some_and(|p| compact(p).starts_with('(') && holds(p))
+            }
+            "expression" => destructures(node, name),
             _ => false,
         };
     });
     rebound
+}
+
+/// Whether the expression assigns a tuple that holds `name`.
+fn destructures(expression: &SyntaxNode, name: &str) -> bool {
+    let written = compact(expression);
+    let Some((targets, value)) = written.strip_prefix('(').and_then(|rest| rest.split_once(")=")) else { return false };
+    !value.starts_with('=') && targets.split(['(', ')', ',', ':']).any(|target| target == name)
 }
 
 /// Whether the function itself gives `name` a value, which a bare call of the name would mean.

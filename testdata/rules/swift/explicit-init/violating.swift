@@ -6,3 +6,7 @@ let nested = Outer.Inner.init()
 let list = [Int].init()
 func copy() { _ = Self.init() }
 let meta = Thing.self.init()
+
+func built() {
+    let a = Swift.Array<Int>.init(repeating: 0, count: 2)
+}

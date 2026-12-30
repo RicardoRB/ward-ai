@@ -205,20 +205,3 @@ name = "Bool"
 [[sanitizers]]
 kind = "call"
 name = "UUID(uuidString:)"
-
-# What the lowering proved of a value before this use (see proofs): one of the literals of the code, numbers only, ASCII letters and numbers only, no / and no ...
-[[sanitizers]]
-kind = "validated"
-name = "swift:fixed"
-
-[[sanitizers]]
-kind = "validated"
-name = "swift:digits"
-
-[[sanitizers]]
-kind = "validated"
-name = "swift:word"
-
-[[sanitizers]]
-kind = "validated"
-name = "swift:path"

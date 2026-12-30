@@ -8,6 +8,8 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const CENTER: &str = "otificationCenter";
+/// A chain of aliases is short; a cycle of them is no code.
+const ALIAS_STEPS: usize = 8;
 
 /// The check of the rule.
 pub struct NotificationCenterDetachment {
@@ -77,6 +79,10 @@ struct Declared {
     names: HashMap<String, Vec<(Scope, Option<String>)>>,
     /// The classes with a supertype that is a notification center.
     centers: HashSet<String>,
+    /// What each `typealias` of the file stands for.
+    aliases: HashMap<String, String>,
+    /// The types the file declares.
+    types: HashSet<String>,
 }
 
 impl Declared {
@@ -99,22 +105,60 @@ impl Declared {
             })
             .map(|(_, type_)| type_)
             .collect();
-        !meant.is_empty()
-            && meant.iter().all(|type_| type_.as_ref().is_some_and(|type_| !type_.ends_with("Center") && !self.centers.contains(type_)))
+        !meant.is_empty() && meant.iter().all(|type_| type_.as_ref().is_some_and(|type_| !self.is_center(type_)))
+    }
+
+    /// The type a name stands for, an optional mark left out.
+    fn resolved<'a>(&'a self, type_: &'a str) -> &'a str {
+        let mut name = type_.trim_end_matches(['?', '!']);
+        for _ in 0..ALIAS_STEPS {
+            let Some(next) = self.aliases.get(name) else { break };
+            name = next.trim_end_matches(['?', '!']);
+        }
+        name
+    }
+
+    fn is_center(&self, type_: &str) -> bool {
+        let name = self.resolved(type_);
+        name.contains(CENTER) || name.ends_with("Center") || self.centers.contains(name)
+    }
+
+    /// Whether `first.a.b` is the object of another type than a center: each step is a member that
+    /// the file declares with a type, or the shared object of a type.
+    fn chain_is_no_center(&self, first: &str, members: &[&str]) -> bool {
+        let mut type_ = self.resolved(first).to_owned();
+        for member in members {
+            let declared: Vec<&Option<String>> = self
+                .names
+                .get(*member)
+                .into_iter()
+                .flatten()
+                .filter(|(scope, _)| matches!(scope, Scope::Member(owner) if *owner == type_))
+                .map(|(_, declared)| declared)
+                .collect();
+            match declared.as_slice() {
+                [] if matches!(*member, "shared" | "default") => {}
+                [Some(declared)] => self.resolved(declared).clone_into(&mut type_),
+                _ => return false,
+            }
+        }
+        !self.is_center(&type_)
     }
 }
 
 fn is_no_center(declared: &Declared, receiver: &SyntaxNode, owner: Option<&str>) -> bool {
-    let tokens: Vec<&str> = leaves(receiver).into_iter().filter_map(token).collect();
+    let tokens: Vec<&str> = leaves(receiver).into_iter().filter_map(token).filter(|part| !matches!(*part, "?" | "!" | "(" | ")")).collect();
     if tokens.iter().any(|part| part.contains(CENTER)) {
         return false;
     }
     match tokens.as_slice() {
         [name] => declared.is_no_center(name, receiver.span, owner, false),
         ["self", ".", name] => declared.is_no_center(name, receiver.span, owner, true),
-        // `PHPhotoLibrary.shared()`: the shared object of a type, which is not named like a center
-        [first, ".", "shared"] | [first, ".", "shared", "(", ")"] => {
-            first.starts_with(char::is_uppercase) && !first.ends_with("Center") && !declared.centers.contains(*first)
+        [first, ".", rest @ ..] if first.starts_with(char::is_uppercase) => {
+            let members: Vec<&str> = rest.iter().copied().filter(|part| *part != ".").collect();
+            // of a type the file does not declare only the shared object is known
+            let known = declared.types.contains(declared.resolved(first));
+            (known || matches!(members.as_slice(), ["shared" | "default"])) && declared.chain_is_no_center(first, &members)
         }
         _ => false,
     }
@@ -149,6 +193,13 @@ fn declared_types(node: &SyntaxNode, scope: Span, owner: Option<&str>, found: &m
         "optional_binding_condition" => child(node, "pattern").map(|pattern| (compact(pattern), annotated(pattern))),
         _ => None,
     };
+    if node.kind == "typealias_declaration"
+        && let Some(alias) = child(node, "typealias_name").map(compact)
+        && let Some(target) = child(node, "typealias_assignment").and_then(|a| child(a, "type_")).map(compact)
+    {
+        found.aliases.insert(alias, target);
+    }
+    found.types.extend(type_name(node));
     if let Some((name, type_)) = declared {
         let place = owner.map_or_else(|| Scope::Within(scope), |owner| Scope::Member(owner.to_owned()));
         found.names.entry(name).or_default().push((place, type_));
@@ -161,13 +212,18 @@ fn declared_types(node: &SyntaxNode, scope: Span, owner: Option<&str>, found: &m
     node.children.iter().for_each(|child| declared_types(child, scope, owner, found));
 }
 
-/// `Registry` of `= Registry(…)`.
+/// `Registry` of `= Registry(…)`, and `Center` of `= Center.default`.
 fn constructed(initializer: &SyntaxNode) -> Option<String> {
     let value = child(initializer, "initializer")?;
-    let call = descendants(value, "function_call_argument_clause").first().copied()?;
     let tokens: Vec<&str> = leaves(value).into_iter().filter_map(token).collect();
     match tokens.as_slice() {
-        ["=", type_, "(", ..] if type_.starts_with(char::is_uppercase) && leaves(call).len() + 2 == tokens.len() => Some((*type_).to_owned()),
+        ["=", type_, ".", "shared" | "default"] | ["=", type_, ".", "default", "(", ")"] if type_.starts_with(char::is_uppercase) => {
+            Some((*type_).to_owned())
+        }
+        ["=", type_, "(", ..] if type_.starts_with(char::is_uppercase) => {
+            let call = descendants(value, "function_call_argument_clause").first().copied()?;
+            (leaves(call).len() + 2 == tokens.len()).then(|| (*type_).to_owned())
+        }
         _ => None,
     }
 }

@@ -81,3 +81,25 @@ final class Shadowed {
         return SecTrustEvaluateWithError(trust, nil)
     }
 }
+
+final class Destructured {
+    func declared(trust: SecTrust, other: (SecTrust, Int), done: (URLCredential) -> Void) {
+        guard isTrusted(trust) else { return }
+        do {
+            let (trust, _) = other
+            done(URLCredential(trust: trust))
+        }
+    }
+
+    func assigned(_ first: SecTrust, other: (SecTrust, Int), done: (URLCredential) -> Void) {
+        var trust = first
+        var count = 0
+        guard isTrusted(trust) else { return }
+        (trust, count) = other
+        done(URLCredential(trust: trust))
+    }
+
+    private func isTrusted(_ trust: SecTrust) -> Bool {
+        return SecTrustEvaluateWithError(trust, nil)
+    }
+}

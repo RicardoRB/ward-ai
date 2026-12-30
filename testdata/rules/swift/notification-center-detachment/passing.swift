@@ -23,3 +23,10 @@ final class Desk {
         Store.shared.removeObserver(self)
     }
 }
+final class Payments {
+    var maybe: Registry?
+    func stop() {
+        maybe?.removeObserver(self)
+        SKPaymentQueue.default().removeObserver(self)
+    }
+}

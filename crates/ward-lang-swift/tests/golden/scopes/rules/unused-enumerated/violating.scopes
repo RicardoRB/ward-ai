@@ -1,5 +1,6 @@
 module
   function nestedEnumerated @11:6
+  function countedInside @15:6
   block @1:1
     variable _ @1:6 [destructured]
     variable item @1:9 [destructured]
@@ -30,6 +31,14 @@ module
         variable x @12:13 [destructured]
         block @12:34
           lambda @12:59 open
+  function @15:1
+    parameter xs @15:20
+    block @15:31
+      lambda @16:54 open
+      block @16:5
+        variable _ @16:10 [destructured]
+        variable x @16:13 [destructured]
+        block @16:66
 references
   1:6 _ write -> block variable _ @1:6
   1:9 item write -> block variable item @1:9
@@ -58,3 +67,10 @@ references
   12:61 print read -> unresolved open
   12:67 $0 read -> unresolved open
   12:78 x read -> block variable x @12:13
+  16:10 _ write -> block variable _ @16:10
+  16:13 x write -> block variable x @16:13
+  16:19 xs read -> function parameter xs @15:20
+  16:45 xs read -> function parameter xs @15:20
+  16:56 $0 read -> unresolved open
+  16:68 print read -> unresolved
+  16:74 x read -> block variable x @16:13

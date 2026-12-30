@@ -23,11 +23,6 @@ enum Code: Int {
 #if swift(>=5.9) && compiler(<6.2)
 let feature = 1
 #endif
-struct Clock {
-    static let secondsPerDay = 24 * 60 * 60
-    static let window: Int = 7 * 24
-}
-let halfDay = 12 * 60
 func watch() {
     if #available(iOS 17, macOS 14.0, *) {}
 }

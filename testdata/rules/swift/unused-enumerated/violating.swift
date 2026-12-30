@@ -11,3 +11,7 @@ for (i, _) in queue.enumerated().dropFirst(2) {}
 func nestedEnumerated(a: [Int], b: [Int]) {
     for (_, x) in a.enumerated() { b.enumerated().forEach { print($0.offset, x) } }
 }
+
+func countedInside(xs: [Int]) {
+    for (_, x) in xs.enumerated().dropFirst(xs.count { $0 > 1 }) { print(x) }
+}

@@ -14,3 +14,17 @@ B3 [for_header@12, expression@12] -> B2
   s:call print(2)
   s:call forEach@b.enumerated()(1)
 B4 [empty] -> B1
+== countedInside(1)
+graph countedInside(1)
+B0 [entry] -> B2
+  p:xs
+  s:param xs @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@16, expression@16] -> B2
+  r:xs r:xs w:_ w:x r:x
+  s:call enumerated@xs:Int(0)
+  s:call count@xs:Int(1)
+  s:call dropFirst@xs.enumerated()(1)
+  s:call print(1)
+B4 [empty] -> B1

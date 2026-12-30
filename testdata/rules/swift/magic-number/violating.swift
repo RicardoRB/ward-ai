@@ -15,3 +15,8 @@ let wait = delay(30)
 let total = count * 60 * 60
 var seconds = 24 * 60
 func check(code: Int) -> Bool { code == 404 }
+
+struct Clock {
+    static let secondsPerDay = 24 * ^60 * ^60
+    static let window: Int = 7 * ^24
+}

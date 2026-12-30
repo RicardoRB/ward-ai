@@ -120,6 +120,89 @@ fn own_functions(node: &SyntaxNode, in_spec: bool, found: &mut HashSet<String>) 
     node.children.iter().for_each(|child| own_functions(child, spec, found));
 }
 
+const TYPE_DECLARATIONS: [&str; 2] = ["class_declaration", "extension_declaration"];
+
+/// `swift-empty-xctest-method`: an empty `func test…()` in a class that its names, or a class of the
+/// file that it inherits, show to be a test class.
+#[must_use]
+pub fn empty_test_method(root: &SyntaxNode) -> Vec<Span> {
+    let types: Vec<&SyntaxNode> = TYPE_DECLARATIONS.iter().flat_map(|kind| descendants(root, kind)).collect();
+    let tests = test_classes(&types);
+    let mut found = Vec::new();
+    for type_ in types {
+        if is_test(type_, &tests) {
+            empty_tests(type_, &mut found);
+        }
+    }
+    found.sort_by_key(|span| span.start_offset());
+    found
+}
+
+fn declared_name(type_: &SyntaxNode) -> String {
+    child(type_, "class_name").or_else(|| child(type_, "type_identifier")).map(compact).unwrap_or_default()
+}
+
+fn inherited(type_: &SyntaxNode) -> impl Iterator<Item = &str> {
+    child(type_, "type_inheritance_clause").into_iter().flat_map(leaves).filter_map(token)
+}
+
+fn ends_with_any(name: &str, endings: &[&str]) -> bool {
+    endings.iter().any(|ending| name.ends_with(ending))
+}
+
+fn is_test(type_: &SyntaxNode, tests: &HashSet<String>) -> bool {
+    let name = declared_name(type_);
+    if type_.kind == "extension_declaration" {
+        return ends_with_any(&name, &["Tests", "TestCase", "Spec"]) || tests.contains(&name);
+    }
+    tests.contains(&name)
+}
+
+/// The classes of the file that are test classes, those that inherit another of them included.
+fn test_classes(types: &[&SyntaxNode]) -> HashSet<String> {
+    const BASES: [&str; 4] = ["Test", "Tests", "TestCase", "Spec"];
+    let classes: Vec<&&SyntaxNode> = types.iter().filter(|type_| type_.kind == "class_declaration").collect();
+    let mut tests: HashSet<String> = classes
+        .iter()
+        .filter(|type_| {
+            let mut parents = inherited(type_).peekable();
+            let has_parent = parents.peek().is_some();
+            parents.any(|parent| ends_with_any(parent, &BASES)) || has_parent && ends_with_any(&declared_name(type_), &BASES)
+        })
+        .map(|type_| declared_name(type_))
+        .collect();
+    loop {
+        let more: Vec<String> = classes
+            .iter()
+            .filter(|type_| inherited(type_).any(|parent| tests.contains(parent)))
+            .map(|type_| declared_name(type_))
+            .filter(|name| !tests.contains(name))
+            .collect();
+        if more.is_empty() {
+            return tests;
+        }
+        tests.extend(more);
+    }
+}
+
+/// The empty `test…()` methods that the body of `type_` declares itself.
+fn empty_tests(node: &SyntaxNode, found: &mut Vec<Span>) {
+    for part in &node.children {
+        if part.kind == "function_declaration" {
+            found.extend(is_empty_test(part).then_some(part.span));
+        } else if !matches!(part.kind.as_str(), "class_declaration" | "struct_declaration" | "extension_declaration") {
+            empty_tests(part, found);
+        }
+    }
+}
+
+fn is_empty_test(function: &SyntaxNode) -> bool {
+    let named = child(function, "function_name").is_some_and(|name| compact(name).starts_with("test"));
+    let no_parameters = child(function, "function_signature").is_some_and(|signature| compact(signature) == "()");
+    let empty = child(function, "function_body").is_some_and(|body| compact(body) == "{}");
+    named && no_parameters && empty
+}
+
 fn discouraged(statement: &SyntaxNode) -> bool {
     if has_token(statement, "TestState") {
         return false;

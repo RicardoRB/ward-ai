@@ -20,3 +20,10 @@ B0 [expression@20, declaration@21, expression@22, expression@23] -> B1
   s:member shared@Store:Store(1)
   s:call removeObserver@Store.shared:Store(1)
 B1 [exit]
+== Payments#stop(0)
+graph Payments#stop(0)
+B0 [expression@29, expression@30] -> B1
+  s:call removeObserver@maybe(1)
+  s:call default@SKPaymentQueue:SKPaymentQueue(0)
+  s:call removeObserver@SKPaymentQueue.default()(1)
+B1 [exit]

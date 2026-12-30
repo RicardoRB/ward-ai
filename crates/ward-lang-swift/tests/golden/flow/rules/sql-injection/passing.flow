@@ -37,45 +37,9 @@ B0 [declaration@25, expression@26] -> B1
   s:member query@url:URL(1)
   s:call executeQuery@database:FMDatabase(2)
 B1 [exit]
-== findSorted(2)
-graph findSorted(2)
-B0 [declaration@30, condition@31] -> B3:true B2:false
-  p:url p:database r:url w:column r:column
-  s:param url @#parameter(0)
-  s:param database @#parameter(0)
-  s:member query@url:URL(1)
-  s:call contains@["name","age"](1)
-B1 [exit]
-B2 [return_statement@31] -> B1
-B3 [expression@32] -> B1
-  r:database r:column
-  s:call executeQuery@database:FMDatabase(2)
-== findNumbered(2)
-graph findNumbered(2)
-B0 [declaration@36, condition@37] -> B3:true B2:false
-  p:url p:database r:url w:raw r:raw
-  s:param url @#parameter(0)
-  s:param database @#parameter(0)
-  s:member query@url:URL(1)
-  s:member isNumber@$0(1)
-  s:call allSatisfy@raw(1)
-B1 [exit]
-B2 [return_statement@37] -> B1
-B3 [expression@38] -> B1
-  r:database r:raw
-  s:call executeQuery@database:FMDatabase(2)
-== findEither(2)
-graph findEither(2)
-B0 [declaration@42, expression@43] -> B1
-  p:url p:database r:url w:table r:database r:table
-  s:param url @#parameter(0)
-  s:param database @#parameter(0)
-  s:member query@url:URL(1)
-  s:call executeQuery@database:FMDatabase(2)
-B1 [exit]
 == appendedConstantOrder(2)
 graph appendedConstantOrder(2)
-B0 [declaration@47, expression@48, expression@49] -> B1
+B0 [declaration@30, expression@31, expression@32] -> B1
   p:database p:flag w:query r:query r:flag w:query r:database r:query
   s:param database @#parameter(0)
   s:param flag @#parameter(0)

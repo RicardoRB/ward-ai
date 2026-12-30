@@ -5,7 +5,7 @@ B0 [declaration@14, declaration@15, declaration@16] -> B1
 B1 [exit]
 == watch(0)
 graph watch(0)
-B0 [condition@32] -> B4:true B3:false
+B0 [condition@27] -> B4:true B3:false
 B1 [exit]
 B2 [empty] -> B1
 B3 [empty] -> B2

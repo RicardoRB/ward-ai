@@ -72,12 +72,8 @@ check = "forbidden-node"
 kinds = ["numeric_literal"]
 not-shape = ["(numeric_literal (| Decimal_literal/^[012]$/ Floating_point_literal/^[012]\\.0$/))"]
 not-parent-path = "literal>literal_expression>primary_expression>postfix_expression>prefix_expression>expression>initializer>pattern_initializer>pattern_initializer_list>constant_declaration"
-# a compiler condition and a raw value take no constant; a constant made of literals names them all
+# a compiler condition and a raw value take no constant
 not-inside = ["compilation_condition", "raw_value_assignment"]
-every-ancestor-kinds = ["constant_declaration"]
-every-ancestor-not-shape = [
-  "(constant_declaration .. (pattern_initializer _ (initializer '=' (expression numeric_literal (binary_expressions (+ (binary_expression binary_operator numeric_literal)))))))",
-]
 message = "'{value}' is a magic number"
 '''
 

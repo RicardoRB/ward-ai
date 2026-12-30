@@ -14,3 +14,11 @@ class FeedSpec: QuickSpec {
 class LoginTests: UITestBase {
     func testNothing() {}
 }
+
+class Fixture: XCTestCase {}
+class ParsingCases: Fixture {
+    func testNothing() {}
+}
+class LoginSpec: BaseCase {
+    func testLogin() {}
+}

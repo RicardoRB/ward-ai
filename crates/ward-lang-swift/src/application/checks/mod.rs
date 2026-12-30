@@ -43,6 +43,7 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-unneeded-escaping", escaping::unneeded_escaping),
     ("swift-variable-shadowing", shadowing::variable_shadowing),
     ("swift-quick-discouraged-call", quick::quick_discouraged_call),
+    ("swift-empty-xctest-method", quick::empty_test_method),
     ("swift-quick-discouraged-focused-test", quick::quick_focused_test),
     ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),

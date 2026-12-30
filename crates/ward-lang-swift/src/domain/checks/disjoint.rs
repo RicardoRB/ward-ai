@@ -26,7 +26,7 @@ impl RuleCheck for IsDisjoint {
             .iter()
             .filter(|&&(expression, scope)| {
                 let read = Read { scope, offset: expression.span.start_offset() };
-                operands(expression).is_some_and(|sides| !rectangles(&declarations, read, sides))
+                operands(expression).is_some_and(|sides| !rectangles(root, &declarations, read, sides))
             })
             .map(|&(expression, _)| RuleMatch::at(expression.span, self.message.clone()))
             .collect()
@@ -66,9 +66,20 @@ fn selected<'a>(node: &'a SyntaxNode, member: &str) -> Option<&'a SyntaxNode> {
     }
 }
 
+/// The written types of the properties named `name`.
+fn property_types(node: &SyntaxNode, name: &str, found: &mut Vec<String>) {
+    let declared = match node.kind.as_str() {
+        "pattern_initializer" => child(node, "pattern").filter(|pattern| child(pattern, "identifier_pattern").is_some_and(|n| compact(n) == name)),
+        "variable_declaration" => child(node, "variable_name").is_some_and(|n| compact(n) == name).then_some(node),
+        _ => None,
+    };
+    found.extend(declared.and_then(|d| child(d, "type_annotation")).and_then(|a| child(a, "type_")).map(compact));
+    node.children.iter().for_each(|child| property_types(child, name, found));
+}
+
 /// Whether one side is a `CGRect(…)` or declared as a rectangle, or is named `frame` or `bounds`
 /// while no side is declared as anything else.
-fn rectangles(declarations: &Declarations<'_>, read: Read, sides: [&SyntaxNode; 2]) -> bool {
+fn rectangles(root: &SyntaxNode, declarations: &Declarations<'_>, read: Read, sides: [&SyntaxNode; 2]) -> bool {
     let mut other_type = false;
     let mut named_as_one = false;
     for side in sides {
@@ -76,9 +87,21 @@ fn rectangles(declarations: &Declarations<'_>, read: Read, sides: [&SyntaxNode; 
         if RECTANGLES.iter().any(|type_| written.starts_with(&format!("{type_}("))) {
             return true;
         }
-        let types = named(side).map(|name| declarations.written_types(name, read)).into_iter().flatten().flatten();
+        let mut types: Vec<String> = named(side)
+            .map(|name| declarations.written_types(name, read))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(compact)
+            .collect();
+        // `shelf.bounds`: what the file declares a property of that name as
+        if types.is_empty()
+            && let Some((_, member)) = written.rsplit_once('.')
+        {
+            property_types(root, member, &mut types);
+        }
         for type_ in types {
-            if RECTANGLES.contains(&compact(type_).trim_end_matches(['?', '!'])) {
+            if RECTANGLES.contains(&type_.trim_end_matches(['?', '!'])) {
                 return true;
             }
             other_type = true;
