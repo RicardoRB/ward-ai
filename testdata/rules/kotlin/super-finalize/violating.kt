@@ -5,3 +5,7 @@ class A {
         println("done")
     }
 }
+
+class Other : Base() {
+    fun finalize() = release<Base>()
+}
