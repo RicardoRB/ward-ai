@@ -197,6 +197,12 @@ kinds = ["methodDeclaration"]
 shape = [
   "(methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)",
 ]
+# A `final` clone that only throws gives no value that a caller would cast.
+every-ancestor-kinds = ["classBodyDeclaration", "typeDeclaration"]
+every-ancestor-not-shape = [
+  "(classBodyDeclaration .. (modifier (^ 'final')) .. (memberDeclaration (methodDeclaration .. #clone .. (methodBody (block '{' (blockStatement (statement 'throw' ..)) '}')))))",
+  "(typeDeclaration|classBodyDeclaration .. (classOrInterfaceModifier|modifier (^ 'final')) .. (^ (classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #clone .. (methodBody (block '{' (blockStatement (statement 'throw' ..)) '}'))))) ..)))",
+]
 message = "clone returns Object; return the class type so callers need no cast"
 '''
 
