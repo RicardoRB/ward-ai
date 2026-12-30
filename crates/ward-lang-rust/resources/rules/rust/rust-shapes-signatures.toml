@@ -38,6 +38,7 @@ shape = [
   "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' ..))) (selfParam (shorthandSelf '&' ..))) ..) ')' (functionReturnType '->' (referenceType '&' .. 'mut' ..)) ..)",
 ]
 not-shape = [
+  "(& (function_ .. (blockExpression ..)) (! (^ 'unsafe')))",
   "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' .. 'mut' ..))) (selfParam (shorthandSelf '&' .. 'mut' 'self'))) ..) ..)",
 ]
 message = "a shared reference is turned into a mutable one; take a mutable reference, or make the interior mutability explicit"
