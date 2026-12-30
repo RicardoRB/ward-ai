@@ -125,7 +125,7 @@ pub use must_use_returns::must_use_returns;
 pub use private_iterables::private_iterables;
 pub use trait_names::trait_parameter_names;
 pub use returned_references::returned_references;
-pub use versions::{Need, clone_into, as_deref_of_result, duration_unit, from_of_foreign_type, map_or_predicate, rem_euclid_in_constant, into_keys, needing, question_mark_of_option, tau_constant, then_some};
+pub use versions::{Need, clone_into, as_deref_of_result, duration_unit, from_of_foreign_type, map_or_predicate, rem_euclid_in_constant, inspect_of_value, into_keys, needing, question_mark_of_option, tau_constant, then_some};
 pub use range_writes::writes_that_leave;
 pub use rebinding::moves_into_blocks;
 pub use shape_exemptions::{Exempt, exempting};

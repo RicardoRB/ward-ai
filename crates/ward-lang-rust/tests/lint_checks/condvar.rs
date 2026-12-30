@@ -68,3 +68,35 @@ fn a_condvar_of_the_project_is_not_the_one_of_std() {
     let source = "use crate::sync::Condvar;\nstruct Gate {\n    open: Mutex<bool>,\n    wake: Condvar,\n}\n";
     assert_eq!(lines(source), [3]);
 }
+
+#[test]
+fn the_guard_of_a_wait_is_the_one_of_its_function() {
+    let fields = "struct Worker {\n    open: Mutex<bool>,\n    count: Mutex<u32>,\n    wake: Condvar,\n}\n\
+        fn mark(it: &Worker) {\n    let guard = it.count.lock().unwrap();\n}\n\
+        fn run(it: &Worker) {\n    let guard = it.open.lock().unwrap();\n    let _held = it.wake.wait(guard);\n}\n";
+    assert!(lines(fields).is_empty());
+    let statics = "static READY: Mutex<bool> = Mutex::new(false);\nstatic OTHER: Mutex<bool> = Mutex::new(false);\n\
+        static WAKE: Condvar = Condvar::new();\n\
+        fn mark() {\n    let guard = OTHER.lock().unwrap();\n}\n\
+        fn run() {\n    let mut guard = READY.lock().unwrap();\n    let _held = WAKE.wait(&mut guard);\n}\n";
+    assert_eq!(lines(statics), [2]);
+}
+
+#[test]
+fn a_wait_that_does_not_show_its_mutex_silences_the_rule() {
+    let source = "struct Worker {\n    open: Mutex<bool>,\n    stop: Mutex<bool>,\n    wake: Condvar,\n}\n\
+        fn run(it: &Worker) {\n    let mut guard = it.hold();\n    let _held = it.wake.wait(guard);\n}\n";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn a_static_flag_beside_a_condvar_that_nothing_waits_on_is_reported() {
+    let source = "static ON: Mutex<bool> = Mutex::new(false);\nstatic WAKE: Condvar = Condvar::new();\n";
+    assert_eq!(lines(source), [1]);
+}
+
+#[test]
+fn a_renamed_condvar_is_the_one_of_std() {
+    let source = "use std::sync::{Condvar as Signal, Mutex};\nstruct Gate {\n    open: Mutex<bool>,\n    wake: Signal,\n}\n";
+    assert!(lines(source).is_empty());
+}

@@ -50,3 +50,13 @@ fn named_like_break(mut n: usize) {
         break_circuit();
     }
 }
+
+fn set_in_a_closure(items: &[u32]) {
+    let mut n = 9;
+    for i in 0..n {
+        items.iter().for_each(|x| {
+            n = 4;
+            return;
+        });
+    }
+}

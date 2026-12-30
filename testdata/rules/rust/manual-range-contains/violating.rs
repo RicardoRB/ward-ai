@@ -40,3 +40,5 @@ const LIMIT: i32 = 9;
 pub fn outside_an_integer_limit(x: i32) -> bool {
     x < 0 || x > LIMIT
 }
+
+pub static INSIDE: fn(u16) -> bool = |p: u16| p >= 1024 && p <= 49151;

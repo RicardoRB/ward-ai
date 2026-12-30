@@ -43,3 +43,8 @@ fn appended(mut text: String, tail: String) -> String {
 fn divided_by_hex(x: u32) -> u32 {
     x / 0x1F
 }
+
+fn summed(n: u32) {
+    let (mut count, mut total) = (0, 0.0);
+    total += n;
+}

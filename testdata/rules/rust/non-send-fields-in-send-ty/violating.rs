@@ -25,3 +25,13 @@ struct Counted {
 }
 
 unsafe impl Send for Counted {}
+
+struct Stored<T> {
+    value: T,
+}
+
+struct Wrapper<T: ?Sized + Copy> {
+    inner: Stored<T>,
+}
+
+unsafe impl<T: ?Sized + Copy> Send for Wrapper<T> {}

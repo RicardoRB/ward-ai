@@ -43,3 +43,12 @@ fn returned(mut n: usize) -> usize {
     }
     n
 }
+
+fn set_and_return_beside_a_closure(items: &[u32]) {
+    let mut n = 9;
+    for i in 0..n {
+        items.iter().for_each(|x| print(x));
+        n = 4;
+        return;
+    }
+}

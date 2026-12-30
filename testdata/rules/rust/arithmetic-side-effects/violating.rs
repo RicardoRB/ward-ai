@@ -48,3 +48,11 @@ fn zero_in_binary(x: u32) -> u32 {
 fn own_wrapper(a: other::Wrapping<u32>) -> u32 {
     a + a
 }
+
+fn counted(words: &[u32]) {
+    let (mut depth, mut previous) = (0, 1);
+    depth += previous;
+    let (mut count, mut total) = (0, 0.0);
+    count += previous;
+    total += 1;
+}

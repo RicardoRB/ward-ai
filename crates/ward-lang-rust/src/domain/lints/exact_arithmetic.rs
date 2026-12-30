@@ -89,7 +89,14 @@ impl Scan {
             None => value.map(|v| self.kind_of(v, names)),
         };
         if let Some(pattern) = child(node, "patternNoTopAlt") {
-            self.bind(pattern, kind, names);
+            let elements = value.map_or_else(Vec::new, tuple_elements);
+            let bound = all(pattern, "identifierPattern");
+            if elements.len() > 1 && elements.len() == bound.len() && child(node, "type_").is_none() {
+                let kinds: Vec<Kind> = elements.iter().map(|element| self.kind_of(element, names)).collect();
+                bound.iter().zip(kinds).for_each(|(one, kind)| self.bind(one, Some(kind), names));
+            } else {
+                self.bind(pattern, kind, names);
+            }
         }
     }
 
@@ -141,7 +148,7 @@ impl Scan {
             [open, inner, _] if open.kind == "'('" => self.kind_of(inner, names),
             [sign, inner] if matches!(sign.kind.as_str(), "'-'" | "'*'" | "'&'") => self.kind_of(inner, names),
             [_, word, to] if word.kind == "'as'" => self.of_type(&text(to)),
-            [left, _, right] if left.kind == "expression" && right.kind == "expression" => {
+            [left, between, right] if left.kind == "expression" && right.kind == "expression" && between.kind != "','" => {
                 let both = [self.kind_of(left, names), self.kind_of(right, names)];
                 [Kind::Float, Kind::Modular, Kind::Text].into_iter().find(|k| both.contains(k)).unwrap_or(Kind::Other)
             }
@@ -163,6 +170,16 @@ impl Scan {
             (None, Some(callee)) if self.wrapping && text(callee) == "Wrapping" => Kind::Modular,
             _ => Kind::Other,
         }
+    }
+}
+
+/// The values of a tuple written in parentheses.
+fn tuple_elements(value: &SyntaxNode) -> Vec<&SyntaxNode> {
+    match value.children.as_slice() {
+        [open, inner, _] if open.kind == "'('" && inner.kind != "expression" => {
+            inner.children.iter().filter(|c| c.kind == "expression").collect()
+        }
+        _ => Vec::new(),
     }
 }
 

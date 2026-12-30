@@ -41,6 +41,7 @@ fn in_constants(node: &SyntaxNode, inside: bool, found: &mut Vec<Span>) {
     let constant = match node.kind.as_str() {
         "constantItem" | "staticItem" | "constBlockExpression" => true,
         "function_" => child(node, "functionQualifiers").is_some_and(|q| child(q, "'const'").is_some()),
+        "closureExpression" => false,
         _ => inside,
     };
     if constant && node.kind == "expression" {

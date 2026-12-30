@@ -46,3 +46,32 @@ struct Pointers<T> {
 }
 
 unsafe impl<T> Send for Pointers<T> {}
+
+struct Cloned<T> {
+    value: T,
+}
+
+unsafe impl<T: Clone> Send for Cloned<T> {}
+
+struct Narrowed<T> {
+    value: T,
+}
+
+unsafe impl<T> Send for Narrowed<T> where Vec<T>: Send {}
+
+struct Callbacks<T> {
+    one: fn(T),
+    other: Box<dyn Fn(T) + Send>,
+}
+
+unsafe impl<T> Send for Callbacks<T> {}
+
+struct Bucket<T> {
+    slot: *mut T,
+}
+
+struct Buckets<T> {
+    data: Bucket<T>,
+}
+
+unsafe impl<T> Send for Buckets<T> {}

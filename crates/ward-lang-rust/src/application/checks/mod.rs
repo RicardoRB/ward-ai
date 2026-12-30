@@ -192,6 +192,7 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-assigning-clones".to_owned(), versioned(lints::clone_into)),
         ("rust-question-mark".to_owned(), versioned(lints::question_mark_of_option)),
         ("rust-unnecessary-lazy-evaluations".to_owned(), versioned(lints::then_some)),
+        ("rust-manual-inspect".to_owned(), versioned(lints::inspect_of_value)),
         ("rust-unnecessary-map-or".to_owned(), versioned(lints::map_or_predicate)),
         ("rust-duration-suboptimal-units".to_owned(), versioned(lints::duration_unit)),
         ("rust-option-as-ref-deref".to_owned(), versioned(lints::as_deref_of_result)),

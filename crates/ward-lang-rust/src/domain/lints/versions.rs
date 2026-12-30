@@ -27,6 +27,7 @@ const RUST_1_54: u32 = 154;
 const RUST_1_62: u32 = 162;
 const RUST_1_63: u32 = 163;
 const RUST_1_70: u32 = 170;
+const RUST_1_76: u32 = 176;
 const RUST_1_82: u32 = 182;
 const RUST_1_91: u32 = 191;
 
@@ -190,11 +191,39 @@ fn is_written_result(node: &SyntaxNode, name: &str) -> bool {
     typed || node.children.iter().any(|c| is_written_result(c, name))
 }
 
+/// The calls of a chain that only an iterator has, or in the case of `filter` mostly one.
+const ITERATOR_CALLS: [&str; 17] = [
+    "iter", "iter_mut", "into_iter", "filter", "filter_map", "flat_map", "chars", "char_indices", "bytes", "lines",
+    "split", "split_whitespace", "enumerate", "windows", "chunks", "values", "drain",
+];
+
+/// `inspect` of an `Option` or a `Result` came in 1.76; that of an iterator is as old as the language.
+pub fn inspect_of_value(text: &str, place: &Place) -> u32 {
+    let matched = place.around.iter().rev().find(|node| node.kind == "expression" && text_of(node) == text);
+    let iterates = matched.is_some_and(|call| {
+        child(call, "pathExprSegment").is_some_and(|method| text_of(method) == "map")
+            && call.children.first().is_some_and(is_iterator)
+    });
+    if iterates { 0 } else { RUST_1_76 }
+}
+
+fn is_iterator(receiver: &SyntaxNode) -> bool {
+    let called = child(receiver, "pathExprSegment").map(text_of);
+    called.is_some_and(|name| ITERATOR_CALLS.contains(&name.as_str()))
+        || receiver.kind == "rangeExpression"
+        || receiver.children.iter().any(|c| matches!(c.kind.as_str(), "expression" | "rangeExpression" | "'..'") && is_iterator_inner(c))
+}
+
+fn is_iterator_inner(node: &SyntaxNode) -> bool {
+    node.kind == "'..'" || node.kind != "closureExpression" && is_iterator(node)
+}
+
 /// `rem_euclid` came in 1.38 and could be called in a constant from 1.52.
 pub fn rem_euclid_in_constant(_: &str, place: &Place) -> u32 {
     let constant = place.around.iter().rev().find_map(|node| match node.kind.as_str() {
         "constantItem" | "staticItem" | "constBlockExpression" => Some(true),
         "function_" => Some(child(node, "functionQualifiers").is_some_and(|q| child(q, "'const'").is_some())),
+        "closureExpression" => Some(false),
         _ => None,
     });
     when(constant == Some(true), RUST_1_52)

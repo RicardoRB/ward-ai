@@ -120,9 +120,10 @@ fn not_send(ty: &SyntaxNode) -> bool {
     named || ty.children.iter().any(not_send)
 }
 
-/// Whether a value of the type holds a value of `parameter` itself, not behind a pointer or a reference.
-fn holds_by_value(ty: &SyntaxNode, parameter: &str) -> bool {
-    if matches!(ty.kind.as_str(), "rawPointerType" | "referenceType") {
+/// Whether a value of the type holds a value of `parameter` itself: not behind a pointer, a reference or a function,
+/// and not through a struct of the file that holds none of its own parameters so.
+fn holds_by_value<'a>(ty: &'a SyntaxNode, parameter: &str, defs: &[Def<'a>], seen: &mut BTreeSet<String>) -> bool {
+    if matches!(ty.kind.as_str(), "rawPointerType" | "referenceType" | "bareFunctionType" | "typePathFn") {
         return false;
     }
     if ty.kind == "typePathSegment" {
@@ -130,37 +131,48 @@ fn holds_by_value(ty: &SyntaxNode, parameter: &str) -> bool {
         if name == parameter {
             return true;
         }
-        if matches!(name.as_str(), "PhantomData" | "AtomicPtr") {
+        if matches!(name.as_str(), "PhantomData" | "AtomicPtr") || child(ty, "typePathFn").is_some() {
+            return false;
+        }
+        if let Some(def) = defs.iter().find(|d| d.name == name)
+            && !holds_a_parameter(def, defs, seen)
+        {
             return false;
         }
     }
-    ty.children.iter().any(|c| holds_by_value(c, parameter))
+    ty.children.iter().any(|c| holds_by_value(c, parameter, defs, seen))
 }
 
-/// The type parameters of the impl that nothing bounds by `Send`.
+/// Whether the struct holds one of its type parameters by value. A struct already asked about counts as not.
+fn holds_a_parameter<'a>(def: &Def<'a>, defs: &[Def<'a>], seen: &mut BTreeSet<String>) -> bool {
+    if !seen.insert(def.name.clone()) {
+        return false;
+    }
+    let own: Vec<String> = all(def.item, "typeParam").iter().filter_map(|p| child(p, "identifier").map(text)).collect();
+    let held = own.iter().any(|p| def.types.iter().any(|ty| holds_by_value(ty, p, defs, seen)));
+    seen.remove(&def.name);
+    held
+}
+
+/// The type parameters of the impl that nothing says anything about: no bound but `?Sized`, `Copy` or a lifetime, and
+/// no `where` clause that names them.
 fn unbounded(block: &SyntaxNode) -> Vec<String> {
-    let mut parameters = Vec::new();
-    let mut bounded = BTreeSet::new();
-    for parameter in all(block, "typeParam") {
-        let Some(name) = child(parameter, "identifier").map(text) else { continue };
-        if child(parameter, "typeParamBounds").is_some_and(bounds_send) {
-            bounded.insert(name.clone());
-        }
-        parameters.push(name);
-    }
-    for clause in all(block, "typeBoundWhereClauseItem") {
-        if let (Some(on), Some(bounds)) = (child(clause, "type_"), child(clause, "typeParamBounds"))
-            && bounds_send(bounds)
-        {
-            bounded.insert(text(on));
-        }
-    }
-    parameters.retain(|name| !bounded.contains(name));
-    parameters
+    let clauses: Vec<String> = all(block, "typeBoundWhereClauseItem").into_iter().map(text).collect();
+    let named = |name: &str| {
+        clauses.iter().any(|clause| clause.split(|c: char| !c.is_alphanumeric() && c != '_').any(|word| word == name))
+    };
+    all(block, "typeParam")
+        .into_iter()
+        .filter(|parameter| child(parameter, "typeParamBounds").is_none_or(says_nothing))
+        .filter_map(|parameter| child(parameter, "identifier").map(text))
+        .filter(|name| !named(name))
+        .collect()
 }
 
-fn bounds_send(bounds: &SyntaxNode) -> bool {
-    all(bounds, "typePath").iter().any(|path| last_segment(&text(path)) == "Send")
+fn says_nothing(bounds: &SyntaxNode) -> bool {
+    text(bounds).split('+').all(|bound| {
+        bound.is_empty() || bound.starts_with('\'') || bound == "?Sized" || last_segment(bound) == "Copy"
+    })
 }
 
 /// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`. A raw pointer is
@@ -175,7 +187,7 @@ pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
             let on = last_segment(&text(child(block, "type_")?));
             let def = defs.iter().find(|d| d.name == on)?;
             let free = unbounded(block);
-            let unsound = def.types.iter().any(|ty| not_send(ty) || free.iter().any(|p| holds_by_value(ty, p)));
+            let unsound = def.types.iter().any(|ty| not_send(ty) || free.iter().any(|p| holds_by_value(ty, p, &defs, &mut BTreeSet::new())));
             (unsafe_impl && sends && unsound).then(|| Found::unsure(block.span))
         })
         .collect()

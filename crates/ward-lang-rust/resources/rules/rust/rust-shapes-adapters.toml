@@ -39,14 +39,13 @@ message = "and_then followed by map builds a pair of the two values; call zip on
 
 [[rules]]
 id = "ward:rust/manual-inspect"
-min-target-version = "1.76"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-inspect"
 kinds = ["expression"]
 shape = [
   "(expression _ '.' #map|map_err '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression (blockExpression '{' (statements (+ (statement ..)) (expression $x)) '}'))))) ')')",

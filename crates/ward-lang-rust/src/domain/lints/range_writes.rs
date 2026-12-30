@@ -29,8 +29,17 @@ fn leaves_after_each_write(for_loop: &SyntaxNode, label: &str) -> bool {
     };
     let bounds: Vec<String> = range.children.iter().filter(|c| c.kind == "expression").map(text).collect();
     let mut writes = Writes { bounds, label: label.to_owned(), all: 0, leaving: 0 };
-    writes.count(body, false);
+    writes.count(body, Inside::Loop);
     writes.all > 0 && writes.all == writes.leaving
+}
+
+/// What holds a node of the body: the loop itself, another loop, where a bare `break` does not leave this one, or a
+/// closure, which neither `break` nor `return` leaves.
+#[derive(Clone, Copy, PartialEq)]
+enum Inside {
+    Loop,
+    Nested,
+    Closure,
 }
 
 struct Writes {
@@ -42,8 +51,7 @@ struct Writes {
 }
 
 impl Writes {
-    /// `nested` is whether a loop inside the body holds `node`, so that a bare `break` there does not leave this one.
-    fn count(&mut self, node: &SyntaxNode, nested: bool) {
+    fn count(&mut self, node: &SyntaxNode, inside: Inside) {
         if is_write(node, &self.bounds) {
             self.all += 1;
         }
@@ -51,23 +59,30 @@ impl Writes {
         if node.kind == "statements" {
             self.leaving += code
                 .windows(2)
-                .filter(|pair| is_write_statement(pair[0], &self.bounds) && self.leaves(pair[1], nested))
+                .filter(|pair| is_write_statement(pair[0], &self.bounds) && self.leaves(pair[1], inside))
                 .count();
         }
-        let nested = nested || matches!(node.kind.as_str(), "loopExpression" | "predicateLoopExpression");
-        code.iter().for_each(|c| self.count(c, nested));
+        let inside = match node.kind.as_str() {
+            "closureExpression" => Inside::Closure,
+            "loopExpression" | "predicateLoopExpression" if inside == Inside::Loop => Inside::Nested,
+            _ => inside,
+        };
+        code.iter().for_each(|c| self.count(c, inside));
     }
 
     /// Whether the statement is a `return`, or a `break` of this loop.
-    fn leaves(&self, statement: &SyntaxNode, nested: bool) -> bool {
+    fn leaves(&self, statement: &SyntaxNode, inside: Inside) -> bool {
+        if inside == Inside::Closure {
+            return false;
+        }
         match statement.children.first().map(|c| c.kind.as_str()) {
             Some("'return'") => true,
             Some("'break'") => match child(statement, "LIFETIME_OR_LABEL") {
                 Some(label) => text(label) == self.label,
-                None => !nested,
+                None => inside == Inside::Loop,
             },
             Some("expression" | "expressionStatement") => {
-                statement.children.first().is_some_and(|inner| self.leaves(inner, nested))
+                statement.children.first().is_some_and(|inner| self.leaves(inner, inside))
             }
             _ => false,
         }
