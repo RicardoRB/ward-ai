@@ -25,3 +25,15 @@ class AfterSample {
     return 0;
   }
 }
+
+class Unclosed {
+  /**
+   * Summary.
+   *
+   * @return the value in <pre> form
+   * and more
+   */
+  int value() {
+    return 0;
+  }
+}

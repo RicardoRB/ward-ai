@@ -72,7 +72,7 @@ fn inline_kind(chars: &[char], at: usize) -> Kind {
 fn region_at(chars: &[char], at: usize) -> Option<Region> {
     let (end, kind) = if starts(chars, at, "{@") {
         (closing_brace(chars, at)?, inline_kind(chars, at))
-    } else if starts(chars, at, "<!--") {
+    } else if starts(chars, at, "<!--") && (at == 0 || chars[at - 1] != '`') {
         (end_of(chars, at + 4, "-->")?, Kind::Hidden)
     } else if starts(chars, at, "<pre") {
         (end_of(chars, at + 4, "</pre>")?, Kind::Preformatted)

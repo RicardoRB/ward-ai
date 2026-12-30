@@ -18,3 +18,12 @@ class Around {
     return 0;
   }
 }
+
+class Open {
+  /**
+   * An unclosed <!-- and then @return the sum.
+   */
+  int add() {
+    return 0;
+  }
+}

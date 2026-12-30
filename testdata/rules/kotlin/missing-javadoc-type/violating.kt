@@ -18,3 +18,10 @@ object Shared {
 class Holder {
     class Nested
 }
+
+/** Holds. */
+object Shared {
+    enum class Kind { A }
+
+    interface Shape
+}

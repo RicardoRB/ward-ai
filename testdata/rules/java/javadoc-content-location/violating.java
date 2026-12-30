@@ -11,3 +11,9 @@ class Banner {
    */
   int a;
 }
+
+class Bold {
+  /** *bold* text first.
+   */
+  int a;
+}

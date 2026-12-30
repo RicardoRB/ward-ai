@@ -21,3 +21,15 @@ class Closed {
     return 0;
   }
 }
+
+class Raw {
+  /**
+   * <pre>
+   * @Marker
+   * </pre>
+   *
+   * An unclosed <!-- comment
+   * @draft
+   */
+  void raw() {}
+}
