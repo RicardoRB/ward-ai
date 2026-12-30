@@ -181,6 +181,13 @@ kinds = ["classDeclaration"]
 shape = [
   "(& (! (classDeclaration .. 'extends' ..)) (! (^ #Cloneable)) (^ (methodDeclaration .. #clone (formalParameters '(' ')') ..)))",
 ]
+# A clone() that only refuses, final itself, forbids cloning on purpose.
+not-shape = [
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))))",
+]
+not-parent-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier 'final') .. (classDeclaration .. (classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))) ..)))",
+]
 message = "class declares clone but does not implement Cloneable"
 '''
 
@@ -482,6 +489,12 @@ shape = [
   "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
   "(classBodyDeclaration (+ (modifier (classOrInterfaceModifier 'public'|'protected'|'final'))) (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
 ]
+# Only a class that can be a test: one that extends another, or one named as a test.
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = [
+  "(classDeclaration .. 'extends' ..)",
+  "(classDeclaration 'class' IDENTIFIER/^Test|(?:Test|Tests|TestCase)$/ ..)",
+]
 message = "misspelled JUnit 3 fixture method; it is not called as setUp or tearDown"
 '''
 
@@ -572,6 +585,8 @@ shape = [
 ]
 not-shape = [
   "(^ 'static')",
+  # A framework calls an injected constructor, and Lombok builds through an annotated one.
+  "(classDeclaration .. (classBody .. (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:Autowired|Inject|Builder|SuperBuilder)$/) ..))) .. (memberDeclaration (constructorDeclaration ..))) ..))",
   "(classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))",
 ]
 not-parent-shape = [

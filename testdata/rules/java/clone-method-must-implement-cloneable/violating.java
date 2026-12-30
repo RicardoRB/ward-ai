@@ -3,3 +3,9 @@ class Copy {
     return new Copy();
   }
 }
+
+class Unsettled { // hit
+  public Object clone() throws CloneNotSupportedException {
+    throw new CloneNotSupportedException();
+  }
+}
