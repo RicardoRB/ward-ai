@@ -1,5 +1,6 @@
 module
   constant ward1032_0 @5:5
+  constant marks @16:5
   block @1:1
     variable index @1:6 [destructured]
     variable item @1:13 [destructured]
@@ -8,6 +9,38 @@ module
     variable index @6:10 [destructured]
     variable item @6:17 [destructured]
     block @6:45
+  lambda @9:41 open
+  block @9:1
+    variable _ @9:6 [destructured]
+    variable x @9:9 [destructured]
+    block @9:65
+  lambda @10:45 open
+  block @10:1
+    variable _ @10:6 [destructured]
+    variable x @10:9 [destructured]
+    block @10:72
+  lambda @11:41 open
+  block @11:1
+    variable i @11:6 [destructured]
+    variable _ @11:9 [destructured]
+    block @11:60
+  block @12:1
+    variable _ @12:6 [destructured]
+    variable x @12:9 [destructured]
+    block @12:49
+  block @13:1
+    variable i @13:6 [destructured]
+    variable x @13:9 [destructured]
+    block @13:34
+  block @14:1
+    variable pair @14:5
+    block @14:32
+  block @15:1
+    variable i @15:6 [destructured]
+    variable a @15:10 [destructured]
+    variable b @15:13 [destructured]
+    block @15:39
+  lambda @16:36 open
 references
   1:6 index write -> block variable index @1:6
   1:13 item write -> block variable item @1:13
@@ -22,3 +55,32 @@ references
   7:5 item read -> block variable item @6:17
   7:5 item write -> block variable item @6:17
   7:13 index read -> block variable index @6:10
+  9:6 _ write -> block variable _ @9:6
+  9:9 x write -> block variable x @9:9
+  9:15 queue read -> unresolved
+  9:43 $0 read -> unresolved open
+  10:6 _ write -> block variable _ @10:6
+  10:9 x write -> block variable x @10:9
+  10:15 queue read -> unresolved
+  10:47 $0 read -> unresolved open
+  10:59 $1 read -> unresolved open
+  11:6 i write -> block variable i @11:6
+  11:9 _ write -> block variable _ @11:9
+  11:15 queue read -> unresolved
+  11:43 $0 read -> unresolved open
+  12:6 _ write -> block variable _ @12:6
+  12:9 x write -> block variable x @12:9
+  12:15 queue read -> unresolved
+  12:41 isEven read -> unresolved
+  13:6 i write -> block variable i @13:6
+  13:9 x write -> block variable x @13:9
+  13:15 queue read -> unresolved
+  14:5 pair write -> block variable pair @14:5
+  14:13 queue read -> unresolved
+  15:6 i write -> block variable i @15:6
+  15:10 a write -> block variable a @15:10
+  15:13 b write -> block variable b @15:13
+  15:20 queue read -> unresolved
+  16:5 marks write -> module constant marks @16:5
+  16:13 queue read -> unresolved
+  16:38 $0 read -> unresolved open

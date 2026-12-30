@@ -156,6 +156,11 @@ kinds = ["expression"]
 shape = [
   "(^ (postfix_expression (postfix_expression _ '.' #reduce) (function_call_argument_clause '(' (| 'true' 'false' (function_call_argument_list 'true'|'false' ',' ..)) ..)))",
 ]
+# a parity fold (`$0 != $1`) has no allSatisfy or contains form
+not-shape = [
+  "(^ (postfix_expression (postfix_expression (postfix_expression _ '.' #reduce) function_call_argument_clause) (trailing_closure (closure_expression '{' .. (expression prefix_expression (binary_expressions (binary_expression (binary_operator (operator_ '!'|'=' '=')) prefix_expression))) '}'))))",
+  "(^ (postfix_expression (postfix_expression _ '.' #reduce) (function_call_argument_clause '(' (function_call_argument_list _ ',' (function_call_argument (^ (closure_expression '{' .. (expression prefix_expression (binary_expressions (binary_expression (binary_operator (operator_ '!'|'=' '=')) prefix_expression))) '}')))) ')')))",
+]
 message = "use allSatisfy or contains instead of reduce with a boolean"
 '''
 

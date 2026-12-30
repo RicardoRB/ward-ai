@@ -111,7 +111,8 @@ presets = ["strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "depth"
-kinds = ["do_statement"]
+# a `do` without a `catch` is no try block
+kinds = ["do_statement>catch_clauses"]
 reset = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
 max = 1
 message = "do is nested {value} deep; the limit is {max}"

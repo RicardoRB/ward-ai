@@ -4,3 +4,6 @@ for (_, item) in items.enumerated() {
 for var (_, item) in items.enumerated() {
     item += 1
 }
+for (_, x) in queue.enumerated().reversed() {}
+for (_, x) in queue.map({ $0 }).enumerated() {}
+for (i, _) in queue.enumerated().dropFirst(2) {}

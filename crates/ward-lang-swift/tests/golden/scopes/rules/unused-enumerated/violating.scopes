@@ -7,6 +7,19 @@ module
     variable _ @4:10 [destructured]
     variable item @4:13 [destructured]
     block @4:41
+  block @7:1
+    variable _ @7:6 [destructured]
+    variable x @7:9 [destructured]
+    block @7:45
+  lambda @8:25 open
+  block @8:1
+    variable _ @8:6 [destructured]
+    variable x @8:9 [destructured]
+    block @8:46
+  block @9:1
+    variable i @9:6 [destructured]
+    variable _ @9:9 [destructured]
+    block @9:47
 references
   1:6 _ write -> block variable _ @1:6
   1:9 item write -> block variable item @1:9
@@ -18,3 +31,13 @@ references
   4:22 items read -> unresolved
   5:5 item read -> block variable item @4:13
   5:5 item write -> block variable item @4:13
+  7:6 _ write -> block variable _ @7:6
+  7:9 x write -> block variable x @7:9
+  7:15 queue read -> unresolved
+  8:6 _ write -> block variable _ @8:6
+  8:9 x write -> block variable x @8:9
+  8:15 queue read -> unresolved
+  8:27 $0 read -> unresolved open
+  9:6 i write -> block variable i @9:6
+  9:9 _ write -> block variable _ @9:9
+  9:15 queue read -> unresolved

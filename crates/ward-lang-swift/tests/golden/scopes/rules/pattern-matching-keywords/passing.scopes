@@ -8,8 +8,33 @@ module
         constant a @3:19 [destructured]
         constant b @3:22 [destructured]
       block @4:5
+  block @10:1
+    constant i @10:16
+    variable j @10:23
+  block @11:1
+    variable i @11:15
+    constant j @11:22
+  block @12:1
+    constant i @12:17
+    constant j @12:24
+    variable k @12:31
+  block @13:1
+    constant i @13:17
+  block @14:1
+    constant i @14:16
+  block @15:1
 references
   2:12 x read -> function parameter x @1:8
   3:19 a write -> block constant a @3:19
   3:22 b write -> block constant b @3:22
   8:5 ward1032_0 write -> module constant ward1032_0 @8:5
+  9:8 pair read -> unresolved
+  10:16 i write -> block constant i @10:16
+  10:23 j write -> block variable j @10:23
+  11:15 i write -> block variable i @11:15
+  11:22 j write -> block constant j @11:22
+  12:17 i write -> block constant i @12:17
+  12:24 j write -> block constant j @12:24
+  12:31 k write -> block variable k @12:31
+  13:17 i write -> block constant i @13:17
+  14:16 i write -> block constant i @14:16
