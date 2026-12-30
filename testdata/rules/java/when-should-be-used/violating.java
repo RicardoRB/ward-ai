@@ -47,3 +47,18 @@ class OuterStillFixed {
     }
   }
 }
+
+class AssignedOnce {
+  void run(Object value) {
+    int limit;
+    limit = 3;
+    switch (value) {
+      case Integer number -> {
+        if (number > limit) {
+          System.out.println(number);
+        }
+      }
+      default -> { }
+    }
+  }
+}

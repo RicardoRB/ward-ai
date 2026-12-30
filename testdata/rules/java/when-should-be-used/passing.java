@@ -46,3 +46,23 @@ class Reassigned {
     }
   }
 }
+
+class AssignedTwice {
+  void run(Object value) {
+    int limit;
+    limit = 3;
+    limit = 4;
+    int seen;
+    for (int i = 0; i < 2; i++) {
+      seen = i;
+      switch (value) {
+        case Integer number -> {
+          if (number > limit + seen) {
+            System.out.println(number);
+          }
+        }
+        default -> { }
+      }
+    }
+  }
+}
