@@ -9,3 +9,10 @@ fun f(x: Int) {
         else -> { println(3) }
     }
 }
+
+fun call(x: Int) {
+    when (x) {
+        1 -> { println(x) }
+        else -> println(0)
+    }
+}
