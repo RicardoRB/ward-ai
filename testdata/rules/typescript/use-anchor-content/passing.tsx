@@ -8,3 +8,6 @@ export const listed = <Trans components={[<a href="/x" />]} />;
 export const chosen = <Trans link={on ? <a href="/x" /> : null} other={off ? null : <a href="/y" />} />;
 export const guarded = <Trans link={on && <a href="/x" />} fallback={given || <a href="/y" />} />;
 export const items = <Card items={[<a href="/x" />]} />;
+export const pairedChoice = <Trans a={on ? <a href="/x"></a> : null} />;
+export const pairedGuard = <Trans a={on && <a href="/x"></a>} />;
+export const cast = <Trans a={(<a href="/x"></a>) as any} />;

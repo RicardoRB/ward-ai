@@ -159,11 +159,19 @@ impl RuleCheck for JsxEmptyElementCheck {
             kind == jsx::ELEMENT || kind == jsx::SELF_CLOSING
         })
         .into_iter()
-        .filter(|visit| !(self.skip_props && is_prop_value(&visit.ancestors)))
+        .filter(|visit| !(self.skip_props && is_prop_value(outer(visit.node, &visit.ancestors))))
         .map(|visit| visit.node)
         .filter(|node| self.reportable(node))
         .collect();
         all(nodes, &self.message)
+    }
+}
+
+/// The ancestors of the element of `node`, which is the whole element or its opening tag.
+fn outer<'a, 't>(node: &SyntaxNode, ancestors: &'a [&'t SyntaxNode]) -> &'a [&'t SyntaxNode] {
+    match ancestors {
+        [rest @ .., element] if node.kind == jsx::OPENING && element.kind == jsx::ELEMENT => rest,
+        _ => ancestors,
     }
 }
 
@@ -191,6 +199,9 @@ fn passes_value(node: &SyntaxNode, from: Option<usize>) -> bool {
     match node.children.len() {
         1 => true,
         _ if node.children.first().is_some_and(|first| first.kind == "'('") => true,
+        // `value as Type` and `value!` are the value
+        3 if matches!(operator, "'as'" | "'satisfies'") => from == Some(0),
+        2 if operator == "'!'" => from == Some(0),
         5 => operator == "'?'" && matches!(from, Some(2 | 4)),
         3 => matches!(operator, "'&&'" | "'||'" | "'??'") && from == Some(2),
         _ => false,
