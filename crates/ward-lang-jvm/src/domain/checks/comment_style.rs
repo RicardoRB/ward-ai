@@ -22,13 +22,24 @@ fn precedes(token: &SyntaxNode, comment: Span) -> bool {
     token.span.end_line() == comment.start_line() && token.span.end_column() < comment.start_column()
 }
 
-/// A comment that follows code on its line; a line that only closes a block or a call is allowed.
+/// Whether `token` is code that stands on the line where `comment` ends, after it.
+fn code_follows(token: &SyntaxNode, comment: Span) -> bool {
+    token.kind != COMMENT
+        && token.kind != "EOF"
+        && !leaf_text(token).trim().is_empty()
+        && token.span.start_line() == comment.end_line()
+        && token.span.start_column() >= comment.end_column()
+}
+
+/// A comment that follows code on its line and ends that line; a line that only closes a block or a
+/// call is allowed.
 pub fn trailing_comment() -> FindBoxed {
     Box::new(|root, _| {
         let tokens = leaves(root);
         comments(root)
             .into_iter()
             .filter(|c| tokens.iter().any(|t| precedes(t, c.span) && !CLOSERS.contains(&leaf_text(t))))
+            .filter(|c| !tokens.iter().any(|t| code_follows(t, c.span)))
             .map(|c| Hit::at(c.span))
             .collect()
     })

@@ -5,3 +5,9 @@ class Sample {
     count++; /* bump */
   }
 }
+
+class Ends {
+  void run() {
+    stop(); /* first */ /* second */
+  }
+}

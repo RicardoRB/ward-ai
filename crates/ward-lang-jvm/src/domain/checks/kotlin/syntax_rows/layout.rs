@@ -76,17 +76,28 @@ fn value_position(visit: &Visit) -> bool {
     ends_list && !statement_body
 }
 
-/// A comment that starts on the line where code ends.
+/// A comment that starts on the line where code ends, with no code after it on the line where the
+/// comment ends.
 #[must_use]
 pub fn trailing_comment(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
-    let mut found = Vec::new();
+    let mut found: Vec<&SyntaxNode> = Vec::new();
     let mut code_line = 0;
-    for token in tokens(root).into_iter().filter(|t| !text_of(t).trim().is_empty()) {
-        if !is_comment(token) {
+    // The comments that follow code and have nothing but comments after them so far.
+    let mut waiting: Vec<&SyntaxNode> = Vec::new();
+    let written = tokens(root)
+        .into_iter()
+        .filter(|t| t.kind != "EOF" && !text_of(t).trim().is_empty());
+    for token in written {
+        if is_comment(token) {
+            if token.span.start_line() == code_line {
+                waiting.push(token);
+            }
+        } else {
+            waiting.retain(|c| c.span.end_line() != token.span.start_line());
+            found.append(&mut waiting);
             code_line = token.span.end_line();
-        } else if token.span.start_line() == code_line {
-            found.push(RuleMatch::at(token.span, options.say("")));
         }
     }
-    found
+    found.append(&mut waiting);
+    found.into_iter().map(|c| RuleMatch::at(c.span, options.say(""))).collect()
 }
