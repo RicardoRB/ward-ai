@@ -1,5 +1,6 @@
 //! Struct and enum definitions of one file read against the code that builds, names or accesses them: constructors
 //! in another field order, getters that return another field, field and variant names that repeat a word.
+use std::collections::BTreeSet;
 use super::derives::{derived, last_segment};
 use super::Found;
 use crate::domain::trees::{child, children, find, text};
@@ -42,9 +43,9 @@ fn field_list(fields: &SyntaxNode) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Whether the file declares a struct, an enum or a union called `name`.
-pub(super) fn declares_type(root: &SyntaxNode, name: &str) -> bool {
-    ["structStruct", "tupleStruct", "enumeration", "union_"].iter().any(|kind| all(root, kind).into_iter().any(|one| name_of(one).as_deref() == Some(name)))
+/// The names of the structs, enums and unions the file declares.
+pub(super) fn declared_types(root: &SyntaxNode) -> BTreeSet<String> {
+    ["structStruct", "tupleStruct", "enumeration", "union_"].iter().flat_map(|kind| all(root, kind)).filter_map(name_of).collect()
 }
 
 /// The structs of the file whose name no other struct of the file shares.

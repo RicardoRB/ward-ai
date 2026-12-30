@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 /// What the matched code `text` needs, numbered as `rust-version` is (1.63 is 163), or 0. The
 /// text has no white space.
-pub type Need = fn(text: &str, root: &SyntaxNode) -> u32;
+pub type Need = fn(text: &str, declared: &BTreeSet<String>) -> u32;
 
 const RUST_1_13: u32 = 113;
 const RUST_1_22: u32 = 122;
@@ -45,10 +45,11 @@ impl RuleCheck for Needing {
             let code = unit.text().get(*starts.get(span.start_offset())?..*starts.get(span.end_offset())?)?;
             Some(code.chars().filter(|one| !one.is_whitespace()).collect::<String>())
         };
+        let declared = structs::declared_types(root);
         found
             .into_iter()
             .map(|one| {
-                let needed = one.span.and_then(written).map_or(0, |code| (self.need)(&code, root));
+                let needed = one.span.and_then(written).map_or(0, |code| (self.need)(&code, &declared));
                 one.with_target_needed(needed)
             })
             .collect()
@@ -60,39 +61,39 @@ const fn when(holds: bool, version: u32) -> u32 {
 }
 
 /// `TAU` came in 1.47; `PI` and `E` are as old as the language.
-pub fn tau_constant(text: &str, _: &SyntaxNode) -> u32 {
+pub fn tau_constant(text: &str, _: &BTreeSet<String>) -> u32 {
     when(text.starts_with("6.28"), RUST_1_47)
 }
 
 /// `clone_into`, in place of an assigned `to_owned()`, came in 1.63; `clone_from` is older.
-pub fn clone_into(text: &str, _: &SyntaxNode) -> u32 {
+pub fn clone_into(text: &str, _: &BTreeSet<String>) -> u32 {
     when(text.ends_with(".to_owned()"), RUST_1_63)
 }
 
 /// `?` came in 1.13 for a `Result` and in 1.22 for an `Option`.
-pub fn question_mark_of_option(text: &str, _: &SyntaxNode) -> u32 {
+pub fn question_mark_of_option(text: &str, _: &BTreeSet<String>) -> u32 {
     if text.contains("=>returnNone") { RUST_1_22 } else { RUST_1_13 }
 }
 
 /// `bool::then_some`, in place of `then` with a constant, came in 1.62. `unwrap_or` and `ok_or`
 /// are older.
-pub fn then_some(text: &str, _: &SyntaxNode) -> u32 {
+pub fn then_some(text: &str, _: &BTreeSet<String>) -> u32 {
     let last = |call: &str| text.rfind(call);
     when(last(".then(||") > last(".unwrap_or_else(||").max(last(".ok_or_else(||")), RUST_1_62)
 }
 
 /// `into_keys` and `into_values` came in 1.54; `keys` and `values` are older.
-pub fn into_keys(text: &str, _: &SyntaxNode) -> u32 {
+pub fn into_keys(text: &str, _: &BTreeSet<String>) -> u32 {
     let last = |call: &str| text.rfind(call);
     when(last(".into_iter()") > last(".iter()").max(last(".iter_mut()")), RUST_1_54)
 }
 
 /// Before 1.41 a crate could not implement `From` for a type of another crate, so there only an
 /// `Into` impl compiled.
-pub fn from_of_foreign_type(text: &str, root: &SyntaxNode) -> u32 {
+pub fn from_of_foreign_type(text: &str, declared: &BTreeSet<String>) -> u32 {
     let header = text.split_once('{').map_or(text, |(header, _)| header);
     let Some((_, target)) = header.rsplit_once(">for") else { return 0 };
     let own = ["crate::", "self::", "super::"].iter().any(|prefix| target.starts_with(prefix));
     let name = target.split(|one: char| !(one.is_alphanumeric() || one == '_')).next().unwrap_or_default();
-    when(!own && !structs::declares_type(root, name), RUST_1_41)
+    when(!own && !declared.contains(name), RUST_1_41)
 }
