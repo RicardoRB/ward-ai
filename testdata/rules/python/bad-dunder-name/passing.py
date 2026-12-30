@@ -11,3 +11,8 @@ _quoted = 'def __money__(self):'
 class Page:
     def __html__(self):
         return ""
+
+
+class Alias:
+    def __mro_entries__(self, bases):
+        return ()

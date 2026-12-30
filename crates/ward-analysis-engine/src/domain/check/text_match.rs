@@ -272,7 +272,8 @@ fn trailing_items(root: &SyntaxNode, source: &str) -> Vec<Item> {
     let after_code = |line: &[char]| {
         line.iter()
             .position(|c| *c == '#')
-            .is_some_and(|at| line[..at].iter().any(|c| !c.is_whitespace()))
+            // a line that only closes brackets has no code of its own to comment
+            .is_some_and(|at| line[..at].iter().any(|c| !c.is_whitespace() && !matches!(c, ')' | ']' | '}')))
     };
     line_items(&originals)
         .into_iter()

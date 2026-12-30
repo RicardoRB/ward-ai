@@ -15,3 +15,14 @@ class Plain:
 
 text = "created: float = make_stamp()"
 # created: float = make_stamp()
+
+
+from dataclasses import dataclass
+from typing import NewType
+
+Port = NewType("Port", int)
+
+
+@dataclass
+class Server:
+    port: Port = Port(80)

@@ -25,3 +25,8 @@ def forgotten_prefix(title, body):
 def replaced_another_name(title):
     page = "<h1>{title}</h1>"  # <-
     return page.replace("{heading}", "x")
+
+
+def shown(name):
+    text = "{name!r}"
+    return text

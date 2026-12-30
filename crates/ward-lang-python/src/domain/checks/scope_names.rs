@@ -1,0 +1,312 @@
+//! What a name means at a place: the nearest scope that binds it, and the statements that do.
+use super::helpers::{bare_name, binding_targets, binding_value, defined_name, of_kinds};
+use super::local_bindings::{BINDERS, Bound, Parameter, assigned_directly, other_target, unpacks_into};
+use super::private_imports::bound_names;
+use super::bodies::own_scope;
+use crate::domain::syntax::{plain_name, words};
+use crate::domain::flow::import_aliases;
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::text;
+
+/// The statements that bind or unbind a name besides those of [`BINDERS`].
+const OTHER_BINDERS: [&str; 5] = ["del_stmt", "funcdef", "classdef", "import_name", "import_from"];
+
+/// What one scope says about a name.
+#[derive(Default)]
+pub(super) struct Names<'t> {
+    pub bound: Bound<'t>,
+    pub functions: Vec<&'t SyntaxNode>,
+    pub classes: Vec<&'t SyntaxNode>,
+    pub imported: bool,
+}
+
+impl Names<'_> {
+    fn only_imported(&self) -> bool {
+        self.imported && !self.bound.binds() && self.functions.is_empty() && self.classes.is_empty()
+    }
+
+    fn binds(&self) -> bool {
+        self.bound.binds() || self.imported || !(self.functions.is_empty() && self.classes.is_empty())
+    }
+}
+
+/// The scopes whose names a place sees, the innermost first: its functions, then the file.
+pub(super) fn scopes<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> Vec<&'t SyntaxNode> {
+    let functions = ancestors.iter().rev().filter(|a| a.kind == "funcdef").copied();
+    functions.chain(std::iter::once(root)).collect()
+}
+
+/// Every name one scope binds, and what each statement says of it, read in one walk.
+#[derive(Default)]
+struct ScopeNames<'t> {
+    names: HashMap<String, Rc<Names<'t>>>,
+    sites: HashMap<String, Rc<[&'t SyntaxNode]>>,
+    /// The bytes of each `try` that catches a failed import.
+    fallbacks: Vec<std::ops::Range<usize>>,
+}
+
+/// The names and classes of one file. Each scope is read once: a check asks about many names.
+pub(super) struct FileNames<'t> {
+    pub root: &'t SyntaxNode,
+    scopes: RefCell<HashMap<usize, Rc<ScopeNames<'t>>>>,
+    /// The ancestors of each class, by the class node.
+    classes: OnceCell<HashMap<usize, Vec<&'t SyntaxNode>>>,
+    lineages: RefCell<HashMap<usize, Rc<[&'t SyntaxNode]>>>,
+}
+
+fn key(node: &SyntaxNode) -> usize {
+    std::ptr::from_ref(node).addr()
+}
+
+impl<'t> FileNames<'t> {
+    pub(super) fn new(root: &'t SyntaxNode) -> Self {
+        Self { root, scopes: RefCell::default(), classes: OnceCell::new(), lineages: RefCell::default() }
+    }
+
+    fn scope(&self, scope: &'t SyntaxNode) -> Rc<ScopeNames<'t>> {
+        if let Some(found) = self.scopes.borrow().get(&key(scope)) {
+            return Rc::clone(found);
+        }
+        let found = Rc::new(index(scope));
+        self.scopes.borrow_mut().insert(key(scope), Rc::clone(&found));
+        found
+    }
+
+    /// The nearest scope that binds `name`, with what it says about it.
+    pub(super) fn lookup(&self, ancestors: &[&'t SyntaxNode], name: &str) -> Option<(&'t SyntaxNode, Rc<Names<'t>>)> {
+        scopes(self.root, ancestors).into_iter().find_map(|scope| {
+            let names = self.scope(scope).names.get(name).filter(|names| names.binds()).cloned()?;
+            Some((scope, names))
+        })
+    }
+
+    /// The dotted names that `written` may mean through an import that binds its first part in the
+    /// nearest scope. There is one, or one for each import of a `try` with a fallback; none for a
+    /// name that the file defines itself or never binds.
+    pub(super) fn meanings(&self, ancestors: &[&'t SyntaxNode], written: &str) -> Vec<String> {
+        let (head, rest) = written.split_once('.').map_or((written, ""), |(head, rest)| (head, rest));
+        let Some((scope, names)) = self.lookup(ancestors, head) else { return Vec::new() };
+        self.imports_meant(scope, &names, head)
+            .into_iter()
+            .map(|import| {
+                // a relative import has no absolute name
+                let target = import_aliases(import, None).get(head).cloned().unwrap_or_else(|| head.to_owned());
+                if rest.is_empty() { target } else { format!("{target}.{rest}") }
+            })
+            .collect()
+    }
+
+    /// The imports of the scope that say what `name` means: the last one, or those of a `try` with
+    /// a fallback. A name that the scope also defines means an import only when every definition
+    /// is the fallback of such a `try`.
+    fn imports_meant(&self, scope: &'t SyntaxNode, names: &Names<'t>, name: &str) -> Vec<&'t SyntaxNode> {
+        if !names.imported {
+            return Vec::new();
+        }
+        let known = self.scope(scope);
+        let sites = known.sites.get(name).cloned().unwrap_or_default();
+        let (imports, others): (Vec<&SyntaxNode>, Vec<&SyntaxNode>) =
+            sites.iter().copied().partition(|site| matches!(site.kind.as_str(), "import_name" | "import_from"));
+        let fallback = known.fallbacks.iter().find(|fallback| {
+            let inside = |site: &&SyntaxNode| fallback.contains(&site.span.start_offset());
+            if names.only_imported() { imports.last().is_some_and(inside) } else { others.iter().all(inside) }
+        });
+        match fallback {
+            Some(fallback) => imports.into_iter().filter(|site| fallback.contains(&site.span.start_offset())).collect(),
+            None if names.only_imported() => imports.last().copied().into_iter().collect(),
+            None => Vec::new(),
+        }
+    }
+
+    /// Whether `written` means one of `wanted` through an import.
+    pub(super) fn means(&self, ancestors: &[&'t SyntaxNode], written: &str, wanted: &[&str]) -> bool {
+        self.meanings(ancestors, written).iter().any(|meant| wanted.contains(&meant.as_str()))
+    }
+
+    /// The statements of the scope that bind, rebind or delete `name`.
+    pub(super) fn sites(&self, scope: &'t SyntaxNode, name: &str) -> Rc<[&'t SyntaxNode]> {
+        self.scope(scope).sites.get(name).cloned().unwrap_or_default()
+    }
+
+    /// The class of the file that `name` means at a place, the last definition when there are several.
+    pub(super) fn class_named(&self, ancestors: &[&'t SyntaxNode], name: &str) -> Option<&'t SyntaxNode> {
+        self.lookup(ancestors, name).and_then(|(_, names)| names.classes.last().copied())
+    }
+
+    /// The nodes above a class of the file, root first.
+    pub(super) fn ancestors_of(&self, class: &SyntaxNode) -> &[&'t SyntaxNode] {
+        let classes = self.classes.get_or_init(|| {
+            of_kinds(self.root, &["classdef"]).into_iter().map(|visit| (key(visit.node), visit.ancestors)).collect()
+        });
+        classes.get(&key(class)).map_or(&[][..], Vec::as_slice)
+    }
+
+    /// A class of the file and, after it, the classes of the file that it derives from.
+    pub(super) fn lineage(&self, class: &'t SyntaxNode) -> Rc<[&'t SyntaxNode]> {
+        if let Some(found) = self.lineages.borrow().get(&key(class)) {
+            return Rc::clone(found);
+        }
+        let mut found = vec![class];
+        let mut at = 0;
+        while at < found.len() {
+            let current = found[at];
+            let above = self.ancestors_of(current);
+            for base in base_names(current) {
+                if let Some(parent) = self.class_named(above, &base)
+                    && !found.iter().any(|known| std::ptr::eq(*known, parent))
+                {
+                    found.push(parent);
+                }
+            }
+            at += 1;
+        }
+        let found: Rc<[&'t SyntaxNode]> = found.into();
+        self.lineages.borrow_mut().insert(key(class), Rc::clone(&found));
+        found
+    }
+}
+
+/// The names the walk has met so far.
+#[derive(Default)]
+struct Walk<'t> {
+    names: HashMap<String, Names<'t>>,
+    sites: HashMap<String, Vec<&'t SyntaxNode>>,
+}
+
+impl<'t> Walk<'t> {
+    fn names(&mut self, name: &str) -> &mut Names<'t> {
+        self.names.entry(name.to_owned()).or_default()
+    }
+
+    fn site(&mut self, name: &str, statement: &'t SyntaxNode) {
+        let sites = self.sites.entry(name.to_owned()).or_default();
+        if !sites.last().is_some_and(|last| std::ptr::eq(*last, statement)) {
+            sites.push(statement);
+        }
+    }
+
+    fn statement(&mut self, node: &'t SyntaxNode) {
+        match node.kind.as_str() {
+            "tfpdef" => self.parameter(node),
+            "expr_stmt" => self.assignment(node),
+            "del_stmt" => deleted_names(node).iter().for_each(|name| self.site(name, node)),
+            "funcdef" | "classdef" => self.definition(node),
+            "import_name" | "import_from" => {
+                for name in bound_names(node) {
+                    self.names(&name).imported = true;
+                    self.site(&name, node);
+                }
+            }
+            _ => {
+                for name in other_target(node).map(words).unwrap_or_default() {
+                    self.names(&name).bound.other = true;
+                    self.site(&name, node);
+                }
+            }
+        }
+    }
+
+    fn parameter(&mut self, node: &'t SyntaxNode) {
+        let Some(name) = node.children.first().map(text) else { return };
+        self.names(&name).bound.parameter = Some(Parameter { annotation: node.children.get(2) });
+        self.site(&name, node);
+    }
+
+    fn definition(&mut self, node: &'t SyntaxNode) {
+        let Some(name) = defined_name(node) else { return };
+        let names = self.names(&name);
+        let definitions = if node.kind == "funcdef" { &mut names.functions } else { &mut names.classes };
+        definitions.push(node);
+        self.site(&name, node);
+    }
+
+    fn assignment(&mut self, statement: &'t SyntaxNode) {
+        let parts = &statement.children;
+        let annotated = parts.get(1).filter(|part| part.kind == "annassign").and_then(|part| part.children.get(1));
+        let first = parts.first().and_then(bare_name);
+        if let (Some(annotation), Some(name)) = (annotated, &first) {
+            self.names(name).bound.annotations.push(annotation);
+        }
+        if let Some(name) = first.filter(|_| parts.iter().any(|part| part.kind == "augassign")) {
+            self.names(&name).bound.other = true;
+            self.site(&name, statement);
+        }
+        for target in binding_targets(statement) {
+            if let Some(name) = bare_name(target) {
+                self.names(&name).bound.values.push(binding_value(statement));
+                self.site(&name, statement);
+                continue;
+            }
+            for name in words(target) {
+                if unpacks_into(target, &name) {
+                    self.names(&name).bound.unpacked.push(binding_value(statement));
+                    self.site(&name, statement);
+                }
+            }
+        }
+    }
+}
+
+/// Whether a `try` statement catches the failure of an import.
+fn catches_imports(statement: &SyntaxNode) -> bool {
+    statement.children.iter().filter(|child| child.kind == "except_clause").any(|clause| {
+        words(clause).iter().any(|word| matches!(word.as_str(), "ImportError" | "ModuleNotFoundError"))
+    })
+}
+
+fn index(scope: &SyntaxNode) -> ScopeNames<'_> {
+    let kinds: Vec<&str> = BINDERS.iter().chain(&OTHER_BINDERS).chain(&["try_stmt"]).copied().collect();
+    let mut walk = Walk::default();
+    let mut fallbacks = Vec::new();
+    for node in own_scope(scope, &kinds) {
+        if node.kind != "try_stmt" {
+            walk.statement(node);
+        } else if catches_imports(node) {
+            fallbacks.push(node.span.start_offset()..node.span.end_offset());
+        }
+    }
+    for (name, end) in scope.children.last().map(assigned_directly).unwrap_or_default() {
+        walk.names(&name).bound.assigned_first = Some(end);
+    }
+    ScopeNames {
+        names: walk.names.into_iter().map(|(name, names)| (name, Rc::new(names))).collect(),
+        sites: walk.sites.into_iter().map(|(name, sites)| (name, sites.into())).collect(),
+        fallbacks,
+    }
+}
+
+/// The statements of the scope that bind, rebind or delete `name`.
+pub(super) fn sites<'t>(scope: &'t SyntaxNode, name: &str) -> Vec<&'t SyntaxNode> {
+    index(scope).sites.remove(name).map(|sites| sites.to_vec()).unwrap_or_default()
+}
+
+/// The bare names of a `del` statement: `del cache[key]` and `del box.value` unbind no name.
+pub(super) fn deleted_names(statement: &SyntaxNode) -> Vec<String> {
+    let mut found = Vec::new();
+    statement.children.iter().skip(1).for_each(|target| bare_targets(target, &mut found));
+    found
+}
+
+fn bare_targets(node: &SyntaxNode, found: &mut Vec<String>) {
+    if let Some(name) = plain_name(node) {
+        found.push(text(name));
+    } else if matches!(node.kind.as_str(), "exprlist" | "testlist_comp" | "atom" | "expr" | "star_expr") {
+        node.children.iter().for_each(|child| bare_targets(child, found));
+    }
+}
+
+/// The bases of a class as written, keywords such as `metaclass=` left out.
+pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
+    let parts = &class.children;
+    let Some(open) = parts.iter().position(|part| text(part) == "(") else {
+        return Vec::new();
+    };
+    let Some(inside) = parts.get(open + 1).filter(|part| text(part) != ")") else {
+        return Vec::new();
+    };
+    let listed = if inside.kind == "arglist" { inside.children.iter().collect() } else { vec![inside] };
+    listed.into_iter().map(text).filter(|base| base != "," && !base.contains('=')).collect()
+}

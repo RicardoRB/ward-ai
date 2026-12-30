@@ -569,7 +569,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #np|numpy (trailer '.' #int|float|complex|object|str|long|unicode) ..)",
+  "(atom_expr #np|numpy (trailer '.' #int|float|complex|object|str|unicode) ..)",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",

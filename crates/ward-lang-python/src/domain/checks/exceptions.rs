@@ -221,11 +221,12 @@ impl Scope {
         chain
     }
 
-    /// Whether every type of `clause` is caught by one of the `later` clauses.
+    /// Whether a type of `clause` is caught by one of the `later` clauses, so that the clause keeps it
+    /// out of them.
     pub(super) fn caught_by_later(&self, clause: &str, later: &[String]) -> bool {
         let thrown = self.names(clause);
         !thrown.is_empty()
-            && thrown.iter().all(|type_| {
+            && thrown.iter().any(|type_| {
                 later.iter().any(|clause| {
                     let caught = self.names(clause);
                     caught.is_empty() || {

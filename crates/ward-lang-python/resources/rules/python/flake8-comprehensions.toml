@@ -78,6 +78,10 @@ kinds = ["atom_expr"]
 shape = [
   "(atom_expr #dict (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
 ]
+# a conditional element is no key and value that a dict comprehension can name
+not-shape = [
+  "(atom_expr #dict (trailer '(' (atom '[' (testlist_comp (test _ 'if' _ 'else' _) comp_for) ']') ')'))",
+]
 message = "dict() around a list comprehension; use a dict comprehension"
 '''
 
@@ -298,6 +302,11 @@ check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
   "(atom_expr #any|all|sum|max|min|list|tuple (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
+]
+# a comprehension that awaits gives an async generator, which the builtin cannot read
+not-shape = [
+  "(atom_expr _ (trailer '(' (atom '[' (testlist_comp (^ 'await') comp_for) ']') ')'))",
+  "(atom_expr _ (trailer '(' (atom '[' (testlist_comp _ (^ 'async')) ']') ')'))",
 ]
 message = "builtin call around a list comprehension; pass a generator"
 '''
