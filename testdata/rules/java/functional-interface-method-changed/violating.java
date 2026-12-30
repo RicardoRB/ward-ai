@@ -12,3 +12,18 @@ final class Check {
     default void handle() { run(); run(); }
   }
 }
+
+final class Narrowed {
+  @FunctionalInterface
+  interface Source {
+    Object read();
+  }
+
+  @FunctionalInterface
+  interface Text extends Source {
+    Object any();
+
+    @Override
+    default Object read() { return (String) any(); }
+  }
+}

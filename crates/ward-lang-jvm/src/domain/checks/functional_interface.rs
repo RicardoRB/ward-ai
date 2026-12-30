@@ -160,10 +160,28 @@ fn preserves(method: &SyntaxNode, own: &str, sam: &Sam, types: &UnitTypeFacts) -
     statements.len() == 1 && calls_sam(statements[0], own, sam, types)
 }
 
+/// The value of a cast that only widens its type, which leaves the value and the behavior as they
+/// are; any other expression as it is.
+fn upcast_value<'a>(expression: &'a SyntaxNode, types: &UnitTypeFacts) -> &'a SyntaxNode {
+    let [open, ty, close, value] = expression.children.as_slice() else {
+        return expression;
+    };
+    let cast = open.kind == "'('" && ty.kind == "typeType" && close.kind == "')'";
+    let widens = cast
+        && types.type_of(&expression.span).is_some_and(|to| {
+            to.name == "java.lang.Object" && to.array_depth == 0
+                || types.type_of(&value.span).is_some_and(|from| from.name == to.name && from.array_depth == to.array_depth)
+                || to.array_depth == 0
+                    && types.members_of(&value.span).is_some_and(|members| members.ancestors.iter().any(|a| a.name == to.name))
+        });
+    if widens { value } else { expression }
+}
+
 fn calls_sam(statement: &SyntaxNode, own: &str, sam: &Sam, types: &UnitTypeFacts) -> bool {
     all_descendants(statement)
         .into_iter()
         .find(|node| node.kind == "expression")
+        .map(|expression| upcast_value(expression, types))
         .and_then(|expression| types.call_target(&expression.span))
         .is_some_and(|target| {
             target.name == sam.name
