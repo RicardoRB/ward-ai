@@ -91,6 +91,19 @@ fn erased(written: &str) -> String {
 }
 
 impl TypeNames {
+    /// Whether an import binds one of `names` to something outside the `kotlin` packages.
+    pub(crate) fn imports_assert(&self, names: &[&str]) -> bool {
+        names.iter().any(|name| self.imports.get(*name).is_some_and(|full| !full.starts_with("kotlin.")))
+    }
+
+    /// Whether a wildcard import brings a package that is none of `libraries` and inside none.
+    pub(crate) fn wildcard_outside(&self, libraries: &[&str]) -> bool {
+        let inside = |package: &str, library: &str| {
+            package.strip_prefix(library).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+        };
+        self.wildcards.iter().any(|package| !libraries.iter().any(|library| inside(package, library)))
+    }
+
     /// The names declared by the children of `root`.
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let mut names = Self::default();

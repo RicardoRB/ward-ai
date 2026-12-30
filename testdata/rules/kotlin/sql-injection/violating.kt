@@ -68,3 +68,51 @@ class NotEqualToLiteral {
     }
   }
 }
+
+class ReassignedAfterLambda {
+  fun later(request: HttpServletRequest, db: Statement, pool: Runner) {
+    var n = request.getParameter("n")
+    if (n == "a") {
+      pool.submit { db.executeQuery("select " + n) }
+    }
+    n = request.getParameter("m")
+  }
+
+  fun checked(request: HttpServletRequest, db: Statement, pool: Runner) {
+    var n = request.getParameter("n")
+    require(n == "a")
+    pool.submit { db.executeQuery("select " + n) }
+    n = request.getParameter("m")
+  }
+}
+
+class InheritsRequire : Base() {
+  fun open(request: HttpServletRequest, db: Statement) {
+    val n = request.getParameter("n")
+    require(n == "a")
+    db.executeQuery("select " + n)
+  }
+}
+
+class ParameterRequire {
+  fun open(request: HttpServletRequest, db: Statement, require: (Boolean) -> Unit) {
+    val n = request.getParameter("n")
+    require(n == "a")
+    db.executeQuery("select " + n)
+  }
+}
+
+class ReassignedInBranch {
+  fun branch(request: HttpServletRequest, db: Statement, pool: Runner) {
+    var n = request.getParameter("n")
+    when (n) { "a" -> pool.submit { db.executeQuery("select " + n) } }
+    n = request.getParameter("m")
+  }
+
+  fun early(request: HttpServletRequest, db: Statement, pool: Runner) {
+    var n = request.getParameter("n")
+    if (n != "a") return
+    pool.submit { db.executeQuery("select " + n) }
+    n = request.getParameter("m")
+  }
+}

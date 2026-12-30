@@ -58,29 +58,35 @@ impl Lowering {
         self.condition(condition);
         self.flow.branch(then_block, else_block);
         self.flow.move_to(then_block);
-        self.record_fixed(condition, condition.and_then(|c| fixed(c, true)));
+        self.record_fixed(condition, condition.and_then(|c| fixed(c, true)), then_body);
         self.run(then_body, result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         if has_else {
             self.flow.move_to(else_block);
-            self.record_fixed(condition, condition.and_then(|c| fixed(c, false)));
+            self.record_fixed(condition, condition.and_then(|c| fixed(c, false)), else_body);
             self.run(else_body, result);
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         }
         self.flow.move_to(after);
         if let (false, Some(then_body), Some(condition)) = (has_else, then_body, condition)
-            && let Some(name) = self.guards.of_if(condition, then_body)
+            && let Some(guard) = self.guards.of_if(condition, then_body)
         {
-            let clean = self.accesses.clean(&name, condition.span, node.span);
-            self.record_guard(clean, &name, node.span);
+            let clean = self.accesses.clean(&guard.name, condition.span, node.span);
+            if guard.equality {
+                self.remember(&clean, condition.span, self.rest_after(node.span));
+            }
+            self.record_guard(clean, &guard.name, node.span);
         }
     }
 
     /// Writes `name` clean at the start of a branch that `condition` leads to only when the name
     /// equals a literal.
-    fn record_fixed(&mut self, condition: Option<&SyntaxNode>, name: Option<String>) {
+    fn record_fixed(&mut self, condition: Option<&SyntaxNode>, name: Option<String>, body: Option<&SyntaxNode>) {
         if let (Some(condition), Some(name)) = (condition, name) {
             let clean = self.accesses.clean(&name, condition.span, condition.span);
+            if let Some(body) = body {
+                self.remember(&clean, condition.span, body.span.start_offset()..body.span.end_offset());
+            }
             self.flow.record(clean, Vec::new());
         }
     }
@@ -129,7 +135,7 @@ impl Lowering {
             WhenSubject::Absent => (of_when_entry(None, &conditions), conditions.first().copied()),
             WhenSubject::Value(value) => (of_when_entry(Some(value), &conditions), Some(value)),
         };
-        self.record_fixed(read, name);
+        self.record_fixed(read, name, child(entry, "controlStructureBody"));
         self.run(child(entry, "controlStructureBody"), result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         self.flow.move_to(next);

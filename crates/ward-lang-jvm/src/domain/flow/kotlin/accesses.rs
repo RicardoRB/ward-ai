@@ -65,6 +65,33 @@ impl Accesses {
             .collect()
     }
 
+    /// Whether the variable of `access` is assigned besides its declaration.
+    pub(super) fn reassigned(&self, access: &VariableAccess) -> bool {
+        self.writes_of(access).next().is_some()
+    }
+
+    /// Where the variable of `access` is assigned besides its declaration.
+    fn writes_of<'a>(&'a self, access: &'a VariableAccess) -> impl Iterator<Item = Span> + 'a {
+        self.scopes
+            .references()
+            .iter()
+            .filter(|reference| {
+                reference.access == ReferenceAccess::Write
+                    && reference.span != access.declaration
+                    && reference.resolved.as_ref().is_some_and(|binding| binding.declaration == access.declaration)
+            })
+            .map(|reference| reference.span)
+    }
+
+    /// Whether the variable of `access` is assigned after `lambda` starts, or inside one of the
+    /// `loops` around the lambda.
+    pub(super) fn assigned_later(&self, access: &VariableAccess, lambda: Span, loops: &[Span]) -> bool {
+        self.writes_of(access).any(|write| {
+            write.start_offset() > lambda.start_offset()
+                || loops.iter().any(|outer| contains(*outer, lambda) && contains(*outer, write))
+        })
+    }
+
     fn keyed(&self, reference: &NameReference) -> Option<(usize, VariableAccess)> {
         let binding = reference.resolved.as_ref()?;
         let write = reference.access == ReferenceAccess::Write;

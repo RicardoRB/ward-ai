@@ -7,7 +7,7 @@ use super::calls::{created_type, erased_nullability, receiver_of};
 use super::syntax::{child, children, has_token, parts, text, token_text};
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 static ALLOW_LIST: LazyLock<Builtin> =
     LazyLock::new(|| regex(r"^(?:setOf|listOf|persistentSetOf|persistentListOf)(?:<[^()]*>)?\("));
@@ -97,8 +97,15 @@ pub(super) struct FileTypes {
     /// The extension functions, as `name/arity` with the receiver counted.
     pub(super) extensions: HashSet<String>,
     pub(super) allow_lists: HashSet<String>,
-    /// Whether the file declares a `require` or `check` of its own, which asserts nothing known.
+    /// Whether the file declares or imports a `require` or `check` of its own, which asserts
+    /// nothing known.
     pub(super) own_asserts: bool,
+    /// Whether the file imports all of a package that can declare a `require` or `check`.
+    pub(super) foreign_wildcard: bool,
+    /// The types with supertypes, whose members can be a `require` or `check`.
+    pub(super) inheriting: Vec<Span>,
+    /// The loops, whose next round runs after what stands above.
+    pub(super) loops: Vec<Span>,
 }
 
 struct NameTypes {
@@ -162,15 +169,40 @@ impl FileTypes {
             returns: collector.returns.resolved(),
             extensions: collector.extensions,
             allow_lists: collector.allow_lists,
-            own_asserts: declares_assert(tree),
+            own_asserts: declares_assert(tree) || names.imports_assert(&ASSERTS),
+            foreign_wildcard: names.wildcard_outside(&LIBRARY_PACKAGES),
+            inheriting: spans_of(tree, &|node| child(node, "delegationSpecifiers").is_some()),
+            loops: spans_of(tree, &|node| LOOPS.contains(&node.kind.as_str())),
         }
     }
 }
 
+const ASSERTS: [&str; 2] = ["require", "check"];
+/// The libraries that declare no other `require` or `check` than the standard ones; a wildcard
+/// import of any other package may bring one of the project.
+const LIBRARY_PACKAGES: [&str; 9] =
+    ["java", "javax", "jakarta", "kotlin", "kotlinx", "android", "androidx", "org.springframework", "io.ktor"];
+const LOOPS: [&str; 3] = ["forStatement", "whileStatement", "doWhileStatement"];
+/// The declarations that bind a name which a call of it would reach.
+const BINDING: [&str; 4] = ["functionDeclaration", "variableDeclaration", "parameter", "classParameter"];
+
 fn declares_assert(node: &SyntaxNode) -> bool {
-    let own = node.kind == "functionDeclaration"
-        && node.children.iter().any(|c| matches!(text(c).as_str(), "require" | "check"));
+    let own = BINDING.contains(&node.kind.as_str())
+        && node.children.iter().any(|c| ASSERTS.contains(&text(c).as_str()));
     own || node.children.iter().any(declares_assert)
+}
+
+fn spans_of(node: &SyntaxNode, wanted: &dyn Fn(&SyntaxNode) -> bool) -> Vec<Span> {
+    let mut found = Vec::new();
+    collect_spans(node, wanted, &mut found);
+    found
+}
+
+fn collect_spans(node: &SyntaxNode, wanted: &dyn Fn(&SyntaxNode) -> bool, found: &mut Vec<Span>) {
+    if wanted(node) {
+        found.push(node.span);
+    }
+    node.children.iter().for_each(|child| collect_spans(child, wanted, found));
 }
 
 /// The value after the `=` of a `val` without a written type.

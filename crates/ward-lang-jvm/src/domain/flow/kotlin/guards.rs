@@ -4,10 +4,10 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::equality::{asserted, fixed};
 use super::file_types::FileTypes;
-use super::syntax::{child, children, unwrap};
+use super::syntax::{child, children, contains, unwrap};
 use std::rc::Rc;
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 static NOT_CONTAINS: LazyLock<Builtin> = LazyLock::new(|| regex(r"^! (\w+) \. contains \( (\w+) \)$"));
 static NOT_IN: LazyLock<Builtin> = LazyLock::new(|| regex(r"^(\w+) !in (\w+)$"));
@@ -19,6 +19,22 @@ static REQUIRE: LazyLock<Builtin> =
 
 fn regex(source: &str) -> Builtin {
     Builtin::new(source)
+}
+
+/// A name that a guard lets through: listed in a collection, or equal to a literal.
+pub(super) struct Guarded {
+    pub(super) name: String,
+    pub(super) equality: bool,
+}
+
+impl Guarded {
+    fn listed(name: String) -> Self {
+        Self { name, equality: false }
+    }
+
+    fn equal(name: String) -> Self {
+        Self { name, equality: true }
+    }
 }
 
 /// The guards over the allow-list collections of a file.
@@ -33,7 +49,7 @@ impl AllowListGuards {
 
     /// The value an `if` without `else` lets past, when its body leaves unless the value is listed or
     /// equal to a literal.
-    pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<String> {
+    pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<Guarded> {
         if !exits(then) {
             return None;
         }
@@ -41,15 +57,24 @@ impl AllowListGuards {
         self.matched(&NOT_CONTAINS, &text, true)
             .or_else(|| self.matched(&NOT_IN, &text, false))
             .or_else(|| self.matched(&NEGATED_IN, &text, false))
-            .or_else(|| fixed(condition, false))
+            .map(Guarded::listed)
+            .or_else(|| fixed(condition, false).map(Guarded::equal))
     }
 
     /// The value a `require` or `check` statement asserts is listed or equal to a literal.
-    pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<String> {
+    pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<Guarded> {
         if self.file.own_asserts {
             return None;
         }
-        self.listed(statement).or_else(|| fixed(asserted(statement)?, true))
+        self.listed(statement)
+            .map(Guarded::listed)
+            .or_else(|| fixed(asserted(statement).filter(|_| self.standard_at(statement.span))?, true).map(Guarded::equal))
+    }
+
+    /// Whether nothing the file shows can put another `require` or `check` in front of the
+    /// standard one at `span`: an imported package or a supertype may declare one.
+    fn standard_at(&self, span: Span) -> bool {
+        !self.file.foreign_wildcard && !self.file.inheriting.iter().any(|outer| contains(*outer, span))
     }
 
     fn listed(&self, statement: &SyntaxNode) -> Option<String> {

@@ -11,6 +11,7 @@ use super::syntax::{child, children, contains, label_of, may_throw, node, parts,
 use super::this_reads::{RECEIVER_FUNCTIONS, THIS};
 use super::view::{Carried, View, widened};
 use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode,
@@ -38,6 +39,19 @@ pub(super) struct Lowering {
     view: Rc<RefCell<View>>,
     pub(super) guards: AllowListGuards,
     frames: Vec<Frame>,
+    held: Vec<Held>,
+    /// The statement list that is being lowered.
+    list: Option<Span>,
+    loops: Vec<Span>,
+}
+
+/// A mark of an equality guard: where it holds, and what the name held before it.
+#[derive(Clone)]
+struct Held {
+    /// The offsets where the mark holds.
+    region: Range<usize>,
+    held: Carried,
+    clean: Vec<VariableAccess>,
 }
 
 /// Entry points, lambdas and fresh blocks.
@@ -57,8 +71,11 @@ impl Lowering {
             accesses,
             sites,
             view,
+            loops: file.loops.clone(),
             guards: AllowListGuards::new(file),
             frames: Vec::new(),
+            held: Vec::new(),
+            list: None,
         }
     }
 
@@ -126,8 +143,18 @@ impl Lowering {
             value: value.clone(),
             after,
         });
+        let lifted = self.lifted(split.node.span);
+        for held in &lifted {
+            let Some(access) = held.clean.first() else { continue };
+            let entry = start_of(split.node.span);
+            let write = VariableAccess { span: entry, ..access.clone() };
+            self.carry(vec![held.held.read(entry), write], entry);
+        }
         if let Some(body) = child(split.node, "statements") {
             self.tail(body, Some(value));
+        }
+        for held in lifted {
+            self.flow.record(held.clean, Vec::new());
         }
         self.frames.pop();
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -202,6 +229,46 @@ impl Lowering {
     }
 }
 
+/// The equality marks that lambdas cannot rely on.
+impl Lowering {
+    /// What is left of the statement list around `statement` after it.
+    pub(super) fn rest_after(&self, statement: Span) -> Range<usize> {
+        let end = self.list.unwrap_or(statement).end_offset();
+        statement.end_offset()..end
+    }
+
+    /// Before the name of `clean` is written clean, keeps what it held for the lambdas of `region`
+    /// that run when it may have been assigned again.
+    pub(super) fn remember(&mut self, clean: &[VariableAccess], at: Span, region: Range<usize>) {
+        let Some(access) = clean.first().filter(|access| self.accesses.reassigned(access)) else {
+            return;
+        };
+        let held = Carried::of(&format!("held:{}", access.name), at);
+        let read = VariableAccess { kind: AccessKind::Read, span: at, ..access.clone() };
+        self.carry(vec![read, held.write(at)], at);
+        self.held.push(Held { region, held, clean: clean.to_vec() });
+    }
+
+    /// Records the move of a value in a node of its own, which the move needs to be followed.
+    fn carry(&mut self, accesses: Vec<VariableAccess>, at: Span) {
+        self.view.borrow_mut().show_nothing();
+        self.flow.add(node("held", widened(at), Vec::new()), false);
+        self.view.borrow_mut().reset();
+        self.flow.record(accesses, Vec::new());
+    }
+
+    /// The marks that do not hold in a lambda at `lambda`: those of a `var` that is assigned after
+    /// the lambda starts, or in a loop around it.
+    fn lifted(&self, lambda: Span) -> Vec<Held> {
+        self.held
+            .iter()
+            .filter(|held| held.region.start <= lambda.start_offset() && lambda.end_offset() <= held.region.end)
+            .filter(|held| held.clean.first().is_some_and(|access| self.accesses.assigned_later(access, lambda, &self.loops)))
+            .cloned()
+            .collect()
+    }
+}
+
 /// Lowering statements and expressions.
 impl Lowering {
     pub(super) fn block(&mut self, block: &SyntaxNode, result: Option<&Carried>) {
@@ -224,9 +291,11 @@ impl Lowering {
     /// The statements of `list`; the last one's value goes to `result`.
     fn tail(&mut self, list: &SyntaxNode, result: Option<&Carried>) {
         let all = children(list, "statement");
+        let outer = self.list.replace(list.span);
         for (index, statement) in all.iter().enumerate() {
             self.statement(statement, if index + 1 == all.len() { result } else { None });
         }
+        self.list = outer;
     }
 
     pub(super) fn statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
@@ -237,9 +306,12 @@ impl Lowering {
             "jumpExpression" => self.jump(construct),
             _ => {
                 self.construct(construct, label.as_deref(), result);
-                if let Some(name) = self.guards.of_check(construct) {
-                    let clean = self.accesses.clean(&name, construct.span, after(construct.span));
-                    self.record_guard(clean, &name, construct.span);
+                if let Some(guard) = self.guards.of_check(construct) {
+                    let clean = self.accesses.clean(&guard.name, construct.span, after(construct.span));
+                    if guard.equality {
+                        self.remember(&clean, construct.span, self.rest_after(construct.span));
+                    }
+                    self.record_guard(clean, &guard.name, construct.span);
                 }
             }
         }

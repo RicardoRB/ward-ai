@@ -1,5 +1,6 @@
 import javax.servlet.http.HttpServletRequest
 import org.springframework.web.bind.annotation.RequestParam
+import com.acme.guards.require
 
 class Subject {
   fun direct(request: HttpServletRequest) {
@@ -78,5 +79,13 @@ class Subject {
 
   fun withKeepsThisForImplicitCalls(request: HttpServletRequest) {
     with(request.getParameter("x")) { Runtime.getRuntime().exec(trim()) }
+  }
+}
+
+class ImportedRequire {
+  fun run(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    require(n == "a")
+    Runtime.getRuntime().exec(n)
   }
 }

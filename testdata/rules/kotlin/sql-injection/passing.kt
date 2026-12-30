@@ -55,3 +55,25 @@ class EqualToLiteral {
     db.executeQuery("select " + n)
   }
 }
+
+class EqualInLambda {
+  fun kept(request: HttpServletRequest, db: Statement, pool: Runner) {
+    val n = request.getParameter("n")
+    if (n == "a") {
+      pool.submit { db.executeQuery("select " + n) }
+    }
+    var m = request.getParameter("m")
+    require(m == "b")
+    pool.submit { db.executeQuery("select " + m) }
+    db.executeQuery("select " + m)
+  }
+}
+
+class ReassignedBeforeGuard {
+  fun kept(request: HttpServletRequest, db: Statement, pool: Runner) {
+    var n = request.getParameter("n")
+    n = n.trim()
+    require(n == "a")
+    pool.submit { db.executeQuery("select " + n) }
+  }
+}
