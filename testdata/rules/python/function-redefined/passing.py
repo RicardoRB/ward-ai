@@ -29,3 +29,13 @@ def read(name: str, default: int) -> int: ...
 
 def read(name, default=None):
     return default if name is None else name
+
+
+@show.register
+def _(value: int):
+    return value
+
+
+@show.register
+def _(value: str):
+    return value
