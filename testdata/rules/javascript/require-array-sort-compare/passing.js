@@ -31,3 +31,36 @@ function derived(raw, view) {
   Float32Array.from(view).map(Math.abs).toSorted();
   return view.data.subarray(1).sort();
 }
+
+function keys(source, line) {
+  Object.keys(source).sort();
+  Object.getOwnPropertyNames(source).toSorted();
+  line.split(",").sort();
+  Array.from(new Set(["b", "a"])).sort();
+  const names = Object.keys(source);
+  names.filter(Boolean).sort();
+  const copies = [...names, "extra"];
+  copies.sort();
+  ["b", "a"].sort();
+  [`${line}-2`, "a"].toSorted();
+  const lines = [];
+  lines.push(JSON.stringify(source));
+  lines.sort();
+}
+
+function untyped(values) {
+  values.sort();
+  const list = [...values];
+  list.sort();
+  Array.from(values).filter(Boolean).toSorted();
+  values.slice(1).sort();
+  new Array(3).sort();
+  Buffer.from(values).sort();
+}
+
+class Queue {
+  sort() {
+    return this;
+  }
+}
+new Queue().sort();

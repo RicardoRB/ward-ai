@@ -4,15 +4,19 @@ from collections import deque
 from project.stacks import Stack
 
 copy = list(items)
-more = []
-for item in items:
-    more.append(item * 2)
-for item in items:
-    if item:
+
+
+def not_a_copy(items, more: list):
+    for item in items:
+        more.append(item * 2)
+    for item in items:
+        if item:
+            more.append(item)
+    for item in items:
         more.append(item)
-for item in items:
-    more.append(item)
-    print(item)
+        print(item)
+
+
 # for item in items: copy.append(item)
 TEXT = "for item in items: copy.append(item)"
 
@@ -75,3 +79,9 @@ def unrelated_import():
     from typing import List as Rows
 
     return Rows
+
+
+def newest(rows: list, source):
+    for row in source:
+        rows.append(row)
+    return row

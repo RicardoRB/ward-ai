@@ -40,16 +40,37 @@ fn a_receiver_whose_type_is_only_typed_arrays_sorts_by_number() {
 }
 
 #[test]
-fn a_type_that_is_not_only_typed_arrays_still_needs_a_compare_function() {
-    assert_eq!(found_for_type("Uint8Array | string", 0), 1);
-    assert_eq!(found_for_type("Uint8Array", 1), 1);
-    assert_eq!(found_for_type("string", 0), 1);
+fn an_array_or_tuple_of_something_other_than_strings_needs_a_compare_function() {
+    assert_eq!(found_for_type("number", 1), 1);
+    assert_eq!(found_for_type("string | number", 1), 1);
+    assert_eq!(found_for_type("Date", 1), 1);
+    assert_eq!(found_for_type("number", 2), 1);
+    assert_eq!(found_for_type("[string, number]", 0), 1);
+    assert_eq!(found_for_type("ReadonlyArray<boolean> | undefined", 0), 1);
+    assert_eq!(found_for_type("Uint8Array", 1), 0);
 }
 
 #[test]
-fn without_type_facts_a_sort_without_a_compare_function_is_still_reported() {
-    let (unit, tree, views) = parsed("values.sort();");
-    assert_eq!(check().matches_viewed(&tree, &unit, &views).len(), 1);
+fn strings_unknown_elements_and_receivers_that_are_no_arrays_are_not_reported() {
+    assert_eq!(found_for_type("string", 1), 0);
+    assert_eq!(found_for_type("'a' | 'b'", 1), 0);
+    assert_eq!(found_for_type("string | undefined", 1), 0);
+    assert_eq!(found_for_type("T", 1), 0);
+    assert_eq!(found_for_type("unknown", 1), 0);
+    assert_eq!(found_for_type("string", 0), 0);
+    assert_eq!(found_for_type("number[] | string", 0), 0);
+    assert_eq!(found_for_type("Queue", 0), 0);
+}
+
+#[test]
+fn without_type_facts_the_file_decides() {
+    let found = |text: &str| {
+        let (unit, tree, views) = parsed(text);
+        check().matches_viewed(&tree, &unit, &views).len()
+    };
+    assert_eq!(found("values.sort();"), 0);
+    assert_eq!(found("const values = [2, 1];\nvalues.sort();"), 1);
+    assert_eq!(found("const values = ['b', 'a'];\nvalues.sort();"), 0);
 }
 
 #[test]
@@ -60,9 +81,9 @@ fn the_check_asks_the_engine_for_the_type_of_each_expression() {
 }
 
 #[test]
-fn a_tagged_template_on_a_typed_array_method_is_not_a_call_of_it() {
-    let (unit, tree, views) = parsed("const bytes = new Uint8Array(2);\nbytes.subarray`x`.sort();\nbytes.subarray(1).sort();");
+fn a_tagged_template_on_a_method_is_not_a_call_of_it() {
+    let (unit, tree, views) = parsed("const values = [2, 1];\nvalues.slice`x`.sort();\nvalues.slice(1).sort();");
     let found = check().matches_typed_viewed(&tree, &unit, &UnitTypeFacts::default(), &views);
     let lines: Vec<usize> = found.iter().filter_map(|found| found.span).map(|span| span.start_line()).collect();
-    assert_eq!(lines, vec![2]);
+    assert_eq!(lines, vec![3]);
 }

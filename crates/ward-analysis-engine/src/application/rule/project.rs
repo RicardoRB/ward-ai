@@ -5,7 +5,7 @@ use super::collector::RuleRunCollector;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use crate::domain::rule::{CompiledRule, FileSummaries, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatcher};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FindingDetail, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, Certainty, FindingDetail, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, WorkLimit};
 
 /// The files a project run reads and what reads them.
@@ -170,7 +170,7 @@ impl Sources<'_> {
             .iter()
             .map(|&(index, rule, check, slot)| {
                 log::debug!("event=project-summaries rule={} files={} parsed={} cached={cached}", rule.definition().id(), read.len(), read.len() - cached);
-                (index, findings(rule.definition(), &check.join_with_files(&by_path[slot], files)))
+                (index, certain_findings(rule.definition(), &check.join_certain(&by_path[slot], files)))
             })
             .collect()
     }
@@ -193,6 +193,10 @@ impl Sources<'_> {
 
 fn findings(definition: &RuleDefinition, found: &[ProjectMatch]) -> Vec<AnalysisFinding> {
     found.iter().filter_map(|m| finding(definition, m)).collect()
+}
+
+fn certain_findings(definition: &RuleDefinition, found: &[(ProjectMatch, Certainty)]) -> Vec<AnalysisFinding> {
+    found.iter().filter_map(|(m, certainty)| finding(definition, m).map(|f| f.with_certainty(*certainty))).collect()
 }
 
 fn finding(definition: &RuleDefinition, found: &ProjectMatch) -> Option<AnalysisFinding> {

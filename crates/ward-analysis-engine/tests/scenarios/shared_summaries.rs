@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_analysis_api::domain::ir::AnalysisLanguage::{self, Python};
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine,
@@ -181,5 +181,64 @@ fn an_entry_that_is_cut_altered_or_holds_an_unreadable_summary_is_built_again() 
         assert_eq!(damaged, 2, "round {round}");
         assert_eq!(project.run(&files(), &format!("damaged {round}")), (expected("two"), 2), "round {round}");
         assert_eq!(project.run(&files(), &format!("repaired {round}")), (expected("two"), 0), "round {round}");
+    }
+}
+
+/// A check that is unsure about the files whose summary says so.
+struct Unsure;
+
+impl ProjectCheck for Unsure {
+    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        Vec::new()
+    }
+
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        Some(self)
+    }
+}
+
+impl FileSummaries for Unsure {
+    fn summarize(&self, root: &SyntaxNode) -> String {
+        root.fields.get("text").cloned().unwrap_or_default()
+    }
+
+    fn is_readable(&self, _summary: &str) -> bool {
+        true
+    }
+
+    fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch> {
+        summaries.keys().map(|path| ProjectMatch { path: path.clone(), span: None, message: "found".to_owned() }).collect()
+    }
+
+    fn join_certain(&self, summaries: &BTreeMap<String, String>, _files: &ProjectFiles) -> Vec<(ProjectMatch, Certainty)> {
+        let certainty = |path: &str| if summaries[path] == "maybe" { Certainty::Low } else { Certainty::High };
+        self.join(summaries).into_iter().map(|found| { let sure = certainty(&found.path); (found, sure) }).collect()
+    }
+}
+
+struct UnsureProvider;
+
+impl CheckProvider for UnsureProvider {
+    fn name(&self) -> &str {
+        "Unsure"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        BTreeMap::from([("unsure".to_owned(), CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Unsure)))))])
+    }
+}
+
+#[test]
+fn a_join_says_how_sure_each_match_is_and_the_stored_stage_keeps_it() {
+    let (echo, cache) = (Arc::new(Echo::default()), MemoryCache::default());
+    let supports = [FrontendSupport::new(Python, Arc::clone(&echo) as Arc<dyn LanguageFrontend>)];
+    let units = [unit("a.py", Python, "maybe"), unit("b.py", Python, "surely")];
+    let inputs = StageInputs { cache: &cache, version: "v1", release: "1", extra: "", units: &units, frontends: &supports };
+    let registry = CheckRegistry::new(vec![Box::new(UnsureProvider)]).expect("registry");
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
+    for run in ["first", "stored"] {
+        let (found, _) = engine.run_project_cached(&inputs, &[rule("unsure", Python)], &ProjectFiles::empty());
+        let certainties: Vec<(Option<&str>, Certainty)> = found.iter().map(|f| (f.file(), f.certainty())).collect();
+        assert_eq!(certainties, [(Some("a.py"), Certainty::Low), (Some("b.py"), Certainty::High)], "{run}");
     }
 }

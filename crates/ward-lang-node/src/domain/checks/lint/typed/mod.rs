@@ -4,12 +4,16 @@
 mod assertions;
 mod booleans;
 mod conditions;
+mod declared;
+mod declared_result;
 mod disposables;
 mod enum_assignment;
 mod operands;
 mod promises;
+mod redundant_assertion;
 mod returns;
 mod switches;
+mod unsafe_arguments;
 mod values;
 mod void_promises;
 mod voids;
@@ -19,6 +23,7 @@ pub use booleans::BooleanLiteralCompareCheck;
 pub use conditions::{StrictBooleanCheck, UnnecessaryConditionCheck};
 pub use disposables::UseDisposablesCheck;
 pub use enum_assignment::EnumAssignmentCheck;
+pub use redundant_assertion::UnnecessaryAssertionCheck;
 pub use returns::ReturnAwaitCheck;
 pub use switches::SwitchExhaustivenessCheck;
 pub use voids::{ConfusingVoidCheck, StrictVoidReturnCheck};
@@ -29,12 +34,13 @@ pub use operands::{
 pub use promises::{AwaitThenableCheck, FloatingPromiseCheck, MisusedPromiseCheck};
 pub use values::{
     BaseToStringCheck, EnumComparisonCheck, NoArrayDeleteCheck, NoForInArrayCheck,
-    OnlyThrowErrorCheck, UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck,
+    OnlyThrowErrorCheck, UnaryMinusCheck, UnboundMethodCheck,
 };
 
+use crate::domain::checks::TYPED_NODES;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 /// The expression nodes whose types the checks read.
@@ -50,8 +56,19 @@ pub trait TypedFind: Send + Sync {
         vec![FactKind::Type]
     }
 
+    /// The nodes besides the expressions whose facts the check reads.
+    fn declaring_nodes(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The places in `root` where the check fails, given the type facts.
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch>;
+
+    /// Like [`Self::find`], with the scopes and graphs of the unit, for a check that also reads
+    /// what the file writes; a check that does not ignores them.
+    fn find_viewed(&self, root: &SyntaxNode, types: &UnitTypeFacts, _views: &UnitViews) -> Vec<RuleMatch> {
+        self.find(root, types)
+    }
 }
 
 /// A rule check around a [`TypedFind`]: it reports nothing without type facts.
@@ -74,7 +91,9 @@ impl<F: TypedFind> RuleCheck for Typed<F> {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION, SEQUENCE, TEMPLATE], &self.find.kinds())
+        let mut nodes = TYPED_NODES.to_vec();
+        nodes.extend(self.find.declaring_nodes());
+        FactNeed::of(&nodes, &self.find.kinds())
     }
 
     fn matches_typed(
@@ -84,6 +103,16 @@ impl<F: TypedFind> RuleCheck for Typed<F> {
         types: &UnitTypeFacts,
     ) -> Vec<RuleMatch> {
         self.find.find(root, types)
+    }
+
+    fn matches_typed_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.find.find_viewed(root, types, views)
     }
 }
 

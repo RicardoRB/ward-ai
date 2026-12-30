@@ -1,5 +1,5 @@
 //! Classifies every token for spacing. Whether `-`, `*`, `&`, `!` and `?` are prefix or binary
-//! follows from the token before; the roles settle the rest.
+//! follows from the token before, comments left out; the roles settle the rest.
 
 use super::parse::Token;
 use super::roles::Role;
@@ -66,10 +66,16 @@ const OPERATORS: [&str; 27] = [
 /// Classifies the tokens in order: one kind per token.
 pub(super) fn of(tokens: &[Token], roles: &[Role]) -> Vec<Kind> {
     let mut kinds: Vec<Kind> = Vec::with_capacity(tokens.len());
+    // The last token that is no comment: an operator after `a // why` is as binary as after `a`.
+    // None after an attribute, which is no operand either.
+    let mut last: Option<usize> = None;
     for (i, token) in tokens.iter().enumerate() {
-        let previous = if i == 0 { Kind::Comment } else { kinds[i - 1] };
-        let before = i.checked_sub(1).map(|b| &tokens[b]);
-        kinds.push(classify(token, before, previous, roles[i]));
+        let previous = last.map_or(Kind::Comment, |b| kinds[b]);
+        let kind = classify(token, last.map(|b| &tokens[b]), previous, roles[i]);
+        kinds.push(kind);
+        if kind != Kind::Comment {
+            last = (roles[i] != Role::AttributeClose).then_some(i);
+        }
     }
     kinds
 }

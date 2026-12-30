@@ -2,17 +2,16 @@
 //! where their type is lost.
 
 use super::{
-    ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, children, is_any,
-    is_primitive, is_untyped, type_of, value_kind,
+    ARGUMENTS, EXPRESSION, TEMPLATE, TypedFind, ValueKind, declared_result, is_any, is_primitive,
+    type_of, unsafe_arguments, value_kind,
 };
 use crate::domain::checks::type_text::split_outer;
 use crate::domain::flags::Flags;
-use crate::domain::checks::lint::text::{
-    TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
-};
+use crate::domain::checks::lint::text::{has_token, is_token, nodes_of};
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
-use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{ScopeView, UnitViews};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The `allow-*` options of restrict-plus-operands: which operand kinds a `+` may take.
@@ -341,112 +340,45 @@ impl UnsafeAnyCheck {
     }
 }
 
-fn is_any_value(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
+pub(super) fn is_any_value(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
     type_of(types, node).is_some_and(is_any)
 }
 
-/// Whether a function node declares `any` or `unknown` as its return type: its returns are then
-/// intentional, whatever they return.
-fn declares_untyped_return(node: &SyntaxNode) -> bool {
-    let owner = children_of(node, "callSignature").into_iter().next().unwrap_or(node);
-    children_of(owner, "typeAnnotation")
-        .first()
-        .is_some_and(|annotation| matches!(text_of(annotation).replace(':', "").trim(), "any" | "unknown"))
-}
-
-fn is_function_node(node: &SyntaxNode) -> bool {
-    matches!(node.kind.as_str(), "arrowFunctionDeclaration" | "anonymousFunction" | "generatorMethod")
-        || !children_of(node, "callSignature").is_empty()
-}
-
-fn collect_returns<'a>(types: &UnitTypeFacts, node: &'a SyntaxNode, exempt: bool, found: &mut Vec<&'a SyntaxNode>) {
-    let exempt = if is_function_node(node) { declares_untyped_return(node) } else { exempt };
-    if node.kind == "returnStatement" && !exempt {
-        found.extend(children(node, SEQUENCE).filter(|value| is_any_value(types, value)));
-    }
-    for child in &node.children {
-        collect_returns(types, child, exempt, found);
-    }
-}
-
-fn returns<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    let mut found = Vec::new();
-    collect_returns(types, root, false, &mut found);
-    found
-}
-
-/// Whether a parameter takes an `any` value safely: it is `any` or `unknown`, or a rest parameter
-/// of `any` or `unknown` elements.
-fn accepts_any(parameter: &TypeRef) -> bool {
-    is_untyped(parameter) || parameter.array_depth == 1 && matches!(parameter.name.as_str(), "any" | "unknown")
-}
-
-/// Whether a callee is `any`, or a member read from an `any` value, which reads as `any` too.
-fn callee_is_any(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
-    is_any_value(types, node)
-        || matches!(node.children.as_slice(), [object, dot, _] if is_token(Some(dot), ".") && callee_is_any(types, object))
-}
-
-/// The `any` arguments of the calls whose callee has a typed parameter for them: a callee that is
-/// itself `any` has none to violate, and a parameter typed `any` or `unknown` accepts it safely.
-/// An argument is `low` when the callee's signature is not known, as its parameter may take `any`.
-fn arguments<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<(&'a SyntaxNode, Certainty)> {
-    let mut found = Vec::new();
-    for call in nodes_of(root, EXPRESSION) {
-        let [.., callee, list] = call.children.as_slice() else { continue };
-        if list.kind != ARGUMENTS || callee_is_any(types, callee) {
-            continue;
-        }
-        let values = children(list, "argumentList").flat_map(|list| children(list, "argument")).filter_map(|argument| children(argument, EXPRESSION).next());
-        let loose: Vec<(usize, &SyntaxNode)> = values.enumerate().filter(|(_, value)| is_any_value(types, value)).collect();
-        if loose.is_empty() {
-            continue;
-        }
-        let Some(target) = types.call_target(&call.span) else {
-            found.extend(loose.into_iter().map(|(_, value)| (value, Certainty::Low)));
-            continue;
+impl UnsafeAnyCheck {
+    /// The places of the site's unsafe values; `scopes` says what the file itself writes, which
+    /// the argument site also reads.
+    fn found(&self, root: &SyntaxNode, types: &UnitTypeFacts, scopes: Option<&ScopeView>) -> Vec<RuleMatch> {
+        let found = match self.site {
+            UnsafeSite::Return => declared_result::returns(types, root),
+            UnsafeSite::Argument => unsafe_arguments::find(root, types, scopes),
+            UnsafeSite::Assignment => declared_result::declarations(types, root),
+            UnsafeSite::Call | UnsafeSite::Member => self.expressions(types, root),
         };
-        for (index, value) in loose {
-            let parameter = target.parameters.get(index).or_else(|| target.is_varargs.then(|| target.parameters.last()).flatten());
-            if !parameter.is_some_and(accepts_any) {
-                found.push((value, Certainty::High));
-            }
-        }
+        found.into_iter().map(|node| RuleMatch::at(node.span, self.message.clone())).collect()
     }
-    found
-}
-
-fn declarations<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    nodes_of(root, "variableDeclaration")
-        .into_iter()
-        .filter_map(|declaration| {
-            let annotations = children_of(declaration, "typeAnnotation");
-            let declared = annotations
-                .first()
-                .map(|annotation| text_of(annotation).replace(':', ""));
-            let typed = annotations.len() == 1
-                && declaration.children.len() == TYPED_DECLARATION_PARTS
-                && declared.is_some_and(|ty| ty != "any" && ty != "unknown");
-            last(declaration).filter(|init| typed && is_any_value(types, init))
-        })
-        .collect()
-}
-
-fn sure(nodes: Vec<&SyntaxNode>) -> Vec<(&SyntaxNode, Certainty)> {
-    nodes.into_iter().map(|node| (node, Certainty::High)).collect()
 }
 
 impl TypedFind for UnsafeAnyCheck {
+    /// The argument site reads the signature of the callee, which only a call fact gives.
+    fn kinds(&self) -> Vec<FactKind> {
+        match self.site {
+            UnsafeSite::Argument => vec![FactKind::Type, FactKind::Call],
+            _ => vec![FactKind::Type],
+        }
+    }
+
+    fn declaring_nodes(&self) -> &'static [&'static str] {
+        match self.site {
+            UnsafeSite::Return | UnsafeSite::Assignment => &declared_result::DECLARING,
+            _ => &[],
+        }
+    }
+
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let found: Vec<(&SyntaxNode, Certainty)> = match self.site {
-            UnsafeSite::Return => sure(returns(types, root)),
-            UnsafeSite::Argument => arguments(types, root),
-            UnsafeSite::Assignment => sure(declarations(types, root)),
-            UnsafeSite::Call | UnsafeSite::Member => sure(self.expressions(types, root)),
-        };
-        found
-            .into_iter()
-            .map(|(node, certainty)| RuleMatch::at(node.span, self.message.clone()).with_certainty(certainty))
-            .collect()
+        self.found(root, types, None)
+    }
+
+    fn find_viewed(&self, root: &SyntaxNode, types: &UnitTypeFacts, views: &UnitViews) -> Vec<RuleMatch> {
+        self.found(root, types, views.scopes.as_ref())
     }
 }

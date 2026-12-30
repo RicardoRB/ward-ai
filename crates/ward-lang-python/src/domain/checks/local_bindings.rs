@@ -95,7 +95,7 @@ fn add_assignment<'t>(bound: &mut Bound<'t>, statement: &'t SyntaxNode, name: &s
 }
 
 /// The part of a statement other than an assignment that names what it binds.
-fn other_target(node: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn other_target(node: &SyntaxNode) -> Option<&SyntaxNode> {
     match node.kind.as_str() {
         "for_stmt" | "sync_comp_for" => node.children.get(1),
         "with_item" => node.children.get(2),
@@ -111,7 +111,7 @@ fn mentions(node: &SyntaxNode, name: &str) -> bool {
 }
 
 /// Whether a target list such as `name, other` or `[name]` binds `name` itself, not a member of it.
-fn unpacks_into(target: &SyntaxNode, name: &str) -> bool {
+pub(super) fn unpacks_into(target: &SyntaxNode, name: &str) -> bool {
     let words = words(target);
     words.iter().enumerate().any(|(at, word)| {
         word == name && !matches!(words.get(at + 1).map(String::as_str), Some("." | "[" | "(")) && (at == 0 || words[at - 1] != ".")

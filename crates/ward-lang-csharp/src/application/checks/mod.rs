@@ -7,8 +7,8 @@ mod sizes;
 pub mod taint;
 
 use crate::domain::scan::scan;
-use crate::domain::FlagParameterCheck;
 use crate::domain::newer::{ConditionalCode, Form, NewerForm};
+use crate::domain::{FlagParameterCheck, FrameProtectionCheck};
 use crate::domain::typed::typed;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -51,6 +51,12 @@ fn csharp_flag_parameter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Project(Box::new(FlagParameterCheck::new(body.required("message")?))))
 }
 
+/// `csharp-frame-protection`: the missing frame protection rule, which reads the whole project of
+/// each startup file.
+fn csharp_frame_protection(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Project(Box::new(FrameProtectionCheck::new(body.required("message")?))))
+}
+
 /// `csharp-typed`: the rule named by the `rule` key of the body, with the `message`.
 fn csharp_typed(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let name = body.required("rule")?;
@@ -69,6 +75,7 @@ impl CheckProvider for CSharpCheckProvider {
         BTreeMap::from([
             ("csharp-newer-form".to_owned(), CheckFactory::with_modifiers(move |body, table| csharp_newer_form(body, table, &code))),
             ("csharp-flag-parameter".to_owned(), CheckFactory::new(csharp_flag_parameter)),
+            ("csharp-frame-protection".to_owned(), CheckFactory::new(csharp_frame_protection)),
             ("csharp-nesting-depth".to_owned(), CheckFactory::new(sizes::nesting_depth)),
             ("csharp-parameter-count".to_owned(), CheckFactory::new(sizes::parameter_count)),
             ("csharp-scan".to_owned(), CheckFactory::new(csharp_scan)),

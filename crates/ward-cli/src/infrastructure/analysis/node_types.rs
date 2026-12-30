@@ -4,7 +4,7 @@
 //! file are kept under `.ward/cache/types/node` by the hash of its package.
 //!
 //! The cache key of a unit holds what the facts read that no import of it shows: the `.d.ts` files
-//! of the project and the files they reference, the installed packages and the index option of its config.
+//! of the project and the files they reference, the installed packages and the compiler options of its config.
 
 use super::node_dependencies::layout;
 use crate::application::analysis::TypeFactsAdapters;
@@ -22,7 +22,7 @@ use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::ParseFaults;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_lang_node::domain::dependency::{NodeProjectLayout, index_may_be_undefined, resolve};
+use ward_lang_node::domain::dependency::{NodeProjectLayout, bind_gives_any, index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program, path_references};
@@ -98,7 +98,7 @@ impl TypeFacts for NodeTypes {
         self.opened().facts_in(unit, tree, spans, kinds)
     }
 
-    /// The project's `.d.ts` files and installed packages, and the index option of the unit. No
+    /// The project's `.d.ts` files and installed packages, and the compiler options of the unit. No
     /// source is parsed. A package that another keeps in its own `node_modules` is seen through the
     /// record that the package manager writes at install. A package edited by hand without a new
     /// version in its `package.json` stays unseen, and so does a nested one where no such record is
@@ -111,7 +111,8 @@ impl TypeFacts for NodeTypes {
         }
         let project = self.project();
         let installed = self.installed.get_or_init(|| declarations_digest(&self.root, project));
-        format!("{installed}:{}", index_may_be_undefined(&project.layout, unit.path()))
+        let options = (index_may_be_undefined(&project.layout, unit.path()), bind_gives_any(&project.layout, unit.path()));
+        format!("{installed}:{}:{}", options.0, options.1)
     }
 }
 
@@ -178,6 +179,7 @@ fn open(root: &Path, project: &NodeProject, faults: &ParseFaults) -> NativeNodeT
     let layout = Arc::clone(&project.layout);
     log::debug!("event=native-node-types-opened files={}", layout.files.len());
     let options = Arc::clone(&layout);
+    let bound = Arc::clone(&layout);
     let project_files = layout.files.clone();
     let frontend = faults.guard(Arc::new(NodeFrontend));
     let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
@@ -185,7 +187,9 @@ fn open(root: &Path, project: &NodeProject, faults: &ParseFaults) -> NativeNodeT
     let cache = Arc::new(UntilAFault { cache: DiskDeclarationCache::under(root), seen: faults.seen(), faults: faults.clone() });
     let program = Program::new(files, cache, Arc::clone(&frontend), &project_files, resolver);
     let scopes = Arc::new(NodeScopes::new(Arc::new(NodeBuiltins::typescript())));
-    NativeNodeTypeFacts::new(program, frontend, scopes).with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)))
+    NativeNodeTypeFacts::new(program, frontend, scopes)
+        .with_index_option(Box::new(move |path| index_may_be_undefined(&options, path)))
+        .with_bind_option(Box::new(move |path| bind_gives_any(&bound, path)))
 }
 
 /// Keeps declarations until a parse panics: the program keeps what it read of a file whatever the
@@ -476,6 +480,7 @@ mod tests {
             ("node_modules/.pnpm/lock.yaml", "packages:\n  inner@2.0.0: {}\n"),
             ("src/globals.d.ts", "declare const b: string;\n"),
             ("tsconfig.json", "{\"compilerOptions\": {\"noUncheckedIndexedAccess\": true}}"),
+            ("tsconfig.json", "{\"compilerOptions\": {\"noUncheckedIndexedAccess\": true, \"strictBindCallApply\": false}}"),
         ] {
             write(&root, path, text);
             let now = digest();

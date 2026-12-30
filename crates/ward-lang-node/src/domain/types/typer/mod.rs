@@ -2,12 +2,17 @@
 //! `MemberTypes` compute it; a type that would need full checking is unknown.
 
 mod any;
+mod chains;
 mod calls;
 mod compare;
+mod completion;
+mod decorators;
+mod declared;
 mod filter;
 mod functions;
 mod names;
 mod narrowing;
+mod reassigned;
 mod tests_over;
 mod values;
 
@@ -25,6 +30,7 @@ use super::tree::{child, children, has_token, leaves, parts, text, unquote};
 use super::unit::{UnitModel, id};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use chains::Stops;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -196,13 +202,18 @@ impl<'t> Typer<'t> {
         };
         let receiver = self.type_of(found[0]);
         let optional = exprs::is_optional(found);
+        let stops = self.stops(found);
+        if stops == Stops::Unsure {
+            return TsType::Unknown;
+        }
         let Some(member) = self.find_member(&if optional { non_null(receiver) } else { receiver }, &name) else {
             return TsType::Unknown;
         };
         // an optional property may be missing, so its value is also `undefined`
-        let may_be_missing = member.member.has(Member::OPTIONAL) && member.sigs.is_empty();
+        let may_be_missing = member.member.has(Member::OPTIONAL);
         let ty = member.sigs.first().map_or(member.ty, |sig| TsType::Fn(Box::new(sig.clone())));
-        if (optional || may_be_missing) && ty.is_known() { TsType::Union(vec![ty, TsType::named("undefined")]) } else { ty }
+        // `any` that may be missing is `any`
+        if (stops == Stops::May || may_be_missing) && ty.is_known() && ty.name() != Some("any") { TsType::Union(vec![ty, TsType::named("undefined")]) } else { ty }
     }
 
     fn element(&self, found: &[&'t SyntaxNode]) -> TsType {

@@ -3,14 +3,14 @@
 //! written array type). An unknown type is not an array.
 
 use super::support::is_class;
-use crate::domain::checks::type_text::{is_function_type, split_outer};
+use crate::domain::checks::type_text::{is_function_type, split_outer, written_text};
+use crate::domain::checks::written::syntax::{child, declared_name, fields, initial_value, joined};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::ReferenceAccess;
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{ScopeView, first_leaf, leaf_text, leaves, visits};
 
-const EXPRESSION: &str = "singleExpression";
 /// How far a variable of a variable is followed.
 const MAX_DEPTH: usize = 16;
 /// The array types that are written by their name.
@@ -38,8 +38,6 @@ const DECLARATIONS: [&str; 8] = [
     "propertyMemberDeclaration",
     "fieldDefinition",
 ];
-/// The modifiers that make a constructor parameter a field.
-const PROPERTY_MODIFIERS: [&str; 3] = ["accessibilityModifier", "'readonly'", "'override'"];
 
 /// What one unit says about its arrays.
 pub(super) struct Arrays<'u> {
@@ -103,7 +101,7 @@ impl<'u> Arrays<'u> {
 
     /// `value as T[]`, or `value as const` of an array.
     fn asserted(&self, inner: &SyntaxNode, ty: &SyntaxNode, ancestors: &[&SyntaxNode], depth: usize) -> bool {
-        let text = type_text(ty);
+        let text = written_text(ty);
         if text == "const" { self.known(inner, ancestors, depth) } else { is_array_text(&text) }
     }
 
@@ -157,33 +155,10 @@ impl<'u> Arrays<'u> {
     }
 }
 
-/// The fields of a class: its members and the parameter properties of its constructor, without
-/// those of a class nested in it.
-fn fields(class: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut found = Vec::new();
-    let mut work: Vec<&SyntaxNode> = class.children.iter().collect();
-    while let Some(node) = work.pop() {
-        if is_class(node) {
-            continue;
-        }
-        match node.kind.as_str() {
-            "propertyMemberDeclaration" | "fieldDefinition" => found.push(node),
-            "formalParameterArg" if is_property(node) => found.push(node),
-            _ => {}
-        }
-        work.extend(&node.children);
-    }
-    found
-}
-
-fn is_property(parameter: &SyntaxNode) -> bool {
-    parameter.children.iter().any(|part| PROPERTY_MODIFIERS.contains(&part.kind.as_str()))
-}
-
 fn writes_array_type(declaration: &SyntaxNode) -> bool {
     child(declaration, "typeAnnotation")
         .and_then(|annotation| annotation.children.last())
-        .is_some_and(|ty| is_array_text(&type_text(ty)))
+        .is_some_and(|ty| is_array_text(&written_text(ty)))
 }
 
 /// The declarations of one name each, by the offset where the name starts.
@@ -192,42 +167,6 @@ fn declarations(root: &SyntaxNode) -> BTreeMap<usize, &SyntaxNode> {
         .into_iter()
         .filter_map(|visit| Some((declared_name(visit.node)?.span.start_offset(), visit.node)))
         .collect()
-}
-
-/// The name a declaration binds, when it is no destructuring pattern.
-fn declared_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    let leaves = leaves(declaration);
-    let at = leaves.iter().position(|leaf| leaf.kind == "Identifier")?;
-    let pattern = leaves[..at].iter().any(|leaf| matches!(leaf.kind.as_str(), "'['" | "'{'"));
-    (!pattern).then(|| leaves[at])
-}
-
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
-/// The expression after `=`, also of a class field, which wraps it in an `initializer`.
-fn initial_value(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    let owner = child(declaration, "initializer").unwrap_or(declaration);
-    let at = owner.children.iter().position(|part| part.kind == "'='")?;
-    owner.children.get(at + 1).filter(|value| value.kind == EXPRESSION)
-}
-
-fn joined(node: &SyntaxNode) -> String {
-    leaves(node).iter().map(|leaf| leaf_text(leaf)).collect()
-}
-
-/// The text of a written type, with a space only between two words.
-fn type_text(ty: &SyntaxNode) -> String {
-    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$');
-    leaves(ty).iter().fold(String::new(), |mut text, leaf| {
-        let next = leaf_text(leaf);
-        if text.ends_with(word) && next.starts_with(word) {
-            text.push(' ');
-        }
-        text.push_str(next);
-        text
-    })
 }
 
 fn is_string(value: &SyntaxNode) -> bool {

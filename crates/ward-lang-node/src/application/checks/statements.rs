@@ -9,6 +9,7 @@ use crate::domain::checks::modules::{
 };
 use crate::domain::checks::sequence::{Reported, SiblingSequenceCheck};
 use crate::domain::checks::swallowed_error::SwallowedErrorCheck;
+use crate::domain::checks::switch_default::SwitchDefaultCheck;
 use crate::domain::checks::statements::{
     ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
     FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
@@ -80,6 +81,8 @@ fn sibling_sequence(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        ("node-switch-default".to_owned(), message_only(SwitchDefaultCheck::untyped)),
+        ("node-switch-default-typed".to_owned(), message_only(SwitchDefaultCheck::typed)),
         ("node-sibling-sequence".to_owned(), CheckFactory::new(sibling_sequence)),
         (
             "node-no-swallowed-error".to_owned(),
