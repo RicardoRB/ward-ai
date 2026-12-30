@@ -44,6 +44,7 @@ pub fn missing_kdoc_type(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -
 pub fn kdoc_method(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
     let docs = KotlinDocs::new(root);
     let mut matches = Vec::new();
+    let has_own_nothing = declares_or_imports(root, "Nothing");
     for visit in visits_of(root, FUNCTION) {
         // An override has the contract of the function it overrides, documented there.
         if !has_no_modifier(visit.node, &["override"]) {
@@ -52,20 +53,20 @@ pub fn kdoc_method(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<
         let Some(kdoc) = docs.documenting(visit.node) else {
             continue;
         };
-        for tag in missing_tags(visit.node, text_of(kdoc)) {
+        for tag in missing_tags(visit.node, text_of(kdoc), has_own_nothing) {
             matches.push(RuleMatch::at(kdoc.span, with_value(message, &tag)));
         }
     }
     matches
 }
 
-fn missing_tags(function: &SyntaxNode, kdoc: &str) -> Vec<String> {
+fn missing_tags(function: &SyntaxNode, kdoc: &str, has_own_nothing: bool) -> Vec<String> {
     let mut missing: Vec<String> = parameter_names(function)
         .into_iter()
         .filter(|name| !has_param_tag(kdoc, name))
         .map(|name| format!("@param {name}"))
         .collect();
-    if returns_value(function) && !kdoc.contains(RETURN_TAG) {
+    if returns_value(function, has_own_nothing) && !kdoc.contains(RETURN_TAG) {
         missing.push(RETURN_TAG.to_owned());
     }
     missing
@@ -106,12 +107,32 @@ pub(super) fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
         .collect()
 }
 
-fn returns_value(function: &SyntaxNode) -> bool {
+/// Whether the file declares a type called `name`, or imports another type under that name, so the
+/// name is not the one of the standard library.
+fn declares_or_imports(root: &SyntaxNode, name: &str) -> bool {
+    let declared = ["classDeclaration", "objectDeclaration", "typeAlias"]
+        .iter()
+        .flat_map(|kind| visits_of(root, kind))
+        .any(|visit| first_name(visit.node).is_some_and(|found| text_of(found) == name));
+    let imported = visits_of(root, "importHeader").into_iter().any(|visit| {
+        let written = text(visit.node);
+        let written = written.trim().trim_end_matches(';');
+        written.ends_with(&format!(".{name}")) && !written.ends_with(&format!("kotlin.{name}"))
+            || written.ends_with(&format!("as{name}"))
+    });
+    declared || imported
+}
+
+fn returns_value(function: &SyntaxNode, has_own_nothing: bool) -> bool {
     function.children.iter().any(|c| text_of(c) == ":")
         && children_of(function, "type")
             .into_iter()
             // `Unit` has one value and `Nothing` none, so neither has a result to describe.
-            .any(|ty| !["Unit", "kotlin.Unit", "Nothing", "kotlin.Nothing"].contains(&text(ty).as_str()))
+            .any(|ty| {
+                let written = text(ty);
+                let bottom = written == "kotlin.Nothing" || written == "Nothing" && !has_own_nothing;
+                !bottom && written != "Unit" && written != "kotlin.Unit"
+            })
 }
 
 /// Each public property that has no KDoc comment, outside the test source sets.
