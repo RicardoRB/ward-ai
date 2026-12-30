@@ -219,6 +219,9 @@ pub struct EqualsBody {
     /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
     /// `equals` for it, so an instance of another class is never equal.
     pub compares_class: bool,
+    /// The simple names of the types it tests the argument with or casts it to, sorted, so a value
+    /// of one of them can be equal; empty for a class read from a class file.
+    pub accepts: Vec<String>,
     /// The names of the methods without parameters it calls on `this`, or on the argument seen as
     /// the class itself or a type above it, sorted.
     pub accessors: Vec<String>,
@@ -265,6 +268,9 @@ pub struct TypeMembers {
     pub unreadable_ancestor: bool,
     /// Whether an annotation on the type or on a supertype generates its `equals`.
     pub generated_equals: bool,
+    /// For an interface: the other interfaces that some concrete class of the project implements
+    /// beside it, sorted; empty when the language does not give them.
+    pub co_implemented: Vec<String>,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is

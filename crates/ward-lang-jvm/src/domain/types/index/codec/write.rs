@@ -200,7 +200,7 @@ impl Writer {
     }
 
     fn equals(&mut self, equals: &RawEquals) {
-        let RawEquals { only, compares_class, requires_super, accessors } = equals;
+        let RawEquals { only, compares_class, requires_super, accepts, accessors } = equals;
         self.option(only.as_ref(), |writer, only| {
             writer.letter(match only {
                 OnlyReturn::Identity => 'i',
@@ -209,6 +209,7 @@ impl Writer {
         });
         self.flag(*compares_class);
         self.flag(*requires_super);
+        self.strings_of(accepts);
         self.strings_of(accessors);
     }
 }

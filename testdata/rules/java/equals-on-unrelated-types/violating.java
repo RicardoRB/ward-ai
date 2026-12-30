@@ -12,3 +12,31 @@ class Claims {
     boolean same = name.equals(count);
   }
 }
+
+abstract class Key {
+  @Override
+  public boolean equals(Object other) {
+    return other != null && getClass() == other.getClass() && other instanceof Key;
+  }
+}
+
+final class UserKey extends Key {}
+
+final class OrderKey extends Key {}
+
+final class Inches {
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof Inches;
+  }
+}
+
+class Rejected {
+  boolean sameClassOnly(UserKey user, OrderKey order) {
+    return user.equals(order);
+  }
+
+  boolean ownTypeOnly(Inches inches, Integer count) {
+    return inches.equals(count);
+  }
+}

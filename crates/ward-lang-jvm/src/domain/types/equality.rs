@@ -49,6 +49,7 @@ fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> 
         }),
         compares_class: nodes.iter().any(|e| compares_classes(e, parameter)),
         requires_super: requires_super(body, parameter),
+        accepts: accepts(&nodes, parameter),
         accessors: accessors(body, parameter, body_of),
     }
 }
@@ -244,6 +245,23 @@ fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
         return only_return(block).is_some_and(|e| text(e) == value);
     }
     returned(statement).is_some_and(|e| text(e) == value)
+}
+
+/// The types the body tests the argument with or casts it to.
+fn accepts(nodes: &[&SyntaxNode], parameter: &str) -> Vec<String> {
+    let mut found = BTreeSet::new();
+    for node in nodes {
+        let tested = match node.children.as_slice() {
+            [tested, operator, pattern] if token(operator) == "instanceof" && is_name(tested, parameter) => Some(pattern),
+            _ if is_cast_of(node, parameter) => strip(node).children.get(1),
+            _ => None,
+        };
+        if let Some(tested) = tested {
+            found.extend(self::nodes(tested).into_iter().filter(|n| n.kind == "typeIdentifier").map(text));
+        }
+    }
+    found.remove("Object");
+    found.into_iter().collect()
 }
 
 /// The names that stand for the argument: locals initialised with a cast of it, and the bindings
