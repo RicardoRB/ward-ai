@@ -4,3 +4,12 @@ class Values {
     return s;
   }
 }
+
+class Numbers {
+  char[] chars;
+
+  String all(int count, Object value) {
+    return "a" + String.valueOf(count)
+        + String.valueOf(value);
+  }
+}

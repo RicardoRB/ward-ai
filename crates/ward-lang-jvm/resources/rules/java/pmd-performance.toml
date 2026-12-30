@@ -311,7 +311,19 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments ..))))",
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments '(' (expressionList $a:IDENTIFIER) ')'))))",
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments '(' (expressionList (expression 'this' '.' (identifier $a:IDENTIFIER))) ')'))))",
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments '(' (expressionList (expression (methodCall (identifier $a:IDENTIFIER) ..))) ')'))))",
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall $a:#valueOf (arguments '(' (expressionList _) ')'))))",
+]
+# A char[] appended directly would print its identity, not its characters.
+not-shape = [
+  "(^ (methodCall #toCharArray (arguments '(' ')')))",
+  "(^ (creator (createdName (primitiveType 'char')) ..))",
+]
+every-ancestor-kinds = ["classBody"]
+every-ancestor-not-shape = [
+  "(classBody .. (^ (| (localVariableDeclaration .. (typeType (primitiveType 'char') '[' ']') (variableDeclarators (^ (variableDeclaratorId $a)))) (formalParameter .. (typeType (primitiveType 'char') '[' ']') (variableDeclaratorId $a)) (fieldDeclaration (typeType (primitiveType 'char') '[' ']') (variableDeclarators (^ (variableDeclaratorId $a))) ';') (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'char') '[' ']')) $a ..))) ..)",
 ]
 message = "String.valueOf is not needed when appending to a string; append the value directly"
 '''
