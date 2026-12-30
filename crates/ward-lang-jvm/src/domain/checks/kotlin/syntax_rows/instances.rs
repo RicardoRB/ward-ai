@@ -2,8 +2,7 @@
 //! of the name it is, or by the constructor call that it is or that a `val` is set from.
 use super::callee::{Args, Signature};
 use super::receivers::{Written, written};
-use super::callee::constructors;
-use super::scopes::{CLASS_LIKE, outer_receiver, plain_type};
+use super::scopes::{outer_receiver, plain_type};
 use super::variables::{Variable, variable};
 use super::visibility::{Callee, File, Lookup};
 use super::{child, operand};
@@ -38,22 +37,6 @@ impl<'a> File<'a> {
                 _ => None,
             }
         })
-    }
-
-    /// The constructors that accept `args` of the class of the file that `name` names, for a call
-    /// that a supertype or an implicit receiver the file does not read only might take: the
-    /// declaration stands unless the file declares a function of that name, or the facts show one
-    /// that an enclosing class inherits.
-    pub(super) fn unshadowed_constructors(&self, name: &str, args: &Args, ancestors: &[&'a SyntaxNode]) -> Option<Vec<Signature>> {
-        let class = self.class_named(name, ancestors).filter(|class| class.kind == "classDeclaration")?;
-        let inherited = ancestors
-            .iter()
-            .filter(|node| CLASS_LIKE.contains(&node.kind.as_str()))
-            .filter_map(|node| self.types.members_of(&node.span))
-            .any(|members| members.inherited_methods.iter().any(|method| method.name == name));
-        let mut found = constructors(class);
-        found.retain(|signature| signature.accepts(args));
-        (!inherited && !self.functions.contains(name) && !found.is_empty()).then_some(found)
     }
 
     /// The class of the file that the receiver is an instance of.

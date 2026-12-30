@@ -68,3 +68,9 @@ class Tally(val a: Json, val b: Json, val c: Json, val d: Json)
 class Ledger(private val entry: Json) : Unlisted() {
     fun tally() = Tally(entry, entry, entry, entry)
 }
+
+fun stack(a: Int, b: Int, c: Int, d: Int) {}
+
+fun Crate.pile() {
+    stack(1, 2, 3, 4)
+}

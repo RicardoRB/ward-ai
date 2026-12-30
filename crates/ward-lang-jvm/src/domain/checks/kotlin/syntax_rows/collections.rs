@@ -262,7 +262,7 @@ fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], 
         None => match file.resolve(&callee, &args, ancestors) {
             Callee::Declared(found) => Some(found),
             Callee::Value => return None,
-            Callee::Hidden => file.unshadowed_constructors(&callee, &args, ancestors),
+            Callee::Hidden => file.unshadowed(&callee, &args, ancestors),
             Callee::Imported(_) | Callee::Free => None,
         },
         Some(_) => file.member_signatures(&callee, &args, ancestors),
@@ -280,7 +280,7 @@ fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], 
 /// that show a class compiled from Kotlin.
 #[must_use]
 pub fn named_arguments(max: usize, message: String) -> TypedHitCheck {
-    let need = FactNeed::of(&[POSTFIX, "classDeclaration", "atomicExpression"], &[FactKind::Call, FactKind::Members]);
+    let need = FactNeed::of(&["userType", POSTFIX, "classDeclaration", "atomicExpression"], &[FactKind::Call, FactKind::Members]);
     let find: TypedHitFind = Box::new(move |root, types| {
         let file = File::new(root, types);
         visits(root, &|kind| kind == POSTFIX)

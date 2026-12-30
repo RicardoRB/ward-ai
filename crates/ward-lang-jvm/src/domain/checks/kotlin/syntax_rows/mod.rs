@@ -8,6 +8,7 @@ mod known;
 mod receivers;
 mod resolution;
 mod scopes;
+mod shadowing;
 mod chains;
 mod classes;
 mod collections;

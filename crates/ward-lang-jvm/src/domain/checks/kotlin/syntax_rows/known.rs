@@ -77,7 +77,7 @@ fn holds_member(members: &TypeMembers, name: &str) -> bool {
 }
 
 /// Whether the facts' method takes the arguments of the call.
-fn takes(method: &CallTarget, args: &Args) -> bool {
+pub(super) fn takes(method: &CallTarget, args: &Args) -> bool {
     let count = args.count();
     method.parameters.len() == count || (method.is_varargs && count + 1 >= method.parameters.len())
 }

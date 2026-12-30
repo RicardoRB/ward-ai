@@ -34,7 +34,7 @@ impl<'a> File<'a> {
     }
 
     /// What one enclosing node makes the call reach, if anything.
-    fn level(&self, node: &'a SyntaxNode, above: &[&'a SyntaxNode], call: &Lookup<'_>) -> Option<Callee> {
+    pub(super) fn level(&self, node: &'a SyntaxNode, above: &[&'a SyntaxNode], call: &Lookup<'_>) -> Option<Callee> {
         if binds(node, call.name) {
             return Some(Callee::Value);
         }

@@ -233,7 +233,7 @@ fn the_constructor_of_a_class_of_the_file_stands_under_a_parent_that_is_not_read
     let shadowed = "package shop\nopen class Base {\n    fun Near(a: Any, b: Any, c: Any, d: Any) {}\n}\n";
     assert_eq!(beside(&arguments(), &unresolved, shadowed), Vec::<usize>::new());
     let declared = format!("{unresolved}fun Near(a: Int, b: Int, c: Int, d: Int) {{}}\n");
-    assert_eq!(beside(&arguments(), &declared, silent), Vec::<usize>::new());
+    assert_eq!(beside(&arguments(), &declared, silent), [5]);
     let spread = "package shop\nclass Many(vararg val parts: Any)\nclass InBase : Base() {\n    fun many() = Many(1, 2, 3, 4)\n}\n";
     assert_eq!(alone(&arguments(), spread), Vec::<usize>::new());
 }
@@ -266,4 +266,19 @@ fn a_range_from_an_integer_literal_is_built_by_the_standard_library() {
     assert_eq!(alone(&braces(), imported), Vec::<usize>::new());
     let unknown = "fun f() = (start()..end()).associateBy({ it }, { it })\nfun g() = load().associateBy({ it }, { it })\n";
     assert_eq!(alone(&braces(), unknown), Vec::<usize>::new());
+}
+
+const PACK: &str = "package shop\nfun pack(a: Int, b: Int, c: Int, d: Int) {}\nfun Sheet.fill() {\n    pack(1, 2, 3, 4)\n}\n";
+
+#[test]
+fn a_function_of_the_file_stands_in_an_extension_unless_the_receiver_shows_one_that_takes_the_call() {
+    assert_eq!(alone(&arguments(), PACK), [4]);
+    let other_count = "package shop\nclass Sheet {\n    fun pack(a: Int, b: Int) {}\n}\n";
+    assert_eq!(beside(&arguments(), PACK, other_count), [4]);
+    let same_count = "package shop\nclass Sheet {\n    fun pack(a: Any, b: Any, c: Any, d: Any) {}\n}\n";
+    assert_eq!(beside(&arguments(), PACK, same_count), Vec::<usize>::new());
+    let recursive = "fun Node.visit(a: Int, b: Int, c: Int, d: Int) {\n    visit(a, b, c, d)\n}\n";
+    assert_eq!(alone(&arguments(), recursive), [2]);
+    let spread = "fun pack(vararg parts: Int) {}\nfun Sheet.fill() = pack(1, 2, 3, 4)\n";
+    assert_eq!(alone(&arguments(), spread), Vec::<usize>::new());
 }

@@ -139,3 +139,9 @@ class Spread(vararg val parts: Any)
 class Fan(vararg val blades: Any) : Unlisted() {
     fun spread() = Spread(1, 2, 3, 4)
 }
+
+fun heap(vararg parts: Int) {}
+
+fun Crate.gather() {
+    heap(1, 2, 3, 4)
+}
