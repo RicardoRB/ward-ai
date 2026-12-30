@@ -391,10 +391,15 @@ fn has_closure(node: &SyntaxNode) -> bool {
 /// conditions, where a trailing closure is not allowed, and not already followed by one.
 fn collect_calls(node: &SyntaxNode, parent: Option<&SyntaxNode>, in_condition: bool, out: &mut Vec<Call>) {
     let in_condition = in_condition || node.kind == "condition_list";
+    // The sequence and `where` of a `for`, and the subject of a `switch`, stand before a brace too.
+    let head = matches!(node.kind.as_str(), "for_in_statement" | "switch_statement");
     if node.kind == CALL && !in_condition && !parent.is_some_and(has_trailing_closure) {
         out.extend(call(node));
     }
-    node.children.iter().for_each(|c| collect_calls(c, Some(node), in_condition, out));
+    for c in &node.children {
+        let head = head && !matches!(c.kind.as_str(), "code_block" | "switch_cases");
+        collect_calls(c, Some(node), in_condition || head, out);
+    }
 }
 
 fn has_trailing_closure(node: &SyntaxNode) -> bool {
