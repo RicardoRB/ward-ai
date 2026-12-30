@@ -35,3 +35,11 @@ val constant = """
 val old = """
     select 2
 """
+
+annotation class Holder {
+    companion object {
+        val text = """
+            held
+        """
+    }
+}

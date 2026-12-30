@@ -163,7 +163,8 @@ not-inside = ["annotation"]
 every-ancestor-kinds = ["propertyDeclaration", "classDeclaration"]
 every-ancestor-not-shape = [
   "(propertyDeclaration (modifierList .. 'const' ..) ..)",
-  "(classDeclaration (modifierList .. 'annotation' ..) ..)",
+  # A string in the body of an annotation class, unlike one of its parameters, can need a trim.
+  "(& (classDeclaration (modifierList .. 'annotation' ..) ..) (! (classDeclaration .. (classBody .. (^ (multiLineStringLiteral ..)) ..))))",
 ]
 # A string held by a `val` that is trimmed where it is read.
 scope-kinds = ["functionBody"]
