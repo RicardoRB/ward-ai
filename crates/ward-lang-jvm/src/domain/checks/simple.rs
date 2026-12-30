@@ -86,11 +86,22 @@ pub const UNIT_TEST_WITHOUT_ASSERT: Find = |root, _| {
         .collect()
 };
 
+/// The nodes below `node`, without the bodies of the classes declared inside it: their methods are
+/// not the test.
+fn own_descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    for child in node.children.iter().filter(|c| c.kind != "classBody") {
+        found.push(child);
+        found.extend(own_descendants(child));
+    }
+    found
+}
+
 /// A branch or loop statement inside a test method.
 pub const CONTROL_FLOW_IN_TEST: Find = |root, _| {
     test_methods(root)
         .into_iter()
-        .flat_map(all_descendants)
+        .flat_map(own_descendants)
         .filter(|node| {
             node.kind == "statement"
                 && node.children.iter().any(|c| {
