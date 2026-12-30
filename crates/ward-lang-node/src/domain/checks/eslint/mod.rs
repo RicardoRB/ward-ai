@@ -9,6 +9,7 @@ pub mod errors;
 pub mod functions;
 pub mod imports;
 pub mod loops;
+mod pauses;
 pub mod negation;
 pub mod optional_chaining;
 pub mod returns;

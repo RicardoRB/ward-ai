@@ -18,3 +18,14 @@ async function run(items, fetchOne) {
   } while (false);
   return out;
 }
+async function hurried(items, sleep, t) {
+  for (const item of items) {
+    await sleep(item);
+  }
+  for (const item of items) {
+    await new Promise((resolve) => store(item, resolve));
+  }
+  for (const item of items) {
+    await t.test(item);
+  }
+}

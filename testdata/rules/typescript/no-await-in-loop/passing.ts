@@ -18,3 +18,32 @@ async function run(items, fetchOne) {
   const text = 'while (true) { await nope(); }';
   return [all, text];
 }
+import { setTimeout as delay } from 'node:timers/promises';
+import test from 'node:test';
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+function breathe() {
+  return delay(10);
+}
+async function paced(items, fetchOne) {
+  for (const item of items) {
+    await fetchOne(item);
+    await pause(100);
+  }
+  while (items.length > 0) {
+    await new Promise((done) => setTimeout(done, 5));
+  }
+  for (const item of items) {
+    await breathe();
+    await fetchOne(item);
+  }
+  for (const item of items) {
+    await delay(1);
+    await fetchOne(item);
+  }
+}
+test('cases', async (t) => {
+  for (const item of [1, 2]) {
+    await t.test(`case ${item}`, async () => {});
+  }
+});
