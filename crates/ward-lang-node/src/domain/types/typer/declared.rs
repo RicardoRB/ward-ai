@@ -251,7 +251,18 @@ impl<'t> Typer<'t> {
         let Some((list, call)) = list.and_then(|list| Some((list, self.model.parent(list)?))) else { return Expected::Unreadable };
         let arguments = exprs::arguments(list);
         let Some(index) = arguments.iter().position(|other| std::ptr::eq(*other, argument)) else { return Expected::Unreadable };
+        if self.calls_any(call) {
+            // a callee that is `any` declares no parameter type, so the argument has none
+            return Expected::Nothing;
+        }
         parameter_type(self.candidates(call, &arguments), index)
+    }
+
+    /// Whether what the call or the `new` applies is declared `any`.
+    fn calls_any(&self, call: &'t SyntaxNode) -> bool {
+        let found = parts(call);
+        let callee = if is_construction(call) { found.get(1).copied().and_then(constructed_name) } else { found.first().copied().map(without_type_arguments) };
+        callee.is_some_and(|callee| self.is_any(callee))
     }
 
     /// The type of the property that the value or the method `node` of an object literal fills.

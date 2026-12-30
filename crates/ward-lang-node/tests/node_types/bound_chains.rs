@@ -128,3 +128,25 @@ fn an_assignment_later_in_a_loop_or_after_a_closure_undoes_a_test() {
         "function f(v: any) { const g = () => { if (typeof v === 'string') { v as string; } }; v = next(); g(); }",
     ]);
 }
+
+const CALLEES: &str = "declare const v: any; declare const client: any;\n";
+
+#[test]
+fn a_callback_given_to_an_any_callee_declares_no_result() {
+    let returns = unsafe_any(UnsafeSite::Return);
+    check_all(&returns, true, CALLEES, &[
+        "client.on('a', () => { return v; });",
+        "client.foo.bar<string>(() => { return v; });",
+        "client(() => { return v; });",
+        "client?.on(() => { return v; });",
+        "client.on('a', { m() { return v; } });",
+        "client.on([() => { return v; }]);",
+        "client.on('a').then(() => { return v; });",
+        "new client(() => { return v; });",
+        "type M = any; declare const m: M; m.on(() => { return v; });",
+        "const r = client.apply(null, []); r.then(() => { return v; });",
+        "const r = client.x; r.then(() => { return v; });",
+        "type M = any; declare const m: M | null; m!.on(() => { return v; });",
+    ]);
+    check_all(&returns, false, CALLEES, &["declare const gone: Missing; gone.on(() => { return v; });"]);
+}
