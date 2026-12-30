@@ -366,6 +366,11 @@ inherited members and `base.` calls, extension methods, `using static` types, ty
 `partial` class, and receivers that a factory returns. A call through an interface or a base class with one
 implementor is followed into it.
 
+`missing-frame-protection` reports the startup code of a web application that shows pages and sends neither
+`X-Frame-Options` nor a `frame-ancestors` policy. It reports nothing when every page is a view of a controller
+that carries an attribute of the project whose `OnResultExecuting` sets the header on each `ViewResult`; a
+header that another file sends some other way makes the finding low-confidence.
+
 All of these run in `standard` and `strict`, except `hard-coded-security-protocol`, `hard-coded-ssl-protocols`,
 `platform-invoke-search-paths-missing` and `platform-invoke-string-marshaling`, which run in `strict` only.
 
