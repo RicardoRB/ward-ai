@@ -60,8 +60,23 @@ fn declared_type(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     first_descendant(declaration, "typeType", &skip)
 }
 
-/// A variable, parameter, field or method declared with one of the `illegal` types.
-pub fn illegal_type(illegal: BTreeSet<String>) -> FindBoxed {
+/// The simple names that in this file mean another class than the one of `java.util`: the types it
+/// declares and those it imports from another package.
+fn other_classes(root: &SyntaxNode) -> BTreeSet<String> {
+    let declared = visits(root, &|k| matches!(k, "classDeclaration" | "interfaceDeclaration" | "enumDeclaration" | "recordDeclaration"))
+        .into_iter()
+        .map(|visit| child_name(visit.node));
+    let imported = visits(root, &|k| k == "importDeclaration").into_iter().filter_map(|visit| {
+        let path = visit.node.children.iter().find(|c| c.kind == "qualifiedName").map(text)?;
+        let (package, name) = path.rsplit_once('.')?;
+        (package != "java.util").then(|| name.to_owned())
+    });
+    declared.chain(imported).collect()
+}
+
+/// A variable, parameter, field or method declared with one of the `illegal` types. With
+/// `defaults` the names are those of `java.util`, so a file's own class of such a name is none.
+pub fn illegal_type(illegal: BTreeSet<String>, defaults: bool) -> FindBoxed {
     const DECLARATIONS: [&str; 4] = [
         "localVariableDeclaration",
         "fieldDeclaration",
@@ -69,13 +84,14 @@ pub fn illegal_type(illegal: BTreeSet<String>) -> FindBoxed {
         METHOD,
     ];
     Box::new(move |root, _| {
+        let others = if defaults { other_classes(root) } else { BTreeSet::new() };
         visits(root, &|k| DECLARATIONS.contains(&k))
             .into_iter()
             .filter_map(|visit| {
                 let ty = declared_type(visit.node)?;
                 let name = raw_name(&text(ty));
                 let first = leaves(ty).into_iter().next()?;
-                illegal.contains(&name).then(|| Hit::with(first.span, name))
+                (illegal.contains(&name) && !others.contains(&name)).then(|| Hit::with(first.span, name))
             })
             .collect()
     })
