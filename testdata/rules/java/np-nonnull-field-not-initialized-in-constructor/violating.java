@@ -98,3 +98,34 @@ final class OwnAutowired {
 
   OwnAutowired() {}
 }
+
+final class HelperSometimes {
+  @javax.annotation.Nonnull
+  private String name;
+
+  HelperSometimes(boolean named) {
+    if (named) {
+      fill();
+    }
+  }
+
+  private void fill() {
+    name = "x";
+  }
+}
+
+final class HelperSetsSometimes {
+  @javax.annotation.Nonnull
+  private String name;
+
+  HelperSetsSometimes(boolean named) {
+    fill(named);
+  }
+
+  private void fill(boolean named) {
+    if (!named) {
+      return;
+    }
+    name = "x";
+  }
+}

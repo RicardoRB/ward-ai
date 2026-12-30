@@ -414,43 +414,47 @@ fn parameter_names(method: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
-/// The helpers, by name and argument count, that the body calls on the object itself and at once:
-/// not from a lambda or a class body.
-fn called_on_self(body: Option<&SyntaxNode>) -> Vec<(String, usize)> {
-    let later: Vec<_> = body
-        .into_iter()
-        .flat_map(all_descendants)
-        .filter(|node| matches!(node.kind.as_str(), "lambdaExpression" | "classBody"))
-        .flat_map(all_descendants)
-        .map(|node| node.span)
-        .collect();
-    super::syntax::expressions(body)
-        .into_iter()
-        .filter(|expression| !later.contains(&expression.span))
-        .filter_map(super::flow::call)
-        .filter(|call| call.receiver.is_empty() || call.receiver == "this")
-        .map(|call| (call.name, call.args.len()))
-        .collect()
+/// Whether every way through the body assigns the field, itself or through a helper that it calls
+/// on the object; `seen` holds the helpers that are being looked at.
+fn assigns_on_every_path(
+    body: &SyntaxNode,
+    name: &str,
+    shadowed: &BTreeSet<String>,
+    helpers: &[((String, usize), &SyntaxNode)],
+    seen: &mut Vec<(String, usize)>,
+) -> bool {
+    super::syntax::on_every_path(body, name, &mut |expression| {
+        if super::flow::is_assignment_of(expression, name, shadowed) {
+            return true;
+        }
+        let Some(call) = super::flow::call(expression).filter(|call| call.receiver.is_empty() || call.receiver == "this")
+        else {
+            return false;
+        };
+        let called = (call.name, call.args.len());
+        let named: Vec<&SyntaxNode> = helpers.iter().filter(|(name, _)| *name == called).map(|(_, method)| *method).collect();
+        if named.is_empty() || seen.contains(&called) {
+            return false;
+        }
+        seen.push(called);
+        let all = named.iter().all(|method| {
+            first(method, "methodBody")
+                .and_then(|body| first(body, "block"))
+                .is_some_and(|body| assigns_on_every_path(body, name, &parameter_names(method), helpers, seen))
+        });
+        seen.pop();
+        all
+    })
 }
 
-/// Whether the constructor, or a helper it calls on the way, assigns each name.
+/// Whether the constructor assigns each name, itself or through a helper that it always runs.
 fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[((String, usize), &SyntaxNode)]) -> bool {
-    let mut bodies = vec![(first(constructor, "block"), parameter_names(constructor))];
-    let mut pending = called_on_self(first(constructor, "block"));
-    let mut seen = BTreeSet::new();
-    while let Some(called) = pending.pop() {
-        if !seen.insert(called.clone()) {
-            continue;
-        }
-        for (_, method) in helpers.iter().filter(|(name, _)| *name == called) {
-            let body = first(method, "methodBody").and_then(|body| first(body, "block"));
-            bodies.push((body, parameter_names(method)));
-            pending.extend(called_on_self(body));
-        }
-    }
-    names
-        .iter()
-        .all(|name| bodies.iter().any(|(body, shadowed)| super::flow::assigns(*body, name, shadowed)))
+    let body = first(constructor, "block");
+    let shadowed = parameter_names(constructor);
+    names.iter().all(|name| {
+        super::flow::assigns(body, name, &shadowed)
+            || body.is_some_and(|body| assigns_on_every_path(body, name, &shadowed, helpers, &mut Vec::new()))
+    })
 }
 
 /// The names of the never-null instance fields that no initializer or block sets.

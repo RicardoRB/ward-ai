@@ -195,11 +195,14 @@ pub(super) fn postcondition_not_satisfied(unit: &Unit<'_>) -> Vec<Hit> {
 /// Whether the method sets the field, itself or through a method that it calls, never completes,
 /// or rules out a null field on the way to its first `return`.
 fn establishes(unit: &Unit<'_>, ty: &Type<'_>, method: &Method<'_>, field: &str) -> bool {
+    // An assignment in the method itself counts wherever it is; a helper must be run on every way.
     let setter = Setter {
         types: &unit.types,
         name: field,
+        every_path: true,
     };
     syntax::always_throws(method.body)
+        || flow::assigns(method.body, field, &shadowed(method))
         || setter.sets(ty, method.body, &shadowed(method))
         || method.body.is_some_and(|body| {
             body.children

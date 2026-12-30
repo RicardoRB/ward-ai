@@ -123,3 +123,18 @@ class Sometimes {
     }
   }
 }
+
+@NullMarked
+class SetInOneBranch {
+  private String name;
+
+  SetInOneBranch() {
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void wire(java.util.Map<String, String> values) {
+    if (values.containsKey("name")) {
+      name = values.get("name");
+    }
+  }
+}

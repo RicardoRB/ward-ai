@@ -1,5 +1,5 @@
 //! The rules about fields that must not be null and are not set by every constructor.
-use super::flow::{Call, assigns, call, non_null};
+use super::flow::{Call, assigns, call, is_assignment_of, non_null};
 use super::model::{Field, Method, Type};
 use super::syntax;
 use super::values::shadowed;
@@ -84,10 +84,12 @@ pub(super) fn read_before_init(unit: &Unit<'_>) -> Vec<Hit> {
 
 /// Whether a method that the container calls once the object is built sets the field.
 fn set_by_container(unit: &Unit<'_>, ty: &Type<'_>, name: &str) -> bool {
-    let setter = Setter { types: &unit.types, name };
-    called_after_construction(unit, ty)
-        .into_iter()
-        .any(|method| setter.sets(ty, method.body, &shadowed(method)))
+    called_after_construction(unit, ty).into_iter().any(|method| {
+        // A `@PostConstruct` method counts as it did before the others did: with a set anywhere.
+        let every_path = !method.notes.has("PostConstruct");
+        let setter = Setter { types: &unit.types, name, every_path };
+        setter.sets(ty, method.body, &shadowed(method))
+    })
 }
 
 /// The fields that no initializer block or initializer method sets.
@@ -112,7 +114,7 @@ fn required(ty: &Type<'_>, field: &Field<'_>) -> bool {
 
 fn initialized_elsewhere(types: &[Type<'_>], ty: &Type<'_>, name: &str) -> bool {
     let none = BTreeSet::new();
-    let setter = Setter { types, name };
+    let setter = Setter { types, name, every_path: false };
     ty.initializers
         .iter()
         .any(|init| setter.sets(ty, Some(init), &none))
@@ -141,7 +143,7 @@ fn missing(types: &[Type<'_>], ty: &Type<'_>, constructor: &Method<'_>) -> Vec<S
     unset(types, ty)
         .iter()
         .map(|field| field.name.clone())
-        .filter(|name| !Setter { types, name }.sets(ty, constructor.body, &hidden))
+        .filter(|name| !Setter { types, name, every_path: false }.sets(ty, constructor.body, &hidden))
         .collect()
 }
 
@@ -153,7 +155,7 @@ fn set_by_a_call_before(
     name: &str,
     read: &SyntaxNode,
 ) -> bool {
-    let setter = Setter { types, name };
+    let setter = Setter { types, name, every_path: false };
     syntax::expressions(constructor.body)
         .into_iter()
         .filter(|expression| expression.span.end_offset() <= read.span.start_offset())
@@ -165,6 +167,8 @@ fn set_by_a_call_before(
 pub(super) struct Setter<'u, 'a> {
     pub types: &'u [Type<'a>],
     pub name: &'u str,
+    /// Whether the field must be set on every way through a body, not only somewhere in it.
+    pub every_path: bool,
 }
 
 impl<'a> Setter<'_, 'a> {
@@ -180,6 +184,14 @@ impl<'a> Setter<'_, 'a> {
         hidden: &BTreeSet<String>,
         seen: &mut BTreeSet<usize>,
     ) -> bool {
+        if self.every_path {
+            return body.is_some_and(|body| {
+                syntax::on_every_path(body, self.name, &mut |expression| {
+                    is_assignment_of(expression, self.name, hidden)
+                        || call(expression).is_some_and(|found| self.called(ty, &found, &mut seen.clone()))
+                })
+            });
+        }
         assigns(body, self.name, hidden)
             || syntax::expressions(body)
                 .into_iter()

@@ -60,3 +60,18 @@ class Lookalike {
     Objects.requireNonNull(name);
   }
 }
+
+class HelperOnOnePath {
+  private String name;
+
+  @EnsuresNonNull("name")
+  void maybe(boolean wanted) {
+    if (wanted) {
+      fill();
+    }
+  }
+
+  private void fill() {
+    name = "";
+  }
+}

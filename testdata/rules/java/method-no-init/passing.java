@@ -136,3 +136,30 @@ class Badge extends android.view.View {
     label = "";
   }
 }
+
+@NullMarked
+class SetOnEveryWay {
+  private String name;
+
+  SetOnEveryWay() {
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void wire(java.util.Map<String, String> values) {
+    if (values.containsKey("name")) {
+      name = values.get("name");
+    } else {
+      fill();
+    }
+  }
+
+  private void fill() {
+    try {
+      name = "";
+    } finally {
+      log();
+    }
+  }
+
+  private void log() {}
+}

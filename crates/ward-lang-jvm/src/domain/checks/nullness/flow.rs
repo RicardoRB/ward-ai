@@ -309,13 +309,15 @@ pub(super) fn returned(body: Option<&SyntaxNode>) -> Vec<&SyntaxNode> {
 
 /// Whether `body` assigns the field `name`, as `name =` or `this.name =`.
 pub(super) fn assigns(body: Option<&SyntaxNode>, name: &str, shadowed: &BTreeSet<String>) -> bool {
-    syntax::expressions(body).into_iter().any(|expression| {
-        if syntax::operator(expression) != "=" {
-            return false;
-        }
+    syntax::expressions(body).into_iter().any(|expression| is_assignment_of(expression, name, shadowed))
+}
+
+/// Whether the expression is itself `name = ...` or `this.name = ...`.
+pub(super) fn is_assignment_of(expression: &SyntaxNode, name: &str, shadowed: &BTreeSet<String>) -> bool {
+    syntax::operator(expression) == "=" && {
         let target = text(&expression.children[0]);
         target == format!("this.{name}") || (target == name && !shadowed.contains(name))
-    })
+    }
 }
 
 /// The names that a method checks against null, tests with instanceof or assigns.
