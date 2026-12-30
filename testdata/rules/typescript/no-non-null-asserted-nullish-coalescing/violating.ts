@@ -23,3 +23,33 @@ both! ?? "";
 let set: string;
 set = "a";
 set! ?? "";
+export function everyWay(flag: boolean, kind: number): string {
+  let chosen: string;
+  if (flag) {
+    chosen = 'a';
+  } else {
+    chosen = 'b';
+  }
+  return chosen! ?? '';
+}
+export function everyClause(kind: number): string {
+  let picked: string;
+  switch (kind) {
+    case 1:
+      picked = 'a';
+      break;
+    case 2:
+    default:
+      picked = 'b';
+  }
+  return picked! ?? '';
+}
+export function everyEnd(load: () => string): string {
+  let held: string;
+  try {
+    held = load();
+  } finally {
+    console.info('done');
+  }
+  return held! ?? '';
+}

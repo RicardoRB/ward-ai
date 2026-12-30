@@ -1,13 +1,14 @@
 //! The scoped checks of single names: labels named like variables, computed namespace accesses,
 //! unused parameters and variables that are read but never assigned.
 
+use super::assigned::Assigned;
 use super::jsx_ref::ref_names;
 use super::super::union_types::union_members;
-use super::support::{ViewedCheck, child, covers, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
+use super::support::{ViewedCheck, child, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
+    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes, NameReference,
 };
 use ward_analysis_engine::domain::check::{ScopeView, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -381,38 +382,6 @@ impl<'t> Aliases<'t> {
     }
 }
 
-/// The parts of the file that may not run when what holds them does.
-fn conditional_parts(node: &SyntaxNode, found: &mut Vec<Span>) {
-    let parts = node.children.iter();
-    match node.kind.as_str() {
-        "functionBody" | "arrowFunctionBody" | "iterationStatement" | "caseClause" | "defaultClause"
-        | "catchProduction" => found.push(node.span),
-        // without an `else` that may run, a branch is not sure; `try` may stop half way
-        "ifStatement" => found.extend(parts.filter(|part| part.kind == "statement").map(|part| part.span)),
-        "tryStatement" => found.extend(parts.filter(|part| part.kind == "block").map(|part| part.span)),
-        "singleExpression" => {
-            let lazy = node.children.iter().position(|part| matches!(text_of_token(part), "?" | "&&" | "||" | "??"));
-            found.extend(lazy.into_iter().flat_map(|at| &node.children[at + 1..]).map(|part| part.span));
-        }
-        _ => {}
-    }
-    node.children.iter().for_each(|child| conditional_parts(child, found));
-}
-
-/// The text of an operator, which is a token or a node around one.
-fn text_of_token(node: &SyntaxNode) -> &str {
-    match node.children.as_slice() {
-        [] => node.kind.trim_matches('\''),
-        [only] => text_of_token(only),
-        _ => "",
-    }
-}
-
-/// Whether the code at `write` has run whenever the code at `read` does.
-fn surely_runs(branches: &[Span], write: &Span, read: &Span) -> bool {
-    branches.iter().filter(|part| covers(part, write)).all(|part| covers(part, read))
-}
-
 /// Reports `value! ?? fallback`, like typescript-eslint `no-non-null-asserted-nullish-coalescing`. The
 /// `!` is left out where the compiler needs it to read the variable at all: a variable typed without
 /// `undefined`, declared without a value or `!`, and read in its own function before any assignment.
@@ -476,11 +445,18 @@ impl ViewedCheck for AssertedNullishCheck {
         let scopes = view.scopes();
         let mut unreadable = BTreeSet::new();
         Self::unreadable(root, &Aliases::read(root, scopes), &mut unreadable);
-        let mut branches = Vec::new();
-        conditional_parts(root, &mut branches);
+        let references: BTreeMap<usize, &NameReference> =
+            scopes.references().iter().map(|reference| (reference.span.start_offset(), reference)).collect();
         // a declaration is a reference of its own name, so it is no write before the operand
+        let writes: BTreeMap<usize, usize> = references
+            .values()
+            .filter(|reference| reference.access == ReferenceAccess::Write)
+            .filter_map(|reference| Some((reference.span.start_offset(), reference.resolved.as_ref()?.declaration.start_offset())))
+            .filter(|(written, declared)| written != declared && unreadable.contains(declared))
+            .collect();
+        let assigned = Assigned::of(root, &writes);
         let needed = |operand: &SyntaxNode| {
-            let Some(reference) = scopes.references().iter().find(|reference| reference.span == operand.span) else {
+            let Some(reference) = references.get(&operand.span.start_offset()).filter(|found| found.span == operand.span) else {
                 return false;
             };
             reference.resolved.as_ref().is_some_and(|binding| {
@@ -488,12 +464,7 @@ impl ViewedCheck for AssertedNullishCheck {
                 unvalued.contains_key(&declared)
                     && unreadable.contains(&declared)
                     && !Self::in_closure(scopes, reference.scope, binding.scope)
-                    && !scopes.uses_of(binding).iter().any(|other| {
-                        other.access == ReferenceAccess::Write
-                            && other.span.start_offset() != declared
-                            && other.span.start_offset() < operand.span.start_offset()
-                            && surely_runs(&branches, &other.span, &operand.span)
-                    })
+                    && !assigned.holds(declared, operand.span.start_offset())
             })
         };
         nodes_of(root, "singleExpression")

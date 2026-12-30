@@ -1,5 +1,6 @@
 //! The scoped checks of TypeScript and JavaScript rules: the checks that read the bindings and
 //! references of a unit.
+pub mod assigned;
 pub mod block_var;
 pub mod common_js;
 pub mod dangling_name;

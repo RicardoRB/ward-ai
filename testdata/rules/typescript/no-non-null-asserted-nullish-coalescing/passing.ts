@@ -29,3 +29,27 @@ later! ?? "";
 let half: string;
 if (ready) half = "a";
 half! ?? "";
+export function oneWay(flag: boolean): string {
+  let maybe: string;
+  if (flag) {
+    maybe = 'a';
+  }
+  return maybe! ?? '';
+}
+export function noDefault(kind: number): string {
+  let perhaps: string;
+  switch (kind) {
+    case 1:
+      perhaps = 'a';
+  }
+  return perhaps! ?? '';
+}
+export function caught(load: () => string): string {
+  let lost: string;
+  try {
+    lost = load();
+  } catch {
+    console.info('failed');
+  }
+  return lost! ?? '';
+}
