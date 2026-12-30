@@ -7,3 +7,4 @@ void _helper;
 
 const {iss_position: issPosition} = await response.json();
 void issPosition;
+const { category_id: category } = query;

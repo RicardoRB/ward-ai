@@ -6,3 +6,8 @@ export async function loadLater() {
   const {Readable: readable} = await import('node:stream');
   return [lru, readable, import.meta.url];
 }
+export const probed = typeof featureFlag === 'undefined' ? null : 1;
+function read(open) {
+  using handle = open();
+  return handle;
+}

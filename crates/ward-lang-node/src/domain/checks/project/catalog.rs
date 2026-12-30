@@ -6,14 +6,16 @@
 use super::facts::FileFacts;
 use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
-use crate::domain::project::catalogs::{CatalogEntry, DEFAULT, parse};
-use crate::domain::project::manifest::Value;
+use crate::domain::project::catalogs::{CatalogEntry, DEFAULT, REFERENCE, override_references, parse, reference};
+use crate::domain::project::manifest::{Member, Value};
 use crate::domain::project::manifests::{Manifest, SECTIONS, by_directory};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const WORKSPACE: &str = "pnpm-workspace.yaml";
-const CATALOG: &str = "catalog:";
+/// Where a manifest overrides versions; pnpm reads its own under `pnpm`.
+const OVERRIDES: [&str; 2] = ["overrides", "resolutions"];
+const PNPM: &str = "pnpm";
 
 /// The check of unused catalog entries, or of undefined catalog references; `{value}` of the
 /// message is the dependency name.
@@ -46,7 +48,7 @@ impl CatalogCheck {
             let Value::Text(text) = &dependency.value else {
                 continue;
             };
-            let Some(name) = text.strip_prefix(CATALOG) else {
+            let Some(name) = text.strip_prefix(REFERENCE) else {
                 continue;
             };
             let catalog = if name.is_empty() { DEFAULT } else { name };
@@ -81,16 +83,35 @@ impl CatalogCheck {
     }
 }
 
+/// The catalog entries that the version overrides of one manifest name.
+fn overridden(owner: &Manifest) -> Vec<(String, String)> {
+    let own = OVERRIDES.iter().flat_map(|key| owner.manifest.entries(key));
+    let pnpm = owner.manifest.entries(PNPM).iter().filter(|member| OVERRIDES.contains(&member.key.as_str())).flat_map(|member| members(&member.value));
+    own.chain(pnpm).filter_map(|member| match &member.value {
+        Value::Text(version) => reference(&member.key, version),
+        _ => None,
+    })
+    .collect()
+}
+
+fn members(value: &Value) -> &[Member] {
+    match value {
+        Value::Object(members) => members,
+        _ => &[],
+    }
+}
+
 impl FactsCheck for CatalogCheck {
     fn join_facts(&self, _facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let Some(workspace) = files.text(WORKSPACE) else {
             return Vec::new();
         };
         let catalogs = parse(workspace);
-        let mut referenced = BTreeSet::new();
+        let mut referenced: BTreeSet<(String, String)> = override_references(workspace).into_iter().collect();
         let mut found = Vec::new();
         for owner in by_directory(files).values() {
             found.extend(self.references_of(owner, &catalogs, &mut referenced));
+            referenced.extend(overridden(owner));
         }
         if !self.references {
             found.extend(self.unused_entries(&catalogs, &referenced));

@@ -23,3 +23,10 @@ var a = function () {};
 for (var z = 10; z; z--) {
   a();
 }
+let handle = null;
+for (var round = 10; round; round--) {
+  using handle = open(round);
+  register(function () {
+    return handle;
+  });
+}

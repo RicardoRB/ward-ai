@@ -17,3 +17,9 @@ const single = _only => _only + 1;
 function readOnly(count) {
   return _hidden + count;
 }
+// names assigned by destructuring
+const { _id, _size = 1 } = readRecord();
+const { nested: { _deep } } = readRecord();
+for (const { _key } of readRecords()) {
+  console.info(visible);
+}

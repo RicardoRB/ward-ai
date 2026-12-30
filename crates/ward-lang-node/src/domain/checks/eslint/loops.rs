@@ -1,6 +1,7 @@
 //! The eslint checks of loops: an await in a loop body and a loop that cannot run twice.
 
 use super::delays::Delays;
+use super::subtests::Subtests;
 use super::tree::{NESTED_BODIES, child_of};
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -33,7 +34,8 @@ fn repeats(node: &SyntaxNode, index: usize) -> bool {
 /// Reports an `await` that a loop runs for each iteration, like ESLint `no-await-in-loop`. An
 /// `await` in a function inside the loop belongs to that function, and the iterated value of a
 /// `for-of` loop is evaluated once. A loop that awaits a delay in what it repeats is sequential on
-/// purpose (rate limit, polling, retry), so its awaits are not reported.
+/// purpose (rate limit, polling, retry), so its awaits are not reported, and neither is
+/// `await t.test(..)` of `node:test`.
 #[derive(Debug, Clone)]
 pub struct AwaitInLoopCheck {
     message: String,
@@ -43,26 +45,41 @@ pub struct AwaitInLoopCheck {
 /// One pass over a file: the awaits that no loop has claimed yet, and the findings.
 struct Walk<'t> {
     delays: Delays<'t>,
+    subtests: Subtests,
+    /// The test contexts of the functions around the node.
+    contexts: Vec<String>,
     pending: Vec<Span>,
     reported: Vec<Span>,
 }
 
 impl<'t> Walk<'t> {
-    /// Walks `node` and says whether it awaits a delay outside its nested functions.
-    fn node(&mut self, node: &'t SyntaxNode) -> bool {
+    /// Walks `node`, under the innermost `call` whose arguments hold it, and says whether it awaits
+    /// a delay outside its nested functions.
+    fn node(&mut self, node: &'t SyntaxNode, call: Option<&'t SyntaxNode>) -> bool {
         let start = self.pending.len();
         let mut delayed = self.await_of(node);
         let mut repeated = None;
         let mut paced = false;
+        let context = (node.kind == "anonymousFunction")
+            .then(|| call.and_then(|call| self.subtests.context_of(call, node, &self.contexts)))
+            .flatten();
+        let outer = self.contexts.len();
+        self.contexts.extend(context);
+        let call = match node.kind.as_str() {
+            SINGLE if node.children.get(1).is_some_and(|part| part.kind == "arguments") => Some(node),
+            "functionBody" | "arrowFunctionBody" => None,
+            _ => call,
+        };
         for (index, child) in node.children.iter().enumerate() {
             let repeats = node.kind == LOOP && repeats(node, index);
             if repeats {
                 repeated.get_or_insert(self.pending.len());
             }
-            let child_delayed = self.node(child);
+            let child_delayed = self.node(child, call);
             delayed |= child_delayed;
             paced |= repeats && child_delayed;
         }
+        self.contexts.truncate(outer);
         if NESTED_BODIES.contains(&node.kind.as_str()) {
             self.pending.truncate(start);
             return false;
@@ -81,7 +98,9 @@ impl<'t> Walk<'t> {
         if !awaiting {
             return false;
         }
-        self.pending.push(node.span);
+        if !Subtests::awaits(node, &self.contexts) {
+            self.pending.push(node.span);
+        }
         node.children.get(1).is_some_and(|operand| self.delays.is_delay(operand))
     }
 }
@@ -96,8 +115,14 @@ impl AwaitInLoopCheck {
 
 impl RuleCheck for AwaitInLoopCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        let mut walk = Walk { delays: Delays::of(root), pending: Vec::new(), reported: Vec::new() };
-        walk.node(root);
+        let mut walk = Walk {
+            delays: Delays::of(root),
+            subtests: Subtests::of(root),
+            contexts: Vec::new(),
+            pending: Vec::new(),
+            reported: Vec::new(),
+        };
+        walk.node(root, None);
         walk.reported.sort_by_key(Span::start_offset);
         walk.reported
             .into_iter()

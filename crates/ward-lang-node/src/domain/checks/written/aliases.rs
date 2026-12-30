@@ -10,6 +10,12 @@ use ward_analysis_api::domain::scope::BindingKind;
 const MAX_DEPTH: usize = 16;
 
 impl Written<'_> {
+    /// `ty` with the aliases of the file written out, for a type written inside another.
+    #[must_use]
+    pub(crate) fn written_out(&self, ty: &str) -> String {
+        self.expanded(ty)
+    }
+
     /// `ty` with the aliases of the file written out, as a member or as the element of an array.
     pub(super) fn expanded(&self, ty: &str) -> String {
         self.expand(ty, 0)

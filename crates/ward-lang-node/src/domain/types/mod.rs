@@ -17,6 +17,7 @@ mod parse;
 mod program;
 mod read;
 mod refs;
+pub use refs::NO_FUNCTION;
 mod takes_any;
 mod tree;
 mod typer;

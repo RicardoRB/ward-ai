@@ -159,6 +159,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["img", "area", "input[type=image]"]
 attribute = "alt"
+named-by-aria = ["input[type=image]"]
 message = "an image needs an alt text; an empty alt text marks a decorative image"
 '''
 
@@ -173,6 +174,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["img", "area", "input[type=image]"]
 attribute = "alt"
+named-by-aria = ["input[type=image]"]
 message = "an image needs an alt text; an empty alt text marks a decorative image"
 '''
 
@@ -187,6 +189,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["iframe"]
 attribute = "title"
+silent-on-spread = true
 message = "an iframe needs a title that describes its content"
 '''
 
@@ -201,6 +204,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["iframe"]
 attribute = "title"
+silent-on-spread = true
 message = "an iframe needs a title that describes its content"
 '''
 
@@ -215,6 +219,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["html"]
 attribute = "lang"
+silent-on-spread = true
 message = "the html element needs a lang attribute"
 '''
 
@@ -229,6 +234,7 @@ body = '''
 check = "node-jsx-required-attribute"
 elements = ["html"]
 attribute = "lang"
+silent-on-spread = true
 message = "the html element needs a lang attribute"
 '''
 
@@ -243,6 +249,7 @@ body = '''
 check = "node-jsx-handler-pair"
 pairs = ["onClick:onKeyDown|onKeyUp|onKeyPress"]
 exempt = ["button", "input", "select", "textarea", "a[href]"]
+skip-hidden = true
 message = "an element with a click handler needs a keyboard handler too"
 '''
 
@@ -257,6 +264,7 @@ body = '''
 check = "node-jsx-handler-pair"
 pairs = ["onMouseOver:onFocus", "onMouseOut:onBlur"]
 exempt = []
+silent-on-spread = true
 message = "a mouse handler needs the matching focus or blur handler too"
 '''
 
@@ -271,6 +279,7 @@ body = '''
 check = "node-jsx-handler-pair"
 pairs = ["onClick:onKeyDown|onKeyUp|onKeyPress"]
 exempt = ["button", "input", "select", "textarea", "a[href]"]
+skip-hidden = true
 message = "an element with a click handler needs a keyboard handler too"
 '''
 
@@ -285,6 +294,7 @@ body = '''
 check = "node-jsx-handler-pair"
 pairs = ["onMouseOver:onFocus", "onMouseOut:onBlur"]
 exempt = []
+silent-on-spread = true
 message = "a mouse handler needs the matching focus or blur handler too"
 '''
 
@@ -298,6 +308,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "node-jsx-empty-element"
 elements = ["a"]
+exempt = ["dangerouslySetInnerHTML"]
+skip-props = true
 message = "an anchor needs content that a screen reader can announce"
 '''
 
@@ -313,6 +325,8 @@ check = "node-jsx-required-attribute"
 elements = ["a"]
 attribute = "href"
 invalid = '^(?:|#|javascript:.*)$'
+# the spread may give the href; a written one is still judged
+missing-silent-on-spread = true
 message = "an anchor needs a real href: not empty, not #, and not javascript:"
 '''
 
@@ -326,6 +340,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "node-jsx-empty-element"
 elements = ["a"]
+exempt = ["dangerouslySetInnerHTML"]
+skip-props = true
 message = "an anchor needs content that a screen reader can announce"
 '''
 
@@ -341,6 +357,8 @@ check = "node-jsx-required-attribute"
 elements = ["a"]
 attribute = "href"
 invalid = '^(?:|#|javascript:.*)$'
+# the spread may give the href; a written one is still judged
+missing-silent-on-spread = true
 message = "an anchor needs a real href: not empty, not #, and not javascript:"
 '''
 
@@ -618,7 +636,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "node-jsx-empty-element"
 elements = ["h1", "h2", "h3", "h4", "h5", "h6"]
-exempt = ["aria-label"]
+exempt = ["aria-label", "dangerouslySetInnerHTML"]
 message = "a heading needs content that a screen reader can announce"
 '''
 
@@ -632,7 +650,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "node-jsx-empty-element"
 elements = ["h1", "h2", "h3", "h4", "h5", "h6"]
-exempt = ["aria-label"]
+exempt = ["aria-label", "dangerouslySetInnerHTML"]
 message = "a heading needs content that a screen reader can announce"
 '''
 

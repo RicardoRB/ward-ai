@@ -14,6 +14,7 @@ pub mod implicit;
 pub mod imports;
 pub mod jsdoc;
 pub mod jsonc;
+pub mod loads;
 pub mod manifest;
 pub mod manifests;
 pub mod version_range;

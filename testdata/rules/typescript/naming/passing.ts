@@ -4,3 +4,4 @@ function _helper() {}
 void userName;
 void MAX_SIZE;
 void _helper;
+const { category_id: category } = query;

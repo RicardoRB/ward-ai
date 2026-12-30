@@ -184,7 +184,9 @@ impl UselessEscapeCheck {
             if chars[index] == BACKSLASH {
                 let next = chars[index + 1];
                 let brace = chars.get(index + 2) == Some(&'{');
-                if !EscapeRules::template(next, brace) {
+                // `$\{` keeps the `$` and the brace from starting a substitution
+                let after_dollar = next == '{' && index.checked_sub(1).is_some_and(|before| chars[before] == '$') && !dollar_is_escaped(&chars, index - 1);
+                if !after_dollar && !EscapeRules::template(next, brace) {
                     let (line, column, offset) = positions[index];
                     if let Some(span) = char_span(line, column, offset) {
                         matches.push(RuleMatch::at(span, self.message(next)));
@@ -200,6 +202,11 @@ impl UselessEscapeCheck {
     fn message(&self, escaped: char) -> String {
         self.message.replace(VALUE, &escaped.to_string())
     }
+}
+
+/// Whether an odd run of backslashes stands before the character at `at`.
+fn dollar_is_escaped(chars: &[char], at: usize) -> bool {
+    chars[..at].iter().rev().take_while(|c| **c == BACKSLASH).count() % 2 == 1
 }
 
 /// `String.raw` followed by a template: a backslash is a character of the string, never an

@@ -1,3 +1,12 @@
 const e = <a href="x">text</a>;
 const f = <a href="x">{children}</a>;
 const g = <a href="x"><span /></a>;
+export const filled = <a href="/a" dangerouslySetInnerHTML={markup} />;
+export const rendered = <Button render={<a href="/home" />}>Home</Button>;
+export const keyed = <Trans components={{ link: <a href="/x" /> }} render={(<a href="/y" />)} />;
+export const listed = <Trans components={[<a href="/x" />]} />;
+export const chosen = <Trans link={on ? <a href="/x" /> : null} other={off ? null : <a href="/y" />} />;
+export const guarded = <Trans link={on && <a href="/x" />} fallback={given || <a href="/y" />} />;
+export const items = <Card items={[<a href="/x" />]} />;
+export const pairedChoice = <Trans a={on ? <a href="/x"></a> : null} />;
+export const pairedGuard = <Trans a={on && <a href="/x"></a>} />;
