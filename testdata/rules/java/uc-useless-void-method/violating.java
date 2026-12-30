@@ -4,3 +4,12 @@ final class Check {
     doubled = doubled + 1;
   }
 }
+
+final class Idle {
+  private int total;
+
+  void halve(int value) {
+    int half = value / 2 + this.total;
+    half = half % 10;
+  }
+}

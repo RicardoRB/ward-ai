@@ -360,10 +360,38 @@ fn pure(written: &str) -> bool {
     !written.contains('(') && !written.contains("new") && !written.contains("->")
 }
 
+/// Whether an expression in the statement can do more than compute a value: it indexes an array,
+/// reads a member of something other than `this`, divides by what may be zero or casts a reference.
+fn may_act(statement: &SyntaxNode) -> bool {
+    all_descendants(statement)
+        .into_iter()
+        .filter(|node| node.kind == EXPRESSION)
+        .any(|node| match node.children.as_slice() {
+            [_, open, ..] if open.kind == "'['" => true,
+            [owner, dot, _] if dot.kind == "'.'" => text(owner) != "this",
+            [_, sign, divisor] if matches!(sign.kind.as_str(), "'/'" | "'%'" | "'/='" | "'%='") => !is_nonzero_literal(divisor),
+            [open, .., _] if open.kind == "'('" => node.children.iter().any(|c| c.kind == "typeType" && !is_primitive_type(c)),
+            _ => false,
+        })
+}
+
+fn is_nonzero_literal(divisor: &SyntaxNode) -> bool {
+    let written = text(divisor);
+    written.starts_with(|c: char| c.is_ascii_digit()) && written.chars().any(|c| matches!(c, '1'..='9'))
+}
+
+fn is_primitive_type(ty: &SyntaxNode) -> bool {
+    matches!(text(ty).as_str(), "int" | "long" | "double" | "float" | "short" | "byte" | "char" | "boolean")
+}
+
 fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Builtin) -> bool {
     let written = text(statement);
     if written == "return;" {
         return true;
+    }
+    // Reading another object or class, indexing and dividing can throw or load a class.
+    if may_act(statement) {
+        return false;
     }
     if kid(statement, "localVariableDeclaration").is_some() {
         return pure(&written);
