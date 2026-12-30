@@ -212,6 +212,11 @@ impl Row {
         )
     }
 
+    /// Where the row starts, in characters from the start of the comment.
+    pub(super) fn offset_in(&self, comment: Span) -> usize {
+        self.offset - comment.start_offset()
+    }
+
     pub(super) fn lead(&self) -> usize {
         self.text.chars().take_while(|c| c.is_whitespace()).count()
     }
@@ -523,9 +528,12 @@ pub fn javadoc_method() -> FindBoxed {
 
 fn summary(comment: &SyntaxNode) -> String {
     let mut collected = String::new();
+    let inside = regions(&comment_text(comment).chars().collect::<Vec<_>>());
     for row in rows_of(comment) {
         let content = row.content();
-        if content.starts_with('@') && !content.starts_with("{@") {
+        let start = row.offset_in(comment.span);
+        let literal = inside.iter().any(|r| r.kind != Kind::Preformatted && r.holds(start));
+        if content.starts_with('@') && !content.starts_with("{@") && !literal {
             break;
         }
         if !content.is_empty() {
@@ -538,26 +546,62 @@ fn summary(comment: &SyntaxNode) -> String {
     collected
 }
 
+/// Markup that shows nothing, so a period before it still ends the sentence.
+const SENTENCE_END: &str = "\\.(?:</[A-Za-z][A-Za-z0-9]*\\s*>|<(?:br|p|hr)\\s*/?>)*(\\s|$)";
+
+/// The markers of Markdown emphasis that may close right after the period of an emphasised summary.
+const EMPHASIS: [&str; 4] = ["**", "__", "*", "_"];
+
+fn ends_emphasised(written: &str) -> bool {
+    EMPHASIS.iter().any(|marker| {
+        written.starts_with(marker)
+            && written
+                .match_indices(&format!(".{marker}"))
+                .any(|(at, found)| {
+                    written[at + found.len()..]
+                        .chars()
+                        .next()
+                        .is_none_or(char::is_whitespace)
+                })
+    })
+}
+
+/// Whether the body of a leading `{@summary}` holds a whole sentence.
+fn summary_tag_ends(written: &str, sentence_end: &Builtin) -> bool {
+    if !written.starts_with("{@summary") {
+        return false;
+    }
+    let chars: Vec<char> = written.chars().collect();
+    regions(&chars).first().is_some_and(|tag| {
+        let body: String = chars[..tag.end - 1].iter().collect();
+        sentence_end.is_match(body.trim_end())
+    })
+}
+
+fn summary_problem(written: &str, sentence_end: &Builtin) -> Option<&'static str> {
+    if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
+        None
+    } else if written.is_empty() {
+        Some("the summary is missing")
+    } else if sentence_end.is_match(written)
+        || ends_emphasised(written)
+        || summary_tag_ends(written, sentence_end)
+    {
+        None
+    } else {
+        Some("the first sentence has no ending period")
+    }
+}
+
 /// A Javadoc whose first sentence is missing or has no ending period.
 pub fn summary_javadoc() -> FindBoxed {
-    let sentence_end = regex("\\.(\\s|$)");
+    let sentence_end = regex(SENTENCE_END);
     Box::new(move |root, _| {
         all_descendants(root)
             .into_iter()
             .filter(|n| is_javadoc(n))
             .filter_map(|node| {
-                let written = summary(node);
-                let problem =
-                    if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
-                        None
-                    } else if written.is_empty() {
-                        Some("the summary is missing")
-                    } else if sentence_end.is_match(&written) {
-                        None
-                    } else {
-                        Some("the first sentence has no ending period")
-                    };
-                problem.map(|p| Hit::with(node.span, p))
+                summary_problem(&summary(node), &sentence_end).map(|p| Hit::with(node.span, p))
             })
             .collect()
     })
