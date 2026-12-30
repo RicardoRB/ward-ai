@@ -17,3 +17,10 @@ const single = _only => _only + 1;
 function readOnly(count) {
   return _hidden + count;
 }
+const [_first, ..._rest] = readPair();
+const { _id, stored: _stored, ..._others } = readRecord();
+const { nested: { _deep } } = readRecord();
+for (const { _key } of readRecords()) {
+  console.info(_key);
+}
+export const passedOn = [_first, _rest, _id, _stored, _others, _deep];

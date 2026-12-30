@@ -632,13 +632,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "singleExpression", "variableDeclaration"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  "(singleExpression (identifierName (identifier $n)))",
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
   "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
@@ -659,13 +661,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "singleExpression", "variableDeclaration"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  "(singleExpression (identifierName (identifier $n)))",
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
   "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
