@@ -189,7 +189,8 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "corrected-remainder"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' (methodCall #hashCode (arguments '(' ')'))) '%' IDENTIFIER|DECIMAL_LITERAL)",

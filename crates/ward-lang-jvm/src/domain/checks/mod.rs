@@ -39,6 +39,7 @@ pub mod class_coupling;
 pub mod class_metrics;
 pub mod class_rules;
 pub mod clone_refusal;
+pub mod corrected_remainder;
 pub mod closed_type;
 pub mod class_shape;
 pub mod compact_accessor;

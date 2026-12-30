@@ -3,6 +3,7 @@
 use super::clone_refusal::refuses_to_clone;
 use super::closed_type::cannot_be_subclassed;
 use super::privileged_block::privileged;
+use super::corrected_remainder::corrected;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
@@ -16,6 +17,8 @@ pub enum Guard {
     RefusedClone,
     /// The node runs inside a `doPrivileged` call.
     Privileged,
+    /// The sign of the remainder is corrected.
+    CorrectedRemainder,
 }
 
 impl Guard {
@@ -26,6 +29,7 @@ impl Guard {
             "closed-type" => Some(Self::ClosedType),
             "refused-clone" => Some(Self::RefusedClone),
             "privileged" => Some(Self::Privileged),
+            "corrected-remainder" => Some(Self::CorrectedRemainder),
             _ => None,
         }
     }
@@ -35,6 +39,7 @@ impl Guard {
             Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
             Self::RefusedClone => refuses_to_clone(visit.node),
             Self::Privileged => privileged(root, visit),
+            Self::CorrectedRemainder => corrected(visit),
         }
     }
 }
