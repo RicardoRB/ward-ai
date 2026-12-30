@@ -159,6 +159,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   where a comprehension gives the same result, and the unused rules of Python count a name in a string as a use.
   `ward:csharp/missing-frame-protection` reports only a project that may serve a page. Some findings that were low
   certainty are now high, so a gate that passed can fail on them.
+- `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
+  no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
+  `ward format --check` once.
 - `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
   built-in class (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
