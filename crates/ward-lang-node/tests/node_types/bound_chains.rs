@@ -105,3 +105,26 @@ fn a_parameter_property_written_optional_may_be_missing_and_an_optional_any_stay
     let any = "class K { constructor(private readonly o?: any) {} m() { this.o.use(); } }";
     assert!(reports(&unsafe_any(UnsafeSite::Member), any));
 }
+
+const ASSIGNED: &str = "declare function next(): any; declare function on(): boolean; declare const list: number[];\n";
+
+#[test]
+fn an_assignment_later_in_a_loop_or_after_a_closure_undoes_a_test() {
+    check_all(&assertion(), false, ASSIGNED, &[
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { v as string; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { do { v as string; v = next(); } while (on()); } }",
+        "function f(v: any) { if (typeof v === 'string') { for (let i = 0; i < 3; i++) { v as string; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { for (const x of list) { v as string; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { v as string; v = next(); continue; } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (on()) { v = next(); continue; } v as string; } } }",
+        "function f(v: any) { if (typeof v === 'number') { while (on()) { v as number; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { for (const x of list) { v as string; } v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { const g = () => v as string; v = next(); g(); } }",
+        "function f(v: any) { if (typeof v === 'string') { const o = { m() { return v as string; } }; v = next(); o.m(); } }",
+    ]);
+    check_all(&assertion(), true, ASSIGNED, &[
+        "function f(v: any) { while (typeof v === 'string') { v as string; v = next(); } }",
+        "function f(v: any) { while (on()) { if (typeof v === 'string') { v as string; v = next(); } } }",
+        "function f(v: any) { const g = () => { if (typeof v === 'string') { v as string; } }; v = next(); g(); }",
+    ]);
+}

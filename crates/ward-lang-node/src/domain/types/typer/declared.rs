@@ -44,7 +44,7 @@ impl Expected {
 }
 
 /// Whether `node` is a function with a body of its own.
-fn is_function(node: &SyntaxNode) -> bool {
+pub(super) fn is_function(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         "arrowFunctionDeclaration" | "functionDeclaration" | "generatorMethod" | "getAccessor" => true,
         "anonymousFunction" => has_token(node, "function"),

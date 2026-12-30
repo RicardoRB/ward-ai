@@ -2,6 +2,7 @@
 //! there on, whatever an earlier test said of it.
 
 use super::Typer;
+use super::declared::is_function;
 use super::narrowing::{contains, kind_of};
 use super::tests_over::Test;
 use crate::domain::types::model::TsType;
@@ -22,7 +23,9 @@ enum Reach {
 impl<'t> Typer<'t> {
     /// What an assigned name declared `any` is at `node` when an assignment stands between a test
     /// over `node` and `node`: `any` when the assignment surely ran, unknown when it may have run.
-    /// None when no assignment undoes a test.
+    /// An assignment in a loop that holds `node` and not the test may have run too, and in a
+    /// function that does not hold the test the test says nothing: both are unknown. None when no
+    /// assignment undoes a test.
     pub(super) fn after_assignment(&self, node: &'t SyntaxNode, binding: &'t Binding) -> Option<TsType> {
         let tested: Vec<usize> = self
             .tests_over(node)
@@ -33,23 +36,55 @@ impl<'t> Typer<'t> {
             })
             .collect();
         let last_test = tested.into_iter().max()?;
-        let between = |start: usize| start >= last_test && start < node.span.start_offset();
+        if self.in_later_function(node, last_test) {
+            return Some(TsType::Unknown);
+        }
         let mut root = node;
         while let Some(parent) = self.model.parent(root) {
             root = parent;
         }
         let mut undone = None;
         for reference in self.model.uses_of(binding).within(&root.span) {
-            if reference.access != ReferenceAccess::Write || !between(reference.span.start_offset()) {
+            let start = reference.span.start_offset();
+            if reference.access != ReferenceAccess::Write || start < last_test {
                 continue;
             }
-            match self.reach(&reference.span, node) {
+            let reach = if start < node.span.start_offset() { self.reach(&reference.span, node) } else { Reach::NotYet };
+            match reach {
                 Reach::Surely => return Some(TsType::named("any")),
                 Reach::Maybe => undone = Some(TsType::Unknown),
+                Reach::NotYet if self.runs_before_again(&reference.span, node, last_test) => undone = Some(TsType::Unknown),
                 Reach::NotYet => {}
             }
         }
         undone
+    }
+
+    /// Whether a function that starts after the last test holds `later`: it may run when the name
+    /// has been assigned again.
+    fn in_later_function(&self, later: &'t SyntaxNode, last_test: usize) -> bool {
+        let mut current = later;
+        while let Some(parent) = self.model.parent(current) {
+            if is_function(parent) && parent.span.start_offset() >= last_test {
+                return true;
+            }
+            current = parent;
+        }
+        false
+    }
+
+    /// Whether a loop that starts after the last test holds both `later` and the assignment at
+    /// `write`: the assignment then runs before `later` is reached again.
+    fn runs_before_again(&self, write: &Span, later: &'t SyntaxNode, last_test: usize) -> bool {
+        let mut current = later;
+        while let Some(parent) = self.model.parent(current) {
+            let holds = parent.span.start_offset() <= write.start_offset() && write.end_offset() <= parent.span.end_offset();
+            if parent.kind == "iterationStatement" && parent.span.start_offset() >= last_test && holds {
+                return true;
+            }
+            current = parent;
+        }
+        false
     }
 
     /// Whether the assignment to the name at `write` has run where `later` is.
