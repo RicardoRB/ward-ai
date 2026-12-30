@@ -1,15 +1,24 @@
 //! A local variable whose first use comes more than the allowed number of statements after its
 //! declaration in the same block. Final variables are skipped on request, and a first use that
-//! is only inside a nested block is not reported.
+//! is only inside a nested block is not reported. A variable that starts a time measurement is
+//! skipped.
 //!
 //! shortcut: a use is any name leaf with the variable's text, so a member access of the same
 //! name counts as a use too.
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaf_text, leaves, visits};
+use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 
 const NOT_ENTERED: [&str; 2] = ["block", "classBody"];
 const NESTED: [&str; 3] = ["block", "classBody", "lambdaExpression"];
+/// Readings of a clock: declared where the measured time starts, so they cannot move.
+const CLOCK_READINGS: [&str; 5] = [
+    "System.currentTimeMillis()",
+    "System.nanoTime()",
+    "Instant.now()",
+    "java.time.Instant.now()",
+    "Stopwatch.createStarted()",
+];
 
 /// The finder of the `variable-declaration-usage-distance` check; `{value}` is the name and
 /// `{max}` the allowed distance.
@@ -44,6 +53,7 @@ fn too_far(
 ) -> Vec<Hit> {
     declarators(declaration)
         .into_iter()
+        .filter(|declarator| !reads_clock(declarator))
         .filter_map(|declarator| {
             let name = *leaves(declarator).first()?;
             let written = leaf_text(name);
@@ -51,6 +61,13 @@ fn too_far(
                 .then(|| Hit::with_limit(name.span, written, allowed.to_string()))
         })
         .collect()
+}
+
+fn reads_clock(declarator: &SyntaxNode) -> bool {
+    declarator
+        .children
+        .iter()
+        .any(|part| part.kind == "variableInitializer" && CLOCK_READINGS.contains(&text(part).as_str()))
 }
 
 fn distance_to_use(statements: &[&SyntaxNode], declared: usize, name: &str) -> usize {
