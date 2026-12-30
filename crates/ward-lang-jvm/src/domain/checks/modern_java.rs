@@ -22,7 +22,8 @@ pub enum NullMarkedSite {
     PackageInfo,
 }
 
-/// Reports the places that lack `@NullMarked` in a project that uses the JSpecify annotations: a
+/// Reports the places that lack `@NullMarked` in a project that uses the JSpecify annotations,
+/// outside the source roots of a `@NullMarked` module: a
 /// project that never imports them has not chosen to mark its code, so it gets no report.
 pub struct NullMarkedCheck {
     site: NullMarkedSite,
@@ -61,9 +62,29 @@ fn package_is_marked(tree: &SyntaxNode) -> bool {
     kid(tree, "packageDeclaration").is_some_and(|declaration| has_null_marked(kids(declaration, "annotation")))
 }
 
+fn is_module_info(path: &str) -> bool {
+    path == MODULE_INFO || path.ends_with(&format!("/{MODULE_INFO}"))
+}
+
+/// The source roots whose module is `@NullMarked`, which marks every package below them.
+fn marked_roots(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
+    trees
+        .iter()
+        .filter(|(path, tree)| {
+            is_module_info(path) && has_null_marked(all_descendants(tree).into_iter().filter(|node| node.kind == "annotation"))
+        })
+        .map(|(path, _)| folder(path))
+        .collect()
+}
+
+fn is_below(path: &str, roots: &[&str]) -> bool {
+    roots.iter().any(|root| root.is_empty() || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/')))
+}
+
 fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let mut found = Vec::new();
-    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path)) {
+    let roots = marked_roots(trees);
+    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !is_below(path, &roots)) {
         if !package_is_marked(tree) {
             let span = kid(tree, "packageDeclaration").map_or(tree.span, |declaration| declaration.span);
             found.push(ProjectMatch { path: path.clone(), span: Some(span), message: String::new() });
@@ -72,27 +93,12 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
     found
 }
 
-/// The source roots of the modules that are marked: the folders of each `module-info.java` with
-/// `@NullMarked`, ending in `/` unless the root is the project itself.
-fn marked_modules(trees: &BTreeMap<String, SyntaxNode>) -> Vec<String> {
-    trees
-        .iter()
-        .filter(|(path, tree)| path.rsplit('/').next() == Some(MODULE_INFO) && module_is_marked(tree))
-        .map(|(path, _)| path.strip_suffix(MODULE_INFO).unwrap_or_default().to_owned())
-        .collect()
-}
-
-/// A `module-info.java` holds no annotation but those of its module.
-fn module_is_marked(tree: &SyntaxNode) -> bool {
-    has_null_marked(all_descendants(tree).into_iter().filter(|node| node.kind == "annotation"))
-}
-
 fn unmarked_classes(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let marked_folders: Vec<&str> = trees.iter().filter(|(path, tree)| is_package_info(path) && package_is_marked(tree)).map(|(path, _)| folder(path)).collect();
-    let modules = marked_modules(trees);
     let mut found = Vec::new();
-    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !path.ends_with(MODULE_INFO)) {
-        if marked_folders.contains(&folder(path)) || modules.iter().any(|root| path.starts_with(root.as_str())) {
+    let roots = marked_roots(trees);
+    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !is_module_info(path) && !is_below(path, &roots)) {
+        if marked_folders.contains(&folder(path)) {
             continue;
         }
         for declaration in kids(tree, "typeDeclaration") {
