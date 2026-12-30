@@ -5,7 +5,7 @@
 //!
 //! It also answers whether every call of a function awaits what it returns on the spot.
 use crate::infrastructure::facts::copies;
-use crate::infrastructure::facts::large::LeftOut;
+use crate::infrastructure::facts::large::Unread;
 use crate::infrastructure::facts::surface::is_awaited;
 use crate::infrastructure::facts::usage::captured_names;
 use ra_ap_hir::{self as hir, AsAssocItem as _, AssocItemContainer, EditionedFileId, Semantics};
@@ -33,19 +33,21 @@ pub(super) struct Pointers<'a> {
     /// The files that spell a name.
     spelling: &'a dyn Fn(&str) -> Vec<FileId>,
     read: RefCell<HashMap<EditionedFileId, Rc<Mentions>>>,
-    /// The bodies the database does not hold, where a pointer could be taken unseen.
-    left_out: &'a LeftOut,
+    /// The bodies where a pointer could be taken unseen, and the file asked about.
+    unread: (&'a Unread<'a>, FileId),
 }
 
 impl<'a> Pointers<'a> {
-    pub(super) fn new(spelling: &'a dyn Fn(&str) -> Vec<FileId>, left_out: &'a LeftOut) -> Pointers<'a> {
-        Pointers { spelling, read: RefCell::new(HashMap::new()), left_out }
+    pub(super) fn new(spelling: &'a dyn Fn(&str) -> Vec<FileId>, unread: (&'a Unread<'a>, FileId)) -> Pointers<'a> {
+        Pointers { spelling, read: RefCell::new(HashMap::new()), unread }
     }
 
-    /// Whether a body left out of one of the files that spell `name` mentions it.
+    /// Whether a body of one of the files that spell `name`, one the facts must not rely on,
+    /// mentions it.
     fn unseen(&self, db: &RootDatabase, declared: hir::Function, name: &str) -> bool {
         let files: Vec<FileId> = self.files(db, declared, name).into_iter().map(|file| file.file_id(db)).collect();
-        self.left_out.mentioned(&files, name)
+        let (unread, asked) = self.unread;
+        unread.mentioned(asked, &files, name)
     }
 
     /// Whether every use of `declared` in the project is a call, as the analyzer's search for its

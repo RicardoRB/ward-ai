@@ -376,3 +376,44 @@ fn an_edit_of_a_macro_that_a_body_defines_counts_again() {
     counted_again(&files(PLAIN), &files(CHECK), [false, true]);
     counted_again(&files(CHECK), &files(PLAIN), [true, false]);
 }
+
+/// [`crossing`] with a private constant that nothing uses, whose name the body spells as a local.
+fn crossing_with_a_namesake(check: &str, uses: usize) -> Files {
+    let mut files = crossing(check, uses);
+    let user = files.pop().expect("the user").1;
+    files.push(("src/user.rs", user.replace("    let mut ok = true;\n", "    let spare = 1u8;\n    let mut ok = true;\n")));
+    let items = files.iter_mut().find(|(path, _)| *path == "src/items.rs").expect("the items");
+    items.1.push_str("const spare: u8 = 0;\n");
+    files
+}
+
+#[test]
+fn the_facts_of_the_other_files_do_not_follow_whether_a_body_is_left_out() {
+    if !available() {
+        return;
+    }
+    let (heavy, light) = (crossing_with_a_namesake(CHECK, HEAVY), crossing_with_a_namesake(PLAIN, HEAVY));
+    assert!(!left_out_lines(&heavy, "src/user.rs").is_empty());
+    assert!(left_out_lines(&light, "src/user.rs").is_empty());
+    let (heavy_project, light_project) = (project(&heavy, None), project(&light, None));
+    for path in ["src/lib.rs", "src/items.rs", "src/other.rs"] {
+        for part in [Part::Resolution, Part::Typed] {
+            assert_eq!(facts(&heavy_project, path, part), facts(&light_project, path, part), "{path} {}", part.name());
+        }
+    }
+    let names = facts(&light_project, "src/items.rs", Part::Resolution);
+    assert_eq!(marked(&names, &Resolved::UnusedItem), Vec::<usize>::new(), "the namesake counts by name");
+    assert!(notes(&facts(&light_project, "src/items.rs", Part::Typed), "needless-pass:").is_empty());
+}
+
+#[test]
+fn a_crossing_beside_a_name_that_the_body_spells_without_meaning_it_leaves_no_stale_fact() {
+    if !available() {
+        return;
+    }
+    let (heavy, light) = (crossing_with_a_namesake(CHECK, HEAVY), crossing_with_a_namesake(PLAIN, HEAVY));
+    warm_equals_cold(&light, &heavy);
+    warm_equals_cold(&heavy, &light);
+    warm_equals_cold(&crossing_with_a_namesake(CHECK, LIGHT), &heavy);
+    warm_equals_cold(&heavy, &crossing_with_a_namesake(CHECK, LIGHT));
+}

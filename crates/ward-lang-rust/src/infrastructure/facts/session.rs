@@ -2,7 +2,7 @@
 //! file; the cache around that work is in `cache.rs`.
 use super::cache::framed_digest;
 use super::eviction::Handles;
-use super::large::{self, Candidate, LeftOut};
+use super::large::{self, Candidate, LeftOut, Unread};
 use super::{Part, Project, code, queries, tools, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
@@ -112,7 +112,8 @@ impl Project {
     fn typed(&self, db: &RootDatabase, (session, left_out): (&Session, &LeftOut), unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
         let spelling = |name: &str| self.surfaces().spelling(name).filter_map(|other| session.files.get(other).copied()).collect();
-        typed::answer(db, (&session.files, &session.libs, left_out), path, unit.text(), &spelling, self.parsed_manifests())
+        let candidates = self.surfaces().heavy().iter().filter_map(|(path, heavy)| Some((*session.files.get(path)?, heavy))).collect();
+        typed::answer(db, (&session.files, &session.libs, &Unread { left_out, candidates }), path, unit.text(), &spelling, self.parsed_manifests())
     }
 }
 

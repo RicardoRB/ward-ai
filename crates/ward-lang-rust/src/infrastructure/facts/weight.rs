@@ -103,9 +103,11 @@ struct Call {
 struct Body {
     /// Where the item starts in its file.
     start: u32,
-    /// The digest of the text of the item.
-    digest: u64,
+    /// The digest of the text of an item that has an `include!`, else 0.
+    include: u64,
     piece: Piece,
+    /// The names the body mentions, as positions in the sorted names its file spells.
+    names: Vec<u32>,
 }
 
 /// Whether `text` is a keyword whose block the analyzer lowers as a closure.
@@ -123,9 +125,9 @@ pub(super) struct Texts {
     /// Whether the file defines a macro whose name a metavariable gives.
     dynamic_names: bool,
     bodies: Vec<Body>,
-    /// Where each other body that calls a macro starts, and the digest of its text: a candidate only
-    /// once the project gives a name of [`STANDARD`] to a macro of its own.
-    standard: Vec<(u32, u64)>,
+    /// Where each other body that calls a macro starts: a candidate only once the project gives a
+    /// name of [`STANDARD`] to a macro of its own.
+    standard: Vec<u32>,
 }
 
 /// The macros of the standard library that a body is not counted for: each writes little beside its

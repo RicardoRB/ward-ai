@@ -12,7 +12,7 @@ use super::lines::Lines;
 use super::queries;
 use super::tested::{self, Tests};
 use super::usage::captured_names;
-use super::weight;
+use super::weight::{self, Heavy};
 use ra_ap_hir::{self as hir, Semantics};
 use ra_ap_hir_def::{DefWithBodyId, expr_store::Body, hir::{Expr, Literal}};
 use ra_ap_ide_db::{ChangeWithProcMacros, RootDatabase, base_db::SourceDatabase as _};
@@ -58,11 +58,29 @@ impl LeftOut {
     pub(super) fn file(&self, file: FileId) -> Option<&File> {
         self.files.get(&file)
     }
+}
 
-    /// Whether a left-out body of one of `files`, or a file that any left-out body includes,
-    /// mentions `name`.
-    pub(super) fn mentioned(&self, files: &[FileId], name: &str) -> bool {
-        self.included.contains(name) || files.iter().filter_map(|file| self.file(*file)).any(|bodies| bodies.mentions(name))
+/// What the questions about a file do not see of the project: what the database no longer holds, and
+/// the files with bodies that could have been left out.
+pub(super) struct Unread<'a> {
+    pub(super) left_out: &'a LeftOut,
+    pub(super) candidates: BTreeMap<FileId, &'a Heavy>,
+}
+
+impl Unread<'_> {
+    /// Whether a body that the facts of `asked` must not rely on mentions `name`, which every file of
+    /// `files` spells: one left out of `asked` itself, one of another file that could be left out, or
+    /// a file that a left-out body includes. So the facts of a file do not follow which bodies of the
+    /// others are left out.
+    pub(super) fn mentioned(&self, asked: FileId, files: &[FileId], name: &str) -> bool {
+        self.left_out.included.contains(name)
+            || files.iter().any(|&file| {
+                if file == asked {
+                    self.left_out.file(file).is_some_and(|bodies| bodies.mentions(name))
+                } else {
+                    self.candidates.get(&file).is_some_and(|bodies| bodies.mentions(name))
+                }
+            })
     }
 }
 
@@ -263,8 +281,17 @@ impl Counting<'_> {
     }
 }
 
+/// What would count by name if the body of `item` were left out.
+pub(super) fn mentioned(item: &SyntaxNode) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    if let Some(blank) = Blank::of(item) {
+        blank.mentions(&mut names, &mut String::new());
+    }
+    names
+}
+
 /// Whether the function, constant or static `node` starts at `start`.
-fn is_at(node: &SyntaxNode, start: u32) -> bool {
+pub(super) fn is_at(node: &SyntaxNode, start: u32) -> bool {
     matches!(node.kind(), SyntaxKind::FN | SyntaxKind::CONST | SyntaxKind::STATIC) && u32::from(node.text_range().start()) == start
 }
 

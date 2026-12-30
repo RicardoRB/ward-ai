@@ -122,7 +122,8 @@ fn a_body_that_calls_only_standard_names_is_a_candidate_once_the_project_takes_o
     assert_eq!(heavy(&[own, "fn f() {}\n"]), 0, "a body without a macro call");
     let kept = |text: &str| surface::Read::decode(&surface::read(text).encode()).expect("a kept read");
     let restored = Surfaces::new(vec![("a.rs".into(), kept(own)), ("b.rs".into(), kept(&body))], &BTreeMap::new(), "std");
-    assert_eq!(restored.heavy()["b.rs"].digest, surfaces(&[("a.rs", own), ("b.rs", &body)]).heavy()["b.rs"].digest);
+    assert_eq!(restored.of("a.rs"), surfaces(&[("a.rs", own), ("b.rs", &body)]).of("a.rs"));
+    assert!(restored.heavy()["b.rs"].mentions("anything"), "no names are kept for such a body");
     assert!(!surface::read("fn f() {}\n").encode().contains("\"b\""), "a file without bodies or macros keeps no field");
 }
 
@@ -177,5 +178,6 @@ fn a_read_kept_as_text_gives_the_same_bodies() {
     let restored = Surfaces::new(vec![("a.rs".into(), kept)], &BTreeMap::new(), "std");
     let fresh = surfaces(&[("a.rs", &text)]);
     assert_eq!(fresh.heavy()["a.rs"].starts, restored.heavy()["a.rs"].starts);
-    assert_eq!((fresh.heavy()["a.rs"].digest, fresh.of("a.rs")), (restored.heavy()["a.rs"].digest, restored.of("a.rs")));
+    assert_eq!(fresh.of("a.rs"), restored.of("a.rs"));
+    assert!(fresh.heavy()["a.rs"].mentions("sum") && restored.heavy()["a.rs"].mentions("sum"));
 }

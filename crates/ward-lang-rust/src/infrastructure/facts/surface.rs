@@ -42,10 +42,13 @@
 //!
 //! One kind of body reaches other files through what it leaves unsaid. A body too heavy for the type
 //! inference is blanked before the analyzer is asked ([`large`](super::large)), and what it uses then
-//! counts by name instead of by resolution, so the facts of a file that owns a name spelled there
-//! change when the body crosses the limit. For a file with a body that can be that heavy
-//! ([`Surfaces::heavy`]), the digest of those bodies joins the uses of every name the file spells,
-//! and the key of the file itself. A project without such a body has the keys it had.
+//! counts by name instead of by resolution. The keys are made before the database exists, so they
+//! cannot say which bodies are left out. For the facts of the other files it does not matter: what a
+//! body that can be that heavy ([`Surfaces::heavy`]) mentions counts by name there whether it is left
+//! out or not, and the use of such a name is marked so. A body with an `include!`, whose names follow
+//! the decision, joins the key of every file. The facts of the file of the body follow the decision,
+//! which its text and the macros, both in its key, decide. A project without such a body has the keys
+//! it had.
 use super::attribute_names;
 use super::expansion;
 use super::usage::captured_names;
@@ -53,6 +56,9 @@ use super::weight;
 use super::written::Written;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// What a use of a name adds to its digest when a body that can be left out mentions it.
+const BY_NAME: u64 = 1;
 
 /// How many ancestors up from the function name the `impl` that owns the method sits.
 const IMPL_ANCESTOR_DEPTH: usize = 3;
@@ -106,17 +112,20 @@ impl Surfaces {
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
         let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         let opaque_alias = reads.iter().any(|(_, read)| read.opaque_alias);
-        let heavy = weight::heavy(reads.iter().map(|(path, read)| (path.as_str(), &read.texts)));
+        let heavy = weight::heavy(reads.iter().map(|(path, read)| (path.as_str(), &read.texts, &read.spelled)));
         for (index, (path, read)) in reads.iter().enumerate() {
             let left_out = heavy.get(path);
             hash.feed(path);
             hash.number(if opaque_alias { read.whole } else { read.declarations });
+            if let Some(bodies) = left_out.filter(|bodies| bodies.include != 0) {
+                hash.number(bodies.include);
+            }
             for name in &read.spelled {
                 let digest = spelling.entry(name.clone()).or_default();
                 digest.number(index as u64);
                 digest.number(read.written.get(name).copied().unwrap_or_default());
-                if let Some(bodies) = left_out {
-                    digest.number(bodies.digest);
+                if left_out.is_some_and(|bodies| bodies.mentions(name)) {
+                    digest.number(BY_NAME);
                 }
                 spellers.entry(name.clone()).or_default().push(index as u32);
             }
@@ -154,9 +163,6 @@ impl Surfaces {
         let Ok(index) = self.paths.binary_search_by(|candidate| candidate.as_str().cmp(path)) else { return String::new() };
         let mut hash = Fnv::default();
         hash.feed(&self.global);
-        if let Some(bodies) = self.heavy.get(path) {
-            hash.number(bodies.digest);
-        }
         for name in &self.own[index] {
             hash.feed(name);
             hash.number(self.spelling.get(name).copied().unwrap_or_default());
@@ -224,7 +230,7 @@ pub(super) fn read(text: &str) -> Read {
     // A file of an older edition may name something `gen`, which the current one does not parse, and
     // a body would be lost or cut: its bodies are read as that edition reads them.
     if !parsed.errors().is_empty() {
-        read.texts = weight::Reader::of(SourceFile::parse(text, Edition::Edition2021).tree().syntax());
+        read.texts = weight::Reader::of(SourceFile::parse(text, Edition::Edition2021).tree().syntax(), &read.spelled);
     }
     read
 }
@@ -307,7 +313,8 @@ impl Walk {
     fn finish(self) -> Read {
         let Self { declarations, whole, opaque_alias, spelled, written, own, weights, expansion, .. } = self;
         let (expansion, includes) = expansion.finish();
-        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts: weights.finish(), expansion, includes }
+        let texts = weights.finish(&spelled);
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts, expansion, includes }
     }
 }
 
@@ -680,22 +687,28 @@ mod tests {
         assert!(!read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("other"));
     }
 
-    /// Crossing the limit changes what the facts of the other files read of the body, so it changes
-    /// their keys.
+    /// What the facts of the other files read of a body that could be left out is what it mentions,
+    /// whether it is left out or not, so only that is in their keys.
     #[test]
-    fn a_body_that_becomes_too_heavy_changes_the_key_of_the_files_whose_names_it_spells() {
+    fn a_body_that_could_be_left_out_changes_the_keys_of_the_others_only_by_what_it_mentions() {
         let other = ("src/c.rs", "pub(crate) fn other() {}\n");
-        let body = |lines: usize| format!("fn go() {{\n    crate::a::helper();\n{}}}\n", "    x + 1;\n".repeat(lines));
-        let (light, limit, past) = (body(1), body(2000), body(2001));
+        let body = |lines: usize, last: &str| format!("fn go() {{\n    crate::a::helper();\n{}{last}}}\n", "    x + 1;\n".repeat(lines));
         let of = |text: &str| keys(&[OWNER, ("src/b.rs", text), other]);
-        let (light, limit, past) = (of(&light), of(&limit), of(&past));
-        assert!(light.heavy().is_empty() && limit.heavy().is_empty());
-        assert_eq!(light.of("src/a.rs"), limit.of("src/a.rs"), "a project without such a body keeps its keys");
-        assert_eq!(light.of("src/c.rs"), limit.of("src/c.rs"));
-        assert_ne!(limit.of("src/a.rs"), past.of("src/a.rs"));
-        assert_ne!(limit.of("src/b.rs"), past.of("src/b.rs"));
-        assert_eq!(limit.of("src/c.rs"), past.of("src/c.rs"), "no name of it is spelled there");
-        assert_eq!(limit.global(), past.global());
+        let (light, past, edited) = (of(&body(2000, "")), of(&body(2001, "")), of(&body(2500, "")));
+        assert!(light.heavy().is_empty() && !past.heavy().is_empty());
+        assert_ne!(light.of("src/a.rs"), past.of("src/a.rs"), "the name counts by name from the limit on");
+        assert_eq!(light.of("src/c.rs"), past.of("src/c.rs"), "no name of it is spelled there");
+        assert_eq!(past.of("src/a.rs"), edited.of("src/a.rs"), "the same names, spelled the same way");
+        assert_eq!(past.of("src/c.rs"), edited.of("src/c.rs"));
+        assert_eq!(past.global(), edited.global());
+        let unrelated = of(&body(2001, "    let other = 1;\n"));
+        assert_ne!(past.of("src/c.rs"), unrelated.of("src/c.rs"), "it mentions a name of that file now");
+    }
+
+    #[test]
+    fn a_body_with_an_include_that_could_be_left_out_is_in_the_key_of_every_file() {
+        let of = |value: u8| keys(&[OWNER, ("src/b.rs", &format!("fn go() {{\n    include!(\"part.rs\");\n    let _ = {value};\n}}\n"))]);
+        assert_ne!(of(1).global(), of(2).global());
     }
 
     /// The digest of what expands macros, of `text` beside [`OWNER`].

@@ -7,11 +7,26 @@ use std::collections::{BTreeMap, BTreeSet};
 /// How many calls the bound of one body follows before it takes the body for unbounded.
 const STEPS: u32 = 20_000;
 
-/// The bodies of one file that can be too heavy: where each starts, and one digest of their texts.
+/// The bodies of one file that can be too heavy.
 #[derive(Default)]
 pub(in crate::infrastructure::facts) struct Heavy {
+    /// Where each starts.
     pub(in crate::infrastructure::facts) starts: Vec<u32>,
-    pub(in crate::infrastructure::facts) digest: u64,
+    /// The digest of the texts of those with an `include!`, else 0: what they hide of the included
+    /// file depends on whether they are left out.
+    pub(in crate::infrastructure::facts) include: u64,
+    /// Whether any name the file spells may be one a body mentions: the names of the bodies that are
+    /// candidates only for a macro named like one of the standard library are not kept.
+    every: bool,
+    /// The names of the file that the others mention.
+    names: BTreeSet<String>,
+}
+
+impl Heavy {
+    /// Whether one of the bodies may mention `name`, which the file spells.
+    pub(in crate::infrastructure::facts) fn mentions(&self, name: &str) -> bool {
+        self.every || self.names.contains(name)
+    }
 }
 
 /// The definitions of the project.
@@ -21,26 +36,36 @@ struct Macros<'a> {
     dynamic_names: bool,
 }
 
-/// The bodies of each file of `files` (by path) whose expansion can be too heavy.
-pub(in crate::infrastructure::facts) fn heavy<'a>(files: impl Iterator<Item = (&'a str, &'a Texts)> + Clone) -> BTreeMap<String, Heavy> {
-    let macros = Macros::of(files.clone().map(|(_, texts)| texts));
-    let shadowed = files.clone().any(|(_, texts)| takes_a_standard_name(texts));
-    let found = files.filter_map(|(path, texts)| {
-        let mut candidates: Vec<(u32, u64)> = texts.bodies.iter().filter(|body| macros.bound(&body.piece).is_over()).map(|body| (body.start, body.digest)).collect();
-        if shadowed {
-            candidates.extend_from_slice(&texts.standard);
-            candidates.sort_unstable();
-        }
-        let mut heavy = Heavy::default();
-        let mut digest = Fnv::default();
-        for (start, body) in candidates {
-            heavy.starts.push(start);
-            digest.number(body);
-        }
-        heavy.digest = digest.value();
+/// The bodies of each file of `files` (by path, with the names it spells) whose expansion can be too
+/// heavy.
+pub(in crate::infrastructure::facts) fn heavy<'a>(files: impl Iterator<Item = (&'a str, &'a Texts, &'a BTreeSet<String>)> + Clone) -> BTreeMap<String, Heavy> {
+    let macros = Macros::of(files.clone().map(|(_, texts, _)| texts));
+    let shadowed = files.clone().any(|(_, texts, _)| takes_a_standard_name(texts));
+    let found = files.filter_map(|(path, texts, spelled)| {
+        let heavy = of_file(&macros, shadowed, texts, spelled);
         (!heavy.starts.is_empty()).then(|| (path.to_owned(), heavy))
     });
     found.collect()
+}
+
+fn of_file<'a>(macros: &'a Macros<'a>, shadowed: bool, texts: &Texts, spelled: &BTreeSet<String>) -> Heavy {
+    let spelled: Vec<&String> = spelled.iter().collect();
+    let mut heavy = Heavy::default();
+    let mut include = Fnv::default();
+    for body in texts.bodies.iter().filter(|body| macros.bound(&body.piece).is_over()) {
+        heavy.starts.push(body.start);
+        heavy.names.extend(body.names.iter().filter_map(|&position| spelled.get(position as usize).map(|name| (*name).clone())));
+        if body.include != 0 {
+            include.number(body.include);
+            heavy.include = include.value();
+        }
+    }
+    if shadowed && !texts.standard.is_empty() {
+        heavy.starts.extend_from_slice(&texts.standard);
+        heavy.starts.sort_unstable();
+        heavy.every = true;
+    }
+    heavy
 }
 
 /// Whether the file defines or imports a macro under the name of one of the standard library.

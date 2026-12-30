@@ -6,9 +6,8 @@ use serde_json::{Value, json};
 impl Texts {
     pub(in crate::infrastructure::facts) fn encode(&self) -> Value {
         let macros: Vec<Value> = self.macros.iter().map(|(name, arms)| json!([name, arms.iter().map(piece).collect::<Vec<_>>()])).collect();
-        let bodies: Vec<Value> = self.bodies.iter().map(|body| json!([body.start, body.digest, piece(&body.piece)])).collect();
-        let standard: Vec<u64> = self.standard.iter().flat_map(|(start, digest)| [u64::from(*start), *digest]).collect();
-        json!([macros, self.aliases, self.dynamic_names, bodies, standard])
+        let bodies: Vec<Value> = self.bodies.iter().map(|body| json!([body.start, body.include, piece(&body.piece), body.names])).collect();
+        json!([macros, self.aliases, self.dynamic_names, bodies, self.standard])
     }
 
     /// The read `value` holds, or none when it is not the value of [`Texts::encode`].
@@ -23,10 +22,10 @@ impl Texts {
             _ => None,
         };
         let body = |value: &Value| match value.as_array()?.as_slice() {
-            [start, digest, held] => Some(Body { start: u32::try_from(start.as_u64()?).ok()?, digest: digest.as_u64()?, piece: decode_piece(held)? }),
+            [start, include, held, names] => Some(Body { start: small(start)?, include: include.as_u64()?, piece: decode_piece(held)?, names: list(names, small)? }),
             _ => None,
         };
-        Some(Self { macros: list(macros, named)?.into_iter().collect(), aliases: list(aliases, alias)?.into_iter().collect(), dynamic_names: dynamic_names.as_bool()?, bodies: list(bodies, body)?, standard: pairs(standard)? })
+        Some(Self { macros: list(macros, named)?.into_iter().collect(), aliases: list(aliases, alias)?.into_iter().collect(), dynamic_names: dynamic_names.as_bool()?, bodies: list(bodies, body)?, standard: list(standard, small)? })
     }
 }
 
@@ -41,14 +40,8 @@ fn list<T>(value: &Value, one: impl Fn(&Value) -> Option<T>) -> Option<Vec<T>> {
     value.as_array()?.iter().map(one).collect()
 }
 
-/// The starts and digests that `value`, one list of both in turn, holds.
-fn pairs(value: &Value) -> Option<Vec<(u32, u64)>> {
-    let numbers = list(value, Value::as_u64)?;
-    let pairs = numbers.chunks_exact(2);
-    if !pairs.remainder().is_empty() {
-        return None;
-    }
-    pairs.map(|pair| Some((u32::try_from(pair[0]).ok()?, pair[1]))).collect()
+fn small(value: &Value) -> Option<u32> {
+    u32::try_from(value.as_u64()?).ok()
 }
 
 fn decode_piece(value: &Value) -> Option<Piece> {

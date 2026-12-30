@@ -2,18 +2,22 @@
 use super::tokens::{self, Found};
 use super::{Body, Call, Piece, STANDARD, Texts, starts_a_coroutine};
 use crate::infrastructure::facts::surface::Fnv;
+use crate::infrastructure::facts::{large, queries};
 use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast, ast::HasName as _};
+use std::collections::BTreeSet;
 
 /// The state of the read: the bodies the walk is in, the innermost last.
 #[derive(Default)]
 pub(in crate::infrastructure::facts) struct Reader {
     texts: Texts,
     open: Vec<Piece>,
+    /// What each body kept in `texts` mentions, until the names of the file are all known.
+    mentions: Vec<BTreeSet<String>>,
 }
 
 impl Reader {
-    /// What the file parsed to `tree` says, for a parse of its own.
-    pub(in crate::infrastructure::facts) fn of(tree: &SyntaxNode) -> Texts {
+    /// What the file parsed to `tree`, which spells `spelled`, says: for a parse of its own.
+    pub(in crate::infrastructure::facts) fn of(tree: &SyntaxNode, spelled: &BTreeSet<String>) -> Texts {
         let mut reader = Self::default();
         for event in tree.preorder_with_tokens() {
             match event {
@@ -23,7 +27,7 @@ impl Reader {
                 WalkEvent::Leave(NodeOrToken::Token(_)) => {}
             }
         }
-        reader.finish()
+        reader.finish(spelled)
     }
 
     pub(in crate::infrastructure::facts) fn enter(&mut self, node: &SyntaxNode) {
@@ -52,14 +56,20 @@ impl Reader {
         if !matters && piece.calls.is_empty() {
             return;
         }
-        let mut digest = Fnv::default();
-        digest.feed(&node.text().to_string());
-        let (start, digest) = (node.text_range().start().into(), digest.value());
-        if matters {
-            self.texts.bodies.push(Body { start, digest, piece });
-        } else {
-            self.texts.standard.push((start, digest));
+        let start = node.text_range().start().into();
+        if !matters {
+            self.texts.standard.push(start);
+            return;
         }
+        let include = if includes(&piece) {
+            let mut digest = Fnv::default();
+            digest.feed(&node.text().to_string());
+            digest.value()
+        } else {
+            0
+        };
+        self.mentions.push(large::mentioned(node));
+        self.texts.bodies.push(Body { start, include, piece, names: Vec::new() });
     }
 
     /// Counts a token of the innermost body. The tokens of a macro call are counted with the call.
@@ -80,7 +90,17 @@ impl Reader {
         });
     }
 
-    pub(in crate::infrastructure::facts) fn finish(self) -> Texts {
+    /// What the file, which spells `spelled`, says.
+    pub(in crate::infrastructure::facts) fn finish(mut self, spelled: &BTreeSet<String>) -> Texts {
+        for (body, mentions) in self.texts.bodies.iter_mut().zip(&self.mentions) {
+            // Few mentions are the parts a macro joins into names, which are matched one by one.
+            let joined: BTreeSet<String> = mentions.iter().filter(|part| part.contains('*')).cloned().collect();
+            let mentioned = spelled.iter().enumerate().filter(|(_, name)| {
+                let name = name.trim_start_matches("r#");
+                mentions.contains(name) || queries::names_one(&joined, name)
+            });
+            body.names = mentioned.filter_map(|(position, _)| u32::try_from(position).ok()).collect();
+        }
         self.texts
     }
 
@@ -116,6 +136,11 @@ impl Reader {
 /// included, is too heavy, or it calls a macro that may write more than its arguments.
 fn can_matter(piece: &Piece) -> bool {
     piece.written().is_over() || calls_unknown(piece)
+}
+
+/// Whether a call of `piece`, or one among its arguments, is `include!`.
+fn includes(piece: &Piece) -> bool {
+    piece.calls.iter().any(|call| call.name == "include" || includes(&call.args))
 }
 
 fn calls_unknown(piece: &Piece) -> bool {
