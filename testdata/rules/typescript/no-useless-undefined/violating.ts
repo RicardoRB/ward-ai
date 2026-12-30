@@ -6,3 +6,15 @@ function empty() {
 function stop(): void {
   return undefined;
 }
+function wait(): Promise<void> {
+  return undefined;
+}
+function maybe(): void | undefined {
+  return undefined;
+}
+function halt(): never | void {
+  return undefined;
+}
+function check(value: unknown): asserts value is string {
+  return undefined;
+}

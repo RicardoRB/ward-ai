@@ -10,12 +10,12 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 const VALUE: &str = "expressionSequence";
 
 /// Whether a member of the union `ty` is `void`.
-fn has_void(ty: &SyntaxNode) -> bool {
+pub(crate) fn has_void(ty: &SyntaxNode) -> bool {
     union_members(ty).into_iter().any(|member| leaf_text(member) == "void")
 }
 
 /// Whether `ty` is `Promise<T>` with a `void` among the members of `T`.
-fn is_promise_of_void(ty: &SyntaxNode) -> bool {
+pub(crate) fn is_promise_of_void(ty: &SyntaxNode) -> bool {
     ty.kind == "typeReference"
         && child_of(ty, "typeName").is_some_and(|name| leaf_text(name) == "Promise")
         && child_of(ty, "typeGeneric")

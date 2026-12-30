@@ -3,7 +3,7 @@
 
 use super::jsx_ref::ref_names;
 use super::super::union_types::union_members;
-use super::support::{ViewedCheck, child, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
+use super::support::{ViewedCheck, child, covers, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
@@ -345,6 +345,74 @@ impl ViewedCheck for UnassignedVarsCheck {
     }
 }
 
+/// The type aliases of a file, by the offset of the declared name, and the names that the types
+/// of the file read.
+struct Aliases<'t> {
+    declared: BTreeMap<usize, &'t SyntaxNode>,
+    read: BTreeMap<usize, usize>,
+}
+
+impl<'t> Aliases<'t> {
+    fn read(root: &'t SyntaxNode, scopes: &UnitScopes) -> Self {
+        let declared = nodes_of(root, "typeAliasDeclaration")
+            .into_iter()
+            .filter_map(|alias| Some((first_identifier_leaf(alias)?.span.start_offset(), child(alias, "type_")?)))
+            .collect();
+        let read = scopes
+            .references()
+            .iter()
+            .filter_map(|reference| {
+                let binding = reference.resolved.as_ref()?;
+                Some((reference.span.start_offset(), binding.declaration.start_offset()))
+            })
+            .collect();
+        Self { declared, read }
+    }
+
+    /// Whether no member of `ty`, aliases of the file opened, holds `undefined`.
+    fn excludes_undefined(&self, ty: &SyntaxNode, seen: &mut BTreeSet<usize>) -> bool {
+        union_members(ty).into_iter().all(|member| {
+            if matches!(text(member).as_str(), "undefined" | "any" | "unknown" | "void") {
+                return false;
+            }
+            let alias = self.read.get(&member.span.start_offset()).filter(|at| seen.insert(**at));
+            alias.and_then(|at| self.declared.get(at)).is_none_or(|aliased| self.excludes_undefined(aliased, seen))
+        })
+    }
+}
+
+/// The parts of the file that may not run when what holds them does.
+fn conditional_parts(node: &SyntaxNode, found: &mut Vec<Span>) {
+    let parts = node.children.iter();
+    match node.kind.as_str() {
+        "functionBody" | "arrowFunctionBody" | "iterationStatement" | "caseClause" | "defaultClause"
+        | "catchProduction" => found.push(node.span),
+        // without an `else` that may run, a branch is not sure; `try` may stop half way
+        "ifStatement" => found.extend(parts.filter(|part| part.kind == "statement").map(|part| part.span)),
+        "tryStatement" => found.extend(parts.filter(|part| part.kind == "block").map(|part| part.span)),
+        "singleExpression" => {
+            let lazy = node.children.iter().position(|part| matches!(text_of_token(part), "?" | "&&" | "||" | "??"));
+            found.extend(lazy.into_iter().flat_map(|at| &node.children[at + 1..]).map(|part| part.span));
+        }
+        _ => {}
+    }
+    node.children.iter().for_each(|child| conditional_parts(child, found));
+}
+
+/// The text of an operator, which is a token or a node around one.
+fn text_of_token(node: &SyntaxNode) -> &str {
+    match node.children.as_slice() {
+        [] => node.kind.trim_matches('\''),
+        [only] => text_of_token(only),
+        _ => "",
+    }
+}
+
+/// Whether the code at `write` has run whenever the code at `read` does.
+fn surely_runs(branches: &[Span], write: &Span, read: &Span) -> bool {
+    branches.iter().filter(|part| covers(part, write)).all(|part| covers(part, read))
+}
+
 /// Reports `value! ?? fallback`, like typescript-eslint `no-non-null-asserted-nullish-coalescing`. The
 /// `!` is left out where the compiler needs it to read the variable at all: a variable typed without
 /// `undefined`, declared without a value or `!`, and read in its own function before any assignment.
@@ -362,21 +430,19 @@ impl AssertedNullishCheck {
 
     /// The names declared without a value that the compiler refuses to read before an assignment,
     /// by the offset of the name.
-    fn unreadable(node: &SyntaxNode, found: &mut BTreeSet<usize>) {
+    fn unreadable(node: &SyntaxNode, aliases: &Aliases, found: &mut BTreeSet<usize>) {
         if node.kind == DECLARATION
             && !node.children.iter().any(|child| text(child) == "!")
-            && child(node, "typeAnnotation").and_then(|annotation| child(annotation, "type_")).is_some_and(Self::excludes_undefined)
-            && let Some(name) = first_identifier_leaf(node)
+            && child(node, "typeAnnotation")
+                .and_then(|annotation| child(annotation, "type_"))
+                .is_some_and(|ty| aliases.excludes_undefined(ty, &mut BTreeSet::new()))
+                && let Some(name) = first_identifier_leaf(node)
         {
             found.insert(name.span.start_offset());
         }
         for child in &node.children {
-            Self::unreadable(child, found);
+            Self::unreadable(child, aliases, found);
         }
-    }
-
-    fn excludes_undefined(ty: &SyntaxNode) -> bool {
-        union_members(ty).into_iter().all(|member| !matches!(text(member).as_str(), "undefined" | "any" | "unknown" | "void"))
     }
 
     /// Whether the use is in a function inside the one that declares the binding.
@@ -407,9 +473,11 @@ impl ViewedCheck for AssertedNullishCheck {
     fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let mut unvalued = BTreeMap::new();
         UnassignedVarsCheck::collect(root, &mut unvalued);
-        let mut unreadable = BTreeSet::new();
-        Self::unreadable(root, &mut unreadable);
         let scopes = view.scopes();
+        let mut unreadable = BTreeSet::new();
+        Self::unreadable(root, &Aliases::read(root, scopes), &mut unreadable);
+        let mut branches = Vec::new();
+        conditional_parts(root, &mut branches);
         // a declaration is a reference of its own name, so it is no write before the operand
         let needed = |operand: &SyntaxNode| {
             let Some(reference) = scopes.references().iter().find(|reference| reference.span == operand.span) else {
@@ -424,6 +492,7 @@ impl ViewedCheck for AssertedNullishCheck {
                         other.access == ReferenceAccess::Write
                             && other.span.start_offset() != declared
                             && other.span.start_offset() < operand.span.start_offset()
+                            && surely_runs(&branches, &other.span, &operand.span)
                     })
             })
         };

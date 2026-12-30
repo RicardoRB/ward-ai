@@ -2,11 +2,12 @@
 
 use super::support::{ReferencesByPlace, ViewedCheck};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::scope::BindingKind;
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The findings of another check, without those whose first name, the one the finding is about,
-/// resolves to a declaration of the file.
+/// resolves to a value that the file declares. A type of that name hides no value.
 #[derive(Debug, Clone)]
 pub struct BuiltInNameCheck<C>(C);
 
@@ -27,7 +28,8 @@ impl<C: RuleCheck> ViewedCheck for BuiltInNameCheck<C> {
             references
                 .inside(&span)
                 .next()
-                .is_none_or(|reference| reference.resolved.is_none())
+                .and_then(|reference| reference.resolved.as_ref())
+                .is_none_or(|binding| binding.kind == BindingKind::Type)
         });
         found
     }

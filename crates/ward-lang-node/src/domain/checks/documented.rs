@@ -1,6 +1,8 @@
 //! Forms that a rule's definition excepts and a shape cannot say: the findings of another check,
 //! without those at such a form.
 
+use super::eslint::returns::{has_void, is_promise_of_void};
+use super::union_types::union_members;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text};
@@ -33,7 +35,7 @@ pub enum Documented {
     WindowMember,
     /// The declaration list in the head of a `for`, whose names belong to the loop.
     LoopHead,
-    /// A member marked `override`, whose name the class it extends chose.
+    /// A member marked `override`, whose name the class it extends chose; its body is not excepted.
     Override,
 }
 
@@ -62,9 +64,14 @@ impl<C> DocumentedCheck<C> {
             Documented::LoopHead => loop_heads(root, &mut spans),
             Documented::Override => overrides(root, &mut spans),
         }
+        // a member or its name is excepted as written, not what stands inside it
+        let inside = !matches!(self.form, Documented::Override);
         found.retain(|matched| {
             matched.span.is_none_or(|span| {
-                !spans.iter().any(|&(start, end)| start <= span.start_offset() && span.end_offset() <= end)
+                let found = (span.start_offset(), span.end_offset());
+                !spans.iter().any(|&(start, end)| {
+                    if inside { start <= found.0 && found.1 <= end } else { (start, end) == found }
+                })
             })
         });
         found
@@ -145,8 +152,16 @@ fn needs_value(function: &SyntaxNode) -> bool {
                 .find_map(|holder| child(holder, "typeAnnotation"))
         })
         .is_some_and(|annotation| {
-            let written = text(annotation);
-            !matches!(written.trim_start_matches(':'), "void" | "undefined")
+            // a type predicate that asserts is left by a bare return
+            if text(annotation).trim_start_matches([':', ' ']).starts_with("asserts") {
+                return false;
+            }
+            child(annotation, "type_").is_none_or(|ty| {
+                let valueless = |member: &SyntaxNode| matches!(text(member).as_str(), "undefined" | "never");
+                !(has_void(ty)
+                    || union_members(ty).into_iter().any(is_promise_of_void)
+                    || union_members(ty).into_iter().all(valueless))
+            })
         })
 }
 
@@ -167,10 +182,24 @@ fn loop_heads(node: &SyntaxNode, spans: &mut Spans) {
 }
 
 fn overrides(node: &SyntaxNode, spans: &mut Spans) {
-    if node.kind == "propertyMemberDeclaration" && marked_override(node) {
-        spans.push(span_of(node));
+    if node.kind == "propertyMemberDeclaration"
+        && marked_override(node)
+        && let Some(name) = member_name(node)
+    {
+        spans.extend([span_of(node), span_of(name)]);
     }
     node.children.iter().for_each(|child| overrides(child, spans));
+}
+
+/// The first name written in a member, which is the member's own.
+fn member_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    if matches!(node.kind.as_str(), "propertyName" | "classElementName") {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .filter(|child| !matches!(child.kind.as_str(), "decoratorList" | "functionBody"))
+        .find_map(member_name)
 }
 
 /// Whether the modifiers of a member, outside its body, hold `override`.

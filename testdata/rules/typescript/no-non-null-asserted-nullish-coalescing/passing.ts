@@ -18,3 +18,14 @@ function inside() {
   let own: number | null;
   return own! ?? 0;
 }
+type Name = string;
+let named: Name;
+named! ?? "";
+let later: string;
+[1].forEach(() => {
+  later = "a";
+});
+later! ?? "";
+let half: string;
+if (ready) half = "a";
+half! ?? "";

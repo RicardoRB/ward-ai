@@ -7,3 +7,7 @@ let LOOSE = "LOOSE";
 export const PUBLIC_NAME = "PUBLIC_NAME";
 const TWICE = "TWICE";
 send(TWICE, TWICE);
+const LISTED = "LISTED";
+export { LISTED };
+const PRIMARY = "PRIMARY";
+export default PRIMARY;

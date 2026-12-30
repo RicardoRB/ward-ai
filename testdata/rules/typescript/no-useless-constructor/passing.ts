@@ -52,3 +52,13 @@ export class Mixed extends mix(Closed) {
     super();
   }
 }
+import { Elsewhere } from "./elsewhere";
+class Opened extends Elsewhere {
+  public constructor() {
+    super();
+  }
+}
+function hide() {
+  class Elsewhere {}
+  return Elsewhere;
+}

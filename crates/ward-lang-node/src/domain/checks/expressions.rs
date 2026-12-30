@@ -220,7 +220,7 @@ fn extends(class: &SyntaxNode) -> Option<&SyntaxNode> {
     clause.children.iter().find(|child| child.kind == "typeReference")
 }
 
-/// The classes that the file declares, by name.
+/// The classes that the file declares outside every body, by name.
 struct Classes<'t>(BTreeMap<String, Vec<&'t SyntaxNode>>);
 
 impl<'t> Classes<'t> {
@@ -236,7 +236,9 @@ impl<'t> Classes<'t> {
         {
             self.0.entry(text(name)).or_default().push(node);
         }
-        for child in &node.children {
+        // a class declared inside a body is another name than one of the same spelling outside it
+        let body = matches!(node.kind.as_str(), "functionBody" | "arrowFunctionBody" | "block" | "classTail" | "namespaceDeclaration");
+        for child in node.children.iter().filter(|_| !body) {
             self.add(child);
         }
     }

@@ -27,24 +27,48 @@ impl<C: RuleCheck> ViewedCheck for SingleUseConstantCheck<C> {
         bindings.sort_by_key(|binding| binding.declaration.start_offset());
         let mut exports = Vec::new();
         exported(root, &mut exports);
+        let mut lists = Vec::new();
+        export_lists(root, &mut lists);
         let mut found = self.0.matches(root, unit);
         found.retain(|matched| {
             matched.span.is_none_or(|span| {
-                !holds(&exports, &span) && !used_widely(scopes, &bindings, &span)
+                !holds(&exports, &span) && !used_widely(scopes, &bindings, &lists, &span)
             })
         });
         found
     }
 }
 
-/// The spans of the statements marked `export`, in source order; none holds another.
+/// The spans of the declarations that are themselves marked `export`, in source order; what the
+/// body of an exported function or class declares is not.
 fn exported(node: &SyntaxNode, spans: &mut Vec<Span>) {
-    let marked = node.kind == "exportStatement" || node.children.iter().any(|token| token.kind == "'export'");
-    if marked {
+    if node.children.iter().any(|token| token.kind == "'export'") || node.kind == "exportStatement" {
+        declared(node, spans);
+    }
+    node.children.iter().for_each(|child| exported(child, spans));
+}
+
+/// The spans of the parts of `export` statements that name what is declared elsewhere, in source
+/// order.
+fn export_lists(node: &SyntaxNode, spans: &mut Vec<Span>) {
+    let default_value = node.children.iter().any(|token| token.kind == "'default'")
+        && node.children.iter().any(|part| part.kind == "singleExpression");
+    if node.kind == "exportModuleItems" || default_value {
         spans.push(node.span);
         return;
     }
-    node.children.iter().for_each(|child| exported(child, spans));
+    node.children.iter().for_each(|child| export_lists(child, spans));
+}
+
+/// The declaration list that an export wraps.
+fn declared(node: &SyntaxNode, spans: &mut Vec<Span>) {
+    match node.kind.as_str() {
+        "variableStatement" | "variableDeclarationList" => spans.push(node.span),
+        "sourceElement" | "statement" | "exportStatement" | "exportElement" | "declaration" => {
+            node.children.iter().for_each(|child| declared(child, spans));
+        }
+        _ => {}
+    }
 }
 
 /// Whether one of the `spans` holds `inner`.
@@ -53,9 +77,9 @@ fn holds(spans: &[Span], inner: &Span) -> bool {
     spans[..after].last().is_some_and(|span| covers(span, inner))
 }
 
-/// Whether a binding that `statement` declares is exported or read more than once; `bindings`
-/// are in the order of their declarations.
-fn used_widely(scopes: &UnitScopes, bindings: &[&Binding], statement: &Span) -> bool {
+/// Whether a binding that `statement` declares is exported, also by one of the `lists`, or read
+/// more than once; `bindings` are in the order of their declarations.
+fn used_widely(scopes: &UnitScopes, bindings: &[&Binding], lists: &[Span], statement: &Span) -> bool {
     let first = bindings.partition_point(|binding| binding.declaration.start_offset() < statement.start_offset());
     bindings[first..]
         .iter()
@@ -63,6 +87,7 @@ fn used_widely(scopes: &UnitScopes, bindings: &[&Binding], statement: &Span) -> 
         .filter(|binding| covers(statement, &binding.declaration))
         .any(|binding| {
             binding.has(BindingFlag::Exported)
+                || scopes.uses_of(binding).iter().any(|reference| holds(lists, &reference.span))
                 || scopes
                     .uses_of(binding)
                     .iter()

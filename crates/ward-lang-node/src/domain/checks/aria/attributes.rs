@@ -127,8 +127,8 @@ pub struct JsxEmptyElementCheck {
     pub exempt: BTreeSet<String>,
     /// The message of each finding.
     pub message: String,
-    /// Whether an element written as the value of a prop is skipped: the component that takes it
-    /// may give it its content.
+    /// Whether an element that is the value of a prop, or of a property of an object that is, is
+    /// skipped: the component that takes it may give it its content.
     pub skip_props: bool,
 }
 
@@ -159,12 +159,26 @@ impl RuleCheck for JsxEmptyElementCheck {
             kind == jsx::ELEMENT || kind == jsx::SELF_CLOSING
         })
         .into_iter()
-        .filter(|visit| !(self.skip_props && visit.ancestors.iter().any(|node| node.kind == "jsxAttributeValue")))
+        .filter(|visit| !(self.skip_props && is_prop_value(&visit.ancestors)))
         .map(|visit| visit.node)
         .filter(|node| self.reportable(node))
         .collect();
         all(nodes, &self.message)
     }
+}
+
+/// Whether only braces, parentheses and object properties stand between a node and the prop it
+/// is in: an element, a function, an array or an operator there makes the node a part of the value.
+fn is_prop_value(ancestors: &[&SyntaxNode]) -> bool {
+    let wraps = |node: &&&SyntaxNode| match node.kind.as_str() {
+        "jsxExpressionContainer" | "objectLiteral" | "propertyAssignment" => true,
+        "jsxElement" | "expressionSequence" => node.children.len() == 1,
+        "singleExpression" => {
+            node.children.len() == 1 || node.children.first().is_some_and(|first| first.kind == "'('")
+        }
+        _ => false,
+    };
+    ancestors.iter().rev().find(|node| !wraps(node)).is_some_and(|node| node.kind == "jsxAttributeValue")
 }
 
 /// Reports a void element written with children, at the element.
@@ -356,7 +370,7 @@ impl RuleCheck for JsxHandlerPairCheck {
             .filter(|element| !selected_by(&self.exempt, element))
             .filter(|element| !(self.silent_on_spread && jsx::has_spread(element)))
             .filter(|element| {
-                !(self.skip_hidden && jsx::truthy_attribute(element, "aria-hidden", unit.text()).is_some())
+                !(self.skip_hidden && surely_hidden(element, unit.text()))
             })
             .filter(|element| {
                 // a handler set to null or undefined is no handler
@@ -370,6 +384,24 @@ impl RuleCheck for JsxHandlerPairCheck {
             .collect();
         all(nodes, &self.message)
     }
+}
+
+/// Whether the value of an attribute is written as an empty string.
+fn empty_value(attribute: &SyntaxNode, source: &str) -> bool {
+    jsx::value(attribute).is_some_and(|value| {
+        let written = jsx::raw(value, source).trim_matches(['{', '}', ' ']);
+        ["\"\"", "''", "``"].contains(&written)
+    })
+}
+
+/// Whether the element is written as hidden: `aria-hidden` alone or with `true`. A value that is
+/// computed may be false.
+fn surely_hidden(element: &SyntaxNode, source: &str) -> bool {
+    jsx::truthy_attribute(element, "aria-hidden", source).is_some_and(|attribute| {
+        jsx::value(attribute).is_none_or(|value| {
+            jsx::raw(value, source).trim_matches(['{', '}', ' ', '"', '\'']) == "true"
+        })
+    })
 }
 
 /// What a required attribute's static value must be: one of `values` when given, and not found
@@ -403,12 +435,12 @@ pub struct JsxRequiredAttributeCheck {
 }
 
 impl JsxRequiredAttributeCheck {
-    fn violation<'t>(&self, element: &'t SyntaxNode) -> Option<&'t SyntaxNode> {
+    fn violation<'t>(&self, element: &'t SyntaxNode, source: &str) -> Option<&'t SyntaxNode> {
         let Some(present) = jsx::attribute_named(element, &self.attribute) else {
             let named = selected_by(&self.named_by_aria, element)
                 && ["aria-label", "aria-labelledby"]
                     .iter()
-                    .any(|name| jsx::has_attribute(element, name));
+                    .any(|name| jsx::attribute_named(element, name).is_some_and(|label| !empty_value(label, source)));
             let spread = self.missing_on_spread && jsx::has_spread(element);
             return (!named && !spread).then_some(element);
         };
@@ -429,12 +461,12 @@ impl JsxRequiredAttributeCheck {
 }
 
 impl RuleCheck for JsxRequiredAttributeCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let nodes = jsx::tag_nodes(root)
             .into_iter()
             .filter(|element| selected_by(&self.elements, element))
             .filter(|element| !(self.rule.silent_on_spread && jsx::has_spread(element)))
-            .filter_map(|element| self.violation(element))
+            .filter_map(|element| self.violation(element, unit.text()))
             .collect();
         all(nodes, &self.message)
     }
