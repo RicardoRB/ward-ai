@@ -168,7 +168,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-uninit-assumed-init"
 kinds = ["expression"]
 shape = [
   "(expression (expression (pathInExpression .. #MaybeUninit '::' #uninit) '(' ')') '.' #assume_init '(' ')')",

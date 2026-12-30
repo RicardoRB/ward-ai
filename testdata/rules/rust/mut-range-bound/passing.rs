@@ -15,3 +15,16 @@ fn shrink(mut end: usize, mut other: usize) {
     // end -= 1
     let _ = text;
 }
+
+fn leaves(mut end: usize, mut start: usize) {
+    for i in 0..end {
+        if i > 3 {
+            end = i;
+            break;
+        }
+    }
+    for i in start..9 {
+        start += i;
+        break
+    }
+}

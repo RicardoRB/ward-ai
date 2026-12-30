@@ -2,7 +2,7 @@
 //! trait contradicts, and the inherent constructors that a missing `Default` impl leaves bare.
 use super::Found;
 use crate::domain::trees::{child, children, find, leaves, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// What one scope says about its types.
 struct Facts<'a> {
@@ -108,7 +108,10 @@ pub(super) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
 
 pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
-        let canonical = |b: &str| b.starts_with("{Some(self.cmp(") && b.ends_with("))}");
+        let canonical = |b: &str| {
+            b.starts_with("{Some(self.cmp(") && b.ends_with("))}")
+                || b.starts_with("{self.cmp(") && b.ends_with(").into()}")
+        };
         facts
             .traits
             .iter()
@@ -120,8 +123,8 @@ pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// The `to_` methods that take `self` of a type that the scope shows to be `Copy`: the conversion reads a copy.
-pub(super) fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Found> {
-    run(root, |facts| {
+pub fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Span> {
+    let found = run(root, |facts| {
         facts
             .inherent
             .iter()
@@ -131,7 +134,8 @@ pub(super) fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Found> {
             .filter(|f| child(f, "identifier").is_some_and(|name| text(name).starts_with("to_")))
             .map(|f| Found::sure(f.span))
             .collect()
-    })
+    });
+    found.into_iter().map(|one| one.span).collect()
 }
 
 pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {

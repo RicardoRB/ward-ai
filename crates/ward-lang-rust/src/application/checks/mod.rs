@@ -33,11 +33,11 @@ fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
     })
 }
 
-/// A `forbidden-node` shape of a receiver that a method name does not promise, kept off the `to_` methods of `Copy` types.
-fn self_convention() -> CheckFactory {
-    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+/// A `forbidden-node` shape whose matches the rest of the file can excuse.
+fn excused(exempt: lints::Exempt) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
         let inner = forbidden_node(body, table.clone())?;
-        Ok(BuiltCheck::Unit(lints::without_copy_conversions(Box::new(inner))))
+        Ok(BuiltCheck::Unit(lints::exempting(Box::new(inner), exempt)))
     })
 }
 
@@ -180,7 +180,10 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-update".to_owned(), message_only(lints::needless_update)),
         ("rust-missing-fields-in-debug".to_owned(), message_only(lints::missing_fields_in_debug)),
         ("rust-manual-noop-waker".to_owned(), message_only(lints::manual_noop_waker)),
-        ("rust-wrong-self-convention".to_owned(), self_convention()),
+        ("rust-wrong-self-convention".to_owned(), excused(lints::conversions_of_copy_types)),
+        ("rust-redundant-locals".to_owned(), excused(lints::moves_into_blocks)),
+        ("rust-uninit-assumed-init".to_owned(), excused(lints::arrays_of_uninit)),
+        ("rust-mut-range-bound".to_owned(), excused(lints::writes_that_leave)),
         ("rust-unnecessary-trailing-comma".to_owned(), message_only(lints::unnecessary_trailing_comma)),
     ]
 }

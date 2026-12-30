@@ -13,3 +13,24 @@ fn shrink(mut end: usize, mut start: usize) {
         }
     }
 }
+
+fn stays(mut end: usize) {
+    for i in 0..end {
+        end = i;
+        report();
+        break;
+    }
+    for i in 0..end {
+        for _ in 0..3 {
+            end = i;
+            break;
+        }
+    }
+    for i in 0..end {
+        if i > 1 {
+            end = i;
+            break;
+        }
+        end += 1;
+    }
+}

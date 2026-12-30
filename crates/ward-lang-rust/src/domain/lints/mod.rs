@@ -29,8 +29,10 @@ mod ranges;
 mod recursion;
 mod recursion_params;
 mod redundant_comparisons;
-mod self_convention;
+mod range_writes;
+mod rebinding;
 mod shadowing;
+mod shape_exemptions;
 mod similar_names;
 mod single_call;
 mod spacing;
@@ -38,6 +40,7 @@ mod sql_format;
 mod struct_update;
 mod structs;
 mod type_complexity;
+mod uninit_types;
 mod unsafe_blocks;
 mod wakers;
 
@@ -99,7 +102,11 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
-pub use self_convention::without_copy_conversions;
+pub use derives::conversions_of_copy_types;
+pub use range_writes::writes_that_leave;
+pub use rebinding::moves_into_blocks;
+pub use shape_exemptions::{Exempt, exempting};
+pub use uninit_types::arrays_of_uninit;
 pub use sql_format::without_constant_text;
 
 /// A `#[test]` attribute in a documentation example that rustdoc runs.

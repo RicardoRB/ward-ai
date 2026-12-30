@@ -8,3 +8,13 @@ fn shadow(value: u32) -> u32 {
     let _ = (text, other);
     value as u32
 }
+
+fn released_early(held: String, lock: Guard) {
+    {
+        let held = held;
+    }
+    if ready() {
+        let lock = lock;
+    }
+    rest();
+}
