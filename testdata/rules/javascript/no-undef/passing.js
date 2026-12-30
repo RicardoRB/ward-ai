@@ -7,3 +7,7 @@ export async function loadLater() {
   return [lru, readable, import.meta.url];
 }
 export const probed = typeof featureFlag === 'undefined' ? null : 1;
+function read(open) {
+  using handle = open();
+  return handle;
+}

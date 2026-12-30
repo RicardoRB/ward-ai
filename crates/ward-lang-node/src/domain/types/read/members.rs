@@ -126,12 +126,17 @@ fn optional(node: &SyntaxNode) -> u32 {
     if has_token(node, "?") { Member::OPTIONAL } else { 0 }
 }
 
-/// The flag of a signature whose written `this` parameter is `void`.
+/// The flag of a signature whose written `this` parameter is typed `void` and nothing more.
 fn receiver(signature: Option<&SyntaxNode>) -> u32 {
     let void_this = signature
         .and_then(|signature| find(signature, "parameterList").or_else(|| find(signature, "formalParameterList")))
-        .is_some_and(|list| parts(list).iter().any(|parameter| sigs::is_this_parameter(parameter) && leaves(parameter).last().is_some_and(|token| token == "void")));
+        .is_some_and(|list| parts(list).iter().any(|parameter| sigs::is_this_parameter(parameter) && is_typed_void(parameter)));
     if void_this { Member::THIS_VOID } else { 0 }
+}
+
+/// Whether the annotation of the parameter is `void` alone, not `T | void` or `() => void`.
+fn is_typed_void(parameter: &SyntaxNode) -> bool {
+    find(parameter, TYPE_ANNOTATION).is_some_and(|annotation| leaves(annotation) == [":", "void"])
 }
 
 fn other(node: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {

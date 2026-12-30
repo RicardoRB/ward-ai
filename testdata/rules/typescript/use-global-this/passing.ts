@@ -7,3 +7,6 @@ export class Wrapper {
     }
   }
 }
+const width = window.innerWidth;
+self.postMessage("ready");
+window.addEventListener("resize", layout);

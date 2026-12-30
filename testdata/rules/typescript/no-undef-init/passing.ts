@@ -11,3 +11,5 @@ export const missing = undefined;
 for (const marker = undefined; ; ) {
   break;
 }
+using first = undefined;
+await using second = undefined;

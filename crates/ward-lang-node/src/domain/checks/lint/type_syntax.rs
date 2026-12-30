@@ -55,23 +55,6 @@ fn uses(holder: &SyntaxNode, name: &str) -> usize {
         .count()
 }
 
-/// Whether a parameter passes `name` to a generic type, as `Map<string, T>` does: replacing the
-/// parameter there changes what the signature accepts. An array of `T` accepts what an array of
-/// `unknown` does.
-fn types_a_generic(holder: &SyntaxNode, name: &str) -> bool {
-    holder
-        .children
-        .iter()
-        .filter(|child| ![TYPE_ANNOTATION, TYPE_PARAMETERS, ARROW_BODY].contains(&child.kind.as_str()))
-        .flat_map(|child| nodes_of(child, "typeReference"))
-        .filter(|reference| {
-            children_of(reference, "typeName").first().is_none_or(|generic| !["Array", "ReadonlyArray"].contains(&text_of(generic).as_str()))
-        })
-        .flat_map(|reference| children_of(reference, "typeGeneric"))
-        .flat_map(|arguments| nodes_of(arguments, "typeName"))
-        .any(|argument| text_of(argument) == name)
-}
-
 /// Whether the return type is declared and no parameter has a default value: otherwise the type
 /// parameter may be used by the inferred return type or the default, which the signature does not show.
 fn is_fully_declared(holder: &SyntaxNode) -> bool {
@@ -102,7 +85,7 @@ impl RuleCheck for UnnecessaryTypeParametersCheck {
             .flat_map(|holder| {
                 type_parameters(holder)
                     .into_iter()
-                    .filter(move |(name, _)| uses(holder, name) == 1 && !types_a_generic(holder, name))
+                    .filter(move |(name, _)| uses(holder, name) == 1)
                     .map(|(_, parameter)| RuleMatch::at(parameter.span, self.message.clone()))
             })
             .collect()

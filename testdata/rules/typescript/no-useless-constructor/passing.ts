@@ -30,3 +30,25 @@ export class Opened extends Guarded {
     super(value);
   }
 }
+class Closed {
+  protected constructor(value: number) {}
+}
+export class Unlocked extends Closed {
+  public constructor(value: number) {
+    super(value);
+  }
+}
+class Sealed {
+  private constructor() {}
+}
+class Between extends Sealed {}
+export class Reopened extends Between {
+  public constructor() {
+    super();
+  }
+}
+export class Mixed extends mix(Closed) {
+  public constructor() {
+    super();
+  }
+}

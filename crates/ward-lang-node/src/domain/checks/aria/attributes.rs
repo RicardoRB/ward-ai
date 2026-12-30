@@ -127,6 +127,9 @@ pub struct JsxEmptyElementCheck {
     pub exempt: BTreeSet<String>,
     /// The message of each finding.
     pub message: String,
+    /// Whether an element written as the value of a prop is skipped: the component that takes it
+    /// may give it its content.
+    pub skip_props: bool,
 }
 
 impl JsxEmptyElementCheck {
@@ -156,6 +159,7 @@ impl RuleCheck for JsxEmptyElementCheck {
             kind == jsx::ELEMENT || kind == jsx::SELF_CLOSING
         })
         .into_iter()
+        .filter(|visit| !(self.skip_props && visit.ancestors.iter().any(|node| node.kind == "jsxAttributeValue")))
         .map(|visit| visit.node)
         .filter(|node| self.reportable(node))
         .collect();
@@ -336,16 +340,24 @@ pub struct JsxHandlerPairCheck {
     pub pairs: Vec<HandlerPair>,
     /// The elements that need no partner.
     pub exempt: Vec<ElementSpec>,
+    /// Whether an element with a spread is skipped: it may carry the partner.
+    pub silent_on_spread: bool,
+    /// Whether an element hidden by `aria-hidden` is skipped.
+    pub skip_hidden: bool,
     /// The message of each finding.
     pub message: String,
 }
 
 impl RuleCheck for JsxHandlerPairCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let nodes = jsx::tag_nodes(root)
             .into_iter()
             .filter(|element| jsx::is_dom_element(element))
             .filter(|element| !selected_by(&self.exempt, element))
+            .filter(|element| !(self.silent_on_spread && jsx::has_spread(element)))
+            .filter(|element| {
+                !(self.skip_hidden && jsx::truthy_attribute(element, "aria-hidden", unit.text()).is_some())
+            })
             .filter(|element| {
                 // a handler set to null or undefined is no handler
                 let names: Vec<String> = jsx::attributes(element)
@@ -384,12 +396,21 @@ pub struct JsxRequiredAttributeCheck {
     pub rule: ValueRule,
     /// The message of each finding.
     pub message: String,
+    /// The elements that `aria-label` or `aria-labelledby` name instead of the attribute.
+    pub named_by_aria: Vec<ElementSpec>,
+    /// Whether an element without the attribute and with a spread is skipped.
+    pub missing_on_spread: bool,
 }
 
 impl JsxRequiredAttributeCheck {
     fn violation<'t>(&self, element: &'t SyntaxNode) -> Option<&'t SyntaxNode> {
         let Some(present) = jsx::attribute_named(element, &self.attribute) else {
-            return Some(element);
+            let named = selected_by(&self.named_by_aria, element)
+                && ["aria-label", "aria-labelledby"]
+                    .iter()
+                    .any(|name| jsx::has_attribute(element, name));
+            let spread = self.missing_on_spread && jsx::has_spread(element);
+            return (!named && !spread).then_some(element);
         };
         let literal = jsx::literal(present)?;
         if self

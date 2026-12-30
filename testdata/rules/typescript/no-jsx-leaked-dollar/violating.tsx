@@ -1,1 +1,1 @@
-const price = <span>${amount}</span>;
+const price = <span>Total: ${amount}</span>;

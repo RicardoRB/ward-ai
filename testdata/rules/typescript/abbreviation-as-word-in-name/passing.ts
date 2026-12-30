@@ -22,3 +22,6 @@ class __BUILD_HOLDER {
 }
 interface __BUILD_SHAPE {}
 enum __BUILD_KINDS {}
+class Client extends Base {
+  override openHTTPSConnection() {}
+}

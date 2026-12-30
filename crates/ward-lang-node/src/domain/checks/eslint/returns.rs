@@ -1,5 +1,6 @@
 //! The eslint checks of the values a function returns: mixed returns and promise executors.
 
+use super::super::union_types::union_members;
 use super::functions::returns_in;
 use super::tree::{NESTED_BODIES, arguments_of, child_of, has_child, is_arrow, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -8,16 +9,29 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 const VALUE: &str = "expressionSequence";
 
-/// The return types that take a `return` with no value: it gives the function's declared result.
-const VOID_RESULTS: [&str; 2] = ["void", "Promise<void>"];
+/// Whether a member of the union `ty` is `void`.
+fn has_void(ty: &SyntaxNode) -> bool {
+    union_members(ty).into_iter().any(|member| leaf_text(member) == "void")
+}
 
-/// Whether the function declares that it returns nothing, alone or in a union.
+/// Whether `ty` is `Promise<T>` with a `void` among the members of `T`.
+fn is_promise_of_void(ty: &SyntaxNode) -> bool {
+    ty.kind == "typeReference"
+        && child_of(ty, "typeName").is_some_and(|name| leaf_text(name) == "Promise")
+        && child_of(ty, "typeGeneric")
+            .and_then(|generic| child_of(generic, "typeArgumentList"))
+            .and_then(|list| child_of(list, "typeArgument"))
+            .and_then(|argument| child_of(argument, "type_"))
+            .is_some_and(has_void)
+}
+
+/// Whether the function declares a result that a `return` with no value gives: `void`, or a
+/// promise of it, alone or in a union.
 fn declares_void(function: &SyntaxNode) -> bool {
     let holder = child_of(function, "callSignature").unwrap_or(function);
-    child_of(holder, "typeAnnotation").is_some_and(|annotation| {
-        let text: String = leaf_text(annotation).chars().filter(|c| !c.is_whitespace()).collect();
-        text.trim_start_matches(':').split('|').any(|part| VOID_RESULTS.contains(&part))
-    })
+    child_of(holder, "typeAnnotation")
+        .and_then(|annotation| child_of(annotation, "type_"))
+        .is_some_and(|ty| has_void(ty) || union_members(ty).into_iter().any(is_promise_of_void))
 }
 
 /// Reports a `return` that disagrees with the first `return` of its function about carrying a

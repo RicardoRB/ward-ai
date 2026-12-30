@@ -1,5 +1,9 @@
 //! The factories of the scoped checks.
 
+use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::checks::documented::{Documented, DocumentedCheck};
+use crate::domain::checks::scoped::documented::{FlattenableChainCheck, SingleUseConstantCheck};
+use ward_analysis_engine::domain::check::UnresolvedNameCheck;
 use crate::domain::checks::scoped::block_var::BlockScopedVarCheck;
 use crate::domain::checks::scoped::common_js::CommonJsCheck;
 use crate::domain::checks::scoped::distance::VariableDistanceCheck;
@@ -9,6 +13,8 @@ use crate::domain::checks::scoped::focused_tests::FocusedTestCheck;
 use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
 use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
 use crate::domain::checks::scoped::jsx_key::JsxKeyCheck;
+use crate::domain::checks::eslint::functions::PreferRestParamsCheck;
+use crate::domain::checks::scoped::local_name::BuiltInNameCheck;
 use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
 use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
 use crate::domain::checks::scoped::loop_function::LoopFunctionCheck;
@@ -29,7 +35,6 @@ use crate::domain::checks::scoped::use_before_define::{
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody, forbidden_node};
 use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::exclude_glob;
 
 fn built<C: ViewedCheck + 'static>(check: C) -> Result<BuiltCheck, BodyError> {
@@ -149,6 +154,31 @@ fn extend_native(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(ExtendNativeCheck::new(forbidden_node(body, ModifierTable::none())?))
 }
 
+fn built_in_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(BuiltInNameCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
+fn prefer_rest_params(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(BuiltInNameCheck::new(PreferRestParamsCheck::new(body.required("message")?)))
+}
+
+fn single_use_constant(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(SingleUseConstantCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
+fn flattenable_chain(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(FlattenableChainCheck::new(forbidden_node(body, ModifierTable::none())?))
+}
+
+/// The unresolved global names, without the reads that only that environment's object serves.
+fn environment_global(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let names = body.required("names")?;
+    let names = JavaRegex::new(&names).map_err(|error| BodyError::Invalid(error.to_string()))?;
+    let unresolved = UnresolvedNameCheck::new(body.required("message")?, names);
+    let documented = DocumentedCheck::new(unresolved, Documented::WindowMember);
+    Ok(BuiltCheck::Unit(Box::new(documented)))
+}
+
 fn use_expect(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(UseExpectCheck::new(forbidden_node(body, ModifierTable::none())?))
 }
@@ -166,6 +196,11 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("node-focused-tests".to_owned(), CheckFactory::new(focused_tests)),
         ("node-no-common-js".to_owned(), CheckFactory::new(common_js)),
         ("node-no-extend-native".to_owned(), CheckFactory::new(extend_native)),
+        ("node-built-in-name".to_owned(), CheckFactory::new(built_in_name)),
+        ("node-single-use-constant".to_owned(), CheckFactory::new(single_use_constant)),
+        ("node-flattenable-chain".to_owned(), CheckFactory::new(flattenable_chain)),
+        ("node-environment-global".to_owned(), CheckFactory::new(environment_global)),
+        ("node-prefer-rest-params".to_owned(), CheckFactory::new(prefer_rest_params)),
         ("node-use-expect".to_owned(), CheckFactory::new(use_expect)),
         ("node-jsx-key-in-iterable".to_owned(), CheckFactory::new(jsx_key)),
         (

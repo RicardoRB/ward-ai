@@ -2,7 +2,8 @@
 //! unused parameters and variables that are read but never assigned.
 
 use super::jsx_ref::ref_names;
-use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
+use super::super::union_types::union_members;
+use super::support::{ViewedCheck, child, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
@@ -345,8 +346,8 @@ impl ViewedCheck for UnassignedVarsCheck {
 }
 
 /// Reports `value! ?? fallback`, like typescript-eslint `no-non-null-asserted-nullish-coalescing`. The
-/// `!` on a variable that was declared without a value and has not been assigned yet is left out:
-/// there it tells the compiler to read the variable at all.
+/// `!` is left out where the compiler needs it to read the variable at all: a variable typed without
+/// `undefined`, declared without a value or `!`, and read in its own function before any assignment.
 #[derive(Debug, Clone)]
 pub struct AssertedNullishCheck {
     message: String,
@@ -357,6 +358,37 @@ impl AssertedNullishCheck {
     #[must_use]
     pub const fn new(message: String) -> Self {
         Self { message }
+    }
+
+    /// The names declared without a value that the compiler refuses to read before an assignment,
+    /// by the offset of the name.
+    fn unreadable(node: &SyntaxNode, found: &mut BTreeSet<usize>) {
+        if node.kind == DECLARATION
+            && !node.children.iter().any(|child| text(child) == "!")
+            && child(node, "typeAnnotation").and_then(|annotation| child(annotation, "type_")).is_some_and(Self::excludes_undefined)
+            && let Some(name) = first_identifier_leaf(node)
+        {
+            found.insert(name.span.start_offset());
+        }
+        for child in &node.children {
+            Self::unreadable(child, found);
+        }
+    }
+
+    fn excludes_undefined(ty: &SyntaxNode) -> bool {
+        union_members(ty).into_iter().all(|member| !matches!(text(member).as_str(), "undefined" | "any" | "unknown" | "void"))
+    }
+
+    /// Whether the use is in a function inside the one that declares the binding.
+    fn in_closure(scopes: &UnitScopes, from: usize, declaring: usize) -> bool {
+        let mut current = Some(from);
+        while let Some(scope) = current.filter(|id| *id != declaring).and_then(|id| scopes.scopes().get(id)) {
+            if matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda) {
+                return true;
+            }
+            current = scope.parent;
+        }
+        false
     }
 
     /// The operand of `operand! ?? fallback`, when `node` is one.
@@ -375,24 +407,29 @@ impl ViewedCheck for AssertedNullishCheck {
     fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let mut unvalued = BTreeMap::new();
         UnassignedVarsCheck::collect(root, &mut unvalued);
+        let mut unreadable = BTreeSet::new();
+        Self::unreadable(root, &mut unreadable);
         let scopes = view.scopes();
-        let unassigned = |operand: &SyntaxNode| {
+        // a declaration is a reference of its own name, so it is no write before the operand
+        let needed = |operand: &SyntaxNode| {
             let Some(reference) = scopes.references().iter().find(|reference| reference.span == operand.span) else {
                 return false;
             };
             reference.resolved.as_ref().is_some_and(|binding| {
-                unvalued.contains_key(&binding.declaration.start_offset())
+                let declared = binding.declaration.start_offset();
+                unvalued.contains_key(&declared)
+                    && unreadable.contains(&declared)
+                    && !Self::in_closure(scopes, reference.scope, binding.scope)
                     && !scopes.uses_of(binding).iter().any(|other| {
                         other.access == ReferenceAccess::Write
-                            // the declaration is a reference of its own name
-                            && other.span.start_offset() != binding.declaration.start_offset()
+                            && other.span.start_offset() != declared
                             && other.span.start_offset() < operand.span.start_offset()
                     })
             })
         };
         nodes_of(root, "singleExpression")
             .into_iter()
-            .filter(|node| Self::asserted(node).is_some_and(|operand| !unassigned(operand)))
+            .filter(|node| Self::asserted(node).is_some_and(|operand| !needed(operand)))
             .map(|node| RuleMatch::at(node.span, self.message.clone()))
             .collect()
     }

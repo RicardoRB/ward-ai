@@ -25,3 +25,9 @@ function measure(flag: boolean): number | undefined {
   }
   return;
 }
+function nested(flag: boolean): { a: string | void | number } | undefined {
+  if (flag) {
+    return { a: 1 };
+  }
+  return;
+}

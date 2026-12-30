@@ -12,3 +12,9 @@ function later() {
   chosen = 1;
   return value;
 }
+let kept: string;
+kept! ?? '';
+function inside() {
+  let own: number | null;
+  return own! ?? 0;
+}

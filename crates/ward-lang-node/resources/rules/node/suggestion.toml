@@ -39,6 +39,7 @@ kinds = ["classElement"]
 shape = [
   "(classElement 'static' (block '{' '}'))",
 ]
+not-descendant-shape = ["comment"]
 message = "unexpected empty static block"
 '''
 
@@ -55,6 +56,7 @@ kinds = ["classElement"]
 shape = [
   "(classElement #static (block '{' '}'))",
 ]
+not-descendant-shape = ["comment"]
 message = "unexpected empty static block"
 '''
 
@@ -267,12 +269,12 @@ message = "variables should not be deleted"
 [[rules]]
 id = "ward:typescript/no-alert"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
@@ -283,12 +285,12 @@ message = "unexpected alert"
 [[rules]]
 id = "ward:javascript/no-alert"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
@@ -611,8 +613,9 @@ kinds = ["variableDeclaration"]
 shape = [
   "(variableDeclaration .. '=' (| #undefined 'undefined'))",
 ]
-ancestor-kinds = ["variableStatement", "forVariableDeclarationList"]
+ancestor-kinds = ["variableStatement", "forVariableDeclarationList", "usingDeclaration"]
 not-ancestor-shape = [
+  "(usingDeclaration ..)",
   "(variableStatement (varModifier 'const') ..)",
   "(forVariableDeclarationList (varModifier 'const') ..)",
 ]
@@ -632,8 +635,9 @@ kinds = ["variableDeclaration"]
 shape = [
   "(variableDeclaration .. '=' (| #undefined 'undefined'))",
 ]
-ancestor-kinds = ["variableStatement", "variableDeclarationList", "forVariableDeclarationList"]
+ancestor-kinds = ["variableStatement", "variableDeclarationList", "forVariableDeclarationList", "usingDeclaration"]
 not-ancestor-shape = [
+  "(usingDeclaration ..)",
   "(variableStatement (varModifier 'const') ..)",
   "(variableDeclarationList (varModifier 'const') ..)",
   "(forVariableDeclarationList (varModifier 'const') ..)",
@@ -831,6 +835,10 @@ with-child = ["arguments"]
 shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argumentList (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..) ')'))",
 ]
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression singleExpression (| '.' '?.' '[') ..) ..) ..)",
+]
 message = "use the spread operator instead of .apply()"
 '''
 
@@ -847,6 +855,10 @@ kinds = ["singleExpression"]
 with-child = ["arguments"]
 shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..))",
+]
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression singleExpression (| '.' '?.' '[') ..) ..) ..)",
 ]
 message = "use the spread operator instead of .apply()"
 '''
@@ -930,6 +942,12 @@ with-child = ["'delete'"]
 shape = [
   "(singleExpression 'delete' _)",
 ]
+# a computed key that is not a literal uses the object as a map
+not-shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (! (singleExpression literal))) ']'))",
+  "(singleExpression 'delete' (singleExpression (singleExpression (singleExpression #process) '.' #env) '.' _))",
+  "(singleExpression 'delete' (singleExpression _ arguments))",
+]
 message = "do not use the delete operator; it changes the object's shape"
 '''
 
@@ -945,6 +963,12 @@ kinds = ["singleExpression"]
 with-child = ["'delete'"]
 shape = [
   "(singleExpression 'delete' _)",
+]
+# a computed key that is not a literal uses the object as a map
+not-shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (! (singleExpression literal))) ']'))",
+  "(singleExpression 'delete' (singleExpression (singleExpression (singleExpression #process) '.' #env) '.' _))",
+  "(singleExpression 'delete' (singleExpression _ arguments))",
 ]
 message = "do not use the delete operator; it changes the object's shape"
 '''
@@ -1473,7 +1497,7 @@ severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-runtime-module"
 kinds = ["importStatement"]
 shape = [
   "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
@@ -1489,7 +1513,7 @@ severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-runtime-module"
 kinds = ["importStatement"]
 shape = [
   "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
@@ -1671,7 +1695,7 @@ severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "unresolved-name"
+check = "node-environment-global"
 names = 'window|self|global'
 message = "use globalThis instead of the environment specific global"
 '''
@@ -1684,7 +1708,7 @@ severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "unresolved-name"
+check = "node-environment-global"
 names = 'window|self|global'
 message = "use globalThis instead of the environment specific global"
 '''
@@ -1707,6 +1731,7 @@ not-ancestor-shape = [
   "(namespaceDeclaration .. 'module' StringLiteral ..)",
   "(namespaceDeclaration .. 'global' ..)",
 ]
+not-shape = ["(interfaceDeclaration .. (interfaceExtendsClause ..) ..)"]
 message = "use a function type instead of an interface with one call signature"
 '''
 
@@ -2127,7 +2152,7 @@ message = "label is defined but never used"
 [[rules]]
 id = "ward:javascript/prefer-rest-params"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
@@ -2139,7 +2164,7 @@ message = "use the rest parameters instead of 'arguments'"
 [[rules]]
 id = "ward:typescript/prefer-rest-params"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]

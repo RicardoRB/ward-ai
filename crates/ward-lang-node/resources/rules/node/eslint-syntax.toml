@@ -474,12 +474,12 @@ message = "do not leave console calls in code; use a logger"
 [[rules]]
 id = "ward:typescript/no-object-constructor"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression 'new' #Object (arguments '(' ')'))",
@@ -492,12 +492,12 @@ message = "write an object literal instead of calling Object"
 [[rules]]
 id = "ward:javascript/no-object-constructor"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression 'new' #Object (arguments '(' ')'))",
@@ -632,14 +632,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "singleExpression", "variableDeclaration"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
-  "(singleExpression (identifierName (identifier $n)))",
   "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
@@ -661,14 +660,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "singleExpression", "variableDeclaration"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
-  "(singleExpression (identifierName (identifier $n)))",
   "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
@@ -1031,7 +1029,7 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-id-length"
 kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
   "(assignable Identifier/^.$/)",
@@ -1055,7 +1053,7 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-id-length"
 kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
   "(assignable Identifier/^.$/)",

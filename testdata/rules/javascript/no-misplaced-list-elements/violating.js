@@ -8,3 +8,4 @@ const m7 = <div>{x && <li />}</div>;
 const m8 = <ul>{x ? <li /> : null}</ul>;
 const m9 = <section><li>b</li></section>;
 const m10 = <div>{x ? <li /> : null}</div>;
+export const boxed = <div><li>three</li></div>;

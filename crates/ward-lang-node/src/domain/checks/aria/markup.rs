@@ -321,7 +321,12 @@ impl RuleCheck for MisplacedListElementCheck {
             .into_iter()
             .filter(|visit| jsx::element_name(visit.node) == "li")
             .filter(|visit| {
-                rendered_parent(visit).is_some_and(|name| !LIST_CONTAINERS.contains(&name.as_str()))
+                // a component decides itself what element holds its children
+                rendered_parent(visit).is_some_and(|name| {
+                    !LIST_CONTAINERS.contains(&name.as_str())
+                        && !name.starts_with(char::is_uppercase)
+                        && !name.contains('.')
+                })
             })
             .map(|visit| visit.node)
             .collect();

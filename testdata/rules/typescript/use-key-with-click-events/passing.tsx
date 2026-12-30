@@ -6,3 +6,4 @@ const j = <Foo onClick={go} />;
 const k = <select onClick={go} />;
 const l = <div onClick={undefined} />;
 const m = <div onClick={null} />;
+export const veiled = <div aria-hidden="true" onClick={close} />;

@@ -19,3 +19,20 @@ export class Plain extends Base {
     super();
   }
 }
+class Open {
+  constructor(value: number) {
+    log(value);
+  }
+}
+export class Again extends Open {
+  public constructor(value: number) {
+    super(value);
+  }
+}
+class Implicit {}
+class Deeper extends Implicit {}
+export class Last extends Deeper {
+  public constructor() {
+    super();
+  }
+}

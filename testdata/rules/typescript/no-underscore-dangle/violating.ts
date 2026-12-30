@@ -9,5 +9,3 @@ function readLocal(input: string): string {
 function readMember(_input: { _secret: string }): string {
   return _input._secret;
 }
-const { size } = measure({ _inner: 1 });
-const [left] = [_hidden], _right = size;

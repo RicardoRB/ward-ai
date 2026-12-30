@@ -13,3 +13,6 @@ class $HTMLDATAReader {
 }
 interface __HTMLDATAShape {}
 enum __BUILDLABELkinds {}
+class Server extends Base {
+  closeHTTPSConnection() {}
+}

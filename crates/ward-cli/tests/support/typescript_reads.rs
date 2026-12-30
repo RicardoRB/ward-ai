@@ -156,3 +156,36 @@ fn a_unit_whose_edit_starts_or_stops_reading_trees_is_cached_accordingly() {
     let other_library = LIBRARY.replace("'<b>x</b>';", "location.search;");
     step(&warm, "no unit reads the constant", &[("src/lib.ts", &other_library)], 1);
 }
+
+/// #1415: a method declared with `this: void` reads no receiver, so reading it unbound is not
+/// reported; an edit of the declaration in another file is read by the warm run.
+#[test]
+fn typescript_void_receiver_of_another_file_is_part_of_the_cache_key() {
+    let library = "export class Panel {\n  close(this: void): void {}\n  open(): void {}\n  either(this: Panel | void): void {}\n  made(this: (value: number) => void): void {}\n}\n";
+    let main = "import { Panel } from './library';\n\nexport function wire(panel: Panel) {\n  const close = panel.close;\n  const open = panel.open;\n  const either = panel.either;\n  const made = panel.made;\n  return [close, open, either, made];\n}\n";
+    let files = [("src/library.ts", library), ("src/main.ts", main)];
+    let warm = Project::new(&files);
+    for (path, text) in &configuration("src/**/*.ts", "typescript.unbound-method") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 3, "only `this: void` reads no receiver: {base:?}");
+    for (text, count) in [(library.replace("this: void)", ")"), 4), (library.to_owned(), 3)] {
+        warm.write("src/library.ts", &text);
+        let (found, _) = warm.check();
+        assert_eq!(found, warm.cold().check().0, "warm and cold differ");
+        assert_eq!(found.len(), count, "{found:?}");
+    }
+}
+
+/// #1415: a `toString` property is one only when it may hold a function.
+#[test]
+fn typescript_a_to_string_property_counts_only_when_it_may_be_a_function() {
+    let main = "declare const arrow: { toString: () => string };\ndeclare const text: { toString: string };\ndeclare const either: { toString: number | undefined };\nclass Named {\n  toString = 'name';\n}\nexport const shown = [`${arrow}`, `${text}`, `${either}`, `${new Named()}`];\n";
+    let project = Project::new(&[("src/main.ts", main)]);
+    for (path, text) in &configuration("src/**/*.ts", "typescript.no-base-to-string") {
+        project.write(path, text);
+    }
+    let (found, _) = project.check();
+    assert_eq!(found.len(), 3, "all but the function: {found:?}");
+}

@@ -51,3 +51,15 @@ const stopAll = (flag: boolean): void => {
   }
   return;
 };
+async function either(flag: boolean): Promise<void | number> {
+  if (flag) {
+    return 42;
+  }
+  return;
+}
+function grouped(flag: boolean): (void) | number {
+  if (flag) {
+    return 1;
+  }
+  return;
+}

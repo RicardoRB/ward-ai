@@ -45,6 +45,7 @@ kinds = ["jsxElement"]
 shape = [
   "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
 ]
+not-shape = ["(jsxElement jsxOpeningElement (jsxText JsxText/^\\$$/) jsxExpressionContainer jsxClosingElement)"]
 message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
 '''
 
@@ -61,6 +62,7 @@ kinds = ["jsxElement"]
 shape = [
   "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
 ]
+not-shape = ["(jsxElement jsxOpeningElement (jsxText JsxText/^\\$$/) jsxExpressionContainer jsxClosingElement)"]
 message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
 '''
 
