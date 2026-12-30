@@ -41,6 +41,7 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-control-statement", conditions::control_statement),
     ("swift-unnecessary-parentheses", conditions::unnecessary_parentheses),
     ("swift-accessibility-trait-for-button", crate::domain::checks::gestures::tap_without_trait),
+    ("swift-discarded-observer", crate::domain::checks::returned::discarded_observer),
     (
         "swift-duplicate-enum-cases",
         declarations::duplicate_enum_cases,

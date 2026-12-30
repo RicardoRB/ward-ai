@@ -44,6 +44,7 @@ pub mod over_facts;
 pub mod quick;
 pub mod redundant;
 pub mod redundant_self;
+pub mod returned;
 pub mod repeated_block;
 pub mod shadowing;
 pub mod shorthand;

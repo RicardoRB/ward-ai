@@ -251,12 +251,7 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement (postfix_expression (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')) trailing_closure))",
-  "(statement (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')))",
-]
+check = "swift-discarded-observer"
 message = "keep the token that addObserver(forName:) returns, or the observer cannot be removed"
 '''
 
