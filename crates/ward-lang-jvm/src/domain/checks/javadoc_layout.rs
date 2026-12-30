@@ -122,6 +122,17 @@ fn blank_inline_tags(row: &str) -> String {
     chars.into_iter().collect()
 }
 
+/// Whether an at sign after `before` reads as a block tag: it opens the text of the comment or
+/// follows a whole sentence. In the middle of a sentence it is a word of that sentence.
+fn opens_a_tag(before: &str) -> bool {
+    if !before.ends_with(char::is_whitespace) && !before.ends_with(COMMENT_OPENING) {
+        return false;
+    }
+    let text = before.trim_start().trim_start_matches(COMMENT_OPENING).trim_start_matches('*');
+    let text = text.trim();
+    text.is_empty() || text.ends_with(['.', '!', '?'])
+}
+
 /// A one-line Javadoc that holds a block tag.
 pub fn single_line_javadoc() -> FindBoxed {
     let block = regex(
@@ -135,8 +146,14 @@ pub fn single_line_javadoc() -> FindBoxed {
                 if rows.len() != 1 {
                     return None;
                 }
-                let found = block.captures(&blank_inline_tags(&rows[0].text))?;
-                let (start, _) = found.range(0)?;
+                let row = blank_inline_tags(&rows[0].text);
+                let chars: Vec<char> = row.chars().collect();
+                let start = block
+                    .captures_all(&row)
+                    .into_iter()
+                    .filter_map(|found| found.range(0))
+                    .map(|(start, _)| start)
+                    .find(|&start| opens_a_tag(&chars[..start].iter().collect::<String>()))?;
                 Some(Hit::at(rows[0].at(start, comment.span)))
             })
             .collect()
