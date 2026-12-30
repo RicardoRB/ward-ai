@@ -26,19 +26,7 @@ final class MayThrow {
     int first = values[0];
   }
 
-  void divide(int divisor) {
-    int quotient = 1 / divisor;
-  }
-
-  void shrink(int total, int parts) {
-    total %= parts;
-  }
-
   void narrow(Object value) {
     String text = (String) value;
-  }
-
-  void length(int[] values) {
-    int size = values.length;
   }
 }

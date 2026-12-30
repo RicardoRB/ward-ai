@@ -447,36 +447,39 @@ fn pure(written: &str) -> bool {
 }
 
 /// Whether an expression in the statement can do more than compute a value: it indexes an array,
-/// reads a member of something other than `this`, divides by what may be zero or casts a reference.
-fn may_act(statement: &SyntaxNode) -> bool {
+/// reads a member of a class other than its own, which may load that class, or casts a reference.
+/// A member of the class itself or of a value that `own` names is only read.
+fn may_act(statement: &SyntaxNode, own: &BTreeSet<String>) -> bool {
     all_descendants(statement)
         .into_iter()
         .filter(|node| node.kind == EXPRESSION)
         .any(|node| match node.children.as_slice() {
             [_, open, ..] if open.kind == "'['" => true,
-            [owner, dot, _] if dot.kind == "'.'" => !matches!(text(owner).as_str(), "this" | "Integer" | "Long" | "Short" | "Byte" | "Character" | "Float" | "Double" | "Math"),
-            [_, sign, divisor] if matches!(sign.kind.as_str(), "'/'" | "'%'" | "'/='" | "'%='") => !is_nonzero_literal(divisor),
+            [owner, dot, _] if dot.kind == "'.'" => !own.contains(&chain_root(owner)),
             [open, .., _] if open.kind == "'('" => node.children.iter().any(|c| c.kind == "typeType" && !is_primitive_type(c)),
             _ => false,
         })
 }
 
-fn is_nonzero_literal(divisor: &SyntaxNode) -> bool {
-    let written = text(divisor);
-    written.starts_with(|c: char| c.is_ascii_digit()) && written.chars().any(|c| matches!(c, '1'..='9'))
+/// The first name of `a.b.c`.
+fn chain_root(owner: &SyntaxNode) -> String {
+    match owner.children.as_slice() {
+        [left, dot, _] if dot.kind == "'.'" => chain_root(left),
+        _ => text(owner),
+    }
 }
 
 fn is_primitive_type(ty: &SyntaxNode) -> bool {
     matches!(text(ty).as_str(), "int" | "long" | "double" | "float" | "short" | "byte" | "char" | "boolean")
 }
 
-fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Builtin) -> bool {
+fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, own: &BTreeSet<String>, update: &Builtin) -> bool {
     let written = text(statement);
     if written == "return;" {
         return true;
     }
-    // Reading another object or class, indexing and dividing can throw or load a class.
-    if may_act(statement) {
+    // Reading another class can load it, and indexing and casting are meant to throw.
+    if may_act(statement, own) {
         return false;
     }
     if kid(statement, "localVariableDeclaration").is_some() {
@@ -487,7 +490,7 @@ fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Buil
         .is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
 }
 
-fn is_useless(method: &SyntaxNode, update: &Builtin) -> bool {
+fn is_useless(method: &SyntaxNode, members: &BTreeSet<String>, update: &Builtin) -> bool {
     let is_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
     let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
         .and_then(|body| kid(body, "block"))
@@ -498,9 +501,26 @@ fn is_useless(method: &SyntaxNode, update: &Builtin) -> bool {
         .filter(|n| n.kind == "variableDeclaratorId")
         .map(text)
         .collect();
+    let mut own = &names | members;
+    own.extend(["this", "Integer", "Long", "Short", "Byte", "Character", "Float", "Double", "Math"].map(str::to_owned));
     is_void
         && statements.iter().any(|s| text(s) != "return;")
-        && statements.iter().all(|s| is_local_work(s, &names, update))
+        && statements.iter().all(|s| is_local_work(s, &names, &own, update))
+}
+
+/// The names of the class around a method and of its fields.
+fn own_members(ancestors: &[&SyntaxNode]) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    if let Some(class) = ancestors.iter().rev().find(|a| a.kind == "classDeclaration") {
+        names.insert(name(class));
+        let fields = kid(class, "classBody")
+            .map(|body| kids(body, "classBodyDeclaration"))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")));
+        names.extend(fields.flat_map(all_descendants).filter(|n| n.kind == "variableDeclaratorId").map(text));
+    }
+    names
 }
 
 /// A void method that only works on its own parameters and locals.
@@ -516,7 +536,7 @@ pub fn useless_void_method() -> FindBoxed {
                         .children
                         .iter()
                         .any(|c| text(c).starts_with("@Override"));
-                is_useless(visit.node, &update) && !overrides
+                is_useless(visit.node, &own_members(up), &update) && !overrides
             })
             .map(|visit| Hit::with(visit.node.span, name(visit.node)))
             .collect()

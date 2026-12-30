@@ -19,3 +19,27 @@ final class Constants {
     int top = Integer.MAX_VALUE;
   }
 }
+
+final class OnlyReads {
+  private static final int LIMIT = 10;
+
+  void read(java.awt.Point point) {
+    int x = point.x;
+  }
+
+  void length(int[] values) {
+    int size = values.length;
+  }
+
+  void constant() {
+    int top = OnlyReads.LIMIT;
+  }
+
+  void divide(int left, int right) {
+    int quotient = left / right;
+  }
+
+  void shrink(int total, int parts) {
+    total %= parts;
+  }
+}
