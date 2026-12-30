@@ -24,3 +24,22 @@ final class Eager {
     return instance;
   }
 }
+
+final class ShadowsVolatile {
+  private volatile Object value;
+
+  static final class Inner {
+    private Object value;
+
+    Object get() {
+      if (value == null) { // BAD
+        synchronized (this) {
+          if (value == null) {
+            value = new Object();
+          }
+        }
+      }
+      return value;
+    }
+  }
+}

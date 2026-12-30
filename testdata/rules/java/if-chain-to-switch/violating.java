@@ -34,3 +34,18 @@ class Selector {
     }
   }
 }
+
+class ShadowedSelector {
+  private long code;
+
+  String f(int code) {
+    if (code == 1) { // BAD
+      return "a";
+    } else if (code == 2) {
+      return "b";
+    } else if (code == 3) {
+      return "c";
+    }
+    return "d";
+  }
+}

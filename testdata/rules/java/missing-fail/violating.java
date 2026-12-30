@@ -45,3 +45,17 @@ class ReturnsTest {
 
   void parse(String text) {}
 }
+
+class FailsOnlySometimes {
+  @Test
+  public void maybe() {
+    try { // BAD
+      parse("");
+    } catch (IllegalArgumentException expected) {
+      return;
+    }
+    if (strict()) {
+      fail();
+    }
+  }
+}

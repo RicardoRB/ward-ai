@@ -244,15 +244,27 @@ ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #org '.' #mockito ..) ..) ..)",
 ]
 shape = [
-  "(expression (expression (expression (methodCall #doReturn (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s:_) ')'))) '.' (methodCall _ (arguments ..)))",
+  "(expression (expression (expression (methodCall #doReturn (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s:_) ')'))) '.' (methodCall $m (arguments ..)))",
 ]
-scope-kinds = ["compilationunit"]
+scope-kinds = ["block", "methodDeclaration", "constructorDeclaration", "classBody"]
+scope-declaration-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclaratorId $s)) ..) ..) ..)",
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (identifier $s) '=' _) ..) ..)",
+  "(methodDeclaration .. (formalParameters .. (^ (variableDeclaratorId $s)) ..) ..)",
+  "(constructorDeclaration .. (formalParameters .. (^ (variableDeclaratorId $s)) ..) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $s) .. ..) ..) ..))) ..)",
+]
 not-scope-shape = [
   "(^ (variableDeclarator (variableDeclaratorId $s) '=' (variableInitializer (expression (methodCall #spy (arguments ..))))))",
   "(^ (expression $s '=' (expression (methodCall #spy (arguments ..)))))",
   "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Spy) ..))) .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $s) ..) ..) ..))))",
-  "(^ (expression (expression (methodCall (identifier 'when') (arguments '(' (expressionList (expression $s '.' (methodCall ..))) ')'))) '.' (methodCall #thenThrow (arguments ..))))",
-  "(^ (expression (expression (methodCall #doThrow (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s) ')'))))",
+]
+every-ancestor-kinds = ["methodDeclaration", "classBody"]
+every-ancestor-not-shape = [
+  "(methodDeclaration .. (^ (expression (expression (methodCall (identifier 'when') (arguments '(' (expressionList (expression $s '.' (methodCall $m (arguments ..)))) ')'))) '.' (methodCall #thenThrow (arguments ..)))))",
+  "(methodDeclaration .. (^ (expression (expression (expression (methodCall #doThrow (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s) ')'))) '.' (methodCall $m (arguments ..)))))",
+  "(classBody .. (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|BeforeEach) ..))) .. (^ (expression (expression (methodCall (identifier 'when') (arguments '(' (expressionList (expression $s '.' (methodCall $m (arguments ..)))) ')'))) '.' (methodCall #thenThrow (arguments ..))))) ..)",
+  "(classBody .. (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|BeforeEach) ..))) .. (^ (expression (expression (expression (methodCall #doThrow (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s) ')'))) '.' (methodCall $m (arguments ..))))) ..)",
 ]
 message = "when(mock.call()).thenReturn(value) checks the value type at compile time and reads better than doReturn; keep doReturn only for a spy or a call that throws"
 '''

@@ -126,11 +126,13 @@ not-shape = [
   "(statement 'try' (block '{' .. (_ (^ (methodCall IDENTIFIER/^assert/ (arguments ..)))) '}') ..)",
 ]
 next-of = "blockStatement"
-not-next-shape = ["(^ (methodCall IDENTIFIER/^fail$/ (arguments ..)))"]
 every-ancestor-kinds = ["methodDeclaration", "classBodyDeclaration"]
 every-ancestor-not-shape = [
   "(methodDeclaration _ #main|setUp|tearDown ..)",
   "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|After|BeforeClass|AfterClass|BeforeEach|AfterEach|BeforeAll|AfterAll) ..))) ..)",
+]
+not-next-shape = [
+  "(blockStatement (statement (expression .. (methodCall IDENTIFIER/^fail$/ (arguments ..))) ';'))",
 ]
 message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
 '''
@@ -151,7 +153,7 @@ shape = [
 not-shape = [
   "(^ 'null')",
   "(^ 'instanceof')",
-  "(^ (methodCall #isNull|nonNull (arguments ..)))",
+  "(^ (expression (| #Objects (expression _ '.' #Objects)) '.' (methodCall #isNull|nonNull (arguments '(' (expressionList (expression $p)) ')'))))",
 ]
 message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
 '''

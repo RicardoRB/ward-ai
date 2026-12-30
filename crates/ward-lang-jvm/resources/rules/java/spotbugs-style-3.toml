@@ -37,7 +37,10 @@ shape = [
   "(expression 'new' (creator (| (createdName #URLClassLoader) (createdName #java '.' #net '.' #URLClassLoader)) ..))",
 ]
 every-ancestor-kinds = ["methodCall"]
-every-ancestor-not-shape = ["(methodCall #doPrivileged (arguments ..))"]
+every-ancestor-not-shape = [
+  "(methodCall #doPrivileged (arguments '(' (expressionList (| (expression (lambdaExpression ..)) (expression '(' (typeType ..) ')' (expression (lambdaExpression ..))) (expression 'new' (creator _ (classCreatorRest _ (classBody ..)))))) ')'))",
+  "(methodCall #doPrivileged (arguments '(' (expressionList (| (expression (lambdaExpression ..)) (expression '(' (typeType ..) ')' (expression (lambdaExpression ..))) (expression 'new' (creator _ (classCreatorRest _ (classBody ..))))) ',' (! (^ (creator (createdName .. IDENTIFIER/ClassLoader$/ ..) ..))) ..) ')'))",
+]
 message = "a class loader is created outside doPrivileged"
 '''
 

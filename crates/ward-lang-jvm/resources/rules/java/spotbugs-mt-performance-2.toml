@@ -45,8 +45,11 @@ kinds = ["statement>'if'"]
 shape = [
   "(statement 'if' '(' (expression $x:IDENTIFIER '==' 'null') ')' (statement (block '{' (blockStatement (statement 'synchronized' '(' _ ')' (block '{' (blockStatement (statement 'if' '(' (expression $x '==' 'null') ')' ..)) ..))) ..)) ..)",
 ]
-every-ancestor-kinds = ["classBody"]
-every-ancestor-not-shape = [
+scope-kinds = ["classBody"]
+scope-declaration-shape = [
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $x) .. ..) ..) ..))) ..)",
+]
+not-scope-shape = [
   "(classBody .. (classBodyDeclaration .. (modifier 'volatile') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $x) ..) ..) ..))) ..)",
 ]
 message = "double-checked locking is broken unless the field is volatile; use a holder class"

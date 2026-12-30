@@ -121,7 +121,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression 'new' (creator _ (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration block) (classBodyDeclaration block)* '}'))))",
+  "(expression 'new' (creator _ (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration ';')* (classBodyDeclaration block) (classBodyDeclaration (| block ';'))* '}'))))",
 ]
 message = "double-brace initialization creates an anonymous subclass; fill a collection with its constructor or a factory"
 '''

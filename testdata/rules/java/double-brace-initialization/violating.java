@@ -22,3 +22,7 @@ final class TwoBlocks {
     };
   }
 }
+
+class TwoBlocks {
+  Object list = new ArrayList<String>() {{ add("a"); } ; { add("b"); }}; // BAD
+}
