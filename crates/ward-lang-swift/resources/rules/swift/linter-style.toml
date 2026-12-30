@@ -212,21 +212,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["constant_declaration"]
-shape = [
-  "(constant_declaration 'let' (| (pattern_initializer #_ initializer) (pattern_initializer_list (pattern_initializer #_ initializer) ..)) ..)",
-]
-every-ancestor-kinds = ["closure_expression", "variable_declaration", "subscript_declaration", "function_declaration"]
-# closures, properties and result builder functions may need let _, since _ = is no view there
-every-ancestor-not-shape = [
-  "closure_expression",
-  "variable_declaration",
-  "(subscript_declaration (subscript_head (^ (attribute_name .. (^ Identifier/Builder$/))) ..) ..)",
-  "(function_declaration (function_head (^ (attribute_name .. (^ Identifier/Builder$/))) ..) ..)",
-  "(function_declaration .. (function_name #body) (function_signature (^ #content) (^ Contextual_keyword/^some$/)) ..)",
-  "(function_declaration .. (function_name #makeBody) (function_signature (^ #configuration) (^ Contextual_keyword/^some$/)) ..)",
-]
+check = "swift-redundant-discardable-let"
 message = "discard the result with _ = instead of let _ ="
 '''
 
@@ -243,7 +229,7 @@ kinds = ["expression"]
 shape = [
   # `a = a op b c` is `a op= b c` only when what follows binds tighter than `op`, or is the same
   # associative operator
-  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'+' _) (| (binary_expression '+'|'*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'+' _) (| (binary_expression '+'|'-'|'*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
   "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'-' _) (| (binary_expression '*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
   "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'*' _) (| (binary_expression '*' _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
   "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'/' _) (| (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",

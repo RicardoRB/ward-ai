@@ -15,3 +15,22 @@ struct Panel {
         return content
     }
 }
+
+@ViewBuilder func returnedRows() -> some View {
+    let _ = warmUp()
+    return Text("row")
+}
+
+struct Returned: ViewModifier {
+    func body(content: Content) -> some View {
+        let _ = warmUp()
+        return content
+    }
+}
+
+@ViewBuilder func helperRows() -> some View {
+    func measure() {
+        let _ = warmUp()
+    }
+    Text("row")
+}

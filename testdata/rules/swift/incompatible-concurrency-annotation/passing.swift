@@ -25,3 +25,5 @@ internal extension Inner {
 public func same<T: Equatable>(_ a: T, _ b: T) -> Bool { a == b }
 @preconcurrency @MainActor public protocol Screen {}
 @preconcurrency public func run(_ body: @Sendable () -> Void) {}
+
+@_Concurrency.preconcurrency @_Concurrency.MainActor public struct Panel {}

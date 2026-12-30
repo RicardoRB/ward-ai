@@ -36,3 +36,7 @@ class Derived: Base { static let a = 1 }
 class Mixed { static let a = 1; var b = 2 }
 struct Nothing {}
 actor Shared { static let a = 1 }
+
+@Foundation.objcMembers class Bridged {
+    static let a = 1
+}

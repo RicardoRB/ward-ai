@@ -40,3 +40,10 @@ B0 [declaration@35, expression@36, expression@37, expression@38] -> B1
   s:param b @#parameter(0)
   s:param flag @#parameter(0)
 B1 [exit]
+== steps(2)
+graph steps(2)
+B0 [expression@42, expression@43] -> B1
+  p:a p:b r:a w:a r:a r:b w:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]

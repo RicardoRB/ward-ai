@@ -20,3 +20,7 @@ func keep(_ body: @escaping @autoclosure () -> Int) {}
 @objc var tag = 1
 @IBAction func tapped() {}
 @NSManaged var name: String
+
+struct Qualified {
+    @SwiftUI.State var count = 0
+}

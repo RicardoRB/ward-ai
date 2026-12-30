@@ -1,6 +1,7 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
 pub mod taint;
 
+use crate::domain::checks::discardable;
 use crate::domain::checks::distance;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
@@ -40,6 +41,7 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-unused-definition", whole_run),
     ("swift-duplicate-imports", declarations::duplicate_imports),
     ("swift-control-statement", conditions::control_statement),
+    ("swift-redundant-discardable-let", discardable::redundant_discardable_let),
     ("swift-unnecessary-parentheses", conditions::unnecessary_parentheses),
     ("swift-accessibility-trait-for-button", crate::domain::checks::gestures::tap_without_trait),
     ("swift-discarded-observer", crate::domain::checks::returned::discarded_observer),

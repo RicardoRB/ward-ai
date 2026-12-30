@@ -14,3 +14,15 @@ struct Plain {
     func dynamicallyCall(withArguments values: [Int]) -> Int { values.count }
     static func buildEither(first: Int) -> Int { first }
 }
+
+struct Weight {
+    static func -- (left: Weight, right: Weight) -> Weight { left }
+}
+
+@resultBuilder
+struct OuterBuilder {
+    static func buildBlock(_ parts: Int...) -> Int { parts.count }
+    struct Inner {
+        static func buildBlock(_ parts: Int...) -> Int { parts.count }
+    }
+}

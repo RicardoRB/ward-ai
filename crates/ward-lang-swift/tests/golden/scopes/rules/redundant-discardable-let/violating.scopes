@@ -2,6 +2,9 @@ module
   function compute @1:6
   function run @2:6
   class Panel @5:8
+  function returnedRows @19:19
+  class Returned @24:8
+  function helperRows @31:19
   function @1:1
     block @1:23
   function @2:1
@@ -22,6 +25,21 @@ module
       parameter content @13:16
       block @13:47
         constant _ @14:13
+  function @19:1
+    block @19:47
+      constant _ @20:9
+  class @24:1 open
+    function body @25:10
+    function @25:5
+      parameter content @25:15
+      block @25:46
+        constant _ @26:13
+  function @31:1
+    block @31:45
+      function measure @32:10
+      function @32:5
+        block @32:20
+          constant _ @33:13
 references
   3:9 _ write -> block constant _ @3:9
   3:13 compute read -> module function compute @1:6
@@ -34,3 +52,12 @@ references
   14:13 _ write -> block constant _ @14:13
   14:17 compute read -> module function compute @1:6
   15:16 content read -> function parameter content @13:16
+  20:9 _ write -> block constant _ @20:9
+  20:13 warmUp read -> unresolved
+  21:12 Text read -> unresolved
+  26:13 _ write -> block constant _ @26:13
+  26:17 warmUp read -> unresolved open
+  27:16 content read -> function parameter content @25:15
+  33:13 _ write -> block constant _ @33:13
+  33:17 warmUp read -> unresolved
+  35:5 Text read -> unresolved

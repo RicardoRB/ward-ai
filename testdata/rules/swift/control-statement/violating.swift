@@ -12,3 +12,7 @@ func closures(values: [Int], flag: Bool) {
     default: break
     }
 }
+
+func pick(table: [Bool: Int]) {
+    if (table[{ true }()] == 1) {}
+}

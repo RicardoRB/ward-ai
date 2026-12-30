@@ -24,3 +24,7 @@ struct Meters {
         lhs = lhs - rhs
     }
 }
+
+func drift(a: inout Int, b: Int, c: Int) {
+    a = a + b - c
+}

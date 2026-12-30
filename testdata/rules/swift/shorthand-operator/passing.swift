@@ -37,3 +37,8 @@ func order(a: Int, b: Int, flag: Bool) {
     x = b - x
     x = flag ? x + 1 : x
 }
+
+func steps(a: inout Int, b: Int) {
+    a = a - 1 + 2
+    a = a * b - 1
+}

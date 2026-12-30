@@ -1,5 +1,5 @@
 //! Checks of what a file declares and of how a statement or a call is laid out over its lines.
-use super::trees::{child, compact, descendants, end_line, has_token, leaves};
+use super::trees::{attribute_name, child, compact, descendants, end_line, has_token, leaves};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -196,7 +196,7 @@ fn marked(declaration: &SyntaxNode, names: &[&str]) -> bool {
         .chain(heads)
         .filter_map(|owner| child(owner, "attributes"))
         .flat_map(|attributes| descendants(attributes, "attribute_name"))
-        .any(|name| names.contains(&compact(name).as_str()))
+        .any(|name| names.contains(&attribute_name(name).as_str()))
 }
 
 fn only_static_members(declaration: &SyntaxNode) -> bool {

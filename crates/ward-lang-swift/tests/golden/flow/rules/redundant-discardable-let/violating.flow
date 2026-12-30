@@ -29,3 +29,28 @@ B0 [declaration@14, return_statement@15] -> B1
   s:param content @#parameter(0)
   s:call compute(0)
 B1 [exit]
+== returnedRows(0)
+graph returnedRows(0)
+B0 [declaration@20, return_statement@21] -> B1
+  w:_
+  s:call warmUp(0)
+  s:call Text(1)
+B1 [exit]
+== Returned#body(1)
+graph Returned#body(1)
+B0 [declaration@26, return_statement@27] -> B1
+  p:content w:_ r:content
+  s:param content @#parameter(0)
+  s:call warmUp(0)
+B1 [exit]
+== helperRows(0)
+graph helperRows(0)
+B0 [expression@35] -> B1
+  s:call Text(1)
+B1 [exit]
+== measure(0)
+graph measure(0)
+B0 [declaration@33] -> B1
+  w:_
+  s:call warmUp(0)
+B1 [exit]

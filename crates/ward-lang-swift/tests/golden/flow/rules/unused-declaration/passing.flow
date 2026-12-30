@@ -109,3 +109,37 @@ B1 [exit]
 graph Starter#main(0)
 B0 [entry] -> B1
 B1 [exit]
+== Scale#callAsFunction(1)
+graph Scale#callAsFunction(1)
+B0 [expression@64] -> B1
+  p:value r:value
+  s:param value @#parameter(0)
+B1 [exit]
+== Scale#==(2)
+graph Scale#==(2)
+B0 [expression@65] -> B1
+  p:left p:right
+  s:param left @#parameter(0)
+  s:param right @#parameter(0)
+B1 [exit]
+== Scale#+(2)
+graph Scale#+(2)
+B0 [expression@66] -> B1
+  p:left p:right r:left
+  s:param left @#parameter(0)
+  s:param right @#parameter(0)
+B1 [exit]
+== scaled(2)
+graph scaled(2)
+B0 [declaration@70, return_statement@71] -> B1
+  p:one p:two r:one r:two w:same r:same r:one r:two r:one
+  s:param one @#parameter(0)
+  s:param two @#parameter(0)
+B1 [exit]
+== QualifiedBuilder#buildBlock(1)
+graph QualifiedBuilder#buildBlock(1)
+B0 [expression@78] -> B1
+  p:parts r:parts
+  s:param parts @#parameter(0)
+  s:member count@parts:Int(1)
+B1 [exit]

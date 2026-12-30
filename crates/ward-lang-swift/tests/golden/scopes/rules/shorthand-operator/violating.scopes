@@ -2,6 +2,7 @@ module
   function run @1:6
   function combine @7:6
   class Meters @16:8
+  function drift @28:6
   function @1:1
     block @1:12
       variable count @2:9
@@ -23,6 +24,11 @@ module
       parameter rhs @21:40
       block @21:53
         variable sum @22:13
+  function @28:1
+    parameter a @28:12
+    parameter b @28:26
+    parameter c @28:34
+    block @28:42
 references
   2:9 count write -> block variable count @2:9
   3:5 count write -> block variable count @2:9
@@ -62,3 +68,7 @@ references
   24:9 lhs write -> function parameter lhs @21:21
   24:15 lhs read -> function parameter lhs @21:21
   24:21 rhs read -> function parameter rhs @21:40
+  29:5 a write -> function parameter a @28:12
+  29:9 a read -> function parameter a @28:12
+  29:13 b read -> function parameter b @28:26
+  29:17 c read -> function parameter c @28:34

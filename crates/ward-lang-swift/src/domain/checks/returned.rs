@@ -203,8 +203,7 @@ fn ends_in_else(node: &SyntaxNode) -> bool {
 
 fn branches(node: &SyntaxNode, found: &mut HashSet<usize>) {
     match node.kind.as_str() {
-        "code_block" => returned_block(node, found),
-        "switch_case" => returned_block(node, found),
+        "code_block" | "switch_case" => returned_block(node, found),
         _ => node
             .children
             .iter()

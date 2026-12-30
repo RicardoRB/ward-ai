@@ -2,7 +2,7 @@
 //! `SwiftMemberDeclarations` and `SwiftUseScan`) writes it: imported modules and spelled names,
 //! declared types, plain functions and stored properties, public declarations, and the names the
 //! file reads and assigns. A name read in an inheritance clause counts as `conformance:<name>`.
-use crate::domain::checks::trees::{descendants, text_of, utf8_offset};
+use crate::domain::checks::trees::{compact, descendants, text_of, utf8_offset};
 use crate::domain::scopes::expressions::{assignment, interpolated_words, plain_name};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::LazyLock;
@@ -191,7 +191,7 @@ fn implicit_calls(declaration: &SyntaxNode, found: &mut HashSet<Span>) {
         .iter()
         .filter(|c| c.kind == "attributes")
         .flat_map(|c| descendants(c, "attribute_name"))
-        .map(text_of)
+        .map(|name| last_component(&text_of(name)).to_owned())
         .collect();
     let has = |wanted: &str| attributes.iter().any(|attribute| attribute == wanted);
     let builder = has("resultBuilder");
@@ -199,7 +199,7 @@ fn implicit_calls(declaration: &SyntaxNode, found: &mut HashSet<Span>) {
     if !builder && !callable {
         return;
     }
-    for function in descendants(declaration, "function_declaration") {
+    for function in members(declaration) {
         let Some(name) = function.children.iter().find(|c| c.kind == "function_name") else {
             continue;
         };
@@ -208,6 +208,19 @@ fn implicit_calls(declaration: &SyntaxNode, found: &mut HashSet<Span>) {
             found.insert(name.span);
         }
     }
+}
+
+/// The functions declared by a type itself, not those of a type or function inside it.
+fn members(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut out = Vec::new();
+    for child in &node.children {
+        if child.kind == "function_declaration" {
+            out.push(child);
+        } else if !TYPE_KINDS.contains(&child.kind.as_str()) {
+            out.extend(members(child));
+        }
+    }
+    out
 }
 
 fn declare_protocol(node: &SyntaxNode, unit: &SourceUnit, found: &mut Collected) {
@@ -267,7 +280,8 @@ fn declare_function(node: &SyntaxNode, context: Context, unit: &SourceUnit, foun
     if context != Context::Local {
         add_public(node, name, unit, "public:function", found);
     }
-    if found.implicit_calls.contains(&name.span) {
+    // `value()` calls `callAsFunction` without naming it
+    if found.implicit_calls.contains(&name.span) || (context == Context::Member && text_of(name) == "callAsFunction") {
         return;
     }
     if context != Context::Blocked && whole(PLAIN_FUNCTION_HEADER.as_ref(), &header) {
@@ -347,9 +361,29 @@ fn assigned_target(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     (assignment(operators) == "=").then(|| plain_name(target)).flatten()
 }
 
+/// The operators that using `operator` also calls: `!=` is made from `==`, and the other
+/// comparisons from `<`.
+fn implied_operator(operator: &str) -> Option<&'static str> {
+    match operator {
+        "!=" => Some("=="),
+        ">" | "<=" | ">=" => Some("<"),
+        _ => None,
+    }
+}
+
 fn collect_uses(node: &SyntaxNode, excluded: &HashSet<Span>, used: &mut BTreeSet<String>, conformance: bool) {
-    if node.kind == "import_declaration" {
+    // the operator that a declaration names is no use of it
+    if matches!(node.kind.as_str(), "import_declaration" | "operator_declaration") {
         return;
+    }
+    if node.kind == "operator_" {
+        let operator = compact(node);
+        used.extend(implied_operator(&operator).map(str::to_owned));
+        used.insert(operator);
+    }
+    // a `case` pattern may match through `~=`
+    if node.kind == "switch_case" {
+        used.insert("~=".to_owned());
     }
     if node.kind == "string_literal" {
         used.extend(interpolated_words(&text_of(node)));
@@ -361,5 +395,9 @@ fn collect_uses(node: &SyntaxNode, excluded: &HashSet<Span>, used: &mut BTreeSet
         used.insert(if conformance { format!("{CONFORMANCE_PREFIX}{name}") } else { name.clone() });
     }
     let in_clause = conformance || node.kind == "type_inheritance_clause";
-    node.children.iter().for_each(|child| collect_uses(child, excluded, used, in_clause));
+    let declared = node.kind == "function_name";
+    node.children
+        .iter()
+        .filter(|child| !(declared && child.kind == "operator_"))
+        .for_each(|child| collect_uses(child, excluded, used, in_clause));
 }

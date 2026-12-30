@@ -54,3 +54,25 @@ func others() {
 func later() async {
     async let _ = compute()
 }
+
+@resultBuilder
+struct RowMaker {
+    static func buildBlock(_ rows: Int...) -> Int { rows.count }
+}
+
+@RowMaker func builtRows() -> Int {
+    let _ = warmUp()
+    1
+}
+
+@SwiftUI.ViewBuilder func qualifiedRows() -> some View {
+    let _ = warmUp()
+    Text("row")
+}
+
+struct Framed: ViewModifier {
+    func body(content: Content) -> some View {
+        let _ = warmUp()
+        content
+    }
+}

@@ -4,6 +4,8 @@ module
   constant value @7:5
   class LineBuilder @9:8
   class Plain @13:8
+  class Weight @18:8
+  class OuterBuilder @23:8
   function @1:1
     block @1:22
   function @4:1
@@ -25,9 +27,29 @@ module
     function @15:5
       parameter first @15:29
       block @15:48
+  class @18:1
+    function -- @19:17
+    function @19:5
+      parameter left @19:21
+      parameter right @19:35
+      block @19:60
+  class @22:1
+    function buildBlock @24:17
+    class Inner @25:12
+    function @24:5
+      parameter parts @24:30
+      block @24:52
+    class @25:5
+      function buildBlock @26:21
+      function @26:9
+        parameter parts @26:34
+        block @26:56
 references
   7:5 value write -> module constant value @7:5
   7:13 used read -> module function used @4:6
   10:54 parts read -> function parameter parts @10:30
   14:64 values read -> function parameter values @14:40
   15:50 first read -> function parameter first @15:29
+  19:62 left read -> function parameter left @19:21
+  24:54 parts read -> function parameter parts @24:30
+  26:58 parts read -> function parameter parts @26:34

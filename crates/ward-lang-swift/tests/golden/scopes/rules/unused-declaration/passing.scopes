@@ -17,6 +17,10 @@ module
   class Panel @52:8
   class Child @55:7
   class Starter @59:8
+  class Scale @63:8
+  function scaled @69:6
+  constant outcome @74:5
+  class QualifiedBuilder @77:8
   function @1:1
     block @1:20
   function @5:1
@@ -107,6 +111,31 @@ module
     function main @60:17
     function @60:5
       block @60:24
+  class @63:1
+    function callAsFunction @64:10
+    function == @65:17
+    function + @66:17
+    function @64:5
+      parameter value @64:27
+      block @64:46
+    function @65:5
+      parameter left @65:21
+      parameter right @65:34
+      block @65:56
+    function @66:5
+      parameter left @66:20
+      parameter right @66:33
+      block @66:56
+  function @69:1
+    parameter one @69:13
+    parameter two @69:25
+    block @69:46
+      constant same @70:9
+  class @76:1
+    function buildBlock @78:17
+    function @78:5
+      parameter parts @78:30
+      block @78:52
 references
   4:5 value write -> module constant value @4:5
   4:13 used read -> module function used @1:6
@@ -137,3 +166,17 @@ references
   48:33 _ write -> unresolved
   48:37 shown read -> block constant shown @48:8
   50:32 used read -> module function used @1:6
+  64:48 value read -> function parameter value @64:27
+  66:58 left read -> function parameter left @66:20
+  70:9 same write -> block constant same @70:9
+  70:16 one read -> function parameter one @69:13
+  70:23 two read -> function parameter two @69:25
+  71:12 same read -> block constant same @70:9
+  71:19 one read -> function parameter one @69:13
+  71:25 two read -> function parameter two @69:25
+  71:31 one read -> function parameter one @69:13
+  74:5 outcome write -> module constant outcome @74:5
+  74:15 scaled read -> module function scaled @69:6
+  74:27 Scale read -> module class Scale @63:8
+  74:41 Scale read -> module class Scale @63:8
+  78:54 parts read -> function parameter parts @78:30

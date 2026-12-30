@@ -32,3 +32,12 @@ B9 [expression@11] -> B11:true
   r:flag
 B10 [empty] -> B1
 B11 [default_label@12, break_statement@12] -> B10
+== pick(1)
+graph pick(1)
+B0 [condition@17] -> B4:true B3:false
+  p:table r:table
+  s:param table @#parameter(0)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [empty] -> B2

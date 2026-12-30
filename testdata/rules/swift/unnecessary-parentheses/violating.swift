@@ -7,3 +7,7 @@ func check(flag: Bool) {
 func closures(values: [Int]) {
     if (values.contains(where: { $0 > 0 })) {}
 }
+
+func pick(table: [Bool: Int]) {
+    if (table[{ true }()] == 1) {}
+}

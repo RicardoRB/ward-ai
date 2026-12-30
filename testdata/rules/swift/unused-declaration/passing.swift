@@ -59,3 +59,21 @@ class Child: Parent {
 struct Starter {
     static func main() {}
 }
+
+struct Scale {
+    func callAsFunction(_ value: Int) -> Int { value }
+    static func == (left: Scale, right: Scale) -> Bool { true }
+    static func + (left: Scale, right: Scale) -> Scale { left }
+}
+
+func scaled(one: Scale, two: Scale) -> Scale {
+    let same = one != two
+    return same ? one + two : one
+}
+
+let outcome = scaled(one: Scale(), two: Scale())(1)
+
+@Swift.resultBuilder
+struct QualifiedBuilder {
+    static func buildBlock(_ parts: Int...) -> Int { parts.count }
+}

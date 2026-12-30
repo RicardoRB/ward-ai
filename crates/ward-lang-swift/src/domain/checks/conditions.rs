@@ -14,6 +14,9 @@ const BRACKETS: &[&str] = &[
     "dictionary_literal",
     "string_literal",
     "code_block",
+    // the index of a subscript
+    "expression_list",
+    "function_call_argument_list",
 ];
 
 /// `swift-control-statement`: the condition or subject of an `if`, `while`, `guard` or `switch`

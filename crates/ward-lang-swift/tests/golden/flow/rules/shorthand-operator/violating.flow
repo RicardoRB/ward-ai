@@ -30,3 +30,11 @@ B0 [declaration@22, expression@23, expression@24] -> B1
   s:member length@rhs:Meters(1)
   s:member length@lhs:Meters(1)
 B1 [exit]
+== drift(3)
+graph drift(3)
+B0 [expression@29] -> B1
+  p:a p:b p:c r:a r:b r:c w:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+B1 [exit]

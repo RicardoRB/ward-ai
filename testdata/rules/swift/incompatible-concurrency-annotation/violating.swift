@@ -9,3 +9,5 @@ public struct Outer {
 extension Elsewhere {
     public func walk(_ body: @Sendable () -> Void) {}
 }
+
+@_Concurrency.MainActor public struct Qualified {}

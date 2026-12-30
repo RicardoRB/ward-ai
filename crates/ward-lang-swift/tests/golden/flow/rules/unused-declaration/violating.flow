@@ -30,3 +30,24 @@ B0 [expression@15] -> B1
   p:first r:first
   s:param first @#parameter(0)
 B1 [exit]
+== Weight#--(2)
+graph Weight#--(2)
+B0 [expression@19] -> B1
+  p:left p:right r:left
+  s:param left @#parameter(0)
+  s:param right @#parameter(0)
+B1 [exit]
+== OuterBuilder#buildBlock(1)
+graph OuterBuilder#buildBlock(1)
+B0 [expression@24] -> B1
+  p:parts r:parts
+  s:param parts @#parameter(0)
+  s:member count@parts:Int(1)
+B1 [exit]
+== OuterBuilder.Inner#buildBlock(1)
+graph OuterBuilder.Inner#buildBlock(1)
+B0 [expression@26] -> B1
+  p:parts r:parts
+  s:param parts @#parameter(0)
+  s:member count@parts:Int(1)
+B1 [exit]
