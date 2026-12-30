@@ -21,9 +21,10 @@ use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 
 /// The `Types` rules whose verdict needs no type: the facts only exempt.
-const SYNTACTIC: [&str; 3] = [
+const SYNTACTIC: [&str; 4] = [
     "ward:csharp/array-property",
     "ward:csharp/case-conversion-before-comparison",
+    "ward:csharp/identifier-underscore",
     "ward:csharp/unsealed-public-attribute",
 ];
 

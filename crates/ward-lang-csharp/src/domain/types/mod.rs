@@ -30,6 +30,7 @@ pub use declarations::DeclarationEntries;
 pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 use declarations::{Store, Totals};
+use model::Using;
 use read::{Declared, FileDeclarations};
 use recent::Recent;
 use resolve::Index;
@@ -73,11 +74,20 @@ pub struct CSharpTypeFacts {
 #[derive(Debug, Default)]
 struct Shared {
     antiforgery_filter: bool,
+    global_usings: BTreeSet<String>,
 }
 
 impl Shared {
+    fn of(implicit: &[String]) -> Self {
+        Self { antiforgery_filter: false, global_usings: implicit.iter().cloned().collect() }
+    }
+
     fn add(&mut self, file: &FileDeclarations) {
         self.antiforgery_filter |= file.antiforgery_filter;
+        self.global_usings.extend(file.global_usings.iter().filter_map(|using| match using {
+            Using::Namespace(namespace) => Some(namespace.clone()),
+            Using::Alias(..) | Using::Static(..) => None,
+        }));
     }
 }
 
@@ -138,7 +148,7 @@ impl CSharpTypeFacts {
                 frameworks.push(owner.map(ProjectSettings::framework));
                 let implicit = owner.map(ProjectSettings::implicit).unwrap_or_default();
                 if let Some(owner) = owner {
-                    shared.entry(owner.directory.clone()).or_default().add(&found);
+                    shared.entry(owner.directory.clone()).or_insert_with(|| Shared::of(&implicit)).add(&found);
                 }
                 let attributes = declared.add(unit.path(), found, &implicit);
                 sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
@@ -255,6 +265,7 @@ impl TypeFacts for CSharpTypeFacts {
         properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
         if let Some(shared) = self.shared.get(&properties.directory) {
             properties.antiforgery_filter = shared.antiforgery_filter;
+            properties.global_usings = shared.global_usings.iter().cloned().collect();
         }
         Some(properties)
     }

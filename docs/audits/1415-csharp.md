@@ -25,7 +25,7 @@ Excluding symbols or types by `.editorconfig` is configuration and is left out.
 
 ## What was fixed
 
-13 of the 14 `false positive` rows and both `open` rows are now left out, each with a passing case and near
+All 14 `false positive` rows and both `open` rows are now left out, each with a passing case and near
 variants that are still reported (the antiforgery filter in
 `crates/ward-cli/tests/support/csharp_project_exemptions.rs`, the others in the rule fixtures). Where the exception needs more than the code shows, these limits apply:
 
@@ -34,13 +34,13 @@ variants that are still reported (the antiforgery filter in
 - `sql-built-from-parameter` is silent only for string literals and `const` names declared in the file.
 - A translated lambda is one passed to a call on a value whose written type is `IQueryable` or `DbSet`, one in a
   query expression over such a value, or one declared as `Expression<...>`.
-- What the project adds (its filters) is read only for a project Ward knows: one the
+- A test attribute counts only under the namespace of xUnit, NUnit or MSTest, written on it or imported
+  by the file or the project.
+- What the project adds (its filters and global usings) is read only for a project Ward knows: one the
   root solution lists, when there is a solution.
 
 ## What is left
 
-- `identifier-underscore` (CA1707) still reports underscores in the names of test methods: the owner
-  decides whether the rule leaves them out.
 - `lock-on-weak-identity` (CA2002) never reports `lock (this)`, on public types either: a missed finding,
   not part of #1415.
 - The corpus counts of these rules are not rewritten here; one run does that at the end of the release.

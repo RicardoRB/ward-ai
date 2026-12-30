@@ -156,6 +156,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   - `sql-built-from-parameter`: the text is made of string literals and constants of the file.
   - `exception-standard-constructors-missing`: the three constructors exist with another access level.
   - `visible-nested-type`: `protected` types and nested classes named `Builder`.
+  - `identifier-underscore`: names of test methods of xUnit, NUnit and MSTest.
   - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
   - `unsealed-public-attribute`: another class of the project derives from the attribute.
   - `array-property`: properties of attribute classes.
