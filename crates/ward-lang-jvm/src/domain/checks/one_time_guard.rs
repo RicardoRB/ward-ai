@@ -88,20 +88,27 @@ fn guards(body: &SyntaxNode, flag: &str) -> bool {
         return false;
     }
     if negated {
-        return all.len() == 1 && sets(&parts[THEN], flag);
+        return all.len() == 1 && kid(&parts[THEN], "block").is_some_and(|block| reaches_set(&statements(block), flag));
     }
-    leaves(&parts[THEN]) && all.iter().skip(1).any(|statement| kid(statement, "statement").is_some_and(|s| is_set(s, flag)))
+    leaves(&parts[THEN]) && reaches_set(&all[1..], flag)
+}
+
+/// Whether one of the statements sets the flag and none before it returns: a path that returns in
+/// between leaves the flag clear, so a later call writes again.
+fn reaches_set(statements: &[&SyntaxNode], flag: &str) -> bool {
+    let set = statements.iter().position(|statement| kid(statement, "statement").is_some_and(|s| is_set(s, flag)));
+    set.is_some_and(|at| !statements[..at].iter().any(|statement| returns(statement)))
+}
+
+/// Whether the node returns from the method; a lambda or a class body in it returns from its own.
+fn returns(node: &SyntaxNode) -> bool {
+    !matches!(node.kind.as_str(), "lambdaExpression" | "classBody")
+        && (node.kind == "'return'" || node.children.iter().any(returns))
 }
 
 fn is_set(statement: &SyntaxNode, flag: &str) -> bool {
     let written = text(statement);
     written == format!("{flag}=true;") || written == format!("this.{flag}=true;")
-}
-
-fn sets(statement: &SyntaxNode, flag: &str) -> bool {
-    kid(statement, "block").is_some_and(|block| {
-        statements(block).iter().any(|s| kid(s, "statement").is_some_and(|s| is_set(s, flag)))
-    })
 }
 
 fn leaves(statement: &SyntaxNode) -> bool {

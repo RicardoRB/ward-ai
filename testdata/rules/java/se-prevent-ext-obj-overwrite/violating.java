@@ -80,3 +80,34 @@ final class Overloaded implements Externalizable {
     loaded = true;
   }
 }
+
+final class LeavesEarly implements Externalizable {
+  private boolean loaded;
+  private int value;
+
+  public void readExternal(ObjectInput in) throws IOException {
+    if (loaded) {
+      return;
+    }
+    value = in.readInt();
+    if (value < 0) {
+      return;
+    }
+    loaded = true;
+  }
+}
+
+final class LeavesTheBlock implements Externalizable {
+  private boolean loaded;
+  private int value;
+
+  public void readExternal(ObjectInput in) throws IOException {
+    if (!loaded) {
+      value = in.readInt();
+      if (value < 0) {
+        return;
+      }
+      loaded = true;
+    }
+  }
+}
