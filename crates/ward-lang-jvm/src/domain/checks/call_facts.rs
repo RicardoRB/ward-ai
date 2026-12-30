@@ -1,5 +1,6 @@
 //! Reports each call whose resolved target meets the criteria, by declared facts.
 use super::call_exempt::Exempt;
+use super::jsyntax::annotations_of;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -144,5 +145,113 @@ fn outside_resource(visit: &Visit) -> bool {
     let returned = visit
         .parent()
         .is_some_and(|p| p.kind == STATEMENT && p.children.iter().any(|c| c.kind == RETURN));
-    !in_resource && !returned
+    !in_resource && !returned && !closed_in_finally(visit) && !passes_the_duty_on(visit)
+}
+
+/// Whether the call gives a local that the next statement, a `try`, closes in its `finally` block
+/// without assigning it first.
+fn closed_in_finally(visit: &Visit) -> bool {
+    let Some(at) = visit.ancestors.iter().rposition(|a| a.kind == BLOCK_STATEMENT) else {
+        return false;
+    };
+    let Some(name) = held_name(&visit.ancestors[at..], visit.node) else {
+        return false;
+    };
+    let next = at.checked_sub(1).and_then(|block| {
+        let siblings = &visit.ancestors[block].children;
+        let own = siblings.iter().position(|s| s.span == visit.ancestors[at].span)?;
+        siblings.get(own + 1)
+    });
+    next.filter(|n| n.kind == BLOCK_STATEMENT)
+        .and_then(|n| n.children.first())
+        .is_some_and(|statement| closes(statement, &name))
+}
+
+/// The local that the call is the value of, when the statement only declares or assigns it.
+fn held_name(chain: &[&SyntaxNode], call: &SyntaxNode) -> Option<String> {
+    let value = |node: &SyntaxNode| node.children.last().is_some_and(|c| c.span == call.span);
+    match chain {
+        [_, declaration, declarators, declarator, initializer]
+            if declaration.kind == "localVariableDeclaration"
+                && declarators.children.len() == 1
+                && initializer.kind == "variableInitializer"
+                && value(initializer) =>
+        {
+            declarator.children.first().map(text)
+        }
+        [_, declaration] if declaration.kind == "localVariableDeclaration" && value(declaration) => {
+            declaration.children.iter().find(|c| c.kind == "identifier").map(text)
+        }
+        [_, statement, assignment]
+            if statement.kind == STATEMENT
+                && assignment.children.len() == 3
+                && assignment.children[1].kind == "'='"
+                && value(assignment) =>
+        {
+            Some(text(&assignment.children[0]))
+        }
+        _ => None,
+    }
+}
+
+fn closes(statement: &SyntaxNode, name: &str) -> bool {
+    let tried = statement.children.first().is_some_and(|c| c.kind == "'try'");
+    let body = statement.children.iter().find(|c| c.kind == "block");
+    let cleanup = statement
+        .children
+        .iter()
+        .find(|c| c.kind == "finallyBlock")
+        .and_then(|f| f.children.iter().find(|c| c.kind == "block"));
+    tried
+        && body.is_some_and(|b| !visits(b, &|k| k == EXPRESSION).iter().any(|v| assigns(v.node, name)))
+        && cleanup.is_some_and(|b| {
+            let close = format!("{name}.close();");
+            b.children.iter().any(|c| c.kind == BLOCK_STATEMENT && text(c) == close)
+        })
+}
+
+fn assigns(expression: &SyntaxNode, name: &str) -> bool {
+    matches!(expression.children.as_slice(), [target, sign, _] if sign.kind == "'='" && text(target) == name)
+}
+
+/// Whether the call is the value of a lambda that implements a method of an interface of the file
+/// with `@MustBeClosed`: the caller of that method has to close the resource.
+fn passes_the_duty_on(visit: &Visit) -> bool {
+    let [.., lambda, body] = visit.ancestors.as_slice() else {
+        return false;
+    };
+    if body.kind != "lambdaBody" || lambda.kind != "lambdaExpression" {
+        return false;
+    }
+    let Some(root) = visit.ancestors.first() else {
+        return false;
+    };
+    let Some(written) = target_type(&visit.ancestors) else {
+        return false;
+    };
+    visits(root, &|k| k == "interfaceDeclaration")
+        .iter()
+        .filter(|v| v.node.children.iter().any(|c| c.kind == "identifier" && text(c) == written))
+        .flat_map(|v| visits(v.node, &|k| k == "interfaceBodyDeclaration"))
+        .any(|member| annotations_of(member.node).contains("MustBeClosed"))
+}
+
+/// The written type of the variable that the lambda initializes, or of the method that returns it.
+fn target_type(ancestors: &[&SyntaxNode]) -> Option<String> {
+    let above = &ancestors[..ancestors.len().checked_sub(2)?];
+    let [.., holder, last] = above else {
+        return None;
+    };
+    let typed = |node: &SyntaxNode| {
+        node.children.iter().find(|c| matches!(c.kind.as_str(), "typeType" | "typeTypeOrVoid")).map(text)
+    };
+    match (holder.kind.as_str(), last.kind.as_str()) {
+        ("variableDeclarator", "variableInitializer") | ("variableInitializer", "expression") => {
+            above.iter().rev().find(|a| matches!(a.kind.as_str(), "localVariableDeclaration" | "fieldDeclaration")).and_then(|a| typed(a))
+        }
+        _ if holder.children.first().is_some_and(|c| c.kind == RETURN) => {
+            above.iter().rev().find(|a| a.kind == "methodDeclaration").and_then(|a| typed(a))
+        }
+        _ => None,
+    }
 }

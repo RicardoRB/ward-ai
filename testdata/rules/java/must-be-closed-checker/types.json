@@ -43,5 +43,125 @@
         "com.google.errorprone.annotations.MustBeClosed"
       ]
     }
+  },
+  "16:13-16:22": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "26:9-26:18": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "42:25-42:34": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "43:18-43:27": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "9:13-9:22": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "19:13-19:22": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "28:13-28:22": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "41:18-41:27": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
   }
 }
