@@ -48,7 +48,7 @@ body = '''
 skip-generated = true
 check = "text-pattern"
 target = "comments"
-pattern = '^//(?![=\-*~#_/]+\s*$)(?!===.*===//\s*$)[^\s/]'
+pattern = '^//(?!:|#-)(?![=\-*~#_/]+\s*$)(?!===.*===//\s*$)[^\s/]'
 message = "prefer at least one space after the slashes of a comment"
 '''
 
@@ -115,6 +115,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
+# the member of the extension itself, not of a type that the extension declares
+ancestor-kinds = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+ancestor-shape = ["extension_body"]
 inside = ["extension_body"]
 shape = [
   "(variable_declaration (variable_declaration_head (| (attribute '@' #IBInspectable ..) (attributes (attribute '@' #IBInspectable ..) ..)) ..) ..)",
@@ -228,11 +231,19 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration", "subscript_declaration"]
+# the member of the extension itself, not of a type that the extension declares
+ancestor-kinds = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+ancestor-shape = ["extension_body"]
 inside = ["extension_body"]
 shape = [
   "(function_declaration (function_head .. (^ 'override') ..) ..)",
   "(variable_declaration (variable_declaration_head .. (^ 'override') ..) ..)",
   "(subscript_declaration (subscript_head .. (^ 'override') ..) ..)",
+]
+# an @implementation extension is the body of its Objective-C class
+every-ancestor-kinds = ["extension_declaration"]
+every-ancestor-not-shape = [
+  "(extension_declaration (^ (attribute '@' #implementation ..)) ..)",
 ]
 message = "extensions should not override declarations"
 '''
@@ -307,6 +318,9 @@ shape = [
 not-shape = [
   "(variable_declaration (variable_declaration_head .. (^ 'private'|'fileprivate') ..) ..)",
 ]
+# a local of a body cannot be private
+ancestor-kinds = ["code_block", "closure_expression", "class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+not-ancestor-shape = ["code_block|closure_expression"]
 message = "SwiftUI state property should be private"
 '''
 
