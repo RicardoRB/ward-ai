@@ -12,3 +12,24 @@ final class Unlocked {
     return ++version;
   }
 }
+
+final class Released {
+  private final java.util.concurrent.locks.ReentrantReadWriteLock guard = new java.util.concurrent.locks.ReentrantReadWriteLock();
+  private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
+  private volatile int version;
+
+  void after() {
+    lock.lock();
+    lock.unlock();
+    version++;
+  }
+
+  void shared() {
+    guard.readLock().lock();
+    try {
+      version++;
+    } finally {
+      guard.readLock().unlock();
+    }
+  }
+}

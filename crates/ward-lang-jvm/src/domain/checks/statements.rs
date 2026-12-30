@@ -606,12 +606,46 @@ pub fn volatile_increment() -> FindBoxed {
     })
 }
 
+/// Whether an enclosing block calls `lock()` on something before the statement and releases it
+/// after. A read lock is shared, so it guards no update.
+fn between_lock_calls(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors.windows(2).any(|pair| {
+        let [block, statement] = pair else { return false };
+        if block.kind != "block" {
+            return false;
+        }
+        let siblings: Vec<String> = block.children.iter().map(written_unqualified).collect();
+        let Some(at) = block.children.iter().position(|child| std::ptr::eq(child, *statement)) else {
+            return false;
+        };
+        siblings[..at].iter().enumerate().any(|(taken, earlier)| {
+            let Some(key) = earlier.strip_suffix(".lock();").or_else(|| earlier.strip_suffix(".lockInterruptibly();")) else {
+                return false;
+            };
+            let release = format!("{key}.unlock();");
+            !key.to_ascii_lowercase().contains("read")
+                && !siblings[taken..at].contains(&release)
+                && siblings[at..].iter().any(|later| *later == release || releases_in_finally(later, &release))
+        })
+    })
+}
+
+fn written_unqualified(node: &SyntaxNode) -> String {
+    let written = text(node);
+    written.strip_prefix("this.").map(str::to_owned).unwrap_or(written)
+}
+
+fn releases_in_finally(written: &str, release: &str) -> bool {
+    written.starts_with("try") && written.rfind("finally").is_some_and(|at| written[at..].contains(release))
+}
+
 /// Whether the code runs in a `synchronized` method or block, which makes the update atomic.
 fn under_lock(ancestors: &[&SyntaxNode]) -> bool {
     let in_block = ancestors.iter().any(|a| {
         a.kind == "statement" && a.children.first().is_some_and(|c| c.kind == "'synchronized'")
     });
     in_block
+        || between_lock_calls(ancestors)
         || ancestors
             .iter()
             .rposition(|a| a.kind == "methodDeclaration")
