@@ -11,6 +11,8 @@ mod macros;
 mod patterns;
 mod walk;
 
+pub(crate) use macros::inside;
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use walk::Walk;

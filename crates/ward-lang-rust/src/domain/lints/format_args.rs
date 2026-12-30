@@ -1,5 +1,6 @@
 //! Format macros whose named arguments are consumed by placeholders without a name.
 use super::Found;
+use crate::domain::placeholders::{Named, placeholders};
 use crate::domain::trees::{child, children, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -51,18 +52,7 @@ fn literal(expression: &SyntaxNode) -> Option<String> {
 
 /// How many arguments the placeholders without an index or a name take, `.*` precisions included.
 fn implicit_placeholders(format: &str) -> usize {
-    let mut taken = 0;
-    let mut rest = format;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
-        if let Some(escaped) = after.strip_prefix('{') {
-            rest = escaped;
-            continue;
-        }
-        let Some(close) = after.find('}') else { break };
-        let (argument, spec) = after[..close].split_once(':').unwrap_or((&after[..close], ""));
-        taken += usize::from(argument.is_empty()) + usize::from(spec.contains(".*"));
-        rest = &after[close + 1..];
-    }
-    taken
+    let content: Vec<char> = format.chars().collect();
+    let found = placeholders(&content, false).unwrap_or_default();
+    found.iter().map(|p| usize::from(p.value == Named::Next) + usize::from(p.star)).sum()
 }

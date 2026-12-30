@@ -41,10 +41,12 @@ const EXPANSION_DEPTH: usize = 8;
 /// the build configuration leaves out of every crate.
 /// `project` is the file of each unit, the root files of the libraries and the bodies the database
 /// does not hold; `spelling` gives the
-/// files that spell a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+/// files that spell a name; `manifests` say which Rust version and edition the file's package supports.
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
     let (files, libs, left_out) = project;
     let file = files.get(path)?;
+    let minimum = super::gate::msrv::of_file(manifests, path);
+    let captures = super::gate::msrv::captures(manifests, path);
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
     let spelled_elsewhere = |name: &str| spelling(name).iter().any(|other| other != file);
@@ -59,7 +61,7 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let binary = !libs.contains(&krate.root_file(db));
         let own = left_out.file(*file);
-        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new(), captures };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, (&spelled_elsewhere, own)) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
@@ -102,6 +104,8 @@ struct Reader<'a> {
     tainted: BTreeSet<Body>,
     /// The patterns that bind names of a type that does not resolve, by body: only what depends on them is dropped.
     narrow: BTreeMap<Body, Vec<SyntaxNode>>,
+    /// The format macros of the file that may capture their arguments inline.
+    captures: super::gate::msrv::Captures,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -130,6 +134,9 @@ impl Reader<'_> {
         }
         if depth == 0 {
             self.captured_paths(call, node);
+        }
+        if let Some(path) = super::gate::capturing_macro(self.sema, self.db, call, self.captures) {
+            self.annotate(path.syntax(), super::gate::INLINE_CAPTURES);
         }
         let Some(expanded) = self.sema.expand_macro_call(call) else { return };
         if asm::nomem_with_pointer(self.sema, &expanded.value) {

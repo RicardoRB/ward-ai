@@ -10,7 +10,7 @@ ripgrep | files 99 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 742 | not run (need type facts) 0 | findings 5625
+rules 743 | not run (need type facts) 0 | findings 5625
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -41,6 +41,7 @@ ward:rust/borrowed-box | findings 0
 ward:rust/box-collection | findings 0
 ward:rust/box-default | findings 0
 ward:rust/boxed-local | findings 0
+ward:rust/branches-sharing-code | findings 1
 ward:rust/break-with-label-and-loop | findings 0
 ward:rust/builtin-type-shadow | findings 0
 ward:rust/by-ref-peekable-peek | findings 0
@@ -265,7 +266,7 @@ ward:rust/let-underscore-must-use | findings 13
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
 ward:rust/lines-filter-map-ok | findings 0
-ward:rust/log-forging | findings 6
+ward:rust/log-forging | findings 5
 ward:rust/macro-metavars-in-unsafe | findings 3
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0

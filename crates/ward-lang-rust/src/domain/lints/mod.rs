@@ -12,6 +12,8 @@ mod doc_sections;
 mod docs;
 mod evaluation_order;
 mod format_args;
+mod format_literals;
+mod format_placeholders;
 mod generics;
 mod groupings;
 mod impls;
@@ -405,6 +407,11 @@ pub fn redundant_comparisons(message: String) -> Box<dyn RuleCheck> {
 /// An `if` and its `else` that begin or end with the same call statement.
 pub fn branches_sharing_code(message: String) -> Box<dyn RuleCheck> {
     boxed(message, branches::branches_sharing_code)
+}
+
+/// A string outside a macro that names values in scope in braces.
+pub fn literal_string_with_formatting_args(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, format_literals::literal_string_with_formatting_args)
 }
 
 /// A `match` arm of literals or ranges that covers a value an earlier arm covers.
