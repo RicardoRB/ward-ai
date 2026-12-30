@@ -2,12 +2,12 @@
 //! bindings.
 use super::bodies::own_scope;
 use super::helpers::{defined_name, of_kinds};
-use super::scope_names::{Names, base_names, class_named, lineage, lookup, sites};
+use super::scope_names::{FileNames, Names, base_names};
 use super::support::Hit;
 use crate::domain::syntax::{plain_name, unwrap};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Shape, text};
+use ward_analysis_engine::domain::check::{leaves, Shape, text};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn shapes(written: &[&str]) -> Vec<Shape> {
@@ -20,12 +20,13 @@ fn shapes(written: &[&str]) -> Vec<Shape> {
 /// generator, which has no truth test to use instead.
 #[must_use]
 pub fn len_as_condition(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     of_kinds(root, &["if_stmt", "while_stmt"])
         .into_iter()
         .filter(|visit| {
             measured(visit.node).is_some_and(|argument| {
                 !plain_name(argument).is_some_and(|name| {
-                    lookup(root, &visit.ancestors, &text(name)).is_some_and(|(_, names)| only_generators(&names))
+                    file.lookup(&visit.ancestors, &text(name)).is_some_and(|(_, names)| only_generators(&names))
                 })
             })
         })
@@ -91,11 +92,12 @@ static ON_ARGUMENT: LazyLock<Vec<Shape>> = LazyLock::new(|| {
 /// time the lambda runs.
 #[must_use]
 pub fn unnecessary_lambda(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     of_kinds(root, &["lambdef"])
         .into_iter()
         .filter(|visit| {
             !ON_ARGUMENT.iter().any(|shape| shape.matches(visit.node))
-                && callee(visit.node).is_some_and(|name| !read_late(root, &visit.ancestors, visit.node, &name))
+                && callee(visit.node).is_some_and(|name| !read_late(&file, &visit.ancestors, visit.node, &name))
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
@@ -109,15 +111,18 @@ fn callee(lambda: &SyntaxNode) -> Option<String> {
 }
 
 /// Whether the name is bound or deleted after the lambda is made, or again by a loop around it.
-fn read_late<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode], lambda: &SyntaxNode, name: &str) -> bool {
-    let Some((scope, _)) = lookup(root, ancestors, name) else {
+fn read_late<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], lambda: &SyntaxNode, name: &str) -> bool {
+    if ancestors.iter().any(|around| loops_over(around, name)) {
+        return true;
+    }
+    let Some((scope, _)) = file.lookup(ancestors, name) else {
         return false;
     };
-    let bindings = sites(scope, name);
+    let bindings = file.sites(scope, name);
     let made = lambda.span.start_offset();
     let encloses = |node: &SyntaxNode| node.span.start_offset() <= made && made < node.span.end_offset();
     // a single definition of the module exists by the time the body of a function runs
-    if scope.kind == "file_input" && in_a_body(ancestors, made) && matches!(bindings.as_slice(), [one] if defines(one)) {
+    if scope.kind == "file_input" && in_a_body(ancestors, made) && matches!(*bindings, [one] if defines(one)) {
         return false;
     }
     let later = bindings.iter().any(|binding| {
@@ -128,6 +133,25 @@ fn read_late<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode], lambda: &Sy
             let inside = around.span.start_offset()..around.span.end_offset();
             bindings.iter().any(|binding| inside.contains(&binding.span.start_offset()))
         })
+}
+
+/// Whether a comprehension around the lambda takes `name` for one element after the other.
+fn loops_over(around: &SyntaxNode, name: &str) -> bool {
+    let mut clauses: Vec<&SyntaxNode> = around.children.iter().filter(|child| is_clause(child)).collect();
+    while let Some(clause) = clauses.pop() {
+        // `for targets in values`
+        let mut parts = clause.children.iter().skip_while(|part| text(part) != "for").skip(1);
+        if parts.next().is_some_and(|targets| leaves(targets).iter().any(|leaf| text(leaf) == name)) {
+            return true;
+        }
+        clauses.extend(clause.children.iter().filter(|child| is_clause(child)));
+    }
+    false
+}
+
+/// A `for` or an `if` of a comprehension, which hold the clauses that follow them.
+fn is_clause(node: &SyntaxNode) -> bool {
+    node.kind.ends_with("comp_for") || matches!(node.kind.as_str(), "comp_if" | "comp_iter")
 }
 
 fn in_a_body(ancestors: &[&SyntaxNode], at: usize) -> bool {
@@ -147,6 +171,7 @@ fn defines(binding: &SyntaxNode) -> bool {
 /// A call of the builtin `map` or `filter`, not of a function of the file with that name.
 #[must_use]
 pub fn map_or_filter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     of_kinds(root, &["atom_expr"])
         .into_iter()
         .filter(|visit| {
@@ -154,7 +179,7 @@ pub fn map_or_filter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             let name = text(function);
             matches!(name.as_str(), "map" | "filter")
                 && trailer.children.first().is_some_and(|open| text(open) == "(")
-                && !calls_own(root, &visit.ancestors, visit.node, &name)
+                && !calls_own(&file, &visit.ancestors, visit.node, &name)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
@@ -162,9 +187,9 @@ pub fn map_or_filter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 
 /// Whether a function of the file is what the name means when the call runs: in a function, any
 /// definition of it; at the top of the file, one that is written before.
-fn calls_own<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode], call: &SyntaxNode, name: &str) -> bool {
+fn calls_own<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], call: &SyntaxNode, name: &str) -> bool {
     let inside = ancestors.iter().any(|a| a.kind == "funcdef");
-    lookup(root, ancestors, name).is_some_and(|(_, names)| {
+    file.lookup(ancestors, name).is_some_and(|(_, names)| {
         !names.bound.binds()
             && names.functions.iter().any(|own| inside || own.span.end_offset() <= call.span.start_offset())
     })
@@ -186,20 +211,21 @@ static SPLITS: LazyLock<Vec<Shape>> = LazyLock::new(|| {
 /// A split indexed at one end, unless a class of the file with its own `split` is what is split.
 #[must_use]
 pub fn split_at_one_end(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     of_kinds(root, &["atom_expr"])
         .into_iter()
         .filter(|visit| {
             SPLITS
                 .iter()
                 .find_map(|shape| shape.bindings(visit.node))
-                .is_some_and(|captures| !captures.iter().any(|(_, name)| splits_itself(root, &visit.ancestors, name)))
+                .is_some_and(|captures| !captures.iter().any(|(_, name)| splits_itself(&file, &visit.ancestors, name)))
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
 }
 
-fn splits_itself<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode], name: &str) -> bool {
-    class_named(root, ancestors, name)
+fn splits_itself<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], name: &str) -> bool {
+    file.class_named(ancestors, name)
         .is_some_and(|class| ["split", "rsplit"].iter().any(|method| !own_methods(class, method).is_empty()))
 }
 
@@ -216,13 +242,14 @@ static CACHED: LazyLock<Vec<Shape>> = LazyLock::new(|| {
 /// An unbounded cache on a method, unless the class is an enum, whose members live as long as it.
 #[must_use]
 pub fn cache_on_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     of_kinds(root, &["decorated"])
         .into_iter()
         .filter(|visit| {
-            let classes: Vec<&SyntaxNode> = visit.ancestors.iter().filter(|a| a.kind == "classdef").copied().collect();
-            !classes.is_empty()
-                && !classes.iter().any(|class| is_enum(root, class))
-                && CACHED.iter().any(|shape| shape.matches(visit.node))
+            // The shape first: it is cheap, and few definitions have it.
+            // The nearest class decides: a class inside an enum is no enum.
+            CACHED.iter().any(|shape| shape.matches(visit.node))
+                && visit.ancestors.iter().rev().find(|a| a.kind == "classdef").is_some_and(|class| !is_enum(&file, class))
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
@@ -235,27 +262,33 @@ static CACHED_HEAD: LazyLock<Option<JavaRegex>> =
 #[must_use]
 pub fn cached_instance_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let Some(cache) = CACHED_HEAD.as_ref() else { return Vec::new() };
+    let file = FileNames::new(root);
     of_kinds(root, &["decorated"])
         .into_iter()
         .filter(|visit| {
             let scopes = ["classdef", "funcdef", "async_funcdef", "lambdef"];
             let around = visit.ancestors.iter().rev().find(|a| scopes.contains(&a.kind.as_str()));
-            around.is_some_and(|class| class.kind == "classdef" && !is_enum(root, class))
-                && cache.is_match(&text(visit.node))
+            cache.is_match(&text(visit.node))
+                && around.is_some_and(|class| class.kind == "classdef" && !is_enum(&file, class))
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
 }
 
-const ENUM_BASES: [&str; 6] = ["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum"];
+const ENUM_BASES: [&str; 6] = ["enum.Enum", "enum.IntEnum", "enum.StrEnum", "enum.Flag", "enum.IntFlag", "enum.ReprEnum"];
 
-/// Whether the class, or a class of the file that it derives from, has an enum base that is no
-/// class of the file.
-pub(super) fn is_enum<'t>(root: &'t SyntaxNode, class: &'t SyntaxNode) -> bool {
-    lineage(root, class).into_iter().any(|one| {
-        base_names(one).iter().any(|base| {
-            let last = base.rsplit('.').next().unwrap_or_default();
-            ENUM_BASES.contains(&last) && class_named(root, &[], base).is_none()
+/// Whether the class, or a class of the file that it derives from, has an enum base: one that is
+/// imported from `enum`, or one of its names that the file neither imports nor defines.
+pub(super) fn is_enum<'t>(file: &FileNames<'t>, class: &'t SyntaxNode) -> bool {
+    file.lineage(class).iter().any(|one| {
+        let above = file.ancestors_of(one);
+        base_names(one).iter().any(|base| match file.imported_as(above, base) {
+            Some(meant) => ENUM_BASES.contains(&meant.as_str()),
+            None => {
+                let last = base.rsplit('.').next().unwrap_or_default();
+                let known = ENUM_BASES.iter().any(|one| one.strip_prefix("enum.") == Some(last));
+                known && file.class_named(above, base).is_none()
+            }
         })
     })
 }

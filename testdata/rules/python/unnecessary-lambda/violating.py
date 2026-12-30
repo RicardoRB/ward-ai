@@ -20,3 +20,6 @@ def mapped(rows):
 
 def later_helper(row):
     return row
+
+
+others = [lambda value: convert(value) for item in items]

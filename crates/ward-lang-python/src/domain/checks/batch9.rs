@@ -1,10 +1,7 @@
 //! `super` calls, swaps, string concatenation in loops and unmanaged `open`.
 use crate::domain::syntax::ASSIGNMENT_PARTS;
-use super::bodies::own_scope;
-use super::helpers::{bare_name, of_kinds};
-use super::returns::statement_leaves;
-use super::scope_names::sites;
-use crate::domain::syntax::{tokens, unwrap};
+use super::helpers::of_kinds;
+use super::opened::entered_later;
 use super::shapes::{matching_close, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -202,69 +199,6 @@ fn managed(ancestors: &[&SyntaxNode]) -> bool {
             source.contains("@contextmanager") || source.contains("@contextlib.contextmanager")
         }
         _ => false,
-    })
-}
-
-/// Whether the call is assigned to a name, directly or as a branch of a conditional expression,
-/// that a later `with` of the same function or module enters before anything else reads or
-/// rebinds it.
-fn entered_later(root: &SyntaxNode, ancestors: &[&SyntaxNode], call: &SyntaxNode) -> bool {
-    let Some(statement) = ancestors.iter().rev().find(|a| a.kind == "expr_stmt").copied() else {
-        return false;
-    };
-    let [target, equals, value] = statement.children.as_slice() else {
-        return false;
-    };
-    let value = unwrap(value);
-    let branches = [value.children.first(), value.children.last()];
-    let direct = value.span == call.span
-        || (value.kind == "test" && branches.into_iter().flatten().any(|b| unwrap(b).span == call.span));
-    let Some(name) = bare_name(target).filter(|_| direct && text(equals) == "=") else {
-        return false;
-    };
-    let scope = ancestors.iter().rev().find(|a| a.kind == "funcdef").copied().unwrap_or(root);
-    let from = statement.span.end_offset();
-    own_scope(scope, &["with_item"])
-        .into_iter()
-        .filter(|item| item.span.start_offset() >= from)
-        .filter(|item| item.children.first().is_some_and(|entered| text(entered) == name))
-        .map(|item| item.span.start_offset())
-        .min()
-        .is_some_and(|entry| untouched(scope, ancestors, statement, &name, from..entry))
-}
-
-/// Whether nothing in the range names the value, apart from the assignments of the other branches
-/// of an `if` that holds the statement.
-fn untouched(
-    scope: &SyntaxNode,
-    ancestors: &[&SyntaxNode],
-    statement: &SyntaxNode,
-    name: &str,
-    range: std::ops::Range<usize>,
-) -> bool {
-    let others: Vec<std::ops::Range<usize>> = ancestors
-        .iter()
-        .filter(|a| a.kind == "if_stmt")
-        .flat_map(|branching| branching.children.iter().filter(|c| c.kind == "block"))
-        .map(|block| {
-            let statements = statement_leaves(block);
-            let start = statements.first().map_or(0, |s| s.span.start_offset());
-            start..statements.last().map_or(0, |s| s.span.end_offset())
-        })
-        .filter(|block| !block.contains(&statement.span.start_offset()))
-        .collect();
-    let rebinding: Vec<usize> = sites(scope, name)
-        .into_iter()
-        .filter(|site| site.kind == "expr_stmt" && others.iter().any(|o| o.contains(&site.span.start_offset())))
-        .filter_map(|site| site.children.first().map(|target| target.span.start_offset()))
-        .collect();
-    let tokens = tokens(scope);
-    tokens.iter().enumerate().all(|(at, token)| {
-        let start = token.span.start_offset();
-        !range.contains(&start)
-            || text(token) != name
-            || (at > 0 && text(tokens[at - 1]) == ".")
-            || rebinding.contains(&start)
     })
 }
 

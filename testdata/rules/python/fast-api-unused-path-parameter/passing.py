@@ -32,6 +32,8 @@ def not_a_route_without_fastapi_import_check():
 text = '@app.get("/items/{item_id}")'
 
 
+from fastapi import Path
+
 @app.get("/accounts/{account-id}")
 def account(identifier: str = Path(alias="account-id")):
     return identifier

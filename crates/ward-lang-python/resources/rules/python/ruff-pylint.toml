@@ -305,13 +305,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-# an inner call with `key` or `default` orders or answers differently from the outer one
-shape = [
-  "(atom_expr #min (trailer '(' (| (atom_expr #min (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) (arglist .. (atom_expr #min (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) ..)) ..) ..)",
-  "(atom_expr #max (trailer '(' (| (atom_expr #max (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) (arglist .. (atom_expr #max (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) ..)) ..) ..)",
-]
+check = "nested-min-max"
 message = "nested min or max call can be a single call with all the values"
 '''
 

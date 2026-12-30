@@ -4,6 +4,10 @@ use super::local_bindings::{BINDERS, Bound, bound_in, mentions, other_target, un
 use super::private_imports::bound_names;
 use super::bodies::own_scope;
 use crate::domain::syntax::plain_name;
+use crate::domain::flow::{Aliases, import_aliases};
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -19,6 +23,10 @@ pub(super) struct Names<'t> {
 }
 
 impl Names<'_> {
+    fn only_imported(&self) -> bool {
+        self.imported && !self.bound.binds() && self.functions.is_empty() && self.classes.is_empty()
+    }
+
     fn binds(&self) -> bool {
         self.bound.binds() || self.imported || !(self.functions.is_empty() && self.classes.is_empty())
     }
@@ -30,16 +38,109 @@ pub(super) fn scopes<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> 
     functions.chain(std::iter::once(root)).collect()
 }
 
-/// The nearest scope that binds `name`, with what it says about it.
-pub(super) fn lookup<'t>(
-    root: &'t SyntaxNode,
-    ancestors: &[&'t SyntaxNode],
-    name: &str,
-) -> Option<(&'t SyntaxNode, Names<'t>)> {
-    scopes(root, ancestors)
-        .into_iter()
-        .map(|scope| (scope, names_in(scope, name)))
-        .find(|(_, names)| names.binds())
+/// What a name means in one scope, or the statements that bind it there.
+type PerName<T> = RefCell<HashMap<(usize, String), T>>;
+
+/// The names and classes of one file. Each answer is worked out once: a check asks about the same
+/// names many times, and each first answer walks a scope.
+pub(super) struct FileNames<'t> {
+    pub root: &'t SyntaxNode,
+    names: PerName<Rc<Names<'t>>>,
+    sites: PerName<Rc<[&'t SyntaxNode]>>,
+    /// The ancestors of each class, by the class node.
+    classes: OnceCell<HashMap<usize, Vec<&'t SyntaxNode>>>,
+    aliases: OnceCell<Aliases>,
+    lineages: RefCell<HashMap<usize, Rc<[&'t SyntaxNode]>>>,
+}
+
+fn key(node: &SyntaxNode) -> usize {
+    std::ptr::from_ref(node).addr()
+}
+
+fn remembered<T: Clone>(known: &PerName<T>, scope: &SyntaxNode, name: &str, find: impl FnOnce() -> T) -> T {
+    let at = (key(scope), name.to_owned());
+    if let Some(found) = known.borrow().get(&at) {
+        return found.clone();
+    }
+    let found = find();
+    known.borrow_mut().insert(at, found.clone());
+    found
+}
+
+impl<'t> FileNames<'t> {
+    pub(super) fn new(root: &'t SyntaxNode) -> Self {
+        Self {
+            root,
+            names: RefCell::default(),
+            sites: RefCell::default(),
+            classes: OnceCell::new(),
+            aliases: OnceCell::new(),
+            lineages: RefCell::default(),
+        }
+    }
+
+    /// The nearest scope that binds `name`, with what it says about it.
+    pub(super) fn lookup(&self, ancestors: &[&'t SyntaxNode], name: &str) -> Option<(&'t SyntaxNode, Rc<Names<'t>>)> {
+        scopes(self.root, ancestors)
+            .into_iter()
+            .map(|scope| (scope, remembered(&self.names, scope, name, || Rc::new(names_in(scope, name)))))
+            .find(|(_, names)| names.binds())
+    }
+
+    /// The dotted name that `written` means through an import that binds its first part in the
+    /// nearest scope; `None` for a name that the file defines itself or never binds.
+    pub(super) fn imported_as(&self, ancestors: &[&'t SyntaxNode], written: &str) -> Option<String> {
+        let (head, rest) = written.split_once('.').map_or((written, ""), |(head, rest)| (head, rest));
+        let (_, names) = self.lookup(ancestors, head)?;
+        if !names.only_imported() {
+            return None;
+        }
+        let aliases = self.aliases.get_or_init(|| import_aliases(self.root, None));
+        let target = aliases.get(head).map_or(head, String::as_str);
+        Some(if rest.is_empty() { target.to_owned() } else { format!("{target}.{rest}") })
+    }
+
+    /// The statements of the scope that bind, rebind or delete `name`.
+    pub(super) fn sites(&self, scope: &'t SyntaxNode, name: &str) -> Rc<[&'t SyntaxNode]> {
+        remembered(&self.sites, scope, name, || sites(scope, name).into())
+    }
+
+    /// The class of the file that `name` means at a place, the last definition when there are several.
+    pub(super) fn class_named(&self, ancestors: &[&'t SyntaxNode], name: &str) -> Option<&'t SyntaxNode> {
+        self.lookup(ancestors, name).and_then(|(_, names)| names.classes.last().copied())
+    }
+
+    /// The nodes above a class of the file, root first.
+    pub(super) fn ancestors_of(&self, class: &SyntaxNode) -> &[&'t SyntaxNode] {
+        let classes = self.classes.get_or_init(|| {
+            of_kinds(self.root, &["classdef"]).into_iter().map(|visit| (key(visit.node), visit.ancestors)).collect()
+        });
+        classes.get(&key(class)).map_or(&[][..], Vec::as_slice)
+    }
+
+    /// A class of the file and, after it, the classes of the file that it derives from.
+    pub(super) fn lineage(&self, class: &'t SyntaxNode) -> Rc<[&'t SyntaxNode]> {
+        if let Some(found) = self.lineages.borrow().get(&key(class)) {
+            return Rc::clone(found);
+        }
+        let mut found = vec![class];
+        let mut at = 0;
+        while at < found.len() {
+            let current = found[at];
+            let above = self.ancestors_of(current);
+            for base in base_names(current) {
+                if let Some(parent) = self.class_named(above, &base)
+                    && !found.iter().any(|known| std::ptr::eq(*known, parent))
+                {
+                    found.push(parent);
+                }
+            }
+            at += 1;
+        }
+        let found: Rc<[&'t SyntaxNode]> = found.into();
+        self.lineages.borrow_mut().insert(key(class), Rc::clone(&found));
+        found
+    }
 }
 
 fn names_in<'t>(scope: &'t SyntaxNode, name: &str) -> Names<'t> {
@@ -94,15 +195,6 @@ fn bare_targets(node: &SyntaxNode, found: &mut Vec<String>) {
     }
 }
 
-/// The class of the file that `name` means at a place, the last definition when there are several.
-pub(super) fn class_named<'t>(
-    root: &'t SyntaxNode,
-    ancestors: &[&'t SyntaxNode],
-    name: &str,
-) -> Option<&'t SyntaxNode> {
-    lookup(root, ancestors, name).and_then(|(_, names)| names.classes.last().copied())
-}
-
 /// The bases of a class as written, keywords such as `metaclass=` left out.
 pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
     let parts = &class.children;
@@ -114,28 +206,4 @@ pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
     };
     let listed = if inside.kind == "arglist" { inside.children.iter().collect() } else { vec![inside] };
     listed.into_iter().map(text).filter(|base| base != "," && !base.contains('=')).collect()
-}
-
-/// A class of the file and, after it, the classes of the file that it derives from.
-pub(super) fn lineage<'t>(root: &'t SyntaxNode, class: &'t SyntaxNode) -> Vec<&'t SyntaxNode> {
-    let classes = of_kinds(root, &["classdef"]);
-    let mut found = vec![class];
-    let mut at = 0;
-    while at < found.len() {
-        let current = found[at];
-        let above = classes
-            .iter()
-            .find(|visit| visit.node.span == current.span)
-            .map(|visit| visit.ancestors.clone())
-            .unwrap_or_default();
-        for base in base_names(current) {
-            if let Some(parent) = class_named(root, &above, &base)
-                && !found.iter().any(|known| known.span == parent.span)
-            {
-                found.push(parent);
-            }
-        }
-        at += 1;
-    }
-    found
 }

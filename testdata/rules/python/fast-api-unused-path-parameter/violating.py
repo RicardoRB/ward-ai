@@ -16,3 +16,11 @@ async def write(user_id: int):
 @app.get("/teams/{team-id}")
 def team(identifier: str = Path(alias="other-id")):
     return identifier
+
+
+from pathlib import Path as Folder
+
+
+@app.get("/files/{file-id}")
+def files(identifier: str = Folder(alias="file-id")):
+    return identifier

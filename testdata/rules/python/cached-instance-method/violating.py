@@ -12,3 +12,12 @@ class Shade:
     @cache
     def label(self):
         return 1
+
+
+from app.base import Enum
+
+
+class Own(Enum):
+    @cache
+    def label(self):
+        return 1

@@ -94,3 +94,21 @@ class Inheriting(Failing):
         if flag:
             return 1
         self.fail()
+
+
+class Command:
+    parser = argparse.ArgumentParser()
+
+    def read(self, value):
+        if value:
+            return value
+        self.parser.error("no value")
+
+
+def subcommand(value):
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers()
+    run = commands.add_parser("run")
+    if value:
+        return value
+    run.error("no value")

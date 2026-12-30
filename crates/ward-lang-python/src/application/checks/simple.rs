@@ -82,6 +82,7 @@ const CHECKS: &[(&str, Find)] = &[
     ("bad-super-call", c::bad_super_call),
     ("swap-variables", c::swap_variables),
     ("concat-join", c::concat_join),
+    ("nested-min-max", c::nested_min_max),
     ("open-without-with", c::open_without_with),
     ("except-subclass-order", c::except_subclass_order),
     ("contextmanager-cleanup", c::contextmanager_cleanup),

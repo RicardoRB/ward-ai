@@ -2,7 +2,7 @@
 use super::bodies::own_scope;
 use super::helpers::{binding_targets, binding_value, is_token, of_kinds};
 use super::scope_checks::own_methods;
-use super::scope_names::{lineage, lookup};
+use super::scope_names::FileNames;
 use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::unwrap;
 use super::support::Hit;
@@ -201,7 +201,10 @@ fn collect_returns<'t>(node: &'t SyntaxNode, returns: &mut Vec<&'t SyntaxNode>) 
     }
 }
 
-fn inconsistent(function: &SyntaxNode, calls: &Calls) -> bool {
+/// `never` names the calls of the function that never return. It is asked only when the answer
+/// depends on it: the function returns a value everywhere it returns, and no written statement
+/// ends each path.
+fn inconsistent(function: &SyntaxNode, never: impl FnOnce() -> Calls) -> bool {
     let Some(body) = function.children.iter().find(|c| c.kind == "block") else {
         return false;
     };
@@ -211,12 +214,15 @@ fn inconsistent(function: &SyntaxNode, calls: &Calls) -> bool {
         .iter()
         .filter(|r| r.children.iter().any(|c| !c.children.is_empty()))
         .count();
-    explicit != 0 && (explicit != returns.len() || !ends_in_return(body, calls))
+    if explicit == 0 || explicit != returns.len() {
+        return explicit != 0;
+    }
+    !ends_in_return(body, &Calls::new()) && !ends_in_return(body, &never())
 }
 
 /// What the calls of a file mean, to tell which never return.
 struct Exits<'t> {
-    root: &'t SyntaxNode,
+    file: FileNames<'t>,
     aliases: Aliases,
 }
 
@@ -247,7 +253,7 @@ impl<'t> Exits<'t> {
         match parts.as_slice() {
             [name] => self.bare(chain, name),
             ["self" | "cls", method] => class.is_some_and(|class| self.method(class, method)),
-            ["self", field, method] => {
+            ["self" | "cls", field, method] => {
                 PARSER_EXITS.contains(method) && class.is_some_and(|class| self.parser_field(class, field))
             }
             [owner, method] => self.member(chain, owner, method),
@@ -262,7 +268,7 @@ impl<'t> Exits<'t> {
     }
 
     fn bare(&self, chain: &[&'t SyntaxNode], name: &str) -> bool {
-        lookup(self.root, chain, name).is_some_and(|(_, names)| {
+        self.file.lookup(chain, name).is_some_and(|(_, names)| {
             let only_functions = !names.bound.binds() && names.classes.is_empty();
             match names.functions.as_slice() {
                 [] => only_functions && names.imported && ASSERT_NEVER.contains(&self.resolved(name).as_str()),
@@ -273,7 +279,7 @@ impl<'t> Exits<'t> {
 
     /// `owner.method(...)`, the owner a class of the file, an argument parser or a module.
     fn member(&self, chain: &[&'t SyntaxNode], owner: &str, method: &str) -> bool {
-        lookup(self.root, chain, owner).is_some_and(|(_, names)| {
+        self.file.lookup(chain, owner).is_some_and(|(_, names)| {
             if let Some(class) = names.classes.last() {
                 return self.method(class, method);
             }
@@ -286,15 +292,16 @@ impl<'t> Exits<'t> {
                 && !bound.other
                 && bound.unpacked.is_empty()
                 && !bound.values.is_empty()
-                && bound.values.iter().all(|value| self.builds_parser(value))
+                && bound.values.iter().all(|value| self.builds_parser(value) || self.builds_subparser(chain, value))
         })
     }
 
     /// Whether the nearest class that has the method, the class itself first, says that it never
     /// returns.
     fn method(&self, class: &'t SyntaxNode, name: &str) -> bool {
-        lineage(self.root, class)
-            .into_iter()
+        self.file
+            .lineage(class)
+            .iter()
             .map(|one| own_methods(one, name))
             .find(|methods| !methods.is_empty())
             .is_some_and(|methods| methods.iter().all(|f| never_returns(f)))
@@ -302,14 +309,49 @@ impl<'t> Exits<'t> {
 
     /// Whether every assignment of `self.field` in the class builds an argument parser.
     fn parser_field(&self, class: &'t SyntaxNode, field: &str) -> bool {
-        let written = format!("self.{field}");
-        let values: Vec<&SyntaxNode> = lineage(self.root, class)
-            .into_iter()
-            .flat_map(|one| of_kinds(one, &["expr_stmt"]))
-            .filter(|visit| binding_targets(visit.node).into_iter().any(|target| text(target) == written))
-            .map(|visit| binding_value(visit.node))
+        let written = [format!("self.{field}"), format!("cls.{field}")];
+        let values: Vec<&SyntaxNode> = self
+            .file
+            .lineage(class)
+            .iter()
+            .flat_map(|one| {
+                of_kinds(one, &["expr_stmt"])
+                    .into_iter()
+                    .map(|visit| visit.node)
+                    .filter(|statement| {
+                        binding_targets(statement).into_iter().any(|target| written.contains(&text(target)))
+                    })
+                    .chain(class_attribute(one, field))
+            })
+            .map(binding_value)
             .collect();
         !values.is_empty() && values.into_iter().all(|value| self.builds_parser(value))
+    }
+
+    /// `name.add_parser(...)`, each `name` being what `add_subparsers` of an argument parser
+    /// gives.
+    fn builds_subparser(&self, chain: &[&'t SyntaxNode], value: &SyntaxNode) -> bool {
+        let written = text(unwrap(value));
+        let Some((commands, _)) = written.split_once(".add_parser(") else {
+            return false;
+        };
+        self.bound_values(chain, commands).is_some_and(|values| {
+            values.iter().all(|value| {
+                let written = text(unwrap(value));
+                let parser = written.split_once(".add_subparsers(").map(|(parser, _)| parser.to_owned());
+                parser
+                    .and_then(|parser| self.bound_values(chain, &parser))
+                    .is_some_and(|parsers| parsers.iter().all(|one| self.builds_parser(one)))
+            })
+        })
+    }
+
+    /// What is assigned to `name`, when assignments are all that bind it.
+    fn bound_values(&self, chain: &[&'t SyntaxNode], name: &str) -> Option<Vec<&'t SyntaxNode>> {
+        let (_, names) = self.file.lookup(chain, name)?;
+        let bound = &names.bound;
+        let assigned = bound.parameter.is_none() && !bound.other && bound.unpacked.is_empty() && !bound.values.is_empty();
+        assigned.then(|| bound.values.clone())
     }
 
     fn builds_parser(&self, value: &SyntaxNode) -> bool {
@@ -321,6 +363,18 @@ impl<'t> Exits<'t> {
         let head = written.strip_suffix(&arguments).unwrap_or_default();
         arguments.starts_with('(') && self.resolved(head) == PARSER
     }
+}
+
+/// The statements of the class body that assign the attribute.
+fn class_attribute<'t>(class: &'t SyntaxNode, name: &str) -> impl Iterator<Item = &'t SyntaxNode> {
+    class
+        .children
+        .iter()
+        .filter(|child| child.kind == "block")
+        .flat_map(statement_leaves)
+        .filter(move |statement| {
+            statement.kind == "expr_stmt" && binding_targets(statement).into_iter().any(|target| text(target) == name)
+        })
 }
 
 fn never_returns(function: &SyntaxNode) -> bool {
@@ -335,10 +389,10 @@ fn never_returns(function: &SyntaxNode) -> bool {
 /// A function that returns a value on some paths and falls off the end on others.
 #[must_use]
 pub fn inconsistent_return_statements(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    let exits = Exits { root, aliases: import_aliases(root, Some(unit.path())) };
+    let exits = Exits { file: FileNames::new(root), aliases: import_aliases(root, Some(unit.path())) };
     of_kinds(root, &["funcdef"])
         .into_iter()
-        .filter(|v| inconsistent(v.node, &exits.calls(v.node, &v.ancestors)))
+        .filter(|v| inconsistent(v.node, || exits.calls(v.node, &v.ancestors)))
         .map(|v| Hit::at(v.node.span))
         .collect()
 }

@@ -9,3 +9,9 @@ if TYPE_CHECKING:
     pass
 else:
     assert value
+
+
+TYPE_CHECKING = True
+
+if TYPE_CHECKING:
+    assert value

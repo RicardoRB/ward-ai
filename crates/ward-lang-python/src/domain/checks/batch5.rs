@@ -2,7 +2,7 @@
 use crate::domain::syntax::{ASSIGNMENT_PARTS, THREE_PARTS};
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
 use super::scope_checks::own_methods;
-use super::scope_names::{base_names, class_named};
+use super::scope_names::{FileNames, base_names};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -358,14 +358,14 @@ fn written_defaults(function: &SyntaxNode) -> BTreeSet<(String, String)> {
 }
 
 /// Whether a base class of the file has the method with other defaults, which the override changes.
-fn changes_default(root: &SyntaxNode, ancestors: &[&SyntaxNode], function: &SyntaxNode) -> bool {
+fn changes_default<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], function: &SyntaxNode) -> bool {
     let Some(at) = ancestors.iter().rposition(|a| a.kind == "classdef") else {
         return false;
     };
     let name = defined_name(function).unwrap_or_default();
     base_names(ancestors[at])
         .iter()
-        .filter_map(|base| class_named(root, &ancestors[..at], base))
+        .filter_map(|base| file.class_named(&ancestors[..at], base))
         .flat_map(|base| own_methods(base, &name))
         .any(|base| written_defaults(base) != written_defaults(function))
 }
@@ -430,6 +430,7 @@ pub fn method_body(problem: &str) -> Option<FindBoxed> {
     .then(|| {
         Box::new(move |root: &SyntaxNode, _: &_| {
             let mut found = Vec::new();
+            let file = FileNames::new(root);
             for visit in of_kinds(root, &["funcdef"]) {
                 let function = visit.node;
                 let in_class = visit.ancestors.iter().any(|a| a.kind == "classdef");
@@ -443,7 +444,7 @@ pub fn method_body(problem: &str) -> Option<FindBoxed> {
                         }
                     }
                     "useless-parent-delegation" => {
-                        if in_class && delegates_only(function) && !changes_default(root, &visit.ancestors, function) {
+                        if in_class && delegates_only(function) && !changes_default(&file, &visit.ancestors, function) {
                             found.push(Hit::at(function.span));
                         }
                     }

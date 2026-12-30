@@ -590,13 +590,15 @@ const MORE_DUNDERS: &[&str] = &[
 /// A method with a double-underscore name that Python does not define.
 #[must_use]
 pub fn bad_dunder_method_name(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = super::scope_names::FileNames::new(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter_map(|v| {
             let name = identifier(v.node.children.iter().find(|c| c.kind == "name")?);
             let in_class = nearest(&v, &["funcdef", "classdef"]).is_some_and(|(_, a)| a.kind == "classdef");
             let dunder = name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__");
-            (in_class && !super::helpers::decorated_with(&v.ancestors, "override") && dunder && !CORE.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str()))
+            (in_class && dunder && !CORE.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str())
+                && !super::documented::overrides(&file, &v.ancestors))
                 .then(|| Hit::at(v.node.span))
         })
         .collect()

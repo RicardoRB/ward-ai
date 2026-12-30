@@ -11,3 +11,10 @@ class Token(str):
     @cache
     def label(self):
         return self
+
+
+class Outer(enum.Enum):
+    class Inner:
+        @functools.lru_cache(maxsize=None)
+        def size(self):
+            return 1

@@ -1,13 +1,12 @@
 //! Checks whose exception is decided name by name or default by default: an overriding method
 //! keeps the name of the base, an immutable default is safe to share, an enum member outlives
 //! its cache.
-use super::batch14::resolve;
 use super::bodies::own_scope;
-use super::helpers::{decorated_with, decorator_names, of_kinds, unwrap_any};
-use super::scope_names::{lookup, sites};
+use super::helpers::{decorator_names, decorator_names_near, of_kinds, unwrap_any};
+use super::scope_names::FileNames;
 use super::support::{FindBoxed, Hit};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
-use crate::domain::flow::{Aliases, import_aliases};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{first_descendant, text};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -27,25 +26,36 @@ const IMMUTABLE_IMPORTS: [&str; 9] = [
     "Tuple", "FrozenSet", "Sequence", "Mapping", "AbstractSet", "Text", "ByteString", "LiteralString", "Literal",
 ];
 
-/// Whether the function whose ancestors these are overrides a method of a base class.
-fn overrides(ancestors: &[&SyntaxNode]) -> bool {
-    decorated_with(ancestors, "override")
+const OVERRIDE: [&str; 2] = ["typing.override", "typing_extensions.override"];
+const OVERLOAD: [&str; 2] = ["typing.overload", "typing_extensions.overload"];
+
+/// Whether a decorator of the function with these ancestors is one of `wanted`, imported.
+fn decorated_as<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], wanted: &[&str]) -> bool {
+    decorator_names_near(ancestors)
+        .iter()
+        .any(|written| file.imported_as(ancestors, written).is_some_and(|meant| wanted.contains(&meant.as_str())))
 }
 
-/// Whether the nearest function above a parameter carries one of `decorators`.
-fn owner_decorated(ancestors: &[&SyntaxNode], decorators: &[&str]) -> bool {
+/// Whether the function whose ancestors these are overrides a method of a base class.
+pub(super) fn overrides<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode]) -> bool {
+    decorated_as(file, ancestors, &OVERRIDE)
+}
+
+/// Whether the nearest function above a parameter is decorated with one of `wanted`.
+fn owner_decorated<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], wanted: &[&str]) -> bool {
     ancestors
         .iter()
         .rposition(|node| node.kind == "funcdef")
-        .is_some_and(|at| decorators.iter().any(|name| decorated_with(&ancestors[..at], name)))
+        .is_some_and(|at| decorated_as(file, &ancestors[..at], wanted))
 }
 
 /// A function name outside `pattern`, unless an `@override` method takes it from its base.
 pub fn function_name(pattern: JavaRegex) -> FindBoxed {
     Box::new(move |root, _| {
+        let file = FileNames::new(root);
         of_kinds(root, &["funcdef"])
             .into_iter()
-            .filter(|function| !overrides(&function.ancestors))
+            .filter(|function| !overrides(&file, &function.ancestors))
             .filter_map(|function| first_descendant(function.node, "NAME", &BTreeSet::new()))
             .filter_map(|name| misnamed(name, &pattern))
             .collect()
@@ -55,9 +65,10 @@ pub fn function_name(pattern: JavaRegex) -> FindBoxed {
 /// A parameter name outside `pattern`, unless an `@override` method takes it from its base.
 pub fn parameter_name(pattern: JavaRegex) -> FindBoxed {
     Box::new(move |root, _| {
+        let file = FileNames::new(root);
         of_kinds(root, &["tfpdef"])
             .into_iter()
-            .filter(|parameter| !owner_decorated(&parameter.ancestors, &["override"]))
+            .filter(|parameter| !owner_decorated(&file, &parameter.ancestors, &OVERRIDE))
             .filter_map(|parameter| {
                 first_descendant(parameter.node, "NAME|'_'|'type'|'match'|'case'", &BTreeSet::new())
             })
@@ -75,12 +86,14 @@ fn misnamed(name: &SyntaxNode, pattern: &JavaRegex) -> Option<Hit> {
 /// function is not its own.
 #[must_use]
 pub(super) fn builtin_parameters(root: &SyntaxNode, builtins: &[&str]) -> Vec<Hit> {
+    let file = FileNames::new(root);
+    let fixed: Vec<&str> = OVERRIDE.iter().chain(&OVERLOAD).copied().collect();
     of_kinds(root, &["tfpdef"])
         .into_iter()
         .filter(|parameter| parameter.ancestors.iter().any(|a| a.kind == "parameters"))
         .filter(|parameter| {
             parameter.node.children.first().is_some_and(|n| builtins.contains(&text(n).as_str()))
-                && !owner_decorated(&parameter.ancestors, &["override", "overload"])
+                && !owner_decorated(&file, &parameter.ancestors, &fixed)
         })
         .map(|parameter| Hit::at(parameter.node.span))
         .collect()
@@ -88,13 +101,14 @@ pub(super) fn builtin_parameters(root: &SyntaxNode, builtins: &[&str]) -> Vec<Hi
 
 /// What the file says about the values a default can safely share.
 struct Shared<'t> {
-    root: &'t SyntaxNode,
-    aliases: Aliases,
+    file: FileNames<'t>,
+    /// The classes of the file that are frozen dataclasses.
+    frozen: OnceCell<Vec<&'t SyntaxNode>>,
 }
 
 impl<'t> Shared<'t> {
-    fn new(root: &'t SyntaxNode, unit: &SourceUnit) -> Self {
-        Self { root, aliases: import_aliases(root, Some(unit.path())) }
+    fn new(root: &'t SyntaxNode) -> Self {
+        Self { file: FileNames::new(root), frozen: OnceCell::new() }
     }
 
     /// Whether every value of the annotated type is immutable.
@@ -111,10 +125,9 @@ impl<'t> Shared<'t> {
             return true;
         }
         if IMMUTABLE_BUILTINS.contains(&head) {
-            return lookup(self.root, ancestors, head).is_none();
+            return self.file.lookup(ancestors, head).is_none();
         }
-        let path: Vec<String> = head.split('.').map(str::to_owned).collect();
-        let Some(name) = resolve(&path, &self.aliases, &BTreeSet::new()) else { return false };
+        let Some(name) = self.file.imported_as(ancestors, head) else { return false };
         let Some((module, last)) = name.rsplit_once('.') else { return false };
         if !matches!(module, "typing" | "collections.abc" | "typing_extensions") {
             return false;
@@ -132,32 +145,40 @@ impl<'t> Shared<'t> {
     }
 
     fn frozen_dataclass(&self, name: &str, ancestors: &[&'t SyntaxNode]) -> bool {
-        let Some((_, names)) = lookup(self.root, ancestors, name) else { return false };
+        let Some((_, names)) = self.file.lookup(ancestors, name) else { return false };
         let [class] = names.classes.as_slice() else { return false };
-        of_kinds(self.root, &["decorated"]).iter().any(|decorated| {
-            decorated.node.children.iter().any(|child| std::ptr::eq(child, *class))
-                && decorated.node.children.first().is_some_and(|decorators| {
-                    let written: String = text(decorators).split_whitespace().collect();
-                    written.contains("dataclass(") && written.contains("frozen=True")
-                })
-        })
+        let frozen = self.frozen.get_or_init(|| frozen_classes(&self.file));
+        !names.bound.binds() && frozen.iter().any(|one| std::ptr::eq(*one, *class))
     }
 
     /// `name = NewType("name", base)` as the only binding of the name, over an immutable base.
     fn new_type(&self, name: &str, ancestors: &[&'t SyntaxNode]) -> bool {
-        let Some((scope, _)) = lookup(self.root, ancestors, name) else { return false };
-        let [statement] = sites(scope, name)[..] else { return false };
+        let Some((scope, _)) = self.file.lookup(ancestors, name) else { return false };
+        let [statement] = self.file.sites(scope, name)[..] else { return false };
         let written: String = text(statement).split_whitespace().collect();
         let Some((_, value)) = written.split_once('=') else { return false };
         let Some((callee, arguments)) = value.split_once('(') else { return false };
-        let path: Vec<String> = callee.split('.').map(str::to_owned).collect();
-        let resolved = resolve(&path, &self.aliases, &BTreeSet::new());
+        let resolved = self.file.imported_as(ancestors, callee);
         matches!(resolved.as_deref(), Some("typing.NewType" | "typing_extensions.NewType"))
             && arguments
                 .strip_suffix(')')
                 .and_then(|a| a.split(',').nth(1))
                 .is_some_and(|base| self.immutable_member(base, ancestors))
     }
+}
+
+fn frozen_classes<'t>(file: &FileNames<'t>) -> Vec<&'t SyntaxNode> {
+    of_kinds(file.root, &["decorated"])
+        .into_iter()
+        .filter(|decorated| {
+            decorator_names(decorated.node).iter().any(|written| {
+                file.imported_as(&decorated.ancestors, written).as_deref() == Some("dataclasses.dataclass")
+            }) && decorated.node.children.first().is_some_and(|decorators| {
+                text(decorators).split_whitespace().collect::<String>().contains("frozen=True")
+            })
+        })
+        .flat_map(|decorated| decorated.node.children.iter().filter(|c| c.kind == "classdef"))
+        .collect()
 }
 
 /// The plain name that the call `value` calls, when the callee is one name.
@@ -177,8 +198,8 @@ fn is_default_call(value: &SyntaxNode) -> bool {
 /// A parameter list with a default that is a call whose result the calls of the function share
 /// and can change.
 #[must_use]
-pub fn call_in_default(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    let shared = Shared::new(root, unit);
+pub fn call_in_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let shared = Shared::new(root);
     of_kinds(root, &["parameters"])
         .into_iter()
         .filter(|parameters| {
@@ -203,8 +224,8 @@ const SHARED_CALLS: [&str; 11] =
 
 /// A dataclass with a field whose default is a call that every instance shares.
 #[must_use]
-pub fn call_in_dataclass_default(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    let shared = Shared::new(root, unit);
+pub fn call_in_dataclass_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let shared = Shared::new(root);
     of_kinds(root, &["decorated"])
         .into_iter()
         .filter(|decorated| is_dataclass(decorated.node))

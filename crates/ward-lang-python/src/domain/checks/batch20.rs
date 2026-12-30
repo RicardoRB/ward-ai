@@ -2,6 +2,7 @@
 //! `with` blocks of async generators, chains of comparisons that return constants, `__exit__`
 //! annotations, the order of a Django model body, FastAPI route declarations and assignments that
 //! only feed a `yield`.
+use super::scope_names::FileNames;
 use super::statements::body;
 use super::batch16::{assigned_name, declared_outside};
 use super::bodies::{child, own};
@@ -397,16 +398,23 @@ fn path_parameters(decorator: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-/// Whether a parameter of the list takes `name` through `alias="name"`, which a path parameter
-/// that is no identifier needs.
-fn aliased(parameters: &str, name: &str) -> bool {
-    let written: String = parameters.split_whitespace().collect();
-    ["\"", "'"].iter().any(|quote| written.contains(&format!("alias={quote}{name}{quote}")))
+/// Whether a parameter of the list takes `name` through the `alias` of a FastAPI `Path`, which a
+/// path parameter that is no identifier needs.
+fn aliased<'t>(file: &FileNames<'t>, parameters: &'t SyntaxNode, name: &str) -> bool {
+    let wanted = ["\"", "'"].map(|quote| format!("alias={quote}{name}{quote}"));
+    of_kinds(parameters, &["atom_expr"]).iter().any(|call| {
+        let written: String = text(call.node).split_whitespace().collect();
+        written.split_once('(').is_some_and(|(callee, arguments)| {
+            matches!(file.imported_as(&[], callee).as_deref(), Some("fastapi.Path" | "fastapi.params.Path"))
+                && wanted.iter().any(|alias| arguments.contains(alias.as_str()))
+        })
+    })
 }
 
 /// A path parameter of a route that its function does not take.
 #[must_use]
 pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     routes(root)
         .into_iter()
         .filter_map(|route| {
@@ -416,7 +424,7 @@ pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> 
             let taken: Vec<String> = own(parameters, &["tfpdef"], &[]).iter().filter_map(|p| leaves(p).first().map(|n| text(n))).collect();
             let missing = path_parameters(route.decorator)
                 .into_iter()
-                .find(|name| !taken.contains(name) && !aliased(&source, name));
+                .find(|name| !taken.contains(name) && !aliased(&file, parameters, name));
             missing.filter(|_| !delegated).map(|name| Hit::with(route.decorator.span, name))
         })
         .collect()

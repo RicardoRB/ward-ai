@@ -64,3 +64,10 @@ def module_stop(flag):
     if flag:
         return 1
     stop()
+
+
+def other_parser(value, registry):
+    run = registry.add_parser("run")
+    if value:
+        return value
+    run.error("no value")

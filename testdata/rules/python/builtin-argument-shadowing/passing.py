@@ -8,6 +8,9 @@ def other(name, identifier=0, *, kind):
 
 square = lambda list: list
 
+import typing
+from typing import override
+
 
 class Reader(Base):
     @override

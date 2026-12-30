@@ -9,6 +9,9 @@ class ParserTest(unittest.TestCase):
     def tearDown(self):
         self.value = None
 
+import typing
+from typing import override
+
 
 class Handler(Base):
     @override

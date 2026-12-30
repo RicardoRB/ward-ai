@@ -9,3 +9,13 @@ class Sender(Base):
             return 1
 
         return sendNow()
+
+
+def override(function):
+    return function
+
+
+class Local:
+    @override
+    def doLocal(self):
+        return 1

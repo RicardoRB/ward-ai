@@ -2,6 +2,7 @@
 //! names that hide an outer one.
 use crate::domain::syntax::BINARY_PARTS;
 use super::file_comments::comments;
+use super::type_comment::is_type_comment;
 use super::extents::{Extent, extent, type_checking_blocks, within};
 use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
@@ -197,7 +198,9 @@ fn type_comment_words(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, Strin
     comments(root, unit)
         .iter()
         .filter_map(|comment| Some((comment.line, comment.body().strip_prefix("type:")?.trim())))
-        .filter(|(_, written)| !written.starts_with("ignore"))
+        .map(|(line, written)| (line, written.split('#').next().unwrap_or_default().trim()))
+        // prose after `type:` names nothing
+        .filter(|(_, written)| !written.starts_with("ignore") && is_type_comment(written))
         .flat_map(|(line, written)| {
             written.split(|c: char| !c.is_alphanumeric() && c != '_').map(move |word| (line, word.to_owned()))
         })

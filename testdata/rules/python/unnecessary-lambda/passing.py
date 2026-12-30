@@ -51,3 +51,7 @@ def itself(first):
     handler = first
     handler = lambda value: handler(value)
     return handler
+
+
+handlers = [lambda value: handler(value) for handler in registry]
+named = {name: lambda value: convert(value) for name, convert in table}
