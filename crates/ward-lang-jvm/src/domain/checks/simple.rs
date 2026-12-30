@@ -1,4 +1,5 @@
 //! Java checks that read only the shape of the tree and report with the rule message.
+use super::library_names::LocalClasses;
 use super::jsyntax::{
     assignment_target, assignments, calls_probable_assertion, method_of, name_of, parameter_count,
     test_methods, top_level, type_modifiers, types,
@@ -325,52 +326,58 @@ fn declared_method(member: &SyntaxNode) -> Option<&SyntaxNode> {
     method_of(member).or_else(|| all_descendants(member).into_iter().take_while(|n| n.kind != "classBody").find(|n| n.kind == "methodDeclaration"))
 }
 
-/// Whether `class` declares a protected method that `method` overrides.
-fn declares_overridden(class: &SyntaxNode, method: &SyntaxNode) -> bool {
+/// The modifiers of the method of `class` that `method` overrides, if `class` declares one.
+fn overridden(class: &SyntaxNode, method: &SyntaxNode) -> Option<Vec<String>> {
     let wanted = parameter_types(method);
     let members = members::body(class).map(members::members).unwrap_or_default();
-    members.into_iter().filter(|member| modifier_words(member).iter().any(|m| m == "protected")).filter_map(declared_method).any(|candidate| {
+    members.into_iter().map(|member| (modifier_words(member), declared_method(member))).find_map(|(words, candidate)| {
+        let candidate = candidate.filter(|_| !words.iter().any(|m| m == "private" || m == "static"))?;
         let found = parameter_types(candidate);
         let open = [type_variables(class), type_variables(candidate)].concat();
-        name_of(candidate) == name_of(method)
+        let same = name_of(candidate) == name_of(method)
             && found.len() == wanted.len()
-            && found.iter().zip(&wanted).all(|(there, here)| there == here || open.contains(there))
+            && found.iter().zip(&wanted).all(|(there, here)| there == here || open.contains(there));
+        same.then_some(words)
     })
 }
 
-/// The simple name of the superclass the declaration extends, other than `Object`.
+/// The superclass the declaration extends, as written, other than `Object`.
 fn extended(class: &SyntaxNode) -> Option<String> {
     let at = class.children.iter().position(|c| c.kind == "'extends'")?;
     let written = text(class.children.get(at + 1)?);
-    let name = written.split('<').next().unwrap_or(&written).rsplit('.').next()?;
-    (name != "Object").then(|| name.to_owned())
+    let written = written.split('<').next().unwrap_or(&written);
+    (!matches!(written, "Object" | "java.lang.Object")).then(|| written.to_owned())
 }
 
-/// What the protected method `method` of `class` overrides, looking at the classes of the file.
-fn protection(classes: &[&SyntaxNode], class: &SyntaxNode, method: &SyntaxNode) -> Protection {
+/// What the protected method `method` of the class overrides, looking at the classes of the file.
+fn protection<'a>(classes: &LocalClasses<'a>, ancestors: &[&'a SyntaxNode], class: &'a SyntaxNode, method: &SyntaxNode) -> Protection {
     // `Object` declares these two protected.
     if matches!(name_of(method).as_str(), "clone" | "finalize") && parameter_types(method).is_empty() {
         return Protection::Required;
     }
     let mut current = class;
-    // A cycle of `extends` does not compile; the count of classes bounds the walk.
-    for _ in 0..classes.len() {
+    let mut seen = Vec::new();
+    loop {
         let Some(name) = extended(current) else { return Protection::Free };
-        let Some(parent) = classes.iter().find(|candidate| name_of(candidate) == name) else {
-            return Protection::Unproven;
-        };
-        if declares_overridden(parent, method) {
-            return Protection::Required;
+        let Some(parent) = classes.resolve(ancestors, &name) else { return Protection::Unproven };
+        // A cycle of `extends` does not compile.
+        if seen.iter().any(|class| std::ptr::eq(*class, parent)) {
+            return Protection::Free;
+        }
+        seen.push(parent);
+        if let Some(words) = overridden(parent, method) {
+            // An override of a package method may stay at package access.
+            let needed = words.iter().any(|m| m == "protected" || m == "public");
+            return if needed { Protection::Required } else { Protection::Free };
         }
         current = parent;
     }
-    Protection::Free
 }
 
 /// A protected member of a final class, unless it overrides. A method that may override one of a
 /// superclass from another file is reported with low certainty.
 pub const PROTECTED_IN_FINAL: Find = |root, _| {
-    let classes = only("classDeclaration", root);
+    let classes = LocalClasses::of(root);
     let mut hits = Vec::new();
     for visit in visits(root, &|k| k == "classDeclaration") {
         let wrapper = visit
@@ -386,11 +393,10 @@ pub const PROTECTED_IN_FINAL: Find = |root, _| {
             .unwrap_or_default();
         for member in members {
             let words = modifier_words(member);
-            let overrides = words.iter().any(|m| m == "@Override" || m == "@java.lang.Override");
-            if overrides || !words.iter().any(|m| m == "protected") {
+            if !words.iter().any(|m| m == "protected") {
                 continue;
             }
-            let found = declared_method(member).map_or(Protection::Free, |method| protection(&classes, visit.node, method));
+            let found = declared_method(member).map_or(Protection::Free, |method| protection(&classes, &visit.ancestors, visit.node, method));
             match found {
                 Protection::Required => {}
                 Protection::Free => hits.push(Hit::at(member.span)),

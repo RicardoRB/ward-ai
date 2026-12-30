@@ -21,3 +21,26 @@ final class Widened extends Parent {
     return null;
   }
 }
+
+class Packaged {
+  void refresh() {}
+}
+
+final class Raised extends Packaged {
+  @Override
+  protected void refresh() {}
+}
+
+final class Unrelated {
+  static class Parent {
+    protected void paint() {}
+  }
+}
+
+class Painter {
+  static class Parent {}
+
+  static final class Child extends Parent {
+    protected void paint() {}
+  }
+}

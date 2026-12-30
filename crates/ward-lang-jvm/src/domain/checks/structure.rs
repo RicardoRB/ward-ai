@@ -1,6 +1,7 @@
 //! Java checks on how a type orders and groups its members, and on switch and label shape.
 use super::jnodes::{kid, kids, members_of, name, simple_name};
 use super::jsyntax::{TYPE_KINDS, type_modifiers, types};
+use super::library_names::LocalClasses;
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -243,17 +244,17 @@ fn superclass_name(class: &SyntaxNode) -> Option<String> {
     Some(simple_name(written.split('<').next().unwrap_or(&written)).to_owned())
 }
 
-/// The simple names of the types that `new` expressions with a class body create.
-fn anonymous_superclasses(root: &SyntaxNode) -> Vec<String> {
+/// The classes of the file that a `new` expression with a class body extends, each name read where
+/// it is written.
+fn anonymously_extended(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     let has_body = |node: &SyntaxNode| kid(node, "classCreatorRest").is_some_and(|rest| kid(rest, "classBody").is_some());
+    let classes = LocalClasses::of(root);
     visits(root, &|k| k == "creator" || k == "innerCreator")
         .into_iter()
-        .map(|visit| visit.node)
-        .filter(|creator| has_body(creator))
-        .filter_map(|creator| kid(creator, "createdName").or_else(|| kid(creator, "identifier")))
-        .map(|created| {
-            let written = text(created);
-            simple_name(written.split('<').next().unwrap_or(&written)).to_owned()
+        .filter(|visit| has_body(visit.node))
+        .filter_map(|visit| {
+            let created = kid(visit.node, "createdName").or_else(|| kid(visit.node, "identifier"))?;
+            classes.resolve(&visit.ancestors, &text(created))
         })
         .collect()
 }
@@ -262,12 +263,11 @@ fn anonymous_superclasses(root: &SyntaxNode) -> Vec<String> {
 pub fn final_class() -> FindBoxed {
     Box::new(|root, _| {
         let all = types(root);
+        let anonymous = anonymously_extended(root);
         let extended: BTreeSet<String> = all
             .iter()
             .filter(|v| v.node.kind == "classDeclaration")
             .filter_map(|v| superclass_name(v.node))
-            // An anonymous class extends the class it creates.
-            .chain(anonymous_superclasses(root))
             .collect();
         all.iter()
             .filter(|v| v.node.kind == "classDeclaration")
@@ -275,6 +275,7 @@ pub fn final_class() -> FindBoxed {
                 let words = type_modifiers(v);
                 !words.iter().any(|w| w == "final" || w == "abstract")
                     && !extended.contains(&name(v.node))
+                    && !anonymous.iter().any(|class| std::ptr::eq(*class, v.node))
             })
             .filter(|v| {
                 let constructors: Vec<_> = members_of(v.node)

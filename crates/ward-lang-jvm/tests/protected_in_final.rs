@@ -23,3 +23,9 @@ fn a_method_of_a_final_class_without_a_superclass_is_high() {
     let text = "final class Leaf extends Object {\n  protected void run() {}\n}\n";
     assert_eq!(found(text), [(2, false)]);
 }
+
+#[test]
+fn an_override_annotation_under_a_superclass_of_another_file_is_low() {
+    let text = "final class Leaf extends Elsewhere {\n  @Override\n  protected void run() {}\n}\n";
+    assert_eq!(found(text), [(2, true)]);
+}
