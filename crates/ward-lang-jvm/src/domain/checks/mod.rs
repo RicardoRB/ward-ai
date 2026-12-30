@@ -155,6 +155,7 @@ pub mod long_conversion;
 pub mod overload_clash;
 pub mod member_rules;
 pub mod members;
+pub mod literal_values;
 pub mod members_misc;
 pub mod method_override;
 pub mod more2;
