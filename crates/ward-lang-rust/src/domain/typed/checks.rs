@@ -422,6 +422,15 @@ fn collect(node: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &mut 
     if is_impl(node) || node.kind == "trait_" {
         return;
     }
+    // A function that reports where it is called from moves that place when it is passed instead of called.
+    if node.kind == "item" && children(node, "outerAttribute").any(|a| text(a).contains("track_caller")) {
+        if let Some(function_name) = find(node, "function_").and_then(|f| child(f, "identifier")) {
+            let key = name(function_name);
+            types.remove(&key);
+            names.insert(key);
+        }
+        return;
+    }
     if node.kind == "function_" {
         record(node, types, names);
     }

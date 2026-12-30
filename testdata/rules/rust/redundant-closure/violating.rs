@@ -17,3 +17,12 @@ pub fn owned(v: Vec<i32>) -> Vec<i32> {
 pub fn annotated(v: Vec<i32>) -> Vec<i32> {
     v.into_iter().map(|x: i32| scale(x)).collect()
 }
+
+#[must_use]
+fn shout(x: i32) -> i32 {
+    x
+}
+
+pub fn marked(v: Vec<i32>) -> Vec<i32> {
+    v.into_iter().map(|x| shout(x)).collect()
+}
