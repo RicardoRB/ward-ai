@@ -398,8 +398,7 @@ that a macro expands to thousands of literals can pass it. The value of a `const
 Inside such a function the rules above report nothing. Its signature is left out too, since nothing says how the
 parameters are used. The other rules read it as usual, the functions and items declared inside it and the rest of the
 file keep their types, and whatever it names counts as used, so no import or item is reported as unused because of it.
-For the items of other files, what a function names counts as used already when a quick estimate from the text, which is
-never too low, puts it over the limit. The decision depends only on the source, so every machine and every run, cached or not, gives the same findings.
+The decision depends only on the source, so every machine and every run, cached or not, gives the same findings.
 `ward check --verbose` names each such function with the event `rust_facts_body_left_out`. To have it checked, split it
 or give its literals a type suffix.
 

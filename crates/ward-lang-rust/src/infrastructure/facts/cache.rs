@@ -141,14 +141,14 @@ impl Project {
     pub(super) fn stored_key(&self, unit: &SourceUnit, part: Part) -> String {
         let code = self.code.get_or_init(code::version);
         let surfaces = self.surfaces();
-        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()])
+        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &self.file_digest(unit.path()), surfaces.global(), part.name()])
     }
 
     /// The key that says a run has missed `unit` as it is, with what its facts read of the other
     /// files: a file without it is one that no run has analysed like this.
     pub(super) fn missed_key(&self, unit: &SourceUnit) -> String {
         let surfaces = self.surfaces();
-        framed_digest(&["rust-missed", unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global()])
+        framed_digest(&["rust-missed", unit.path(), unit.text(), &self.file_digest(unit.path()), surfaces.global()])
     }
 
     /// Whether `cache` keeps no facts of either part of `unit`.

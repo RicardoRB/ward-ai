@@ -15,17 +15,15 @@ pub(in crate::infrastructure::facts) struct Heavy {
     /// The digest of the texts of those with an `include!`, else 0: what they hide of the included
     /// file depends on whether they are left out.
     pub(in crate::infrastructure::facts) include: u64,
-    /// Whether any name the file spells may be one a body mentions: the names of the bodies that are
-    /// candidates only for a macro named like one of the standard library are not kept.
-    every: bool,
-    /// The names of the file that the others mention.
-    names: BTreeSet<String>,
+    /// The names of the file that each body mentions, by where it starts. The names of a body that is
+    /// a candidate only for a macro named like one of the standard library are not kept.
+    names: BTreeMap<u32, BTreeSet<String>>,
 }
 
 impl Heavy {
-    /// Whether one of the bodies may mention `name`, which the file spells.
-    pub(in crate::infrastructure::facts) fn mentions(&self, name: &str) -> bool {
-        self.every || self.names.contains(name)
+    /// Whether the body that starts at `start` may mention `name`, which the file spells.
+    pub(in crate::infrastructure::facts) fn mentions(&self, start: u32, name: &str) -> bool {
+        self.names.get(&start).is_none_or(|names| names.contains(name))
     }
 }
 
@@ -54,7 +52,8 @@ fn of_file<'a>(macros: &'a Macros<'a>, shadowed: bool, texts: &Texts, spelled: &
     let mut include = Fnv::default();
     for body in texts.bodies.iter().filter(|body| macros.bound(&body.piece).is_over()) {
         heavy.starts.push(body.start);
-        heavy.names.extend(body.names.iter().filter_map(|&position| spelled.get(position as usize).map(|name| (*name).clone())));
+        let names = body.names.iter().filter_map(|&position| spelled.get(position as usize).map(|name| (*name).clone()));
+        heavy.names.insert(body.start, names.collect());
         if body.include != 0 {
             include.number(body.include);
             heavy.include = include.value();
@@ -63,7 +62,6 @@ fn of_file<'a>(macros: &'a Macros<'a>, shadowed: bool, texts: &Texts, spelled: &
     if shadowed && !texts.standard.is_empty() {
         heavy.starts.extend_from_slice(&texts.standard);
         heavy.starts.sort_unstable();
-        heavy.every = true;
     }
     heavy
 }

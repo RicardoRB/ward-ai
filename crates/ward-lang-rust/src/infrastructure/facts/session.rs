@@ -1,9 +1,8 @@
 //! The loaded analyzer database (#1248) and the work of asking it for the facts of one part of a
 //! file; the cache around that work is in `cache.rs`.
-use super::cache::framed_digest;
 use super::eviction::Handles;
-use super::large::{self, Candidate, LeftOut, Unread};
-use super::{Part, Project, code, queries, tools, typed, workspace, gate};
+use super::large::LeftOut;
+use super::{Part, Project, queries, tools, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,11 +18,11 @@ pub(super) struct Session {
     /// The root files of the libraries.
     libs: BTreeSet<FileId>,
     /// The root files of the tests, benches and examples.
-    tests: BTreeSet<FileId>,
+    pub(super) tests: BTreeSet<FileId>,
     /// The files whose source root holds only tests, benches and examples, with their root.
     apart: BTreeMap<FileId, usize>,
     /// The bodies left out of the database, settled before the first question.
-    left_out: OnceLock<LeftOut>,
+    pub(super) left_out: OnceLock<LeftOut>,
 }
 
 #[cfg(test)]
@@ -83,27 +82,6 @@ impl Project {
         Some(answer.unwrap_or_default())
     }
 
-    /// The bodies left out of the database of `session`, settled once.
-    pub(super) fn settled<'a>(&self, session: &'a Session) -> &'a LeftOut {
-        session.left_out.get_or_init(|| {
-            let candidates = self.surfaces().heavy().iter().filter_map(|(path, heavy)| {
-                let unit = &self.units[*self.positions.get(path)?];
-                let key = self.cache.as_ref().map(|_| self.count_key(unit, &heavy.starts));
-                Some(Candidate { unit, file: *session.files.get(path)?, starts: &heavy.starts, key })
-            });
-            large::settle(&session.db, (&session.files, &session.tests), candidates.collect(), self.cache.as_deref())
-        })
-    }
-
-    /// The key the counts of the bodies of `unit` that start at `starts` are kept under: the facts'
-    /// code, the toolchain, the file, those starts and what expands the macros they call
-    /// ([`Surfaces::macros`]). Nothing else of the other files changes a count.
-    pub(super) fn count_key(&self, unit: &SourceUnit, starts: &[u32]) -> String {
-        let code = self.code.get_or_init(code::version);
-        let starts: Vec<String> = starts.iter().map(u32::to_string).collect();
-        framed_digest(&["rust-counts", code, &self.toolchain_key(), unit.path(), unit.text(), &starts.join(","), self.surfaces().macros()])
-    }
-
     fn resolution(&self, db: &RootDatabase, (session, left_out): (&Session, &LeftOut), unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let context = queries::Context { db, files: &session.files, apart: &session.apart, tests: &session.tests, surfaces: self.surfaces(), hidden: &self.hidden, left_out };
         queries::answer(&context, unit.path(), unit.text())
@@ -112,8 +90,7 @@ impl Project {
     fn typed(&self, db: &RootDatabase, (session, left_out): (&Session, &LeftOut), unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
         let spelling = |name: &str| self.surfaces().spelling(name).filter_map(|other| session.files.get(other).copied()).collect();
-        let candidates = self.surfaces().heavy().iter().filter_map(|(path, heavy)| Some((*session.files.get(path)?, heavy))).collect();
-        typed::answer(db, (&session.files, &session.libs, &Unread { left_out, candidates }), path, unit.text(), &spelling, self.parsed_manifests())
+        typed::answer(db, (&session.files, &session.libs, left_out), path, unit.text(), &spelling, self.parsed_manifests())
     }
 }
 

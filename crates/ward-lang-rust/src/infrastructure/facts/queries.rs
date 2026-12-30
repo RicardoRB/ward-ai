@@ -3,7 +3,7 @@
 //! span that Ward's own syntax tree gives the same place.
 use super::attribute_names;
 use super::copies;
-use super::large::{self, LeftOut};
+use super::large::LeftOut;
 use super::lines::Lines;
 use super::surface::Surfaces;
 use super::tested::{self, Tests};
@@ -67,7 +67,7 @@ pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BT
     hir::attach_db(context.db, || {
         let sema = Semantics::new(context.db);
         let tests = Tests { sema: &sema, roots: context.tests };
-        let hidden = Hidden { tests, context, asking: context.apart.get(file).copied(), asked: path };
+        let hidden = Hidden { tests, context, asking: context.apart.get(file).copied() };
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
         if left_out(&sema, context.db, tree.syntax()) {
@@ -110,9 +110,6 @@ pub(super) fn left_out(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, tr
 pub(super) struct Names {
     shipped: BTreeSet<String>,
     tests: BTreeSet<String>,
-    /// What the bodies that could be left out mention: they count for the other files only.
-    candidates_shipped: BTreeSet<String>,
-    candidates_tests: BTreeSet<String>,
 }
 
 /// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
@@ -123,8 +120,6 @@ struct Hidden<'a> {
     context: &'a Context<'a>,
     /// The source root of the file asked about, when it holds only tests, benches and examples.
     asking: Option<usize>,
-    /// The path of the file asked about.
-    asked: &'a str,
 }
 
 impl<'a> Hidden<'a> {
@@ -142,8 +137,7 @@ impl<'a> Hidden<'a> {
     fn contains(&self, name: &str, all: bool) -> bool {
         self.spelling(name).any(|path| {
             let names = self.of_file(path);
-            let elsewhere = path != self.asked;
-            names_one(&names.shipped, name) || (all && names_one(&names.tests, name)) || (elsewhere && (names_one(&names.candidates_shipped, name) || (all && names_one(&names.candidates_tests, name))))
+            names_one(&names.shipped, name) || (all && names_one(&names.tests, name))
         })
     }
 
@@ -411,20 +405,7 @@ fn hidden_in(tests: &Tests<'_>, context: &Context<'_>, path: &str) -> Names {
         names.shipped.extend(bodies.shipped.iter().cloned());
         names.tests.extend(bodies.tests.iter().cloned());
     }
-    hide_candidates(tests, context, path, &mut names);
     names
-}
-
-/// Adds what the bodies of the file at `path` that could be left out mention, as
-/// [`large`](super::large) records it for those that are: the blanked ones mention nothing here.
-fn hide_candidates(tests: &Tests<'_>, context: &Context<'_>, path: &str, names: &mut Names) {
-    let (Some(&file), Some(bodies)) = (context.files.get(path), context.surfaces.heavy().get(path)) else { return };
-    let Some(editioned) = tests.sema.attach_first_edition_opt(file) else { return };
-    let tree = tests.sema.parse(editioned);
-    for item in tree.syntax().descendants().filter(|node| bodies.starts.iter().any(|start| large::is_at(node, *start))) {
-        let into = if tests.only(file, &item) { &mut names.candidates_tests } else { &mut names.candidates_shipped };
-        into.extend(large::mentioned(&item));
-    }
 }
 
 /// The syntax tree of the file at `path`, unless it is not a file of a crate or `visited` holds it

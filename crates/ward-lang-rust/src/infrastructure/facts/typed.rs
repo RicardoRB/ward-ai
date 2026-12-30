@@ -23,7 +23,7 @@ use call_target::target;
 use spelling::{is_library, path_of, type_ref};
 
 use super::imports::Imports;
-use super::large::{File as LeftFile, Unread};
+use super::large::{File as LeftFile, LeftOut};
 use super::lines::Lines;
 use super::{uninhabited, unsafe_ops};
 use ra_ap_hir::{self as hir, HasAttrs, HasVisibility, ModuleDef, PathResolution, Semantics};
@@ -39,11 +39,11 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `project` is the file of each unit, the root files of the libraries and what is not to be seen of
-/// their bodies; `spelling` gives the
+/// `project` is the file of each unit, the root files of the libraries and the bodies the database
+/// does not hold; `spelling` gives the
 /// files that spell a name; `manifests` say which Rust version and edition the file's package supports.
-pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &Unread<'_>), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
-    let (files, libs, unread) = project;
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
+    let (files, libs, left_out) = project;
     let file = files.get(path)?;
     let minimum = super::gate::msrv::of_file(manifests, path);
     let captures = super::gate::msrv::captures(manifests, path);
@@ -60,8 +60,8 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let binary = !libs.contains(&krate.root_file(db));
-        let own = unread.left_out.file(*file);
-        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, (unread, *file)), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new(), captures };
+        let own = left_out.file(*file);
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new(), captures };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, (&spelled_elsewhere, own)) {
             reader.facts.entry(key).or_default().annotations.extend(notes);

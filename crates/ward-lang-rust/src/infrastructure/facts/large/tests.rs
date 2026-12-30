@@ -267,12 +267,12 @@ fn a_body_the_bound_overrates_is_counted_and_kept() {
 
 /// What settling the run of `files` with `cache` counts, and the lines it leaves out of each file.
 fn settled(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<(&'static str, usize)>) {
-    let (counted, _, lines) = settled_and_opened(files, cache);
+    let (counted, _, lines) = settled_and_asked(files, cache);
     (counted, lines)
 }
 
-/// [`settled`], with the files the database was taken for.
-fn settled_and_opened(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<String>, Vec<(&'static str, usize)>) {
+/// [`settled`], with the files that had no counts.
+fn settled_and_asked(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<String>, Vec<(&'static str, usize)>) {
     let project = project(files, Some(cache));
     let session = project.session().expect("session");
     let left_out = project.settled(session);
@@ -280,7 +280,8 @@ fn settled_and_opened(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<Str
         let ranges = left_out.file(session.files[*path]).map(|file| file.ranges.clone()).unwrap_or_default();
         ranges.into_iter().map(|range| (*path, 1 + text[..range.start].matches('\n').count()))
     });
-    (left_out.counted.iter().cloned().collect(), left_out.opened.iter().cloned().collect(), lines.collect())
+    let decision = project.decided();
+    (decision.counted.iter().cloned().collect(), decision.asked.iter().cloned().collect(), lines.collect())
 }
 
 /// Two files with a candidate body each, `uses` checks in the first, and one without a candidate.
@@ -303,10 +304,10 @@ fn a_file_that_no_module_names_is_asked_once() {
     let cache = Arc::new(Kept::default());
     let mut files = two_candidates(HEAVY, "", "");
     files.push(("src/orphan.rs", format!("{CHECK}{}", function("pub fn lost() -> bool", "", HEAVY))));
-    let first = settled_and_opened(&files, &cache);
+    let first = settled_and_asked(&files, &cache);
     assert_eq!((first.0, first.1), (vec!["src/a.rs".to_owned(), "src/b.rs".to_owned()], vec!["src/a.rs".to_owned(), "src/b.rs".to_owned(), "src/orphan.rs".to_owned()]), "no body of the orphan is counted");
-    let again = settled_and_opened(&files, &cache);
-    assert_eq!((again.0, again.1), (Vec::new(), vec!["src/a.rs".to_owned()]), "only the file with a body to blank");
+    let again = settled_and_asked(&files, &cache);
+    assert_eq!((again.0, again.1), (Vec::new(), Vec::new()), "every count is kept");
 }
 
 #[test]
@@ -377,63 +378,107 @@ fn an_edit_of_a_macro_that_a_body_defines_counts_again() {
     counted_again(&files(CHECK), &files(PLAIN), [true, false]);
 }
 
-/// [`crossing`] with a private constant that nothing uses, whose name the body spells as a local.
-fn crossing_with_a_namesake(check: &str, uses: usize) -> Files {
+/// [`crossing`] with a private constant that nothing uses and a function that takes a `String` it
+/// only reads; the body spells both names as locals of its own.
+fn crossing_with_namesakes(check: &str, uses: usize) -> Files {
     let mut files = crossing(check, uses);
     let user = files.pop().expect("the user").1;
-    files.push(("src/user.rs", user.replace("    let mut ok = true;\n", "    let spare = 1u8;\n    let mut ok = true;\n")));
-    let items = files.iter_mut().find(|(path, _)| *path == "src/items.rs").expect("the items");
-    items.1.push_str("const spare: u8 = 0;\n");
+    files.push(("src/user.rs", user.replace("    let mut ok = true;\n", "    let spare = 1u8;\n    let owned = 2u8;\n    let mut ok = true;\n")));
+    for (path, text) in &mut files {
+        match *path {
+            "src/items.rs" => text.push_str("const spare: u8 = 0;\npub(crate) fn owned(value: String) -> usize {\n    value.len()\n}\n"),
+            "src/other.rs" => text.push_str("pub fn more() -> usize {\n    crate::items::owned(String::new())\n}\n"),
+            _ => {}
+        }
+    }
+    files
+}
+
+/// `files` with one use of the macro written another way.
+fn edited(mut files: Files) -> Files {
+    for (path, text) in &mut files {
+        if *path == "src/user.rs" {
+            *text = text.replacen("check!(ok, 6)", "check!(ok, 7)", 1);
+        }
+    }
     files
 }
 
 #[test]
-fn the_facts_of_the_other_files_do_not_follow_whether_a_body_is_left_out() {
+fn a_candidate_that_is_kept_changes_no_fact_of_the_other_files() {
     if !available() {
         return;
     }
-    let (heavy, light) = (crossing_with_a_namesake(CHECK, HEAVY), crossing_with_a_namesake(PLAIN, HEAVY));
-    assert!(!left_out_lines(&heavy, "src/user.rs").is_empty());
-    assert!(left_out_lines(&light, "src/user.rs").is_empty());
-    let (heavy_project, light_project) = (project(&heavy, None), project(&light, None));
-    for path in ["src/lib.rs", "src/items.rs", "src/other.rs"] {
+    let (candidate, none) = (crossing_with_namesakes(PLAIN, HEAVY), crossing_with_namesakes(CHECK, LIGHT));
+    let (candidate_project, none_project) = (project(&candidate, None), project(&none, None));
+    assert!(!candidate_project.surfaces().heavy().is_empty() && none_project.surfaces().heavy().is_empty());
+    for path in ["src/items.rs", "src/other.rs"] {
         for part in [Part::Resolution, Part::Typed] {
-            assert_eq!(facts(&heavy_project, path, part), facts(&light_project, path, part), "{path} {}", part.name());
+            assert_eq!(facts(&candidate_project, path, part), facts(&none_project, path, part), "{path} {}", part.name());
         }
     }
-    let names = facts(&light_project, "src/items.rs", Part::Resolution);
-    assert_eq!(marked(&names, &Resolved::UnusedItem), Vec::<usize>::new(), "the namesake counts by name");
-    assert!(notes(&facts(&light_project, "src/items.rs", Part::Typed), "needless-pass:").is_empty());
+    let spare = line_of(&candidate.iter().find(|(path, _)| *path == "src/items.rs").expect("items").1, "const spare");
+    assert!(marked(&facts(&candidate_project, "src/items.rs", Part::Resolution), &Resolved::UnusedItem).contains(&spare));
+    assert!(!notes(&facts(&candidate_project, "src/items.rs", Part::Typed), "needless-pass:").is_empty());
+}
+
+/// The key the facts of `src/items.rs` are kept under.
+fn items_key(files: &Files, cache: &Arc<Kept>) -> String {
+    let project = project(files, Some(cache));
+    let unit = &project.units[project.positions["src/items.rs"]];
+    project.stored_key(unit, Part::Typed)
 }
 
 #[test]
-fn a_crossing_beside_a_name_that_the_body_spells_without_meaning_it_leaves_no_stale_fact() {
+fn the_keys_of_the_other_files_follow_the_decision_and_not_the_body() {
     if !available() {
         return;
     }
-    let (heavy, light) = (crossing_with_a_namesake(CHECK, HEAVY), crossing_with_a_namesake(PLAIN, HEAVY));
-    warm_equals_cold(&light, &heavy);
-    warm_equals_cold(&heavy, &light);
-    warm_equals_cold(&crossing_with_a_namesake(CHECK, LIGHT), &heavy);
-    warm_equals_cold(&heavy, &crossing_with_a_namesake(CHECK, LIGHT));
+    let cache = Arc::new(Kept::default());
+    let key = |files: Files| items_key(&files, &cache);
+    let of = |check, uses| key(crossing_with_namesakes(check, uses));
+    assert_eq!(of(PLAIN, HEAVY), key(edited(crossing_with_namesakes(PLAIN, HEAVY))), "an edit of a candidate that is kept");
+    assert_ne!(of(CHECK, LIGHT), of(CHECK, HEAVY), "the body crosses by its own edit");
+    assert_eq!(of(CHECK, HEAVY), key(edited(crossing_with_namesakes(CHECK, HEAVY))), "an edit of a left-out body that mentions the same");
+    assert_ne!(of(PLAIN, HEAVY), of(CHECK, HEAVY), "it crosses by an edit of a macro of another file");
 }
 
-/// The loader of the analyzer drops the returns of `\r\n`, so the offsets of its text would not be
-/// those of the file, and facts and bodies would be looked for in the wrong place.
 #[test]
-fn a_file_with_windows_line_ends_has_the_facts_of_the_same_file_without_them() {
+fn with_every_count_kept_the_keys_are_made_without_a_load() {
     if !available() {
         return;
     }
-    let text = format!("{CHECK}{}{}", function("pub fn heavy() -> bool", "", HEAVY), function("pub fn light(given: &Vec<u8>) -> bool", "    let size = given.len();\n    drop(size);\n", LIGHT));
-    let unix: Files = vec![("src/lib.rs", text)];
-    let windows: Files = unix.iter().map(|(path, text)| (*path, text.replace('\n', "\r\n"))).collect();
-    let found = left_out_lines(&unix, "src/lib.rs");
-    assert_eq!(found.len(), 1, "only the heavy body");
-    assert_eq!(left_out_lines(&windows, "src/lib.rs"), found);
-    let light = 1 + unix[0].1[..unix[0].1.find("pub fn light").expect("light")].matches('\n').count();
-    let of = |files: &Files| lines_of(&facts(&project(files, None), "src/lib.rs", Part::Typed), |line| line >= light);
-    let expected = of(&unix);
-    assert!(!expected.is_empty());
-    assert_eq!(of(&windows).values().collect::<Vec<_>>(), expected.values().collect::<Vec<_>>());
+    let cache = Arc::new(Kept::default());
+    let files = crossing_with_namesakes(CHECK, HEAVY);
+    let first = items_key(&files, &cache);
+    let again = project(&files, Some(&cache));
+    let unit = &again.units[again.positions["src/items.rs"]];
+    assert_eq!(again.stored_key(unit, Part::Typed), first);
+    assert!(again.session.get().is_none(), "no load");
+    assert!(!again.decided().over.is_empty());
+    let plain = project(&crossing_with_namesakes(CHECK, LIGHT), Some(&cache));
+    let unit = &plain.units[plain.positions["src/items.rs"]];
+    plain.stored_key(unit, Part::Typed);
+    assert!(plain.session.get().is_none(), "no candidate, no load");
+}
+
+#[test]
+fn a_crossing_beside_names_that_the_body_spells_without_meaning_them_leaves_no_stale_fact() {
+    if !available() {
+        return;
+    }
+    let (heavy, kept) = (crossing_with_namesakes(CHECK, HEAVY), crossing_with_namesakes(PLAIN, HEAVY));
+    warm_equals_cold(&kept, &heavy);
+    warm_equals_cold(&heavy, &kept);
+    warm_equals_cold(&crossing_with_namesakes(CHECK, LIGHT), &heavy);
+    warm_equals_cold(&heavy, &crossing_with_namesakes(CHECK, LIGHT));
+    warm_equals_cold(&kept, &edited(crossing_with_namesakes(PLAIN, HEAVY)));
+    warm_equals_cold(&crossing_with_namesakes(CHECK, LIGHT), &kept);
+}
+
+/// The keys of every file wait for the counts, so a panic in one must not end the run.
+#[test]
+fn a_panic_of_the_analyzer_while_a_file_is_counted_leaves_that_file_uncounted() {
+    assert_eq!(super::guarded("src/lib.rs", || 1), Some(1));
+    assert_eq!(super::guarded("src/lib.rs", || -> u8 { panic!("the analyzer stops") }), None);
 }

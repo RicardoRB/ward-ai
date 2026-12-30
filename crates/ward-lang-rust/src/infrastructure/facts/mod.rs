@@ -8,7 +8,8 @@
 //! database and the work of one file are in `session.rs`, the warm cache, its key and the cached
 //! read of the declarations in `cache.rs`, and the facts themselves in `queries.rs` (names) and
 //! `typed.rs` (types, calls, traits). The bodies too heavy for the type inference are told by
-//! `weight.rs` and left out by `large.rs`.
+//! `weight.rs`, decided by `decision.rs` and left out by
+//! `large.rs`.
 mod asm;
 mod attribute_names;
 mod borrows;
@@ -16,6 +17,7 @@ mod cache;
 mod code;
 mod constants;
 mod copies;
+mod decision;
 mod drop_parts;
 mod eviction;
 mod expansion;
@@ -89,6 +91,8 @@ struct Project {
     flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<queries::Names>>>,
     surfaces: OnceLock<Surfaces>,
+    /// Which bodies are too heavy, decided before the first key.
+    decided: OnceLock<decision::Decision>,
     cache: Option<Arc<dyn AnalysisCache>>,
     code: OnceLock<String>,
 }
@@ -149,6 +153,7 @@ impl Project {
             flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
+            decided: OnceLock::new(),
             cache: context.cache.clone(),
             code: OnceLock::new(),
         }
@@ -327,7 +332,7 @@ impl TypeFacts for CompilerFacts {
     /// What the compiler's facts of `unit` read of the other files: see [`Surfaces`].
     fn unit_digest(&self, unit: &SourceUnit) -> String {
         match &self.project {
-            Some(project) if unit.language() == AnalysisLanguage::Rust => project.surfaces().of(unit.path()),
+            Some(project) if unit.language() == AnalysisLanguage::Rust => project.file_digest(unit.path()),
             _ => String::new(),
         }
     }
