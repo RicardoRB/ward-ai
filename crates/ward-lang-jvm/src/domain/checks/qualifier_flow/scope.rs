@@ -29,6 +29,9 @@ pub(super) struct Qualifier {
 pub(super) struct Method {
     pub returns: Applied,
     pub parameters: Vec<Applied>,
+    /// Whether the body only hands a parameter back, which is how a value is given the
+    /// qualifier of the return.
+    pub coerces: bool,
 }
 
 /// The qualifiers by simple name, the methods by key `Type#name(count)`, and what each field is
@@ -171,7 +174,34 @@ fn method(visit: &Visit<'_>, known: &BTreeMap<String, Qualifier>) -> Method {
     Method {
         returns: applied_on(visit, known),
         parameters,
+        coerces: returns_parameter(visit.node),
     }
+}
+
+/// `return value;`, or `T copy = value; return copy;`, for a parameter `value`.
+fn returns_parameter(method: &SyntaxNode) -> bool {
+    let names: Vec<String> = descendants(method)
+        .into_iter()
+        .filter(|node| node.kind == "formalParameter")
+        .filter_map(|param| first(param, "variableDeclaratorId").map(text))
+        .collect();
+    let Some(block) = first(method, "methodBody").and_then(|body| first(body, "block")) else {
+        return false;
+    };
+    let statements: Vec<String> = block
+        .children
+        .iter()
+        .filter(|child| child.kind == "blockStatement")
+        .map(text)
+        .collect();
+    names.iter().any(|name| match statements.as_slice() {
+        [only] => *only == format!("return{name};"),
+        [copy, back] => back
+            .strip_prefix("return")
+            .and_then(|rest| rest.strip_suffix(';'))
+            .is_some_and(|local| copy.ends_with(&format!("{local}={name};"))),
+        _ => false,
+    })
 }
 
 /// What each field declares, by `Type#name`.

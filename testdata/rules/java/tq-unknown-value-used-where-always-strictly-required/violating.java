@@ -13,3 +13,12 @@ final class Check {
     need(text);
   }
 }
+
+final class Other {
+  private String kept;
+
+  @Strict
+  String stored(String text) {
+    return kept;
+  }
+}
