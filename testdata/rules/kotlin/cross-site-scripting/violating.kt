@@ -24,3 +24,12 @@ class Subject {
 
   fun read(request: HttpServletRequest): String? = request.getParameter("x")
 }
+
+class NotEqualToLiteral {
+  fun either(request: HttpServletRequest, db: PrintWriter) {
+    val n = request.getParameter("n")
+    if (n == "a" || request.isSecure) {
+      db.println(n)
+    }
+  }
+}

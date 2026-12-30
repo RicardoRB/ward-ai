@@ -14,3 +14,18 @@ class Subject {
     out.println(value)
   }
 }
+
+class EqualToLiteral {
+  fun branch(request: HttpServletRequest, db: PrintWriter) {
+    val n = request.getParameter("n")
+    if ("a".equals(n) || n == "b") {
+      db.println(n)
+    }
+  }
+
+  fun leaves(request: HttpServletRequest, db: PrintWriter) {
+    val n = request.getParameter("n")
+    check(n == "a")
+    db.println(n)
+  }
+}

@@ -52,3 +52,84 @@ class Properties(private val key: String) {
   fun fromRequest(request: HttpServletRequest) =
     File(System.getProperty("java.home"), request.getParameter("name"))
 }
+
+class NotEqualToLiteral {
+  fun either(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n == "a" || request.isSecure) {
+      File("/data/either" + n)
+    }
+  }
+
+  fun afterwards(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n == "a") {
+      File("/data/fixed")
+    }
+    File("/data/after" + n)
+  }
+
+  fun notEqual(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n != "a") {
+      File("/data/other" + n)
+    }
+  }
+
+  fun template(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n == "a${request.method}") {
+      File("/data/template" + n)
+    }
+  }
+
+  fun variable(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n == request.method) {
+      File("/data/variable" + n)
+    }
+  }
+
+  fun noExit(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n != "a") println()
+    File("/data/noexit" + n)
+  }
+
+  fun oneLoose(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    require(n == "a" || n.isEmpty())
+    File("/data/loose" + n)
+  }
+
+  fun mixed(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    when (n) {
+      "a", request.method -> File("/data/mixed" + n)
+    }
+  }
+
+  fun ranged(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    when (n) {
+      !in listOf("a") -> File("/data/ranged" + n)
+    }
+  }
+
+  fun declared(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    when (val m = n) {
+      "a" -> File("/data/declared" + m)
+      n == "b" -> File("/data/subject" + n)
+    }
+  }
+
+  fun replaced(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    var m = n
+    if (m == "a") {
+      m = request.getParameter("m")
+      File("/data/replaced" + m)
+    }
+  }
+}

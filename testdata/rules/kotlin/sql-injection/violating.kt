@@ -59,3 +59,12 @@ class LayeredUsers(private val jdbc: JdbcTemplate) {
 }
 
 fun String.queryUsers(users: LayeredUsers) = users.byName(this)
+
+class NotEqualToLiteral {
+  fun either(request: HttpServletRequest, db: Statement) {
+    val n = request.getParameter("n")
+    if (n == "a" || request.isSecure) {
+      db.executeQuery("select " + n)
+    }
+  }
+}

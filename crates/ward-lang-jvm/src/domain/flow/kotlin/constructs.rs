@@ -1,6 +1,7 @@
 //! The Kotlin control constructs: `if`, `when`, `try`, the loops and the short-circuit operators.
 
 use super::accesses::catch_parameter;
+use super::equality::{fixed, of_when_entry};
 use super::lowering::Lowering;
 use super::syntax::{between, child, children, has_token, may_throw, node, parts, token_text};
 use super::view::Carried;
@@ -49,10 +50,12 @@ impl Lowering {
         self.condition(condition);
         self.flow.branch(then_block, else_block);
         self.flow.move_to(then_block);
+        self.record_fixed(condition, condition.and_then(|c| fixed(c, true)));
         self.run(then_body, result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         if has_else {
             self.flow.move_to(else_block);
+            self.record_fixed(condition, condition.and_then(|c| fixed(c, false)));
             self.run(else_body, result);
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         }
@@ -65,8 +68,22 @@ impl Lowering {
         }
     }
 
+    /// Writes `name` clean at the start of a branch that `condition` leads to only when the name
+    /// equals a literal.
+    fn record_fixed(&mut self, condition: Option<&SyntaxNode>, name: Option<String>) {
+        if let (Some(condition), Some(name)) = (condition, name) {
+            let clean = self.accesses.clean(&name, condition.span, condition.span);
+            self.flow.record(clean, Vec::new());
+        }
+    }
+
     fn when_statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
         self.condition(child(node, "expression"));
+        // The outer `None` is a `when` whose subject declares a variable, whose branches fix nothing.
+        let subject = match child(node, "expression") {
+            Some(subject) => Some(Some(subject)),
+            None => (!has_token(node, "(")).then_some(None),
+        };
         let after = self.flow.new_block();
         let mut closed = false;
         for entry in children(node, "whenEntry") {
@@ -79,7 +96,7 @@ impl Lowering {
                 closed = true;
                 break;
             }
-            self.when_entry(entry, after, result);
+            self.when_entry(&subject, entry, after, result);
         }
         if !closed {
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -87,7 +104,7 @@ impl Lowering {
         self.flow.move_to(after);
     }
 
-    fn when_entry(&mut self, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
+    fn when_entry(&mut self, subject: &Option<Option<&SyntaxNode>>, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
         for test in parts(entry) {
             if test.kind == "whenCondition" || test.kind == "whenGuard" {
                 self.expression(test, may_throw(test));
@@ -97,6 +114,11 @@ impl Lowering {
         let next = self.flow.new_block();
         self.flow.branch(then, next);
         self.flow.move_to(then);
+        let conditions = children(entry, "whenCondition");
+        let name = subject.and_then(|subject| of_when_entry(subject, &conditions));
+        // The node that reads the name: the subject, or else a condition.
+        let read = subject.flatten().or_else(|| conditions.first().copied());
+        self.record_fixed(read, name);
         self.run(child(entry, "controlStructureBody"), result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         self.flow.move_to(next);

@@ -2,6 +2,7 @@
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
 use ward_analysis_engine::domain::regex::Builtin;
+use super::equality::{asserted, fixed};
 use super::file_types::FileTypes;
 use super::syntax::{child, children, unwrap};
 use std::rc::Rc;
@@ -30,7 +31,8 @@ impl AllowListGuards {
         Self { file }
     }
 
-    /// The value an `if` without `else` lets past, when its body leaves unless the value is listed.
+    /// The value an `if` without `else` lets past, when its body leaves unless the value is listed or
+    /// equal to a literal.
     pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<String> {
         if !exits(then) {
             return None;
@@ -39,10 +41,15 @@ impl AllowListGuards {
         self.matched(&NOT_CONTAINS, &text, true)
             .or_else(|| self.matched(&NOT_IN, &text, false))
             .or_else(|| self.matched(&NEGATED_IN, &text, false))
+            .or_else(|| fixed(condition, false))
     }
 
-    /// The value a `require` or `check` statement asserts is listed.
+    /// The value a `require` or `check` statement asserts is listed or equal to a literal.
     pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<String> {
+        self.listed(statement).or_else(|| fixed(asserted(statement)?, true))
+    }
+
+    fn listed(&self, statement: &SyntaxNode) -> Option<String> {
         let call = REQUIRE.whole_captures(&tokens(statement).join(" "))?;
         let condition = call.text(1);
         self.matched(&CONTAINS, condition, true)

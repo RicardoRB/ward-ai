@@ -46,3 +46,47 @@ class Runtimes {
 
   fun withDefault() = File(System.getProperty("user.dir", "."), "data")
 }
+
+class EqualToLiteral {
+  fun branch(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n == "a" || "b" == n) {
+      File("/data/" + n)
+    }
+    if (n.equals("a")) File("/data/" + n)
+    if ("a".equals(n) && request.isSecure) {
+      File("/data/" + n)
+    }
+  }
+
+  fun otherBranch(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (n != "a" && n != "b") {
+      File("/data/fixed")
+    } else {
+      File("/data/" + n)
+    }
+  }
+
+  fun leaves(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    if (!(n == "a")) return
+    File("/data/" + n)
+  }
+
+  fun asserted(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    require(n == "a" || n == "b") { "unknown" }
+    File("/data/" + n)
+  }
+
+  fun chosen(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    when (n) {
+      "a", "b" -> File("/data/" + n)
+    }
+    when {
+      n == "c" -> File("/data/" + n)
+    }
+  }
+}
