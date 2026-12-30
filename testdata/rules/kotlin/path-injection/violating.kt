@@ -265,3 +265,16 @@ class NestedAssignments {
     File("/data/" + w).delete()
   }
 }
+
+class ListedInTry {
+  private val ok = setOf("a", "b")
+
+  fun finallyAfterListed(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w in ok)
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+}

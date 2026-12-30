@@ -63,7 +63,8 @@ impl AllowListGuards {
 
     /// The value a `require` or `check` statement asserts is listed or equal to a literal.
     pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<Guarded> {
-        if self.file.own_asserts {
+        // A `finally` or `catch` runs when the assertion fails, with the unchecked value.
+        if self.file.own_asserts || self.file.tries.iter().any(|outer| contains(*outer, statement.span)) {
             return None;
         }
         self.listed(statement)
@@ -72,10 +73,9 @@ impl AllowListGuards {
     }
 
     /// Whether nothing the file shows can put another `require` or `check` in front of the
-    /// standard one at `span`: an imported package or a supertype may declare one. Inside a `try`,
-    /// code runs after a failed assertion too.
+    /// standard one at `span`: an imported package or a supertype may declare one.
     fn standard_at(&self, span: Span) -> bool {
-        !self.file.foreign_wildcard && !self.file.inheriting.iter().chain(&self.file.tries).any(|outer| contains(*outer, span))
+        !self.file.foreign_wildcard && !self.file.inheriting.iter().any(|outer| contains(*outer, span))
     }
 
     fn listed(&self, statement: &SyntaxNode) -> Option<String> {
