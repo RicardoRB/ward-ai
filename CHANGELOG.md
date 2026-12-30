@@ -134,6 +134,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 - The Swift rules no longer report many of the cases that the documentation of their counterparts calls correct
   (#1415). The injection rules are unchanged.
+- `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).
+- The check of a long Swift file is faster under `variable-declaration-usage-distance` and `typesafe-array-init`
+  (#1415).
 - Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
   in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors and a byte order mark (#1415).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
