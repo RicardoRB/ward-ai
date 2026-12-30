@@ -79,10 +79,3 @@ def another_name_is_not_the_error(task, error):
         return task()
     except Exception as caught:
         return error
-
-
-def named():
-    try:
-        work()
-    except Exception as error:
-        return None

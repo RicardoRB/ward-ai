@@ -703,8 +703,13 @@ Decided by the coordinator of #1415. Every probe is a fixture case.
 ## Still reported, or not followed
 
 - A script whose first line runs `uv` with other options before `run`, such as `#!/usr/bin/env -S uv --quiet run --script`, is still reported.
+- A sub-parser stored on `self` is not followed.
 - A parser made by `add_parser` of sub-parsers that were given their own `parser_class` is not told apart from a plain one.
 - A parser and its sub-parsers built in one chain, `ArgumentParser().add_subparsers()`, are not followed.
+
+## From the early corpus run
+
+- `invalid-module-name`: a numbered migration, digits, `_` and a name in a `migrations` directory, is loaded by that name and is not reported.
 
 ## For the owner: matters of taste
 
@@ -766,9 +771,6 @@ Read from the pages of Checkstyle, detekt, PMD, Biome and the .NET quality rules
 | `one-statement-per-line` | a `;` with no statement after it |
 | `abbreviation-as-word-in-name` | the name of an `@override` method |
 | `missing-javadoc-method` | an `@override` method |
-| `empty-catch-block` | a comment inside the handler; a bound name `_`, `ignore…` or `expected…` |
-| `swallowed-exception` | a bound name `_`, `ignore…` or `expected…` |
-| `variable-declaration-usage-distance` | a name annotated `Final` |
 
 No change: `parameter-assignment`, `hex-literal-case`, `line-ending`, `no-code-in-file`, `numerical-prefixes-infixes-suffixes-character-case`, `newline-at-end-of-file`, `unnecessary-parentheses` (the multi-line forms Python needs are already accepted), `illegal-import`, `function-length`, `avoid-inline-conditionals`, `catch-parameter-name`, `method-count`, `nested-for-depth`, `nested-if-depth`, `nested-try-depth`, `regexp-singleline`, `static-variable-name`, `lambda-parameter-name`, `missing-javadoc-type`, `constant-name`, `member-name`, `overload-methods-declaration-order`, `multiple-string-literals`, `n-path-complexity`, `empty-if-block`, `empty-else-block`, and the taint rules with a .NET counterpart, whose only exception is validated or trusted input.
 
@@ -776,6 +778,9 @@ Matters of taste from these pages, unchanged:
 
 | rule | exception | recommendation |
 |---|---|---|
+| `empty-catch-block` | a comment inside the handler, or a bound name `_`, `ignore…` or `expected…` (Checkstyle `EmptyCatchBlock`, detekt `EmptyCatchBlock`, PMD `EmptyCatchBlock`) | keep: the owner decided for 0.14.0 that an empty handler with only a comment stays reported and gets no exemption |
+| `swallowed-exception` | a bound name `_`, `ignore…` or `expected…` (detekt `SwallowedException`) | keep, for the same reason: the name does not make the error handled |
+| `variable-declaration-usage-distance` | a name annotated `Final` (Checkstyle `VariableDeclarationUsageDistance`, `ignoreFinal`) | keep: in Python the declaration can still move to its use |
 | `missing-switch-default` | Checkstyle leaves out `switch` statements with patterns, which the Java compiler checks for exhaustiveness | keep: Python checks no `match` |
 | `abbreviation-as-word-in-name` | Checkstyle's default allows up to four capitals in a row; Ward allows one | a limit, not an exception |
 

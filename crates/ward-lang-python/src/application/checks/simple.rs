@@ -83,7 +83,6 @@ const CHECKS: &[(&str, Find)] = &[
     ("swap-variables", c::swap_variables),
     ("concat-join", c::concat_join),
     ("nested-min-max", c::nested_min_max),
-    ("empty-handler", c::empty_handler),
     ("python-one-statement-per-line", c::statements_on_one_line),
     ("missing-method-docstring", c::missing_method_docstring),
     ("open-without-with", c::open_without_with),

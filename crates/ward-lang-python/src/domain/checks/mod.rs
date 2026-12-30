@@ -206,7 +206,7 @@ pub use overloads::overload_order;
 pub use overrides::{override_parameter_renamed, override_signature_differs};
 pub use returns::{inconsistent_return_statements, statement_leaves, unreachable_statement};
 pub use calls::nested_min_max;
-pub use quiet::{empty_handler, statements_on_one_line};
+pub use quiet::statements_on_one_line;
 pub use documented::{declared_name, missing_method_docstring, call_in_dataclass_default, call_in_default, function_name, parameter_name};
 pub use runtime_assert::runtime_assert;
 pub use scope_checks::{cached_instance_method, cache_on_method, len_as_condition, map_or_filter, split_at_one_end, unnecessary_lambda};

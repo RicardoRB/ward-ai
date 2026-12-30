@@ -333,7 +333,12 @@ severity = "error"
 category = "error-handling"
 presets = ["strict"]
 body = '''
-check = "empty-handler"
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. (except_clause ..) ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+  "(try_stmt .. 'except' ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+]
 message = "the handler does nothing with the error; handle it, log it or let it propagate"
 '''
 
