@@ -47,3 +47,17 @@ class Ways {
     return covers(low, high);
   }
 }
+
+class Mislabelled {
+  static int span(int low, int high) {
+    return high - low;
+  }
+
+  int oneLabel(int low, int high) {
+    return span(/* low= */ high, low);
+  }
+
+  int wrongLabels(int low, int high) {
+    return span(/* high= */ high, /* low= */ low);
+  }
+}
