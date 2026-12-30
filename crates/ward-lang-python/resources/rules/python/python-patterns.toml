@@ -61,8 +61,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
 shape = [
-  "(comparison .. (comp_op '=='|'!=') STRING/^[rRuU]?(?:\"\"|'')$/)",
-  "(comparison STRING/^[rRuU]?(?:\"\"|'')$/ (comp_op '=='|'!=') ..)",
+  "(comparison _ (comp_op '=='|'!=') STRING/^[rRuU]?(?:\"\"|'')$/)",
+  "(comparison STRING/^[rRuU]?(?:\"\"|'')$/ (comp_op '=='|'!=') _)",
 ]
 message = "comparison with an empty string; test the value for truthiness instead"
 '''
