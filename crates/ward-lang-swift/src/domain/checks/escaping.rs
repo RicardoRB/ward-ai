@@ -1,6 +1,6 @@
 //! `swift-unneeded-escaping`: an `@escaping` closure parameter that the body only calls directly.
 use super::access::access_modifiers;
-use super::trees::{child, children, descendants, has_token, leaves, token};
+use super::trees::{compact, child, children, descendants, has_token, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -111,6 +111,11 @@ fn autoclosure_callee(node: &SyntaxNode, wrapped: &Autoclosures) -> Option<Strin
         return None;
     }
     let name = leaves(callee).last().copied().and_then(token)?;
+    // a method of another object is not the function of the file
+    let written = compact(callee);
+    if written != name && written.strip_prefix("self.") != Some(name) {
+        return None;
+    }
     wrapped.iter().any(|(function, _)| function == name).then(|| name.to_owned())
 }
 

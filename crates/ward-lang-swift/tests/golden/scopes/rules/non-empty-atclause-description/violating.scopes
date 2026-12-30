@@ -2,6 +2,7 @@ module
   function load @5:6
   function add @13:6
   function fail @17:6
+  function counted @21:6
   function @5:1
     parameter count @5:11
     block @5:30
@@ -11,6 +12,8 @@ module
     block @13:40
   function @17:1
     block @17:20
+  function @21:1
+    block @21:23
 references
   5:32 count read -> function parameter count @5:11
   13:42 left read -> function parameter left @13:10

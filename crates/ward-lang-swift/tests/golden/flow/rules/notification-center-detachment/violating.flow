@@ -16,3 +16,20 @@ B0 [expression@11, expression@12, expression@13, expression@14, expression@15, e
   s:call removeObserver@NSWorkspace.shared.notificationCenter(1)
   s:call removeObserver@unknown(1)
 B1 [exit]
+== Stopper#stop(0)
+graph Stopper#stop(0)
+B0 [expression@23, expression@24, expression@25, condition@26] -> B4:true B3:false
+  w:listeners
+  s:member center@Dependencies:Dependencies(1)
+  s:call removeObserver@Dependencies.center(1)
+  s:member current@AppEnvironment:AppEnvironment(1)
+  s:member hubs@AppEnvironment.current:AppEnvironment(1)
+  s:call removeObserver@AppEnvironment.current.hubs(1)
+  s:member hubs@this(1)
+  s:call removeObserver@this.hubs(1)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@26] -> B2
+  r:listeners
+  s:call removeObserver@listeners(1)

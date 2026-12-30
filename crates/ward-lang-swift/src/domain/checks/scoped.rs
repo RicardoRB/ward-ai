@@ -83,10 +83,20 @@ fn read_as_another_spelling(closures: &[&SyntaxNode], binding: &Binding) -> bool
     let Some(closure) = closures[..before].iter().rfind(|closure| at < closure.span.end_offset()) else { return false };
     let tokens: Vec<(&str, usize)> = leaves(closure).into_iter().filter_map(|leaf| Some((token(leaf)?, leaf.span.start_offset()))).collect();
     let projected = binding.name.starts_with('$');
+    // a closure inside that names the same parameter reads its own
+    let rebinding: Vec<&&SyntaxNode> = closures[before..]
+        .iter()
+        .take_while(|inner| inner.span.start_offset() < closure.span.end_offset())
+        .filter(|inner| {
+            child(inner, "closure_signature")
+                .is_some_and(|signature| leaves(signature).into_iter().filter_map(token).any(|name| bare(name) == bare(&binding.name)))
+        })
+        .collect();
+    let own = |offset: usize| rebinding.iter().any(|inner| inner.span.start_offset() <= offset && offset < inner.span.end_offset());
     tokens.iter().enumerate().any(|(index, &(name, offset))| {
         let member = index > 0 && tokens[index - 1].0 == ".";
         let label = tokens.get(index + 1).is_some_and(|next| next.0 == ":");
-        offset != at && !member && !label && bare(name) == bare(&binding.name) && (projected || name != binding.name)
+        offset != at && !own(offset) && !member && !label && bare(name) == bare(&binding.name) && (projected || name != binding.name)
     })
 }
 

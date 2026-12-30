@@ -5,3 +5,7 @@ func shapes(region: CGRect) {}
 func members(region: Set<Int>, other: Set<Int>) -> Bool {
     region.intersection(other).isEmpty
 }
+
+func memberNamedBounds(b: Set<Int>, s: Shelf) {
+    _ = s.bounds.intersection(b).isEmpty
+}

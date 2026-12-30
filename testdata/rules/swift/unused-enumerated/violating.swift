@@ -7,3 +7,7 @@ for var (_, item) in items.enumerated() {
 for (_, x) in queue.enumerated().reversed() {}
 for (_, x) in queue.map({ $0 }).enumerated() {}
 for (i, _) in queue.enumerated().dropFirst(2) {}
+
+func nestedEnumerated(a: [Int], b: [Int]) {
+    for (_, x) in a.enumerated() { b.enumerated().forEach { print($0.offset, x) } }
+}

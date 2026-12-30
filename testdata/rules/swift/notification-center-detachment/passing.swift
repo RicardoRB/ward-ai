@@ -15,3 +15,11 @@ final class Library {
         NotificationCenter.default.removeObserver(other)
     }
 }
+final class Desk {
+    func stop(queue: Registry) {
+        queue.removeObserver(self)
+        let pool: Registry = makePool()
+        pool.removeObserver(self)
+        Store.shared.removeObserver(self)
+    }
+}

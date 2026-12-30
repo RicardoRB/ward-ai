@@ -16,3 +16,13 @@ final class Watching {
         unknown.removeObserver(self)
     }
 }
+
+final class Holder { let hubs: Registry = Registry() }
+final class Stopper: Base {
+    func stop() {
+        Dependencies.center.removeObserver(self)
+        AppEnvironment.current.hubs.removeObserver(self)
+        self.hubs.removeObserver(self)
+        if let listeners = injected { listeners.removeObserver(self) }
+    }
+}

@@ -26,7 +26,7 @@ impl RuleCheck for IsDisjoint {
             .iter()
             .filter(|&&(expression, scope)| {
                 let read = Read { scope, offset: expression.span.start_offset() };
-                operands(expression).is_some_and(|sides| !sides.iter().any(|side| is_rectangle(&declarations, read, side)))
+                operands(expression).is_some_and(|sides| !rectangles(&declarations, read, sides))
             })
             .map(|&(expression, _)| RuleMatch::at(expression.span, self.message.clone()))
             .collect()
@@ -66,13 +66,24 @@ fn selected<'a>(node: &'a SyntaxNode, member: &str) -> Option<&'a SyntaxNode> {
     }
 }
 
-/// A `frame` or `bounds`, a `CGRect(…)`, or a name declared as a rectangle.
-fn is_rectangle(declarations: &Declarations<'_>, read: Read, side: &SyntaxNode) -> bool {
-    let written = compact(side);
-    let last = written.rsplit('.').next().unwrap_or_default();
-    let made = RECTANGLES.iter().any(|type_| written.starts_with(&format!("{type_}(")));
-    made || matches!(last, "frame" | "bounds")
-        || named(side).is_some_and(|name| {
-            declarations.written_types(name, read).into_iter().flatten().any(|type_| RECTANGLES.contains(&compact(type_).trim_end_matches(['?', '!'])))
-        })
+/// Whether one side is a `CGRect(…)` or declared as a rectangle, or is named `frame` or `bounds`
+/// while no side is declared as anything else.
+fn rectangles(declarations: &Declarations<'_>, read: Read, sides: [&SyntaxNode; 2]) -> bool {
+    let mut other_type = false;
+    let mut named_as_one = false;
+    for side in sides {
+        let written = compact(side);
+        if RECTANGLES.iter().any(|type_| written.starts_with(&format!("{type_}("))) {
+            return true;
+        }
+        let types = named(side).map(|name| declarations.written_types(name, read)).into_iter().flatten().flatten();
+        for type_ in types {
+            if RECTANGLES.contains(&compact(type_).trim_end_matches(['?', '!'])) {
+                return true;
+            }
+            other_type = true;
+        }
+        named_as_one |= matches!(written.rsplit('.').next(), Some("frame" | "bounds"));
+    }
+    named_as_one && !other_type
 }

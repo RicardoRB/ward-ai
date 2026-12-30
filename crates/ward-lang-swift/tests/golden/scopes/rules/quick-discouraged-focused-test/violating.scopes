@@ -1,8 +1,20 @@
 module
+  class Layout @7:8
+  class SizeSpec @8:7
   lambda @1:14 open
   lambda @2:27 open
   lambda @3:34 open
   lambda @5:22 open
+  class @7:1
+    function fit @7:22
+    function @7:17
+      parameter size @7:28
+      block @7:46
+  class @8:1 open
+    function spec @9:19
+    function @9:5
+      block @9:26
+        lambda @10:18 open
 references
   1:1 fit read -> unresolved
   2:1 fcontext read -> unresolved
@@ -10,3 +22,5 @@ references
   3:1 fdescribe read -> unresolved
   5:1 fit read -> unresolved
   5:5 longDescription read -> unresolved
+  7:48 size read -> function parameter size @7:28
+  10:9 fit read -> unresolved open

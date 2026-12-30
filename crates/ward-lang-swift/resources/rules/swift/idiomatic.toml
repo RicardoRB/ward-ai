@@ -628,8 +628,8 @@ shape = [
 ]
 # a later call of the chain that reads the pair needs `.enumerated()`
 not-shape = [
-  "(for_in_statement .. (^ (postfix_expression (^ (postfix_expression _ '.' #enumerated)) (| trailing_closure (function_call_argument_clause '(' (^ (| closure_expression key_path_expression)) ')')))) ..)",
-  "(for_in_statement .. (^ (postfix_expression (postfix_expression (^ (postfix_expression _ '.' #enumerated)) '.' #filter|sorted|map|compactMap|flatMap|min|max) (function_call_argument_clause '(' _ ')'))) ..)",
+  "(for_in_statement .. 'in' (^ (postfix_expression (^ (postfix_expression _ '.' #enumerated)) (| trailing_closure (function_call_argument_clause '(' (^ (| closure_expression key_path_expression)) ')')))) ..)",
+  "(for_in_statement .. 'in' (^ (postfix_expression (postfix_expression (^ (postfix_expression _ '.' #enumerated)) '.' #filter|sorted|map|compactMap|flatMap|min|max) (function_call_argument_clause '(' _ ')'))) ..)",
 ]
 message = "the index or the item is not used; drop .enumerated()"
 '''

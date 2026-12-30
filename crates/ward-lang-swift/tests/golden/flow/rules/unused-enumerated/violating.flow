@@ -1,0 +1,16 @@
+== nestedEnumerated(2)
+graph nestedEnumerated(2)
+B0 [entry] -> B2
+  p:a p:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@12, expression@12] -> B2
+  r:a w:_ w:x r:b r:x
+  s:call enumerated@a:Int(0)
+  s:call enumerated@b:Int(0)
+  s:member offset@$0(1)
+  s:call print(2)
+  s:call forEach@b.enumerated()(1)
+B4 [empty] -> B1

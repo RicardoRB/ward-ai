@@ -13,3 +13,10 @@ func rebind(names: [String]) {
     for field in names {}
     defaults.addObserver(self, forKeyPath: field, options: [], context: nil)
 }
+
+func shadowedKey(key: String, target: NSObject) {
+    do {
+        let key = "name"
+        target.addObserver(self, forKeyPath: key, options: [], context: nil)
+    }
+}

@@ -29,3 +29,12 @@ B3 [for_header@13] -> B2
   r:names w:field
 B4 [expression@14] -> B1
   s:call addObserver@defaults(4)
+== shadowedKey(2)
+graph shadowedKey(2)
+B0 [declaration@19, expression@20] -> B1:exception B2
+  p:key p:target w:key r:target r:key
+  s:param key @#parameter(0)
+  s:param target @#parameter(0)
+  s:call addObserver@target:NSObject(4)
+B1 [exit]
+B2 [empty] -> B1

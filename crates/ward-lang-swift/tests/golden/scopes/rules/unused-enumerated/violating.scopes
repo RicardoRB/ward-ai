@@ -1,4 +1,5 @@
 module
+  function nestedEnumerated @11:6
   block @1:1
     variable _ @1:6 [destructured]
     variable item @1:9 [destructured]
@@ -20,6 +21,15 @@ module
     variable i @9:6 [destructured]
     variable _ @9:9 [destructured]
     block @9:47
+  function @11:1
+    parameter a @11:23
+    parameter b @11:33
+    block @11:43
+      block @12:5
+        variable _ @12:10 [destructured]
+        variable x @12:13 [destructured]
+        block @12:34
+          lambda @12:59 open
 references
   1:6 _ write -> block variable _ @1:6
   1:9 item write -> block variable item @1:9
@@ -41,3 +51,10 @@ references
   9:6 i write -> block variable i @9:6
   9:9 _ write -> block variable _ @9:9
   9:15 queue read -> unresolved
+  12:10 _ write -> block variable _ @12:10
+  12:13 x write -> block variable x @12:13
+  12:19 a read -> function parameter a @11:23
+  12:36 b read -> function parameter b @11:33
+  12:61 print read -> unresolved open
+  12:67 $0 read -> unresolved open
+  12:78 x read -> block variable x @12:13

@@ -13,3 +13,13 @@ B0 [expression@6] -> B1
   s:call intersection@region:Set(1)
   s:member isEmpty@region.intersection()(1)
 B1 [exit]
+== memberNamedBounds(2)
+graph memberNamedBounds(2)
+B0 [expression@10] -> B1
+  p:b p:s r:s r:b
+  s:param b @#parameter(0)
+  s:param s @#parameter(0)
+  s:member bounds@s:Shelf(1)
+  s:call intersection@s.bounds(1)
+  s:member isEmpty@s.bounds.intersection()(1)
+B1 [exit]

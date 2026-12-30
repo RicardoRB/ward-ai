@@ -383,9 +383,10 @@ shape = [
 not-shape = [
   "(postfix_expression (postfix_expression _ (function_call_argument_clause '(' (| (function_call_argument _ ':' ..) (function_call_argument_list (function_call_argument _ ':' ..) ..)) ..)) ..)",
 ]
-# a function of the file with that name is not Quick's
+# a function of the file that is no member of another type, or a member of a spec, with that name is not Quick's
 not-root-shape = [
-  "(^ (function_declaration .. (function_name $n:_) ..))",
+  "(^ (statement|statement__next (function_declaration .. (function_name $n:_) ..)))",
+  "(^ (class_declaration .. (type_inheritance_clause .. (^ #QuickSpec|AsyncSpec) ..) (class_body .. (^ (function_declaration .. (function_name $n:_) ..)) ..)))",
 ]
 message = "non-focused tests will not run while this test is focused"
 '''

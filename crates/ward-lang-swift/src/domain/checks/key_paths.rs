@@ -24,12 +24,33 @@ impl RuleCheck for BlockBasedKvo {
 /// `run_time` holds the parameters and loop variables that are in scope at `node`.
 fn walk<'a>(node: &'a SyntaxNode, run_time: &mut Vec<String>, found: &mut Vec<&'a SyntaxNode>) {
     let outer = run_time.len();
+    let mut rebound = Vec::new();
     run_time.extend(bound_names(node));
+    if node.kind == "statements" {
+        rebound = run_time.clone();
+    }
     if adds_observer(node, run_time) || observes(node) {
         found.push(node);
     }
-    node.children.iter().for_each(|child| walk(child, run_time, found));
+    for part in &node.children {
+        walk(part, run_time, found);
+        if let Some(name) = constant_name(part) {
+            run_time.retain(|bound| *bound != name);
+        }
+    }
     run_time.truncate(outer);
+    if node.kind == "statements" {
+        *run_time = rebound;
+    }
+}
+
+/// The name a statement declares again with a literal, such as `let key = "name"`.
+fn constant_name(statement: &SyntaxNode) -> Option<String> {
+    let declared = descendants(statement, "pattern_initializer").into_iter().next()?;
+    let value = child(declared, "initializer").map(compact)?;
+    (statement.kind == "statement" && value.starts_with("=\"") && !value.contains("\\("))
+        .then(|| child(declared, "pattern").map(compact))
+        .flatten()
 }
 
 /// The names that `node` binds to a value of its caller or of a sequence.

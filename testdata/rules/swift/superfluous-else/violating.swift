@@ -17,3 +17,14 @@ func counted() -> Int {
     if flag { return 1 } else { other() }
     return 2
 }
+
+func nestedExit(a: Bool, b: Bool) -> Int {
+    if a {
+        if b { return 1 } else { log() }
+        more()
+    } else { log() }
+    return 0
+}
+func nothing(a: Bool) -> Void {
+    if a { return } else { log() }
+}

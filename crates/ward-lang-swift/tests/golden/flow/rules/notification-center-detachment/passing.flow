@@ -9,3 +9,14 @@ B0 [expression@12, expression@13, expression@14, expression@15] -> B1
   s:member default@NotificationCenter:NotificationCenter(1)
   s:call removeObserver@NotificationCenter.default:NotificationCenter(1)
 B1 [exit]
+== Desk#stop(1)
+graph Desk#stop(1)
+B0 [expression@20, declaration@21, expression@22, expression@23] -> B1
+  p:queue r:queue w:pool r:pool
+  s:param queue @#parameter(0)
+  s:call removeObserver@queue:Registry(1)
+  s:call makePool(0)
+  s:call removeObserver@pool:Registry(1)
+  s:member shared@Store:Store(1)
+  s:call removeObserver@Store.shared:Store(1)
+B1 [exit]

@@ -15,3 +15,7 @@ func add(left: Int, right: Int) -> Int { left + right }
   - Throws:
  */
 func fail() throws {}
+
+/// - Returns:
+// swiftlint:disable next
+func counted() -> Int { 1 }

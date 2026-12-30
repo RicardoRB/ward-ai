@@ -163,6 +163,8 @@ struct CommentLine<'a> {
     text: &'a str,
     comment: Span,
     line: usize,
+    /// Whether the line is of a documentation comment.
+    doc: bool,
 }
 
 /// `swift-empty-atclause`: a comment with a `- Parameter`, `- Returns:` or `- Throws:` tag that
@@ -175,7 +177,7 @@ pub fn empty_atclause(root: &SyntaxNode) -> Vec<Span> {
         .enumerate()
         .filter(|(at, line)| {
             hit(EMPTY_TAG.as_ref(), line.text)
-                && !lines.get(at + 1).is_some_and(|next| next.line == line.line + 1 && describes(line.text, next.text))
+                && !lines.get(at + 1).is_some_and(|next| next.line == line.line + 1 && next.doc == line.doc && describes(line.text, next.text))
         })
         .map(|(_, line)| line.comment)
         .collect();
@@ -201,7 +203,8 @@ fn comment_lines(comment: &SyntaxNode) -> Vec<CommentLine<'_>> {
             let marker = ["///", "//", "/**", "/*", "*/", "*"].into_iter().find(|marker| start.starts_with(marker));
             let skipped = whole.len() - start.len() + marker.map_or(0, str::len);
             let text = whole[skipped..].trim_end().trim_end_matches("*/").trim_end();
-            CommentLine { text, comment: comment.span, line: comment.span.start_line() + index }
+            let doc = written.starts_with("///") || written.starts_with("/**");
+            CommentLine { text, comment: comment.span, line: comment.span.start_line() + index, doc }
         })
         .collect()
 }

@@ -3,6 +3,7 @@ module
   constant skipped @2:5
   constant projected @3:5
   constant labelled @4:5
+  function nestedSameName @6:6
   lambda @1:9
     parameter x @1:11
   lambda @2:15
@@ -11,6 +12,12 @@ module
     parameter $bad @3:19
   lambda @4:16
     parameter `bad` @4:18
+  function @6:1
+    block @6:23
+      lambda @7:9
+        parameter $item @7:11
+        lambda @7:43
+          parameter item @7:45
 references
   1:5 g write -> module constant g @1:5
   2:5 skipped write -> module constant skipped @2:5
@@ -20,3 +27,9 @@ references
   3:33 item read -> unresolved
   4:5 labelled write -> module constant labelled @4:5
   4:27 send read -> unresolved
+  7:5 run read -> unresolved
+  7:20 use read -> unresolved
+  7:24 other read -> unresolved
+  7:37 inner read -> unresolved
+  7:53 use read -> unresolved
+  7:57 item read -> lambda parameter item @7:45

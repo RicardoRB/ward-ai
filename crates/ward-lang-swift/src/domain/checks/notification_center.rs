@@ -3,7 +3,7 @@
 //! them: a member of another type, or a name declared with another type.
 use super::trees::{child, compact, descendants, leaves, token};
 use std::collections::{HashMap, HashSet};
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -18,29 +18,34 @@ pub struct NotificationCenterDetachment {
 impl RuleCheck for NotificationCenterDetachment {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut removals = Vec::new();
-        removals_outside_deinit(root, &mut removals);
+        removals_outside_deinit(root, None, &mut removals);
         if removals.is_empty() {
             return Vec::new();
         }
         let mut declared = Declared::default();
-        declared_types(root, &mut declared);
+        declared_types(root, root.span, None, &mut declared);
         removals
             .into_iter()
-            .filter(|(_, receiver)| !is_no_center(&declared, receiver))
-            .map(|(call, _)| RuleMatch::at(call.span, self.message.clone()))
+            .filter(|(_, receiver, owner)| !is_no_center(&declared, receiver, owner.as_deref()))
+            .map(|(call, _, _)| RuleMatch::at(call.span, self.message.clone()))
             .collect()
     }
 }
 
-/// Each `receiver.removeObserver(self…)` below `node` that is not in a `deinit`, with its receiver.
-fn removals_outside_deinit<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, &'a SyntaxNode)>) {
+/// A removal with its receiver and the name of the type it is in.
+type Removal<'a> = (&'a SyntaxNode, &'a SyntaxNode, Option<String>);
+
+/// Each `receiver.removeObserver(self…)` below `node` that is not in a `deinit`.
+fn removals_outside_deinit<'a>(node: &'a SyntaxNode, owner: Option<&str>, found: &mut Vec<Removal<'a>>) {
     if node.kind == "deinitializer_declaration" {
         return;
     }
     if let Some(receiver) = removal_of_self(node) {
-        found.push((node, receiver));
+        found.push((node, receiver, owner.map(str::to_owned)));
     }
-    node.children.iter().for_each(|child| removals_outside_deinit(child, found));
+    let named = type_name(node);
+    let owner = named.as_deref().or(owner);
+    node.children.iter().for_each(|child| removals_outside_deinit(child, owner, found));
 }
 
 /// The receiver of `removeObserver(self)` or `removeObserver(self, name: …)`.
@@ -57,34 +62,78 @@ fn removal_of_self(node: &SyntaxNode) -> Option<&SyntaxNode> {
     }
 }
 
+/// Where a declaration of a name can be used.
+enum Scope {
+    /// A property of the type of that name, in any of its bodies.
+    Member(String),
+    /// A block, a function or the file.
+    Within(Span),
+}
+
 /// What the file declares about names and types.
 #[derive(Default)]
 struct Declared {
-    /// The type of each declaration of a name, none where neither an annotation nor a constructor
-    /// call says it.
-    names: HashMap<String, Vec<Option<String>>>,
+    /// Each declaration of a name, with its type where an annotation or a constructor call says it.
+    names: HashMap<String, Vec<(Scope, Option<String>)>>,
     /// The classes with a supertype that is a notification center.
     centers: HashSet<String>,
 }
 
-fn is_no_center(declared: &Declared, receiver: &SyntaxNode) -> bool {
+impl Declared {
+    /// Whether the declarations that `name` means at `at` all give a type that is no center.
+    fn is_no_center(&self, name: &str, at: Span, member_of: Option<&str>, of_self: bool) -> bool {
+        let Some(all) = self.names.get(name) else { return false };
+        let size = |scope: &Scope| match scope {
+            Scope::Within(span) if !of_self && span.start_offset() <= at.start_offset() && at.end_offset() <= span.end_offset() => {
+                Some(span.end_offset() - span.start_offset())
+            }
+            _ => None,
+        };
+        let innermost = all.iter().filter_map(|(scope, _)| size(scope)).min();
+        let meant: Vec<&Option<String>> = all
+            .iter()
+            .filter(|(scope, _)| match (innermost, scope) {
+                (Some(smallest), _) => size(scope) == Some(smallest),
+                (None, Scope::Member(owner)) => member_of == Some(owner),
+                (None, Scope::Within(_)) => false,
+            })
+            .map(|(_, type_)| type_)
+            .collect();
+        !meant.is_empty()
+            && meant.iter().all(|type_| type_.as_ref().is_some_and(|type_| !type_.ends_with("Center") && !self.centers.contains(type_)))
+    }
+}
+
+fn is_no_center(declared: &Declared, receiver: &SyntaxNode, owner: Option<&str>) -> bool {
     let tokens: Vec<&str> = leaves(receiver).into_iter().filter_map(token).collect();
     if tokens.iter().any(|part| part.contains(CENTER)) {
         return false;
     }
     match tokens.as_slice() {
-        // every declaration of the name gives a type, and none is named like a center
-        [name] | ["self", ".", name] => declared.names.get(*name).is_some_and(|types| {
-            types.iter().all(|type_| type_.as_ref().is_some_and(|type_| !type_.ends_with("Center") && !declared.centers.contains(type_)))
-        }),
-        // `PHPhotoLibrary.shared()`: a member of a type, which is not named like a center
-        [first, ".", ..] => first.starts_with(char::is_uppercase) && *first != "Self",
+        [name] => declared.is_no_center(name, receiver.span, owner, false),
+        ["self", ".", name] => declared.is_no_center(name, receiver.span, owner, true),
+        // `PHPhotoLibrary.shared()`: the shared object of a type, which is not named like a center
+        [first, ".", "shared"] | [first, ".", "shared", "(", ")"] => {
+            first.starts_with(char::is_uppercase) && !first.ends_with("Center") && !declared.centers.contains(*first)
+        }
         _ => false,
     }
 }
 
-/// The declarations below `node`.
-fn declared_types(node: &SyntaxNode, found: &mut Declared) {
+/// The name of the type that `node` declares or extends.
+fn type_name(node: &SyntaxNode) -> Option<String> {
+    let kind = node.kind.as_str();
+    if !matches!(kind, "class_declaration" | "struct_declaration" | "actor_declaration" | "enum_declaration" | "extension_declaration") {
+        return None;
+    }
+    node.children
+        .iter()
+        .find(|part| part.kind.ends_with("_name") || part.kind == "type_identifier")
+        .map(compact)
+}
+
+/// The declarations below `node`, which is in `scope`.
+fn declared_types(node: &SyntaxNode, scope: Span, owner: Option<&str>, found: &mut Declared) {
     let inherits_center = || child(node, "type_inheritance_clause").is_some_and(|clause| compact(clause).contains(CENTER));
     if node.kind == "class_declaration" && inherits_center() {
         found.centers.extend(child(node, "class_name").map(compact));
@@ -97,12 +146,19 @@ fn declared_types(node: &SyntaxNode, found: &mut Declared) {
         }),
         "variable_declaration" => child(node, "variable_name").map(|name| (compact(name), annotated(node))),
         "parameter" => child(node, "local_parameter_name").map(|name| (compact(name), annotated(node))),
+        "optional_binding_condition" => child(node, "pattern").map(|pattern| (compact(pattern), annotated(pattern))),
         _ => None,
     };
     if let Some((name, type_)) = declared {
-        found.names.entry(name).or_default().push(type_);
+        let place = owner.map_or_else(|| Scope::Within(scope), |owner| Scope::Member(owner.to_owned()));
+        found.names.entry(name).or_default().push((place, type_));
     }
-    node.children.iter().for_each(|child| declared_types(child, found));
+    let named = type_name(node);
+    let opens = matches!(node.kind.as_str(), "code_block" | "function_declaration" | "initializer_declaration" | "closure_expression" | "if_statement");
+    let scope = if opens { node.span } else { scope };
+    // a declaration below a function or a block is local, not a member
+    let owner = named.as_deref().or_else(|| owner.filter(|_| !opens));
+    node.children.iter().for_each(|child| declared_types(child, scope, owner, found));
 }
 
 /// `Registry` of `= Registry(…)`.

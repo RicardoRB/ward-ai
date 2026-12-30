@@ -1,6 +1,8 @@
 module
   class Watcher @1:7
   class Watching @6:13
+  class Holder @20:13
+  class Stopper @21:13
   class @1:1
     function stop @2:10
     function @2:5
@@ -12,6 +14,15 @@ module
     function stop @10:10
     function @10:5
       block @10:17
+  class @20:1
+    constant hubs @20:26
+  class @21:1 open
+    function stop @22:10
+    function @22:5
+      block @22:17
+        block @26:9
+          constant listeners @26:16
+          block @26:37
 references
   3:9 center read -> unresolved
   8:9 bus write -> class variable bus @8:9
@@ -22,3 +33,10 @@ references
   14:9 relay read -> class constant relay @9:9
   15:9 NSWorkspace read -> unresolved
   16:9 unknown read -> unresolved
+  20:26 hubs write -> class constant hubs @20:26
+  20:43 Registry read -> unresolved
+  23:9 Dependencies read -> unresolved open
+  24:9 AppEnvironment read -> unresolved open
+  26:16 listeners write -> block constant listeners @26:16
+  26:28 injected read -> unresolved open
+  26:39 listeners read -> block constant listeners @26:16
