@@ -34,3 +34,139 @@ B0 [declaration@21, expression@22, declaration@23, expression@24] -> B1
   s:call Task(0)
   s:write arguments@task:Task(1)
 B1 [exit]
+== tableArgument(1)
+graph tableArgument(1)
+B0 [declaration@35, declaration@36, expression@37, expression@38] -> B1
+  p:url r:url w:raw w:process r:process r:raw r:process
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== enumArgument(1)
+graph enumArgument(1)
+B0 [declaration@42, condition@43] -> B3:true B2:false
+  p:url r:url w:raw r:raw w:mode
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call ListMode(rawValue:)(1)
+B1 [exit]
+B2 [return_statement@43] -> B1
+B3 [declaration@44, expression@45, expression@46] -> B1
+  w:process r:process r:mode r:process
+  s:call Process(0)
+  s:member rawValue@mode(1)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+== listedArgument(1)
+graph listedArgument(1)
+B0 [declaration@50, condition@51] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@["status","log"](1)
+B1 [exit]
+B2 [return_statement@51] -> B1
+B3 [declaration@52, expression@53, expression@54] -> B1
+  w:process r:process r:raw r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+== comparedArgument(1)
+graph comparedArgument(1)
+B0 [declaration@58, condition@59] -> B4:true B3:false
+  p:url r:url w:raw r:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [declaration@60, expression@61, expression@62] -> B2
+  w:process r:process r:raw r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+== rejectedArgument(1)
+graph rejectedArgument(1)
+B0 [declaration@67, condition@68] -> B4:true B3:false
+  p:url r:url w:raw r:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [declaration@69, expression@70, expression@71] -> B1
+  w:process r:process r:raw r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B3 [empty] -> B2
+B4 [throw_statement@68] -> B1:exception
+  s:call URLError(1)
+== numberedArgument(1)
+graph numberedArgument(1)
+B0 [declaration@75, condition@76] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isNumber@$0(1)
+  s:call allSatisfy@raw(1)
+B1 [exit]
+B2 [return_statement@76] -> B1
+B3 [declaration@77, expression@78, expression@79] -> B1
+  w:process r:process r:raw r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+== filteredArgument(1)
+graph filteredArgument(1)
+B0 [declaration@83, declaration@84, declaration@85, expression@86, expression@87] -> B1
+  p:url r:url w:raw r:raw w:number w:process r:process r:number r:process
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isWholeNumber@$0(1)
+  s:call filter@raw(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== switchedArgument(1)
+graph switchedArgument(1)
+B0 [declaration@91, declaration@92, expression@93] -> B3:true B4:true
+  p:url r:url w:raw w:process r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+B1 [exit]
+B2 [expression@99] -> B1
+  r:process
+  s:call run@process:Process(0)
+B3 [case_label@94, expression@95] -> B2
+  r:process r:raw
+  s:write arguments@process:Process(1)
+B4 [default_label@96, return_statement@97] -> B1
+== chosenArgument(1)
+graph chosenArgument(1)
+B0 [declaration@103, declaration@104, expression@105, expression@106] -> B1
+  p:url r:url w:flag w:process r:process r:flag r:process
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== mappedArgument(1)
+graph mappedArgument(1)
+B0 [declaration@110, expression@111] -> B3:true B4:true
+  p:url r:url
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [declaration@115, expression@116, expression@117] -> B1
+  w:process r:process r:option r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B3 [case_label@112, expression@112] -> B2
+  w:option
+B4 [default_label@113, expression@113] -> B2
+  w:option

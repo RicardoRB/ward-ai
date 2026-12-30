@@ -23,3 +23,14 @@ func search(_ url: URL, database: FMDatabase) throws {
   let term = URLComponents(url: url, resolvingAgainstBaseURL: false)?.query ?? ""
   _ = try database.executeQuery("SELECT * FROM notes WHERE body LIKE '%" + term + "%'", values: nil)
 }
+
+func wordsNameTables(_ url: URL, database: FMDatabase) throws {
+  let table = url.query ?? ""
+  guard table.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
+  _ = try database.executeQuery("SELECT * FROM " + table, values: nil)
+}
+
+func eitherOrTheQuery(_ url: URL, database: FMDatabase) throws {
+  let table = url.query == "a" ? "users" : url.query!
+  _ = try database.executeQuery("SELECT * FROM " + table, values: nil)
+}

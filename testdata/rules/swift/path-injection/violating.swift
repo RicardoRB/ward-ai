@@ -21,3 +21,27 @@ func load(_ url: URL) throws -> String {
   let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.query ?? ""
   return try String(contentsOfFile: "/srv/templates/" + name)
 }
+
+func onlyTheSlash(_ url: URL) -> Data? {
+  let name = url.query ?? ""
+  if name.contains("/") { return nil }
+  return FileManager.default.contents(atPath: "/var/data/" + name)
+}
+
+func bothNeedNotHold(_ url: URL) -> Data? {
+  let name = url.query ?? ""
+  if name.contains("/") && name.contains("..") { return nil }
+  return FileManager.default.contents(atPath: "/var/data/" + name)
+}
+
+func elementsOfAList(_ url: URL) -> Data? {
+  let parts = (url.query ?? "").components(separatedBy: ",")
+  if parts.contains("/") || parts.contains("..") { return nil }
+  return FileManager.default.contents(atPath: "/var/data/" + parts.joined())
+}
+
+func dotsAreAllowed(_ url: URL) -> Data? {
+  let name = url.query ?? ""
+  guard name.allSatisfy({ $0.isLetter || $0.isPunctuation }) else { return nil }
+  return FileManager.default.contents(atPath: "/var/data/" + name)
+}

@@ -213,3 +213,8 @@ receiver = "Bundle"
 kind = "call"
 name = "url"
 qualifier = "Bundle.module"
+
+# What the lowering proved of a value before this use (see proofs): one of the literals of the code.
+[[sanitizers]]
+kind = "validated"
+name = "swift:fixed"

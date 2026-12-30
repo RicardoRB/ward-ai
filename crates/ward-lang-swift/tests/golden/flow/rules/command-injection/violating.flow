@@ -47,3 +47,226 @@ B2 [declaration@27, expression@28, expression@29, expression@30] -> B1
 B3 [empty] -> B2
 B4 [expression@25] -> B2
   r:given w:option
+== tableWithFallback(1)
+graph tableWithFallback(1)
+B0 [declaration@36, declaration@37, expression@38] -> B1
+  p:url r:url w:raw w:process r:process r:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B1 [exit]
+== tableOfTheLink(1)
+graph tableOfTheLink(1)
+B0 [declaration@42, declaration@43, declaration@44, expression@45] -> B1
+  p:url r:url w:raw r:raw w:table w:process r:process r:table
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B1 [exit]
+== checkOnOnePath(2)
+graph checkOnOnePath(2)
+B0 [declaration@49, condition@50] -> B4:true B3:false
+  p:url p:strict r:url w:raw r:strict
+  s:param url @#parameter(0)
+  s:param strict @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [declaration@53, expression@54] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B3 [empty] -> B2
+B4 [condition@51] -> B6:true B5:false
+  r:raw
+  s:call contains@["status","log"](1)
+B5 [return_statement@51] -> B1
+B6 [empty] -> B2
+== checkThatStays(1)
+graph checkThatStays(1)
+B0 [declaration@58, condition@59] -> B4:true B3:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@["status","log"](1)
+B1 [exit]
+B2 [declaration@60, expression@61] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B3 [empty] -> B2
+B4 [expression@59] -> B2
+  s:call print(1)
+== changedAfterTheCheck(1)
+graph changedAfterTheCheck(1)
+B0 [declaration@65, condition@66] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [return_statement@66] -> B1
+B3 [expression@67, declaration@68, expression@69] -> B1
+  r:url w:raw w:process r:process r:raw
+  s:member fragment@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== listOfTheLink(1)
+graph listOfTheLink(1)
+B0 [declaration@73, declaration@74, condition@75] -> B3:true B2:false
+  p:url r:url w:raw r:url w:knownTools r:knownTools r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member pathComponents@url:URL(1)
+  s:call contains@knownTools(1)
+B1 [exit]
+B2 [return_statement@75] -> B1
+B3 [declaration@76, expression@77] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== wordsAreCommands(1)
+graph wordsAreCommands(1)
+B0 [declaration@81, condition@82] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isLetter@$0(1)
+  s:call allSatisfy@raw(1)
+B1 [exit]
+B2 [return_statement@82] -> B1
+B3 [declaration@83, expression@84] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== oneOfTwoAlternatives(1)
+graph oneOfTwoAlternatives(1)
+B0 [declaration@88, condition@89] -> B3:true B2:false
+  p:url r:url w:raw r:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call hasPrefix@raw(1)
+B1 [exit]
+B2 [return_statement@89] -> B1
+B3 [declaration@90, expression@91] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== textOfTwoValues(1)
+graph textOfTwoValues(1)
+B0 [declaration@95, declaration@96, condition@97] -> B3:true B2:false
+  p:url r:url w:first r:url w:second r:first
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member fragment@url:URL(1)
+B1 [exit]
+B2 [return_statement@97] -> B1
+B3 [declaration@98, expression@99] -> B1
+  w:process r:process r:first r:second
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== fallingIntoTheCase(1)
+graph fallingIntoTheCase(1)
+B0 [declaration@103, declaration@104, expression@105] -> B3:true
+  p:url r:url w:raw w:process r:url
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:member path@url:URL(1)
+B1 [exit]
+B2 [expression@109] -> B5:true B6:true B7:true
+  r:raw
+B3 [default_label@106, expression@107] -> B2
+  s:call print(1)
+B4 [empty] -> B1
+B5 [case_label@110, fallthrough_statement@111] -> B4
+  w:other r:other
+  s:member isEmpty@other(1)
+B6 [case_label@112, expression@113] -> B4
+  r:process r:raw
+  s:write arguments@process:Process(1)
+B7 [default_label@114, expression@115] -> B4
+  r:process r:raw
+  s:write arguments@process:Process(1)
+== branchOfTheLink(1)
+graph branchOfTheLink(1)
+B0 [declaration@120, declaration@121, declaration@122, expression@123] -> B1
+  p:url r:url w:raw r:raw r:raw w:flag w:process r:process r:flag
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B1 [exit]
+== checkedInOneBuildOnly(1)
+graph checkedInOneBuildOnly(1)
+B0 [declaration@127, declaration@131, expression@132] -> B1
+  p:url r:url w:raw w:process r:process r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B1 [exit]
+== leavesInOneBuildOnly(1)
+graph leavesInOneBuildOnly(1)
+B0 [declaration@136, condition@137] -> B4:true B3:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [declaration@142, expression@143] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+B3 [empty] -> B2
+B4 [empty] -> B2
+== changedByReference(2)
+graph changedByReference(2)
+B0 [condition@147] -> B3:true B2:false
+  p:url p:raw r:raw
+  s:param url @#parameter(0)
+  s:param raw @#parameter(0)
+B1 [exit]
+B2 [return_statement@147] -> B1
+B3 [expression@148, declaration@149, expression@150] -> B1
+  r:url w:raw w:process r:process r:raw
+  s:member query@url:URL(1)
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== closureAccumulator(1)
+graph closureAccumulator(1)
+B0 [declaration@154, expression@155] -> B1
+  p:url w:process r:url r:total r:total r:url r:next w:total r:process r:total
+  s:param url @#parameter(0)
+  s:call Process(0)
+  s:member query@url:URL(1)
+  s:call reduce@[url.query??""](1)
+  s:member query@url:URL(1)
+  s:write arguments@process:Process(1)
+B1 [exit]
+== mutableList(1)
+graph mutableList(1)
+B0 [declaration@163, declaration@164, expression@165, condition@166] -> B3:true B2:false
+  p:url r:url w:raw w:names r:names r:raw r:names r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call add@names:NSMutableArray(1)
+  s:call contains@names:NSMutableArray(1)
+B1 [exit]
+B2 [return_statement@166] -> B1
+B3 [declaration@167, expression@168] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+== Runner#run(1)
+graph Runner#run(1)
+B0 [declaration@173, condition@174] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@knownTools(1)
+B1 [exit]
+B2 [return_statement@174] -> B1
+B3 [declaration@175, expression@176] -> B1
+  w:process r:process r:raw
+  s:call Process(0)
+  s:write arguments@process:Process(1)

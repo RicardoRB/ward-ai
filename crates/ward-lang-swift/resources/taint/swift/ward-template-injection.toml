@@ -38,3 +38,7 @@ name = "Bool"
 kind = "call"
 name = "UUID(uuidString:)"
 
+# What the lowering proved of a value before this use (see proofs): one of the literals of the code.
+[[sanitizers]]
+kind = "validated"
+name = "swift:fixed"

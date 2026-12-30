@@ -39,3 +39,64 @@ B0 [declaration@21, return_statement@22] -> B1
   s:member query@URLComponents():URLComponents(1)
   s:call String(contentsOfFile:)(1)
 B1 [exit]
+== onlyTheSlash(1)
+graph onlyTheSlash(1)
+B0 [declaration@26, condition@27] -> B4:true B3:false
+  p:url r:url w:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@name(1)
+B1 [exit]
+B2 [return_statement@28] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+B3 [empty] -> B2
+B4 [return_statement@27] -> B1
+== bothNeedNotHold(1)
+graph bothNeedNotHold(1)
+B0 [declaration@32, condition@33] -> B4:true B3:false
+  p:url r:url w:name r:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@name(1)
+  s:call contains@name(1)
+B1 [exit]
+B2 [return_statement@34] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+B3 [empty] -> B2
+B4 [return_statement@33] -> B1
+== elementsOfAList(1)
+graph elementsOfAList(1)
+B0 [declaration@38, condition@39] -> B4:true B3:false
+  p:url r:url w:parts r:parts r:parts
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call components@(url.query??"")(1)
+  s:call contains@parts(1)
+  s:call contains@parts(1)
+B1 [exit]
+B2 [return_statement@40] -> B1
+  r:parts
+  s:member default@FileManager:FileManager(1)
+  s:call joined@parts(0)
+  s:call contents@FileManager.default:FileManager(1)
+B3 [empty] -> B2
+B4 [return_statement@39] -> B1
+== dotsAreAllowed(1)
+graph dotsAreAllowed(1)
+B0 [declaration@44, condition@45] -> B3:true B2:false
+  p:url r:url w:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isLetter@$0(1)
+  s:member isPunctuation@$0(1)
+  s:call allSatisfy@name(1)
+B1 [exit]
+B2 [return_statement@45] -> B1
+B3 [return_statement@46] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)

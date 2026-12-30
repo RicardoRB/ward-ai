@@ -4,6 +4,9 @@ module
   function readFixed @9:6
   function printOnly @14:6
   function removeCache @19:6
+  function readListed @25:6
+  function readWord @31:6
+  function readPlain @37:6
   function @3:1
     parameter url @3:19
     parameter base @3:29
@@ -23,6 +26,23 @@ module
     block @19:37
       constant raw @20:7
       constant age @21:7
+  function @25:1
+    parameter url @25:19
+    block @25:38
+      constant name @26:7
+      block @27:48
+  function @31:1
+    parameter url @31:17
+    block @31:36
+      constant name @32:7
+      lambda @33:25 open
+      block @33:62
+  function @37:1
+    parameter url @37:18
+    block @37:37
+      constant name @38:7
+      block @39:3
+        block @39:48
 references
   4:7 name write -> block constant name @4:7
   4:14 URLComponents read -> unresolved
@@ -48,3 +68,21 @@ references
   21:17 raw read -> block constant raw @20:7
   22:7 FileManager read -> unresolved
   22:46 age read -> block constant age @21:7
+  26:7 name write -> block constant name @26:7
+  26:14 url read -> function parameter url @25:19
+  27:37 name read -> block constant name @26:7
+  28:10 FileManager read -> unresolved
+  28:62 name read -> block constant name @26:7
+  32:7 name write -> block constant name @32:7
+  32:14 url read -> function parameter url @31:17
+  33:9 name read -> block constant name @32:7
+  33:27 $0 read -> unresolved open
+  33:42 $0 read -> unresolved open
+  34:10 FileManager read -> unresolved
+  34:62 name read -> block constant name @32:7
+  38:7 name write -> block constant name @38:7
+  38:14 url read -> function parameter url @37:18
+  39:6 name read -> block constant name @38:7
+  39:28 name read -> block constant name @38:7
+  40:10 FileManager read -> unresolved
+  40:62 name read -> block constant name @38:7

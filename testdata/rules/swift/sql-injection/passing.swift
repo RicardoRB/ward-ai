@@ -25,3 +25,20 @@ func searchBound(_ url: URL, database: FMDatabase) throws {
   let term = url.query ?? ""
   _ = try database.executeQuery("SELECT * FROM notes WHERE body LIKE ?", values: [term])
 }
+
+func findSorted(_ url: URL, database: FMDatabase) throws {
+  let column = url.query ?? ""
+  guard ["name", "age"].contains(column) else { return }
+  _ = try database.executeQuery("SELECT * FROM users ORDER BY \(column)", values: nil)
+}
+
+func findNumbered(_ url: URL, database: FMDatabase) throws {
+  let raw = url.query ?? ""
+  guard raw.allSatisfy({ $0.isNumber }) else { return }
+  _ = try database.executeQuery("SELECT * FROM users WHERE id = " + raw, values: nil)
+}
+
+func findEither(_ url: URL, database: FMDatabase) throws {
+  let table = url.query == "a" ? "users" : "notes"
+  _ = try database.executeQuery("SELECT * FROM " + table, values: nil)
+}

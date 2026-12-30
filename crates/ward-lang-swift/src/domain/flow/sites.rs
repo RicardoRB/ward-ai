@@ -3,6 +3,7 @@
 //! assignment to a member, with the type of the receiver when it is known.
 
 use super::globals::{self, Callable};
+use super::proofs::Proofs;
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
@@ -21,6 +22,8 @@ pub struct SwiftFlowSites {
     calls: Callable,
     /// The types that the properties of the file are declared of, by name.
     fields: Rc<HashMap<String, Vec<String>>>,
+    /// Where the body has proved a value.
+    proofs: Proofs,
 }
 
 /// A postfix chain read so far: its path, the name it ends in and what qualifies that name.
@@ -64,8 +67,8 @@ impl Chain {
 
 impl SwiftFlowSites {
     /// The sites of a body whose typed parameters and locals are `types`.
-    pub(super) const fn new(types: HashMap<String, String>, calls: Callable, fields: Rc<HashMap<String, Vec<String>>>) -> Self {
-        Self { types, calls, fields }
+    pub(super) const fn new(types: HashMap<String, String>, calls: Callable, fields: Rc<HashMap<String, Vec<String>>>, proofs: Proofs) -> Self {
+        Self { types, calls, fields, proofs }
     }
 
     /// The type a qualifier names: a type, a shared instance, a new instance or a typed local.
@@ -235,6 +238,7 @@ impl FlowSites for SwiftFlowSites {
     fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
         let mut found = Vec::new();
         self.walk(node, &mut found);
+        found.extend(self.proofs.within(node.span).cloned());
         found
     }
 }

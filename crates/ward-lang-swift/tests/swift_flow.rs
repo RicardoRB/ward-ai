@@ -160,6 +160,10 @@ fn dump_of(source: &str) -> String {
         .graphs
         .iter()
         .map(|graph| format!("== {}\n{}", graph.body(), render_control_flow(graph)))
+        .collect::<String>()
+        // the proofs of a value are Ward's own sites, which the Java graphs do not hold
+        .split_inclusive('\n')
+        .filter(|line| !line.starts_with("  s:validated "))
         .collect()
 }
 

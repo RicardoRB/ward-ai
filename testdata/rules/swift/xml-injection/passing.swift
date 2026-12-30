@@ -14,3 +14,9 @@ func counted(_ link: URL) throws -> XMLDocument {
   let count = Int(raw) ?? 0
   return try XMLDocument(xmlString: "<order><count>\(count)</count></order>", options: [])
 }
+
+func escapedByThePlatform(_ req: Request) throws -> XMLElement {
+  let note = req.query.get("note") ?? ""
+  let safe = CFXMLCreateStringByEscapingEntities(nil, note as CFString, nil) as String
+  return try XMLElement(xmlString: "<note>\(safe)</note>")
+}

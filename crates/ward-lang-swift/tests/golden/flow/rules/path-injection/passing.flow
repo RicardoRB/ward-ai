@@ -43,3 +43,46 @@ B0 [declaration@20, declaration@21, expression@22] -> B1
   s:member default@FileManager:FileManager(1)
   s:call removeItem@FileManager.default:FileManager(1)
 B1 [exit]
+== readListed(1)
+graph readListed(1)
+B0 [declaration@26, condition@27] -> B3:true B2:false
+  p:url r:url w:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@["a.txt","b.txt"](1)
+B1 [exit]
+B2 [return_statement@27] -> B1
+B3 [return_statement@28] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+== readWord(1)
+graph readWord(1)
+B0 [declaration@32, condition@33] -> B3:true B2:false
+  p:url r:url w:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isLetter@$0(1)
+  s:member isNumber@$0(1)
+  s:call allSatisfy@name(1)
+B1 [exit]
+B2 [return_statement@33] -> B1
+B3 [return_statement@34] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+== readPlain(1)
+graph readPlain(1)
+B0 [declaration@38, condition@39] -> B4:true B3:false
+  p:url r:url w:name r:name r:name
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@name(1)
+  s:call contains@name(1)
+B1 [exit]
+B2 [return_statement@40] -> B1
+  r:name
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+B3 [empty] -> B2
+B4 [return_statement@39] -> B1

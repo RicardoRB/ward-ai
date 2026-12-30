@@ -7,6 +7,7 @@
 mod blocks;
 mod globals;
 mod lowering;
+mod proofs;
 mod sites;
 mod syntax;
 mod types;
@@ -53,6 +54,8 @@ struct Flow {
     write_ends: HashMap<usize, usize>,
     /// The types that the properties of the file are declared of, by name.
     fields: Rc<HashMap<String, Vec<String>>>,
+    /// What the file says about the names a proof reads.
+    proofs: proofs::File,
 }
 
 impl ControlFlowLowering for SwiftControlFlow {
@@ -60,7 +63,10 @@ impl ControlFlowLowering for SwiftControlFlow {
         let none = |_: &BTreeSet<String>| BTreeSet::new();
         let mut write_ends = HashMap::new();
         collect_write_ends(tree, &mut write_ends);
-        let flow = Flow { scopes: SwiftScopes::new(Arc::new(none)).analyze(unit, tree), write_ends, fields: Rc::new(if self.project { types::property_types(tree) } else { HashMap::new() }) };
+        let scopes = SwiftScopes::new(Arc::new(none)).analyze(unit, tree);
+        let proofs = proofs::File::of(tree, &scopes, self.names.globals.iter().cloned().collect());
+        let fields = Rc::new(if self.project { types::property_types(tree) } else { HashMap::new() });
+        let flow = Flow { scopes, write_ends, fields, proofs };
         let mut graphs = Vec::new();
         let place = Place { owner: String::new(), calls: Callable::new(Arc::clone(&self.names), self.project), free: true };
         visit(tree, &place, &flow, &mut graphs);
@@ -137,7 +143,8 @@ fn lower(
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
-    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block), calls.clone(), Rc::clone(&flow.fields));
+    let proven = proofs::Proofs::of(block, owner.span, &flow.proofs);
+    let sites = SwiftFlowSites::new(types::local_types(Some(parameters), block), calls.clone(), Rc::clone(&flow.fields), proven);
     let entry = ScopedAccesses::parameters(&flow.scopes, &parameters.span);
     BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(&graph, entry, block, owner.span)
 }
