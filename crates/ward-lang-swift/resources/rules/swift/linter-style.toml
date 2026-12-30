@@ -241,7 +241,17 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression '+'|'-'|'*'|'/' _) ..))",
+  # `a = a op b c` is `a op= b c` only when what follows binds tighter than `op`, or is the same
+  # associative operator
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'+' _) (| (binary_expression '+'|'*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'-' _) (| (binary_expression '*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'*' _) (| (binary_expression '*' _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'/' _) (| (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+]
+# in the body of the compound operator itself, the shorthand would call itself
+every-ancestor-kinds = ["function_declaration"]
+every-ancestor-not-shape = [
+  "(function_declaration .. (function_name (operator_ $op:_ '=')) .. (function_signature (parameter_clause '(' (parameter_list (parameter .. (local_parameter_name $a@chain) ..) ..) ..) ..) ..)",
 ]
 message = "use the shorthand operator, for example +="
 '''

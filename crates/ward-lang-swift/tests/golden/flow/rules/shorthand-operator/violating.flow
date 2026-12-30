@@ -4,3 +4,29 @@ B0 [declaration@2, expression@3, expression@4] -> B1
   w:count r:count w:count r:count
   s:call print(1)
 B1 [exit]
+== combine(2)
+graph combine(2)
+B0 [declaration@8, expression@9, expression@10, expression@11, expression@12, expression@13] -> B1
+  p:extra p:factor r:extra w:sum r:sum r:extra r:factor w:sum r:sum r:extra r:factor w:sum r:sum r:extra r:factor w:sum r:sum r:extra r:factor w:sum r:sum r:extra r:factor w:sum
+  s:param extra @#parameter(0)
+  s:param factor @#parameter(0)
+B1 [exit]
+== Meters#-=(2)
+graph Meters#-=(2)
+B0 [expression@19] -> B1
+  p:lhs p:rhs r:lhs r:lhs r:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+  s:member length@lhs:Meters(1)
+  s:member length@rhs:Meters(1)
+  s:write length@lhs:Meters(1)
+B1 [exit]
+== Meters#+=(2)
+graph Meters#+=(2)
+B0 [declaration@22, expression@23, expression@24] -> B1
+  p:lhs p:rhs r:rhs w:sum r:sum r:lhs w:sum r:lhs r:rhs w:lhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
+  s:member length@rhs:Meters(1)
+  s:member length@lhs:Meters(1)
+B1 [exit]
