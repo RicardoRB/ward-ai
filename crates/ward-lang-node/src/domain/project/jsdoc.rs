@@ -44,7 +44,7 @@ impl Tags {
     fn read(comment: &str) -> Self {
         let mut tags = Self::default();
         for line in comment.lines() {
-            let line = line.trim_start().trim_start_matches(DOC_OPEN).trim_start_matches('*').trim_start();
+            let line = line.trim_start().trim_start_matches('/').trim_start_matches('*').trim_start();
             let Some(rest) = line.strip_prefix('@') else { continue };
             let mut words = rest.split_whitespace();
             let name = words.next().unwrap_or("").trim_end_matches("*/");
@@ -66,6 +66,42 @@ fn collect_docs<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
         found.push(node);
     }
     node.children.iter().for_each(|child| collect_docs(child, found));
+}
+
+/// The top-level declarations that a comment before them tags `@public` or `@beta`, by name. Knip
+/// reads these two in any comment, not only in a JSDoc block, but not in one that trails code.
+#[must_use]
+pub fn public_names(tree: &SyntaxNode) -> BTreeSet<String> {
+    let mut comments = Vec::new();
+    collect_comments(tree, &mut comments);
+    let tokens = Tokens::of(tree);
+    comments
+        .into_iter()
+        .filter(|comment| {
+            let text = comment.fields.get("text").map_or("", String::as_str);
+            let tags = Tags::read(text);
+            (tags.has("public") || tags.has("beta")) && !trails_code(&tokens, comment)
+        })
+        .filter_map(|comment| {
+            let first = first_token_after(&tokens, comment.span.end_offset())?;
+            (depth_at(&tokens, first) == 0).then(|| declared_name(&tokens, first)).flatten()
+        })
+        .collect()
+}
+
+fn collect_comments<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    if node.kind == COMMENT {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| collect_comments(child, found));
+}
+
+/// Whether a token of the code stands before `comment` on its line.
+fn trails_code(tokens: &Tokens<'_>, comment: &SyntaxNode) -> bool {
+    let start = comment.span.start_offset();
+    (0..signed(tokens.len()))
+        .map(|i| tokens.span(i))
+        .any(|span| span.end_offset() <= start && span.start_line() == comment.span.start_line())
 }
 
 /// The tags of each top-level declaration of `tree` that a JSDoc block documents, by name.
