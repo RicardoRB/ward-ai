@@ -12,3 +12,13 @@ class Sample {
     logger.info("plain");
   }
 }
+
+class Formatting {
+  private static final org.apache.logging.log4j.Logger LOG =
+      org.apache.logging.log4j.LogManager.getFormatterLogger(Formatting.class);
+
+  void run(int a, String b) {
+    LOG.info("%s has %d rows, 100%% sure%n", b, a);
+    LOG.info("%1$s and %1$s", b);
+  }
+}

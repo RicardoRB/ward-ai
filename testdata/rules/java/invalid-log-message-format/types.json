@@ -100,5 +100,77 @@
       ],
       "varargs": true
     }
+  },
+  "21:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "22:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "13:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "14:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
   }
 }

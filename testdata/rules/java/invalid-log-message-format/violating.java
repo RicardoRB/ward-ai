@@ -4,3 +4,13 @@ class Sample {
     logger.info("nothing", a);
   }
 }
+
+class Misformatting {
+  private static final org.apache.logging.log4j.Logger LOG =
+      org.apache.logging.log4j.LogManager.getFormatterLogger(Misformatting.class);
+
+  void run(int a, String b) {
+    LOG.info("%s has %d rows", b);
+    LOG.info("plain text", a);
+  }
+}

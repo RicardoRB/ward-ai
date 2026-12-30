@@ -1,6 +1,6 @@
 //! Checks of format templates, log messages and conditionals passed to varargs methods.
 use super::call_match::{call_arguments, need};
-use super::support::{Hit, TypedHitFind};
+use super::support::{Hit, TypedHitFind, all_descendants};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -138,9 +138,10 @@ pub fn log_need() -> FactNeed {
 /// An SLF4J or Log4j call whose `{}` count differs from its arguments; `{value}` says both.
 pub fn invalid_log_message_format() -> TypedHitFind {
     Box::new(|root, types| {
+        let formatters = formatter_loggers(root);
         expressions(root)
             .into_iter()
-            .filter_map(|call| log_mismatch(call, types))
+            .filter_map(|call| log_mismatch(call, types, &formatters))
             .collect()
     })
 }
@@ -155,7 +156,51 @@ fn is_log(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     })
 }
 
-fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<Hit> {
+/// The names that the file sets to a logger of `LogManager.getFormatterLogger`.
+fn formatter_loggers(root: &SyntaxNode) -> Vec<String> {
+    all_descendants(root)
+        .into_iter()
+        .filter(|node| matches!(node.kind.as_str(), "variableDeclarator" | EXPRESSION))
+        .filter_map(|node| {
+            let written = text(node);
+            let (name, value) = written.split_once('=')?;
+            let value = value.strip_prefix("org.apache.logging.log4j.").unwrap_or(value);
+            value
+                .starts_with("LogManager.getFormatterLogger(")
+                .then(|| name.strip_prefix("this.").unwrap_or(name).to_owned())
+        })
+        .collect()
+}
+
+/// Whether the call is on one of the formatter loggers.
+fn on_formatter(call: &SyntaxNode, formatters: &[String]) -> bool {
+    call.children.first().is_some_and(|receiver| {
+        let written = text(receiver);
+        let name = written.strip_prefix("this.").unwrap_or(&written);
+        formatters.iter().any(|formatter| formatter == name)
+    })
+}
+
+/// The arguments that the format specifiers of a message take; none for a message with an indexed
+/// or relative specifier, which the count does not give.
+fn specifiers(message: &str) -> Option<usize> {
+    let mut count = 0;
+    let mut rest = message;
+    while let Some(at) = rest.find('%') {
+        rest = &rest[at + 1..];
+        let specifier = rest.trim_start_matches(|c: char| "-#+ 0,(.".contains(c) || c.is_ascii_digit());
+        match specifier.chars().next() {
+            Some('$' | '<') => return None,
+            Some('%' | 'n') => {}
+            Some(_) => count += 1,
+            None => break,
+        }
+        rest = specifier.get(1..).unwrap_or_default();
+    }
+    Some(count)
+}
+
+fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatters: &[String]) -> Option<Hit> {
     if !is_log(call, types) {
         return None;
     }
@@ -164,7 +209,12 @@ fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<Hit> {
         .iter()
         .take(LOG_MESSAGE_SLOTS)
         .position(|a| is_literal(&text(a)))?;
-    let placeholders = unescaped_placeholders(&text(arguments[at]));
+    let message = text(arguments[at]);
+    let placeholders = if on_formatter(call, formatters) {
+        specifiers(&message)?
+    } else {
+        unescaped_placeholders(&message)
+    };
     let values = &arguments[at + 1..];
     if values.iter().any(|v| has_array(v, types)) || fits(placeholders, values, types) {
         return None;
