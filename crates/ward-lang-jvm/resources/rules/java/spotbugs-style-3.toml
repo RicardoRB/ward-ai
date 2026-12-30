@@ -36,6 +36,8 @@ kinds = ["expression"]
 shape = [
   "(expression 'new' (creator (| (createdName #URLClassLoader) (createdName #java '.' #net '.' #URLClassLoader)) ..))",
 ]
+every-ancestor-kinds = ["methodCall"]
+every-ancestor-not-shape = ["(methodCall #doPrivileged (arguments ..))"]
 message = "a class loader is created outside doPrivileged"
 '''
 
