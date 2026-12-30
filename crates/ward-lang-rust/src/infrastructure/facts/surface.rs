@@ -47,6 +47,7 @@
 //! ([`Surfaces::heavy`]), the digest of those bodies joins the uses of every name the file spells,
 //! and the key of the file itself. A project without such a body has the keys it had.
 use super::attribute_names;
+use super::expansion;
 use super::usage::captured_names;
 use super::weight;
 use super::written::Written;
@@ -69,11 +70,17 @@ pub(super) struct Read {
     written: BTreeMap<String, u64>,
     /// What the file says about the weight of the bodies of the project.
     texts: weight::Texts,
+    /// The digest of what in the file decides the expansion of a macro call.
+    expansion: u64,
+    /// Whether the file has an `include!`.
+    includes: bool,
 }
 
 /// The keys of every file of a project.
 pub(super) struct Surfaces {
     global: String,
+    /// A digest of everything that decides what a macro call in a body expands to.
+    macros: String,
     paths: Vec<String>,
     own: Vec<BTreeSet<String>>,
     /// A digest of the files, by position in `paths`, that spell each name.
@@ -95,6 +102,7 @@ impl Surfaces {
             hash.feed(path);
             hash.feed(text);
         });
+        let macros = macros_digest(&hash, &reads);
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
         let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         let opaque_alias = reads.iter().any(|(_, read)| read.opaque_alias);
@@ -115,13 +123,20 @@ impl Surfaces {
         }
         let spelling = spelling.into_iter().map(|(name, files)| (name, files.value)).collect();
         let (paths, reads): (Vec<String>, Vec<Read>) = reads.into_iter().unzip();
-        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers, heavy }
+        Self { global: hash.finish(), macros, paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers, heavy }
     }
 
     /// What every file reads of the declarations of the project: a digest of all of them, the
     /// manifests and the toolchain.
     pub(super) fn global(&self) -> &str {
         &self.global
+    }
+
+    /// What decides the expansion of a macro call in any body: see [`expansion`](super::expansion).
+    /// Once a file of the project has an `include!`, which reads the text of another, it covers the
+    /// whole text of every file.
+    pub(super) fn macros(&self) -> &str {
+        &self.macros
     }
 
     /// The paths of the files that spell `name` as an identifier anywhere, in a body or a macro.
@@ -150,11 +165,25 @@ impl Surfaces {
     }
 }
 
+/// The digest of what expands a macro: `toolchain_and_manifests`, then each file of `reads`.
+fn macros_digest(toolchain_and_manifests: &Fnv, reads: &[(String, Read)]) -> String {
+    let mut hash = Fnv { value: toolchain_and_manifests.value };
+    let includes = reads.iter().any(|(_, read)| read.includes);
+    for (path, read) in reads {
+        hash.feed(path);
+        hash.number(read.expansion);
+        if includes {
+            hash.number(read.whole);
+        }
+    }
+    hash.finish()
+}
+
 impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
         let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
-        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "b": self.texts.encode() }).to_string()
+        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "b": self.texts.encode(), "e": self.expansion.to_string(), "i": self.includes }).to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
@@ -165,7 +194,8 @@ impl Read {
         let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
         let written = value.get("m")?.as_object()?.iter().map(|(name, ways)| ways.as_u64().map(|ways| (name.clone(), ways))).collect::<Option<_>>()?;
         let texts = weight::Texts::decode(value.get("b")?)?;
-        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written, texts })
+        let (expansion, includes) = (digest("e")?, value.get("i")?.as_bool()?);
+        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written, texts, expansion, includes })
     }
 }
 
@@ -194,6 +224,7 @@ struct Walk {
     written: Written,
     own: BTreeSet<String>,
     weights: weight::Reader,
+    expansion: expansion::Walk,
     /// For each body left out, `impl` and macro definition around the walk, whether it is kept.
     around: Vec<bool>,
 }
@@ -212,11 +243,13 @@ impl Walk {
         spell_attribute_names(node, &mut self.spelled);
         self.written.enter(node);
         self.weights.enter(node);
+        self.expansion.enter(node);
     }
 
     fn leave(&mut self, node: &SyntaxNode) {
         self.written.leave(node);
         self.weights.leave(node);
+        self.expansion.leave(node);
         if decides(node).is_some() {
             self.around.pop();
         }
@@ -224,6 +257,7 @@ impl Walk {
 
     fn token(&mut self, token: &SyntaxToken) {
         self.weights.token(token);
+        self.expansion.token(token);
         let kind = token.kind();
         match kind {
             SyntaxKind::IDENT => self.identifier(token),
@@ -256,8 +290,9 @@ impl Walk {
     }
 
     fn finish(self) -> Read {
-        let Self { declarations, whole, opaque_alias, spelled, written, own, weights, .. } = self;
-        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts: weights.finish() }
+        let Self { declarations, whole, opaque_alias, spelled, written, own, weights, expansion, .. } = self;
+        let (expansion, includes) = expansion.finish();
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts: weights.finish(), expansion, includes }
     }
 }
 
@@ -646,6 +681,34 @@ mod tests {
         assert_ne!(limit.of("src/b.rs"), past.of("src/b.rs"));
         assert_eq!(limit.of("src/c.rs"), past.of("src/c.rs"), "no name of it is spelled there");
         assert_eq!(limit.global(), past.global());
+    }
+
+    /// The digest of what expands macros, of `text` beside [`OWNER`].
+    fn macros(text: &str) -> String {
+        keys(&[OWNER, ("src/b.rs", text)]).macros().to_owned()
+    }
+
+    #[test]
+    fn the_digest_of_the_macros_follows_only_what_an_expansion_reads() {
+        let base = "mod a;\nfn go() {\n    one!();\n}\n";
+        let kept = |text: &str| assert_eq!(macros(base), macros(text), "{text}");
+        kept("mod a;\n// words\nfn go(x: u8) -> u8 {\n    two!(x)\n}\nfn more() {}\nstruct S;\nimpl S {\n    fn f() {}\n}\nconst C: u8 = 1;\n");
+        let changed = |text: &str| assert_ne!(macros(base), macros(text), "{text}");
+        changed("mod a;\nmacro_rules! m {\n    () => {};\n}\nfn go() {\n    one!();\n}\n");
+        changed("mod a;\nfn go() {\n    macro_rules! m {\n        () => {};\n    }\n}\n");
+        changed("mod a;\nfn go() {\n    use crate::a::one;\n    one!();\n}\n");
+        changed("#[macro_use]\nmod a;\n");
+        changed("mod a;\nextern crate alloc;\n");
+        changed("mod a;\nimpl S {\n    items!();\n}\n");
+        changed("mod a;\nitems!();\n");
+        changed("mod a;\n#[proc_macro]\npub fn go(input: TokenStream) -> TokenStream {\n    input\n}\n");
+    }
+
+    #[test]
+    fn with_an_include_in_a_body_the_digest_of_the_macros_follows_every_text() {
+        let body = |value: u8| format!("fn go() {{\n    include!(\"part.rs\");\n    let _ = {value};\n}}\n");
+        assert_ne!(macros(&body(1)), macros(&body(2)));
+        assert_eq!(macros("fn go() {\n    let _ = 1;\n}\n"), macros("fn go() {\n    let _ = 2;\n}\n"));
     }
 
     #[test]

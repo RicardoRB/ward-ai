@@ -4,19 +4,22 @@
 //! with the same length and lines, the items the body declares and nothing else of it. The signature
 //! stays, so callers see the function they saw; the facts of the body, its signature among them,
 //! are dropped, and what it mentions counts as used by name ([`LeftOut`]), so that nothing is said
-//! where a type is unknown and nothing is reported unused that the body uses.
+//! where a type is unknown and nothing is reported unused that the body uses. The counts of a file
+//! are kept in the cache, so a run after an edit counts only the files whose counts can have changed.
 use super::attribute_names;
 use super::eviction::Handles;
 use super::lines::Lines;
 use super::queries;
 use super::tested::{self, Tests};
 use super::usage::captured_names;
-use super::weight::{self, Heavy};
+use super::weight;
 use ra_ap_hir::{self as hir, Semantics};
 use ra_ap_hir_def::{DefWithBodyId, expr_store::Body, hir::{Expr, Literal}};
 use ra_ap_ide_db::{ChangeWithProcMacros, RootDatabase, base_db::SourceDatabase as _};
 use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxKind, SyntaxNode, TextRange, WalkEvent, ast};
 use ra_ap_vfs::FileId;
+use ward_analysis_api::domain::ir::SourceUnit;
+use ward_analysis_api::domain::port::AnalysisCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use ward_analysis_api::domain::types::{SpanFacts, UnitTypeFacts};
@@ -30,6 +33,8 @@ pub(super) struct LeftOut {
     files: BTreeMap<FileId, File>,
     /// The names of the files that left-out bodies include.
     included: BTreeSet<String>,
+    /// The paths of the files whose bodies were counted, not read from the cache.
+    pub(super) counted: BTreeSet<String>,
 }
 
 /// What the database no longer holds of one file.
@@ -78,25 +83,63 @@ impl File {
     }
 }
 
-/// Leaves out of `db` the bodies of `heavy` (by path) that are over the limit. `files` is the file
-/// of each unit and `tests` the roots of the tests, benches and examples. Nothing is read when no
-/// body can be too heavy. It takes no permit of the work limit: the threads that wait for it may
-/// hold every one.
-pub(super) fn settle(db: &Handles, files: &BTreeMap<String, FileId>, tests: &BTreeSet<FileId>, heavy: &BTreeMap<String, Heavy>) -> LeftOut {
+/// A file with bodies that can be too heavy.
+pub(super) struct Candidate<'a> {
+    pub(super) unit: &'a SourceUnit,
+    pub(super) file: FileId,
+    /// Where the items of those bodies start.
+    pub(super) starts: &'a [u32],
+    /// The key their counts are kept under, when the run has a cache.
+    pub(super) key: Option<String>,
+}
+
+/// A body over the limit, as the cache keeps it.
+#[derive(Clone, Copy)]
+struct Over {
+    start: u32,
+    ints: u64,
+    ops: u64,
+    closures: u64,
+}
+
+/// Leaves out of `db` the bodies of `candidates` that are over the limit. `project` is the file of
+/// each unit and the roots of the tests, benches and examples. The counts of a file are read from
+/// `cache` when it keeps them; the database is not touched when every file is kept and none has a
+/// body over the limit. It takes no permit of the work limit: the threads that wait for it may hold
+/// every one.
+pub(super) fn settle(db: &Handles, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>), candidates: Vec<Candidate<'_>>, cache: Option<&dyn AnalysisCache>) -> LeftOut {
     let mut left_out = LeftOut::default();
-    if heavy.is_empty() {
+    if candidates.is_empty() {
         return left_out;
     }
     let started = std::time::Instant::now();
+    let (mut pending, mut kept) = (Vec::new(), 0);
+    for candidate in candidates {
+        let known = candidate.key.as_ref().and_then(|key| decode(&cache?.read(key)?));
+        kept += known.as_ref().map_or(0, |_| candidate.starts.len());
+        if known.as_ref().is_none_or(|over| !over.is_empty()) {
+            pending.push((candidate, known));
+        }
+    }
+    let counted: usize = pending.iter().filter(|(_, known)| known.is_none()).map(|(candidate, _)| candidate.starts.len()).sum();
+    if !pending.is_empty() {
+        change(db, project, pending, cache, &mut left_out);
+    }
+    log::debug!("event=rust_facts_bodies_counted counted={counted} kept={kept} files_changed={} elapsed_ms={}", left_out.files.len(), started.elapsed().as_millis());
+    left_out
+}
+
+/// Counts the files of `pending` that have no counts yet, and blanks the bodies that are over.
+fn change(db: &Handles, (files, tests): (&BTreeMap<String, FileId>, &BTreeSet<FileId>), pending: Vec<(Candidate<'_>, Option<Vec<Over>>)>, cache: Option<&dyn AnalysisCache>, left_out: &mut LeftOut) {
     db.change(|db| {
         let mut change = ChangeWithProcMacros::default();
         let mut changed = false;
         hir::attach_db(db, || {
             let sema = Semantics::new(db);
             let counting = Counting { tests: Tests { sema: &sema, roots: tests }, db, files };
-            for (path, bodies) in heavy {
-                if let Some((file, text)) = counting.file(path, &bodies.starts, &mut left_out) {
-                    change.change_file(file, Some(text));
+            for (candidate, known) in pending {
+                if let Some(text) = counting.file(&candidate, known, cache, left_out) {
+                    change.change_file(candidate.file, Some(text));
                     changed = true;
                 }
             }
@@ -106,9 +149,16 @@ pub(super) fn settle(db: &Handles, files: &BTreeMap<String, FileId>, tests: &BTr
             db.apply_change(change);
         }
     });
-    let candidates: usize = heavy.values().map(|bodies| bodies.starts.len()).sum();
-    log::debug!("event=rust_facts_bodies_counted candidates={candidates} files_changed={} elapsed_ms={}", left_out.files.len(), started.elapsed().as_millis());
-    left_out
+}
+
+fn encode(over: &[Over]) -> String {
+    let rows: Vec<(u32, u64, u64, u64)> = over.iter().map(|body| (body.start, body.ints, body.ops, body.closures)).collect();
+    serde_json::json!(rows).to_string()
+}
+
+fn decode(text: &str) -> Option<Vec<Over>> {
+    let rows: Vec<(u32, u64, u64, u64)> = serde_json::from_str(text).ok()?;
+    Some(rows.into_iter().map(|(start, ints, ops, closures)| Over { start, ints, ops, closures }).collect())
 }
 
 struct Counting<'a> {
@@ -118,29 +168,45 @@ struct Counting<'a> {
 }
 
 impl Counting<'_> {
-    /// The text of the file at `path` without the bodies that are over the limit, of those of the
-    /// items at `starts`; none when all of them are within it.
-    fn file(&self, path: &str, starts: &[u32], left_out: &mut LeftOut) -> Option<(FileId, String)> {
-        let file = *self.files.get(path)?;
+    /// The text of the file of `candidate` without the bodies that are over the limit; none when all
+    /// of them are within it. They are those of `known`, else counted and written to `cache`: a count
+    /// that panics writes nothing.
+    fn file(&self, candidate: &Candidate<'_>, known: Option<Vec<Over>>, cache: Option<&dyn AnalysisCache>, left_out: &mut LeftOut) -> Option<String> {
+        let (path, file) = (candidate.unit.path(), candidate.file);
         let sema = self.tests.sema;
         let tree = sema.parse(sema.attach_first_edition_opt(file)?);
         let original = self.db.file_text(file).text(self.db).to_string();
-        let items: Vec<SyntaxNode> = tree.syntax().descendants().filter(|node| starts.contains(&node.text_range().start().into()) && self.is_over(path, &original, node)).collect();
+        let over = known.unwrap_or_else(|| {
+            let counted = self.count(&tree, candidate.starts);
+            left_out.counted.insert(path.to_owned());
+            if let (Some(cache), Some(key)) = (cache, &candidate.key) {
+                cache.write(key, &encode(&counted));
+            }
+            counted
+        });
+        let items: Vec<(SyntaxNode, Over)> = tree.syntax().descendants().filter_map(|node| Some((node.clone(), *over.iter().find(|body| is_at(&node, body.start))?))).collect();
         if items.is_empty() {
             return None;
         }
-        let mut text = original.into_bytes();
-        for item in &items {
+        let mut text = original.clone().into_bytes();
+        for (item, Over { ints, ops, closures, .. }) in &items {
+            let line = 1 + original[..usize::from(item.text_range().start())].matches('\n').count();
+            log::info!("event=rust_facts_body_left_out path={path} line={line} literals={ints} operations={ops} closures={closures}");
             self.leave_out((path, file), item, &mut text, left_out);
         }
         // Only whole tokens are blanked, so the text is still one.
-        Some((file, String::from_utf8(text).ok()?))
+        String::from_utf8(text).ok()
     }
 
-    /// Whether the function, constant or static `item` of the file at `path` is over the limit.
-    fn is_over(&self, path: &str, text: &str, item: &SyntaxNode) -> bool {
-        let Some(id) = self.body_of(item) else { return false };
-        let body = Body::of(self.db, id);
+    /// The bodies of the items at `starts` that are over the limit.
+    fn count(&self, tree: &ast::SourceFile, starts: &[u32]) -> Vec<Over> {
+        let items = tree.syntax().descendants().filter(|node| starts.iter().any(|start| is_at(node, *start)));
+        items.filter_map(|item| self.over(&item)).collect()
+    }
+
+    /// The counts of the function, constant or static `item` when they are over the limit.
+    fn over(&self, item: &SyntaxNode) -> Option<Over> {
+        let body = Body::of(self.db, self.body_of(item)?);
         let (mut ints, mut ops, mut closures) = (0_u64, 0_u64, 0_u64);
         for (_, expression) in body.exprs() {
             match expression {
@@ -150,12 +216,7 @@ impl Counting<'_> {
                 _ => {}
             }
         }
-        let over = weight::over(ints, ops, closures);
-        if over {
-            let line = 1 + text[..usize::from(item.text_range().start())].matches('\n').count();
-            log::info!("event=rust_facts_body_left_out path={path} line={line} literals={ints} operations={ops} closures={closures}");
-        }
-        over
+        weight::over(ints, ops, closures).then(|| Over { start: item.text_range().start().into(), ints, ops, closures })
     }
 
     /// The body of `item` as the analyzer knows it; none when the configuration leaves it out.
@@ -188,6 +249,11 @@ impl Counting<'_> {
         entry.ranges.extend(without(item.text_range(), &blank.items));
         if tests { entry.tests.extend(names) } else { entry.shipped.extend(names) }
     }
+}
+
+/// Whether the function, constant or static `node` starts at `start`.
+fn is_at(node: &SyntaxNode, start: u32) -> bool {
+    matches!(node.kind(), SyntaxKind::FN | SyntaxKind::CONST | SyntaxKind::STATIC) && u32::from(node.text_range().start()) == start
 }
 
 /// What of one item is blanked.

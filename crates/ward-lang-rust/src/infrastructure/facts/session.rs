@@ -1,8 +1,9 @@
 //! The loaded analyzer database (#1248) and the work of asking it for the facts of one part of a
 //! file; the cache around that work is in `cache.rs`.
+use super::cache::framed_digest;
 use super::eviction::Handles;
-use super::large::{self, LeftOut};
-use super::{Part, Project, queries, tools, typed, workspace, gate};
+use super::large::{self, Candidate, LeftOut};
+use super::{Part, Project, code, queries, tools, typed, workspace, gate};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
@@ -71,9 +72,8 @@ impl Project {
         let session = self.session()?;
         let started = std::time::Instant::now();
         // Read before the question: it takes permits of the work limit, which no question may wait for.
-        let surfaces = self.surfaces();
         // Before the first question, which could infer a body that the analyzer must not see.
-        let left_out = session.left_out.get_or_init(|| large::settle(&session.db, &session.files, &session.tests, surfaces.heavy()));
+        let left_out = self.settled(session);
         let answer = session.db.ask(&self.limit, |db| match part {
             Part::Resolution => self.resolution(db, (session, left_out), unit),
             Part::Typed => self.typed(db, (session, left_out), unit),
@@ -81,6 +81,27 @@ impl Project {
         log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", part.name(), started.elapsed().as_millis());
         // A file outside every crate of the loaded project has no facts, and that is kept too.
         Some(answer.unwrap_or_default())
+    }
+
+    /// The bodies left out of the database of `session`, settled once.
+    pub(super) fn settled<'a>(&self, session: &'a Session) -> &'a LeftOut {
+        session.left_out.get_or_init(|| {
+            let candidates = self.surfaces().heavy().iter().filter_map(|(path, heavy)| {
+                let unit = &self.units[*self.positions.get(path)?];
+                let key = self.cache.as_ref().map(|_| self.count_key(unit, &heavy.starts));
+                Some(Candidate { unit, file: *session.files.get(path)?, starts: &heavy.starts, key })
+            });
+            large::settle(&session.db, (&session.files, &session.tests), candidates.collect(), self.cache.as_deref())
+        })
+    }
+
+    /// The key the counts of the bodies of `unit` that start at `starts` are kept under: the facts'
+    /// code, the toolchain, the file, those starts and what expands the macros they call
+    /// ([`Surfaces::macros`]). Nothing else of the other files changes a count.
+    pub(super) fn count_key(&self, unit: &SourceUnit, starts: &[u32]) -> String {
+        let code = self.code.get_or_init(code::version);
+        let starts: Vec<String> = starts.iter().map(u32::to_string).collect();
+        framed_digest(&["rust-counts", code, &self.toolchain_key(), unit.path(), unit.text(), &starts.join(","), self.surfaces().macros()])
     }
 
     fn resolution(&self, db: &RootDatabase, (session, left_out): (&Session, &LeftOut), unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {

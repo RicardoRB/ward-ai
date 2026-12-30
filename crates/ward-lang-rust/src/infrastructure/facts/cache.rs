@@ -81,7 +81,7 @@ impl Flights {
 }
 
 /// The digest of `parts`, each framed by its length.
-fn framed_digest(parts: &[&str]) -> String {
+pub(super) fn framed_digest(parts: &[&str]) -> String {
     let mut framed = String::new();
     for part in parts {
         framed.push_str(&part.chars().count().to_string());

@@ -18,6 +18,7 @@ mod constants;
 mod copies;
 mod drop_parts;
 mod eviction;
+mod expansion;
 mod expression_types;
 mod exports;
 mod gate;

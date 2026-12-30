@@ -264,3 +264,95 @@ fn a_body_the_bound_overrates_is_counted_and_kept() {
     assert!(!project(&files, None).surfaces().heavy().is_empty());
     assert!(left_out_lines(&files, "src/lib.rs").is_empty());
 }
+
+/// What settling the run of `files` with `cache` counts, and the lines it leaves out of each file.
+fn settled(files: &Files, cache: &Arc<Kept>) -> (Vec<String>, Vec<(&'static str, usize)>) {
+    let project = project(files, Some(cache));
+    let session = project.session().expect("session");
+    let left_out = project.settled(session);
+    let lines = files.iter().flat_map(|(path, text)| {
+        let ranges = left_out.file(session.files[*path]).map(|file| file.ranges.clone()).unwrap_or_default();
+        ranges.into_iter().map(|range| (*path, 1 + text[..range.start].matches('\n').count()))
+    });
+    (left_out.counted.iter().cloned().collect(), lines.collect())
+}
+
+/// Two files with a candidate body each, `uses` checks in the first, and one without a candidate.
+fn two_candidates(uses: usize, second: &str, third: &str) -> Files {
+    vec![
+        ("src/lib.rs", "#[macro_use]\nmod checks;\nmod a;\nmod b;\nmod c;\n".to_owned()),
+        ("src/checks.rs", CHECK.to_owned()),
+        ("src/a.rs", function("pub fn first() -> bool", "", uses)),
+        // The recursive macro makes the second body a candidate that is within the limit.
+        ("src/b.rs", format!("macro_rules! last {{\n    ($x:expr) => {{\n        $x\n    }};\n    (@) => {{\n        last!(@)\n    }};\n}}\npub fn second() -> u8 {{\n{second}    last!(1)\n}}\n")),
+        ("src/c.rs", third.to_owned()),
+    ]
+}
+
+#[test]
+fn a_file_is_counted_again_only_when_its_count_can_have_changed() {
+    if !available() {
+        return;
+    }
+    let cache = Arc::new(Kept::default());
+    let first = settled(&two_candidates(HEAVY, "", ""), &cache);
+    assert_eq!(first.0, ["src/a.rs", "src/b.rs"]);
+    assert_eq!(first.1, [("src/a.rs", 1)]);
+    let again = settled(&two_candidates(HEAVY, "", ""), &cache);
+    assert_eq!((again.0, again.1), (Vec::new(), first.1.clone()), "a second run counts nothing and blanks the same");
+    assert_eq!(settled(&two_candidates(HEAVY, "    let _ = 1;\n", ""), &cache).0, ["src/b.rs"], "an edit of one file");
+    let added = settled(&two_candidates(HEAVY, "", "pub fn added(x: u8) -> u8 {\n    x\n}\npub struct Added;\n"), &cache);
+    assert_eq!((added.0, added.1), (Vec::new(), first.1), "a function added to another file");
+}
+
+/// The counts kept for `before` are not used for `after`, and the facts are those of a first run.
+fn counted_again(before: &Files, after: &Files, left_out: [bool; 2]) {
+    let cache = Arc::new(Kept::default());
+    assert_eq!(!settled(before, &cache).1.is_empty(), left_out[0], "before");
+    let warm = settled(after, &cache);
+    assert!(warm.0.contains(&"src/user.rs".to_owned()), "{:?}", warm.0);
+    assert_eq!(!warm.1.is_empty(), left_out[1], "after");
+    warm_equals_cold(before, after);
+}
+
+/// A macro of the same shape as [`CHECK`] that writes nothing the limit counts. Its second arm, which
+/// nothing uses, expands itself, so the bodies that use it are candidates all the same.
+const PLAIN: &str = "macro_rules! check {\n    ($ok:ident, $n:expr) => {\n        $ok &= $n;\n    };\n    (@) => {\n        check!(@)\n    };\n}\n";
+
+#[test]
+fn an_edit_of_a_macro_of_another_file_counts_again() {
+    if !available() {
+        return;
+    }
+    counted_again(&crossing(PLAIN, HEAVY), &crossing(CHECK, HEAVY), [false, true]);
+    counted_again(&crossing(CHECK, HEAVY), &crossing(PLAIN, HEAVY), [true, false]);
+}
+
+#[test]
+fn an_import_that_changes_which_macro_a_name_means_counts_again() {
+    if !available() {
+        return;
+    }
+    let files = |chosen: &str| {
+        let named = |body: &str| format!("{body}pub(crate) use check;\n");
+        vec![
+            ("src/lib.rs", "mod heavy;\nmod light;\nmod choose;\nmod user;\n".to_owned()),
+            ("src/heavy.rs", named(CHECK)),
+            ("src/light.rs", named(PLAIN)),
+            ("src/choose.rs", format!("pub(crate) use crate::{chosen}::check;\n")),
+            ("src/user.rs", format!("use crate::choose::check;\n{}", function("pub fn big() -> bool", "", HEAVY))),
+        ]
+    };
+    counted_again(&files("light"), &files("heavy"), [false, true]);
+    counted_again(&files("heavy"), &files("light"), [true, false]);
+}
+
+#[test]
+fn an_edit_of_a_macro_that_a_body_defines_counts_again() {
+    if !available() {
+        return;
+    }
+    let files = |check: &str| vec![("src/lib.rs", "mod user;\n".to_owned()), ("src/user.rs", function("pub fn big() -> bool", check, HEAVY))];
+    counted_again(&files(PLAIN), &files(CHECK), [false, true]);
+    counted_again(&files(CHECK), &files(PLAIN), [true, false]);
+}
