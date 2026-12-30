@@ -162,6 +162,15 @@ fn is_name(text: &str) -> bool {
     !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || c == '_')
 }
 
+/// Whether the words before the module name say a conversion, such as `to` or `try_from`.
+fn converts_to(prefix: &[String]) -> bool {
+    match prefix {
+        [one] => matches!(one.as_str(), "to" | "as" | "into" | "from"),
+        [first, second] => first == "try" && matches!(second.as_str(), "into" | "from"),
+        _ => false,
+    }
+}
+
 /// The words of a snake case or camel case name, in lower case.
 fn words(name: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -236,7 +245,8 @@ pub(super) fn module_name_repetitions(root: &SyntaxNode) -> Vec<Found> {
                 .filter_map(|visible| KINDS.iter().find_map(|k| child(visible, k)).map(|definition| (visible, definition)))
                 .filter(|(_, definition)| {
                     let item = words(&find(definition, "identifier").map(text).unwrap_or_default());
-                    !own.is_empty() && item.len() > own.len() && (item.starts_with(&own) || item.ends_with(&own))
+                    let longer = !own.is_empty() && item.len() > own.len();
+                    longer && (item.starts_with(&own) || item.ends_with(&own) && !converts_to(&item[..item.len() - own.len()]))
                 })
                 .map(|(visible, _)| Found::sure(visible.span))
                 .collect::<Vec<_>>()
