@@ -102,3 +102,16 @@ pub(super) fn regions(chars: &[char]) -> Vec<Region> {
     }
     found
 }
+
+/// The characters of `chars` with every stretch of one of `kinds` replaced by spaces; line ends stay.
+pub(super) fn blanked(chars: &[char], kinds: &[Kind]) -> Vec<char> {
+    let mut out = chars.to_vec();
+    for region in regions(chars).iter().filter(|r| kinds.contains(&r.kind)) {
+        for c in &mut out[region.start..region.end] {
+            if *c != '\n' {
+                *c = ' ';
+            }
+        }
+    }
+    out
+}

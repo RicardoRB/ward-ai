@@ -9,3 +9,12 @@ class Violating {
     return left + right;
   }
 }
+
+class Around {
+  /**
+   * Adds <!-- quietly --> and then @return the sum.
+   */
+  int add() {
+    return 0;
+  }
+}
