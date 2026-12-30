@@ -3,7 +3,7 @@
 
 use super::unsafe_any::{reports_in, unsafe_any};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_lang_node::domain::checks::lint::{UnsafeSite};
+use ward_lang_node::domain::checks::lint::{RestrictTemplateCheck, TemplatePolicy, Typed, UnsafeSite};
 
 const LIBRARY: &str = "interface Array<T> { length: number; [n: number]: T; at(n: number): T | undefined; find(p: (x: T) => boolean): T | undefined; }
 interface String { length: number; }
@@ -26,6 +26,10 @@ fn check_all(check: &dyn RuleCheck, expected: bool, prelude: &str, cases: &[&str
     assert!(wrong.is_empty(), "expected reported={expected}: {wrong:#?}");
 }
 
+fn template() -> Typed<RestrictTemplateCheck> {
+    Typed::new(RestrictTemplateCheck::new(TemplatePolicy { kinds: Default::default(), allowed_types: Default::default() }, "m".to_owned()))
+}
+
 const BOUND: &str = "declare function add(a: number): number; declare const session: { request(a: number): string };\n";
 
 #[test]
@@ -43,4 +47,22 @@ fn what_bind_call_and_apply_give_is_unknown_and_not_any() {
         "const x: string = session.request.apply(session, [1]);",
     ]);
     check_all(&assignment, true, BOUND, &["declare const loose: Function; const x: string = loose.call(null);"]);
+}
+
+const ALIASES: &str = "type Literal<L, B> = L | (B & Record<never, never>); type Tagged<B> = B & { readonly tag: unique symbol };\n";
+
+#[test]
+fn a_generic_alias_of_a_union_or_an_intersection_is_what_it_names() {
+    check_all(&template(), false, ALIASES, &[
+        "declare const a: Literal<'GET' | 'POST', string>; `${a}`;",
+        "declare const a: Tagged<string>; `${a}`;",
+        "declare const a: Tagged<string> | undefined; `${a ?? \"\"}`;",
+        "declare const a: string & {}; `${a}`;",
+        "type Token<T = any> = string | T; declare const a: Token; declare function f(x: Token): void; f(a);",
+    ]);
+    check_all(&template(), true, ALIASES, &[
+        "declare const a: Tagged<{ b: number }>; `${a}`;",
+        "declare const a: Literal<'x', { b: number }>; `${a}`;",
+        "declare const a: { a: 1 } & { b: 2 }; `${a}`;",
+    ]);
 }

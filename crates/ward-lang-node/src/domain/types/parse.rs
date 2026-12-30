@@ -73,6 +73,10 @@ impl TyParser {
     }
 
     fn primary(&mut self) -> TsType {
+        // `unique symbol` is a `symbol`
+        if self.cursor.peek(1) == "symbol" {
+            self.cursor.accept("unique");
+        }
         let token = self.cursor.peek(0);
         if token.is_empty() || KEYWORDS.contains(&token) {
             return self.cursor.fail();
