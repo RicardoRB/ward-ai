@@ -238,7 +238,12 @@ shape = [
   "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' (propertyAssignment (propertyName #providedIn) ':' (singleExpression (literal StringLiteral/^.root.$/))) ..))) ..) ..)))",
 ]
 not-shape = [
-  "(^ (propertyAssignment (propertyName #useClass|useExisting|useValue|deps) ..))",
+  "(^ (propertyAssignment (propertyName #useClass|useExisting|useValue|useFactory|deps) ..))",
+]
+# `@Service` takes its dependencies only from `inject()`, so a constructor with parameters keeps `@Injectable`.
+every-ancestor-kinds = ["classDeclaration"]
+every-ancestor-not-shape = [
+  "(classDeclaration .. (classTail .. (classElement (constructorDeclaration .. (formalParameterList ..) ..)) ..))",
 ]
 message = "an injectable that is provided in root and has no other provider option takes the shorter @Service() decorator"
 '''

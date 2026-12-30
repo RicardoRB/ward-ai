@@ -276,7 +276,7 @@ static DEFINITION_FILE: LazyLock<Builtin> = LazyLock::new(|| {
 });
 
 /// Reports the TypeScript namespaces of typescript-eslint's `no-namespace`. A global augmentation
-/// (`declare global`) and an ambient module (`declare module "x"`) are never reported. Definition
+/// (`declare global`), the namespaces in it and an ambient module (`declare module "x"`) are never reported. Definition
 /// files are allowed unless `allow_definition_files` is false, and a `declare` namespace (with its
 /// contents) is allowed when `allow_declarations` is set.
 #[derive(Debug, Clone)]
@@ -321,6 +321,15 @@ fn declared_spans(root: &SyntaxNode) -> Vec<Span> {
     nodes_of(root, NAMESPACE)
         .into_iter()
         .filter(|node| without_spaces(node).starts_with("declare"))
+        .map(|node| node.span)
+        .collect()
+}
+
+/// The spans of the `declare global` augmentations.
+fn global_augmentation_spans(root: &SyntaxNode) -> Vec<Span> {
+    nodes_of(root, NAMESPACE)
+        .into_iter()
+        .filter(|node| GLOBAL.is_match(&without_spaces(node)))
         .map(|node| node.span)
         .collect()
 }
@@ -395,6 +404,8 @@ impl RuleCheck for NoNamespaceCheck {
             return Vec::new();
         }
         let mut declared = type_namespace_spans(root);
+        // A global augmentation has no ES-module spelling, so neither have the namespaces it adds to.
+        declared.extend(global_augmentation_spans(root));
         if self.allow_declarations {
             declared.extend(declared_spans(root));
         }

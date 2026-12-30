@@ -474,12 +474,12 @@ message = "do not leave console calls in code; use a logger"
 [[rules]]
 id = "ward:typescript/no-object-constructor"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression 'new' #Object (arguments '(' ')'))",
@@ -492,12 +492,12 @@ message = "write an object literal instead of calling Object"
 [[rules]]
 id = "ward:javascript/no-object-constructor"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression 'new' #Object (arguments '(' ')'))",
@@ -629,16 +629,18 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-dangling-name"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
-  "(formalParameterArg ..)",
-  "(requiredParameter ..)",
-  "(optionalParameter ..)",
-  "(arrowFunctionParameters ..)",
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
   "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
@@ -656,16 +658,18 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-dangling-name"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
-  "(formalParameterArg ..)",
-  "(requiredParameter ..)",
-  "(optionalParameter ..)",
-  "(arrowFunctionParameters ..)",
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
   "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
@@ -1027,7 +1031,7 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-id-length"
 kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
   "(assignable Identifier/^.$/)",
@@ -1051,7 +1055,7 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-id-length"
 kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
   "(assignable Identifier/^.$/)",

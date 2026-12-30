@@ -6,11 +6,14 @@ use ward_analysis_engine::domain::check::{leaf_text, leaves};
 /// The text of a written type, with a space only between two words.
 pub(super) fn written_text(ty: &SyntaxNode) -> String {
     let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$');
+    let mut end = 0;
     leaves(ty).iter().fold(String::new(), |mut text, leaf| {
         let next = leaf_text(leaf);
-        if text.ends_with(word) && next.starts_with(word) {
+        // leaves that touch in the source are one word, as the characters of a template literal
+        if leaf.span.start_offset() > end && text.ends_with(word) && next.starts_with(word) {
             text.push(' ');
         }
+        end = leaf.span.end_offset();
         text.push_str(next);
         text
     })

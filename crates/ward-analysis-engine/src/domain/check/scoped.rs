@@ -104,6 +104,19 @@ impl UnusedBindings {
     }
 }
 
+/// The spans of the operands of a `typeof` expression, as offsets; a `typeof` type is no expression.
+fn type_tested(node: &SyntaxNode, found: &mut BTreeSet<(usize, usize)>) {
+    if node.kind == "singleExpression"
+        && let [operator, operand] = node.children.as_slice()
+        && operator.kind == "'typeof'"
+    {
+        found.insert((operand.span.start_offset(), operand.span.end_offset()));
+    }
+    for child in &node.children {
+        type_tested(child, found);
+    }
+}
+
 /// Reports each name that no scope declares and that no open scope may supply.
 #[derive(Debug, Clone)]
 pub struct UndefinedNameCheck {
@@ -130,7 +143,7 @@ impl RuleCheck for UndefinedNameCheck {
 
     fn matches_viewed(
         &self,
-        _root: &SyntaxNode,
+        root: &SyntaxNode,
         _unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
@@ -138,10 +151,13 @@ impl RuleCheck for UndefinedNameCheck {
             return Vec::new();
         };
         let scopes = view.scopes_in(&self.environments);
+        // `typeof name` asks whether the name exists, so it may not be declared
+        let mut asked = BTreeSet::new();
+        type_tested(root, &mut asked);
         scopes
             .unresolved()
             .into_iter()
-            .filter(|reference| !scopes.is_open(reference))
+            .filter(|reference| !scopes.is_open(reference) && !asked.contains(&(reference.span.start_offset(), reference.span.end_offset())))
             .map(|reference| {
                 RuleMatch::at(
                     reference.span,

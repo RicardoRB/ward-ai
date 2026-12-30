@@ -1,4 +1,8 @@
 @Injectable({ providedIn: 'root' })
 class First {}
-@Injectable({ providedIn: 'root', useFactory: () => new Second() })
-class Second {}
+
+@Injectable({ providedIn: 'root' })
+export class Empty {
+  constructor() {}
+  load(url: string) {}
+}

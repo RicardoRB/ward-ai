@@ -45,6 +45,10 @@ pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
 /// takes it as CommonJS under `verbatimModuleSyntax`, for the rule that would ask for ES syntax.
 pub const VERBATIM_COMMONJS: &str = "#verbatim-commonjs";
 
+/// A builtin that no file can name, which the scopes of a TypeScript file declare when the compiler
+/// emits decorator metadata for it.
+pub const DECORATOR_METADATA: &str = "#decorator-metadata";
+
 /// The scopes of TypeScript and JavaScript files, over the globals of their environments.
 #[derive(Clone)]
 pub struct NodeScopes {
@@ -75,8 +79,13 @@ impl ScopeAnalysis for NodeScopes {
         globals.extend(self.runtimes.of(unit.path()).into_iter().map(str::to_owned));
         if unit.language() == AnalysisLanguage::JavaScript {
             globals.extend(flow_declarations(unit.text()));
-        } else if self.modules.is_verbatim_commonjs(unit.path()) {
-            globals.insert(VERBATIM_COMMONJS.to_owned());
+        } else {
+            if self.modules.is_verbatim_commonjs(unit.path()) {
+                globals.insert(VERBATIM_COMMONJS.to_owned());
+            }
+            if self.modules.emits_decorator_metadata(unit.path()) {
+                globals.insert(DECORATOR_METADATA.to_owned());
+            }
         }
         for name in &globals {
             builder.declare_in(

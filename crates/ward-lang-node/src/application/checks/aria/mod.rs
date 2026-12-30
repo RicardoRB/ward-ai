@@ -196,6 +196,8 @@ fn required_attribute(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             invalid,
             silent_on_spread: body.boolean_or("silent-on-spread", false)?,
         },
+        named_by_aria: ElementSpec::all(&body.optional_strings("named-by-aria")?),
+        missing_on_spread: body.boolean_or("missing-silent-on-spread", false)?,
         message: body.required(MESSAGE)?,
     }))
 }
@@ -212,6 +214,8 @@ fn handler_pair(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(unit(JsxHandlerPairCheck {
         pairs,
         exempt: ElementSpec::all(&body.optional_strings("exempt")?),
+        silent_on_spread: body.boolean_or("silent-on-spread", false)?,
+        skip_hidden: body.boolean_or("skip-hidden", false)?,
         message: body.required(MESSAGE)?,
     }))
 }
@@ -221,6 +225,7 @@ fn empty_element(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         elements: ElementSpec::all(&body.optional_strings("elements")?),
         exempt: body.optional_strings("exempt")?,
         message: body.required(MESSAGE)?,
+        skip_props: body.boolean_or("skip-props", false)?,
     }))
 }
 

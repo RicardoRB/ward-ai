@@ -42,3 +42,8 @@ export async function runAll(files: string[]): Promise<void> {
   }
 }
 builder.string() satisfies Outer.Inner.$Kind;
+namespace Strict {
+  "use strict";
+  export const ready = true;
+}
+getSet()<number>;

@@ -8,3 +8,7 @@ export function add(a, b) {
 }
 // Adds two numbers. @param a the first number
 const text = "/**\n * Adds. @param a x\n */";
+/**
+ * Write {@code a @param b} to document it.
+ */
+export function quote() {}

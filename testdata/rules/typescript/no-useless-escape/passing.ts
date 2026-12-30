@@ -6,3 +6,4 @@ const e = /[\]\-\\]/;
 const f = /\$\^\b/;
 
 export const header = String.raw`<https://example.com>; title="Chapter \"1\""`;
+export const literal = `$\{${name}}`;

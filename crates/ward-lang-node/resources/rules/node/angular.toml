@@ -65,6 +65,7 @@ class-decorator = '^@(Component|Directive)\b'
 text = '^inputs:'
 in-class-decorator = true
 not-inside-text = '^hostDirectives:'
+inherited-allowed = true
 message = "use @Input rather than the inputs metadata property"
 '''
 
@@ -127,6 +128,7 @@ class-decorator = '^@(Component|Directive)\b'
 text = '^outputs:'
 in-class-decorator = true
 not-inside-text = '^hostDirectives:'
+inherited-allowed = true
 message = "use @Output rather than the outputs metadata property"
 '''
 

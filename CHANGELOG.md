@@ -168,6 +168,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Python rules now follow the exceptions that the language and the common style guides document (#1415), so code
   written in one of those ways is no longer reported. For example, `ward:python/function-call-in-default-argument`
   reports a call that gives another value on another run or machine, and no longer one that always gives the same.
+- The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
+  of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
+  `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
 - `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
   no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
   `ward format --check` once.

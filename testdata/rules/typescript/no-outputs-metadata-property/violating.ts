@@ -6,3 +6,12 @@ import { Component } from '@angular/core';
   outputs: ['change'],
 })
 export class FComponent {}
+
+@Component({
+  selector: 'app-own',
+  template: '',
+  outputs: ['changed', 'own'],
+})
+export class OwnComponent extends BaseSlider {
+  own = 1;
+}

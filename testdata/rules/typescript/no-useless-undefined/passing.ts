@@ -15,3 +15,9 @@ function pick(list) {
   }
   return list[0];
 }
+function find(): string | undefined {
+  return undefined;
+}
+const pick = (): number | null | undefined => {
+  return undefined;
+};

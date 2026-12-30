@@ -22,6 +22,13 @@ function name(kind: number): string {
       } else {
         break;
       }
+    case 9: {
+      label = "nine";
+      // falls through
+    }
+    case 10: {
+      // falls through
+    }
     case 8:
       label = "// no break here";
       break;
