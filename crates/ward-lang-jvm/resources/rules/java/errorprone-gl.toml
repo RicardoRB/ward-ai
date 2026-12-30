@@ -86,7 +86,7 @@ body = '''
 check = "call-match"
 declaring-types = ["javax.crypto.Cipher"]
 names = ["getInstance"]
-text = '\("(?:DES|DESede|RC2|RC4|ARCFOUR|Blowfish|AES|(?!RSA/ECB/OAEP)[\w-]+/ECB/[\w-]+)"\)$'
+text = '\("(?:DES|DESede|RC2|RC4|ARCFOUR|Blowfish|AES|(?!RSA/ECB/OAEPWithSHA-(?:224|256|384|512)AndMGF1Padding")[\w-]+/ECB/[\w-]+)"\)$'
 message = "the cipher is weak or uses ECB mode; use AES with GCM"
 '''
 

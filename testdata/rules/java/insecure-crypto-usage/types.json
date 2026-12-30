@@ -46,5 +46,53 @@
         "name": "javax.crypto.Cipher"
       }
     }
+  },
+  "16:14-16:81": {
+    "call": {
+      "declaring": {
+        "name": "javax.crypto.Cipher"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "javax.crypto.Cipher"
+      }
+    }
+  },
+  "19:14-19:83": {
+    "call": {
+      "declaring": {
+        "name": "javax.crypto.Cipher"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "javax.crypto.Cipher"
+      }
+    }
+  },
+  "21:12-21:65": {
+    "call": {
+      "declaring": {
+        "name": "javax.crypto.Cipher"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "javax.crypto.Cipher"
+      }
+    }
   }
 }
