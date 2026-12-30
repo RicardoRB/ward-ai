@@ -147,6 +147,8 @@ shape = [
 not-parent-shape = [
   "(statement 'return' ..)",
 ]
+scope-binding-shape = ["(variableDeclarator (variableDeclaratorId $v) ..)"]
+not-scope-shape = ["(^ (resource $v))"]
 message = "this stream or directory stream holds an open file; open it in a try-with-resources statement so that it is closed"
 '''
 
