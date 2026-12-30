@@ -148,7 +148,7 @@ pub(super) fn drop_left_out(sema: &Semantics<'_, RootDatabase>, tree: &SyntaxNod
 }
 
 /// The first and the last position of a span key, `line:column-line:column`.
-fn ends(key: &str) -> Option<((usize, usize), (usize, usize))> {
+pub(super) fn ends(key: &str) -> Option<((usize, usize), (usize, usize))> {
     let position = |written: &str| {
         let (line, column) = written.split_once(':')?;
         Some((line.parse().ok()?, column.parse().ok()?))

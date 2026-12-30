@@ -39,11 +39,25 @@
 //! does, and from a list of what is held across `await`, which it leaves empty
 //! (`coroutine_hidden_types` of `ra_ap_hir_ty`). An analyzer that fills that list makes the body
 //! readable: `an_async_body_edit_that_no_other_file_reads` of `partial_check` then fails.
+//!
+//! One kind of body reaches other files through what it leaves unsaid. A body too heavy for the type
+//! inference is blanked before the analyzer is asked ([`large`](super::large)), and what it uses then
+//! counts by name instead of by resolution, so the facts of a file that owns a name spelled there
+//! change when the body crosses the limit. Which bodies are over it is decided before any key is made
+//! ([`decision`](super::decision)), and a name that such a body mentions is marked in the keys
+//! ([`Surfaces::marks`]). An edit of a body within the limit changes no key for it. A body that can be
+//! that heavy ([`Surfaces::heavy`]) and has an `include!`, whose names follow the decision, joins the
+//! key of every file.
 use super::attribute_names;
+use super::expansion;
 use super::usage::captured_names;
+use super::weight;
 use super::written::Written;
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// A digest of the files, by position, whose left-out bodies mention each name.
+pub(super) type Marks = BTreeMap<String, u64>;
 
 /// How many ancestors up from the function name the `impl` that owns the method sits.
 const IMPL_ANCESTOR_DEPTH: usize = 3;
@@ -59,17 +73,27 @@ pub(super) struct Read {
     spelled: BTreeSet<String>,
     /// The digest of the ways the left-out bodies write each name.
     written: BTreeMap<String, u64>,
+    /// What the file says about the weight of the bodies of the project.
+    texts: weight::Texts,
+    /// The digest of what in the file decides the expansion of a macro call.
+    expansion: u64,
+    /// Whether the file has an `include!`.
+    includes: bool,
 }
 
 /// The keys of every file of a project.
 pub(super) struct Surfaces {
     global: String,
+    /// A digest of everything that decides what a macro call in a body expands to.
+    macros: String,
     paths: Vec<String>,
     own: Vec<BTreeSet<String>>,
     /// A digest of the files, by position in `paths`, that spell each name.
     spelling: BTreeMap<String, u64>,
     /// The positions in `paths` of the files that spell each name, to look a name up in them only.
     spellers: BTreeMap<String, Vec<u32>>,
+    /// The bodies that can be too heavy for the type inference, by path.
+    heavy: BTreeMap<String, weight::Heavy>,
 }
 
 impl Surfaces {
@@ -83,12 +107,17 @@ impl Surfaces {
             hash.feed(path);
             hash.feed(text);
         });
+        let macros = macros_digest(&hash, &reads);
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
         let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         let opaque_alias = reads.iter().any(|(_, read)| read.opaque_alias);
+        let heavy = weight::heavy(reads.iter().map(|(path, read)| (path.as_str(), &read.texts, &read.spelled)));
         for (index, (path, read)) in reads.iter().enumerate() {
             hash.feed(path);
             hash.number(if opaque_alias { read.whole } else { read.declarations });
+            if let Some(bodies) = heavy.get(path).filter(|bodies| bodies.include != 0) {
+                hash.number(bodies.include);
+            }
             for name in &read.spelled {
                 let digest = spelling.entry(name.clone()).or_default();
                 digest.number(index as u64);
@@ -98,7 +127,7 @@ impl Surfaces {
         }
         let spelling = spelling.into_iter().map(|(name, files)| (name, files.value)).collect();
         let (paths, reads): (Vec<String>, Vec<Read>) = reads.into_iter().unzip();
-        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers }
+        Self { global: hash.finish(), macros, paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers, heavy }
     }
 
     /// What every file reads of the declarations of the project: a digest of all of them, the
@@ -107,29 +136,85 @@ impl Surfaces {
         &self.global
     }
 
+    /// What decides the expansion of a macro call in any body: see [`expansion`](super::expansion).
+    /// Once a file of the project has an `include!`, which reads the text of another, it covers the
+    /// whole text of every file.
+    pub(super) fn macros(&self) -> &str {
+        &self.macros
+    }
+
     /// The paths of the files that spell `name` as an identifier anywhere, in a body or a macro.
     pub(super) fn spelling(&self, name: &str) -> impl Iterator<Item = &str> {
         self.spellers.get(name).into_iter().flatten().map(|index| self.paths[*index as usize].as_str())
     }
 
-    /// The key of the facts of the file at `path`; empty for a path the project does not hold.
-    pub(super) fn of(&self, path: &str) -> String {
+    /// The bodies that can be too heavy for the type inference, by the path of their file.
+    pub(super) fn heavy(&self) -> &BTreeMap<String, weight::Heavy> {
+        &self.heavy
+    }
+
+    /// What the decision that the bodies of `over`, by path and where they start, are left out adds
+    /// to the keys.
+    pub(super) fn marks(&self, over: &BTreeMap<String, Vec<u32>>) -> Marks {
+        if over.is_empty() {
+            return Marks::default();
+        }
+        let marked = |name: &str, index: u32| {
+            let path = &self.paths[index as usize];
+            let (Some(starts), Some(bodies)) = (over.get(path), self.heavy.get(path)) else { return false };
+            starts.iter().any(|&start| bodies.mentions(start, name))
+        };
+        let marks = self.spellers.iter().filter_map(|(name, files)| {
+            let mut digest = Fnv::default();
+            let mut any = false;
+            for &index in files.iter().filter(|&&index| marked(name, index)) {
+                digest.number(u64::from(index));
+                any = true;
+            }
+            any.then(|| (name.clone(), digest.value))
+        });
+        marks.collect()
+    }
+
+    /// The key of the facts of the file at `path` in a run that decided `marks`; empty for a path the
+    /// project does not hold.
+    pub(super) fn of(&self, path: &str, marks: &Marks) -> String {
         let Ok(index) = self.paths.binary_search_by(|candidate| candidate.as_str().cmp(path)) else { return String::new() };
         let mut hash = Fnv::default();
         hash.feed(&self.global);
         for name in &self.own[index] {
             hash.feed(name);
             hash.number(self.spelling.get(name).copied().unwrap_or_default());
+            hash.number(marks.get(name).copied().unwrap_or_default());
         }
         hash.finish()
     }
+}
+
+/// The digest of what expands a macro: `toolchain_and_manifests`, then each file of `reads`.
+fn macros_digest(toolchain_and_manifests: &Fnv, reads: &[(String, Read)]) -> String {
+    let mut hash = Fnv { value: toolchain_and_manifests.value };
+    let includes = reads.iter().any(|(_, read)| read.includes);
+    for (path, read) in reads {
+        hash.feed(path);
+        hash.number(read.expansion);
+        if includes {
+            hash.number(read.whole);
+        }
+    }
+    hash.finish()
 }
 
 impl Read {
     /// The text a read is kept as between runs: a read depends on the text of its file alone.
     pub(super) fn encode(&self) -> String {
         let (declarations, whole) = (self.declarations.to_string(), self.whole.to_string());
-        serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written }).to_string()
+        let mut value = serde_json::json!({ "d": declarations, "w": whole, "a": self.opaque_alias, "o": self.own, "s": self.spelled, "m": self.written, "e": self.expansion.to_string(), "i": self.includes });
+        // Most files write no body that calls a macro and define none.
+        if self.texts != weight::Texts::default() {
+            value["b"] = self.texts.encode();
+        }
+        value.to_string()
     }
 
     /// The read `text` holds, or none when it is not the text of [`Read::encode`].
@@ -139,13 +224,19 @@ impl Read {
         let digest = |key: &str| -> Option<u64> { value.get(key)?.as_str()?.parse().ok() };
         let (declarations, whole, opaque_alias) = (digest("d")?, digest("w")?, value.get("a")?.as_bool()?);
         let written = value.get("m")?.as_object()?.iter().map(|(name, ways)| ways.as_u64().map(|ways| (name.clone(), ways))).collect::<Option<_>>()?;
-        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written })
+        let texts = match value.get("b") {
+            Some(kept) => weight::Texts::decode(kept)?,
+            None => weight::Texts::default(),
+        };
+        let (expansion, includes) = (digest("e")?, value.get("i")?.as_bool()?);
+        Some(Self { declarations, whole, opaque_alias, own: names("o")?, spelled: names("s")?, written, texts, expansion, includes })
     }
 }
 
 /// Reads one file.
 pub(super) fn read(text: &str) -> Read {
-    let tree = SourceFile::parse(text, Edition::CURRENT).tree();
+    let parsed = SourceFile::parse(text, Edition::CURRENT);
+    let tree = parsed.tree();
     let mut walk = Walk::default();
     for event in tree.syntax().preorder_with_tokens() {
         match event {
@@ -155,7 +246,13 @@ pub(super) fn read(text: &str) -> Read {
             WalkEvent::Leave(NodeOrToken::Token(_)) => {}
         }
     }
-    walk.finish()
+    let mut read = walk.finish();
+    // A file of an older edition may name something `gen`, which the current one does not parse, and
+    // a body would be lost or cut: its bodies are read as that edition reads them.
+    if !parsed.errors().is_empty() {
+        read.texts = weight::Reader::of(SourceFile::parse(text, Edition::Edition2021).tree().syntax(), &read.spelled);
+    }
+    read
 }
 
 /// The state of the walk of one file.
@@ -167,6 +264,8 @@ struct Walk {
     spelled: BTreeSet<String>,
     written: Written,
     own: BTreeSet<String>,
+    weights: weight::Reader,
+    expansion: expansion::Walk,
     /// For each body left out, `impl` and macro definition around the walk, whether it is kept.
     around: Vec<bool>,
 }
@@ -184,16 +283,22 @@ impl Walk {
         declared_name(node, &mut self.own);
         spell_attribute_names(node, &mut self.spelled);
         self.written.enter(node);
+        self.weights.enter(node);
+        self.expansion.enter(node);
     }
 
     fn leave(&mut self, node: &SyntaxNode) {
         self.written.leave(node);
+        self.weights.leave(node);
+        self.expansion.leave(node);
         if decides(node).is_some() {
             self.around.pop();
         }
     }
 
     fn token(&mut self, token: &SyntaxToken) {
+        self.weights.token(token);
+        self.expansion.token(token);
         let kind = token.kind();
         match kind {
             SyntaxKind::IDENT => self.identifier(token),
@@ -226,8 +331,10 @@ impl Walk {
     }
 
     fn finish(self) -> Read {
-        let Self { declarations, whole, opaque_alias, spelled, written, own, .. } = self;
-        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish() }
+        let Self { declarations, whole, opaque_alias, spelled, written, own, weights, expansion, .. } = self;
+        let (expansion, includes) = expansion.finish();
+        let texts = weights.finish(&spelled);
+        Read { declarations: declarations.value, whole: whole.value, opaque_alias, own, spelled, written: written.finish(), texts, expansion, includes }
     }
 }
 
@@ -395,7 +502,7 @@ mod tests {
         let text = "use std::rc::Rc;\n\npub fn helper(r: Rc<u8>) -> u8 {\n    crate::a::go;\n    *r\n}\n";
         let kept = Read::decode(&read(text).encode()).expect("a kept read");
         let (fresh, restored) = (Surfaces::new(vec![("a.rs".into(), read(text))], &BTreeMap::new(), "std"), Surfaces::new(vec![("a.rs".into(), kept)], &BTreeMap::new(), "std"));
-        assert_eq!((fresh.global(), fresh.of("a.rs")), (restored.global(), restored.of("a.rs")));
+        assert_eq!((fresh.global(), fresh.of("a.rs", &Marks::default())), (restored.global(), restored.of("a.rs", &Marks::default())));
         assert!(Read::decode("{\"d\":\"x\"}").is_none());
         assert!(Read::decode("not json").is_none());
     }
@@ -406,8 +513,8 @@ mod tests {
     fn a_body_edit_in_one_file_keeps_the_keys_of_every_file() {
         let before = keys(&[OWNER, ("src/b.rs", "fn go() {\n    let _ = 1;\n}\n")]);
         let after = keys(&[OWNER, ("src/b.rs", "fn go() {\n    let _ = 2;\n}\n")]);
-        assert_eq!(before.of("src/a.rs"), after.of("src/a.rs"));
-        assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_eq!(before.of("src/a.rs", &Marks::default()), after.of("src/a.rs", &Marks::default()));
+        assert_eq!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
@@ -415,24 +522,24 @@ mod tests {
         let called = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper();\n}\n")]);
         let pointed = keys(&[OWNER, ("src/b.rs", "fn go() {\n    let _ = crate::a::helper;\n}\n")]);
         let spaced = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper /* x */ ();\n}\n")]);
-        assert_ne!(called.of("src/a.rs"), pointed.of("src/a.rs"));
-        assert_eq!(called.of("src/a.rs"), spaced.of("src/a.rs"));
-        assert_eq!(called.of("src/b.rs"), pointed.of("src/b.rs"));
+        assert_ne!(called.of("src/a.rs", &Marks::default()), pointed.of("src/a.rs", &Marks::default()));
+        assert_eq!(called.of("src/a.rs", &Marks::default()), spaced.of("src/a.rs", &Marks::default()));
+        assert_eq!(called.of("src/b.rs", &Marks::default()), pointed.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
     fn a_body_that_starts_using_an_item_of_another_file_changes_only_that_files_key() {
         let before = keys(&[OWNER, ("src/b.rs", "fn go() {}\n"), ("src/c.rs", "fn other() {}\n")]);
         let after = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper();\n}\n"), ("src/c.rs", "fn other() {}\n")]);
-        assert_ne!(before.of("src/a.rs"), after.of("src/a.rs"));
-        assert_eq!(before.of("src/c.rs"), after.of("src/c.rs"));
+        assert_ne!(before.of("src/a.rs", &Marks::default()), after.of("src/a.rs", &Marks::default()));
+        assert_eq!(before.of("src/c.rs", &Marks::default()), after.of("src/c.rs", &Marks::default()));
     }
 
     #[test]
     fn a_doc_comment_edit_keeps_every_key() {
         let before = keys(&[("src/a.rs", "/// Counts.\npub(crate) fn helper() -> u8 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[("src/a.rs", "/// Counts the things.\n//! inner\npub(crate) fn helper() -> u8 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
-        assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_eq!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
@@ -440,14 +547,14 @@ mod tests {
         let user = ("src/b.rs", "fn go() {}\n");
         let before = keys(&[("src/a.rs", "pub const fn width() -> usize {\n    4\n}\n"), user]);
         let after = keys(&[("src/a.rs", "pub const fn width() -> usize {\n    8\n}\n"), user]);
-        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_ne!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
     fn a_signature_edit_changes_every_key() {
         let before = keys(&[OWNER, ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[("src/a.rs", "pub(crate) fn helper() -> u16 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
-        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_ne!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
@@ -455,7 +562,7 @@ mod tests {
         let owner = ("src/a.rs", "use std::rc::Rc;\n\nmod b;\n");
         let before = keys(&[owner, ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[owner, ("src/b.rs", "fn go() {\n    let _none: Option<super::Rc<u8>> = None;\n}\n")]);
-        assert_ne!(before.of("src/a.rs"), after.of("src/a.rs"));
+        assert_ne!(before.of("src/a.rs", &Marks::default()), after.of("src/a.rs", &Marks::default()));
     }
 
     #[test]
@@ -464,7 +571,7 @@ mod tests {
         let defines = |text: &str| ("src/a.rs", format!("fn setup() {{\n    #[macro_export]\n    macro_rules! make {{\n        () => {{ {text} }};\n    }}\n}}\n"));
         let before = keys(&[(defines("1u8").0, &defines("1u8").1), user]);
         let after = keys(&[(defines("2u8").0, &defines("2u8").1), user]);
-        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_ne!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
@@ -472,7 +579,7 @@ mod tests {
         let user = ("src/b.rs", "fn go() {}\n");
         let before = keys(&[("src/a.rs", "fn setup() {\n    impl Copy for P {}\n}\n"), user]);
         let after = keys(&[("src/a.rs", "fn setup() {\n    impl Send for P {}\n}\n"), user]);
-        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_ne!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     #[test]
@@ -480,13 +587,13 @@ mod tests {
         let user = ("src/b.rs", "fn go() {}\n");
         let before = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u8);\n    let _ = Local(1);\n}\n"), user]);
         let after = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u16);\n    let _ = Local(2);\n}\n"), user]);
-        assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+        assert_eq!(before.of("src/b.rs", &Marks::default()), after.of("src/b.rs", &Marks::default()));
     }
 
     /// Whether an edit of `src/a.rs` from `before` to `after` changes the key of another file.
     fn reaches_others(before: &str, after: &str) -> bool {
         let user = ("src/b.rs", "fn go() {}\n");
-        keys(&[("src/a.rs", before), user]).of("src/b.rs") != keys(&[("src/a.rs", after), user]).of("src/b.rs")
+        keys(&[("src/a.rs", before), user]).of("src/b.rs", &Marks::default()) != keys(&[("src/a.rs", after), user]).of("src/b.rs", &Marks::default())
     }
 
     /// `text` with `@` replaced by `1`, then by `2`.
@@ -600,8 +707,56 @@ mod tests {
         assert!(!read("fn go() {\n    println!(\"{helper:?} {{other}}\");\n}\n").spelled.contains("other"));
     }
 
+    /// Only a body that is left out marks what it mentions, in the keys of the files that own it.
+    #[test]
+    fn a_body_marks_the_keys_of_the_files_whose_names_it_mentions_only_when_it_is_left_out() {
+        let other = ("src/c.rs", "pub(crate) fn other() {}\n");
+        let body = format!("fn go() {{\n    crate::a::helper();\n{}}}\n", "    x + 1;\n".repeat(2001));
+        let surfaces = keys(&[OWNER, ("src/b.rs", &body), other]);
+        let kept = surfaces.marks(&BTreeMap::new());
+        let over = surfaces.marks(&BTreeMap::from([("src/b.rs".to_owned(), surfaces.heavy()["src/b.rs"].starts.clone())]));
+        assert_ne!(surfaces.of("src/a.rs", &kept), surfaces.of("src/a.rs", &over));
+        assert_eq!(surfaces.of("src/c.rs", &kept), surfaces.of("src/c.rs", &over), "no name of it is mentioned there");
+        let within = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper();\n}\n"), other]);
+        assert_eq!(within.of("src/a.rs", &Marks::default()), surfaces.of("src/a.rs", &kept), "a candidate that is kept");
+    }
+
+    #[test]
+    fn a_body_with_an_include_that_could_be_left_out_is_in_the_key_of_every_file() {
+        let of = |value: u8| keys(&[OWNER, ("src/b.rs", &format!("fn go() {{\n    include!(\"part.rs\");\n    let _ = {value};\n}}\n"))]);
+        assert_ne!(of(1).global(), of(2).global());
+    }
+
+    /// The digest of what expands macros, of `text` beside [`OWNER`].
+    fn macros(text: &str) -> String {
+        keys(&[OWNER, ("src/b.rs", text)]).macros().to_owned()
+    }
+
+    #[test]
+    fn the_digest_of_the_macros_follows_only_what_an_expansion_reads() {
+        let base = "mod a;\nfn go() {\n    one!();\n}\n";
+        let kept = |text: &str| assert_eq!(macros(base), macros(text), "{text}");
+        kept("mod a;\n// words\nfn go(x: u8) -> u8 {\n    two!(x)\n}\nfn more() {}\nstruct S;\nimpl S {\n    fn f() {}\n}\nconst C: u8 = 1;\n");
+        let changed = |text: &str| assert_ne!(macros(base), macros(text), "{text}");
+        changed("mod a;\nmacro_rules! m {\n    () => {};\n}\nfn go() {\n    one!();\n}\n");
+        changed("mod a;\nfn go() {\n    macro_rules! m {\n        () => {};\n    }\n}\n");
+        changed("mod a;\nfn go() {\n    use crate::a::one;\n    one!();\n}\n");
+        changed("#[macro_use]\nmod a;\n");
+        changed("mod a;\nextern crate alloc;\n");
+        changed("mod a;\nimpl S {\n    items!();\n}\n");
+        changed("mod a;\nitems!();\n");
+        changed("mod a;\n#[proc_macro]\npub fn go(input: TokenStream) -> TokenStream {\n    input\n}\n");
+    }
+
+    #[test]
+    fn with_an_include_in_a_body_the_digest_of_the_macros_follows_every_text() {
+        let body = |value: u8| format!("fn go() {{\n    include!(\"part.rs\");\n    let _ = {value};\n}}\n");
+        assert_ne!(macros(&body(1)), macros(&body(2)));
+        assert_eq!(macros("fn go() {\n    let _ = 1;\n}\n"), macros("fn go() {\n    let _ = 2;\n}\n"));
+    }
+
     #[test]
     fn a_path_the_project_does_not_hold_has_no_key() {
-        assert_eq!(keys(&[OWNER]).of("src/missing.rs"), "");
+        assert_eq!(keys(&[OWNER]).of("src/missing.rs", &Marks::default()), "");
     }
 }

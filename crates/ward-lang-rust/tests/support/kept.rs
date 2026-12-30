@@ -5,7 +5,7 @@ use ward_analysis_api::domain::port::AnalysisCache;
 
 /// What a run wrote, by key.
 #[derive(Default)]
-pub(super) struct Kept(pub(super) Mutex<BTreeMap<String, String>>);
+pub(crate) struct Kept(pub(crate) Mutex<BTreeMap<String, String>>);
 
 impl AnalysisCache for Kept {
     fn read(&self, key: &str) -> Option<String> {
