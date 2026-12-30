@@ -184,6 +184,7 @@ message = "the if only panics; assert the negated condition"
 
 [[rules]]
 id = "ward:rust/manual-is-multiple-of"
+min-target-version = "1.87"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -261,7 +262,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-option-as-ref-deref"
 kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #as_ref '(' ')') '.' #map '(' (callParams (| (pathInExpression #String '::' #as_str) (pathInExpression #Vec '::' #as_slice) (pathInExpression #Deref '::' #deref) (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x '.' #as_str|as_slice|deref '(' ')')))) ')')",

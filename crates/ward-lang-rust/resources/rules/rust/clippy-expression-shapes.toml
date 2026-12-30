@@ -82,7 +82,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unnecessary-map-or"
 kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #map_or '(' (callParams 'false' ',' (closureExpression ..)) ')')",
@@ -541,6 +541,7 @@ message = "a single set bit is a power of two; call is_power_of_two on the unsig
 
 [[rules]]
 id = "ward:rust/manual-ignore-case-cmp"
+min-target-version = "1.23"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -958,6 +959,7 @@ message = "slicing the whole value is a dereference; write the dereference or as
 
 [[rules]]
 id = "ward:rust/borrow-as-ptr"
+min-target-version = "1.82"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

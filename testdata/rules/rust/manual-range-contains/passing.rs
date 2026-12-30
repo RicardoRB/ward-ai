@@ -39,3 +39,7 @@ pub fn widest_float_outside(x: f32) -> bool {
 pub fn outside_a_float_limit(x: f64) -> bool {
     x < 0.5 || x > ratio::LIMIT
 }
+
+pub const fn inside_in_a_constant(x: i32) -> bool {
+    x >= 1 && x < 10
+}

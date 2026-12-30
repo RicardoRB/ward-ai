@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 use toml::{Table, Value};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 
+/// The most numbers a version has: major, minor and patch.
+const VERSION_PARTS: usize = 3;
+
 /// The manifests of a project, each with the directory it sits in (`""` for the root).
 pub type Manifests = Vec<(String, Table)>;
 
@@ -30,11 +33,43 @@ pub fn of_file(manifests: &[(String, Table)], path: &str) -> Option<u32> {
     let (directory, package) = package_of(manifests, path)?;
     let written = package.get("package")?.get("rust-version")?;
     let value = if written.get("workspace").and_then(Value::as_bool) == Some(true) {
-        inherited_key(manifests, directory, "rust-version")?
+        match named_root(directory, package) {
+            Some(root) => workspace_value(&manifests.iter().find(|(at, _)| *at == root)?.1, "rust-version")?,
+            None => inherited_key(manifests, directory, "rust-version")?,
+        }
     } else {
         written
     };
-    target_version::parse(AnalysisLanguage::Rust, value.as_str()?)
+    let value = value.as_str().filter(|text| is_bare_version(text))?;
+    target_version::parse(AnalysisLanguage::Rust, value)
+}
+
+/// Whether Cargo accepts `text` as a `rust-version`: one to three numbers, with no operator, wildcard or pre-release.
+fn is_bare_version(text: &str) -> bool {
+    let number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    text.split('.').count() <= VERSION_PARTS && text.split('.').all(number)
+}
+
+/// The directory that `package.workspace` of the manifest in `directory` names as its workspace root, if it does.
+/// None also for a path that leaves the project.
+#[must_use]
+pub fn named_root(directory: &str, manifest: &Table) -> Option<String> {
+    let written = manifest.get("package")?.get("workspace")?.as_str()?.replace('\\', "/");
+    let mut parts: Vec<&str> = directory.split('/').filter(|part| !part.is_empty()).collect();
+    for part in written.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            name => parts.push(name),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+fn workspace_value<'a>(root: &'a Table, key: &str) -> Option<&'a Value> {
+    root.get("workspace")?.get("package")?.get(key)
 }
 
 /// The deepest package above `path`, with its directory.
@@ -49,7 +84,7 @@ pub fn package_of<'a>(manifests: &'a [(String, Table)], path: &str) -> Option<&'
 pub fn inherited_key<'a>(manifests: &'a [(String, Table)], member: &str, key: &str) -> Option<&'a Value> {
     let above = |directory: &str| directory.is_empty() || member == directory || member.starts_with(&format!("{directory}/"));
     let root = manifests.iter().filter(|(directory, table)| above(directory) && table.contains_key("workspace")).max_by_key(|(directory, _)| directory.len());
-    root.and_then(|(_, table)| table.get("workspace")?.get("package")?.get(key))
+    root.and_then(|(_, table)| workspace_value(table, key))
 }
 
 #[cfg(test)]
@@ -91,8 +126,18 @@ mod tests {
     }
 
     #[test]
+    fn a_package_may_name_its_workspace_root_by_path() {
+        let files = manifests(&[
+            ("ws/Cargo.toml", "[workspace]\n[workspace.package]\nrust-version = \"1.70\"\n"),
+            ("m/Cargo.toml", "[package]\nname = \"m\"\nworkspace = \"../ws\"\nrust-version.workspace = true\n"),
+        ]);
+        assert_eq!(of_file(&files, "m/src/lib.rs"), Some(170));
+    }
+
+    #[test]
     fn a_version_that_cannot_be_read_counts_as_not_stated() {
-        for package in ["rust-version = \"latest\"\n", "rust-version = 1.60\n", "rust-version.workspace = true\n"] {
+        let unreadable = ["\"latest\"", "1.60", "\"1.x\"", "\"1.*\"", "\"1.50.0-nightly\"", "\">=1.60\"", "\"1.60.0.1\""];
+        for package in unreadable.map(|value| format!("rust-version = {value}\n")).into_iter().chain(["rust-version.workspace = true\n".to_owned()]) {
             let files = manifests(&[("Cargo.toml", &format!("[package]\nname = \"a\"\n{package}"))]);
             assert_eq!(of_file(&files, "src/lib.rs"), None, "{package}");
         }

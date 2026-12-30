@@ -140,7 +140,15 @@ fn rust_version_of(root: &Path, file: &str) -> Option<u32> {
         }
         folder = dir.parent();
     }
-    rust_version::of_file(&rust_version::parse(&texts), file)
+    let mut manifests = rust_version::parse(&texts);
+    let named = rust_version::package_of(&manifests, file).and_then(|(directory, package)| rust_version::named_root(directory, package));
+    if let Some(directory) = named
+        && let Ok(text) = fs::read_to_string(root.join(&directory).join("Cargo.toml"))
+    {
+        let path = if directory.is_empty() { "Cargo.toml".to_owned() } else { format!("{directory}/Cargo.toml") };
+        manifests.extend(rust_version::parse(&BTreeMap::from([(path, text)])));
+    }
+    rust_version::of_file(&manifests, file)
 }
 
 /// The C# language version of the project file of `dir`: its `LangVersion` when that is a number,

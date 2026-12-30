@@ -18,6 +18,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Each rule with one version, and the minor release of Rust 1 that its documentation gives it.
 const RULES: &[(&str, u32)] = &[
     ("allow-attributes", 81),
+    ("borrow-as-ptr", 82),
+    ("drain-collect", 40),
+    ("manual-ignore-case-cmp", 23),
+    ("manual-ilog2", 67),
+    ("manual-inspect", 76),
+    ("manual-is-multiple-of", 87),
+    ("manual-main-separator-str", 68),
+    ("manual-option-zip", 46),
+    ("ptr-cast-constness", 65),
+    ("seek-to-start-instead-of-rewind", 55),
     ("allow-attributes-without-reason", 81),
     ("almost-complete-range", 26),
     ("cast-abs-to-unsigned", 51),
@@ -87,7 +97,19 @@ const FORMS: &[(&str, &str, u32)] = &[
     ("unnecessary-lazy-evaluations", "pub fn a(x: bool) -> Option<u8> { x.then(|| 1) }", 62),
     ("unnecessary-lazy-evaluations", "pub fn b(x: Option<u8>) -> u8 { x.unwrap_or_else(|| 1) }", 0),
     ("from-over-into", "pub struct A; impl Into<String> for A { fn into(self) -> String { String::new() } }", 0),
-    ("from-over-into", "pub struct B; impl Into<Vec<u8>> for Elsewhere { fn into(self) -> Vec<u8> { Vec::new() } }", 41),
+    ("from-over-into", "pub struct B; impl Into<Vec<u8>> for Elsewhere { fn into(self) -> Vec<u8> { Vec::new() } }", 0),
+    ("from-over-into", "pub struct C; impl Into<u64> for &C { fn into(self) -> u64 { 0 } }", 0),
+    ("from-over-into", "pub struct D; impl Into<D> for u32 { fn into(self) -> D { D } }", 0),
+    ("from-over-into", "pub struct E<T>(T); impl<T> Into<Vec<T>> for E<T> { fn into(self) -> Vec<T> { vec![self.0] } }", 41),
+    ("from-over-into", "pub struct F<T>(T); pub struct G<T>(T); impl<T> Into<G<T>> for F<T> { fn into(self) -> G<T> { G(self.0) } }", 0),
+    ("unnecessary-map-or", "pub fn a(x: Option<u8>) -> bool { x.map_or(false, |v| v > 3) }", 70),
+    ("unnecessary-map-or", "pub fn b(x: Option<u8>) -> bool { x.map_or(true, |v| v > 3) }", 82),
+    ("duration-suboptimal-units", "pub fn a() -> std::time::Duration { std::time::Duration::from_secs(3600) }", 91),
+    ("duration-suboptimal-units", "pub fn b() -> std::time::Duration { std::time::Duration::from_millis(5000) }", 0),
+    ("option-as-ref-deref", "pub fn a(x: &Option<String>) -> Option<&str> { x.as_ref().map(String::as_str) }", 40),
+    ("option-as-ref-deref", "pub fn b(x: &Result<String, u8>) -> Result<&str, &u8> { x.as_ref().map(String::as_str) }", 47),
+    ("manual-rem-euclid", "pub fn a(n: i32) -> i32 { ((n % 12) + 12) % 12 }", 38),
+    ("manual-rem-euclid", "pub const fn b(n: i32) -> i32 { ((n % 12) + 12) % 12 }", 52),
     ("iter-kv-map", "pub fn a(m: std::collections::HashMap<u8, u8>) -> Vec<u8> { m.into_iter().map(|(k, _)| k).collect() }", 54),
     ("iter-kv-map", "pub fn b(m: &std::collections::HashMap<u8, u8>) -> Vec<&u8> { m.iter().map(|(k, _)| k).collect() }", 0),
 ];
@@ -280,6 +302,15 @@ fn a_changed_manifest_is_applied_to_cached_findings_as_a_first_run_applies_it() 
     fs::remove_file(project.0.join("old/src/other.rs")).expect("remove");
     project.write("m/src/lib.rs", DIV_CEIL);
     count("and back", 1);
+}
+
+#[test]
+fn a_workspace_root_named_by_path_gives_its_version() {
+    let project = Project::new(&BTreeSet::from(["manual-div-ceil"]));
+    project.write("ws/Cargo.toml", "[workspace]\nmembers = [\"../m\"]\n[workspace.package]\nrust-version = \"1.72\"\n");
+    project.package("m", Some(&format!("{INHERITS}\nworkspace = \"../ws\"")), DIV_CEIL);
+    let (found, log) = project.check(&[]);
+    assert!(found.is_empty(), "{found:?}\n{log}");
 }
 
 #[test]

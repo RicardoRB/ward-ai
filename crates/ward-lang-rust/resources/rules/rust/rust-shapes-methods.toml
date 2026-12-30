@@ -20,6 +20,7 @@ message = "draining the whole range only to drop the items; call clear"
 
 [[rules]]
 id = "ward:rust/drain-collect"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

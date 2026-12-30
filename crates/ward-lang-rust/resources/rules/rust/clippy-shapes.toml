@@ -173,7 +173,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-rem-euclid"
 kinds = ["expression"]
 shape = [
   "(expression (expression '(' (expression (expression '(' (expression _ '%' $n) ')') '+' $n) ')') '%' $n)",

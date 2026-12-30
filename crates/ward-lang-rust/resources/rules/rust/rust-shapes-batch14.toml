@@ -63,6 +63,7 @@ message = "the array is built from the fields of one tuple; convert the tuple wi
 
 [[rules]]
 id = "ward:rust/ptr-cast-constness"
+min-target-version = "1.65"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

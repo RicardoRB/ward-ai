@@ -21,6 +21,7 @@ message = "fold starts from a Some or Ok value, so the first failure cannot stop
 
 [[rules]]
 id = "ward:rust/manual-option-zip"
+min-target-version = "1.46"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -38,6 +39,7 @@ message = "and_then followed by map builds a pair of the two values; call zip on
 
 [[rules]]
 id = "ward:rust/manual-inspect"
+min-target-version = "1.76"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
