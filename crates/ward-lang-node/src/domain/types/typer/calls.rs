@@ -2,6 +2,7 @@
 //! `ArgumentTyper`, `Calls`, `Callables` and `ParamContext` choose it.
 
 use super::Typer;
+use super::chains::Stops;
 use crate::domain::types::exprs::{self, SINGLE, member_name, name_of};
 use crate::domain::types::instantiate::{Subst, apply, apply_sig};
 use crate::domain::types::literals::widen;
@@ -53,7 +54,11 @@ impl<'t> Typer<'t> {
             (Some(target), _) => self.via_name(target, &types),
         }?;
         // `a?.b()` is `undefined` when `a` is missing
-        let returns = if exprs::is_optional(&callee_parts) && call.returns.is_known() { join(call.returns, TsType::named("undefined")) } else { call.returns };
+        let returns = match self.stops(&found) {
+            Stops::May if call.returns.is_known() => join(call.returns, TsType::named("undefined")),
+            Stops::Unsure => TsType::Unknown,
+            _ => call.returns,
+        };
         Some(Call { returns, ..call })
     }
 

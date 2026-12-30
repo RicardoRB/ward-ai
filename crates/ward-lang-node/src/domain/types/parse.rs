@@ -124,9 +124,12 @@ impl TyParser {
         let mut elements = Vec::new();
         while !self.cursor.has_failed() && !self.cursor.at("]") {
             self.cursor.accept("...");
+            // `[a?: T]` and `[T?]` are elements that may be missing
+            let labelled = self.cursor.peek(1) == "?" && self.cursor.peek(2) == ":";
             self.skip_label();
-            elements.push(self.ty());
-            self.cursor.accept("?");
+            let element = self.ty();
+            let optional = self.cursor.accept("?") || labelled;
+            elements.push(if optional { TsType::Union(vec![element, TsType::named("undefined")]) } else { element });
             if !self.cursor.at("]") {
                 self.cursor.require(",");
             }
@@ -365,7 +368,7 @@ mod tests {
             ("< T > ( v : T ) => T", "<T>(v: T) => T"),
             ("{ a : number ; b ? : string }", "{ a: number; b?: string; }"),
             ("{ }", "{}"),
-            ("[ a : string , b ? : number ]", "[string, number]"),
+            ("[ a : string , b ? : number ]", "[string, number | undefined]"),
             ("( ... rest : number [ ] ) => number", "(...rest: number[]) => number"),
             ("( x : unknown ) => asserts x", "(x: unknown) => void"),
         ] {

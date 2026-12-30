@@ -3,7 +3,7 @@
 
 use super::unsafe_any::{reports_in, unsafe_any};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_lang_node::domain::checks::lint::{RestrictTemplateCheck, TemplatePolicy, Typed, UnsafeSite};
+use ward_lang_node::domain::checks::lint::{RestrictTemplateCheck, StrictBooleanCheck, TemplatePolicy, Typed, UnnecessaryAssertionCheck, UnsafeSite};
 
 const LIBRARY: &str = "interface Array<T> { length: number; [n: number]: T; at(n: number): T | undefined; find(p: (x: T) => boolean): T | undefined; }
 interface String { length: number; }
@@ -28,6 +28,14 @@ fn check_all(check: &dyn RuleCheck, expected: bool, prelude: &str, cases: &[&str
 
 fn template() -> Typed<RestrictTemplateCheck> {
     Typed::new(RestrictTemplateCheck::new(TemplatePolicy { kinds: Default::default(), allowed_types: Default::default() }, "m".to_owned()))
+}
+
+fn assertion() -> Typed<UnnecessaryAssertionCheck> {
+    Typed::new(UnnecessaryAssertionCheck::new("m".to_owned()))
+}
+
+fn strict_boolean() -> Typed<StrictBooleanCheck> {
+    Typed::new(StrictBooleanCheck::new("m".to_owned()))
 }
 
 const BOUND: &str = "declare function add(a: number): number; declare const session: { request(a: number): string };\n";
@@ -65,4 +73,35 @@ fn a_generic_alias_of_a_union_or_an_intersection_is_what_it_names() {
         "declare const a: Literal<'x', { b: number }>; `${a}`;",
         "declare const a: { a: 1 } & { b: 2 }; `${a}`;",
     ]);
+}
+
+const CHAINS: &str = "interface O { s: boolean; o?: O; m(): boolean; f?(): boolean; }\ndeclare const here: O; declare const gone: O | undefined;\n";
+
+#[test]
+fn an_optional_chain_adds_undefined_only_after_what_may_be_missing() {
+    check_all(&strict_boolean(), false, CHAINS, &[
+        "if (here?.s) {}",
+        "if (here?.m()) {}",
+        "if (here?.o?.m() === true) {}",
+        "declare const x: { b: { c: boolean } }; if (x?.b.c) {}",
+        "declare const u: any; if (here) { u?.b; }",
+    ]);
+    check_all(&assertion(), false, CHAINS, &[
+        "gone?.s as boolean;",
+        "here.o?.s as boolean;",
+        "gone?.o.s as boolean;",
+        "here.f?.() as boolean;",
+        "declare const t: [a: O, b?: O]; t[1]?.s as boolean;",
+    ]);
+    check_all(&strict_boolean(), true, CHAINS, &["if (gone?.s) {}", "if (here.o?.m()) {}", "if (gone?.o.s) {}"]);
+}
+
+#[test]
+fn a_parameter_property_written_optional_may_be_missing_and_an_optional_any_stays_any() {
+    let property = "class K { constructor(private readonly o?: { s: boolean }) {} m() { if (this.o?.s) {} } }";
+    assert!(reports(&strict_boolean(), property));
+    let defaulted = "class K { constructor(private readonly o: { s: boolean } = { s: true }) {} m() { if (this.o?.s) {} } }";
+    assert!(!reports(&strict_boolean(), defaulted));
+    let any = "class K { constructor(private readonly o?: any) {} m() { this.o.use(); } }";
+    assert!(reports(&unsafe_any(UnsafeSite::Member), any));
 }
