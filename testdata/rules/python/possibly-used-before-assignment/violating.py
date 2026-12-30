@@ -845,3 +845,12 @@ def swapped(flag, other):
     if flag:
         return value
     return 0
+
+
+def kept_true(ready):
+    if ready:
+        value = 1
+        ready = True
+    if ready:
+        return value
+    return 0

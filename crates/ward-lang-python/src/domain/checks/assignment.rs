@@ -570,6 +570,8 @@ struct IfBody {
     to: usize,
     direct: Vec<(usize, usize)>,
     reads: Vec<String>,
+    /// The places where the body gives a name of its test the constant that makes the test false.
+    falsified: Vec<usize>,
 }
 
 const COMPOUND: &[&str] = &[
@@ -594,7 +596,25 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
             let (from, to) = (first.span.start_offset(), last.span.end_offset());
-            Some(IfBody { test, conjuncts, from, to, direct, reads })
+            let falsified = falsified(&test, &leaves);
+            Some(IfBody { test, conjuncts, from, to, direct, reads, falsified })
+        })
+        .collect()
+}
+
+/// The statements of a body that make its test false: `ready = False` for `ready`, `done = True`
+/// for `not done`.
+fn falsified(test: &str, statements: &[&SyntaxNode]) -> Vec<usize> {
+    let (name, values): (&str, &[&str]) = match test.strip_prefix("not") {
+        Some(name) => (name.trim(), &["True", "1"]),
+        None => (test, &["False", "None", "0"]),
+    };
+    statements
+        .iter()
+        .filter_map(|statement| {
+            let [target, equals, value] = statement.children.as_slice() else { return None };
+            let falsifies = text(target) == name && text(equals) == "=" && values.contains(&text(value).as_str());
+            falsifies.then(|| target.span.start_offset())
         })
         .collect()
 }
@@ -622,7 +642,7 @@ fn conditional_values(root: &SyntaxNode) -> Vec<IfBody> {
             let reads = names_of(condition);
             let (from, to) = (value.span.start_offset(), value.span.end_offset());
             (text(keyword) == "if")
-                .then(|| IfBody { test: text(condition), conjuncts: conjuncts(condition), from, to, direct: Vec::new(), reads })
+                .then(|| IfBody { test: text(condition), conjuncts: conjuncts(condition), from, to, direct: Vec::new(), reads, falsified: Vec::new() })
         })
         .collect()
 }
@@ -639,7 +659,9 @@ fn repeats_binding_test(bodies: &[IfBody], graph: &ControlFlowGraph, writes: &[S
                     && binder.to < reader.from
                     && !binder.reads.iter().any(|name| {
                         writes_of(graph, name).iter().any(|w| {
-                            binder.from <= w.start_offset() && w.start_offset() < reader.from
+                            binder.from <= w.start_offset()
+                                && w.start_offset() < reader.from
+                                && !binder.falsified.contains(&w.start_offset())
                         })
                     })
                     && writes.iter().any(|w| binder.direct.iter().any(|d| within(d, w)))

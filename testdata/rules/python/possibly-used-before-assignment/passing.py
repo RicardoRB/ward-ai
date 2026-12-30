@@ -891,3 +891,21 @@ def narrowed(flag, other):
     if other and flag:
         return value
     return 0
+
+
+def once(pending):
+    if pending:
+        value = 1
+        pending = False
+    if pending:
+        return value
+    return 0
+
+
+def never_again(done):
+    if not done:
+        value = 1
+        done = True
+    if not done:
+        return value
+    return 0
