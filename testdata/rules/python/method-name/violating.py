@@ -19,3 +19,12 @@ class Local:
     @override
     def doLocal(self):
         return 1
+
+
+from typing import override
+
+
+class Lonely:
+    @override
+    def BadName(self):
+        return 1

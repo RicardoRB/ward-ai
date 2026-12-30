@@ -220,8 +220,8 @@ fn finals(root: &SyntaxNode) -> Vec<usize> {
             let [target, annotated] = statement.node.children.as_slice() else { return None };
             let annotation = annotated.children.get(1).filter(|_| annotated.kind == "annassign").map(text)?;
             let head = annotation.split('[').next().unwrap_or_default();
-            let meant = file.imported_as(&statement.ancestors, head.trim())?;
-            matches!(meant.as_str(), "typing.Final" | "typing_extensions.Final").then(|| target.span.start_offset())
+            let fixed = file.means(&statement.ancestors, head.trim(), &["typing.Final", "typing_extensions.Final"]);
+            fixed.then(|| target.span.start_offset())
         })
         .collect()
 }

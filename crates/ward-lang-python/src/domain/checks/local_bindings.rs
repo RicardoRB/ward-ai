@@ -2,6 +2,7 @@
 use super::bodies::own_scope;
 use super::helpers::{bare_name, binding_targets, binding_value};
 use crate::domain::syntax::{leaves, words};
+use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -57,16 +58,19 @@ pub(super) fn bound_in<'t>(scope: &'t SyntaxNode, name: &str) -> Bound<'t> {
             _ => bound.other |= other_target(node).is_some_and(|target| mentions(target, name)),
         }
     }
-    bound.assigned_first = scope.children.last().and_then(|body| assigns_directly(body, name));
+    bound.assigned_first = scope.children.last().and_then(|body| assigned_directly(body).get(name).copied());
     bound
 }
 
-fn assigns_directly(body: &SyntaxNode, name: &str) -> Option<usize> {
-    leaves(body)
-        .into_iter()
-        .filter(|statement| statement.kind == "expr_stmt")
-        .find(|statement| binding_targets(statement).into_iter().any(|target| bare_name(target).as_deref() == Some(name)))
-        .map(|statement| statement.span.end_offset())
+/// Where the first `name = value` that is a statement of the body itself ends, by name.
+pub(super) fn assigned_directly(body: &SyntaxNode) -> HashMap<String, usize> {
+    let mut found = HashMap::new();
+    for statement in leaves(body).into_iter().filter(|statement| statement.kind == "expr_stmt") {
+        for name in binding_targets(statement).into_iter().filter_map(bare_name) {
+            found.entry(name).or_insert(statement.span.end_offset());
+        }
+    }
+    found
 }
 
 fn add_parameter<'t>(bound: &mut Bound<'t>, parameter: &'t SyntaxNode, name: &str) {

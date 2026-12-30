@@ -596,7 +596,7 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
             let (from, to) = (first.span.start_offset(), last.span.end_offset());
-            let falsified = falsified(&test, &leaves);
+            let falsified = falsified(condition, &leaves);
             Some(IfBody { test, conjuncts, from, to, direct, reads, falsified })
         })
         .collect()
@@ -604,10 +604,11 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
 
 /// The statements of a body that make its test false: `ready = False` for `ready`, `done = True`
 /// for `not done`.
-fn falsified(test: &str, statements: &[&SyntaxNode]) -> Vec<usize> {
-    let (name, values): (&str, &[&str]) = match test.strip_prefix("not") {
-        Some(name) => (name.trim(), &["True", "1"]),
-        None => (test, &["False", "None", "0"]),
+fn falsified(test: &SyntaxNode, statements: &[&SyntaxNode]) -> Vec<usize> {
+    let test = unwrap(test);
+    let (name, values): (String, &[&str]) = match test.children.as_slice() {
+        [_, negated] if test.kind == "not_test" => (text(negated), &["True", "1"]),
+        _ => (text(test), &["False", "None", "0"]),
     };
     statements
         .iter()

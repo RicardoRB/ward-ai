@@ -56,3 +56,10 @@ def raised(path, wanted):
         raise ValueError
     with stream:
         return stream.read()
+
+
+def unpacked(path, pair):
+    handle = open(path)
+    left, right = pair
+    with handle:
+        return handle.read()

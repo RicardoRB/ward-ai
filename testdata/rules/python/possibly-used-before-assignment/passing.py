@@ -909,3 +909,13 @@ def never_again(done):
     if not done:
         return value
     return 0
+
+
+def notes_taken(flag):
+    notes = False
+    if flag:
+        value = 1
+        notes = True
+    if notes:
+        return value
+    return 0

@@ -62,8 +62,10 @@ fn annotation_words(node: &SyntaxNode, words: &mut HashSet<String>) {
     match node.kind.as_str() {
         "tfpdef" | "typeparam" => words_in_strings(node, words),
         "annassign" => {
+            // the value of a type alias is a type, so a name quoted there is read too
+            let alias = node.children.get(1).is_some_and(|a| text(a).rsplit('.').next() == Some("TypeAlias"));
             for part in &node.children {
-                if text(part) == "=" {
+                if text(part) == "=" && !alias {
                     break;
                 }
                 words_in_strings(part, words);

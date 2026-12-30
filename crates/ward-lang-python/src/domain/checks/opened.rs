@@ -91,12 +91,21 @@ fn is_plain(statement: &SyntaxNode) -> bool {
         "pass_stmt" | "global_stmt" | "nonlocal_stmt" => true,
         "expr_stmt" => {
             let [target, equals, value] = statement.children.as_slice() else { return false };
-            text(equals) == "=" && is_literal(target) && is_literal(value)
+            text(equals) == "=" && assigns_safely(target, value) && is_literal(value)
         }
         // defining a function runs nothing unless a default or an annotation calls
         "funcdef" => statement.children.iter().filter(|c| c.kind == "parameters").all(|p| of_kinds(p, &["atom_expr"]).is_empty()),
         _ => matches!(text(statement).as_str(), "pass") || is_string(statement),
     }
+}
+
+/// One name, or names that get as many values written out: unpacking another value can raise.
+fn assigns_safely(target: &SyntaxNode, value: &SyntaxNode) -> bool {
+    let value = unwrap(value);
+    bare_name(target).is_some()
+        || (matches!(value.kind.as_str(), "testlist" | "testlist_star_expr")
+            && value.children.len() == target.children.len()
+            && is_literal(target))
 }
 
 fn is_string(node: &SyntaxNode) -> bool {

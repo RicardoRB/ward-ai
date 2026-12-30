@@ -4,7 +4,7 @@
 use super::bodies::own_scope;
 use super::django_settings::shapes;
 use super::helpers::{decorator_names, decorator_names_near, of_kinds, unwrap_any};
-use super::scope_names::FileNames;
+use super::scope_names::{FileNames, base_names};
 use super::support::{FindBoxed, Hit};
 use std::cell::OnceCell;
 use std::sync::LazyLock;
@@ -20,35 +20,40 @@ const PARAMETER_WITH_DEFAULT: usize = 3;
 const ANNOTATED_WITH_VALUE: usize = 4;
 
 /// Built-in types whose values cannot change.
-const IMMUTABLE_BUILTINS: [&str; 9] =
-    ["int", "float", "complex", "bool", "str", "bytes", "tuple", "frozenset", "range"];
-
-/// Types of `typing` and `collections.abc` that are immutable or give a read-only view.
-const IMMUTABLE_IMPORTS: [&str; 9] = [
-    "Tuple", "FrozenSet", "Sequence", "Mapping", "AbstractSet", "Text", "ByteString", "LiteralString", "Literal",
+const IMMUTABLE_BUILTINS: [&str; 7] = ["int", "float", "complex", "bool", "str", "bytes", "frozenset"];
+/// Types of `typing` and `pathlib` whose values cannot change, given arguments that cannot.
+const IMMUTABLE_IMPORTS: [&str; 7] = [
+    "typing.Tuple",
+    "typing.FrozenSet",
+    "typing.Optional",
+    "typing.Union",
+    "typing_extensions.Optional",
+    "pathlib.Path",
+    "pathlib.PurePath",
 ];
+/// Modules whose calls give another value at another time or in another place.
+const CHANGING_MODULES: [&str; 6] = ["time", "datetime", "random", "uuid", "secrets", "os"];
 
 const OVERRIDE: [&str; 2] = ["typing.override", "typing_extensions.override"];
 const OVERLOAD: [&str; 2] = ["typing.overload", "typing_extensions.overload"];
 
 /// Whether a decorator of the function with these ancestors is one of `wanted`, imported.
 fn decorated_as<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], wanted: &[&str]) -> bool {
-    decorator_names_near(ancestors)
-        .iter()
-        .any(|written| file.imported_as(ancestors, written).is_some_and(|meant| wanted.contains(&meant.as_str())))
+    decorator_names_near(ancestors).iter().any(|written| file.means(ancestors, written, wanted))
 }
 
-/// Whether the function whose ancestors these are overrides a method of a base class.
+/// Whether the function whose ancestors these are overrides a method of a base class: it says so
+/// with `@override`, and its class has a base.
 pub(super) fn overrides<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode]) -> bool {
-    decorated_as(file, ancestors, &OVERRIDE)
+    let class = ancestors.iter().rev().find(|a| a.kind == "classdef");
+    class.is_some_and(|class| base_names(class).iter().any(|base| base != "object"))
+        && decorated_as(file, ancestors, &OVERRIDE)
 }
 
-/// Whether the nearest function above a parameter is decorated with one of `wanted`.
-fn owner_decorated<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], wanted: &[&str]) -> bool {
-    ancestors
-        .iter()
-        .rposition(|node| node.kind == "funcdef")
-        .is_some_and(|at| decorated_as(file, &ancestors[..at], wanted))
+/// Whether the nearest function above a parameter passes `fixed`, which is given the nodes above
+/// the function.
+fn owner_is<'t>(ancestors: &[&'t SyntaxNode], fixed: impl Fn(&[&'t SyntaxNode]) -> bool) -> bool {
+    ancestors.iter().rposition(|node| node.kind == "funcdef").is_some_and(|at| fixed(&ancestors[..at]))
 }
 
 /// A function name outside `pattern`, unless an `@override` method takes it from its base.
@@ -70,7 +75,7 @@ pub fn parameter_name(pattern: JavaRegex) -> FindBoxed {
         let file = FileNames::new(root);
         of_kinds(root, &["tfpdef"])
             .into_iter()
-            .filter(|parameter| !owner_decorated(&file, &parameter.ancestors, &OVERRIDE))
+            .filter(|parameter| !owner_is(&parameter.ancestors, |above| overrides(&file, above)))
             .filter_map(|parameter| {
                 first_descendant(parameter.node, "NAME|'_'|'type'|'match'|'case'", &BTreeSet::new())
             })
@@ -126,13 +131,12 @@ fn misnamed(name: &SyntaxNode, pattern: &JavaRegex) -> Option<Hit> {
 #[must_use]
 pub(super) fn builtin_parameters(root: &SyntaxNode, builtins: &[&str]) -> Vec<Hit> {
     let file = FileNames::new(root);
-    let fixed: Vec<&str> = OVERRIDE.iter().chain(&OVERLOAD).copied().collect();
     of_kinds(root, &["tfpdef"])
         .into_iter()
         .filter(|parameter| parameter.ancestors.iter().any(|a| a.kind == "parameters"))
         .filter(|parameter| {
             parameter.node.children.first().is_some_and(|n| builtins.contains(&text(n).as_str()))
-                && !owner_decorated(&file, &parameter.ancestors, &fixed)
+                && !owner_is(&parameter.ancestors, |above| overrides(&file, above) || decorated_as(&file, above, &OVERLOAD))
         })
         .map(|parameter| Hit::at(parameter.node.span))
         .collect()
@@ -152,35 +156,52 @@ impl<'t> Shared<'t> {
 
     /// Whether every value of the annotated type is immutable.
     fn immutable(&self, annotation: &SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
-        let source = text(annotation);
-        let source = source.trim_matches(['"', '\'']);
-        source.split('|').all(|member| self.immutable_member(member.trim(), ancestors))
+        let source: String = text(annotation).split_whitespace().collect();
+        self.immutable_type(source.trim_matches(['"', '\'']), ancestors)
+    }
+
+    /// `A | B`, each a type that cannot change.
+    fn immutable_type(&self, written: &str, ancestors: &[&'t SyntaxNode]) -> bool {
+        listed(written, '|').into_iter().all(|member| self.immutable_member(member, ancestors))
     }
 
     fn immutable_member(&self, member: &str, ancestors: &[&'t SyntaxNode]) -> bool {
-        let (head, arguments) = member.split_once('[').map_or((member, ""), |(head, rest)| (head, rest));
-        let head = head.trim();
-        if head == "None" {
+        let (head, arguments) = member.split_once('[').map_or((member, None), |(head, rest)| (head, rest.strip_suffix(']')));
+        if matches!(head, "None" | "...") {
             return true;
         }
+        let arguments_hold = || {
+            arguments.is_none_or(|inside| listed(inside, ',').into_iter().all(|one| self.immutable_type(one, ancestors)))
+        };
+        // `tuple` without arguments can hold anything
+        if head == "tuple" {
+            return arguments.is_some() && self.file.lookup(ancestors, head).is_none() && arguments_hold();
+        }
         if IMMUTABLE_BUILTINS.contains(&head) {
-            return self.file.lookup(ancestors, head).is_none();
+            return self.file.lookup(ancestors, head).is_none() && arguments_hold();
         }
-        let Some(name) = self.file.imported_as(ancestors, head) else { return false };
-        let Some((module, last)) = name.rsplit_once('.') else { return false };
-        if !matches!(module, "typing" | "collections.abc" | "typing_extensions") {
-            return false;
-        }
-        match (last, arguments.strip_suffix(']')) {
-            ("Optional", Some(inner)) => self.immutable_member(inner.trim(), ancestors),
-            _ => IMMUTABLE_IMPORTS.contains(&last),
-        }
+        let meant = self.file.meanings(ancestors, head);
+        !meant.is_empty() && meant.iter().all(|name| IMMUTABLE_IMPORTS.contains(&name.as_str())) && arguments_hold()
+    }
+
+    /// Whether the value calls, itself or in its arguments, into a module whose answers change.
+    fn changing(&self, value: &SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
+        let inside = of_kinds(value, &["atom_expr"]).into_iter().map(|visit| visit.node);
+        std::iter::once(value).chain(inside).any(|call| {
+            let callee: Vec<String> = call.children.iter().map(text).take_while(|part| !part.starts_with('(')).collect();
+            callee.len() < call.children.len()
+                && self.file.meanings(ancestors, &callee.concat()).iter().any(|meant| {
+                    meant.split('.').next().is_some_and(|module| CHANGING_MODULES.contains(&module))
+                })
+        })
     }
 
     /// Whether the call of `name` makes a frozen dataclass of the file, or a `NewType` of an
     /// immutable built-in type.
-    fn immutable_instance(&self, name: &str, ancestors: &[&'t SyntaxNode]) -> bool {
-        self.frozen_dataclass(name, ancestors) || self.new_type(name, ancestors)
+    fn immutable_instance(&self, value: &SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
+        called_name(value).is_some_and(|name| {
+            fixed_arguments(value) && (self.frozen_dataclass(&name, ancestors) || self.new_type(&name, ancestors))
+        })
     }
 
     fn frozen_dataclass(&self, name: &str, ancestors: &[&'t SyntaxNode]) -> bool {
@@ -197,12 +218,11 @@ impl<'t> Shared<'t> {
         let written: String = text(statement).split_whitespace().collect();
         let Some((_, value)) = written.split_once('=') else { return false };
         let Some((callee, arguments)) = value.split_once('(') else { return false };
-        let resolved = self.file.imported_as(ancestors, callee);
-        matches!(resolved.as_deref(), Some("typing.NewType" | "typing_extensions.NewType"))
+        self.file.means(ancestors, callee, &["typing.NewType", "typing_extensions.NewType"])
             && arguments
                 .strip_suffix(')')
                 .and_then(|a| a.split(',').nth(1))
-                .is_some_and(|base| self.immutable_member(base, ancestors))
+                .is_some_and(|base| self.immutable_type(base, ancestors))
     }
 }
 
@@ -210,13 +230,73 @@ fn frozen_classes<'t>(file: &FileNames<'t>) -> Vec<&'t SyntaxNode> {
     of_kinds(file.root, &["decorated"])
         .into_iter()
         .filter(|decorated| {
-            decorator_names(decorated.node).iter().any(|written| {
-                file.imported_as(&decorated.ancestors, written).as_deref() == Some("dataclasses.dataclass")
-            }) && decorated.node.children.first().is_some_and(|decorators| {
-                text(decorators).split_whitespace().collect::<String>().contains("frozen=True")
-            })
+            own_scope(decorated.node, &["decorator"])
+                .into_iter()
+                .any(|decorator| is_frozen_dataclass(file, &decorated.ancestors, decorator))
         })
         .flat_map(|decorated| decorated.node.children.iter().filter(|c| c.kind == "classdef"))
+        .collect()
+}
+
+/// `@dataclass(frozen=True)`: the argument of the dataclass decorator, not of another.
+fn is_frozen_dataclass<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], decorator: &SyntaxNode) -> bool {
+    let written: String = text(decorator).split_whitespace().collect();
+    let Some((name, arguments)) = written.trim_start_matches('@').split_once('(') else { return false };
+    file.means(ancestors, name, &["dataclasses.dataclass"]) && arguments.split([',', ')']).any(|one| one == "frozen=True")
+}
+
+/// Whether every argument of the call is a literal or the name of a constant.
+fn fixed_arguments(value: &SyntaxNode) -> bool {
+    let [_, trailer] = unwrap_any(value).children.as_slice() else { return false };
+    let [_, listed, _] = trailer.children.as_slice() else { return trailer.children.len() == 2 };
+    let arguments = if listed.kind == "arglist" { listed.children.iter().collect() } else { vec![listed] };
+    arguments.into_iter().filter(|argument| text(argument) != ",").all(|argument| {
+        match argument.children.as_slice() {
+            [_, equals, value] if text(equals) == "=" => is_fixed(value),
+            _ => is_fixed(argument),
+        }
+    })
+}
+
+/// A number, a string, `True`, `False`, `None`, a tuple of these, or a name written as a constant.
+fn is_fixed(value: &SyntaxNode) -> bool {
+    let written: String = text(value).split_whitespace().collect();
+    let inside = written.strip_prefix('(').and_then(|rest| rest.strip_suffix(')'));
+    match inside {
+        Some(listed_values) => listed(listed_values, ',').into_iter().all(is_literal_text),
+        None => is_literal_text(&written) || is_constant_name(&written),
+    }
+}
+
+fn is_literal_text(written: &str) -> bool {
+    let number = written.strip_prefix('-').unwrap_or(written);
+    let quoted = written.trim_start_matches(['r', 'b', 'u', 'R', 'B', 'U']);
+    matches!(written, "True" | "False" | "None")
+        || number.starts_with(|c: char| c.is_ascii_digit()) && number.chars().all(|c| c.is_alphanumeric() || "._".contains(c))
+        || ['"', '\''].iter().any(|quote| quoted.len() > 1 && quoted.starts_with(*quote) && quoted.ends_with(*quote))
+}
+
+/// `NAME` or `Owner.NAME`.
+fn is_constant_name(written: &str) -> bool {
+    let last = written.rsplit('.').next().unwrap_or_default();
+    written.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.')
+        && last.chars().any(char::is_uppercase)
+        && !last.chars().any(char::is_lowercase)
+}
+
+/// The parts of `written` between the separators that stand in no bracket.
+fn listed(written: &str, separator: char) -> Vec<&str> {
+    let mut depth = 0_i32;
+    written
+        .split(|c| {
+            depth += match c {
+                '[' | '(' => 1,
+                ']' | ')' => -1,
+                _ => 0,
+            };
+            depth == 0 && c == separator
+        })
+        .filter(|part| !part.is_empty())
         .collect()
 }
 
@@ -230,8 +310,20 @@ fn called_name(value: &SyntaxNode) -> Option<String> {
 fn is_default_call(value: &SyntaxNode) -> bool {
     let value = unwrap_any(value);
     value.kind == "atom_expr"
-        && value.children.first().is_some_and(|head| !matches!(text(head).as_str(), "tuple" | "frozenset"))
         && value.children.iter().skip(1).find(|c| !text(c).starts_with('.')).is_some_and(|c| text(c).starts_with('('))
+}
+
+impl<'t> Shared<'t> {
+    /// Whether the call that is the default of `parameter` gives a value that the calls of the
+    /// function should not share.
+    fn shares(&self, parameter: &SyntaxNode, value: &SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
+        if self.immutable_instance(value, ancestors) {
+            return false;
+        }
+        let tuple_of = unwrap_any(value).children.first().is_some_and(|head| matches!(text(head).as_str(), "tuple" | "frozenset"));
+        let fixed = tuple_of || parameter.children.get(2).is_some_and(|a| self.immutable(a, ancestors));
+        !fixed || self.changing(unwrap_any(value), ancestors)
+    }
 }
 
 /// A parameter list with a default that is a call whose result the calls of the function share
@@ -247,10 +339,7 @@ pub fn call_in_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             };
             list.children.windows(PARAMETER_WITH_DEFAULT).any(|part| {
                 let [parameter, assign, value] = part else { return false };
-                text(assign) == "="
-                    && is_default_call(value)
-                    && !parameter.children.get(2).is_some_and(|a| shared.immutable(a, &parameters.ancestors))
-                    && !called_name(value).is_some_and(|n| shared.immutable_instance(&n, &parameters.ancestors))
+                text(assign) == "=" && is_default_call(value) && shared.shares(parameter, value, &parameters.ancestors)
             })
         })
         .map(|parameters| Hit::at(parameters.node.span))
@@ -271,7 +360,8 @@ pub fn call_in_dataclass_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
         .filter(|decorated| {
             fields(decorated.node).into_iter().any(|value| {
                 is_shared_call(value)
-                    && !called_name(value).is_some_and(|n| shared.new_type(&n, &decorated.ancestors))
+                    && !(fixed_arguments(value)
+                        && called_name(value).is_some_and(|n| shared.new_type(&n, &decorated.ancestors)))
             })
         })
         .map(|decorated| Hit::at(decorated.node.span))

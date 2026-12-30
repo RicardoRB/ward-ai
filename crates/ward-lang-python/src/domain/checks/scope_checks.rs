@@ -282,13 +282,14 @@ const ENUM_BASES: [&str; 6] = ["enum.Enum", "enum.IntEnum", "enum.StrEnum", "enu
 pub(super) fn is_enum<'t>(file: &FileNames<'t>, class: &'t SyntaxNode) -> bool {
     file.lineage(class).iter().any(|one| {
         let above = file.ancestors_of(one);
-        base_names(one).iter().any(|base| match file.imported_as(above, base) {
-            Some(meant) => ENUM_BASES.contains(&meant.as_str()),
-            None => {
-                let last = base.rsplit('.').next().unwrap_or_default();
-                let known = ENUM_BASES.iter().any(|one| one.strip_prefix("enum.") == Some(last));
-                known && file.class_named(above, base).is_none()
+        base_names(one).iter().any(|base| {
+            let meant = file.meanings(above, base);
+            if !meant.is_empty() {
+                return meant.iter().any(|one| ENUM_BASES.contains(&one.as_str()));
             }
+            let last = base.rsplit('.').next().unwrap_or_default();
+            let known = ENUM_BASES.iter().any(|one| one.strip_prefix("enum.") == Some(last));
+            known && file.class_named(above, base).is_none()
         })
     })
 }

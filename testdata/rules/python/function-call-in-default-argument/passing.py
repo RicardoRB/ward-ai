@@ -10,7 +10,7 @@ _quoted = 'def build(value=make()):'
 
 from dataclasses import dataclass
 from typing import NewType, Optional
-from collections.abc import Sequence
+from pathlib import Path
 
 UserId = NewType("UserId", int)
 
@@ -28,5 +28,21 @@ def windowed(window=Window(3)):
     return window
 
 
-def typed(names: frozenset[str] = load(), limit: Optional[int] = load(), items: Sequence[str] | None = load()):
-    return names, limit, items
+def typed(names: frozenset[str] = load(), limit: Optional[int] = load(), pair: tuple[int, ...] | None = load()):
+    return names, limit, pair
+
+
+LIMIT = 3
+
+
+@dataclass(slots=True, frozen=True)
+class Stamp:
+    at: int
+
+
+def stamped(first=Stamp(LIMIT), second=Stamp(at=-1), third=Stamp((1, 2))):
+    return first, second, third
+
+
+def placed(where: Path = Path("x"), label: str = str(1)):
+    return where, label

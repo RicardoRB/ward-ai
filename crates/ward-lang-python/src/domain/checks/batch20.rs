@@ -401,13 +401,20 @@ fn path_parameters(decorator: &SyntaxNode) -> Vec<String> {
 /// Whether a parameter of the list takes `name` through the `alias` of a FastAPI `Path`, which a
 /// path parameter that is no identifier needs.
 fn aliased<'t>(file: &FileNames<'t>, parameters: &'t SyntaxNode, name: &str) -> bool {
-    let wanted = ["\"", "'"].map(|quote| format!("alias={quote}{name}{quote}"));
     of_kinds(parameters, &["atom_expr"]).iter().any(|call| {
-        let written: String = text(call.node).split_whitespace().collect();
-        written.split_once('(').is_some_and(|(callee, arguments)| {
-            matches!(file.imported_as(&[], callee).as_deref(), Some("fastapi.Path" | "fastapi.params.Path"))
-                && wanted.iter().any(|alias| arguments.contains(alias.as_str()))
-        })
+        let [callee @ .., trailer] = call.node.children.as_slice() else { return false };
+        let callee: String = callee.iter().map(text).collect();
+        file.means(&[], &callee, &["fastapi.Path", "fastapi.params.Path"]) && passes_alias(trailer, name)
+    })
+}
+
+/// Whether the call of this trailer has the keyword argument `alias` with the string `name`.
+fn passes_alias(trailer: &SyntaxNode, name: &str) -> bool {
+    let Some(listed) = trailer.children.get(1) else { return false };
+    let arguments = if listed.kind == "arglist" { listed.children.iter().collect() } else { vec![listed] };
+    arguments.into_iter().any(|argument| {
+        let [keyword, _, value] = argument.children.as_slice() else { return false };
+        text(keyword) == "alias" && text(value).trim_matches(['"', '\'']) == name
     })
 }
 

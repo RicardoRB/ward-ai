@@ -854,3 +854,12 @@ def kept_true(ready):
     if ready:
         return value
     return 0
+
+
+def notes_kept(flag):
+    notes = True
+    if flag:
+        value = 1
+    if notes:
+        return value
+    return 0

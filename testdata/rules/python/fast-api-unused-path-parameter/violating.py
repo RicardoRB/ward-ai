@@ -24,3 +24,8 @@ from pathlib import Path as Folder
 @app.get("/files/{file-id}")
 def files(identifier: str = Folder(alias="file-id")):
     return identifier
+
+
+@app.get("/notes/{note_id}")
+def note(identifier: str = Path(description='use alias="note_id"')):
+    return identifier

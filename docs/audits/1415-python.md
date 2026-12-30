@@ -683,6 +683,29 @@ Each narrows an exemption so that a right finding comes back, or widens one the 
 - `unnecessary-lambda`: the variable of a comprehension around the lambda is exempt, as that of a `for` is.
 - `inconsistent-return-statements`: a parser held in a class attribute and a sub-parser from `add_parser` end the process too. A sub-parser stored on `self` is not followed.
 
+## Corrections after the comparison
+
+Decided by the coordinator of #1415. Every probe is a fixture case.
+
+- `function-call-in-default-argument`: a call into `time`, `datetime`, `random`, `uuid`, `secrets` or `os`, in the default or in its arguments, is always reported. An annotation exempts a call only for `int`, `float`, `complex`, `bool`, `str`, `bytes`, `Path`, `frozenset`, and `tuple`, `Optional` and unions made only of those.
+- Both call-in-default rules: a `NewType` or a frozen dataclass is exempt only when every argument is a literal or the name of a constant (written in capitals). `frozen=True` is read from the `dataclass` decorator itself.
+- `quoted-type-alias`: only a subscript of a name from another library, or of a class of the file that is not generic, keeps its quotes. An attribute of a module that is imported when the line runs does not.
+- `fast-api-unused-path-parameter`: `alias` is read as a keyword argument of the call.
+- What a name means is read from the imports of the scope that binds it. An import with a fallback in `except ImportError` counts as the name it imports.
+- `consider-using-with`: unpacking between `open` and `with` can raise.
+- `inconsistent-return-statements`: a parser attribute that is also assigned as one of several targets is not a parser.
+- `private-member-access`: in an operator method, a private member of what an operand holds (`self.box._size`) is reported. Elsewhere the rule reads only the member after a name, as before.
+- `@override` in a class without a base class exempts nothing.
+- `possibly-used-before-assignment`: a `not` test is read from its node, so a variable such as `notes` is not misread.
+- `nested-min-max`: the outer call is reported when something follows it.
+- `unused-import`: the quoted value of a `TypeAlias` uses the names in it.
+
+## Still reported, or not followed
+
+- A script whose first line runs `uv` with other options before `run`, such as `#!/usr/bin/env -S uv --quiet run --script`, is still reported.
+- A parser made by `add_parser` of sub-parsers that were given their own `parser_class` is not told apart from a plain one.
+- A parser and its sub-parsers built in one chain, `ArgumentParser().add_subparsers()`, are not followed.
+
 ## For the owner: matters of taste
 
 Nothing here changed. Each would only make a rule quieter.

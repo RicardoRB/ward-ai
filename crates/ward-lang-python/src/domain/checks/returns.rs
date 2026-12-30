@@ -7,7 +7,8 @@ use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::unwrap;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 use ward_analysis_engine::domain::check::{leaves, text};
 
 const SEQUENCES: &[&str] = &["file_input", "block", "stmt", "simple_stmts"];
@@ -223,11 +224,25 @@ fn inconsistent(function: &SyntaxNode, never: impl FnOnce() -> Calls) -> bool {
 /// What the calls of a file mean, to tell which never return.
 struct Exits<'t> {
     file: FileNames<'t>,
+    /// Whether a field of a class holds an argument parser, by class and field.
+    parsers: RefCell<HashMap<(usize, String), bool>>,
     aliases: Aliases,
 }
 
 const PARSER: &str = "argparse.ArgumentParser";
 const ASSERT_NEVER: [&str; 2] = ["typing.assert_never", "typing_extensions.assert_never"];
+/// Whether a method of the class assigns the attribute as one of several targets.
+fn unpacks_field<'t>(file: &FileNames<'t>, class: &'t SyntaxNode, written: &[String; 2]) -> bool {
+    file.lineage(class).iter().any(|one| {
+        of_kinds(one, &["expr_stmt"]).into_iter().any(|visit| {
+            binding_targets(visit.node).into_iter().any(|target| {
+                let listed = text(target);
+                listed.contains(',') && listed.split([',', '(', ')', '[', ']', '*']).any(|one| written.iter().any(|w| w == one))
+            })
+        })
+    })
+}
+
 /// The methods of an argument parser that end the process.
 const PARSER_EXITS: [&str; 2] = ["error", "exit"];
 
@@ -271,7 +286,7 @@ impl<'t> Exits<'t> {
         self.file.lookup(chain, name).is_some_and(|(_, names)| {
             let only_functions = !names.bound.binds() && names.classes.is_empty();
             match names.functions.as_slice() {
-                [] => only_functions && names.imported && ASSERT_NEVER.contains(&self.resolved(name).as_str()),
+                [] => only_functions && self.file.means(chain, name, &ASSERT_NEVER),
                 functions => only_functions && functions.iter().all(|f| never_returns(f)),
             }
         })
@@ -284,7 +299,7 @@ impl<'t> Exits<'t> {
                 return self.method(class, method);
             }
             if names.imported {
-                return ASSERT_NEVER.contains(&self.resolved(&format!("{owner}.{method}")).as_str());
+                return self.file.means(chain, &format!("{owner}.{method}"), &ASSERT_NEVER);
             }
             let bound = &names.bound;
             PARSER_EXITS.contains(&method)
@@ -309,6 +324,10 @@ impl<'t> Exits<'t> {
 
     /// Whether every assignment of `self.field` in the class builds an argument parser.
     fn parser_field(&self, class: &'t SyntaxNode, field: &str) -> bool {
+        let at = (std::ptr::from_ref(class).addr(), field.to_owned());
+        if let Some(found) = self.parsers.borrow().get(&at) {
+            return *found;
+        }
         let written = [format!("self.{field}"), format!("cls.{field}")];
         let values: Vec<&SyntaxNode> = self
             .file
@@ -325,7 +344,9 @@ impl<'t> Exits<'t> {
             })
             .map(binding_value)
             .collect();
-        !values.is_empty() && values.into_iter().all(|value| self.builds_parser(value))
+        let found = !unpacks_field(&self.file, class, &written) && !values.is_empty() && values.into_iter().all(|value| self.builds_parser(value));
+        self.parsers.borrow_mut().insert(at, found);
+        found
     }
 
     /// `name.add_parser(...)`, each `name` being what `add_subparsers` of an argument parser
@@ -389,7 +410,7 @@ fn never_returns(function: &SyntaxNode) -> bool {
 /// A function that returns a value on some paths and falls off the end on others.
 #[must_use]
 pub fn inconsistent_return_statements(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    let exits = Exits { file: FileNames::new(root), aliases: import_aliases(root, Some(unit.path())) };
+    let exits = Exits { file: FileNames::new(root), parsers: RefCell::default(), aliases: import_aliases(root, Some(unit.path())) };
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|v| inconsistent(v.node, || exits.calls(v.node, &v.ancestors)))

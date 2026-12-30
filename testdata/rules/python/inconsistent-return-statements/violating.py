@@ -71,3 +71,16 @@ def other_parser(value, registry):
     if value:
         return value
     run.error("no value")
+
+
+class Swapped:
+    def __init__(self):
+        self.parser = argparse.ArgumentParser()
+
+    def swap(self, pair):
+        self.parser, self.other = pair
+
+    def run(self, flag):
+        if flag:
+            return 1
+        self.parser.error("x")

@@ -46,8 +46,7 @@ fn typing_blocks(root: &SyntaxNode) -> Vec<Extent> {
         .into_iter()
         .filter(|visit| {
             let condition = visit.node.children.get(1).map(text).unwrap_or_default();
-            file.imported_as(&visit.ancestors, condition.trim())
-                .is_some_and(|meant| matches!(meant.as_str(), "typing.TYPE_CHECKING" | "typing_extensions.TYPE_CHECKING"))
+            file.means(&visit.ancestors, condition.trim(), &["typing.TYPE_CHECKING", "typing_extensions.TYPE_CHECKING"])
         })
         .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").and_then(extent))
         .collect()

@@ -56,3 +56,10 @@ def guarded(path):
         return None
     with stream:
         return stream.read()
+
+
+def numbered(path):
+    handle = open(path)
+    left, right = 1, 2
+    with handle:
+        return handle.read()

@@ -75,3 +75,8 @@ class Swapped:
     def __eq__(self, other):
         other = self.peer
         return other._x == 1
+
+
+class Sized:
+    def __eq__(self, other):
+        return self.box._size == other._size

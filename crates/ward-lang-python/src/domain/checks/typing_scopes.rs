@@ -2,7 +2,10 @@
 //! aliases, and class attributes that hide a builtin the class body then reads.
 use super::builtin_names::BUILTINS;
 use super::extents::{Extent, extent, type_checking_blocks, within};
-use super::helpers::of_kinds;
+use super::helpers::{defined_name, of_kinds};
+use super::scope_names::base_names;
+use crate::domain::flow::{Aliases, import_aliases};
+use std::cell::OnceCell;
 use super::stdlib::is_standard;
 use super::support::Hit;
 use std::collections::BTreeSet;
@@ -290,19 +293,45 @@ fn identifiers(inner: &str) -> Option<Vec<String>> {
     (!names.is_empty()).then_some(names)
 }
 
-/// Whether the alias value reads an attribute or subscripts a name that is no built-in type.
-fn subscripts_or_attributes(inner: &str) -> bool {
-    let subscripted = inner.split('[').rev().skip(1).any(|before| {
-        let head = before.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or_default();
-        !PLAIN.contains(&head)
-    });
-    inner.contains('.') || subscripted
+/// The modules whose types can be subscripted when the line runs.
+const SUBSCRIPTABLE: [&str; 4] = ["typing", "typing_extensions", "collections", "collections.abc"];
+
+/// What the file imports, and its classes that cannot be subscripted, read once when first asked.
+struct Subscripts {
+    aliases: Aliases,
+    plain_classes: BTreeSet<String>,
+}
+
+impl Subscripts {
+    fn of(root: &SyntaxNode) -> Self {
+        let plain_classes = of_kinds(root, &["classdef"])
+            .iter()
+            .filter(|class| !base_names(class.node).iter().any(|base| base.contains('[')))
+            .filter_map(|class| defined_name(class.node))
+            .collect();
+        Self { aliases: import_aliases(root, None), plain_classes }
+    }
+
+    /// Whether the alias value subscripts a name that may be subscripted by a type checker alone: a
+    /// name of another library, or a class of the file that is not generic.
+    fn needs_quotes(&self, inner: &str) -> bool {
+        let mut subscripted = inner
+            .match_indices('[')
+            .filter_map(|(at, _)| inner[..at].rsplit(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.')).next());
+        subscripted.any(|written| {
+            let (head, rest) = written.split_once('.').map_or((written, ""), |(head, rest)| (head, rest));
+            let Some(target) = self.aliases.get(head) else { return self.plain_classes.contains(written) };
+            let name = if rest.is_empty() { target.clone() } else { format!("{target}.{rest}") };
+            !name.rsplit_once('.').is_some_and(|(module, _)| SUBSCRIPTABLE.contains(&module))
+        })
+    }
 }
 
 /// A type alias written as a string although every name in it exists when the line runs.
 pub fn quoted_type_alias(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = no_builtins(view);
     let blocks = type_checking_blocks(root);
+    let subscripts = OnceCell::new();
     let mut found = Vec::new();
     for (value, start) in alias_values(root) {
         let words = leaves(value);
@@ -310,8 +339,7 @@ pub fn quoted_type_alias(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView
         let token = text(literal);
         let inner = token.trim_matches(|c| c == '"' || c == '\'');
         let quoted = token.len() == inner.len() + 2 && literal.kind == "STRING";
-        // A subscript or an attribute may exist for a type checker alone, so its quotes can be needed.
-        let needed = subscripts_or_attributes(inner);
+        let needed = inner.contains('[') && subscripts.get_or_init(|| Subscripts::of(root)).needs_quotes(inner);
         let Some(names) = (quoted && !needed).then(|| identifiers(inner)).flatten() else { continue };
         let bound = |name: &String| {
             PLAIN.contains(&name.as_str())

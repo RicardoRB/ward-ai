@@ -21,3 +21,15 @@ Hosts = NewType("Hosts", list)
 @dataclass
 class Cluster:
     hosts: Hosts = Hosts([])
+
+
+import time
+from dataclasses import dataclass
+from typing import NewType
+
+Moment = NewType("Moment", float)
+
+
+@dataclass
+class Event:
+    at: float = Moment(time.time())

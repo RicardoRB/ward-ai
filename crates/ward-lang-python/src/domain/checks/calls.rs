@@ -5,10 +5,12 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::text;
 
 /// The arguments of a call of `name`, when the node is one.
-fn arguments_of<'t>(node: &'t SyntaxNode, name: &str) -> Option<Vec<&'t SyntaxNode>> {
-    let [function, trailer] = node.children.as_slice() else { return None };
+/// `suffixed` lets the node go on after the call.
+fn arguments_of<'t>(node: &'t SyntaxNode, name: &str, suffixed: bool) -> Option<Vec<&'t SyntaxNode>> {
+    // what follows the call, as in `max(a, b).real`, changes nothing of the call
+    let [function, trailer, rest @ ..] = node.children.as_slice() else { return None };
     let [open, listed, _] = trailer.children.as_slice() else { return None };
-    if text(function) != name || text(open) != "(" {
+    if text(function) != name || text(open) != "(" || !(suffixed || rest.is_empty()) {
         return None;
     }
     Some(if listed.kind == "arglist" {
@@ -40,9 +42,9 @@ pub fn nested_min_max(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .into_iter()
         .filter(|visit| {
             ["min", "max"].iter().any(|name| {
-                arguments_of(visit.node, name).is_some_and(|outer| {
+                arguments_of(visit.node, name, true).is_some_and(|outer| {
                     outer.iter().any(|argument| {
-                        arguments_of(unwrap_any(argument), name).is_some_and(|inner| merges(&outer, &inner))
+                        arguments_of(unwrap_any(argument), name, false).is_some_and(|inner| merges(&outer, &inner))
                     })
                 })
             })
