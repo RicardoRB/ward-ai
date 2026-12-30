@@ -46,3 +46,19 @@ class Outer {
     }
   }
 }
+
+class FilledLate {
+  private volatile java.util.List<String> first;
+
+  java.util.List<String> get() {
+    if (first == null) { // hit
+      synchronized (this) {
+        if (first == null) {
+          first = new java.util.ArrayList<>();
+          first.add("x");
+        }
+      }
+    }
+    return first;
+  }
+}

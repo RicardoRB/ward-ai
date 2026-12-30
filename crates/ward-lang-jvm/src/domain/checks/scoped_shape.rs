@@ -1,7 +1,7 @@
 //! Nodes of a shape, but for those where what a name means makes the shape harmless.
 use super::jnodes::{kid, kids};
 use super::scope::{assigned, referred, resolve};
-use super::support::{FindBoxed, Hit};
+use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, text, visits};
 
@@ -61,8 +61,31 @@ fn harmless<'a>(root: &'a SyntaxNode, visit: &Visit<'a>, unless: Unless, bound: 
         Unless::VolatileField => bound.iter().filter(|(name, _)| name == "x").any(|(_, field)| {
             resolve(&visit.ancestors, visit.node, field)
                 .is_some_and(|found| found.body.is_some() && found.has("volatile"))
+                && !filled_after_publication(visit.node, field)
         }),
     }
+}
+
+/// Whether the object is worked on after the field holds it: a call on the field, or a store
+/// through it, follows an assignment of the field. Another thread may see it in between.
+fn filled_after_publication(node: &SyntaxNode, field: &str) -> bool {
+    let names = [field.to_owned(), format!("this.{field}")];
+    let is_field = |part: &SyntaxNode| names.contains(&text(part));
+    let through = |target: &SyntaxNode| {
+        matches!(target.children.as_slice(), [owner, access, ..] if (access.kind == "'.'" || access.kind == "'['") && is_field(owner))
+    };
+    let parts = all_descendants(node);
+    let Some(published) = parts.iter().find(|part| {
+        matches!(part.children.as_slice(), [target, assigns, _] if assigns.kind == "'='" && is_field(target))
+    }) else {
+        return false;
+    };
+    let after = published.span.end_offset();
+    parts.iter().filter(|part| part.span.start_offset() >= after).any(|part| match part.children.as_slice() {
+        [owner, dot, call] if dot.kind == "'.'" && call.kind == "methodCall" => is_field(owner),
+        [target, operator, _] => operator.kind.ends_with("='") && !matches!(operator.kind.as_str(), "'=='" | "'!='" | "'<='" | "'>='") && through(target),
+        _ => false,
+    })
 }
 
 fn constant_receiver<'a>(root: &'a SyntaxNode, chain: &[&'a SyntaxNode], call: &'a SyntaxNode) -> bool {

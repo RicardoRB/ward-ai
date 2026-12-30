@@ -26,3 +26,20 @@ class Published {
     return value;
   }
 }
+
+class FilledFirst {
+  private volatile java.util.List<String> first;
+
+  java.util.List<String> get() {
+    if (first == null) {
+      synchronized (this) {
+        if (first == null) {
+          java.util.List<String> made = new java.util.ArrayList<>();
+          made.add("x");
+          first = made;
+        }
+      }
+    }
+    return first;
+  }
+}
