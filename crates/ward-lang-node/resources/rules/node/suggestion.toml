@@ -836,9 +836,9 @@ shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argumentList (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..) ')'))",
 ]
 # `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
-# the functions of `Math` take no `this`
+# the functions of `Math`, `String`, `Object` and `path` take no `this`
 not-shape = [
-  "(singleExpression (singleExpression (singleExpression (& singleExpression (! #Math)) (| '.' '?.' '[') ..) ..) ..)",
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! (| #Math #String #Object #path))) (| '.' '?.' '[') ..) ..) ..)",
 ]
 message = "use the spread operator instead of .apply()"
 '''
@@ -858,9 +858,9 @@ shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..))",
 ]
 # `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
-# the functions of `Math` take no `this`
+# the functions of `Math`, `String`, `Object` and `path` take no `this`
 not-shape = [
-  "(singleExpression (singleExpression (singleExpression (& singleExpression (! #Math)) (| '.' '?.' '[') ..) ..) ..)",
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! (| #Math #String #Object #path))) (| '.' '?.' '[') ..) ..) ..)",
 ]
 message = "use the spread operator instead of .apply()"
 '''
