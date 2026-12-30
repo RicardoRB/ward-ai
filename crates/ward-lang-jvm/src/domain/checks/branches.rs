@@ -53,24 +53,97 @@ fn if_else_branches(statement: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
 }
 
 /// Whether the statement is a plain block that ends with a statement that leaves.
-fn last_of_block_leaves(statement: &SyntaxNode) -> bool {
+fn last_of_block_leaves(statement: &SyntaxNode, labels: &BTreeSet<String>) -> bool {
     statement.kind == STATEMENT
         && statement.children.len() == 1
         && kids(statement, "block")
             .into_iter()
             .flat_map(|block| kids(block, BLOCK_STATEMENT))
             .last()
-            .is_some_and(leaves_switch)
+            .is_some_and(|last| leaves_switch(last, labels))
 }
 
-fn leaves_switch(statement: &SyntaxNode) -> bool {
+/// The labels that statements inside this one declare.
+fn declared_labels(statement: &SyntaxNode) -> BTreeSet<String> {
+    all_descendants(statement)
+        .into_iter()
+        .filter(|node| node.kind == STATEMENT)
+        .filter_map(|node| match node.children.as_slice() {
+            [label, colon, ..] if colon.kind == "':'" => Some(text(label)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The statement behind the block-statement wrapper and the labels around it.
+fn unwrapped(statement: &SyntaxNode) -> &SyntaxNode {
+    let labelled = statement.children.get(1).is_some_and(|c| c.kind == "':'");
+    match kids(statement, STATEMENT).first() {
+        Some(inner) if statement.kind == BLOCK_STATEMENT || labelled => unwrapped(inner),
+        _ => statement,
+    }
+}
+
+/// The body of a `while`, `do` or `for` statement whose condition never ends it.
+fn endless_body(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    let endless = match statement.children.first()?.kind.as_str() {
+        "'while'" | "'do'" => kids(statement, EXPRESSION)
+            .first()
+            .is_some_and(|condition| text(condition) == "true"),
+        "'for'" => kids(statement, "forControl")
+            .first()
+            .is_some_and(|control| unconditional(control)),
+        _ => false,
+    };
+    endless.then(|| kids(statement, STATEMENT).first().copied())?
+}
+
+/// A `for (init; condition; update)` with no condition or the condition `true`.
+fn unconditional(control: &SyntaxNode) -> bool {
+    let mut parts = control.children.iter().skip_while(|c| c.kind != "';'");
+    parts.next().is_some()
+        && parts
+            .next()
+            .is_some_and(|c| c.kind == "';'" || text(c) == "true")
+}
+
+/// Whether a `break` in the body of a loop goes to a statement inside the case: the loop itself,
+/// or a labelled statement the case declares.
+fn breaks_out(node: &SyntaxNode, outside_loops: bool, labels: &BTreeSet<String>) -> bool {
+    if let [first, rest @ ..] = node.children.as_slice()
+        && node.kind == STATEMENT
+        && first.kind == "'break'"
+    {
+        return match rest.iter().find(|c| c.kind == "identifier") {
+            Some(label) => labels.contains(&text(label)),
+            None => outside_loops,
+        };
+    }
+    let takes_break = node.kind == "switchExpression"
+        || node.kind == STATEMENT
+            && node.children.first().is_some_and(|c| {
+                matches!(c.kind.as_str(), "'while'" | "'do'" | "'for'" | "'switch'")
+            });
+    node.children
+        .iter()
+        .any(|child| breaks_out(child, outside_loops && !takes_break, labels))
+}
+
+/// Whether the statement never lets the next case run. `labels` are those the case declares.
+fn leaves_switch(statement: &SyntaxNode, labels: &BTreeSet<String>) -> bool {
+    if let Some(body) = endless_body(unwrapped(statement)) {
+        return !breaks_out(body, true, labels);
+    }
     if LEAVING.contains(&first_leaf(statement).kind.as_str()) {
         return true;
     }
     if let Some(branches) = if_else_branches(statement) {
-        return branches.len() == 2 && branches.into_iter().all(leaves_switch);
+        return branches.len() == 2
+            && branches
+                .into_iter()
+                .all(|branch| leaves_switch(branch, labels));
     }
-    if last_of_block_leaves(statement) {
+    if last_of_block_leaves(statement, labels) {
         return true;
     }
     let inner: Vec<&SyntaxNode> = kids(statement, STATEMENT)
@@ -78,7 +151,9 @@ fn leaves_switch(statement: &SyntaxNode) -> bool {
         .flat_map(|child| kids(child, "block"))
         .flat_map(|block| kids(block, BLOCK_STATEMENT))
         .collect();
-    inner.last().is_some_and(|last| leaves_switch(last))
+    inner
+        .last()
+        .is_some_and(|last| leaves_switch(last, labels))
 }
 
 fn marked(source: &str, statement: &Span, label: &Span, mark: &Builtin) -> bool {
@@ -112,7 +187,7 @@ pub fn fall_through(check_last: bool) -> FindBoxed {
                     continue;
                 };
                 let meant = !last && marked(unit.text(), &final_statement.span, &label.span, &mark);
-                if !leaves_switch(final_statement) && !meant {
+                if !leaves_switch(final_statement, &declared_labels(final_statement)) && !meant {
                     hits.push(Hit::at(label.span));
                 }
             }
