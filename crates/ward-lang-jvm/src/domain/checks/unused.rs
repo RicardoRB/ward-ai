@@ -163,7 +163,7 @@ pub fn unused_private_field(unread: bool) -> FindBoxed {
                 .iter()
                 .filter(|f| f.is_private && !f.annotated && f.name != "serialVersionUID")
                 // The provider stores every field of an entity but the static and transient ones.
-                .filter(|f| !persisted || f.is_static || f.is_transient)
+                .filter(|f| !persisted || f.is_static || f.modifiers.iter().any(|m| m == "transient"))
             {
                 let own = accesses.accesses_to(&field.name);
                 let read = own.iter().any(|a| a.usage == Use::Read);

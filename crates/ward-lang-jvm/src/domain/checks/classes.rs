@@ -12,6 +12,8 @@ use ward_analysis_engine::domain::check::{text, visits};
 
 /// The children of `return value;`: the keyword, the value and the semicolon.
 const RETURN_STATEMENT_PARTS: usize = 3;
+/// The receiver, the dot and the name of a member access.
+const MEMBER_ACCESS_PARTS: usize = 3;
 
 const CLASS: &str = "classDeclaration";
 
@@ -179,7 +181,7 @@ fn read_in_place(ancestors: &[&SyntaxNode]) -> bool {
     let parts = &user.children;
     let receiver = parts.first().is_some_and(|first| first.span == expression.span);
     let indexed = receiver && parts.get(1).is_some_and(|p| p.kind == "'['");
-    let measured = receiver && parts.len() == 3 && text(&parts[2]) == "length";
+    let measured = receiver && parts.len() == MEMBER_ACCESS_PARTS && text(&parts[2]) == "length";
     let iterated = user.kind == "enhancedForControl" && parts.last().is_some_and(|last| last.span == expression.span && last.kind == "expression");
     indexed || measured || iterated
 }

@@ -82,7 +82,7 @@ fn other_class(ancestors: &[&SyntaxNode], name: &str) -> bool {
         declares(scope)
             || scope.children.iter().any(|child| {
                 declares(child)
-                    || child.children.iter().any(|inner| declares(inner) || inner.children.iter().any(|deeper| declares(deeper)))
+                    || child.children.iter().any(|inner| declares(inner) || inner.children.iter().any(declares))
             })
     })
 }

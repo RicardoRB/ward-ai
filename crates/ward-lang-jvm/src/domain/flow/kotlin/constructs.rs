@@ -8,6 +8,14 @@ use super::view::Carried;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
 /// Conditional constructs.
+/// The subject of a `when`. A subject that declares a variable lets no branch fix a name.
+#[derive(Clone, Copy)]
+enum WhenSubject<'n> {
+    Declared,
+    Absent,
+    Value(&'n SyntaxNode),
+}
+
 impl Lowering {
     pub(super) fn construct(&mut self, construct: &SyntaxNode, label: Option<&str>, result: Option<&Carried>) {
         match construct.kind.as_str() {
@@ -79,10 +87,10 @@ impl Lowering {
 
     fn when_statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
         self.condition(child(node, "expression"));
-        // The outer `None` is a `when` whose subject declares a variable, whose branches fix nothing.
         let subject = match child(node, "expression") {
-            Some(subject) => Some(Some(subject)),
-            None => (!has_token(node, "(")).then_some(None),
+            Some(subject) => WhenSubject::Value(subject),
+            None if has_token(node, "(") => WhenSubject::Declared,
+            None => WhenSubject::Absent,
         };
         let after = self.flow.new_block();
         let mut closed = false;
@@ -96,7 +104,7 @@ impl Lowering {
                 closed = true;
                 break;
             }
-            self.when_entry(&subject, entry, after, result);
+            self.when_entry(subject, entry, after, result);
         }
         if !closed {
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -104,7 +112,7 @@ impl Lowering {
         self.flow.move_to(after);
     }
 
-    fn when_entry(&mut self, subject: &Option<Option<&SyntaxNode>>, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
+    fn when_entry(&mut self, subject: WhenSubject<'_>, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
         for test in parts(entry) {
             if test.kind == "whenCondition" || test.kind == "whenGuard" {
                 self.expression(test, may_throw(test));
@@ -115,9 +123,12 @@ impl Lowering {
         self.flow.branch(then, next);
         self.flow.move_to(then);
         let conditions = children(entry, "whenCondition");
-        let name = subject.and_then(|subject| of_when_entry(subject, &conditions));
-        // The node that reads the name: the subject, or else a condition.
-        let read = subject.flatten().or_else(|| conditions.first().copied());
+        // The name the branch fixes, and the node that reads it: the subject, or else a condition.
+        let (name, read) = match subject {
+            WhenSubject::Declared => (None, None),
+            WhenSubject::Absent => (of_when_entry(None, &conditions), conditions.first().copied()),
+            WhenSubject::Value(value) => (of_when_entry(Some(value), &conditions), Some(value)),
+        };
         self.record_fixed(read, name);
         self.run(child(entry, "controlStructureBody"), result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);

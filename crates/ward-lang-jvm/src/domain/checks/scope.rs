@@ -169,21 +169,18 @@ fn local_in<'a>(holder: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
     if kids(declaration, "identifier").iter().any(|id| text(id) == name) {
         return Some(Declaration::unknown());
     }
-    declarator(declaration, "variableDeclarator", name).map(|value| Declaration {
+    declarator(declaration, "variableDeclarator", name).map(|one| Declaration {
         body: None,
         ty: kid(declaration, "typeType").map(text).unwrap_or_default(),
         modifiers: Vec::new(),
-        value,
+        value: kid(one, "variableInitializer"),
     })
 }
 
-/// The initializer of the declarator of `name`, when the declaration has one of that name.
-fn declarator<'a>(declaration: &'a SyntaxNode, kind: &str, name: &str) -> Option<Option<&'a SyntaxNode>> {
+/// The declarator of `name`, when the declaration has one of that name.
+fn declarator<'a>(declaration: &'a SyntaxNode, kind: &str, name: &str) -> Option<&'a SyntaxNode> {
     let list = kid(declaration, "variableDeclarators").unwrap_or(declaration);
-    kids(list, kind).into_iter().find_map(|one| {
-        let id = one.children.first()?;
-        (text(id) == name).then(|| kid(one, "variableInitializer"))
-    })
+    kids(list, kind).into_iter().find(|one| one.children.first().is_some_and(|id| text(id) == name))
 }
 
 fn parameter_in<'a>(owner: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
@@ -206,7 +203,7 @@ fn field_in<'a>(body: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
         let (declaration, kind) = kid(holder, "fieldDeclaration")
             .map(|d| (d, "variableDeclarator"))
             .or_else(|| kid(holder, "constDeclaration").map(|d| (d, "constantDeclarator")))?;
-        declarator(declaration, kind, name).map(|value| Declaration {
+        declarator(declaration, kind, name).map(|one| Declaration {
             body: Some(body),
             ty: kid(declaration, "typeType").map(text).unwrap_or_default(),
             modifiers: member
@@ -215,7 +212,7 @@ fn field_in<'a>(body: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
                 .filter(|c| c.kind.ends_with("modifier") || c.kind.ends_with("Modifier"))
                 .map(text)
                 .collect(),
-            value,
+            value: kid(one, "variableInitializer"),
         })
     })
 }

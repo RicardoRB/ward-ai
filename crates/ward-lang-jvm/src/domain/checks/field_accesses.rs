@@ -92,8 +92,8 @@ pub struct Field<'a> {
     pub is_private: bool,
     /// Whether it is static.
     pub is_static: bool,
-    /// Whether it is transient.
-    pub is_transient: bool,
+    /// The modifiers as written.
+    pub modifiers: Vec<String>,
     /// Whether an annotation marks it.
     pub annotated: bool,
 }
@@ -244,7 +244,7 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
         },
         is_private: modifiers.iter().any(|m| m == "private"),
         is_static: modifiers.iter().any(|m| m == "static"),
-        is_transient: modifiers.iter().any(|m| m == "transient"),
+        modifiers: modifiers.to_vec(),
         annotated: modifiers.iter().any(|m| m.starts_with('@')),
     }
 }

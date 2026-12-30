@@ -14,7 +14,7 @@ fn nested_type(member: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// The type names of the objects the static fields of the class are initialized with.
-fn created_statically<'a>(members: &[&'a SyntaxNode]) -> Vec<String> {
+fn created_statically(members: &[&SyntaxNode]) -> Vec<String> {
     members
         .iter()
         .filter(|member| holder_modifiers(member).iter().any(|m| m == "static"))

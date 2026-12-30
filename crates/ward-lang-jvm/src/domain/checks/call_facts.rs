@@ -15,6 +15,8 @@ const BLOCK_STATEMENT: &str = "blockStatement";
 const SEMICOLON: &str = "';'";
 const RETURN: &str = "'return'";
 const STATEMENT_PARTS: usize = 2;
+/// The target, the operator and the value of an assignment.
+const ASSIGNMENT_PARTS: usize = 3;
 const MIN_SWITCH_DEPTH: usize = 2;
 const MUST_BE_CLOSED: &str = "com.google.errorprone.annotations.MustBeClosed";
 
@@ -185,7 +187,7 @@ fn held_name(chain: &[&SyntaxNode], call: &SyntaxNode) -> Option<String> {
         }
         [_, statement, assignment]
             if statement.kind == STATEMENT
-            && assignment.children.len() == 3
+            && assignment.children.len() == ASSIGNMENT_PARTS
             && assignment.children[1].kind == "'='"
             && value(assignment) =>
         {
