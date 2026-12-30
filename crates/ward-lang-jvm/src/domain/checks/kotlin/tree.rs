@@ -106,8 +106,26 @@ fn whole_statement(visit: &Visit, own: &str) -> bool {
         .is_some_and(|statement| text(statement) == own)
 }
 
+const BUILDERS: [&str; 14] = [
+    "arrayOf",
+    "emptyArray",
+    "booleanArrayOf",
+    "byteArrayOf",
+    "charArrayOf",
+    "doubleArrayOf",
+    "floatArrayOf",
+    "intArrayOf",
+    "longArrayOf",
+    "shortArrayOf",
+    "ubyteArrayOf",
+    "uintArrayOf",
+    "ulongArrayOf",
+    "ushortArrayOf",
+];
+
 /// Reports each argument written with the spread operator, as detekt's `SpreadOperator` does,
-/// except one that passes on a `vararg` parameter of an enclosing function or the arguments of `main`.
+/// except one that passes on a `vararg` parameter of an enclosing function or the arguments of
+/// `main`, and one that builds its array in place.
 pub struct SpreadOperatorCheck {
     /// The message of each finding.
     pub message: String,
@@ -120,12 +138,27 @@ impl RuleCheck for SpreadOperatorCheck {
             let text = text(visit.node);
             if let Some(name) = text.strip_prefix('*')
                 && !passes_own_vararg(name.trim(), &visit)
+                && !builds_the_array(visit.node)
             {
                 found.push(RuleMatch::at(visit.node.span, self.message.clone()));
             }
         }
         found
     }
+}
+
+/// Whether the spread operand is a call that builds the array there, such as `arrayOf(..)`: the
+/// compiler passes that array on without a copy.
+fn builds_the_array(argument: &SyntaxNode) -> bool {
+    let mut node = match argument.children.last() {
+        Some(expression) => expression,
+        None => return false,
+    };
+    while node.kind != "postfixUnaryExpression" && node.children.len() == 1 {
+        node = &node.children[0];
+    }
+    let [callee, call] = node.children.as_slice() else { return false };
+    BUILDERS.contains(&text(callee).as_str()) && call.children.iter().all(|c| c.kind == "callSuffix")
 }
 
 fn passes_own_vararg(name: &str, visit: &Visit) -> bool {
