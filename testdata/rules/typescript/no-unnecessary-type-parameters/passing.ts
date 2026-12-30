@@ -18,3 +18,9 @@ const infer = <TData>(data: TData) => ({ data });
 function withDefault<U>(mapper = (value: string) => value as U) {
   return mapper;
 }
+function record<T>(seen: Map<string, T>): void {
+  log(seen);
+}
+function nested<T>(rows: Array<Set<T>>): number {
+  return rows.length;
+}
