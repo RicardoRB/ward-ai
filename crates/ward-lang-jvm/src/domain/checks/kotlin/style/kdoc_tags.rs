@@ -10,6 +10,7 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 const FUNCTION: &str = "functionDeclaration";
 const PARAM: &str = "@param";
+const MEMBER_PARENTS: [&str; 2] = ["classMemberDeclaration", "topLevelObject"];
 const DEPRECATED: &str = "@deprecated";
 /// The order of the block tags: who wrote it, how it is built, what goes in, what comes out, what
 /// else to read.
@@ -190,6 +191,14 @@ pub fn kdoc_illegal_tag(root: &SyntaxNode, _unit: &SourceUnit, message: &str) ->
         .collect()
 }
 
+fn banned_tags(kdoc: &SyntaxNode, banned: &[&str], message: &str) -> Vec<RuleMatch> {
+    kdoc_tags(kdoc)
+        .into_iter()
+        .filter(|tag| banned.contains(&tag.name.as_str()))
+        .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name)))
+        .collect()
+}
+
 fn tags_not_on(root: &SyntaxNode, kinds: &[&str], banned: &[&str], message: &str) -> Vec<RuleMatch> {
     let docs = KotlinDocs::new(root);
     let mut matches = Vec::new();
@@ -197,20 +206,22 @@ fn tags_not_on(root: &SyntaxNode, kinds: &[&str], banned: &[&str], message: &str
         let Some(kdoc) = docs.documenting(visit.node) else {
             continue;
         };
-        matches.extend(
-            kdoc_tags(kdoc)
-                .into_iter()
-                .filter(|tag| banned.contains(&tag.name.as_str()))
-                .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name))),
-        );
+        matches.extend(banned_tags(kdoc, banned, message));
     }
     matches
 }
 
-/// Each block tag in the KDoc of a property that only a function can take.
+/// Each block tag in the KDoc of a property that only a function can take. A variable declared in a
+/// block of code is not a property.
 #[must_use]
 pub fn kdoc_tags_on_property(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
-    tags_not_on(root, &["propertyDeclaration"], &NOT_ON_PROPERTY, message)
+    let docs = KotlinDocs::new(root);
+    visits_of(root, "propertyDeclaration")
+        .into_iter()
+        .filter(|visit| visit.parent().is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str())))
+        .filter_map(|visit| docs.documenting(visit.node))
+        .flat_map(|kdoc| banned_tags(kdoc, &NOT_ON_PROPERTY, message))
+        .collect()
 }
 
 /// Each block tag in the KDoc of a class or an object that only a function can take.
