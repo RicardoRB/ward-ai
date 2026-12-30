@@ -18,6 +18,8 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
         let name = leaf(label, LABEL).map(text);
         let body = code.get(index + 1);
         if let (Some(name), Some(body)) = (name, body)
+            // A label that starts with an underscore says that nothing has to name it, as for a binding.
+            && !name.starts_with("'_")
             && count_tokens(body, LABEL, &name) == 0
         {
             found.push(Found::sure(label.span));
