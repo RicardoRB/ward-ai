@@ -374,6 +374,33 @@ impl HandlerPair {
     }
 }
 
+/// The properties a spread of written objects gives: of one object, or of those a condition picks
+/// from, where a property that any of them gives counts; none when the content is unknown.
+fn spread_properties(value: &SyntaxNode) -> Option<Vec<(String, bool)>> {
+    if let Some(properties) = jsx::written_properties(value) {
+        return Some(properties);
+    }
+    let branches = match value.children.as_slice() {
+        [open, inner, _] if open.kind == "'('" => return spread_properties(picked(inner)),
+        [_, question, then, _, other] if question.kind == "'?'" => vec![then, other],
+        [_, and, then] if and.kind == "'&&'" => vec![then],
+        _ => return None,
+    };
+    let mut given = Vec::new();
+    for branch in branches {
+        given.extend(spread_properties(branch)?.into_iter().filter(|(_, null)| !null));
+    }
+    Some(given)
+}
+
+/// The expression inside parentheses.
+fn picked(inner: &SyntaxNode) -> &SyntaxNode {
+    match inner.children.as_slice() {
+        [only] if inner.kind == "expressionSequence" => only,
+        _ => inner,
+    }
+}
+
 /// What the attributes of an element give it, spreads of a written object included.
 #[derive(Default)]
 struct Given {
@@ -393,7 +420,7 @@ impl Given {
                 given.set(jsx::name(attribute), super::elements::null_value(attribute));
                 continue;
             };
-            match jsx::written_properties(spread) {
+            match spread_properties(spread) {
                 Some(properties) => properties.into_iter().for_each(|(name, null)| given.set(name, null)),
                 None => {
                     given.unknown = true;

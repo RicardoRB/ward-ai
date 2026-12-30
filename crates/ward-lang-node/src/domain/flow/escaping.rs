@@ -12,7 +12,7 @@
 use super::shapes::{argument_values, is_member, is_parenthesized_list, parenthesized_values};
 use super::syntax::{SKIPPED, first_identifier, parameter_list, statements, unwrap};
 use crate::domain::syntax::{first_of, parts, text};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use super::{BINARY_PARTS, INDEXED_PARTS};
 
@@ -55,6 +55,13 @@ impl Covered {
     }
 }
 
+/// A top-level constant that may be a table of entities.
+struct Table<'t> {
+    name: String,
+    declaration: &'t SyntaxNode,
+    covered: Covered,
+}
+
 /// The constant tables of a file that give characters their entities, by name.
 #[derive(Debug, Default)]
 pub(super) struct EscapeTables(HashMap<String, Covered>);
@@ -63,13 +70,20 @@ impl EscapeTables {
     /// The tables of the file of `program`: top-level `const` object literals that are not
     /// exported, hold only entities and are only ever read by key.
     pub(super) fn of(program: &SyntaxNode) -> Self {
-        let found = parts(program)
+        let tables: Vec<Table<'_>> = parts(program)
             .into_iter()
             .filter(|part| part.kind == "sourceElements")
             .flat_map(|elements| elements.children.iter())
             .filter_map(constant_table)
-            .filter(|(name, declaration, _)| only_read(program, name, declaration))
-            .map(|(name, _, covered)| (name, covered))
+            .collect();
+        if tables.is_empty() {
+            return Self::default();
+        }
+        let misused = Uses::misused(program, &tables);
+        let found = tables
+            .into_iter()
+            .filter(|table| !misused.contains(&table.name))
+            .map(|table| (table.name, table.covered))
             .collect();
         Self(found)
     }
@@ -426,7 +440,7 @@ fn is_entity(written: &str) -> bool {
 }
 
 /// The name, declaration and entities of a `const name = { ... }` element that is not exported.
-fn constant_table(element: &SyntaxNode) -> Option<(String, &SyntaxNode, Covered)> {
+fn constant_table(element: &SyntaxNode) -> Option<Table<'_>> {
     let [statement] = parts(element)[..] else {
         return None;
     };
@@ -449,7 +463,7 @@ fn constant_table(element: &SyntaxNode) -> Option<(String, &SyntaxNode, Covered)
     let written = parts(declaration);
     let (name, value) = (written.first()?, written.last()?);
     let covered = literal_table(unfrozen(strip(value)))?;
-    Some((text(name), declaration, covered))
+    Some(Table { name: text(name), declaration, covered })
 }
 
 /// The object of `Object.freeze(object)`, or `value` itself.
@@ -463,28 +477,65 @@ fn unfrozen(value: &SyntaxNode) -> &SyntaxNode {
     }
 }
 
-/// Whether every mention of `name` in `node`, besides its `declaration`, reads it by key.
-fn only_read(node: &SyntaxNode, name: &str, declaration: &SyntaxNode) -> bool {
-    if std::ptr::eq(node, declaration) {
-        return node.children.iter().skip(1).all(|child| only_read(child, name, declaration));
+/// Finds the names that a file uses in another way than reading them by key, in one walk for all
+/// the tables: a walk for each table makes a file of many constant objects slow.
+struct Uses<'t> {
+    declarations: HashMap<*const SyntaxNode, &'t str>,
+}
+
+impl<'t> Uses<'t> {
+    /// The names that `program` uses besides a read by key and their one declaration of `tables`.
+    fn misused(program: &SyntaxNode, tables: &'t [Table<'t>]) -> HashSet<String> {
+        let mut found = HashSet::new();
+        let mut names = HashSet::new();
+        found.extend(tables.iter().filter(|table| !names.insert(&table.name)).map(|table| table.name.clone()));
+        let declarations = tables.iter().map(|table| (std::ptr::from_ref(table.declaration), table.name.as_str())).collect();
+        Self { declarations }.collect(program, &mut found);
+        found
     }
-    if SKIPPED.contains(&node.kind.as_str()) || matches!(node.kind.as_str(), "propertyName" | "asExpression") {
-        return true;
+
+    fn collect(&self, node: &SyntaxNode, found: &mut HashSet<String>) {
+        if let Some(name) = self.declarations.get(&std::ptr::from_ref(node)) {
+            return self.declaration(node, name, found);
+        }
+        if SKIPPED.contains(&node.kind.as_str()) || matches!(node.kind.as_str(), "propertyName" | "asExpression") {
+            return;
+        }
+        let inner = parts(node);
+        if node.children.is_empty() || writes(&inner) {
+            return mentions(node, found);
+        }
+        if inner.len() == INDEXED_PARTS && text(inner[1]) == "[" {
+            self.read_by_key(inner[0], found);
+            return self.collect(inner[2], found);
+        }
+        if is_member(&inner) {
+            return self.collect(inner[0], found);
+        }
+        node.children.iter().for_each(|child| self.collect(child, found));
     }
-    if node.children.is_empty() {
-        return node.kind != "Identifier" || text(node) != name;
+
+    /// The declaration of the table `name`: its name is no use of it, and what its value mentions
+    /// is a use of any other table.
+    fn declaration(&self, node: &SyntaxNode, name: &str, found: &mut HashSet<String>) {
+        let mut others = HashSet::new();
+        if writes(&parts(node)) {
+            mentions(node, &mut others);
+        } else {
+            node.children.iter().for_each(|child| self.collect(child, &mut others));
+        }
+        others.remove(name);
+        found.extend(others);
+        node.children.iter().skip(1).for_each(|child| self.collect(child, found));
     }
-    let inner = parts(node);
-    if writes(&inner) {
-        return !mentions(node, name);
+
+    /// The object of an access by key: the one name it consists of is read as a table is.
+    fn read_by_key(&self, object: &SyntaxNode, found: &mut HashSet<String>) {
+        let mut others = HashSet::new();
+        self.collect(object, &mut others);
+        others.remove(&text(strip(object)));
+        found.extend(others);
     }
-    if inner.len() == INDEXED_PARTS && text(inner[1]) == "[" && text(strip(inner[0])) == name {
-        return only_read(inner[2], name, declaration);
-    }
-    if is_member(&inner) {
-        return only_read(inner[0], name, declaration);
-    }
-    node.children.iter().all(|child| only_read(child, name, declaration))
 }
 
 /// Whether the parts assign, delete, increment or decrement.
@@ -494,9 +545,13 @@ fn writes(inner: &[&SyntaxNode]) -> bool {
     assigns || changes
 }
 
-fn mentions(node: &SyntaxNode, name: &str) -> bool {
+/// Adds every identifier below `node`.
+fn mentions(node: &SyntaxNode, found: &mut HashSet<String>) {
     if node.children.is_empty() {
-        return node.kind == "Identifier" && text(node) == name;
+        if node.kind == "Identifier" {
+            found.insert(text(node));
+        }
+        return;
     }
-    node.children.iter().any(|child| mentions(child, name))
+    node.children.iter().for_each(|child| mentions(child, found));
 }

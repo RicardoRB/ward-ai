@@ -1,8 +1,9 @@
 //! The eslint checks of loops: an await in a loop body and a loop that cannot run twice.
 
-use super::pauses::Pauses;
+use super::delays::Delays;
+use super::subtests::Subtests;
 use super::tree::{NESTED_BODIES, child_of};
-use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -32,11 +33,76 @@ fn repeats(node: &SyntaxNode, index: usize) -> bool {
 
 /// Reports an `await` that a loop runs for each iteration, like ESLint `no-await-in-loop`. An
 /// `await` in a function inside the loop belongs to that function, and the iterated value of a
-/// `for-of` loop is evaluated once.
+/// `for-of` loop is evaluated once. A loop that awaits a delay in what it repeats is sequential on
+/// purpose (rate limit, polling, retry), so its awaits are not reported, and neither is
+/// `await t.test(..)` of `node:test`.
 #[derive(Debug, Clone)]
 pub struct AwaitInLoopCheck {
     message: String,
     certainty: Certainty,
+}
+
+/// One pass over a file: the awaits that no loop has claimed yet, and the findings.
+struct Walk<'t> {
+    delays: Delays<'t>,
+    subtests: Subtests,
+    /// The test contexts of the functions around the node.
+    contexts: Vec<String>,
+    pending: Vec<Span>,
+    reported: Vec<Span>,
+}
+
+impl<'t> Walk<'t> {
+    /// Walks `node`, under the innermost `call` whose arguments hold it, and says whether it awaits
+    /// a delay outside its nested functions.
+    fn node(&mut self, node: &'t SyntaxNode, call: Option<&'t SyntaxNode>) -> bool {
+        let start = self.pending.len();
+        let mut delayed = self.await_of(node);
+        let mut repeated = None;
+        let mut paced = false;
+        let context = (node.kind == "anonymousFunction")
+            .then(|| call.and_then(|call| self.subtests.context_of(call, node, &self.contexts)))
+            .flatten();
+        let outer = self.contexts.len();
+        self.contexts.extend(context);
+        let call = match node.kind.as_str() {
+            SINGLE if node.children.get(1).is_some_and(|part| part.kind == "arguments") => Some(node),
+            "functionBody" | "arrowFunctionBody" => None,
+            _ => call,
+        };
+        for (index, child) in node.children.iter().enumerate() {
+            let repeats = node.kind == LOOP && repeats(node, index);
+            if repeats {
+                repeated.get_or_insert(self.pending.len());
+            }
+            let child_delayed = self.node(child, call);
+            delayed |= child_delayed;
+            paced |= repeats && child_delayed;
+        }
+        self.contexts.truncate(outer);
+        if NESTED_BODIES.contains(&node.kind.as_str()) {
+            self.pending.truncate(start);
+            return false;
+        }
+        if let Some(first) = repeated {
+            let claimed = self.pending.drain(first..);
+            if !paced {
+                self.reported.extend(claimed);
+            }
+        }
+        delayed
+    }
+
+    fn await_of(&mut self, node: &'t SyntaxNode) -> bool {
+        let awaiting = node.kind == SINGLE && node.children.first().is_some_and(|first| first.kind == "'await'");
+        if !awaiting {
+            return false;
+        }
+        if !Subtests::awaits(node, &self.contexts) {
+            self.pending.push(node.span);
+        }
+        node.children.get(1).is_some_and(|operand| self.delays.is_delay(operand))
+    }
 }
 
 impl AwaitInLoopCheck {
@@ -47,63 +113,21 @@ impl AwaitInLoopCheck {
     }
 }
 
-/// One walk of a file for the awaits that its loops repeat.
-struct Walk<'w> {
-    check: &'w AwaitInLoopCheck,
-    pauses: Pauses,
-    /// The test contexts of the functions around the node.
-    contexts: Vec<String>,
-    matches: Vec<RuleMatch>,
-}
-
-impl Walk<'_> {
-    /// Walks `node`, which is in the repeated part of a loop or not, under the innermost `call`
-    /// whose arguments hold it.
-    fn collect<'t>(&mut self, node: &'t SyntaxNode, in_loop: bool, call: Option<&'t SyntaxNode>) {
-        let awaiting = node.kind == SINGLE
-            && node.children.first().is_some_and(|first| first.kind == "'await'");
-        if in_loop && awaiting && !self.pauses.awaits_subtest(node, &self.contexts) {
-            let found = RuleMatch::at(node.span, self.check.message.clone());
-            self.matches.push(found.with_certainty(self.check.certainty));
-        }
-        let context = (node.kind == "anonymousFunction")
-            .then(|| call.and_then(|call| self.pauses.context_of(call, node, &self.contexts)))
-            .flatten();
-        let entered = context.is_some();
-        self.contexts.extend(context);
-        let call = match node.kind.as_str() {
-            SINGLE if node.children.get(1).is_some_and(|part| part.kind == "arguments") => Some(node),
-            "functionBody" | "arrowFunctionBody" => None,
-            _ => call,
-        };
-        let nested = NESTED_BODIES.contains(&node.kind.as_str());
-        // a loop that pauses between its requests runs them in order on purpose
-        let paced = node.kind == LOOP && self.paces(node);
-        for (index, child) in node.children.iter().enumerate() {
-            let inside = !nested && !paced && (in_loop || (node.kind == LOOP && repeats(node, index)));
-            self.collect(child, inside, call);
-        }
-        if entered {
-            self.contexts.pop();
-        }
-    }
-
-    /// Whether a part of `node` that the loop repeats awaits a pause.
-    fn paces(&self, node: &SyntaxNode) -> bool {
-        node.children.iter().enumerate().any(|(index, child)| repeats(node, index) && self.holds_pause(child))
-    }
-
-    fn holds_pause(&self, node: &SyntaxNode) -> bool {
-        self.pauses.awaits_pause(node)
-            || !NESTED_BODIES.contains(&node.kind.as_str()) && node.children.iter().any(|child| self.holds_pause(child))
-    }
-}
-
 impl RuleCheck for AwaitInLoopCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
-        let mut walk = Walk { check: self, pauses: Pauses::of(root), contexts: Vec::new(), matches: Vec::new() };
-        walk.collect(root, false, None);
-        walk.matches
+        let mut walk = Walk {
+            delays: Delays::of(root),
+            subtests: Subtests::of(root),
+            contexts: Vec::new(),
+            pending: Vec::new(),
+            reported: Vec::new(),
+        };
+        walk.node(root, None);
+        walk.reported.sort_by_key(Span::start_offset);
+        walk.reported
+            .into_iter()
+            .map(|span| RuleMatch::at(span, self.message.clone()).with_certainty(self.certainty))
+            .collect()
     }
 }
 

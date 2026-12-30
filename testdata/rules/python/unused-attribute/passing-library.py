@@ -64,3 +64,21 @@ class Caller:
         self._fourth.arraysize = 10
         self._fifth.timeout = 1
         self._sixth.timeout = 1
+
+
+class Model(Base):
+    pass
+
+
+def adapt(config, model: Model):
+    config.verbose = True
+    model.table_name = "x"
+    Model.ordering = "id"
+
+
+class Plugin(flask.views.View):
+    pass
+
+
+Plugin.decorators_list = []
+Plugin().extra = True

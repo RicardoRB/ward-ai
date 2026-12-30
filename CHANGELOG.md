@@ -25,6 +25,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
   with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
   unresolved one at a time (#1406).
+- The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
+  of the file's length (#1406).
 - `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
   installations still get the install script (#1405).
 - The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
@@ -145,6 +147,23 @@ still change behavior. Breaking changes are called out under **Changed**.
   attribute that a set-up method of a test defines is no longer reported, and a Python class whose base the file does
   not declare is not judged. Some findings that were low certainty are now high, so a gate that passed can fail on
   them (#1412).
+- Six TypeScript and JavaScript rules decide from the types that Ward knows, or from what the file declares, and report
+  nothing when it knows none (#1412): `no-unsafe-argument`, `require-array-sort-compare`,
+  `use-unknown-in-catch-callback-variable`, `new-cap`, `no-unnecessary-type-assertion` and `missing-switch-default`. The
+  types behind the `no-unsafe-*` rules follow more of what the compiler does, among them guards, later assignments,
+  optional chains, generic overloads and `strictBindCallApply`. A project that sets neither that option nor `strict`
+  loses the findings that rest on it. Some findings that were low certainty are now high, so a gate that passed can fail
+  on them. The first run after the update reads the TypeScript types of the project again.
+- Rules that reported code written that way on purpose now read the code that shows it (#1413). `no-await-in-loop` leaves
+  a loop that waits between its steps alone. `ward:java/use-concurrent-hash-map` follows the writes of the map,
+  `ward:java/interruption` leaves a `CompletableFuture` alone, and `ward:java/thread-local-usage` a field that could not
+  be static. `ward:python/manual-list-copy`, `manual-list-comprehension` and `manual-dict-comprehension` report only
+  where a comprehension gives the same result, and the unused rules of Python count a name in a string as a use.
+  `ward:csharp/missing-frame-protection` reports only a project that may serve a page. Some findings that were low
+  certainty are now high, so a gate that passed can fail on them.
+- `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
+  no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
+  `ward format --check` once.
 - `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
   built-in class (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
@@ -247,6 +266,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
   (#1406).
 - A long Rust file with many calls of standard macros such as `println!` or `assert_eq!` is read much faster (#1406).
+- A long file that declares many names in one scope, such as a Python module of constants, is checked much faster (#1406).
+- A long JavaScript or TypeScript file with many top-level constants that hold objects is read much faster (#1406).
 - `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
   `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's

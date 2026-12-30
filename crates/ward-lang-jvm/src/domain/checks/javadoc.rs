@@ -4,7 +4,7 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{
-    Visit, first_descendant, leaf_text, leaves, text, visits,
+    Visit, first_descendant, leaf_text, leaves, only_modifiers_before, text, visits,
 };
 
 /// The text that opens a documentation comment.
@@ -240,25 +240,6 @@ pub(super) fn rows_of(comment: &SyntaxNode) -> Vec<Row> {
 pub(super) struct Declaration<'a> {
     outer: &'a SyntaxNode,
     parent: Option<&'a SyntaxNode>,
-}
-
-fn only_modifiers_before(
-    candidate: &SyntaxNode,
-    node: &SyntaxNode,
-    in_modifier: bool,
-    kinds: &BTreeSet<String>,
-) -> bool {
-    let inside = in_modifier || kinds.contains(candidate.kind.as_str());
-    if !candidate.children.is_empty() {
-        return candidate
-            .children
-            .iter()
-            .all(|child| only_modifiers_before(child, node, inside, kinds));
-    }
-    if !candidate.fields.contains_key("text") || candidate.kind == COMMENT {
-        return true;
-    }
-    inside || candidate.span.start_offset() >= node.span.start_offset()
 }
 
 impl<'a> Declaration<'a> {

@@ -7,6 +7,8 @@ pub mod design;
 pub mod documentation;
 mod flag_callers;
 pub use flag_callers::FlagParameterCheck;
+mod frame_protection;
+pub use frame_protection::FrameProtectionCheck;
 pub mod flow;
 mod idioms;
 mod modern;

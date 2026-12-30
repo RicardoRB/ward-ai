@@ -1,6 +1,6 @@
 //! What the tokens alone cannot tell, read from the tree: which `<` and `>` are generic brackets,
 //! which `|` delimit closure parameters or separate pattern alternatives, the braces of a `use`
-//! group and the tokens inside a macro's brackets.
+//! group, the `]` that ends an attribute and the tokens inside a macro's brackets.
 
 use super::parse::{Token, is_rule};
 use std::collections::HashMap;
@@ -17,6 +17,8 @@ pub(super) enum Role {
     ClosureClose,
     UseBrace,
     PatternBar,
+    /// The `]` of an attribute: no operand, so an operator after it is a prefix.
+    AttributeClose,
     Macro,
 }
 
@@ -84,6 +86,9 @@ fn mark(node: &SyntaxNode, marks: &mut Marks) {
             }
         }
         "pattern" => terminals(node, "'|'").for_each(|bar| marks.set(bar, Role::PatternBar)),
+        "outerAttribute" | "innerAttribute" => {
+            terminals(node, "']'").for_each(|close| marks.set(close, Role::AttributeClose));
+        }
         "macroInvocationSemi" => delimiters(node, marks),
         "delimTokenTree" | "macroRulesDef" => {
             if let (Some(first), Some(last)) = (first_token(node, marks), last_token(node, marks)) {

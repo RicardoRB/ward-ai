@@ -2,8 +2,7 @@ class Config:
     pass
 
 
-def configure(config):
-    config.verbose = True
+def configure():
     Config().loud = True
 
 
