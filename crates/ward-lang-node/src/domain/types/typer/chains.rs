@@ -30,9 +30,14 @@ impl<'t> Typer<'t> {
         };
         let receiver = found[0];
         let own = if optional { self.missing(&self.type_of(receiver)) } else { Stops::Never };
-        let inner = parts(receiver);
-        // a chain ends where it is put in parentheses or asserted to be there
-        let chained = inner.len() > 1 && token(inner[0]) != "(" && token(inner[1]) != "!";
+        let mut inner = parts(receiver);
+        // `!` does not end a chain, parentheses do
+        while let [asserted, bang] = inner.as_slice()
+            && token(bang) == "!"
+        {
+            inner = parts(asserted);
+        }
+        let chained = inner.len() > 1 && token(inner[0]) != "(";
         if own == Stops::May || !chained { own } else { own.max(self.stops(&inner)) }
     }
 

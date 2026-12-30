@@ -3,7 +3,8 @@
 
 use super::unsafe_any::{reports_in, unsafe_any};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_lang_node::domain::checks::lint::{RestrictTemplateCheck, StrictBooleanCheck, TemplatePolicy, Typed, UnnecessaryAssertionCheck, UnsafeSite};
+use ward_lang_node::domain::checks::lint::{
+    BooleanLiteralCompareCheck, RestrictTemplateCheck, StrictBooleanCheck, TemplatePolicy, Typed, UnnecessaryAssertionCheck, UnsafeSite};
 
 const LIBRARY: &str = "interface Array<T> { length: number; [n: number]: T; at(n: number): T | undefined; find(p: (x: T) => boolean): T | undefined; }
 interface String { length: number; }
@@ -89,10 +90,13 @@ fn an_optional_chain_adds_undefined_only_after_what_may_be_missing() {
     check_all(&assertion(), false, CHAINS, &[
         "gone?.s as boolean;",
         "here.o?.s as boolean;",
+        "gone?.o!.s as boolean;",
+        "gone?.o!.o.s as boolean;",
         "gone?.o.s as boolean;",
         "here.f?.() as boolean;",
         "declare const t: [a: O, b?: O]; t[1]?.s as boolean;",
     ]);
+    check_all(&assertion(), true, CHAINS, &["(gone?.o!).s as boolean;", "here!.o!.s as boolean;", "gone?.o! as O;"]);
     check_all(&strict_boolean(), true, CHAINS, &["if (gone?.s) {}", "if (here.o?.m()) {}", "if (gone?.o.s) {}"]);
 }
 
@@ -104,6 +108,16 @@ fn a_parameter_property_written_optional_may_be_missing_and_an_optional_any_stay
     assert!(!reports(&strict_boolean(), defaulted));
     let any = "class K { constructor(private readonly o?: any) {} m() { this.o.use(); } }";
     assert!(reports(&unsafe_any(UnsafeSite::Member), any));
+}
+
+#[test]
+fn a_call_after_a_non_null_assertion_stays_in_the_optional_chain() {
+    let called = "interface B { f(): boolean; n: B; s(): string; d: B; g(): B | undefined }\ndeclare const a: { b: B; d: B; g(): B | undefined } | undefined;\n";
+    let compare = Typed::new(BooleanLiteralCompareCheck::new("m".to_owned()));
+    check_all(&compare, false, called, &["if (a?.b!.f() === true) {}", "if (a?.b!.n.f() === true) {}", "if (a?.g()!.f() === true) {}"]);
+    check_all(&assertion(), false, called, &["a?.b!.s() as string;", "a?.d!.s() as string;"]);
+    check_all(&compare, true, called, &["if ((a?.b!).f() === true) {}", "if (a!.b!.f() === true) {}"]);
+    check_all(&assertion(), true, called, &["(a?.b!).s() as string;"]);
 }
 
 const ASSIGNED: &str = "declare function next(): any; declare function on(): boolean; declare const list: number[];\n";
