@@ -1,14 +1,172 @@
 == known(3)
 graph known(3)
-B0 [declaration@3, declaration@4, declaration@5] -> B1
-  p:name p:tags p:items r:name w:a r:tags w:b r:items w:c
+B0 [declaration@3, declaration@4, declaration@5, declaration@6, declaration@7] -> B1
+  p:name p:tags p:items r:name w:a r:tags w:b r:items w:c r:name w:d r:name w:e
   s:param name @#parameter(0)
   s:param tags @#parameter(0)
   s:param items @#parameter(0)
 B1 [exit]
-== unknown(0)
-graph unknown(0)
-B0 [declaration@8, declaration@9] -> B1
-  w:d w:e
-  s:call fetch(0)
+== Catalog#pick(1)
+graph Catalog#pick(1)
+B0 [declaration@15, declaration@16, declaration@17, expression@18, declaration@19, declaration@20] -> B1
+  p:other w:a w:b w:c r:other w:d r:other w:e
+  s:param other @#parameter(0)
+  s:member title@this(1)
+  s:call find(1)
+  s:call find@this(1)
+B1 [exit]
+== Catalog#find(1)
+graph Catalog#find(1)
+B0 [expression@22] -> B1
+  p:key
+  s:param key @#parameter(0)
+  s:member first@names(1)
+B1 [exit]
+== load(0)
+graph load(0)
+B0 [expression@24] -> B1
+B1 [exit]
+== run(0)
+graph run(0)
+B0 [declaration@26] -> B1
+  w:data
+  s:call load(0)
+B1 [exit]
+== Queue#drain(5)
+graph Queue#drain(5)
+B0 [declaration@32, declaration@33, declaration@34, declaration@35, declaration@36, declaration@37, declaration@38, declaration@39, declaration@40, declaration@41, declaration@42, declaration@43, declaration@44] -> B1
+  p:names p:seen p:rows p:table p:flag r:names w:a r:names w:b r:names w:c r:names w:d r:names w:e w:f r:names w:g r:names w:h w:i r:seen w:j r:rows w:k r:table w:l r:flag w:m
+  s:param names @#parameter(0)
+  s:param seen @#parameter(0)
+  s:param rows @#parameter(0)
+  s:param table @#parameter(0)
+  s:param flag @#parameter(0)
+  s:member first@names:String(1)
+  s:member last@names:String(1)
+  s:call min@names:String(0)
+  s:call max@names:String(0)
+  s:call randomElement@names:String(0)
+  s:call popLast@pending(0)
+  s:member isEmpty@$0(1)
+  s:call first@names:String(1)
+  s:member isEmpty@$0(1)
+  s:call last@names:String(1)
+  s:member pending@this(1)
+  s:member first@this.pending(1)
+  s:member first@seen:Set(1)
+  s:member first@rows:Array(1)
+B1 [exit]
+== single(1)
+graph single(1)
+B0 [return_statement@48] -> B1
+  p:value r:value
+  s:param value @#parameter(0)
+B1 [exit]
+== double(1)
+graph double(1)
+B0 [return_statement@49] -> B1
+  p:value r:value
+  s:param value @#parameter(0)
+B1 [exit]
+== doubleFirst(1)
+graph doubleFirst(1)
+B0 [return_statement@50] -> B1
+  p:number r:number
+  s:param number @#parameter(0)
+B1 [exit]
+== singleAfter(1)
+graph singleAfter(1)
+B0 [return_statement@51] -> B1
+  p:number r:number
+  s:param number @#parameter(0)
+B1 [exit]
+== typed(1)
+graph typed(1)
+B0 [expression@52] -> B1
+  p:item r:item
+  s:param item @#parameter(0)
+B1 [exit]
+== untyped(1)
+graph untyped(1)
+B0 [expression@53] -> B1
+  p:item r:item
+  s:param item @#parameter(0)
+B1 [exit]
+== untypedFirst(1)
+graph untypedFirst(1)
+B0 [expression@54] -> B1
+  p:entry r:entry
+  s:param entry @#parameter(0)
+B1 [exit]
+== typedAfter(1)
+graph typedAfter(1)
+B0 [expression@55] -> B1
+  p:entry r:entry
+  s:param entry @#parameter(0)
+B1 [exit]
+== Hiding#read(1)
+graph Hiding#read(1)
+B0 [expression@58] -> B1
+  p:held r:held
+  s:param held @#parameter(0)
+B1 [exit]
+== Owner#read(1)
+graph Owner#read(1)
+B0 [expression@62] -> B1
+  p:own
+  s:param own @#parameter(0)
+  s:member own@this(1)
+B1 [exit]
+== Account#shown(0)
+graph Account#shown(0)
+B0 [expression@67] -> B1
+B1 [exit]
+== North.Code#read(0)
+graph North.Code#read(0)
+B0 [expression@69] -> B1
+B1 [exit]
+== relabel(1)
+graph relabel(1)
+B0 [declaration@71] -> B1
+  p:label r:label r:label r:label w:label
+  s:param label @#parameter(0)
+B1 [exit]
+== after(2)
+graph after(2)
+B0 [condition@73] -> B4:true B3:false
+  p:caption p:source r:source w:caption
+  s:param caption @#parameter(0)
+  s:param source @#parameter(0)
+  s:member caption@source:Source(1)
+B1 [exit]
+B2 [expression@74] -> B1
+  r:caption
+B3 [empty] -> B2
+B4 [expression@73] -> B2
+  r:caption
+== Report#show(1)
+graph Report#show(1)
+B0 [expression@79, expression@80] -> B1
+  p:error r:error
+  s:param error @#parameter(0)
+  s:member error@this(1)
+B1 [exit]
+== twin(0)
+graph twin(0)
+B0 [expression@83] -> B1
+B1 [exit]
+== Elsewhere#twin(0)
+graph Elsewhere#twin(0)
+B0 [expression@84] -> B1
+B1 [exit]
+== taking(1)
+graph taking(1)
+B0 [entry] -> B1
+  p:twin
+  s:param twin @#parameter(0)
+B1 [exit]
+== calls(0)
+graph calls(0)
+B0 [expression@87] -> B1
+  s:call twin(0)
 B1 [exit]

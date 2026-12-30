@@ -75,7 +75,7 @@ pub(super) fn written(node: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) 
 }
 
 /// The user type a written type names; a function type names none, only its parts do.
-fn user_type(node: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn user_type(node: &SyntaxNode) -> Option<&SyntaxNode> {
     match node.kind.as_str() {
         "functionType" => None,
         "userType" => Some(node),

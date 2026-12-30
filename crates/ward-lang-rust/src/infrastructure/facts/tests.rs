@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::port::LanguageFrontend;
 
 #[path = "../../../tests/support/kept.rs"]
-mod kept;
+pub(super) mod kept;
 
 struct NoFrontend;
 

@@ -166,6 +166,8 @@ A rule file entry names the lowest version with `min-target-version`, such as `m
 
 A check can also read the version from the code it finds and ask for it per finding. `ward:python/outdated-version-block` reports an `if sys.version_info >= (3, 8)` test only when the project's Python version is 3.8 or later, because only then every supported interpreter gives the same answer; a project with a lower or unknown version gets no report for that test.
 
+`ward:python/timeout-error-alias` works the same way: `socket.timeout` is the built-in `TimeoutError` since Python 3.10 and `asyncio.TimeoutError` since Python 3.11, so each is reported only when the project's lowest Python version has it.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which
@@ -385,6 +387,34 @@ The cache key of such a file covers the declarations of the other files (signatu
 attributes, `use`, `mod` and macro definitions, the manifests) and which other files spell a name that
 the file declares or imports. Editing the body of a function leaves the key of every other file as it
 was.
+
+### Very large function bodies
+
+Ward does not work out the types inside a function body that is over a fixed limit. The time to infer the types of
+such a body grows with the integer literals that have no type suffix and that stand under operators, above all next to
+closures, and one body can take minutes. The body is counted after its macros are expanded, where `D` is the smaller of
+two counts: the integer literals without a suffix and the binary operations. It is over the limit when `D` is over
+2,000, or when `D` times the number of its closures plus one is over 50,000. Hand-written code is far below that; a test
+that a macro expands to thousands of literals can pass it. The value of a `const` or `static` counts in the same way.
+
+Inside such a function the rules above report nothing. Its signature is left out too, since nothing says how the
+parameters are used. The other rules read it as usual, the functions and items declared inside it and the rest of the
+file keep their types.
+
+Findings in other places can be lost too:
+
+- Every name written in the function counts as used, also the name of a local variable, a field or a method. An unused
+  item or import that shares a name with one of them, such as `count` or `len`, is not reported, in any file.
+- For the same reason `ward:rust/needless-pass-by-value` and `ward:rust/needless-pass-by-ref-mut` do not check the
+  parameters of a function whose name is written there, in any file.
+- When a `const` or a `const fn` that is left out gives the length of an array, the size and the type of that array are
+  unknown. The rules that read them, such as `ward:rust/clone-on-copy` and `ward:rust/large-enum-variant`, report nothing
+  about it in any file.
+
+The decision depends only on the source, so every machine and every run, cached or not, gives the same findings.
+`ward check --verbose` names each such function with the event `rust_facts_body_left_out` when the run works the types
+out; a run that takes its results from the cache does not name them. To have such a function checked, split it or give
+its literals a type suffix.
 
 ## Cache
 

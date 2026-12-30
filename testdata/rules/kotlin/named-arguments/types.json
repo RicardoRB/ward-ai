@@ -1,0 +1,15 @@
+{
+  "32:16": {
+    "call": {
+      "declaring": {"name": "drawing.Canvas"},
+      "name": "line",
+      "params": [
+        {"name": "int", "primitive": true},
+        {"name": "int", "primitive": true},
+        {"name": "int", "primitive": true},
+        {"name": "int", "primitive": true}
+      ],
+      "declaringAnnotations": ["kotlin.Metadata"]
+    }
+  }
+}

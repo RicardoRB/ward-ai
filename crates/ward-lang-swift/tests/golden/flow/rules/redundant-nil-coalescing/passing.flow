@@ -13,3 +13,261 @@ B0 [declaration@13, declaration@14, declaration@15, return_statement@16] -> B1
   s:param key @#parameter(0)
   s:member values@this(1)
 B1 [exit]
+== unknown(2)
+graph unknown(2)
+B0 [declaration@22, declaration@23, declaration@24, declaration@25, declaration@26] -> B1
+  p:box p:any w:d w:e r:box w:f r:any w:g w:h
+  s:param box @#parameter(0)
+  s:param any @#parameter(0)
+  s:call fetch(0)
+  s:member title@box:Box(1)
+  s:call decode(0)
+B1 [exit]
+== firsts(5)
+graph firsts(5)
+B0 [declaration@30, declaration@31, declaration@32, declaration@33, declaration@34, declaration@35, declaration@36, declaration@37, declaration@38, declaration@39, declaration@40, declaration@41, declaration@42] -> B1
+  p:errors p:other p:numbers p:lookup p:box r:numbers w:queue r:errors w:a r:other w:b r:numbers w:c r:numbers w:d r:errors w:e r:queue w:f r:errors w:g r:lookup w:h r:box w:i r:lookup w:j r:errors w:first r:first w:k
+  s:param errors @#parameter(0)
+  s:param other @#parameter(0)
+  s:param numbers @#parameter(0)
+  s:param lookup @#parameter(0)
+  s:param box @#parameter(0)
+  s:member first@errors:Error(1)
+  s:member last@other:Error(1)
+  s:call min@numbers:Array(0)
+  s:call max@numbers:Array(0)
+  s:call randomElement@errors:Error(0)
+  s:call popLast@queue:Int(0)
+  s:call first@errors:Error(1)
+  s:member values@lookup:Dictionary(1)
+  s:member first@lookup.values(1)
+  s:member items@box:Box(1)
+  s:member first@box.items(1)
+  s:member first@errors:Error(1)
+B1 [exit]
+== aliased(5)
+graph aliased(5)
+B0 [declaration@48, declaration@49, declaration@50, declaration@51, declaration@52] -> B1
+  p:one p:two p:table p:list p:unwrapped r:one w:a r:two w:b r:table w:c r:list w:d r:unwrapped w:e
+  s:param one @#parameter(0)
+  s:param two @#parameter(0)
+  s:param table @#parameter(0)
+  s:param list @#parameter(0)
+  s:param unwrapped @#parameter(0)
+B1 [exit]
+== Sequence#pick(1)
+graph Sequence#pick(1)
+B0 [expression@55] -> B1
+  p:head r:head
+  s:param head @#parameter(0)
+B1 [exit]
+== text(1)
+graph text(1)
+B0 [entry] -> B1
+  p:label
+  s:param label @#parameter(0)
+B1 [exit]
+== rebound(2)
+graph rebound(2)
+B0 [entry] -> B2
+  p:rows p:source
+  s:param rows @#parameter(0)
+  s:param source @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@60, expression@60] -> B2
+  r:rows w:label r:label
+B4 [expression@61, condition@62] -> B7:true B6:false
+  r:rows r:label r:source w:label
+  s:call forEach@rows:Int(1)
+  s:member label@source:Source(1)
+B5 [condition@63] -> B9:true B8:false
+  w:label r:source
+  s:member state@source:Source(1)
+B6 [empty] -> B5
+B7 [expression@62] -> B5
+  r:label
+B8 [return_statement@63] -> B1
+B9 [condition@64] -> B12:true B11:false
+  w:label r:source
+  s:member state@source:Source(1)
+B10 [expression@65, expression@66] -> B1
+  r:source w:label r:label r:label
+  s:member label@source:Source(1)
+  s:call go(1)
+B11 [empty] -> B10
+B12 [expression@64] -> B10
+  r:label
+== elsewhere(0)
+graph elsewhere(0)
+B0 [expression@69] -> B1
+B1 [exit]
+== holder(1)
+graph holder(1)
+B0 [entry] -> B1
+  p:hidden
+  s:param hidden @#parameter(0)
+B1 [exit]
+== Variadic#all(1)
+graph Variadic#all(1)
+B0 [expression@72] -> B1
+  p:parts r:parts
+  s:param parts @#parameter(0)
+B1 [exit]
+== twin(0)
+graph twin(0)
+B0 [expression@75] -> B1
+B1 [exit]
+== twin(1)
+graph twin(1)
+B0 [expression@76] -> B1
+  p:of
+  s:param of @#parameter(0)
+B1 [exit]
+== Other#twin(0)
+graph Other#twin(0)
+B0 [expression@78] -> B1
+B1 [exit]
+== generic(0)
+graph generic(0)
+B0 [expression@80] -> B1
+B1 [exit]
+== shadowed(0)
+graph shadowed(0)
+B0 [expression@81] -> B1
+B1 [exit]
+== calls(1)
+graph calls(1)
+B0 [expression@83, expression@84, expression@85, expression@86] -> B1
+  p:shadowed r:shadowed
+  s:param shadowed @#parameter(0)
+  s:call twin(0)
+  s:call generic(0)
+  s:call shadowed(0)
+  s:call load@client(0)
+B1 [exit]
+== inherited(0)
+graph inherited(0)
+B0 [expression@88] -> B1
+B1 [exit]
+== Child#read(0)
+graph Child#read(0)
+B0 [expression@90] -> B1
+  s:call inherited(0)
+B1 [exit]
+== own(5)
+graph own(5)
+B0 [expression@94, expression@95, expression@96, expression@97, expression@98, expression@99] -> B1
+  p:playlist p:seen p:nested p:deep p:spelled r:playlist r:playlist r:seen r:seen r:nested r:deep
+  s:param playlist @#parameter(0)
+  s:param seen @#parameter(0)
+  s:param nested @#parameter(0)
+  s:param deep @#parameter(0)
+  s:param spelled @#parameter(0)
+  s:member first@playlist:Playlist(1)
+  s:call randomElement@playlist:Playlist(0)
+  s:call popLast@seen:Set(0)
+  s:member last@seen:Set(1)
+  s:member first@nested:Array(1)
+B1 [exit]
+== wrapped(1)
+graph wrapped(1)
+B0 [expression@101] -> B1
+  p:spelled r:spelled
+  s:param spelled @#parameter(0)
+B1 [exit]
+== Sequence#min(0)
+graph Sequence#min(0)
+B0 [expression@104] -> B1
+B1 [exit]
+== overridden(1)
+graph overridden(1)
+B0 [expression@106] -> B1
+  p:scores r:scores
+  s:param scores @#parameter(0)
+  s:call min@scores:Int(0)
+B1 [exit]
+== Shadowed#read(1)
+graph Shadowed#read(1)
+B0 [expression@110] -> B1
+  p:mark r:mark
+  s:param mark @#parameter(0)
+B1 [exit]
+== unwritten(2)
+graph unwritten(2)
+B0 [condition@113] -> B4:true B3:false
+  p:count p:source r:source
+  s:param count @#parameter(0)
+  s:param source @#parameter(0)
+  s:member ready@source:Source(1)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [declaration@113, expression@113] -> B2
+  r:source w:count r:count
+  s:member count@source:Source(1)
+== closureShadow(2)
+graph closureShadow(2)
+B0 [expression@116] -> B1
+  p:total p:source r:source r:total
+  s:param total @#parameter(0)
+  s:param source @#parameter(0)
+  s:call each@source:Source(1)
+B1 [exit]
+== branches(0)
+graph branches(0)
+B0 [expression@124] -> B1
+  r:flagged
+B1 [exit]
+== produce(0)
+graph produce(0)
+B0 [expression@126] -> B1
+B1 [exit]
+== replaced(1)
+graph replaced(1)
+B0 [declaration@128, expression@129] -> B1
+  p:source r:source w:produce r:produce
+  s:param source @#parameter(0)
+  s:member value@source:Source(1)
+  s:call produce(0)
+B1 [exit]
+== Failing#run(0)
+graph Failing#run(0)
+B0 [entry] -> B2:exception B3
+B1 [exit]
+B2 [empty] -> B4 B1:exception
+B3 [expression@135] -> B2:exception B5
+  s:call work(0)
+B4 [expression@135] -> B5
+  r:error
+B5 [empty] -> B1
+== Derived#read(0)
+graph Derived#read(0)
+B0 [expression@141] -> B1
+B1 [exit]
+== bodies(2)
+graph bodies(2)
+B0 [condition@145] -> B4:true B3:false
+  p:amount p:source r:source w:amount
+  s:param amount @#parameter(0)
+  s:param source @#parameter(0)
+  s:member amount@source:Source(1)
+B1 [exit]
+B2 [empty] -> B5
+B3 [empty] -> B2
+B4 [expression@145] -> B2
+  r:amount
+B5 [empty] -> B6:true B7:false
+B6 [for_header@146, expression@146] -> B5
+  r:source w:amount r:amount
+  s:member amounts@source:Source(1)
+B7 [empty] -> B1
+== ordering(0)
+graph ordering(0)
+B0 [declaration@152] -> B1
+  w:early
+B1 [exit]
+== peek(0)
+graph peek(0)
+B0 [expression@151] -> B1
+B1 [exit]

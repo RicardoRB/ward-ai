@@ -220,6 +220,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("for-loop-set-mutations", c::for_loop_set_mutations),
     ("for-loop-writes", c::for_loop_writes),
     ("manual-list-copy", c::manual_list_copy),
+    ("check-and-remove-from-set", c::check_and_remove_from_set),
+    ("timeout-error-alias", c::timeout_error_alias),
     ("manual-list-comprehension", c::manual_list_comprehension),
     ("manual-dict-comprehension", c::manual_dict_comprehension),
     ("dict-init-mutate", c::dict_init_mutate),

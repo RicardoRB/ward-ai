@@ -25,6 +25,8 @@ mod flow_entries;
 mod free_function_sequences;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
+#[path = "support/kotlin_parent_edits.rs"]
+mod kotlin_parent_edits;
 #[path = "support/method_edits.rs"]
 mod method_edits;
 #[path = "incremental_cache/methods.rs"]
