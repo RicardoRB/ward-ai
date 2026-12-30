@@ -21,7 +21,8 @@ it with that rule alone. The verdicts:
 
 - **covered**: the `passing` fixture already holds it.
 - **not reported**: Ward is already right, but the fixture holds no such case.
-- **real false positive**: Ward reports code where the report is wrong. These are fixed in this branch.
+- **real false positive**: Ward reports code where the report is wrong. These are fixed in this branch, except those under
+  "Still reported, and known limits".
 - **taste**: the exception only makes the rule quieter. The rule does not change; see the owner's table.
 - **right finding**: the probe went past the exception, and what Ward reports is a true defect of the rule's kind.
 - **known limit**, **not fixed**, **outside**: see below.
@@ -989,6 +990,46 @@ Three findings of the probes are not fixed as exceptions of a rule:
 | `required-deinit` | an `actor` is reported, and called a class | none | report actors no longer, or keep them and say "type" in the message; owner decides |
 | `unused-parameter` | ignored/expected (detekt) | none | keep; Swift uses `_` |
 | `weak-cipher, weak-tls-protocol` | expert approval, legacy server | none | leave |
+
+## Still reported, and known limits
+
+These rows stay reported, or are fixed only in part. Each is kept because the syntax does not prove the exception.
+
+- `insecure-cookie`: `isSecure: false` on a call that is no cookie. An unknown callee can be a project's wrapper.
+- `xpath-injection`: quotes removed or escaped. The proof needs the place where the value is inserted.
+- `path-injection`: a path that is standardized and then compared by prefix.
+- `html-injection`: a chain of replacements, and `CFXMLCreateStringByEscapingEntities` with own entities.
+- Letters or digits tested alone, for command, SQL (table names) and XPath injection.
+- `tls-verification-disabled`: a pin read through `SecTrustCopyCertificateChain`, held in a `var` or another file, or
+  with the operands swapped.
+- `weak-tls-protocol`, `weak-hash`, `weak-cipher`: a refusal with a compound condition or more than the `throw`.
+- `valid-ibinspectable`: `Optional<String>`.
+- `duplicate-imports`: an explicit submodule.
+- `redundant-discardable-let`: a result builder whose name does not end in `Builder`.
+- `is-disjoint`: a rectangle held by `let a = CGRect(…)` with no written type.
+- `variable-declaration-usage-distance`: only a declaration first used in the checked statement leaves the count.
+- `discouraged-optional-boolean` (an override parameter, a get-only override) and `static-operator` (`~=` with a
+  function and an `Int`) are right findings.
+- `unneeded-throws-rethrows`: an override of one overload exempts every function of that name in the base class.
+- `unneeded-escaping`: an autoclosure function of another file is not seen.
+
+Where a fix is now silent and could be wrong:
+
+- `empty-xctest-method` misses a test class whose superclass name does not end in `Test`, `Tests`, `TestCase` or `Spec`.
+- `class-delegate-protocol` trusts a parent protocol whose name ends in `Delegate`.
+- `superfluous-else`: a value-returning body that is only `if a { return x } else { call() }`.
+- A security proof does not see what another file changes. A table of the file can be hidden by a member that an
+  extension of another file declares, and `contains` or `allSatisfy` can be redefined there:
+
+      let tables = ["a": "notes"]                       // the proof: every element is a constant
+      // another file: extension Store { var tables: [String: String] { load() } }
+
+      guard !name.contains("/"), !name.contains("..")   // the proof: the name holds neither
+      // another file: extension Sequence { func contains(_ part: String) -> Bool { false } }
+
+  Neither is in the project facts today, and no new cached fact was added for them.
+- A security proof knows a sink by the last part of its name. A function of a library with the name of a sink (`load`,
+  `send`) keeps a proof that another call would end; one that the file declares does not.
 
 ## Found outside the documented exceptions (not fixed here)
 
