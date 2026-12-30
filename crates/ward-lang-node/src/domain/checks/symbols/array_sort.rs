@@ -4,6 +4,7 @@
 //! `sort()`) or whose element type is unknown is not reported. The receiver type is the one the
 //! type facts give, or else the one the file writes.
 
+use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::type_text::{is_function_type, split_outer};
 use crate::domain::checks::written::Written;
@@ -30,7 +31,7 @@ impl RuleCheck for ArraySortCompareCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+        FactNeed::of(&TYPED_NODES, &[FactKind::Type])
     }
 
     fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {

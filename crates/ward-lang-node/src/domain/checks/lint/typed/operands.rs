@@ -369,8 +369,7 @@ impl TypedFind for UnsafeAnyCheck {
 
     fn declaring_nodes(&self) -> &'static [&'static str] {
         match self.site {
-            UnsafeSite::Return => &declared_result::FUNCTIONS,
-            UnsafeSite::Assignment => &[declared_result::VARIABLE],
+            UnsafeSite::Return | UnsafeSite::Assignment => &declared_result::DECLARING,
             _ => &[],
         }
     }

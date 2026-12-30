@@ -3,6 +3,7 @@
 //! is a promise, by the type facts or else by what the file writes; a schema builder or a class with
 //! a `catch` of its own, and a receiver of unknown type, are not reported.
 
+use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
 use crate::domain::checks::written::types::{members, text_of};
@@ -95,7 +96,7 @@ impl RuleCheck for UnknownCatchVariableCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+        FactNeed::of(&TYPED_NODES, &[FactKind::Type])
     }
 
     fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {

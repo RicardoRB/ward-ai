@@ -37,6 +37,7 @@ pub use values::{
     OnlyThrowErrorCheck, UnaryMinusCheck, UnboundMethodCheck,
 };
 
+use crate::domain::checks::TYPED_NODES;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
@@ -90,7 +91,7 @@ impl<F: TypedFind> RuleCheck for Typed<F> {
     }
 
     fn needs(&self) -> FactNeed {
-        let mut nodes = vec![EXPRESSION, SEQUENCE, TEMPLATE];
+        let mut nodes = TYPED_NODES.to_vec();
         nodes.extend(self.find.declaring_nodes());
         FactNeed::of(&nodes, &self.find.kinds())
     }

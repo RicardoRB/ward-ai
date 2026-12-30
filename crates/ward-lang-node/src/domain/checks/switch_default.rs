@@ -8,6 +8,7 @@
 mod domain;
 mod labels;
 
+use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
 use crate::domain::checks::written::syntax::{child, joined, unwrap};
@@ -50,7 +51,11 @@ impl RuleCheck for SwitchDefaultCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        if self.typed { FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Shape, FactKind::Members]) } else { FactNeed::none() }
+        if self.typed {
+            FactNeed::of(&TYPED_NODES, &[FactKind::Type, FactKind::Shape, FactKind::Members])
+        } else {
+            FactNeed::none()
+        }
     }
 
     fn matches_viewed(&self, root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {

@@ -11,18 +11,20 @@ use crate::domain::checks::lint::text::{
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
-/// The nodes that declare a function.
-pub(super) const FUNCTIONS: [&str; 6] = [
+/// The nodes that declare a function or a variable. The checks of returns and of assignments ask
+/// about all of them, so that one run over the unit answers both.
+pub(super) const DECLARING: [&str; 7] = [
     "arrowFunctionDeclaration",
     "anonymousFunction",
     "functionDeclaration",
     "propertyMemberDeclaration",
     "generatorMethod",
     "getAccessor",
+    VARIABLE,
 ];
 
 /// The node that declares a variable.
-pub(super) const VARIABLE: &str = "variableDeclaration";
+const VARIABLE: &str = "variableDeclaration";
 
 /// Whether the declared type of `node` may take `any`, as the facts say it; none when they do not.
 fn takes_any(types: &UnitTypeFacts, node: &SyntaxNode) -> Option<bool> {

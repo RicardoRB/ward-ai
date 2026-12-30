@@ -5,6 +5,7 @@
 //! whether or not it stands behind an `@`. A name that another package, the platform or a value of another object chose is left
 //! alone, and so is a callee that nothing known says anything about.
 
+use crate::domain::checks::TYPED_NODES;
 use super::new_cap_component::{LocalTypes, Signature, is_component_function, is_element_factory};
 use crate::domain::checks::written::syntax::arguments;
 use crate::domain::checks::scoped::support::sort_by_start;
@@ -31,7 +32,7 @@ impl RuleCheck for NewCapCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Call])
+        FactNeed::of(&TYPED_NODES, &[FactKind::Type, FactKind::Call])
     }
 
     fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
