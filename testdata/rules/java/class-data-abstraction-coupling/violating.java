@@ -10,3 +10,7 @@ class Violating {
     Object o8 = new A8();
   }
 }
+
+class Elements {
+  Object[] all = new Object[] {new B1(), new B2(), new B3(), new B4(), new B5(), new B6(), new B7(), new B8()};
+}
