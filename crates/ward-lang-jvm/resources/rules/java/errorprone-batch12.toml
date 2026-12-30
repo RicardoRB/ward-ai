@@ -125,6 +125,13 @@ not-shape = [
   "(^ (statement 'do' ..))",
   "(statement 'try' (block '{' .. (_ (^ (methodCall IDENTIFIER/^assert/ (arguments ..)))) '}') ..)",
 ]
+next-of = "blockStatement"
+not-next-shape = ["(^ (methodCall IDENTIFIER/^fail$/ (arguments ..)))"]
+every-ancestor-kinds = ["methodDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(methodDeclaration _ #main|setUp|tearDown ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|After|BeforeClass|AfterClass|BeforeEach|AfterEach|BeforeAll|AfterAll) ..))) ..)",
+]
 message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
 '''
 
