@@ -353,8 +353,18 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression $x@chain (comparisonOperator '>=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '&&' (expression $x (comparisonOperator '<'|'<=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
-  "(expression (expression $x@chain (comparisonOperator '<') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '||' (expression $x (comparisonOperator '>='|'>') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+  "(expression (expression $x@chain (comparisonOperator $lo:'>=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) $hi:'&&' (expression $x (comparisonOperator '<'|'<=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+  "(expression (expression $x@chain (comparisonOperator '<') (& $lo:_ (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/)))) '||' (expression $x (comparisonOperator '>='|'>') (& $hi:_ (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/)))))",
+]
+# An out-of-range test on floats is not the negation of a range: NaN passes neither side.
+not-shape = [
+  "(expression (expression _ (comparisonOperator '<') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))) '||' _)",
+  "(expression _ '||' (expression _ (comparisonOperator '>='|'>') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))))",
+]
+# The `&&` shape binds $lo and $hi to its operators, which no constant is named, so only `||` bounds are looked up.
+not-root-shape = [
+  "(^ (constantItem .. $lo:_ ':' (^ #f32|f64) ..))",
+  "(^ (constantItem .. $hi:_ ':' (^ #f32|f64) ..))",
 ]
 message = "use the contains method of a range"
 '''
