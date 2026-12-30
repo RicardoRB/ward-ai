@@ -8,3 +8,13 @@ final class CounterTest {
   void tearDown() {
   }
 }
+
+final class MarkedTest {
+  @Test
+  void countsUp() {
+  }
+
+  @Deprecated
+  void tearDown() { // hit
+  }
+}
