@@ -111,7 +111,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
 shape = [
-  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration _ #clone (formalParameters '(' ')') ..))))",
+  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration _ #clone (formalParameters '(' ')') ..))) (! (^ (expression (expression 'super') '.' (methodCall #clone (arguments '(' ')'))))))",
 ]
 message = "class implements Cloneable but does not define clone"
 '''
