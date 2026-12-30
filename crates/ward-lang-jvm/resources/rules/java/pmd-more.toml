@@ -80,6 +80,7 @@ body = '''
 check = "text-pattern"
 target = "comments"
 header-before = ["packageDeclaration", "importDeclaration"]
+header-pattern = "(?i)copyright|licen[cs]e|spdx|all rights reserved|\\(c\\)|©"
 documented-files = ["package-info.java"]
 pattern = "\\A(?:[^\\n]*\\n){6,}|(?:\\A|\\n)(?![^\\n]*(?:http://|https://|ftp://))[^\\n]{101,}"
 message = "comment is longer than six lines or has a line over one hundred characters"

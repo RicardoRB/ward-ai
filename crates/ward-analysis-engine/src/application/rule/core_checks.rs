@@ -349,6 +349,7 @@ fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, Bod
         at_match,
         skip_inside: body.optional_strings("skip-inside")?,
         header_before: body.optional_strings("header-before")?,
+        header_pattern: regex(body, "header-pattern")?,
         documented_files: body.optional_strings("documented-files")?,
     };
     Ok(unit(TextMatchCheck::new(

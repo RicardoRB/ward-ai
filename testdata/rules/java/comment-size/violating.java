@@ -1,3 +1,12 @@
+/* Copyright (c) Example. */
+/*
+ * design one
+ * two
+ * three
+ * four
+ * five
+ * six
+ */
 package x;
 
 class Violating {

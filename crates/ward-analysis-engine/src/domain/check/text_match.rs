@@ -50,9 +50,12 @@ pub struct TextRule {
     /// The kinds of node whose inner lines are data, not code: the `lines` target leaves out the
     /// lines between the first and the last line of such a node.
     pub skip_inside: BTreeSet<String>,
-    /// The kinds of node that end the header of a file: the `comments` targets leave out the
-    /// comments before the first of them, such as a licence.
+    /// The kinds of node that end the header of a file: the `comments` targets leave out the first
+    /// comment of the file when it stands before the first of them and matches `header_pattern`.
     pub header_before: BTreeSet<String>,
+    /// What marks the first comment as a header, such as a licence; every first comment before
+    /// those kinds is one without it. Line comments on lines below each other are one comment.
+    pub header_pattern: Option<JavaRegex>,
     /// The names of the files whose documentation comment before those kinds documents the file's
     /// declaration and is no header.
     pub documented_files: BTreeSet<String>,
@@ -130,34 +133,54 @@ impl TextMatchCheck {
         } else {
             self.filter.plain_kinds()
         };
-        let body_start = self.body_start(root);
+        let header = self.header_spans(root);
         let name = unit.path().rsplit(['/', '\\']).next().unwrap_or_default();
         let documented = self.rule.documented_files.contains(name);
         visits(root, &|kind| kinds.contains(kind))
             .into_iter()
             .map(|visit| Item {
-                text: visit
-                    .node
-                    .fields
-                    .get(TEXT_FIELD)
-                    .cloned()
-                    .unwrap_or_else(|| text(visit.node)),
+                text: written(visit.node),
                 span: visit.node.span,
             })
             .filter(|item| {
-                item.span.start_offset() >= body_start || documented && item.text.starts_with("/**")
+                !header.contains(&item.span.start_offset()) || documented && item.text.starts_with("/**")
             })
             .collect()
     }
 
-    /// Where the header of the file ends: at the first node of the `header_before` kinds, or at the
-    /// start of a file that has none.
-    fn body_start(&self, root: &SyntaxNode) -> usize {
-        visits(root, &|kind| self.rule.header_before.contains(kind))
+    /// Where the parts of the header comment start: the first comment of the file, with the line
+    /// comments that go on from it, when it stands before the first node of the `header_before`
+    /// kinds and matches the header pattern.
+    fn header_spans(&self, root: &SyntaxNode) -> BTreeSet<usize> {
+        let body_start = visits(root, &|kind| self.rule.header_before.contains(kind))
             .into_iter()
             .map(|visit| visit.node.span.start_offset())
             .min()
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let mut comments = visits(root, &|kind| kind == COMMENT_KIND)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|node| node.span.start_offset() < body_start);
+        let Some(first) = comments.next() else {
+            return BTreeSet::new();
+        };
+        let mut found = vec![first];
+        for next in comments {
+            let goes_on = found.last().is_some_and(|last| {
+                written(last).starts_with("//")
+                    && written(next).starts_with("//")
+                    && next.span.start_line() == last.span.end_line() + 1
+            });
+            if !goes_on {
+                break;
+            }
+            found.push(next);
+        }
+        let header = found.iter().map(|node| written(node)).collect::<Vec<_>>().join("\n");
+        if self.rule.header_pattern.as_ref().is_some_and(|pattern| !pattern.is_match(&header)) {
+            return BTreeSet::new();
+        }
+        found.into_iter().map(|node| node.span.start_offset()).collect()
     }
 
     fn header(&self, source: &str) -> Item {
@@ -225,6 +248,11 @@ impl RuleCheck for TextMatchCheck {
             .map(|hit| self.report(hit))
             .collect()
     }
+}
+
+/// The text of a comment or string node.
+fn written(node: &SyntaxNode) -> String {
+    node.fields.get(TEXT_FIELD).cloned().unwrap_or_else(|| text(node))
 }
 
 /// The comments without the line comments that go on from the line above, at the same column.
