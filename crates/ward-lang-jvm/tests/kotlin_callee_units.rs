@@ -98,7 +98,7 @@ fn an_ancestor_declared_in_another_file_of_the_project_leaves_print_unknown() {
     let base = "package shop\nopen class Base {\n    fun println(vararg parts: String) {}\n}\n";
     assert_eq!(beside(&output(), WORKER, base), Vec::<usize>::new());
     let silent = "package shop\nopen class Base\n";
-    assert_eq!(beside(&output(), WORKER, silent), Vec::<usize>::new());
+    assert_eq!(beside(&output(), WORKER, silent), [4]);
     let library = "package shop\nclass Worker : Thread() {\n    fun report() {\n        println(\"x\")\n    }\n}\n";
     assert_eq!(beside(&output(), library, silent), [4]);
 }
@@ -287,4 +287,29 @@ fn a_function_of_the_file_stands_in_an_extension_unless_the_receiver_shows_one_t
     assert_eq!(alone(&arguments(), recursive), [2]);
     let spread = "fun pack(vararg parts: Int) {}\nfun Sheet.fill() = pack(1, 2, 3, 4)\n";
     assert_eq!(alone(&arguments(), spread), Vec::<usize>::new());
+}
+
+const FORMAT_EXTENSION: &str = "package shop\nfun Format.one() {\n    println(\"x\")\n}\nfun <T : Any> Format.two(x: T) {\n    println(\"x\")\n}\n";
+
+#[test]
+fn a_project_class_of_another_file_whose_parents_are_all_read_prints_on_the_standard_output() {
+    let plain = "package shop\ninterface Format {\n    fun encode(x: String): String\n}\n";
+    assert_eq!(beside(&output(), FORMAT_EXTENSION, plain), [3, 6]);
+    let far = "package shop\nopen class Base(val n: Int)\n";
+    let child = "package shop\nclass C : Base(1) {\n    fun log() {\n        println(\"x\")\n    }\n}\n";
+    assert_eq!(beside(&output(), child, far), [4]);
+    for other in [
+        "package shop\nclass Format {\n    fun println(x: String) {}\n}\n",
+        "package shop\nclass Format {\n    fun println(x: Missing) {}\n}\n",
+        "package shop\nclass Format(val println: (String) -> Unit)\n",
+        "package shop\nclass Format {\n    val println = { x: String -> x }\n}\n",
+        "package shop\nclass Format : Missing()\n",
+        "package shop\nclass Format(x: Sink) : Missing by x\n",
+        "package shop\ntypealias Parent = Missing\nclass Format : Parent()\n",
+        "package shop\nopen class Middle : Missing()\nclass Format : Middle()\n",
+        "package shop\nexpect class Format\n",
+        "package shop\nclass Format : () -> Unit\n",
+    ] {
+        assert_eq!(beside(&output(), FORMAT_EXTENSION, other), Vec::<usize>::new(), "{other}");
+    }
 }

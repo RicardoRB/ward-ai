@@ -123,7 +123,7 @@ impl<'a> File<'a> {
             Named::Reaches(callee) => Some(callee),
             Named::Nothing => None,
             Named::Unknown => {
-                let lacks = self.library_receiver_lacks(receiver, &name, (node, above), call.name);
+                let lacks = self.receiver_lacks(receiver, &name, (node, above), call.name);
                 (!lacks).then_some(Callee::Hidden)
             }
         }

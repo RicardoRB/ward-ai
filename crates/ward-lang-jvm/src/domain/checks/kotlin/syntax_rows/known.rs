@@ -5,7 +5,7 @@ use super::instances::has_type_parameter;
 use super::scopes::declarations_of_file;
 use super::visibility::{File, Lookup};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{CallTarget, TypeMembers};
+use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeMembers};
 use ward_analysis_engine::domain::check::visits;
 
 impl<'a> File<'a> {
@@ -17,21 +17,28 @@ impl<'a> File<'a> {
         let listed = |name: &str| members.ancestors.iter().any(|a| a.name.rsplit('.').next() == Some(name));
         !members.unreadable_ancestor
             && written.iter().all(|name| name.as_deref().is_some_and(listed))
-            && !self.has_other_file_ancestor(members)
-            && !members.inherited_methods.iter().any(|method| method.name == call.name && takes(method, call.args))
+            && !self.inherits_one_that_may_take(members, call)
     }
 
-    /// Whether the project declares one of the ancestors in another file, whose stored members
-    /// may miss some or misread a `vararg`.
+    /// Whether the project declares one of the ancestors in another file.
     fn has_other_file_ancestor(&self, members: &TypeMembers) -> bool {
         members.project_ancestors.iter().any(|name| !self.own.contains(name))
     }
 
+    /// Whether an inherited member may take the call. What is stored of a class of another file
+    /// does not say which parameter is a `vararg`, so there any member of the name may.
+    fn inherits_one_that_may_take(&self, members: &TypeMembers, call: &Lookup<'_>) -> bool {
+        if self.has_other_file_ancestor(members) {
+            return holds(&members.inherited_methods, &members.inherited_fields, call.name)
+                || members.unresolved_names.iter().any(|name| name == call.name);
+        }
+        members.inherited_methods.iter().any(|method| method.name == call.name && takes(method, call.args))
+    }
+
     /// Whether the facts show that the type `written`, the receiver of the extension at the end of
-    /// `place`, is a class of a library with no member called `name`. What is stored of a class
-    /// that another file of the project declares may miss some of its members, and a parent that
-    /// does not resolve, so it is never taken to lack one.
-    pub(super) fn library_receiver_lacks(&self, written: &SyntaxNode, simple: &str, place: (&SyntaxNode, &[&SyntaxNode]), name: &str) -> bool {
+    /// `place`, has no member called `name`: it and all its ancestors are read, and none holds a
+    /// function or a property of the name, read or left out.
+    pub(super) fn receiver_lacks(&self, written: &SyntaxNode, simple: &str, place: (&SyntaxNode, &[&SyntaxNode]), name: &str) -> bool {
         let (extension, above) = place;
         // The facts are only asked for a type written at the top level, where no expression
         // around it can answer for it.
@@ -40,14 +47,12 @@ impl<'a> File<'a> {
             return false;
         }
         let Some(user) = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node) else { return false };
-        let library = self.types.reach_of(&user.span).is_none();
-        library
-            && self.types.members_of(&user.span).is_some_and(|members| {
-                !members.unreadable_ancestor
-                    && members.unresolved_methods == 0
-                    && members.project_ancestors.is_empty()
-                    && !holds_member(members, name)
-            })
+        self.types.members_of(&user.span).is_some_and(|members| {
+            !members.unreadable_ancestor
+                && !holds(&members.methods, &members.fields, name)
+                && !holds(&members.inherited_methods, &members.inherited_fields, name)
+                && !members.unresolved_names.iter().any(|unread| unread == name)
+        })
     }
 
     /// Whether a value with these members may have a member called `name`.
@@ -67,13 +72,12 @@ impl<'a> File<'a> {
     }
 }
 
-/// Whether the members hold a function, a field or a property getter that `name` may call.
-fn holds_member(members: &TypeMembers, name: &str) -> bool {
+/// Whether there is a function, a field or a property getter that `name` may call.
+fn holds(methods: &[CallTarget], fields: &[FieldRef], name: &str) -> bool {
     let mut letters = name.chars();
     let getter: String = letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default();
     let getter = format!("get{getter}");
-    members.methods.iter().chain(members.inherited_methods.iter()).any(|m| m.name == name || m.name == getter)
-        || members.fields.iter().chain(members.inherited_fields.iter()).any(|field| field.name == name)
+    methods.iter().any(|m| m.name == name || m.name == getter) || fields.iter().any(|field| field.name == name)
 }
 
 /// Whether the facts' method takes the arguments of the call.

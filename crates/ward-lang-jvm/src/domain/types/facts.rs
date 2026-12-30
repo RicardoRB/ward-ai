@@ -201,6 +201,13 @@ impl FactTable<'_> {
         Some(CallTarget { body, ..found })
     }
 
+    fn unresolved_names(&self, class: &JvmClass, ancestors: &[String]) -> Vec<String> {
+        let inherited = ancestors.iter().filter_map(|name| self.classes().find(name));
+        let mut names: Vec<String> = class.unresolved.iter().map(|member| member.name.clone()).collect();
+        names.extend(inherited.flat_map(|owner| owner.unresolved.iter().map(|member| member.name.clone()).collect::<Vec<_>>()));
+        names
+    }
+
     fn members_of(&self, class: &JvmClass) -> TypeMembers {
         let names = self.ancestor_names(class);
         let mut inherited_methods = Vec::new();
@@ -213,6 +220,7 @@ impl FactTable<'_> {
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
             unresolved_methods: class.unresolved.len(),
+            unresolved_names: self.unresolved_names(class, &names),
             project_ancestors: names.iter().filter(|name| self.classes().declares(name)).map(|name| display(name)).collect(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),

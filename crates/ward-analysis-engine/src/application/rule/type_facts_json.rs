@@ -144,6 +144,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
         project_ancestors: strings(members.get("projectAncestors"))?,
+        unresolved_names: strings(members.get("unresolvedNames"))?,
         ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
         base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,

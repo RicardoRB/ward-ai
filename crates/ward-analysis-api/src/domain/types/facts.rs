@@ -231,6 +231,9 @@ pub struct TypeMembers {
     pub methods: Arc<[CallTarget]>,
     /// How many declared methods are left out of `methods` because a type they name is unknown.
     pub unresolved_methods: usize,
+    /// The names of the members of the type and its ancestors that are left out because a type
+    /// they name is unknown; empty when the language does not give them.
+    pub unresolved_names: Vec<String>,
     /// The fields the type declares.
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
