@@ -5,6 +5,10 @@ use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
+/// Where the branch stands among the children of an `if` without `else`, and how many there are.
+const THEN: usize = 4;
+const IF_WITHOUT_ELSE: usize = 5;
+
 /// Whether the `readExternal` at `visit` is guarded by such a flag.
 #[must_use]
 pub fn filled_once(visit: &Visit<'_>) -> bool {
@@ -75,7 +79,7 @@ fn guards(body: &SyntaxNode, flag: &str) -> bool {
         return false;
     };
     let parts = &first.children;
-    if parts.first().is_none_or(|k| k.kind != "'if'") || parts.len() != 5 {
+    if parts.first().is_none_or(|k| k.kind != "'if'") || parts.len() != IF_WITHOUT_ELSE {
         return false;
     }
     let condition = text(&parts[2]);
@@ -84,9 +88,9 @@ fn guards(body: &SyntaxNode, flag: &str) -> bool {
         return false;
     }
     if negated {
-        return all.len() == 1 && sets(&parts[4], flag);
+        return all.len() == 1 && sets(&parts[THEN], flag);
     }
-    leaves(&parts[4]) && all.iter().skip(1).any(|statement| kid(statement, "statement").is_some_and(|s| is_set(s, flag)))
+    leaves(&parts[THEN]) && all.iter().skip(1).any(|statement| kid(statement, "statement").is_some_and(|s| is_set(s, flag)))
 }
 
 fn is_set(statement: &SyntaxNode, flag: &str) -> bool {

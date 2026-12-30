@@ -247,12 +247,15 @@ fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
     returned(statement).is_some_and(|e| text(e) == value)
 }
 
+/// The children of an `if` statement without `else`.
+const IF_WITHOUT_ELSE: usize = 5;
+
 /// The tests of an `if` whose branch answers false: `if (other instanceof X) return false;`.
 fn rejected(body: &SyntaxNode, parameter: &str) -> Vec<Span> {
     nodes(body)
         .into_iter()
-        .filter(|node| node.kind == "statement" && node.children.len() >= 5 && token(&node.children[0]) == "if")
-        .filter(|node| matches!(text(&node.children[4]).as_str(), "returnfalse;" | "{returnfalse;}"))
+        .filter(|node| node.kind == "statement" && node.children.len() >= IF_WITHOUT_ELSE && token(&node.children[0]) == "if")
+        .filter(|node| matches!(text(&node.children[IF_WITHOUT_ELSE - 1]).as_str(), "returnfalse;" | "{returnfalse;}"))
         .flat_map(|node| nodes(&node.children[2]))
         .filter(|test| matches!(test.children.as_slice(), [tested, operator, _] if token(operator) == "instanceof" && is_name(tested, parameter)))
         .map(|test| test.span)

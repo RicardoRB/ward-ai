@@ -7,6 +7,10 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
 const EXPRESSION: &str = "expression";
+/// Where the branches stand among the children of an `if` statement.
+const THEN: usize = 4;
+const ELSE: usize = 6;
+const IF_WITHOUT_ELSE: usize = 5;
 
 /// Whether the left side of `(x % 2) == 1` at `visit` is shown not to be negative.
 #[must_use]
@@ -208,8 +212,8 @@ fn by_if(parent: &SyntaxNode, child: &SyntaxNode, name: &str) -> bool {
     let Some(condition) = parts.get(2) else {
         return false;
     };
-    let then = parts.get(4).is_some_and(|s| s.span == child.span);
-    let other = parts.get(6).is_some_and(|s| s.span == child.span);
+    let then = parts.get(THEN).is_some_and(|s| s.span == child.span);
+    let other = parts.get(ELSE).is_some_and(|s| s.span == child.span);
     (then && proves(condition, name)) || (other && refutes(condition, name))
 }
 
@@ -225,7 +229,7 @@ fn after_exit(block: &SyntaxNode, child: &SyntaxNode, name: &str) -> bool {
         .filter_map(|statement| statement.children.first())
         .any(|statement| {
             let parts = &statement.children;
-            parts.len() == 5 && parts[0].kind == "'if'" && refutes(&parts[2], name) && leaves(&parts[4])
+            parts.len() == IF_WITHOUT_ELSE && parts[0].kind == "'if'" && refutes(&parts[2], name) && leaves(&parts[THEN])
         })
 }
 

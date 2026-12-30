@@ -656,9 +656,9 @@ fn is_lock(root: &SyntaxNode, key: &str) -> bool {
     let types = declared_types(root, key);
     key.ends_with(".writeLock()")
         || !types.is_empty()
-            && types
-                .iter()
-                .all(|ty| matches!(ty.as_str(), "Lock" | "ReentrantLock" | "WriteLock") && !redefines(root, ty, &["java.util.concurrent.locks", "java.util.concurrent.locks.ReentrantReadWriteLock"]))
+        && types
+            .iter()
+            .all(|ty| matches!(ty.as_str(), "Lock" | "ReentrantLock" | "WriteLock") && !redefines(root, ty, &["java.util.concurrent.locks", "java.util.concurrent.locks.ReentrantReadWriteLock"]))
 }
 
 /// Whether a statement before the code, in a block below `block`, releases the lock again.

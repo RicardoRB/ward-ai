@@ -7,6 +7,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
 const EXPRESSION: &str = "expression";
+/// The children of `(value)`.
+const PARENTHESIZED: usize = 3;
 
 /// The types whose `submit` and `schedule` run a task on a thread of theirs.
 const EXECUTORS: [&str; 7] = [
@@ -59,7 +61,7 @@ pub(super) fn unwrapped<'a>(visit: Visit<'a>) -> Visit<'a> {
     let mut ancestors = visit.ancestors;
     let mut node = visit.node;
     loop {
-        let parens = ancestors.last().is_some_and(|parent| parent.kind == "primary" && parent.children.len() == 3);
+        let parens = ancestors.last().is_some_and(|parent| parent.kind == "primary" && parent.children.len() == PARENTHESIZED);
         let wraps = if parens {
             ancestors.pop();
             ancestors.pop()
