@@ -106,7 +106,7 @@ fn class_member(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink
     let flags = child(node, "propertyMemberBase").map_or(0, |base| modifiers(&leaves(base)));
     let name = child(node, PROPERTY_NAME);
     match (name, child(node, CALL_SIGNATURE)) {
-        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags | optional(node), decorated),
+        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags | optional(node) | receiver(Some(signature)), decorated),
         (Some(name), None) => property(node, name, flags, decorated, sink),
         _ => other(node, flags, decorated, sink),
     }
@@ -126,13 +126,21 @@ fn optional(node: &SyntaxNode) -> u32 {
     if has_token(node, "?") { Member::OPTIONAL } else { 0 }
 }
 
+/// The flag of a signature whose written `this` parameter is `void`.
+fn receiver(signature: Option<&SyntaxNode>) -> u32 {
+    let void_this = signature
+        .and_then(|signature| find(signature, "parameterList").or_else(|| find(signature, "formalParameterList")))
+        .is_some_and(|list| parts(list).iter().any(|parameter| sigs::is_this_parameter(parameter) && leaves(parameter).last().is_some_and(|token| token == "void")));
+    if void_this { Member::THIS_VOID } else { 0 }
+}
+
 fn other(node: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
     if let Some(accessor) = child(node, "getAccessor") {
         let name = text_of(child(accessor, "getter").and_then(|getter| child(getter, CLASS_ELEMENT_NAME)));
         sink.add(Member::new(name, sigs::returns(accessor), Vec::new(), flags, decorated));
     } else if let Some(abstract_member) = child(node, "abstractDeclaration")
         && let (Some(name), Some(signature)) = (child(abstract_member, "identifier"), child(abstract_member, CALL_SIGNATURE)) {
-            sink.method(text(name), sigs::of(signature), Member::ABSTRACT, decorated);
+            sink.method(text(name), sigs::of(signature), Member::ABSTRACT | receiver(Some(signature)), decorated);
         }
 }
 
@@ -174,7 +182,7 @@ pub fn object_type(object_type: &SyntaxNode, sink: &mut MemberSink) {
             match part.kind.as_str() {
                 "propertySignatur" => property_signature(part, sink),
                 "methodSignature" => {
-                    let flags = if has_token(part, "?") { Member::OPTIONAL } else { 0 };
+                    let flags = optional(part) | receiver(child(part, CALL_SIGNATURE));
                     let sig = child(part, CALL_SIGNATURE).map_or_else(empty_sig, sigs::of);
                     sink.method(unquote(&text_of(child(part, PROPERTY_NAME))), sig, flags, Vec::new());
                 }

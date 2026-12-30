@@ -259,7 +259,9 @@ fn own(members: &[Member], owner: &str) -> Own {
     for member in members {
         if member.is_method() {
             methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
-        } else {
+        }
+        // a method that reads no receiver is also a value that can be handed on, as a field is
+        if !member.is_method() || member.has(Member::THIS_VOID) {
             fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations: Vec::new(), accessibility: None });
         }
     }
