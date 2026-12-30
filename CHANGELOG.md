@@ -17,6 +17,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
+  older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
+  be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
+- Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).

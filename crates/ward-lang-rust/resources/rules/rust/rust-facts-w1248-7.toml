@@ -38,6 +38,7 @@ message = "this takes the plain integer out of a NonZero value only to convert i
 
 [[rules]]
 id = "ward:rust/index-refutable-slice"
+min-target-version = "1.42"
 language = "rust"
 capability = "TYPES"
 severity = "warning"

@@ -67,6 +67,11 @@ shape = [
 not-shape = [
   "(expression (| INTEGER_LITERAL FLOAT_LITERAL) '%' (| INTEGER_LITERAL FLOAT_LITERAL))",
 ]
+# Whether a remainder is zero does not depend on the signs.
+not-parent-shape = [
+  "(expression _ (comparisonOperator '=='|'!=') (expression (literalExpression INTEGER_LITERAL/^0$/)))",
+  "(expression (expression (literalExpression INTEGER_LITERAL/^0$/)) (comparisonOperator '=='|'!=') _)",
+]
 certainty = "low"
 message = "the remainder takes the sign of the dividend and panics on a zero divisor; use rem_euclid, checked_rem or a wrapping form"
 '''

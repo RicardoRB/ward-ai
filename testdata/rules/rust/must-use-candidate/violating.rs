@@ -15,3 +15,20 @@ impl Counter {
         self.value.checked_mul(2)
     }
 }
+
+pub struct Plain;
+
+pub fn plain() -> Plain {
+    Plain
+}
+
+mod inner {
+    #[must_use]
+    pub struct Token;
+}
+
+pub struct Token;
+
+pub fn outer_token(n: u8) -> Token {
+    Token
+}

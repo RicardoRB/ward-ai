@@ -30,3 +30,6 @@ pub fn escaped() {}
 ///
 ///     indented code is skipped
 pub fn list() {}
+
+/// Runs on NixOS with SQLite, PostgreSQL, WebRTC and OpenTelemetry under MinGW.
+pub fn platforms() {}
