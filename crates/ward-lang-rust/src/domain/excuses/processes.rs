@@ -1,13 +1,12 @@
 //! The children that are reaped, or never made, though the function does not wait on the binding.
-use super::{Place, at_places, attributes, place};
+use super::{ITEM_DEPTH, Place, at_places, attributes, place};
 use crate::domain::trees::{child, find, leaves, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// A child that is killed with an awaited `kill`, which waits for it, and a `spawn` that ends a test which has to
 /// panic there.
-pub fn zombie_processes(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn zombie_processes(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
         let Some(at) = above.iter().rposition(|one| one.kind == "function_") else { return };
@@ -26,14 +25,15 @@ fn killed(node: &SyntaxNode, function: &SyntaxNode) -> bool {
     let mut all = Vec::new();
     leaves(function, &mut all);
     let tokens: Vec<String> = all.into_iter().map(text).collect();
-    tokens.windows(7).any(|window| {
-        window[0] == bound && window[1..].iter().map(String::as_str).eq([".", "kill", "(", ")", ".", "await"])
-    })
+    let awaited = [".", "kill", "(", ")", ".", "await"];
+    tokens
+        .windows(awaited.len() + 1)
+        .any(|window| window[0] == bound && window[1..].iter().map(String::as_str).eq(awaited))
 }
 
 /// Whether `node` is in the last statement of a `should_panic` test: the test fails when that statement returns.
 fn panics_there(node: &SyntaxNode, above: &[&SyntaxNode]) -> bool {
-    let tested = above.iter().rev().take(3).flat_map(|one| attributes(one)).any(|one| one == "should_panic");
+    let tested = above.iter().rev().take(ITEM_DEPTH).flat_map(|one| attributes(one)).any(|one| one == "should_panic");
     let last = above
         .last()
         .and_then(|function| child(function, "blockExpression"))

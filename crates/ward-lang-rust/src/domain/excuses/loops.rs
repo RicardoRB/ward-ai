@@ -4,7 +4,6 @@ use super::{Place, at_places, place};
 use crate::domain::trees::{all, child, children, leaves, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 fn tokens(node: &SyntaxNode) -> Vec<String> {
     let mut found = Vec::new();
@@ -13,7 +12,7 @@ fn tokens(node: &SyntaxNode) -> Vec<String> {
 }
 
 /// `for x in value.iter()` of a type of its own, which need not implement `IntoIterator` for a reference.
-pub fn explicit_iter_loop(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn explicit_iter_loop(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     let iterable: BTreeSet<String> = all(root, "traitImpl")
         .into_iter()
@@ -36,7 +35,7 @@ pub fn explicit_iter_loop(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &Unit
 
 /// A counting loop that reads another index than its counter from the same collection: the items alone do not give
 /// that one.
-pub fn needless_range_loop(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn needless_range_loop(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
         let bound = child(node, "expression").and_then(|range| children(range, "expression").nth(1));
@@ -68,7 +67,7 @@ fn reads_elsewhere(node: &SyntaxNode, collection: &str, counter: &str) -> bool {
 }
 
 /// A `while` of a flag that a macro of the body assigns, such as an arm of `select!`.
-pub fn while_immutable_condition(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn while_immutable_condition(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
         let (Some(condition), Some(body)) = (child(node, "expression"), child(node, "blockExpression")) else { return };
@@ -81,7 +80,7 @@ pub fn while_immutable_condition(root: &SyntaxNode, matched: &BTreeSet<Place>, _
 }
 
 /// A `while let` over an iterator that the function uses again after the loop, which a `for` loop would consume.
-pub fn while_let_on_iterator(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn while_let_on_iterator(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
         if node.kind != "predicateLoopExpression" {

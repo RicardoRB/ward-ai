@@ -1,10 +1,9 @@
 //! An `async fn` that never awaits and yet has to be `async`: the file hands its result on as a future, passes it
 //! as a function that returns one, or an attribute macro rewrites it.
-use super::{Place, at_places, attributes, function_name, place, takes_self};
+use super::{ITEM_DEPTH, Place, at_places, attributes, function_name, place, takes_self};
 use crate::domain::trees::{leaves, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The attributes of the language itself, which leave the signature of a function as it is written.
 const BUILT_IN: [&str; 20] = [
@@ -19,7 +18,7 @@ struct Uses {
     method: bool,
 }
 
-pub fn unused_async(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn unused_async(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let uses = uses(root);
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
@@ -33,7 +32,7 @@ pub fn unused_async(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFa
 /// Whether an attribute that the language does not define, on the function or on its item, may need `async`.
 fn rewritten(function: &SyntaxNode, above: &[&SyntaxNode]) -> bool {
     std::iter::once(function)
-        .chain(above.iter().rev().take(3).copied())
+        .chain(above.iter().rev().take(ITEM_DEPTH).copied())
         .flat_map(attributes)
         .any(|attribute| !BUILT_IN.contains(&attribute.as_str()))
 }

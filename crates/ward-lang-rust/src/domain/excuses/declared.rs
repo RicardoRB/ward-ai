@@ -279,7 +279,7 @@ pub(super) fn referred(ty: &str) -> &str {
     if let Some(lifetime) = ty.strip_prefix('\'') {
         ty = lifetime.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
     }
-    ty = ty.strip_prefix("mut").filter(|rest| !rest.starts_with(|c: char| c == '_' || c == ':')).unwrap_or(ty);
+    ty = ty.strip_prefix("mut").filter(|rest| !rest.starts_with(['_', ':'])).unwrap_or(ty);
     for pointer in ["Box<", "Arc<", "Rc<"] {
         if let Some(inner) = ty.strip_prefix(pointer).and_then(|rest| rest.strip_suffix('>')) {
             return referred(inner);

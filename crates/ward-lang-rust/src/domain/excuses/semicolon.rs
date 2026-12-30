@@ -4,7 +4,6 @@ use super::{Place, at_places, function_name, place};
 use crate::domain::trees::{child, find, name, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The macros of the standard library and of `log` and `tracing` that expand to `()`.
 const UNIT_MACROS: [&str; 14] = [
@@ -12,7 +11,7 @@ const UNIT_MACROS: [&str; 14] = [
     "eprintln", "error", "info", "print", "println", "trace",
 ];
 
-pub fn unnecessary_semicolon(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn unnecessary_semicolon(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut returning = HashMap::new();
     collect_functions(root, &mut returning);
     let proof = Unit { returning };

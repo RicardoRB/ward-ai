@@ -4,9 +4,8 @@ use super::{Place, at_places, attributes, place};
 use crate::domain::trees::text;
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
-pub fn used_underscore_binding(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn used_underscore_binding(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     let mut read_in_every_build = HashSet::new();
     let mut conditional = Vec::new();
@@ -43,7 +42,7 @@ fn compiled_under_cfg(node: &SyntaxNode) -> bool {
     let conditional = |one: &SyntaxNode| attributes(one).any(|name| name == "cfg" || name == "cfg_attr");
     conditional(node)
         || node.kind == "statement"
-            && std::iter::successors(node.children.iter().next(), |one| one.children.iter().next()).any(conditional)
+        && std::iter::successors(node.children.iter().next(), |one| one.children.iter().next()).any(conditional)
 }
 
 /// Whether `node` is the left side of an assignment.

@@ -1,5 +1,5 @@
 //! The shape rules whose matches the rest of the file can excuse (#1414).
-use crate::domain::excuses::{self, Excuse, excusing, excusing_typed};
+use crate::domain::excuses::{self, Excuse, excusing};
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody, forbidden_node};
 
 fn excused(excuse: Excuse) -> CheckFactory {
@@ -10,7 +10,7 @@ fn excused(excuse: Excuse) -> CheckFactory {
 }
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let excuses: [(&str, Excuse); 22] = [
+    let excuses: [(&str, Excuse); 23] = [
         ("rust-as-ptr-cast-mut", excuses::as_ptr_cast_mut),
         ("rust-assign-op-pattern", excuses::assign_op_pattern),
         ("rust-assigning-clones", excuses::assigning_clones),
@@ -18,6 +18,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("rust-explicit-outlives-requirements", excuses::explicit_outlives_requirements),
         ("rust-get-unwrap", excuses::get_unwrap),
         ("rust-insecure-random", excuses::insecure_random),
+        ("rust-iter-count", excuses::iter_count),
         ("rust-macro-metavars-in-unsafe", excuses::macro_metavars_in_unsafe),
         ("rust-manual-bit-width", excuses::manual_bit_width),
         ("rust-manual-inspect", excuses::manual_inspect),
@@ -34,13 +35,5 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("rust-while-immutable-condition", excuses::while_immutable_condition),
         ("rust-while-let-on-iterator", excuses::while_let_on_iterator),
     ];
-    let typed = CheckFactory::with_modifiers(|body: &RuleBody, table| {
-        let inner = forbidden_node(body, table.clone())?;
-        Ok(BuiltCheck::Unit(excusing_typed(Box::new(inner), excuses::iter_count)))
-    });
-    excuses
-        .into_iter()
-        .map(|(name, excuse)| (name.to_owned(), excused(excuse)))
-        .chain([("rust-iter-count".to_owned(), typed)])
-        .collect()
+    excuses.into_iter().map(|(name, excuse)| (name.to_owned(), excused(excuse))).collect()
 }

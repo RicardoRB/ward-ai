@@ -31,33 +31,29 @@ pub use unused_self::unused_self;
 use crate::domain::trees::{child, find, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+/// How far above a function the attributes written on its item can sit.
+const ITEM_DEPTH: usize = 3;
 
 /// A region of a file, by its start and end offset.
 pub type Place = (usize, usize);
 
 /// The places, among those the shape matched, at which the match is not reported.
-pub type Excuse = fn(&SyntaxNode, &BTreeSet<Place>, &UnitTypeFacts) -> BTreeSet<Place>;
+pub type Excuse = fn(&SyntaxNode, &BTreeSet<Place>) -> BTreeSet<Place>;
 
 struct Excusing {
     inner: Box<dyn RuleCheck>,
     excuse: Excuse,
-    typed: bool,
 }
 
 /// The shape check `inner` without its matches at the places that `excuse` names. The file is walked only when the
 /// shape matches.
 #[must_use]
 pub fn excusing(inner: Box<dyn RuleCheck>, excuse: Excuse) -> Box<dyn RuleCheck> {
-    Box::new(Excusing { inner, excuse, typed: false })
-}
-
-/// Like [`excusing`], for an excuse that also asks the type facts of expressions.
-#[must_use]
-pub fn excusing_typed(inner: Box<dyn RuleCheck>, excuse: Excuse) -> Box<dyn RuleCheck> {
-    Box::new(Excusing { inner, excuse, typed: true })
+    Box::new(Excusing { inner, excuse })
 }
 
 impl RuleCheck for Excusing {
@@ -66,29 +62,25 @@ impl RuleCheck for Excusing {
     }
 
     fn needs(&self) -> FactNeed {
-        if self.typed {
-            FactNeed::of(&["expression", "pathExpression", "literalExpression"], &[FactKind::Type])
-        } else {
-            self.inner.needs()
-        }
+        self.inner.needs()
     }
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        self.kept(root, self.inner.matches(root, unit), &UnitTypeFacts::default())
+        self.kept(root, self.inner.matches(root, unit))
     }
 
     fn matches_typed(&self, root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        self.kept(root, self.inner.matches_typed(root, unit, types), types)
+        self.kept(root, self.inner.matches_typed(root, unit, types))
     }
 }
 
 impl Excusing {
-    fn kept(&self, root: &SyntaxNode, found: Vec<RuleMatch>, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+    fn kept(&self, root: &SyntaxNode, found: Vec<RuleMatch>) -> Vec<RuleMatch> {
         if found.is_empty() {
             return found;
         }
         let matched = found.iter().filter_map(|one| one.span.as_ref().map(|span| (span.start_offset(), span.end_offset()))).collect();
-        let excused = (self.excuse)(root, &matched, types);
+        let excused = (self.excuse)(root, &matched);
         found
             .into_iter()
             .filter(|one| !one.span.is_some_and(|span| excused.contains(&(span.start_offset(), span.end_offset()))))

@@ -5,9 +5,8 @@ use super::{Place, at_places, place};
 use crate::domain::trees::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
-pub fn is_multiple_of(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn is_multiple_of(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {

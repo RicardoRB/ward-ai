@@ -4,9 +4,8 @@ use super::{Place, at_places, function_name, place, takes_self};
 use crate::domain::trees::{child, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
-pub fn unused_self(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn unused_self(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut methods = HashMap::new();
     count_methods(root, (0, 0), &mut methods);
     let mut excused = BTreeSet::new();

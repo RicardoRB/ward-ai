@@ -4,7 +4,6 @@ use super::{Place, at_places, attributes, place};
 use crate::domain::trees::{all, child, children, find, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The places of `matched` that `excused` says to leave out.
 fn leave_out<'a>(
@@ -28,7 +27,7 @@ fn method(node: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
 }
 
 /// `pointer.as_ptr() as *mut T` of a `NonNull`, whose `as_ptr` already gives a `*mut`.
-pub fn as_ptr_cast_mut(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn as_ptr_cast_mut(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     leave_out(root, matched, |node, above| {
         let receiver = node.children.first().and_then(method).map(|(receiver, _)| receiver);
@@ -37,7 +36,7 @@ pub fn as_ptr_cast_mut(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTyp
 }
 
 /// `a = a - b` where nothing shows that the type has `-=`: a type of its own can have `Sub` without `SubAssign`.
-pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     let assignable: BTreeSet<String> = all_impls(root)
         .into_iter()
@@ -70,7 +69,7 @@ fn all_impls(root: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// `target = source.clone()` where nothing shows that `clone_from` of the type reuses the old value: a derived
 /// `Clone` has the default `clone_from`, which clones and assigns.
-pub fn assigning_clones(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn assigning_clones(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     leave_out(root, matched, |node, above| {
         let reuses = |ty: String| {
@@ -81,7 +80,7 @@ pub fn assigning_clones(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTy
 }
 
 /// `8 * size_of::<T>()` of a pointer, a reference, an array or a tuple, which have no `BITS`.
-pub fn manual_bit_width(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn manual_bit_width(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     leave_out(root, matched, |node, _| {
         find(node, "genericArgs")
             .and_then(|arguments| find(arguments, "type_"))
@@ -91,7 +90,7 @@ pub fn manual_bit_width(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTy
 
 /// `receiver.map(..)` of a `Poll`, which has no `inspect`: the receiver is the call of a `poll` method, or of a
 /// function of the file that returns a `Poll`.
-pub fn manual_inspect(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn manual_inspect(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     leave_out(root, matched, |node, above| {
         let Some((receiver, _)) = method(node) else { return false };
@@ -102,7 +101,7 @@ pub fn manual_inspect(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitType
 }
 
 /// `result.ok().expect(..)` where the error is a type parameter without `Debug`: `Result::expect` needs it.
-pub fn ok_expect(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn ok_expect(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut typer = Typer::of(root);
     leave_out(root, matched, |node, above| {
         let Some((ok, _)) = method(node) else { return false };

@@ -3,10 +3,9 @@ use super::{Place, at_places, place};
 use crate::domain::trees::{all, child, find, leaves, name, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// A bound `T: 'a` on a type whose fields hold no `&'a T`: nothing infers it, so it is required.
-pub fn explicit_outlives_requirements(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn explicit_outlives_requirements(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
         let declares = matches!(node.kind.as_str(), "structStruct" | "tupleStruct" | "enumeration");
@@ -41,7 +40,7 @@ fn inferred(item: &SyntaxNode) -> bool {
 
 /// An unsafe block of a macro into which no code of the caller can come: each of its metavariables is a name, a
 /// lifetime or a literal, or stands after a `.` where only the name of a field or a method can.
-pub fn macro_metavars_in_unsafe(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn macro_metavars_in_unsafe(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
         let definition = above.iter().rev().find(|one| one.kind == "macroRulesDefinition");
@@ -61,11 +60,14 @@ fn tokens(node: &SyntaxNode) -> Vec<String> {
     found.into_iter().map(text).collect()
 }
 
+/// The tokens that declare a metavariable: `$`, its name, `:` and its fragment.
+const DECLARATION: usize = 4;
+
 /// Whether every metavariable that the matchers of `definition` declare holds a name, by the metavariable.
 fn fragments(definition: &SyntaxNode) -> HashMap<String, bool> {
     let tokens = tokens(definition);
     let mut names = HashMap::new();
-    for window in tokens.windows(4) {
+    for window in tokens.windows(DECLARATION) {
         if let [dollar, metavariable, colon, fragment] = window
             && dollar == "$"
             && colon == ":"
@@ -100,7 +102,7 @@ fn only_names(tokens: &[String], names: &HashMap<String, bool>) -> bool {
 }
 
 /// A `_NAME` of another crate, which the file cannot rename.
-pub fn used_underscore_items(root: &SyntaxNode, matched: &BTreeSet<Place>, _: &UnitTypeFacts) -> BTreeSet<Place> {
+pub fn used_underscore_items(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let own = own_roots(root);
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
