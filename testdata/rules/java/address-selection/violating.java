@@ -9,3 +9,9 @@ class T {
         Object target = new InetSocketAddress(host, port);
     }
 }
+
+class NotLiterals {
+    void f() throws Exception {
+        InetAddress named = InetAddress.getByName("cafe.example");
+    }
+}
