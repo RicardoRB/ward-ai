@@ -139,3 +139,20 @@ final class Partly {
 
   void use(byte[] bytes) {}
 }
+
+final class NotAccounted {
+  byte[] absolute() {
+    ByteBuffer out = ByteBuffer.allocate(8);
+    out.putInt(0, 1);
+    out.putInt(0, 2);
+    return out.array();
+  }
+
+  byte[] sometimes(boolean full) {
+    ByteBuffer out = ByteBuffer.allocate(4);
+    if (full) {
+      out.putInt(1);
+    }
+    return out.array();
+  }
+}

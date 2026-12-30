@@ -21,3 +21,15 @@ class Shared {
     }
   }
 }
+
+class Outer2 { // BAD
+  private static final Outer2 FIRST = new Impl();
+
+  private static final class Impl extends Outer2 {}
+
+  static final class Other {
+    Object f() {
+      return new Impl();
+    }
+  }
+}

@@ -16,3 +16,15 @@ final class NullableElements {
     return null;
   }
 }
+
+class ElementNullable {
+  @Provides
+  byte[] @Nullable [] rows() {
+    return null; // BAD
+  }
+
+  @Provides
+  List<@Nullable String> names() {
+    return null; // BAD
+  }
+}

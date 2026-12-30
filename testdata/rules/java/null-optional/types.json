@@ -88,5 +88,31 @@
         ]
       ]
     }
+  },
+  "19:12-19:27": {
+    "call": {
+      "declaring": {
+        "name": "Choices"
+      },
+      "name": "pick",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        },
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "org.jspecify.annotations.Nullable"
+        ],
+        []
+      ]
+    }
   }
 }

@@ -26,3 +26,24 @@ class Unchanged {
     }
   }
 }
+
+class OuterStillFixed {
+  String f(Object o, boolean flag) {
+    Runnable r =
+        new Runnable() {
+          boolean flag;
+
+          public void run() {
+            flag = false;
+          }
+        };
+    switch (o) {
+      case String s -> { // BAD
+        if (flag) {
+          use(s);
+        }
+      }
+      default -> { }
+    }
+  }
+}

@@ -78,3 +78,18 @@ class Uncalled {
     return item.length();
   }
 }
+
+@NullMarked
+class Unasked {
+  private @Nullable String name;
+
+  @EnsuresNonNullIf("name")
+  boolean ready() {
+    return name != null;
+  }
+
+  int size() {
+    ready();
+    return name.length();
+  }
+}

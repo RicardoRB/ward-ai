@@ -7,6 +7,16 @@ use ward_analysis_engine::domain::check::{Visit, text};
 
 const EXPRESSION: &str = "expression";
 const BLOCK_STATEMENT: &str = "blockStatement";
+const TEST_LIBRARIES: [&str; 6] = [
+    "org.junit.",
+    "junit.",
+    "org.testng.",
+    "org.assertj.",
+    "kotlin.",
+    "com.google.common.truth.",
+];
+/// The block, the block statement and the statement above the call of a statement.
+const ABOVE_A_STATEMENT_CALL: usize = 3;
 const MOCKING: [&str; 3] = ["verify", "when", "should"];
 /// Methods that run the lambda they are given and expect it to throw.
 const THROW_ASSERTIONS: [&str; 7] = [
@@ -24,8 +34,8 @@ const THROW_ASSERTIONS: [&str; 7] = [
 pub fn unused_on_purpose(visit: &Visit, types: &UnitTypeFacts) -> bool {
     returns_void_object(visit, types)
         || on_a_mock(visit.node, types)
-        || in_throwing_lambda(&visit.ancestors)
-        || before_fail(&visit.ancestors)
+        || in_throwing_lambda(&visit.ancestors, types)
+        || before_fail(&visit.ancestors, types)
         || expected_by_rule(&visit.ancestors, types)
         || expected_by_test(&visit.ancestors)
 }
@@ -56,7 +66,36 @@ fn called(method_call: &SyntaxNode) -> Option<String> {
     kid(method_call, "identifier").map(text)
 }
 
-fn in_throwing_lambda(ancestors: &[&SyntaxNode]) -> bool {
+/// Whether the call `name(...)` at `call` may be that of a test library: a method that the facts
+/// place in another type is the project's own.
+fn of_a_test_library(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types
+        .call_target(&call.span)
+        .and_then(|target| target.declaring_type.as_ref())
+        .is_none_or(|owner| {
+            TEST_LIBRARIES
+                .iter()
+                .any(|library| owner.name.starts_with(library))
+        })
+}
+
+/// In a block, only the last statement is what the assertion expects to throw.
+fn last_in_lambda(ancestors: &[&SyntaxNode]) -> bool {
+    let Some(at) = ancestors.iter().rposition(|node| node.kind == "lambdaExpression") else {
+        return false;
+    };
+    let inside = &ancestors[at..];
+    let Some(block) = inside.iter().position(|node| node.kind == "block") else {
+        return true;
+    };
+    let last = kids(inside[block], BLOCK_STATEMENT).last().map(|statement| statement.span);
+    inside.get(block + 1).map(|statement| statement.span) == last
+}
+
+fn in_throwing_lambda(ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
+    if !last_in_lambda(ancestors) {
+        return false;
+    }
     let mut up = ancestors.iter().rev();
     let lambda = up.by_ref().find(|node| {
         matches!(node.kind.as_str(), "lambdaExpression" | "classBody" | "methodDeclaration")
@@ -65,14 +104,16 @@ fn in_throwing_lambda(ancestors: &[&SyntaxNode]) -> bool {
         && up
             .find(|node| !matches!(node.kind.as_str(), EXPRESSION | "expressionList" | "arguments"))
             .filter(|node| node.kind == "methodCall")
-            .and_then(|node| called(node))
-            .is_some_and(|name| THROW_ASSERTIONS.contains(&name.as_str()))
+            .is_some_and(|node| {
+                called(node).is_some_and(|name| THROW_ASSERTIONS.contains(&name.as_str()))
+                    && up.next().is_some_and(|call| of_a_test_library(call, types))
+            })
 }
 
 /// The statements of the block the call is a statement of, the place of that statement among them,
 /// and what holds the block.
 fn statement_in_block<'a>(ancestors: &[&'a SyntaxNode]) -> Option<(Vec<&'a SyntaxNode>, usize, usize)> {
-    let at = ancestors.len().checked_sub(3)?;
+    let at = ancestors.len().checked_sub(ABOVE_A_STATEMENT_CALL)?;
     let (block, holder) = (ancestors[at], ancestors[at + 1]);
     if block.kind != "block" || holder.kind != BLOCK_STATEMENT {
         return None;
@@ -88,7 +129,7 @@ fn statement_call(statement: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// `try { call(); fail(); }`: reaching the end of the call is the failure.
-fn before_fail(ancestors: &[&SyntaxNode]) -> bool {
+fn before_fail(ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
     statement_in_block(ancestors).is_some_and(|(statements, index, block)| {
         let in_try = block > 0
             && ancestors[block - 1]
@@ -99,9 +140,10 @@ fn before_fail(ancestors: &[&SyntaxNode]) -> bool {
             && statements
                 .get(index + 1)
                 .and_then(|next| statement_call(next))
-                .and_then(|call| kid(call, "methodCall"))
-                .and_then(called)
-                .is_some_and(|name| name == "fail")
+                .is_some_and(|call| {
+                    kid(call, "methodCall").and_then(called).is_some_and(|name| name == "fail")
+                        && of_a_test_library(call, types)
+                })
     })
 }
 

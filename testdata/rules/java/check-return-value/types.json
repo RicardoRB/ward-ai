@@ -231,5 +231,86 @@
         "com.google.errorprone.annotations.CheckReturnValue"
       ]
     }
+  },
+  "30:5-30:42": {
+    "call": {
+      "declaring": {
+        "name": "Homemade"
+      },
+      "name": "assertThrows",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      }
+    }
+  },
+  "30:26-30:38": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "32:7-32:19": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "33:7-33:21": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "ignorable",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      }
+    }
+  },
+  "36:7-36:19": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "37:7-37:12": {
+    "call": {
+      "declaring": {
+        "name": "Homemade"
+      },
+      "name": "fail",
+      "params": [],
+      "returns": {
+        "name": "Object"
+      }
+    }
   }
 }

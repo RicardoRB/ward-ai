@@ -16,3 +16,9 @@ class OtherLabel {
     values.remove(/* element */ i);
   }
 }
+
+class NotTheLabel {
+  void remove(List<Integer> values, int i) {
+    values.remove(/* indexes */ i);
+  }
+}

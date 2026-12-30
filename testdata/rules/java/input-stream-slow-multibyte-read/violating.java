@@ -8,3 +8,7 @@ class Counting extends InputStream {
     return next++ % 256;
   }
 }
+
+class NativeStream extends java.io.InputStream { // BAD
+  public native int read();
+}

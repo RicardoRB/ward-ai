@@ -18,3 +18,25 @@ class Partly extends Counter {
     super.add(amount);
   }
 }
+
+class Base2 {
+  public synchronized void put(int a, int b) {}
+
+  public void put(int a) {}
+
+  public synchronized int get(int a) {
+    return a;
+  }
+}
+
+class OtherArguments extends Base2 {
+  @Override
+  public int get(int a) { // BAD
+    return super.get(a + 1);
+  }
+
+  @Override
+  public void put(int a, int b) { // BAD
+    super.put(b, a);
+  }
+}

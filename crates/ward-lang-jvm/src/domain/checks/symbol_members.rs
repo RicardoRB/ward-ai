@@ -165,9 +165,19 @@ fn delegates_under_lock(method: &Method<'_>) -> bool {
     if locks {
         return kid(statement, "expression").is_some_and(|lock| text(lock) == "this");
     }
+    // Passing on its own parameters, in order: another overload may hold no lock.
+    let parameters: Vec<&str> = method.params.iter().map(|p| p.name.as_str()).collect();
     kid(statement, "expression").is_some_and(|call| {
+        let Some(made) = kid(call, "methodCall") else {
+            return false;
+        };
+        let passed: Vec<String> = kid(made, "arguments")
+            .and_then(|arguments| kid(arguments, "expressionList"))
+            .map(|list| kids(list, "expression").into_iter().map(text).collect())
+            .unwrap_or_default();
         kid(call, "expression").is_some_and(|receiver| text(receiver) == "super")
-            && kid(call, "methodCall").and_then(|c| kid(c, "identifier")).is_some_and(|n| text(n) == method.name)
+            && kid(made, "identifier").is_some_and(|n| text(n) == method.name)
+            && passed == parameters
     })
 }
 

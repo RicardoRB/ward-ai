@@ -19,3 +19,11 @@ final class AfterCode {
     return 0;
   }
 }
+
+class Unclosed {
+  /**
+   * {@code a { b}
+   * {@bogus x} // BAD
+   */
+  void f() {}
+}

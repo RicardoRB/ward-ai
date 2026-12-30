@@ -10,3 +10,9 @@ class Flags {
     accept(a | b | c | d | e);
   }
 }
+
+class FlagsInArgument {
+  void f(Checks c) {
+    record(c.first() | c.second() | c.third() | c.fourth() | c.fifth()); // BAD
+  }
+}

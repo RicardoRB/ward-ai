@@ -1,6 +1,6 @@
 //! Java checks on the shape of `switch` statements and expressions: the old colon form that an
 //! arrow form replaces, pattern labels without a `null` label, and guards written as a nested `if`.
-use super::bindings::{Binding, plain_name, reassigned, resolve};
+use super::bindings::{Binding, local_reassigned, plain_name, resolve};
 use super::jnodes::{kid, kids};
 use super::style_nodes::{has_token, token};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -109,8 +109,8 @@ fn guard_would_not_compile(rule: &Visit) -> bool {
             .chain(all_descendants(condition))
             .filter_map(plain_name)
             .any(|name| match resolve(rule, &name) {
-                Some(Binding::Local { scope, .. }) => reassigned(scope, &name),
-                Some(Binding::Parameter) => reassigned(method, &name),
+                Some(Binding::Local { scope, .. }) => local_reassigned(scope, &name),
+                Some(Binding::Parameter) => local_reassigned(method, &name),
                 Some(Binding::Field) | None => false,
             })
     })

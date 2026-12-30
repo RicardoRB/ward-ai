@@ -709,8 +709,8 @@ const BITWISE: [&str; 3] = ["'&'", "'|'", "'^'"];
 fn operators(node: &SyntaxNode, operands: &Operands, argument: bool, bits: bool) -> usize {
     let bitwise = node.children.iter().any(|c| BITWISE.contains(&c.kind.as_str()));
     let grouping = node.kind == "primary" || kid(node, "primary").is_some();
-    // A bit operator in the argument of a call is counted only when an operand is a boolean.
-    let mask = bitwise && (bits || operands.integer(node) || (argument && !operands.boolean(node)));
+    // In the argument of a call, bit operators over named constants combine flags.
+    let mask = bitwise && (bits || operands.integer(node) || (argument && !operands.boolean(node) && operands.flags(node)));
     let bits = mask || (bits && grouping);
     let argument = argument || node.kind == "methodCall";
     node.children

@@ -19,12 +19,45 @@ const CLOCK_READINGS: [&str; 5] = [
     "java.time.Instant.now()",
     "Stopwatch.createStarted()",
 ];
+/// The package of each simple name that starts a reading.
+const CLOCK_TYPES: [(&str, &str); 2] = [("Instant", "java.time"), ("Stopwatch", "com.google.common.base")];
+
+/// The readings that mean the library's clock in this file: a type of the same name that the file
+/// declares or does not import from the library is the project's own.
+fn clock_readings(root: &SyntaxNode) -> Vec<&'static str> {
+    let imports: Vec<String> = root
+        .children
+        .iter()
+        .filter(|c| c.kind == "importDeclaration")
+        .map(text)
+        .collect();
+    let declared: Vec<String> = visits(root, &|kind| kind.ends_with("Declaration"))
+        .into_iter()
+        .filter(|v| matches!(v.node.kind.as_str(), "classDeclaration" | "interfaceDeclaration" | "recordDeclaration" | "enumDeclaration"))
+        .flat_map(|v| v.node.children.iter().filter(|c| c.kind == "identifier").map(text))
+        .collect();
+    let library = |name: &str| {
+        if declared.iter().any(|own| own == name) {
+            return false;
+        }
+        CLOCK_TYPES.iter().find(|(ty, _)| *ty == name).is_none_or(|(ty, package)| {
+            let named = format!("import{package}.{ty};");
+            let all = format!("import{package}.*;");
+            imports.iter().any(|import| *import == named || *import == all)
+        })
+    };
+    CLOCK_READINGS
+        .into_iter()
+        .filter(|reading| library(reading.split('.').next().unwrap_or_default()))
+        .collect()
+}
 
 /// The finder of the `variable-declaration-usage-distance` check; `{value}` is the name and
 /// `{max}` the allowed distance.
 pub fn variable_declaration_usage_distance(allowed: usize, ignore_finals: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
+        let clocks = clock_readings(root);
         for block in visits(root, &|kind| kind == "block") {
             let statements: Vec<&SyntaxNode> = block
                 .node
@@ -37,7 +70,7 @@ pub fn variable_declaration_usage_distance(allowed: usize, ignore_finals: bool) 
                     if ignore_finals && is_final(declaration) {
                         continue;
                     }
-                    hits.extend(too_far(declaration, &statements, index, allowed));
+                    hits.extend(too_far(declaration, (&statements, index), allowed, &clocks));
                 }
             }
         }
@@ -47,13 +80,13 @@ pub fn variable_declaration_usage_distance(allowed: usize, ignore_finals: bool) 
 
 fn too_far(
     declaration: &SyntaxNode,
-    statements: &[&SyntaxNode],
-    index: usize,
+    (statements, index): (&[&SyntaxNode], usize),
     allowed: usize,
+    clocks: &[&str],
 ) -> Vec<Hit> {
     declarators(declaration)
         .into_iter()
-        .filter(|declarator| !reads_clock(declarator))
+        .filter(|declarator| !reads_clock(declarator, clocks))
         .filter_map(|declarator| {
             let name = *leaves(declarator).first()?;
             let written = leaf_text(name);
@@ -63,11 +96,11 @@ fn too_far(
         .collect()
 }
 
-fn reads_clock(declarator: &SyntaxNode) -> bool {
+fn reads_clock(declarator: &SyntaxNode, clocks: &[&str]) -> bool {
     declarator
         .children
         .iter()
-        .any(|part| part.kind == "variableInitializer" && CLOCK_READINGS.contains(&text(part).as_str()))
+        .any(|part| part.kind == "variableInitializer" && clocks.contains(&text(part).as_str()))
 }
 
 fn distance_to_use(statements: &[&SyntaxNode], declared: usize, name: &str) -> usize {

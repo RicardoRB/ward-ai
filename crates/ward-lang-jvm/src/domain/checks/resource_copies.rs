@@ -1,6 +1,6 @@
 //! A resource of a `try` header that only gives a variable another name.
 
-use super::bindings::{Binding, plain_name, reassigned, resolve};
+use super::bindings::{Binding, local_reassigned, plain_name, resolve};
 use super::jnodes::{holder_modifiers, kid, kids};
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -28,13 +28,13 @@ fn is_identifier(expression: &SyntaxNode) -> bool {
 
 fn could_be_named(visit: &Visit, name: &str) -> bool {
     match resolve(visit, name) {
-        Some(Binding::Local { scope, .. }) => !reassigned(scope, name),
+        Some(Binding::Local { scope, .. }) => !local_reassigned(scope, name),
         Some(Binding::Parameter) => visit
             .ancestors
             .iter()
             .rev()
             .find(|a| matches!(a.kind.as_str(), "methodDeclaration" | "constructorDeclaration"))
-            .is_none_or(|scope| !reassigned(scope, name)),
+            .is_none_or(|scope| !local_reassigned(scope, name)),
         Some(Binding::Field) => !visit.ancestors.iter().any(|a| declares_open_field(a, name)),
         None => true,
     }

@@ -669,10 +669,18 @@ pub fn invalid_inline_tag() -> FindBoxed {
             .flat_map(|p| p.children.iter())
             .filter(|c| is_javadoc(c))
         {
-            // The braces still open in a `{@code ...}`, whose content is literal text.
+            // The braces still open in a `{@code ...}`, whose content is literal text. A tag that
+            // the comment never closes is not one, so nothing after it is left out.
+            let mut unclosed = 0_usize;
+            for row in rows_of(comment) {
+                literal_parts(&row.text, &mut unclosed);
+            }
             let mut literal = 0_usize;
             for row in rows_of(comment) {
-                let written = literal_parts(&row.text, &mut literal);
+                let mut written = literal_parts(&row.text, &mut literal);
+                if unclosed > 0 {
+                    written.clear();
+                }
                 for found in inline.captures_all(&row.text) {
                     let Some((start, _)) = found.range(0) else {
                         continue;

@@ -87,3 +87,19 @@ final class CompletesNormally {
     }
   }
 }
+
+class LoopsThatEnd {
+  void f(int k, boolean done) {
+    switch (k) {
+      case 1: // BAD
+        outer:
+        while (true) {
+          for (int i = 0; i < k; i++) {
+            break outer;
+          }
+        }
+      case 2:
+        go();
+    }
+  }
+}

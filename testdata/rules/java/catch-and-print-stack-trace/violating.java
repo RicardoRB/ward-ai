@@ -72,3 +72,17 @@ final class SometimesRethrows {
 
   void read() throws Exception {}
 }
+
+class SometimesRethrows {
+  void f(boolean quiet) {
+    try {
+      go();
+    } catch (Exception e) { // BAD
+      e.printStackTrace();
+      if (quiet) {
+        return;
+      }
+      throw new IllegalStateException(e);
+    }
+  }
+}

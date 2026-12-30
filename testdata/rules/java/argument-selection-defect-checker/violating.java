@@ -61,3 +61,13 @@ class Mislabelled {
     return span(/* high= */ high, /* low= */ low);
   }
 }
+
+class OldLabels {
+  static int span(int low, int high) {
+    return high - low;
+  }
+
+  int labelledAsBefore(int low, int high) {
+    return span(/* high */ high, /* low */ low) + span(high, /* high= */ low);
+  }
+}

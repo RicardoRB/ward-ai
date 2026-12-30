@@ -67,19 +67,17 @@ fn is_module_info(path: &str) -> bool {
     path == MODULE_INFO || path.ends_with(&format!("/{MODULE_INFO}"))
 }
 
-/// The source roots whose module is `@NullMarked`, which marks every package below them.
-fn marked_roots(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
-    trees
-        .iter()
-        .filter(|(path, tree)| {
-            is_module_info(path)
-                && all_descendants(tree).into_iter().filter(|node| node.kind == "annotation").any(|node| {
-                    let written = text(node);
-                    has_null_marked([node]) && from_packages(tree, &written, &[JSPECIFY])
-                })
-        })
-        .map(|(path, _)| folder(path))
-        .collect()
+/// The source root of each module, the folder of its `module-info.java`, and whether the module is
+/// `@NullMarked`, which marks every package below it.
+fn module_roots(trees: &BTreeMap<String, SyntaxNode>) -> Vec<(&str, bool)> {
+    trees.iter().filter(|(path, _)| is_module_info(path)).map(|(path, tree)| (folder(path), module_is_marked(tree))).collect()
+}
+
+fn module_is_marked(tree: &SyntaxNode) -> bool {
+    all_descendants(tree).into_iter().filter(|node| node.kind == "annotation").any(|node| {
+        let written = text(node);
+        has_null_marked([node]) && from_packages(tree, &written, &[JSPECIFY])
+    })
 }
 
 /// The packages that opt out of a marked module with `@NullUnmarked`, by folder.
@@ -94,18 +92,19 @@ fn unmarked_folders(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
         .collect()
 }
 
-/// Whether a marked module covers the file.
-fn marked_by_module(path: &str, roots: &[&str], opted_out: &[&str]) -> bool {
-    is_below(path, roots) && !opted_out.contains(&folder(path))
+/// Whether the nearest module that holds the file is marked and its package does not opt out.
+fn marked_by_module(path: &str, modules: &[(&str, bool)], opted_out: &[&str]) -> bool {
+    let nearest = modules.iter().filter(|(root, _)| is_below(path, root)).max_by_key(|(root, _)| root.len());
+    nearest.is_some_and(|(_, marked)| *marked) && !opted_out.contains(&folder(path))
 }
 
-fn is_below(path: &str, roots: &[&str]) -> bool {
-    roots.iter().any(|root| root.is_empty() || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/')))
+fn is_below(path: &str, root: &str) -> bool {
+    root.is_empty() || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
 }
 
 fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let mut found = Vec::new();
-    let (roots, opted_out) = (marked_roots(trees), unmarked_folders(trees));
+    let (roots, opted_out) = (module_roots(trees), unmarked_folders(trees));
     for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if !package_is_marked(tree) {
             let span = kid(tree, "packageDeclaration").map_or(tree.span, |declaration| declaration.span);
@@ -118,7 +117,7 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
 fn unmarked_classes(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let marked_folders: Vec<&str> = trees.iter().filter(|(path, tree)| is_package_info(path) && package_is_marked(tree)).map(|(path, _)| folder(path)).collect();
     let mut found = Vec::new();
-    let (roots, opted_out) = (marked_roots(trees), unmarked_folders(trees));
+    let (roots, opted_out) = (module_roots(trees), unmarked_folders(trees));
     for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !is_module_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if marked_folders.contains(&folder(path)) {
             continue;

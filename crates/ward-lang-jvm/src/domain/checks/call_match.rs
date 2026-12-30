@@ -190,7 +190,7 @@ fn argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
 
 fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     // `asList` of several arrays makes a list of arrays on purpose.
-    if c.argument_primitive_array && lists_several(call) {
+    if c.argument_primitive_array && lists_several_arrays(call, types) {
         return false;
     }
     (c.any_argument_types.is_empty() && !c.argument_primitive_array)
@@ -200,10 +200,15 @@ fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) ->
             .any(|ty| any_type_meets(c, ty))
 }
 
-fn lists_several(call: &SyntaxNode) -> bool {
+/// Whether the call is `asList` of two or more arguments that are all arrays.
+fn lists_several_arrays(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let list = call.children.iter().find(|part| part.kind == METHOD_CALL);
+    let arguments = call_arguments(call);
     list.is_some_and(|method| method.children.iter().any(|c| c.kind == "identifier" && text(c) == "asList"))
-        && call_arguments(call).len() > 1
+        && arguments.len() > 1
+        && arguments.iter().all(|argument| {
+            types.type_of(&argument.span).is_some_and(|ty| ty.array_depth > 0)
+        })
 }
 
 fn any_type_meets(c: &Criteria, ty: &TypeRef) -> bool {

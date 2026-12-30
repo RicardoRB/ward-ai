@@ -64,6 +64,22 @@ impl Operands {
         passes_on && node.children.iter().any(|c| self.integer(c))
     }
 
+    /// Whether every operand of the bit operators is an integer or is named as a constant.
+    pub fn flags(&self, node: &SyntaxNode) -> bool {
+        let combines = node.kind == "expression"
+            && node.children.iter().any(|c| BITWISE.contains(&c.kind.as_str()));
+        if combines {
+            let mut operands = node.children.iter().filter(|c| c.kind == "expression");
+            return operands.all(|operand| self.flags(operand));
+        }
+        if let Some(primary) = kid(node, "primary")
+            && let Some(grouped) = kid(primary, "expression")
+        {
+            return self.flags(grouped);
+        }
+        self.integer(node) || named_constant(&text(node))
+    }
+
     /// Whether the expression is shown to be a boolean.
     pub fn boolean(&self, node: &SyntaxNode) -> bool {
         match node.kind.as_str() {
@@ -85,4 +101,11 @@ impl Operands {
 fn is_shift(node: &SyntaxNode) -> bool {
     let angles = node.children.iter().filter(|c| matches!(c.kind.as_str(), "'<'" | "'>'")).count();
     angles > 1
+}
+
+/// Whether the last part of a written name is in capitals, as `Style.BOLD` is.
+fn named_constant(written: &str) -> bool {
+    let last = written.rsplit('.').next().unwrap_or_default();
+    last.chars().any(|c| c.is_ascii_uppercase())
+        && last.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }

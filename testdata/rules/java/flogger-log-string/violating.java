@@ -15,3 +15,13 @@ class Near {
     logger.atInfo().log(changing);
   }
 }
+
+class OtherParameter {
+  void run(com.google.common.flogger.FluentLogger logger, String message) {
+    Object o =
+        new Object() {
+          void set(@CompileTimeConstant String message) {}
+        };
+    logger.atInfo().log(message);
+  }
+}

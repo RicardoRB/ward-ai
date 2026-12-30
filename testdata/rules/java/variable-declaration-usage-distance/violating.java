@@ -19,3 +19,20 @@ class NotAClock {
     return first + a + b + c + d;
   }
 }
+
+class OwnClock {
+  static class Stopwatch {
+    static Stopwatch createStarted() {
+      return new Stopwatch();
+    }
+  }
+
+  void run() {
+    Stopwatch watch = Stopwatch.createStarted(); // BAD
+    one();
+    two();
+    three();
+    four();
+    watch.stop();
+  }
+}

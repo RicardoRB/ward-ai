@@ -31,6 +31,28 @@ pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
     out
 }
 
+/// Whether the answer of the call is asked: it is part of a condition of an `if`, a `while`, a
+/// `?:`, an `&&` or an `||`.
+fn tested(method: &Method<'_>, found: &flow::Call<'_>) -> bool {
+    let within = |condition: &SyntaxNode| {
+        condition.span.start_offset() <= found.node.span.start_offset()
+            && found.node.span.end_offset() <= condition.span.end_offset()
+    };
+    let of_statement = syntax::scan(method.body, &["statement"]).into_iter().any(|statement| {
+        let parts = &statement.children;
+        let asks = parts.first().is_some_and(|c| matches!(leaf_text(c), "if" | "while"));
+        asks && parts.iter().filter(|c| c.kind != "statement").any(within)
+    });
+    of_statement
+        || syntax::expressions(method.body).into_iter().any(|expression| {
+            match syntax::operator(expression).as_str() {
+                "&&" | "||" => within(expression),
+                "?" => expression.children.first().is_some_and(within),
+                _ => false,
+            }
+        })
+}
+
 /// The fields that the contracts make non-null in `method`: those it requires of its caller, and
 /// those that a method of `ty` it calls ensures, always or when it returns true.
 pub(super) fn held_by_contract(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<String> {
@@ -43,7 +65,9 @@ pub(super) fn held_by_contract(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<S
             .filter(|callee| callee.name == found.name && callee.params.len() == found.args.len());
         for callee in callees {
             held.extend(values(&callee.notes, ENSURES));
-            held.extend(values(&callee.notes, ENSURES_IF));
+            if tested(method, &found) {
+                held.extend(values(&callee.notes, ENSURES_IF));
+            }
         }
     }
     held

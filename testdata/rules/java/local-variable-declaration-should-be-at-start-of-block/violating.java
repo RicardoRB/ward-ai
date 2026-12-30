@@ -16,3 +16,11 @@ class Late extends Violating {
     int x;
   }
 }
+
+class AfterCall {
+  AfterCall() {
+    super();
+    go();
+    int late; // BAD
+  }
+}

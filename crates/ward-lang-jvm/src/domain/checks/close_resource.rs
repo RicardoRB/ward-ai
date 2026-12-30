@@ -108,8 +108,17 @@ fn mocked(declarator: &SyntaxNode, visit: &Visit<'_>) -> bool {
     }
     match value.and_then(|v| child(v, EXPRESSION)) {
         Some(owner) => matches!(text(owner).as_str(), "Mockito" | "org.mockito.Mockito"),
-        None => visit.ancestors.first().is_some_and(|root| imports_mock(root)),
+        None => visit
+            .ancestors
+            .first()
+            .is_some_and(|root| imports_mock(root) && !declares_mock(root)),
     }
+}
+
+/// Whether a method of the file is named `mock`, which an unqualified call would mean.
+fn declares_mock(node: &SyntaxNode) -> bool {
+    node.kind == "methodDeclaration" && child(node, "identifier").map(text).as_deref() == Some("mock")
+        || node.children.iter().any(declares_mock)
 }
 
 /// Whether the file imports `org.mockito.Mockito.mock`, by name or with the others.

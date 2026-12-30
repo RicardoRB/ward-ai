@@ -180,5 +180,18 @@
   },
   "11:20-11:22": {
     "constant": "a"
+  },
+  "25:5-25:32": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
   }
 }

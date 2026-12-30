@@ -34,14 +34,65 @@ fn declared(root: &SyntaxNode) -> BTreeSet<String> {
     found
 }
 
-/// The written type of each declaration of `name` in the file.
-fn types_of(root: &SyntaxNode, name: &str) -> BTreeSet<String> {
-    all_descendants(root)
+/// Whether `node`, without the statements and members nested in it, declares `name`.
+fn declarations<'a>(node: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
+    let holders: Vec<&SyntaxNode> = match node.kind.as_str() {
+        "block" => kids(node, "blockStatement"),
+        "classBody" | "recordBody" => kids(node, "classBodyDeclaration")
+            .into_iter()
+            .filter_map(|member| kid(member, "memberDeclaration"))
+            .collect(),
+        "methodDeclaration" | "constructorDeclaration" => kids(node, "formalParameters"),
+        _ => Vec::new(),
+    };
+    holders
         .into_iter()
+        .flat_map(|holder| std::iter::once(holder).chain(all_descendants(holder)))
         .filter(|n| DECLARATIONS.contains(&n.kind.as_str()))
-        .filter(|n| all_descendants(n).iter().any(|id| id.kind == "variableDeclaratorId" && text(id) == name))
-        .map(|n| kid(n, "typeType").map(text).unwrap_or_default())
+        .filter(|n| {
+            // A `var` declaration holds its name directly, with no declarator.
+            kid(n, "identifier").is_some_and(|id| text(id) == name)
+                || all_descendants(n).iter().any(|id| id.kind == "variableDeclaratorId" && text(id) == name)
+        })
         .collect()
+}
+
+/// Whether a construct between the call and the declaration may give `name` another meaning: a
+/// lambda, a loop, a `catch`, a `try` header or a pattern that mentions it.
+fn may_rebind(node: &SyntaxNode, name: &str) -> bool {
+    let header = |n: &SyntaxNode| {
+        std::iter::once(n)
+            .chain(all_descendants(n))
+            .any(|id| id.kind == "IDENTIFIER" && text(id) == name)
+    };
+    match node.kind.as_str() {
+        "lambdaExpression" => kids(node, "lambdaParameters").into_iter().any(header),
+        "catchClause" => kids(node, "identifier").into_iter().any(header),
+        "statement" => node
+            .children
+            .iter()
+            .filter(|c| matches!(c.kind.as_str(), "forControl" | "resourceSpecification"))
+            .any(header),
+        "methodDeclaration" => all_descendants(node)
+            .into_iter()
+            .filter(|n| n.children.iter().any(|c| c.kind == "'instanceof'") || n.kind == "casePattern")
+            .filter_map(|n| n.children.last())
+            .any(header),
+        _ => false,
+    }
+}
+
+/// The written type of `name` where it is used, if the nearest declaration of it says one.
+fn type_at(ancestors: &[&SyntaxNode], name: &str) -> Option<String> {
+    for node in ancestors.iter().rev() {
+        if may_rebind(node, name) {
+            return None;
+        }
+        if let [declaration, ..] = declarations(node, name).as_slice() {
+            return kid(declaration, "typeType").map(text);
+        }
+    }
+    None
 }
 
 pub fn case_without_locale() -> FindBoxed {
@@ -56,9 +107,8 @@ pub fn case_without_locale() -> FindBoxed {
                     return false;
                 }
                 let receiver = v.parent().and_then(|call| kid(call, "expression")).map(text);
-                // Every declaration of the receiver is of a type that has its own method.
-                let types = receiver.map(|r| types_of(root, &r)).unwrap_or_default();
-                types.is_empty() || !types.iter().all(|ty| own.contains(&format!("{ty}.{name}")))
+                let ty = receiver.and_then(|r| type_at(&v.ancestors, &r));
+                ty.is_none_or(|ty| !own.contains(&format!("{ty}.{name}")))
             })
             .map(|v| Hit::at(v.node.span))
             .collect()

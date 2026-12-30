@@ -21,3 +21,19 @@ class Named {
     }
   }
 }
+
+class ParameterKept {
+  void f(AutoCloseable in) throws Exception {
+    Object o =
+        new Object() {
+          AutoCloseable in;
+
+          void set() {
+            in = null;
+          }
+        };
+    try (AutoCloseable copy = in) { // BAD
+      use(copy);
+    }
+  }
+}

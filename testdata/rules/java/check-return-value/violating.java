@@ -20,3 +20,22 @@ final class U {
     }));
   }
 }
+
+final class Homemade {
+  static void assertThrows(Runnable body) {}
+
+  static void fail() {}
+
+  void run(Api api) {
+    assertThrows(() -> { api.compute(); });
+    org.junit.Assert.assertThrows(RuntimeException.class, () -> {
+      api.compute();
+      api.ignorable();
+    });
+    try {
+      api.compute();
+      fail();
+    } catch (RuntimeException expected) {
+    }
+  }
+}

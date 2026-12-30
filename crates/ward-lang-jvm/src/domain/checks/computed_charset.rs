@@ -60,13 +60,15 @@ fn is_constant(visit: &Visit, value: &SyntaxNode, types: &UnitTypeFacts, locals:
 }
 
 /// Whether the parameter is annotated `@CompileTimeConstant`, so every caller gives a constant.
+/// Only the parameters of the nearest method or constructor are read.
 fn declared_constant(visit: &Visit, name: &str) -> bool {
-    visit
-        .ancestors
-        .iter()
-        .rev()
-        .filter(|node| matches!(node.kind.as_str(), "methodDeclaration" | "constructorDeclaration"))
-        .flat_map(|method| all_descendants(method))
+    let method = visit.ancestors.iter().rev().find(|node| {
+        matches!(node.kind.as_str(), "methodDeclaration" | "constructorDeclaration")
+    });
+    method
+        .into_iter()
+        .flat_map(|method| kids(method, "formalParameters"))
+        .flat_map(all_descendants)
         .filter(|node| node.kind == "formalParameter")
         .any(|parameter| {
             kids(parameter, "variableDeclaratorId")
