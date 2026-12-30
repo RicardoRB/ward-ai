@@ -193,5 +193,31 @@
         }
       ]
     }
+  },
+  "34:5-34:32": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "38:5-38:33": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
   }
 }

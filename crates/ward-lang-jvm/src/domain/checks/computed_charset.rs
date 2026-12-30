@@ -3,6 +3,7 @@
 use super::bindings::{Binding, plain_name, reassigned, resolve, unwrapped};
 use super::call_exempt::arguments_of;
 use super::jnodes::kids;
+use super::scope::referred;
 use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
@@ -32,9 +33,23 @@ fn charset_argument<'a>(target: &CallTarget, call: &'a SyntaxNode) -> Option<&'a
 /// local, a choice between constants, or a `@CompileTimeConstant` parameter.
 pub(super) fn constant_argument(visit: &Visit, types: &UnitTypeFacts) -> bool {
     match arguments_of(visit.node).as_slice() {
-        [only] => is_constant(visit, only, types, MAX_LOCALS),
+        [only] => is_constant(visit, only, types, MAX_LOCALS) || named_as_constant(visit, only),
         _ => false,
     }
+}
+
+/// Whether `value` is a name in capitals that means a final field, or nothing this file declares,
+/// such as a static import. A parameter or a local of such a name is what it is declared as.
+fn named_as_constant<'a>(visit: &Visit<'a>, value: &'a SyntaxNode) -> bool {
+    let capitals = plain_name(value).is_some_and(|name| {
+        name.starts_with(|c: char| c.is_ascii_uppercase())
+            && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+    });
+    let Some(root) = visit.ancestors.first().filter(|_| capitals) else {
+        return false;
+    };
+    referred(root, &visit.ancestors, value)
+        .is_none_or(|found| found.body.is_some() && (found.has("final") || found.of_interface()))
 }
 
 fn is_constant(visit: &Visit, value: &SyntaxNode, types: &UnitTypeFacts, locals: usize) -> bool {

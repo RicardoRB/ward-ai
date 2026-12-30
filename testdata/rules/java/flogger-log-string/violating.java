@@ -25,3 +25,16 @@ class OtherParameter {
     logger.atInfo().log(message);
   }
 }
+
+class Shadowed {
+  static final String MESSAGE = "constant";
+  static String CHANGING = "c";
+
+  void parameter(com.google.common.flogger.FluentLogger logger, String MESSAGE) {
+    logger.atInfo().log(MESSAGE);
+  }
+
+  void mutable(com.google.common.flogger.FluentLogger logger) {
+    logger.atInfo().log(CHANGING);
+  }
+}
