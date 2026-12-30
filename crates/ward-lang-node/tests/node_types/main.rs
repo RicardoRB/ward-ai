@@ -12,6 +12,7 @@ mod recorded_reads;
 mod scenarios;
 mod sort_and_catch;
 mod typed_rules;
+mod bound_chains;
 mod switch_default;
 mod guarded_any;
 mod inferred_results;

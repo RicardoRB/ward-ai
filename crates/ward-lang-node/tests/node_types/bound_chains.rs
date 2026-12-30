@@ -1,0 +1,46 @@
+//! Facts that decide what a rule may say after `bind`, of a generic alias, of an optional chain, of
+//! a name assigned in a loop or a closure, and of a callback given to an `any` callee.
+
+use super::unsafe_any::{reports_in, unsafe_any};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_node::domain::checks::lint::{UnsafeSite};
+
+const LIBRARY: &str = "interface Array<T> { length: number; [n: number]: T; at(n: number): T | undefined; find(p: (x: T) => boolean): T | undefined; }
+interface String { length: number; }
+interface Promise<T> { then<R>(onfulfilled: (value: T) => R): Promise<R>; }
+type Record<K extends string, T> = { [P in K]: T };
+interface Function {
+    apply(this: Function, receiver: any, list?: any): any;
+    call(this: Function, receiver: any, ...rest: any[]): any;
+    bind(this: Function, receiver: any, ...rest: any[]): any;
+}
+";
+
+fn reports(check: &dyn RuleCheck, code: &str) -> bool {
+    reports_in(check, code, ("src/none.ts", ""), LIBRARY)
+}
+
+/// Each case, after the prelude, is silent or reported as `expected` says.
+fn check_all(check: &dyn RuleCheck, expected: bool, prelude: &str, cases: &[&str]) {
+    let wrong: Vec<&&str> = cases.iter().filter(|case| reports(check, &format!("{prelude}{case}")) != expected).collect();
+    assert!(wrong.is_empty(), "expected reported={expected}: {wrong:#?}");
+}
+
+const BOUND: &str = "declare function add(a: number): number; declare const session: { request(a: number): string };\n";
+
+#[test]
+fn what_bind_call_and_apply_give_is_unknown_and_not_any() {
+    let call = unsafe_any(UnsafeSite::Call);
+    check_all(&call, false, BOUND, &[
+        "const f = session.request.bind(session); f(1);",
+        "const f = session.request.bind(session, 1); f();",
+        "const f = add.bind(null); f(1);",
+    ]);
+    check_all(&call, true, BOUND, &["declare const loose: Function; const f = loose.bind(null); f();"]);
+    let assignment = unsafe_any(UnsafeSite::Assignment);
+    check_all(&assignment, false, BOUND, &[
+        "const x: string = session.request.call(session, 1);",
+        "const x: string = session.request.apply(session, [1]);",
+    ]);
+    check_all(&assignment, true, BOUND, &["declare const loose: Function; const x: string = loose.call(null);"]);
+}

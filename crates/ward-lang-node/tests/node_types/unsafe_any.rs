@@ -58,13 +58,18 @@ fn reports(check: &dyn RuleCheck, code: &str) -> bool {
 }
 
 /// As [`reports`], in a project with one more file.
-fn reports_with(check: &dyn RuleCheck, code: &str, (path, text): (&str, &str)) -> bool {
+fn reports_with(check: &dyn RuleCheck, code: &str, file: (&str, &str)) -> bool {
+    reports_in(check, code, file, LIBRARY)
+}
+
+/// As [`reports_with`], over `library` as the library of the compiler.
+pub(super) fn reports_in(check: &dyn RuleCheck, code: &str, (path, text): (&str, &str), library: &str) -> bool {
     let project = TypeProject::default()
         .file(path, text)
         .file(UNIT, code)
         .file("src/shared.ts", SHARED)
         .file(&format!("{LIB}lib.d.ts"), "/// <reference lib=\"es5\" />\n")
-        .file(&format!("{LIB}lib.es5.d.ts"), LIBRARY);
+        .file(&format!("{LIB}lib.es5.d.ts"), library);
     let unit = SourceUnit::new(UNIT, AnalysisLanguage::TypeScript, code).expect("a unit");
     let tree = NodeFrontend.parse(&unit).tree;
     let need = check.needs();
@@ -81,7 +86,7 @@ fn asked(node: &SyntaxNode, wanted: &dyn Fn(&str) -> bool, found: &mut Vec<ward_
     node.children.iter().for_each(|child| asked(child, wanted, found));
 }
 
-fn unsafe_any(site: UnsafeSite) -> Typed<UnsafeAnyCheck> {
+pub(super) fn unsafe_any(site: UnsafeSite) -> Typed<UnsafeAnyCheck> {
     Typed::new(UnsafeAnyCheck::new(site, "m".to_owned()))
 }
 

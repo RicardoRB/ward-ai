@@ -56,8 +56,25 @@ impl Members {
             TsType::Unknown => None,
             TsType::Arr(element) => self.in_sym(self.global("Array").as_ref(), std::slice::from_ref(element.as_ref()), name, depth),
             TsType::Tuple(elements) => self.in_sym(self.global("Array").as_ref(), &[common(elements)], name, depth),
-            TsType::Fn(_) => self.in_sym(self.global("Function").as_ref(), &[], name, depth),
+            TsType::Fn(sig) => self.of_function(name, std::slice::from_ref(sig), depth),
         }
+    }
+
+    /// The member `name` that every function has. What `bind`, `call` and `apply` give depends on
+    /// `strictBindCallApply`, which is not read: it is unknown, not the `any` of `Function`, unless
+    /// `call` or `apply` is applied to a function whose signatures all return `any`.
+    fn of_function(&self, name: &str, own: &[Sig], depth: usize) -> Option<Found> {
+        let found = self.in_sym(self.global("Function").as_ref(), &[], name, depth)?;
+        let gives_any = !own.is_empty() && own.iter().all(|sig| sig.returns.name() == Some("any"));
+        if !matches!(name, "bind" | "call" | "apply") || (name != "bind" && gives_any) {
+            return Some(found);
+        }
+        let unread = |sig: Sig| Sig { returns: TsType::Unknown, ..sig };
+        let ty = match found.ty {
+            TsType::Fn(sig) => TsType::Fn(Box::new(unread(*sig))),
+            _ => TsType::Unknown,
+        };
+        Some(Found { sigs: found.sigs.into_iter().map(unread).collect(), ty, ..found })
     }
 
     fn union(&self, parts: &[TsType], name: &str, depth: usize) -> Option<Found> {
@@ -139,7 +156,7 @@ impl Members {
             let value = value_of(Some(&namespaced), name);
             return Some(Found { member: Member::new(name, value.clone(), Vec::new(), 0, Vec::new()), sigs: Vec::new(), ty: value, owner: type_name.to_owned() });
         }
-        if sym.of(DeclKind::Class).is_empty() { None } else { self.in_sym(self.global("Function").as_ref(), &[], name, depth + 1) }
+        if sym.of(DeclKind::Class).is_empty() { None } else { self.of_function(name, &[], depth + 1) }
     }
 }
 
