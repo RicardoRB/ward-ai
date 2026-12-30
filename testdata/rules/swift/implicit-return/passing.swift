@@ -62,3 +62,6 @@ struct Initializers {
         return
     }
 }
+func leave() { return }
+let stop = { return }
+var nothing: Void { return }
