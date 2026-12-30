@@ -56,6 +56,23 @@ fn a_type_body_may_hold_a_diagnostic_macro() {
 }
 
 #[test]
+fn enum_members_may_be_separated_by_semicolons() {
+    check(
+        &SWIFT,
+        &[
+            "enum S { static let a = 1; static let b = 2 }\n",
+            "enum S {\n  static let a = 1;\n  static let b = 2;\n}\n",
+            "enum S { case a; case b; func f() {}; var c: Int { 0 } }\n",
+            "enum S: Int { case a = 1; case b; static let c = 2; }\n",
+            "enum S: Int {\n  case a = 1;\n  func f() {};\n}\n",
+            "extension S { static let a = 1; static let b = 2 }\n",
+            "protocol P { var a: Int { get }; func f() }\n",
+        ],
+    );
+    rejected(&["enum S { ; case a }\n", "enum S { case a;; }\n"]);
+}
+
+#[test]
 fn a_case_may_match_an_optional_typed_binding() {
     check(&SWIFT, &["switch a {\ncase (let f as () -> Int)?: f()\ndefault: break\n}\n"]);
     rejected(&["switch a {\ncase (let f as () -> Int?: f()\ndefault: break\n}\n"]);

@@ -742,7 +742,7 @@ union_style_enum_members
     ;
 
 union_style_enum_member
-    : declaration
+    : declaration ';'?
     | union_style_enum_case_clause ';'?
     | compiler_control_statement
     | member_macro
@@ -778,8 +778,8 @@ raw_value_style_enum_members
     ;
 
 raw_value_style_enum_member
-    : declaration
-    | raw_value_style_enum_case_clause
+    : declaration ';'?
+    | raw_value_style_enum_case_clause ';'?
     | compiler_control_statement
     | member_macro
     ;
@@ -880,7 +880,7 @@ protocol_body
     ;
 
 protocol_member
-    : protocol_member_declaration
+    : protocol_member_declaration ';'?
     | compiler_control_statement
     | member_macro
     ;

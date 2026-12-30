@@ -138,7 +138,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The check of a long Swift file is faster under `variable-declaration-usage-distance` and `typesafe-array-init`
   (#1415).
 - Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
-  in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors and a byte order mark (#1415).
+  in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors, `;` after an enum or protocol member and a
+  byte order mark (#1415).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer
