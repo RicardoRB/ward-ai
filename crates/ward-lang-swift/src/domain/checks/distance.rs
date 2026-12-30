@@ -31,7 +31,9 @@ pub fn measures_time(root: &SyntaxNode, name: &Span) -> bool {
 
 /// The `pattern_initializer` that holds the name at `name`.
 fn binding_of<'a>(node: &'a SyntaxNode, name: &Span) -> Option<&'a SyntaxNode> {
-    let holding = node.children.iter().find(|part| part.span.start_offset() <= name.start_offset() && name.start_offset() < part.span.end_offset())?;
+    // the children stand in order, so a long list is not walked for each variable
+    let after = node.children.partition_point(|part| part.span.start_offset() <= name.start_offset());
+    let holding = node.children[..after].last().filter(|part| name.start_offset() < part.span.end_offset())?;
     if holding.kind == "pattern_initializer" {
         return Some(holding);
     }
