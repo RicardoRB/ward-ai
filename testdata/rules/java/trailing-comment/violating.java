@@ -16,3 +16,9 @@ class Closers {
   void run() {
     stop(); /* done */ }
 }
+
+class Filled {
+  void run() {
+    while (next()) { stop(); /* spin */ }
+  }
+}

@@ -23,3 +23,10 @@ class Named {
         lines */ null;
   }
 }
+
+class Empty {
+  void run(boolean ready) {
+    each(t -> { /* NOP */ });
+    while (next()) { /* spin */ }
+  }
+}

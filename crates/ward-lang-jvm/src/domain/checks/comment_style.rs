@@ -32,8 +32,19 @@ fn code_follows(token: &SyntaxNode, comment: Span) -> bool {
         && token.span.start_column() >= comment.end_column()
 }
 
+/// Whether `comment` is all that a body holds: a brace opens right before it and closes it on the
+/// same line, with nothing but comments between.
+fn alone_in_braces(tokens: &[&SyntaxNode], comment: Span) -> bool {
+    let before = tokens.iter().rev().find(|t| t.kind != COMMENT && precedes(t, comment));
+    let after = tokens.iter().find(|t| {
+        t.kind != COMMENT && t.kind != "EOF" && !leaf_text(t).is_empty() && follows(t, comment)
+    });
+    before.is_some_and(|t| leaf_text(t) == "{")
+        && after.is_some_and(|t| leaf_text(t) == "}" && t.span.start_line() == comment.end_line())
+}
+
 /// A comment that follows code on its line and ends that line; a line that only closes a block or a
-/// call is allowed.
+/// call is allowed, as is a comment that is all a body holds.
 pub fn trailing_comment() -> FindBoxed {
     Box::new(|root, _| {
         let tokens = leaves(root);
@@ -41,6 +52,7 @@ pub fn trailing_comment() -> FindBoxed {
             .into_iter()
             .filter(|c| tokens.iter().any(|t| precedes(t, c.span) && !CLOSERS.contains(&leaf_text(t))))
             .filter(|c| !tokens.iter().any(|t| code_follows(t, c.span)))
+            .filter(|c| !alone_in_braces(&tokens, c.span))
             .map(|c| Hit::at(c.span))
             .collect()
     })
