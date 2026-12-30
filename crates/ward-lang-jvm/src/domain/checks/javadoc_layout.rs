@@ -3,6 +3,7 @@ use super::javadoc::COMMENT_OPENING;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Row, comment_text, is_javadoc, rows_of, tags_of};
+use super::javadoc_regions::{Kind, regions};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -40,14 +41,34 @@ fn paragraph_problem(
     (!markdown && starts).then_some("an empty line must be followed by a paragraph tag")
 }
 
+/// The opening tags of the elements a paragraph may open in: it is their first content, with nothing
+/// before it to be separated from.
+const CONTAINERS: [&str; 5] = ["<li", "<blockquote", "<div", "<td", "<th"];
+
+/// Whether `before` ends with the opening tag of a container, with or without attributes.
+fn opens_a_container(before: &str) -> bool {
+    let before = before.trim_end();
+    before.ends_with('>')
+        && before.rfind('<').is_some_and(|at| {
+            let tag = &before[at..before.len() - 1];
+            let name = tag.split_whitespace().next().unwrap_or_default();
+            CONTAINERS.iter().any(|c| name.eq_ignore_ascii_case(c))
+        })
+}
+
 fn paragraph_hits(comment: &SyntaxNode, markdown: bool) -> Vec<Hit> {
     let rows = rows_of(comment);
+    let written_chars: Vec<char> = comment_text(comment).chars().collect();
+    let inside = regions(&written_chars);
     let mut content = !rows[0].content().is_empty();
     let mut hits = Vec::new();
     let mut in_pre = false;
+    let mut before = rows[0].content();
     for index in 1..rows.len() {
         let written = rows[index].content();
-        if written.starts_with('@') && !written.starts_with("{@") {
+        let start = rows[index].offset_in(comment.span);
+        let literal = inside.iter().any(|r| r.kind == Kind::Literal && r.holds(start));
+        if written.starts_with('@') && !written.starts_with("{@") && !literal {
             break;
         }
         // A code sample keeps its own empty lines and indentation.
@@ -57,11 +78,18 @@ fn paragraph_hits(comment: &SyntaxNode, markdown: bool) -> Vec<Hit> {
         } else if written.contains("</pre>") {
             in_pre = false;
         }
-        if was_in_pre {
+        if was_in_pre || literal {
             content |= !written.is_empty();
             continue;
         }
-        if let Some(problem) = paragraph_problem(&rows, index, content, markdown) {
+        let nested = written.starts_with("<p>") && opens_a_container(&before);
+        if !written.is_empty() {
+            before.clone_from(&written);
+        }
+        if !nested
+            && !written.starts_with("{@snippet")
+            && let Some(problem) = paragraph_problem(&rows, index, content, markdown)
+        {
             let at = char_index(&rows[index].text, &written);
             hits.push(Hit::with(rows[index].at(at, comment.span), problem));
         }

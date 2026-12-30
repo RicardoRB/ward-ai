@@ -14,3 +14,15 @@ class Violating {
   void other() {
   }
 }
+
+class Lists {
+  /**
+   * Summary.
+   *
+   * <ul>
+   *   <li>first
+   *   <p>glued to the item
+   * </ul>
+   */
+  void listed() {}
+}

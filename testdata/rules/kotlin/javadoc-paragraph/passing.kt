@@ -17,3 +17,12 @@ fun run() {
  */
 fun markdown() {
 }
+
+/**
+ * Summary.
+ *
+ * <div>
+ * <p>Nested.
+ * </div>
+ */
+val nested = 1
