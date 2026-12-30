@@ -1,8 +1,11 @@
 //! Loops that build a set, a list or a dictionary one item at a time.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, FOR_STMT_PARTS, IF_STMT_PARTS};
+use super::containers::{Held, held};
 use super::helpers::{bare_name, of_kinds, unwrap_any};
+use super::name_table::NameTable;
+use std::collections::HashMap;
 use super::support::Hit;
-use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text};
+use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text, MethodCall};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
@@ -63,10 +66,44 @@ pub fn for_loop_writes(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     loops_calling(root, &["write"], false).into_iter().map(|(node, _)| Hit::at(node.span)).collect()
 }
 
-/// A loop that appends each item of an iterable to a list unchanged.
+/// A loop that appends each item of an iterable to a list unchanged. `list()` cannot consume an
+/// asynchronous iterator, so an `async for` is left alone, and `append` is the method of many
+/// classes, so the receiver must be proven a list.
 #[must_use]
 pub fn manual_list_copy(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    loops_calling(root, &["append"], false).into_iter().map(|(node, _)| Hit::at(node.span)).collect()
+    let ancestors: HashMap<usize, Vec<&SyntaxNode>> = of_kinds(root, &["for_stmt"])
+        .into_iter()
+        .map(|visit| (visit.node.span.start_offset(), visit.ancestors))
+        .collect();
+    let candidates: Vec<(SimpleLoop<'_>, MethodCall<'_>)> = simple_loops(root)
+        .into_iter()
+        .filter(|l| !is_async(&ancestors[&l.node.span.start_offset()]))
+        .filter_map(|l| appends_own_item(&l).map(|call| (l, call)))
+        .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    let table = NameTable::of(root);
+    candidates
+        .into_iter()
+        .filter(|(l, call)| held(&table, &ancestors[&l.node.span.start_offset()], &call.receiver) == Held::List)
+        .map(|(l, _)| Hit::at(l.node.span))
+        .collect()
+}
+
+fn is_async(around: &[&SyntaxNode]) -> bool {
+    around.last().is_some_and(|parent| parent.kind == "async_stmt")
+}
+
+/// The `append` call of an unconditional loop that passes it the loop variable unchanged.
+fn appends_own_item<'t>(found: &SimpleLoop<'t>) -> Option<MethodCall<'t>> {
+    if found.conditional || found.names.len() != 1 {
+        return None;
+    }
+    let call = method_call(found.statement)?;
+    let [argument] = call.arguments.as_slice() else { return None };
+    let own = text(argument) == found.names[0] && receiver_text(&call) != found.names[0];
+    (own && call.method == "append").then_some(call)
 }
 
 /// A loop that appends a changed or filtered item to a list.

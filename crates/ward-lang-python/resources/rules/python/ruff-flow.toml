@@ -72,7 +72,6 @@ category = "performance"
 presets = ["strict"]
 body = '''
 check = "manual-list-copy"
-certainty = "low"
 message = "the loop copies the items into a list one by one; call list() or extend with the iterable"
 '''
 

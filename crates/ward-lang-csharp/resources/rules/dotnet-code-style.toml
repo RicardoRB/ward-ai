@@ -376,17 +376,13 @@ message = "'is object' only tests for null; write 'is not null' for the opposite
 [[rules]]
 id = "ward:csharp/redundant-lambda"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["lambda_expression"]
-shape = [
-  "(lambda_expression $x '=>' (primary_expression Simple_Identifier '(' (argument_list $x) ')'))",
-]
+check = "csharp-typed"
+rule = "redundant-lambda"
 message = "the lambda only passes its parameter on; pass the method itself"
 '''
 

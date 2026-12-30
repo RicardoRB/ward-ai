@@ -895,17 +895,13 @@ message = "use Environment.ProcessId, Environment.ProcessPath or Environment.Cur
 [[rules]]
 id = "ward:csharp/single-character-string-argument"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["primary_expression"]
-shape = [
-  "(primary_expression (primary_expression _ '.' #Append|Contains|StartsWith|EndsWith|IndexOf|LastIndexOf) '(' (argument_list (argument String_Literal/^\"(?:[^\"\\\\]|\\\\.)\"$/)) ')')",
-]
+check = "csharp-typed"
+rule = "single-character-string-argument"
 message = "the string argument is a single character; pass a char, which is faster than searching for a one-character string"
 '''
 
@@ -1194,25 +1190,13 @@ message = "the type overloads == but does not override Equals, so == and Equals 
 [[rules]]
 id = "ward:csharp/settable-collection-property"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["member_declaration"]
-shape = [
-  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (property_declaration (type_ (namespace_or_type_name #List|Dictionary|HashSet|SortedSet|Queue|Stack|Collection|ObservableCollection|IList|ICollection|IDictionary|ISet|SortedDictionary|SortedList|LinkedList type_argument_list)) (member_name _) (property_body '{' .. (accessor_declaration (accessor_keyword 'set') ..) .. '}'))))",
-]
-every-ancestor-shape = [
-  "(member_declaration|type_declaration .. 'public' ..)",
-  "(member_declaration|type_declaration .. 'protected' ..)",
-]
-every-ancestor-not-shape = [
-  "(member_declaration|type_declaration .. 'private' ..)",
-]
-every-ancestor-kinds = ["member_declaration", "type_declaration"]
+check = "csharp-typed"
+rule = "settable-collection-property"
 message = "a collection property with a setter lets callers replace the whole collection; make the setter private or remove it and let callers change the items"
 '''
 

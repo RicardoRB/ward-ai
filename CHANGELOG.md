@@ -130,6 +130,14 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- C#, Python and Swift rules that guessed when a type was unknown now report only what the code or the type facts show,
+  with high certainty: `settable-collection-property`, `single-character-string-argument`, `redundant-lambda`,
+  `check-and-remove-from-set`, `manual-list-copy`, `attribute-defined-outside-init` and `redundant-nil-coalescing`. An
+  attribute that a set-up method of a test defines is no longer reported, and a Python class whose base the file does
+  not declare is not judged. Some findings that were low certainty are now high, so a gate that passed can fail on
+  them (#1412).
+- `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
+  built-in class (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
   expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
   a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves

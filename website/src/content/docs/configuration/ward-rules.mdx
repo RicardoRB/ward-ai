@@ -166,6 +166,8 @@ A rule file entry names the lowest version with `min-target-version`, such as `m
 
 A check can also read the version from the code it finds and ask for it per finding. `ward:python/outdated-version-block` reports an `if sys.version_info >= (3, 8)` test only when the project's Python version is 3.8 or later, because only then every supported interpreter gives the same answer; a project with a lower or unknown version gets no report for that test.
 
+`ward:python/timeout-error-alias` works the same way: `socket.timeout` is the built-in `TimeoutError` since Python 3.10 and `asyncio.TimeoutError` since Python 3.11, so each is reported only when the project's lowest Python version has it.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which
