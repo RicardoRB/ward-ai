@@ -226,6 +226,7 @@ pub mod style_checks;
 pub mod support;
 pub mod sync_accessor;
 pub mod sync_model;
+pub mod synchronized_elsewhere;
 pub mod target_facts;
 pub mod text_block;
 pub mod file_header;

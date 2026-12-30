@@ -8,6 +8,7 @@ use super::non_negative::non_negative_operand;
 use super::one_time_guard::filled_once;
 use super::jnodes::modifiers;
 use super::support::{FindBoxed, Hit};
+use super::synchronized_elsewhere::synchronized_elsewhere;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
 
@@ -26,6 +27,8 @@ pub enum Guard {
     NonNegativeOperand,
     /// The method fills the object only once.
     FilledOnce,
+    /// Another member of the class takes the object's monitor.
+    SynchronizedElsewhere,
 }
 
 impl Guard {
@@ -39,6 +42,7 @@ impl Guard {
             "corrected-remainder" => Some(Self::CorrectedRemainder),
             "non-negative-operand" => Some(Self::NonNegativeOperand),
             "filled-once" => Some(Self::FilledOnce),
+            "synchronized-elsewhere" => Some(Self::SynchronizedElsewhere),
             _ => None,
         }
     }
@@ -51,6 +55,7 @@ impl Guard {
             Self::CorrectedRemainder => corrected(visit),
             Self::NonNegativeOperand => non_negative_operand(visit),
             Self::FilledOnce => filled_once(visit),
+            Self::SynchronizedElsewhere => synchronized_elsewhere(visit),
         }
     }
 }

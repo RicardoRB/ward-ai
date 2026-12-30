@@ -24,7 +24,8 @@ severity = "error"
 category = "concurrency"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "synchronized-elsewhere"
 kinds = ["classBodyDeclaration"]
 shape = [
   "(classBodyDeclaration .. (modifier 'synchronized') .. (methodDeclaration 'void' #writeObject ..))",
