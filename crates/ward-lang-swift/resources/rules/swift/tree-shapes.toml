@@ -170,6 +170,12 @@ shape = [
   "(expression (postfix_expression _ '.' #count) (binary_expressions (binary_expression (binary_operator (operator_ '!' '=')) Decimal_literal/^0$/)))",
   "(expression (postfix_expression _ '.' #count) (binary_expressions (binary_expression (binary_operator '>') Decimal_literal/^0$/)))",
 ]
+# the predicate of a #Rule macro allows no isEmpty
+every-ancestor-kinds = ["postfix_expression"]
+every-ancestor-not-shape = [
+  "(postfix_expression (primary_expression '#' #Rule) trailing_closure)",
+  "(postfix_expression (postfix_expression (primary_expression '#' #Rule) function_call_argument_clause) trailing_closure)",
+]
 message = "compare with isEmpty instead of counting to zero"
 '''
 
