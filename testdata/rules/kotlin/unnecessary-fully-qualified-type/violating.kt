@@ -8,3 +8,5 @@ class Event(val at: java.util.Date, val count: java.util.concurrent.atomic.Atomi
     val text: kotlin.String = ""
     val items: kotlin.collections.List<String> = emptyList()
 }
+
+fun same(a: java.lang.StringBuilder) = a
