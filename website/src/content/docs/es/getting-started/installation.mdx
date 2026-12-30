@@ -27,7 +27,7 @@ macOS, el que informa `/usr/libexec/java_home`. Ward solo lee ese archivo; nunca
 
 ## Gestores de paquetes
 
-Homebrew y Scoop instalan los mismos binarios que la
+Homebrew, Scoop y los paquetes de Linux instalan los mismos binarios que la
 [versión de GitHub](https://github.com/RicardoRB/ward-ai/releases).
 
 Si antes instalaste Ward con un script, [elimina esa copia](#eliminar-una-instalación-del-script)
@@ -35,8 +35,8 @@ primero, para que solo haya un `ward` en tu `PATH`.
 
 :::caution[Actualizar desde la 0.14.0]
 El aviso de actualización de Ward 0.14.0 y su `ward doctor` recomiendan siempre el script de
-instalación, que dejaría una segunda copia. Si instalaste Ward con Homebrew o Scoop, usa el comando de
-actualización que aparece abajo.
+instalación, que dejaría una segunda copia. Si instalaste Ward de una de las formas de abajo,
+actualízalo de la misma forma.
 :::
 
 ### Homebrew (macOS y Linux)
@@ -60,6 +60,39 @@ scoop install ward
 | Eliminar | `scoop uninstall ward` y después `scoop bucket rm ward` |
 
 Scoop instala el binario nativo en x86_64 y en ARM64.
+
+### Debian y Ubuntu (`.deb`)
+
+Descarga el paquete de tu arquitectura (`ward-linux-x86_64.deb` o `ward-linux-aarch64.deb`),
+compruébalo e instálalo con `apt`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.deb.sha256
+sha256sum -c ward-linux-x86_64.deb.sha256
+sudo apt install ./ward-linux-x86_64.deb
+```
+
+Para actualizar, ejecuta de nuevo los mismos comandos: no hay un repositorio de apt, así que
+`apt upgrade` no encuentra las versiones nuevas. Para eliminar Ward, ejecuta `sudo apt remove ward`.
+
+### Fedora y RHEL (`.rpm`)
+
+Descarga el paquete de tu arquitectura (`ward-linux-x86_64.rpm` o `ward-linux-aarch64.rpm`),
+compruébalo e instálalo con `dnf`:
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-linux-x86_64.rpm.sha256
+sha256sum -c ward-linux-x86_64.rpm.sha256
+sudo dnf install ./ward-linux-x86_64.rpm
+```
+
+Para actualizar, ejecuta de nuevo los mismos comandos: no hay un repositorio de dnf, así que
+`dnf upgrade` no encuentra las versiones nuevas. Para eliminar Ward, ejecuta `sudo dnf remove ward`.
+
+Los dos paquetes de Linux instalan `/usr/bin/ward` y dejan `LICENSE`, `NOTICE` y `THIRD-PARTY-LICENSES`
+en `/usr/share/doc/ward`. Al eliminar el paquete se eliminan todos los archivos que instaló.
 
 ## Script de instalación (Linux y macOS)
 
@@ -150,6 +183,9 @@ por plataforma, con un archivo de suma `.sha256`. Cada archivo contiene el binar
 | macOS Intel (desde 0.13.0) | `ward-macos-x86_64.tar.gz` |
 | Windows x86_64 | `ward-windows-x86_64.zip` |
 | Windows ARM64 (desde 0.13.0) | `ward-windows-aarch64.zip` |
+
+Desde la versión 0.14.0, cada versión incluye también los [paquetes](#gestores-de-paquetes) `.deb` y
+`.rpm`, con sus propios archivos `.sha256`.
 
 Cada versión también adjunta `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (los textos completos de las
 licencias de todas las dependencias incluidas) y `sbom.json` (una lista de materiales de software
