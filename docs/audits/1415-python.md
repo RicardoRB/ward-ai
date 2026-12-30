@@ -758,7 +758,7 @@ Matters of taste from these pages, unchanged:
 
 Where a rule has several counterparts, the pages of the others (ktlint, SwiftLint, Error Prone, ESLint) were not all read.
 
-The instruction counts of every changed rule, measured alone on a generated file, are no higher than on `origin/0.14.1`.
+Speed: before this last review, the instruction count of each changed rule, run alone on a generated file of about 900 lines, was no higher than on `origin/0.14.1`, and timings on a file of 5,300 lines showed no rule clearly slower. The rules changed in this last review were not measured.
 
 ## Not reviewed
 
