@@ -28,11 +28,17 @@ pub const PACKAGE_INFO_TYPES: Find = |root, unit| {
 
 /// Every top-level type after the first.
 pub const ONE_TOP_LEVEL_CLASS: Find = |root, _| {
-    types(root)
-        .into_iter()
-        .filter(top_level)
-        .skip(1)
-        .map(|visit| Hit::with(visit.node.span, name_of(visit.node)))
+    let declared: Vec<_> = types(root).into_iter().filter(top_level).collect();
+    // The public type names the file, so it is the one that stays.
+    let stays = declared
+        .iter()
+        .position(|visit| type_modifiers(visit).iter().any(|m| m == "public"))
+        .unwrap_or(0);
+    declared
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != stays)
+        .map(|(_, visit)| Hit::with(visit.node.span, name_of(visit.node)))
         .collect()
 };
 
