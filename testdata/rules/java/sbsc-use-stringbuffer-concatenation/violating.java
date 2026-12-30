@@ -17,3 +17,15 @@ class ConcatMixed {
     return s + total;
   }
 }
+
+class Grown {
+  void rows(java.util.List<String> names, StringBuilder out) {
+    for (String n : names) {
+      String line = "";
+      for (String m : names) {
+        line += "x";
+      }
+      out.append(line);
+    }
+  }
+}

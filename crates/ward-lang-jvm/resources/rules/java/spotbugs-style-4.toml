@@ -19,6 +19,11 @@ not-scope-shape = [
   "(^ (formalParameter (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x)))",
   "(^ (enhancedForControl .. (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x) ':' _))",
 ]
+# A string declared in the body of the innermost loop around the `+=` is new in every turn.
+every-ancestor-kinds = ["statement"]
+every-ancestor-not-shape = [
+  "(statement (| 'for' 'while' 'do') .. (statement (& (block .. (blockStatement (localVariableDeclaration .. (^ (variableDeclaratorId $x)) ..) ..) ..) (! (^ (statement (| 'for' 'while' 'do') .. (^ (expression $x '+=' _)) ..))))) ..)",
+]
 message = "string is concatenated in a loop; use a StringBuilder"
 '''
 

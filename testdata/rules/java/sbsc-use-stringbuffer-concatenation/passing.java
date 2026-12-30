@@ -25,3 +25,13 @@ final class QuotedJavaSbscUseStringbufferConcatenation {
   // s += "x";
   private String quoted = "s += \"x\";";
 }
+
+class Fresh {
+  void lines(java.util.List<String> names, StringBuilder out) {
+    for (String n : names) {
+      String line = "name=";
+      line += "x";
+      out.append(line).append(n);
+    }
+  }
+}
