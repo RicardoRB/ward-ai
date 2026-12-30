@@ -44,6 +44,18 @@ fn typescript_the_module_system_a_config_and_a_package_declare_is_part_of_the_ca
     ]);
 }
 
+/// #1415: with decorator metadata a type written on a decorated declaration is read at run time, so
+/// the import of a file with a decorator need not be `import type`.
+#[test]
+fn typescript_the_decorator_options_of_a_config_are_part_of_the_cache_key() {
+    let main = "import { Repo } from './repo';\n\n@sealed\nexport class Service {\n  constructor(readonly repo: Repo) {}\n}\n";
+    let both = "{\"compilerOptions\": {\"experimentalDecorators\": true, \"emitDecoratorMetadata\": true}}\n";
+    let one = "{\"compilerOptions\": {\"experimentalDecorators\": true}}\n";
+    let project = configured("typescript.consistent-type-imports", &[("tsconfig.json", both), ("src/main.ts", main)]);
+    assert_eq!(project.check().0.len(), 0, "a decorated file with decorator metadata");
+    follows(&project, &[("tsconfig.json", one, 1), ("tsconfig.json", both, 0), ("src/main.ts", &main.replace("@sealed\n", ""), 1)]);
+}
+
 #[test]
 fn typescript_the_tailwind_version_a_package_declares_is_part_of_the_cache_key() {
     let view = "export const view = <div className=\"w-4 h-4\" />;\n";
