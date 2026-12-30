@@ -142,8 +142,7 @@ pub fn invalid_log_message_format() -> TypedHitFind {
         visits(root, &|k| k == EXPRESSION)
             .into_iter()
             .filter_map(|visit| {
-                let formatter = on_formatter(root, &visit.ancestors, visit.node);
-                log_mismatch(visit.node, types, formatter)
+                log_mismatch(visit.node, types, || on_formatter(root, &visit.ancestors, visit.node))
             })
             .collect()
     })
@@ -255,7 +254,7 @@ fn specifier(chars: &mut std::str::Chars<'_>) -> Result<Specifier, String> {
     }
 }
 
-fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatter: bool) -> Option<Hit> {
+fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, on_formatter: impl FnOnce() -> bool) -> Option<Hit> {
     if !is_log(call, types) {
         return None;
     }
@@ -265,7 +264,7 @@ fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatter: bool) -> Op
         .take(LOG_MESSAGE_SLOTS)
         .position(|a| is_literal(&text(a)))?;
     let message = text(arguments[at]);
-    let placeholders = if formatter {
+    let placeholders = if on_formatter() {
         match specifiers(&message) {
             Format::Takes(count) => count,
             Format::Unknown(written) => return Some(Hit::with(call.span, format!("unknown conversion {written}"))),

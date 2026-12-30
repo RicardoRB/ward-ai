@@ -249,7 +249,7 @@ fn written(expression: &SyntaxNode) -> Option<&SyntaxNode> {
 /// Whether `simple`, written without a package, can only be the type `qualified` of a library:
 /// the file declares no type of that name and imports it.
 pub fn library_type(root: &SyntaxNode, simple: &str, qualified: &str) -> bool {
-    !declares_type(root, simple) && resolves(&imported(root), simple, qualified)
+    resolves(&imported(root), simple, qualified) && !declares_type(root, simple)
 }
 
 /// Whether the file declares a type or an annotation named `name`.
