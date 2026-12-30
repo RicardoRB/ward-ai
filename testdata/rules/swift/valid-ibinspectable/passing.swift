@@ -10,3 +10,9 @@ class Foo {
 class Foo {
   private var notInspectable = 0
 }
+class Qualified {
+  @IBInspectable var count: Swift.Int = 0
+  @IBInspectable var width: CoreGraphics.CGFloat = 0
+  @IBInspectable var title: Swift.String?
+  @IBInspectable var tint: UIKit.UIColor?
+}

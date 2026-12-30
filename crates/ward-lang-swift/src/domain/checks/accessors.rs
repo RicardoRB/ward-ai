@@ -121,11 +121,24 @@ fn declared_type(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     descendants(declaration, "type_annotation").first().and_then(|annotation| child(annotation, "type_"))
 }
 
+/// `text` without the module written before a type, when that module is the type's own.
+fn unqualified(text: &str) -> &str {
+    match text.split_once('.') {
+        Some(("Swift", name)) if !name.starts_with("CG") => name,
+        Some(("CoreGraphics" | "Foundation", name)) if name.starts_with("CG") => name,
+        Some(("Foundation", "NSString")) => "NSString",
+        Some(("UIKit", name)) if name.starts_with("UI") => name,
+        Some(("AppKit", name)) if name.starts_with("NS") => name,
+        _ => text,
+    }
+}
+
 fn supported(type_: &SyntaxNode) -> bool {
-    let text = compact(type_);
+    let written = compact(type_);
+    let text = unqualified(&written);
     let base = text.strip_suffix(['?', '!']);
     match base {
         Some(base) => REFERENCE_TYPES.contains(&base),
-        None => VALUE_TYPES.contains(&text.as_str()) || REFERENCE_TYPES.contains(&text.as_str()),
+        None => VALUE_TYPES.contains(&text) || REFERENCE_TYPES.contains(&text),
     }
 }
