@@ -11,7 +11,8 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
-target = "lines"
+# code only: the text of a string literal or a comment declares nothing
+target = "code"
 pattern = '^\s*(?:@\w+\((?:[^()]|\([^()]*\))*\)\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b|@\w+\s+@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b)'
 message = "annotation with arguments, or several annotations, shares a line with the declaration"
 '''
@@ -148,6 +149,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+# the trailing blanks of a line inside a multiline string literal are part of its value
+skip-inside = ["Static_string_literal", "Multiline_string_literal", "Interpolated_string_literal"]
 pattern = '[ \t]+$'
 message = "line has trailing whitespace"
 '''

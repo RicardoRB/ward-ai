@@ -105,7 +105,12 @@ impl TextMatchCheck {
         }
         let inner: Vec<(usize, usize)> = visits(root, &|kind| self.rule.skip_inside.contains(kind))
             .into_iter()
-            .map(|visit| (visit.node.span.start_line(), visit.node.span.end_line()))
+            .map(|visit| {
+                // a frontend may end a multi-line token on the line it starts, so its text counts too
+                let span = visit.node.span;
+                let spanned = span.start_line() + text(visit.node).matches('\n').count();
+                (span.start_line(), span.end_line().max(spanned))
+            })
             .collect();
         items
             .into_iter()
