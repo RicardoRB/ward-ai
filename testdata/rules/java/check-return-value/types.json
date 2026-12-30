@@ -55,5 +55,181 @@
         "com.google.errorprone.annotations.CheckReturnValue"
       ]
     }
+  },
+  "8:5-8:33": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "8:5-8:23": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.Mockito"
+      },
+      "name": "verify",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "9:5-9:43": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "9:5-9:33": {
+    "call": {
+      "declaring": {
+        "name": "org.mockito.stubbing.Stubber"
+      },
+      "name": "when",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "10:5-10:17": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "nothing",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Void"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "15:7-15:19": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "18:7-18:19": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "22:5-22:41": {
+    "call": {
+      "declaring": {
+        "name": "org.junit.rules.ExpectedException"
+      },
+      "name": "expect",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      }
+    }
+  },
+  "22:5-22:10": {
+    "type": {
+      "name": "org.junit.rules.ExpectedException"
+    }
+  },
+  "23:5-23:17": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "28:5-28:23": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "12:5-12:17": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
+  },
+  "19:7-19:19": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "compute",
+      "params": [],
+      "returns": {
+        "name": "java.lang.Object"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.CheckReturnValue"
+      ]
+    }
   }
 }

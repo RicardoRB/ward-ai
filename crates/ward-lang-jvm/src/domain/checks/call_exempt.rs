@@ -10,6 +10,7 @@ use super::discards::run_for_its_work;
 use super::locale_overload::locale_overload_delegate;
 use super::support::descendants;
 use super::trusted_stream::trusted_stream;
+use super::unused_on_purpose::unused_on_purpose;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::Visit;
@@ -46,6 +47,8 @@ pub enum Exempt {
     SuperRun,
     /// A call on what a `ThreadLocal` hands out, which only one thread holds.
     ThreadConfined,
+    /// A result that programs a mock, belongs to a call expected to throw, or has no value.
+    UnusedOnPurpose,
 }
 
 impl Exempt {
@@ -65,6 +68,7 @@ impl Exempt {
             "closed-type" => Some(Self::ClosedType),
             "super-run" => Some(Self::SuperRun),
             "thread-confined" => Some(Self::ThreadConfined),
+            "unused-on-purpose" => Some(Self::UnusedOnPurpose),
             _ => None,
         }
     }
@@ -87,7 +91,8 @@ impl Exempt {
             | Self::DateBoundary
             | Self::ClosedType
             | Self::SuperRun
-            | Self::ThreadConfined => {}
+            | Self::ThreadConfined
+            | Self::UnusedOnPurpose => {}
         }
         need
     }
@@ -108,6 +113,7 @@ impl Exempt {
             Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
             Self::SuperRun => super_run(visit),
             Self::ThreadConfined => thread_confined(visit, types),
+            Self::UnusedOnPurpose => unused_on_purpose(visit, types),
         }
     }
 }
