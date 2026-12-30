@@ -232,7 +232,12 @@ check = "forbidden-node"
 kinds = ["atom_expr"]
 # A dictionary, list or tuple that holds the call is not the call: its own node reports it.
 shape = [
-  "(atom_expr .. (trailer '.' #split|rsplit) (trailer '(' STRING ')') (trailer '[' (| NUMBER/^0$/ (expr '-' NUMBER/^1$/)) ']'))",
+  "(atom_expr $c:_ .. (trailer '.' #split|rsplit) (trailer '(' STRING ')') (trailer '[' (| NUMBER/^0$/ (expr '-' NUMBER/^1$/)) ']'))",
+]
+# a class of the file that defines its own `split` may take no `maxsplit`
+every-ancestor-kinds = ["file_input"]
+every-ancestor-not-shape = [
+  "(file_input .. (^ (classdef 'class' $c .. (^ (funcdef 'def' #split|rsplit ..)))) ..)",
 ]
 message = "split result indexed at one end; pass maxsplit=1"
 '''
@@ -495,6 +500,10 @@ check = "forbidden-node"
 kinds = ["for_stmt"]
 shape = [
   "(for_stmt 'for' $k 'in' (| (atom_expr $d (trailer '.' #keys) (trailer '(' ')')) $d) ':' (block .. (^ (atom_expr $d (trailer '[' $k ']'))) ..))",
+]
+# a loop that writes the entry before it reads it cannot take the value from items()
+not-shape = [
+  "(for_stmt 'for' $k 'in' (| (atom_expr $d (trailer '.' #keys) (trailer '(' ')')) $d) ':' (block (! (^ (atom_expr $d (trailer '[' $k ']'))))* (^ (expr_stmt (atom_expr $d (trailer '[' $k ']')) '=' (! (^ (atom_expr $d (trailer '[' $k ']')))))) ..))",
 ]
 message = "loop reads the dict by key; iterate over items() instead"
 '''
