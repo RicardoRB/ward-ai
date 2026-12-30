@@ -122,14 +122,28 @@ fn blank_inline_tags(row: &str) -> String {
     chars.into_iter().collect()
 }
 
+/// `text` without the spaces and HTML tags that end it, which show nothing.
+fn without_trailing_markup(text: &str) -> &str {
+    let mut rest = text.trim();
+    while rest.ends_with('>')
+        && let Some(at) = rest.rfind('<')
+    {
+        rest = rest[..at].trim_end();
+    }
+    rest
+}
+
 /// Whether an at sign after `before` reads as a block tag: it opens the text of the comment or
 /// follows a whole sentence. In the middle of a sentence it is a word of that sentence.
 fn opens_a_tag(before: &str) -> bool {
-    if !before.ends_with(char::is_whitespace) && !before.ends_with(COMMENT_OPENING) {
+    if !before.ends_with(char::is_whitespace)
+        && !before.ends_with('>')
+        && !before.ends_with(COMMENT_OPENING)
+    {
         return false;
     }
     let text = before.trim_start().trim_start_matches(COMMENT_OPENING).trim_start_matches('*');
-    let text = text.trim();
+    let text = without_trailing_markup(text);
     text.is_empty() || text.ends_with(['.', '!', '?'])
 }
 
