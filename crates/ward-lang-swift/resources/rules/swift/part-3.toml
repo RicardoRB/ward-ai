@@ -95,9 +95,10 @@ check = "forbidden-node"
 kinds = ["function_declaration"]
 not-modifiers = ["override"]
 shape = [
-  "(function_declaration .. (function_signature .. 'throws'|'rethrows' ..) .. function_body)",
+  "(function_declaration _ $name:_ .. (function_signature .. 'throws'|'rethrows' ..) .. function_body)",
 ]
 not-shape = [
+  "(function_declaration (function_head (^ 'open') ..) ..)",
   "(^ 'try')",
   "(^ 'throw')",
 ]
@@ -105,6 +106,12 @@ every-ancestor-not-shape = [
   "(| (class_declaration|struct_declaration|actor_declaration|extension_declaration .. type_inheritance_clause ..) (enum_declaration (union_style_enum|raw_value_style_enum .. type_inheritance_clause ..)))",
 ]
 every-ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "extension_declaration"]
+# a function that a class of this file overrides keeps the throws the override needs
+scope-binding-shape = ["(class_declaration .. 'class' $class:_ ..)"]
+scope-kinds = ["top_level"]
+not-scope-shape = [
+  "(^ (class_declaration .. (type_inheritance_clause .. (^ $class:_)) .. (class_body .. (^ (function_declaration (function_head (^ 'override') ..) $name:_ ..)) ..)))",
+]
 message = "function is marked throws or rethrows but never throws"
 '''
 
