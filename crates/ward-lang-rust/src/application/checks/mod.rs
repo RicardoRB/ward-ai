@@ -184,6 +184,11 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-redundant-locals".to_owned(), excused(lints::moves_into_blocks)),
         ("rust-uninit-assumed-init".to_owned(), excused(lints::arrays_of_uninit)),
         ("rust-mut-range-bound".to_owned(), excused(lints::writes_that_leave)),
+        ("rust-mutex-atomic".to_owned(), excused(lints::beside_condvar)),
+        ("rust-trivially-copy-pass-by-ref".to_owned(), excused(lints::returned_references)),
+        ("rust-unnecessary-box-returns".to_owned(), excused(lints::large_boxes)),
+        ("rust-iter-on-single-items".to_owned(), excused(lints::mixed_branches)),
+        ("rust-iter-on-empty-collections".to_owned(), excused(lints::mixed_branches)),
         ("rust-unnecessary-trailing-comma".to_owned(), message_only(lints::unnecessary_trailing_comma)),
     ]
 }

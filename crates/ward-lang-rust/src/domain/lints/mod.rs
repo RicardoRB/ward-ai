@@ -4,6 +4,8 @@ mod arm_types;
 mod arms;
 mod array_commas;
 mod bindings;
+mod boxed_sizes;
+mod condvar;
 mod branches;
 mod derives;
 mod doc_lists;
@@ -22,6 +24,7 @@ mod labels;
 mod macro_commas;
 mod masks;
 mod module_files;
+mod mixed_branches;
 mod modules;
 mod numbers;
 mod operands;
@@ -29,6 +32,7 @@ mod ranges;
 mod recursion;
 mod recursion_params;
 mod redundant_comparisons;
+mod returned_references;
 mod range_writes;
 mod rebinding;
 mod shadowing;
@@ -102,7 +106,11 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
+pub use boxed_sizes::large_boxes;
+pub use condvar::beside_condvar;
 pub use derives::conversions_of_copy_types;
+pub use mixed_branches::mixed_branches;
+pub use returned_references::returned_references;
 pub use range_writes::writes_that_leave;
 pub use rebinding::moves_into_blocks;
 pub use shape_exemptions::{Exempt, exempting};

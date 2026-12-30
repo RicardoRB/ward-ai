@@ -17,3 +17,11 @@ impl Config {
         Box::new(Config { depth: 0 })
     }
 }
+
+struct Sixteen {
+    words: [u64; 16],
+}
+
+fn sixteen() -> Box<Sixteen> {
+    make()
+}

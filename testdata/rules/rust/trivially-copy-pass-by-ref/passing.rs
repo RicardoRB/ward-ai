@@ -28,3 +28,18 @@ fn text() -> &'static str {
     // fn double(value: &u32)
     "fn double(value: &u32)"
 }
+
+fn same(value: &u32) -> &u32 {
+    value
+}
+
+fn address(value: &u32) -> *const u32 {
+    value as *const u32
+}
+
+fn wrapped<'a>(value: &'a u8) -> Option<&'a u8> {
+    if ready() {
+        return Some(value);
+    }
+    None
+}

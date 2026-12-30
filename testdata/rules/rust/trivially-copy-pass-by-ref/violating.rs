@@ -13,3 +13,8 @@ impl Meter {
         *factor
     }
 }
+
+fn other<'a>(value: &u32, held: &'a Holder) -> &'a u32 {
+    log(*value);
+    &held.field
+}

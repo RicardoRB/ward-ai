@@ -711,7 +711,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-on-empty-collections"
 kinds = ["expression"]
 shape = [
   "(expression (expression '[' ']') '.' #iter|iter_mut|into_iter '(' ')')",
@@ -728,7 +728,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-on-single-items"
 kinds = ["expression"]
 shape = [
   "(expression (expression '[' (arrayElements _) ']') '.' #iter|iter_mut|into_iter '(' ')')",
