@@ -10,7 +10,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["annotation"]
-shape = ["(annotation LabelReference (valueArguments '(' (valueArgument (simpleIdentifier 'value') '=' _) RPAREN))"]
+shape = ["(annotation $~tag:LabelReference (valueArguments '(' (valueArgument (simpleIdentifier 'value') '=' _) RPAREN))"]
+# Where `value` is not the first parameter it cannot be passed by position. Only a declaration in
+# the same file shows that.
+every-ancestor-kinds = ["kotlinFile"]
+every-ancestor-not-shape = [
+  "(^ (classDeclaration .. 'class' (simpleIdentifier $~tag:Identifier) .. (primaryConstructor .. (classParameters '(' (& (classParameter ..) (! (classParameter .. (simpleIdentifier 'value') ..))) ..)) ..))",
+]
 message = "the annotation names its only argument value; write the argument without value ="
 '''
 
