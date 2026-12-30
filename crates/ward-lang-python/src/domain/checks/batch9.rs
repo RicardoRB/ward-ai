@@ -201,12 +201,27 @@ fn managed(ancestors: &[&SyntaxNode]) -> bool {
     })
 }
 
+/// Whether the call is assigned to a name, directly or as a branch of a conditional expression,
+/// that a `with` of the same function or module then enters.
+fn entered_later(root: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let Some(name) = ancestors.iter().rev().find(|a| a.kind == "expr_stmt").and_then(|statement| {
+        let [target, equals, _] = statement.children.as_slice() else { return None };
+        (text(equals) == "=").then(|| text(target))
+    }) else {
+        return false;
+    };
+    let scope = ancestors.iter().rev().find(|a| a.kind == "funcdef").copied().unwrap_or(root);
+    super::bodies::own_scope(scope, &["with_item"]).into_iter().any(|item| {
+        item.children.first().is_some_and(|entered| text(entered) == name)
+    })
+}
+
 /// An `open(...)` call outside `with`, a return or a context-manager method.
 #[must_use]
 pub fn open_without_with(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["atom_expr"])
         .into_iter()
-        .filter(|v| text(v.node).starts_with("open(") && !managed(&v.ancestors))
+        .filter(|v| text(v.node).starts_with("open(") && !managed(&v.ancestors) && !entered_later(root, &v.ancestors))
         .map(|v| Hit::at(v.node.span))
         .collect()
 }
