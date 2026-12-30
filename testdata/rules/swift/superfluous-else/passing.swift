@@ -34,3 +34,7 @@ func choose() {
     if a { b() } else { c() }
     if a { b() } else if d { return } else { e() }
 }
+
+func chained(a: Bool, b: Bool) throws -> Int {
+    if a { throw Failure() } else if b { 1 } else { 2 }
+}

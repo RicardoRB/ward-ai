@@ -76,18 +76,70 @@ fn statements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 const FOCUSED: [&str; 3] = ["fit", "fdescribe", "fcontext"];
 
-/// `swift-quick-discouraged-focused-test`: `fit("…") { }` and its group forms. A function of the file
-/// with that name is not Quick's, unless it is a member of a type that is no spec.
+/// `swift-quick-discouraged-focused-test`: `fit("…") { }` and its group forms, unless a function of
+/// the file with that name is visible from the call: that one is not Quick's.
 #[must_use]
 pub fn quick_focused_test(root: &SyntaxNode) -> Vec<Span> {
     let found: Vec<(&str, Span)> = descendants(root, "postfix_expression").into_iter().filter_map(focused_call).collect();
     if found.is_empty() {
         return Vec::new();
     }
-    let mut own = HashSet::new();
-    own_functions(root, false, &mut own);
-    found.into_iter().filter(|(name, _)| !own.contains(*name)).map(|(_, span)| span).collect()
+    let mut own = Own::default();
+    own.read(root, root.span, None);
+    found.into_iter().filter(|(name, call)| !own.sees(call, name)).map(|(_, span)| span).collect()
 }
+
+/// Where a call of a name of the file's own can stand.
+#[derive(Default)]
+struct Own {
+    /// Each function with the block or type body that declares it, and the type of that body.
+    functions: Vec<(String, Span, Option<String>)>,
+    /// Each type body of the file with its name and what the type inherits.
+    types: Vec<(Span, String, Vec<String>)>,
+}
+
+impl Own {
+    fn read(&mut self, node: &SyntaxNode, scope: Span, type_: Option<&str>) {
+        let kind = node.kind.as_str();
+        if kind == "function_declaration"
+            && let Some(name) = child(node, "function_name")
+        {
+            self.functions.push((compact(name), scope, type_.map(str::to_owned)));
+        }
+        let name = TYPES.contains(&kind).then(|| declared_name(node));
+        if let Some(name) = &name {
+            self.types.push((node.span, name.clone(), inherited(node).map(str::to_owned).collect()));
+        }
+        let (scope, type_) = match &name {
+            Some(name) => (node.span, Some(name.as_str())),
+            None if matches!(kind, "code_block" | "closure_expression" | "switch_case") => (node.span, None),
+            None => (scope, type_),
+        };
+        node.children.iter().for_each(|child| self.read(child, scope, type_));
+    }
+
+    /// Whether a bare `name` at `call` can mean a function of the file: one of a block or type
+    /// around the call, or a member of that type or of what it inherits, declared elsewhere.
+    fn sees(&self, call: &Span, name: &str) -> bool {
+        let covers = |outer: &Span| outer.start_offset() <= call.start_offset() && call.end_offset() <= outer.end_offset();
+        let mut around: Vec<&str> = self.types.iter().filter(|(span, ..)| covers(span)).map(|(_, name, _)| name.as_str()).collect();
+        let mut next = 0;
+        while next < around.len() {
+            for (_, declared, parents) in &self.types {
+                if declared == around[next] {
+                    let new: Vec<&str> = parents.iter().map(String::as_str).filter(|parent| !around.contains(parent)).collect();
+                    around.extend(new);
+                }
+            }
+            next += 1;
+        }
+        self.functions
+            .iter()
+            .any(|(declared, scope, type_)| declared == name && (covers(scope) || type_.as_deref().is_some_and(|type_| around.contains(&type_))))
+    }
+}
+
+const TYPES: [&str; 6] = ["class_declaration", "struct_declaration", "actor_declaration", "extension_declaration", "union_style_enum", "raw_value_style_enum"];
 
 /// A focused call with a trailing closure whose first argument, the description, has no label.
 fn focused_call(node: &SyntaxNode) -> Option<(&str, Span)> {
@@ -100,24 +152,6 @@ fn focused_call(node: &SyntaxNode) -> Option<(&str, Span)> {
     let list = child(clause, "function_call_argument_list").unwrap_or(clause);
     let labelled = child(list, "function_call_argument").is_some_and(|first| has_token(first, ":") && child(first, "label_identifier").is_some());
     (!labelled).then_some((name, node.span))
-}
-
-/// The names of the functions that a bare call can mean: those declared by a statement, and all
-/// those of a spec.
-fn own_functions(node: &SyntaxNode, in_spec: bool, found: &mut HashSet<String>) {
-    let spec = in_spec
-        || node.kind == "class_declaration"
-        && child(node, "type_inheritance_clause").is_some_and(|clause| has_token(clause, "QuickSpec") || has_token(clause, "AsyncSpec"));
-    let member = matches!(node.kind.as_str(), "class_body" | "struct_body" | "actor_declaration" | "extension_body" | "union_style_enum" | "raw_value_style_enum");
-    if node.kind == "function_declaration"
-        && let Some(name) = child(node, "function_name")
-    {
-        found.insert(compact(name));
-    }
-    if member && !spec {
-        return;
-    }
-    node.children.iter().for_each(|child| own_functions(child, spec, found));
 }
 
 const TYPE_DECLARATIONS: [&str; 2] = ["class_declaration", "extension_declaration"];

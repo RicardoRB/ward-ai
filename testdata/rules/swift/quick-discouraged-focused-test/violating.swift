@@ -10,3 +10,16 @@ class SizeSpec: QuickSpec {
         fit("x") { }
     }
 }
+
+func makeHelpers() {
+    func fit(_ text: String, body: () -> Void) {}
+}
+struct Ruler {
+    func fdescribe(_ text: String, body: () -> Void) {}
+}
+final class OutsideSpec: QuickSpec {
+    override class func spec() {
+        fit("is focused") {}
+        fdescribe("is focused") {}
+    }
+}

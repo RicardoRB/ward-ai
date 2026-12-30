@@ -57,8 +57,10 @@ fn is_trait_call(node: &SyntaxNode) -> bool {
         Some("accessibilityAddTraits") => gives(),
         Some("accessibility") => match label.as_deref() {
             Some("addTraits") => gives(),
-            label => label == Some("hidden"),
+            label => label == Some("hidden") && !says_false(argument),
         },
+        // `.accessibilityHidden(false)` leaves the view where it is
+        Some("accessibilityHidden") => !says_false(argument),
         Some(name) => TREE_MODIFIERS.contains(&name),
         None => false,
     }
@@ -73,6 +75,10 @@ fn gives_tappable(traits: &str) -> bool {
         .trim_matches(['[', ']'])
         .split(',')
         .any(|one| one.rsplit_once('.').is_some_and(|(_, name)| TAPPABLE.contains(&name)))
+}
+
+fn says_false(argument: Option<&SyntaxNode>) -> bool {
+    argument.and_then(|argument| argument.children.last()).is_some_and(|value| compact(value) == "false")
 }
 
 fn first_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {

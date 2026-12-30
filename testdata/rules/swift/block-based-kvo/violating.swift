@@ -20,3 +20,10 @@ func shadowedKey(key: String, target: NSObject) {
         target.addObserver(self, forKeyPath: key, options: [], context: nil)
     }
 }
+
+final class Literal: NSObject {
+    func shadowing(key: String) {
+        let key = "name"
+        model.addObserver(self, forKeyPath: key, options: [], context: nil)
+    }
+}

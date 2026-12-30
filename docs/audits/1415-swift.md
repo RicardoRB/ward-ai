@@ -1007,6 +1007,12 @@ The other rows below stay reported, or are fixed only in part.
 - `tls-verification-disabled`: a pin read through `SecTrustCopyCertificateChain`, held in a `var` or another file, or
   with the operands swapped.
 - `weak-tls-protocol`, `weak-hash`, `weak-cipher`: a refusal with a compound condition or more than the `throw`.
+- `extension-access-modifier` does not ask for `private extension`. The language accepts it, but it would widen private
+  members to fileprivate.
+- `variable-declaration-usage-distance` and `private-subject` read only `var`.
+- `private-swiftui-state` does not see `@SwiftUI.State`.
+- `incompatible-concurrency-annotation` does not see the members of a public extension or protocol.
+- `accessibility-trait-for-button` is silenced by one trait anywhere in the container.
 - `valid-ibinspectable`: `Optional<String>`.
 - `duplicate-imports`: an explicit submodule.
 - `redundant-discardable-let`: a result builder whose name does not end in `Builder`.
