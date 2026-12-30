@@ -3,7 +3,7 @@ use crate::domain::radix::HEX_RADIX;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids};
 use super::jsyntax::{annotations_of, class_members, is_test, method_of, name_of};
 use super::junit_serial::superclass;
-use super::members;
+use super::scope::library_type;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -130,23 +130,29 @@ fn lacking<'a>(
         .collect()
 }
 
-/// Whether a private method is called in its class: it is a helper of the tests.
+/// Whether a test of the class calls a private method: it is a helper of the tests.
 fn called_by_the_class(class: &SyntaxNode, method: &SyntaxNode) -> bool {
     let name = name_of(method);
-    let private = visits(class, &|k| k == members::MEMBER).iter().any(|entry| {
-        method_of(entry.node).is_some_and(|m| m.span == method.span)
-            && entry.node.children.iter().any(|c| c.kind == "modifier" && text(c) == "private")
+    let Some(body) = kids(class, "classBody").into_iter().next() else {
+        return false;
+    };
+    let private = body.children.iter().any(|entry| {
+        method_of(entry).is_some_and(|m| m.span == method.span)
+            && entry.children.iter().any(|c| c.kind == "modifier" && text(c) == "private")
     });
     private
-        && visits(class, &|k| k == EXPRESSION).iter().any(|v| {
-            let called = text(v.node);
-            called == format!("{name}()") || called == format!("this.{name}()")
+        && class_members(body).into_iter().filter(|member| is_test(member)).any(|member| {
+            visits(member, &|k| k == EXPRESSION).iter().any(|v| {
+                let called = text(v.node);
+                (called == format!("{name}()") || called == format!("this.{name}()"))
+                    && v.ancestors.iter().all(|a| a.kind != "classBody")
+            })
         })
 }
 
-/// Whether JUnit runs the method because of a supertype: the class is a `TestCase`, or the method
-/// overrides one that an annotation makes run. A superclass that the file does not declare is not
-/// judged for a method that says it overrides.
+/// Whether JUnit runs the method because of a supertype: the class is a JUnit 3 `TestCase`, or the
+/// method overrides one of a class of the file that an annotation makes run. What a superclass
+/// outside the file declares is not known, so it excuses nothing.
 fn run_by_parent(
     root: &SyntaxNode,
     class: &SyntaxNode,
@@ -157,20 +163,19 @@ fn run_by_parent(
         return false;
     };
     if parent == "TestCase" {
-        return true;
+        let written = class
+            .children
+            .windows(2)
+            .find(|pair| pair[0].kind == "'extends'")
+            .map(|pair| text(&pair[1]));
+        return written.as_deref() == Some("junit.framework.TestCase")
+            || library_type(root, "TestCase", "junit.framework.TestCase");
     }
     let name = name_of(method);
-    let declared = visits(root, &|k| k == "classDeclaration")
+    visits(root, &|k| k == "classDeclaration")
         .into_iter()
-        .find(|v| name_of(v.node) == parent);
-    let Some(declared) = declared else {
-        return visits(class, &|k| k == members::MEMBER).iter().any(|entry| {
-            method_of(entry.node).is_some_and(|m| m.span == method.span)
-                && annotations_of(entry.node).contains("Override")
-        });
-    };
-    kids(declared.node, "classBody")
-        .into_iter()
+        .filter(|v| name_of(v.node) == parent)
+        .flat_map(|v| kids(v.node, "classBody"))
         .flat_map(class_members)
         .filter(|m| method_of(m).is_some_and(|d| name_of(d) == name && has_no_parameters(d)))
         .any(|m| !annotations_of(m).is_disjoint(annotations))

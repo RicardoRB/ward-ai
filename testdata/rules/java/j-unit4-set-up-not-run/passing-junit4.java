@@ -37,16 +37,6 @@ final class LedgerTest extends LedgerBase {
   }
 }
 
-final class ExternalBaseTest extends RemoteFixture {
-  @org.junit.Test
-  public void adds() {
-  }
-
-  @Override
-  public void setUp() {
-  }
-}
-
 final class OldStyleTest extends junit.framework.TestCase {
   @org.junit.Test
   public void adds() {
