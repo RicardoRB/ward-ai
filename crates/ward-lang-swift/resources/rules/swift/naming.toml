@@ -62,7 +62,7 @@ pattern = '[a-z][a-zA-Z0-9]*'
 message = "property name '{value}' does not match the name pattern of this rule"
 '''
 
-# shortcut: reads the declaration line, not the name node, so the column is the line start.
+# The name of a `static var` or `class var`. An override keeps the name of the superclass.
 [[rules]]
 id = "ward:swift/static-variable-name"
 language = "swift"
@@ -72,9 +72,14 @@ category = "naming"
 presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
-check = "text-pattern"
-target = "lines"
-pattern = '\b(static|class)\s+var\s+(?!_?[a-z][a-zA-Z0-9]*(?![a-zA-Z0-9_]))\w'
+check = "identifier-pattern"
+escape = '`'
+kinds = ["variable_declaration", "protocol_property_declaration"]
+modifiers = ["static"]
+not-modifiers = ["override"]
+name = "declaration_identifier"
+skip = ["attributes"]
+pattern = '_?[a-z][a-zA-Z0-9]*'
 message = "static variable name does not match the name pattern of this rule"
 '''
 
@@ -167,7 +172,7 @@ body = '''
 check = "identifier-pattern"
 escape = '`'
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration", "function_declaration", "constant_declaration", "variable_declaration", "parameter"]
-not-modifiers = ["static"]
+not-modifiers = ["static", "override"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
 pattern = '^(?!.*(?:[A-Z]{7}|[A-Z]{6}(?![a-z]))).*$'
@@ -186,6 +191,7 @@ body = '''
 check = "identifier-pattern"
 escape = '`'
 kinds = ["function_declaration"]
+not-modifiers = ["override"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
 pattern = '_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+'
