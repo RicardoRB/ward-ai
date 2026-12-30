@@ -6,6 +6,7 @@ pub mod always_throws;
 pub mod annotated_member;
 pub mod framework_built;
 pub mod keyset_lookup;
+pub mod replaced_field;
 pub mod scope;
 pub mod scoped_shape;
 pub mod annotation_bugs;

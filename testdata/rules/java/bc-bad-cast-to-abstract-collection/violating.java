@@ -42,3 +42,19 @@ class Fetched {
     return null;
   }
 }
+
+class Held {
+  private Collection<String> items;
+
+  Object lost() {
+    if (items instanceof List) {
+      refill();
+      return ((List<String>) items).get(0); // hit
+    }
+    return null;
+  }
+
+  private void refill() {
+    items = new java.util.HashSet<>();
+  }
+}

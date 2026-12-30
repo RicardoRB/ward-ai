@@ -26,3 +26,27 @@ class Guarded {
     return ((List<String>) items).get(0);
   }
 }
+
+class Kept {
+  private Collection<String> items;
+  private final Collection<String> fixed = null;
+
+  Object read() {
+    if (items instanceof List) {
+      log();
+      items.size();
+      return ((List<String>) items).get(0);
+    }
+    if (fixed instanceof List) {
+      refill();
+      return ((List<String>) fixed).get(0);
+    }
+    return null;
+  }
+
+  private void log() {}
+
+  private void refill() {
+    items = null;
+  }
+}

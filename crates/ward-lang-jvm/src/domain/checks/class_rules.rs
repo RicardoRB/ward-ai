@@ -6,6 +6,7 @@ use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members
 use super::imports;
 use super::jsyntax::{assignment_target, is_assignment};
 use super::members;
+use super::replaced_field::replaced_by_call;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -368,7 +369,7 @@ pub fn cast_need() -> FactNeed {
 }
 
 /// Whether an `instanceof` of the same value and the type of the cast dominates the cast, and
-/// nothing in the member assigns the value.
+/// nothing in the member, nor a method it calls in between, assigns the value.
 fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
     let [_, ty, _, value] = cast.children.as_slice() else {
         return false;
@@ -390,6 +391,7 @@ fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
             truth
                 && matches!(condition.children.as_slice(), [tested, word, checked, ..]
                     if text(word) == "instanceof" && text(tested) == subject && raw(&text(checked)) == target)
+                && !replaced_by_call(ancestors, cast, &subject, condition.span.end_offset())
         })
 }
 
