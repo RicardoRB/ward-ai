@@ -37,7 +37,7 @@ not-shape = [
   "(protocol_declaration .. (type_inheritance_clause .. (^ (| 'class' #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController Identifier/Delegate$/)) ..) ..)",
   "(protocol_declaration .. (generic_where_clause 'where' (^ (conformance_requirement 'Self' ':' (^ #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController)))) ..)",
 ]
-message = "a delegate protocol should be class-only so it can be weakly referenced"
+message = "delegate protocol {value} should be class-only so it can be weakly referenced"
 '''
 
 [[rules]]
