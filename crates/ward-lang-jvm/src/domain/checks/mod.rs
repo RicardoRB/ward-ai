@@ -256,6 +256,7 @@ pub mod unit_pattern;
 pub mod typed_misc;
 pub mod typed_scope;
 pub mod unused_on_purpose;
+mod unchanging_value;
 pub mod usage_distance;
 pub mod useless_override;
 pub mod unused;
