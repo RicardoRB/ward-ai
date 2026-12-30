@@ -11,6 +11,7 @@ use ward_analysis_engine::domain::check::{leaf_text, leaves};
 
 pub(super) const REQUIRES: &str = "RequiresNonNull";
 pub(super) const ENSURES: &str = "EnsuresNonNull";
+const ENSURES_IF: &str = "EnsuresNonNullIf";
 
 /// The field names that the annotations named `name` list.
 pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
@@ -23,6 +24,24 @@ pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The fields that the contracts make non-null in `method`: those it requires of its caller, and
+/// those that a method of `ty` it calls ensures, always or when it returns true.
+pub(super) fn held_by_contract(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<String> {
+    let mut held: BTreeSet<String> = values(&method.notes, REQUIRES).into_iter().collect();
+    let calls = syntax::expressions(method.body).into_iter().filter_map(call);
+    for found in calls.filter(|found| found.receiver.is_empty() || found.receiver == "this") {
+        let callees = ty
+            .methods
+            .iter()
+            .filter(|callee| callee.name == found.name && callee.params.len() == found.args.len());
+        for callee in callees {
+            held.extend(values(&callee.notes, ENSURES));
+            held.extend(values(&callee.notes, ENSURES_IF));
+        }
+    }
+    held
 }
 
 pub(super) fn strings(annotation: &SyntaxNode) -> Vec<String> {

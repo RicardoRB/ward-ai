@@ -64,3 +64,17 @@ class SilentContract {
 @interface Contract {
   String value();
 }
+
+@NullMarked
+class Uncalled {
+  private @Nullable String item;
+
+  @EnsuresNonNull("item")
+  void init() {
+    item = "a";
+  }
+
+  int without() {
+    return item.length();
+  }
+}

@@ -179,3 +179,40 @@ class Contracted {
 @interface Contract {
   String value();
 }
+
+@NullMarked
+class Ensured {
+  private @Nullable String item;
+
+  @EnsuresNonNull("item")
+  void init() {
+    item = "a";
+  }
+
+  int afterInit() {
+    init();
+    return item.length();
+  }
+
+  @RequiresNonNull("item")
+  int needs() {
+    return item.length();
+  }
+}
+
+@NullMarked
+class Conditional {
+  private @Nullable String item;
+
+  @EnsuresNonNullIf("item")
+  boolean hasItem() {
+    return item != null;
+  }
+
+  int guarded() {
+    if (!hasItem()) {
+      return 0;
+    }
+    return item.length();
+  }
+}

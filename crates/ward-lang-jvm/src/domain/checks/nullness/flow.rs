@@ -1,5 +1,6 @@
 //! What a method says about nullness without a flow analysis: which names it declares nullable, and
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
+use super::contracts::held_by_contract;
 use super::model::{Method, Param, Type};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
 use std::collections::{BTreeMap, BTreeSet};
@@ -213,7 +214,8 @@ impl Known {
         });
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
-        let unchecked = nullable_names(ty, method);
+        let held = held_by_contract(ty, method);
+        let unchecked = &nullable_names(ty, method) - &held;
         Self {
             names: &unchecked - &contracts,
             calls: nullable_calls(ty),
