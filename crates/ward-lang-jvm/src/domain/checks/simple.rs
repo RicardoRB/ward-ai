@@ -294,8 +294,9 @@ fn modifier_words(node: &SyntaxNode) -> Vec<String> {
 enum Protection {
     /// It overrides, so its access cannot be reduced.
     Required,
-    /// Nothing it can override: private or package access would do.
-    Free,
+    /// The file shows no method it must stay protected for: private or package access would do.
+    /// `overridden` says whether the file declares the method it overrides.
+    Free { overridden: bool },
     /// A method that may override one of a superclass the file does not declare.
     Unproven,
 }
@@ -358,24 +359,25 @@ fn protection<'a>(classes: &LocalClasses<'a>, ancestors: &[&'a SyntaxNode], clas
     let mut current = class;
     let mut seen = Vec::new();
     loop {
-        let Some(name) = extended(current) else { return Protection::Free };
+        let Some(name) = extended(current) else { return Protection::Free { overridden: false } };
         let Some(parent) = classes.resolve(ancestors, &name) else { return Protection::Unproven };
         // A cycle of `extends` does not compile.
         if seen.iter().any(|class| std::ptr::eq(*class, parent)) {
-            return Protection::Free;
+            return Protection::Free { overridden: false };
         }
         seen.push(parent);
         if let Some(words) = overridden(parent, method) {
             // An override of a package method may stay at package access.
             let needed = words.iter().any(|m| m == "protected" || m == "public");
-            return if needed { Protection::Required } else { Protection::Free };
+            return if needed { Protection::Required } else { Protection::Free { overridden: true } };
         }
         current = parent;
     }
 }
 
-/// A protected member of a final class, unless it overrides. A method that may override one of a
-/// superclass from another file is reported with low certainty.
+/// A protected member of a final class, unless it overrides. An `@Override` method is reported only
+/// when the file declares the method it overrides with less than protected access; another method
+/// that may override one of a superclass from another file is reported with low certainty.
 pub const PROTECTED_IN_FINAL: Find = |root, _| {
     let classes = LocalClasses::of(root);
     let mut hits = Vec::new();
@@ -396,11 +398,13 @@ pub const PROTECTED_IN_FINAL: Find = |root, _| {
             if !words.iter().any(|m| m == "protected") {
                 continue;
             }
-            let found = declared_method(member).map_or(Protection::Free, |method| protection(&classes, &visit.ancestors, visit.node, method));
+            let found = declared_method(member).map_or(Protection::Free { overridden: false }, |method| protection(&classes, &visit.ancestors, visit.node, method));
+            let annotated = words.iter().any(|m| m == "@Override" || m == "@java.lang.Override");
             match found {
-                Protection::Required => {}
-                Protection::Free => hits.push(Hit::at(member.span)),
-                Protection::Unproven => hits.push(Hit { low: true, ..Hit::at(member.span) }),
+                Protection::Free { overridden } if overridden || !annotated => hits.push(Hit::at(member.span)),
+                Protection::Unproven if !annotated => hits.push(Hit { low: true, ..Hit::at(member.span) }),
+                // An override keeps at least the access of the method it overrides.
+                Protection::Required | Protection::Free { .. } | Protection::Unproven => {}
             }
         }
     }

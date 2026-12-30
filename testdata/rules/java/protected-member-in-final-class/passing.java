@@ -39,3 +39,9 @@ final class Qualified extends Base {
   @java.lang.Override
   protected void run() {}
 }
+
+// The overridden method is in a file that is not here: it may well be protected.
+final class Outside extends Elsewhere {
+  @Override
+  protected void refresh() {}
+}
