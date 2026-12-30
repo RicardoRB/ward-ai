@@ -119,6 +119,15 @@ pub struct MetricCheck {
 }
 
 // Choosing what to check.
+/// Whether the nearest class around a node names something it inherits from.
+fn inherits(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .iter()
+        .rev()
+        .find(|ancestor| ancestor.kind == "class_declaration")
+        .is_some_and(|class| child_of(class, "type_inheritance_clause").is_some())
+}
+
 impl MetricCheck {
     /// Parses `body`, `measure=lines; node=funcdef; max=60; message=...`.
     ///
@@ -195,12 +204,7 @@ impl MetricCheck {
     /// one of `exempt-inherited-modifiers` in a class that inherits.
     fn fixed_signature(&self, node: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         has_modifier(node, &self.keys.exempt_modifiers)
-            || (has_modifier(node, &self.keys.exempt_inherited_modifiers)
-                && ancestors
-                    .iter()
-                    .rev()
-                    .find(|ancestor| ancestor.kind == "class_declaration")
-                    .is_some_and(|class| child_of(class, "type_inheritance_clause").is_some()))
+            || (has_modifier(node, &self.keys.exempt_inherited_modifiers) && inherits(ancestors))
     }
 
     fn check(&self, node: &SyntaxNode, target: &Target, method: bool) -> Option<Violation> {
