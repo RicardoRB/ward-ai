@@ -18,3 +18,7 @@ function halt(): never | void {
 function check(value: unknown): asserts value is string {
   return undefined;
 }
+type Nothing = void;
+export function gone(): Nothing {
+  return undefined;
+}

@@ -243,20 +243,36 @@ impl<'t> Classes<'t> {
         }
     }
 
-    /// Whether the class that `base` names is one of the file whose constructor anyone may call.
-    fn is_public(&self, base: Option<&SyntaxNode>, depth: usize) -> bool {
-        let named = base
-            .and_then(|reference| reference.children.iter().find(|child| child.kind == "typeName"))
-            .and_then(|name| self.0.get(&text(name)));
-        let Some([class]) = named.map(Vec::as_slice) else {
+    /// Whether the constructor that a class extending `base` inherits is known to be `protected`,
+    /// so a subclass constructor without a modifier makes it public.
+    fn is_protected(&self, base: Option<&SyntaxNode>, depth: usize) -> bool {
+        let Some(class) = self.named(base) else {
             return false;
         };
-        let mut constructors = Vec::new();
-        for tail in class.children.iter().filter(|child| child.kind == CLASS_TAIL) {
-            for element in &tail.children {
-                constructors.extend(element.children.iter().filter(|child| child.kind == "constructorDeclaration"));
-            }
+        let constructors = constructors(class);
+        if constructors.is_empty() {
+            return depth < MAX_BASES && self.is_protected(extends(class), depth + 1);
         }
+        constructors.iter().any(|constructor| {
+            constructor.children.iter().any(|child| child.kind == "accessibilityModifier" && text(child) == "protected")
+        })
+    }
+
+    /// The one class of the file that `base` names.
+    fn named(&self, base: Option<&SyntaxNode>) -> Option<&'t SyntaxNode> {
+        let name = base?.children.iter().find(|child| child.kind == "typeName")?;
+        match self.0.get(&text(name)).map(Vec::as_slice) {
+            Some([class]) => Some(*class),
+            _ => None,
+        }
+    }
+
+    /// Whether the class that `base` names is one of the file whose constructor anyone may call.
+    fn is_public(&self, base: Option<&SyntaxNode>, depth: usize) -> bool {
+        let Some(class) = self.named(base) else {
+            return false;
+        };
+        let constructors = constructors(class);
         if constructors.is_empty() {
             return extends(class).is_none_or(|next| depth < MAX_BASES && self.is_public(Some(next), depth + 1));
         }
@@ -264,6 +280,18 @@ impl<'t> Classes<'t> {
             constructor.children.iter().filter(|child| child.kind == "accessibilityModifier").all(|modifier| text(modifier) == "public")
         })
     }
+}
+
+/// The constructors that `class` declares.
+fn constructors(class: &SyntaxNode) -> Vec<&SyntaxNode> {
+    class
+        .children
+        .iter()
+        .filter(|child| child.kind == CLASS_TAIL)
+        .flat_map(|tail| &tail.children)
+        .flat_map(|element| &element.children)
+        .filter(|child| child.kind == "constructorDeclaration")
+        .collect()
 }
 
 /// Reports a constructor whose body only calls `super` with its own parameters, or is empty.
@@ -326,7 +354,7 @@ impl UselessConstructorCheck {
         // A written `public` over a `super` call opens a protected or private constructor of the base,
         // so it is useless only when the base is known to have a public one.
         let written_public = parts.iter().any(|part| part.kind == "accessibilityModifier");
-        if written_public && !body.is_empty() && !classes.is_public(base, 0) {
+        if written_public && !body.is_empty() && !classes.is_public(base, 0) || !body.is_empty() && classes.is_protected(base, 0) {
             return false;
         }
         if arguments.is_empty() {

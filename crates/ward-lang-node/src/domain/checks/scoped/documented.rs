@@ -1,10 +1,10 @@
 //! Forms that a rule's definition excepts and that only the scopes of the file show.
 
-use std::collections::BTreeMap;
-use super::support::{ReferencesByPlace, ViewedCheck, covers};
+use std::collections::{BTreeMap, BTreeSet};
+use super::support::{ReferencesByPlace, ViewedCheck, covers, leaf_texts};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingFlag, ReferenceAccess, UnitScopes};
-use ward_analysis_engine::domain::check::{RuleCheck, ScopeView};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, leaves};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The findings of another check about a constant, without those about one that is exported or
@@ -25,49 +25,97 @@ impl<C: RuleCheck> ViewedCheck for SingleUseConstantCheck<C> {
         let scopes = view.scopes();
         let mut bindings = scopes.bindings();
         bindings.sort_by_key(|binding| binding.declaration.start_offset());
-        let mut exports = Vec::new();
+        let mut exports = BTreeSet::new();
         exported(root, &mut exports);
         let mut lists = Vec::new();
         export_lists(root, &mut lists);
         let mut found = self.0.matches(root, unit);
         found.retain(|matched| {
             matched.span.is_none_or(|span| {
-                !holds(&exports, &span) && !used_widely(scopes, &bindings, &lists, &span)
+                !exports.contains(&place(&span)) && !used_widely(scopes, &bindings, &lists, &span)
             })
         });
         found
     }
 }
 
-/// The spans of the declarations that are themselves marked `export`, in source order; what the
-/// body of an exported function or class declares is not.
-fn exported(node: &SyntaxNode, spans: &mut Vec<Span>) {
+/// The places of the declarations that are themselves marked `export`: the statement, its list and
+/// each of its own declarations; what the value of an exported declaration declares is not.
+fn exported(node: &SyntaxNode, places: &mut BTreeSet<(usize, usize)>) {
     if node.children.iter().any(|token| token.kind == "'export'") || node.kind == "exportStatement" {
-        declared(node, spans);
+        declared(node, places);
     }
-    node.children.iter().for_each(|child| exported(child, spans));
+    node.children.iter().for_each(|child| exported(child, places));
 }
 
-/// The spans of the parts of `export` statements that name what is declared elsewhere, in source
-/// order.
+/// The declaration list that an export wraps.
+fn declared(node: &SyntaxNode, places: &mut BTreeSet<(usize, usize)>) {
+    match node.kind.as_str() {
+        "variableStatement" | "variableDeclarationList" => {
+            places.insert(place(&node.span));
+            node.children.iter().for_each(|child| declared(child, places));
+        }
+        "variableDeclaration" => {
+            places.insert(place(&node.span));
+        }
+        "sourceElement" | "statement" | "exportStatement" | "exportElement" | "declaration" => {
+            node.children.iter().for_each(|child| declared(child, places));
+        }
+        _ => {}
+    }
+}
+
+fn place(span: &Span) -> (usize, usize) {
+    (span.start_offset(), span.end_offset())
+}
+
+/// The spans of what names, in an export, something declared elsewhere, in source order: an export
+/// list, and the value of `export default` or of a `CommonJS` export when it is a name or an object
+/// of names.
 fn export_lists(node: &SyntaxNode, spans: &mut Vec<Span>) {
-    let default_value = node.children.iter().any(|token| token.kind == "'default'")
-        && node.children.iter().any(|part| part.kind == "singleExpression");
-    if node.kind == "exportModuleItems" || default_value {
+    if node.kind == "exportModuleItems" {
         spans.push(node.span);
         return;
+    }
+    if let Some(value) = default_value(node).or_else(|| common_js_value(node)) {
+        named_values(value, spans);
     }
     node.children.iter().for_each(|child| export_lists(child, spans));
 }
 
-/// The declaration list that an export wraps.
-fn declared(node: &SyntaxNode, spans: &mut Vec<Span>) {
-    match node.kind.as_str() {
-        "variableStatement" | "variableDeclarationList" => spans.push(node.span),
-        "sourceElement" | "statement" | "exportStatement" | "exportElement" | "declaration" => {
-            node.children.iter().for_each(|child| declared(child, spans));
+fn default_value(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let default = node.children.iter().any(|token| token.kind == "'default'");
+    node.children.iter().find(|part| default && part.kind == "singleExpression")
+}
+
+/// The value of `module.exports = v`, `module.exports.x = v` or `exports.x = v`.
+fn common_js_value(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let [target, operator, value] = node.children.as_slice() else {
+        return None;
+    };
+    if operator.kind != "'='" {
+        return None;
+    }
+    let names = leaf_texts(target);
+    let written: Vec<&str> = names.iter().map(String::as_str).collect();
+    matches!(written.as_slice(), ["module", ".", "exports"] | ["module", ".", "exports", ".", _] | ["exports", ".", _]).then_some(value)
+}
+
+/// The span of `value` when it is one name, or those of the names that an object literal holds.
+fn named_values(value: &SyntaxNode, spans: &mut Vec<Span>) {
+    if leaves(value).len() == 1 {
+        spans.push(value.span);
+        return;
+    }
+    let [object] = value.children.as_slice() else {
+        return;
+    };
+    for property in object.children.iter().filter(|part| part.kind == "propertyAssignment") {
+        match property.children.as_slice() {
+            [shorthand] => spans.push(shorthand.span),
+            [_, colon, named] if colon.kind == "':'" && leaves(named).len() == 1 => spans.push(named.span),
+            _ => {}
         }
-        _ => {}
     }
 }
 

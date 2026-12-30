@@ -36,3 +36,9 @@ export class Last extends Deeper {
     super();
   }
 }
+class OpenParent {
+  constructor(id: number) {}
+}
+export class Again extends OpenParent {
+  constructor(id: number) { super(id); }
+}

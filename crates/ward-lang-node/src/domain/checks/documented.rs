@@ -3,9 +3,9 @@
 
 use super::eslint::returns::{has_void, is_promise_of_void};
 use super::union_types::union_members;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, text};
+use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::views::UnitViews;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -59,7 +59,7 @@ impl<C> DocumentedCheck<C> {
         let mut spans = Vec::new();
         match self.form {
             Documented::TypeOnlyModule => type_only_modules(root, &mut spans),
-            Documented::TypedReturn => typed_returns(root, false, &mut spans),
+            Documented::TypedReturn => typed_returns(root, false, &Aliases::of(root), &mut spans),
             Documented::WindowMember => window_members(root, &mut spans),
             Documented::LoopHead => loop_heads(root, &mut spans),
             Documented::Override => overrides(root, &mut spans),
@@ -132,17 +132,51 @@ fn only_types(statement: &SyntaxNode) -> bool {
 
 /// The `return` statements of the functions whose written return type needs a value; `typed` says
 /// whether the function around `node` is one.
-fn typed_returns(node: &SyntaxNode, typed: bool, spans: &mut Spans) {
+fn typed_returns(node: &SyntaxNode, typed: bool, aliases: &Aliases<'_>, spans: &mut Spans) {
     let function = node.kind != "arrowFunctionBody"
         && (child(node, "functionBody").is_some() || child(node, "arrowFunctionBody").is_some());
-    let typed = if function { needs_value(node) } else { typed };
+    let typed = if function { needs_value(node, aliases) } else { typed };
     if typed && node.kind == "returnStatement" {
         spans.push(span_of(node));
     }
-    node.children.iter().for_each(|child| typed_returns(child, typed, spans));
+    node.children.iter().for_each(|child| typed_returns(child, typed, aliases, spans));
 }
 
-fn needs_value(function: &SyntaxNode) -> bool {
+/// The types that the plain type aliases of a file stand for, by name: those it declares once,
+/// without type parameters, under a name that no type parameter takes.
+struct Aliases<'t>(BTreeMap<String, &'t SyntaxNode>);
+
+impl<'t> Aliases<'t> {
+    fn of(root: &'t SyntaxNode) -> Self {
+        let mut declared: BTreeMap<String, Vec<Option<&SyntaxNode>>> = BTreeMap::new();
+        for visit in visits(root, &|kind| kind == "typeAliasDeclaration" || kind == "typeParameter") {
+            let Some(name) = visit.node.children.iter().find(|part| part.kind == "identifier") else {
+                continue;
+            };
+            let plain = visit.node.kind == "typeAliasDeclaration" && child(visit.node, "typeParameters").is_none();
+            declared.entry(text(name)).or_default().push(child(visit.node, "type_").filter(|_| plain));
+        }
+        Self(declared.into_iter().filter_map(|(name, found)| match found.as_slice() {
+            [Some(ty)] => Some((name, *ty)),
+            _ => None,
+        })
+        .collect())
+    }
+
+    /// The members of the union `ty`, each alias of the file opened once.
+    fn members<'a>(&'a self, ty: &'a SyntaxNode, seen: &mut BTreeSet<String>, found: &mut Vec<&'a SyntaxNode>) {
+        for member in union_members(ty) {
+            // a type that is only a name is its identifier
+            let name = (member.kind == "Identifier").then(|| text(member));
+            match name.filter(|name| self.0.contains_key(name) && seen.insert(name.clone())) {
+                Some(name) => self.members(self.0[&name], seen, found),
+                None => found.push(member),
+            }
+        }
+    }
+}
+
+fn needs_value(function: &SyntaxNode, aliases: &Aliases<'_>) -> bool {
     // an arrow or a method holds its return type in its parameters or its signature
     child(function, "typeAnnotation")
         .or_else(|| {
@@ -158,9 +192,11 @@ fn needs_value(function: &SyntaxNode) -> bool {
             }
             child(annotation, "type_").is_none_or(|ty| {
                 let valueless = |member: &SyntaxNode| matches!(text(member).as_str(), "undefined" | "never");
-                !(has_void(ty)
-                    || union_members(ty).into_iter().any(is_promise_of_void)
-                    || union_members(ty).into_iter().all(valueless))
+                let mut members = Vec::new();
+                aliases.members(ty, &mut BTreeSet::new(), &mut members);
+                !(members.iter().copied().any(has_void)
+                    || members.iter().copied().any(is_promise_of_void)
+                    || members.iter().copied().all(valueless))
             })
         })
 }

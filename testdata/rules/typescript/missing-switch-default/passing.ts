@@ -163,3 +163,10 @@ export function target(name: keyof Targets): number {
       return 2;
   }
 }
+type Side = 'left' | 'right';
+export function templated(key: `to-${Side}`) {
+  switch (key) {
+    case 'to-left': return 1;
+    case 'to-right': return 2;
+  }
+}

@@ -62,3 +62,9 @@ function hide() {
   class Elsewhere {}
   return Elsewhere;
 }
+class GuardedParent {
+  protected constructor(id: number) {}
+}
+export class Opened extends GuardedParent {
+  constructor(id: number) { super(id); }
+}

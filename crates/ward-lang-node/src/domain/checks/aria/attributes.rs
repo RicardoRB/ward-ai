@@ -170,15 +170,31 @@ impl RuleCheck for JsxEmptyElementCheck {
 /// Whether only braces, parentheses and object properties stand between a node and the prop it
 /// is in: an element, a function, an array or an operator there makes the node a part of the value.
 fn is_prop_value(ancestors: &[&SyntaxNode]) -> bool {
-    let wraps = |node: &&&SyntaxNode| match node.kind.as_str() {
-        "jsxExpressionContainer" | "objectLiteral" | "propertyAssignment" => true,
-        "jsxElement" | "expressionSequence" => node.children.len() == 1,
-        "singleExpression" => {
-            node.children.len() == 1 || node.children.first().is_some_and(|first| first.kind == "'('")
+    let wraps = |index: usize| {
+        let node = ancestors[index];
+        // the node through which the anchor was reached; none for the anchor's own parent
+        let came_from = ancestors.get(index + 1).and_then(|child| node.children.iter().position(|own| std::ptr::eq(own, *child)));
+        match node.kind.as_str() {
+            "jsxExpressionContainer" | "objectLiteral" | "propertyAssignment" | "arrayLiteral" | "elementList" | "arrayElement" => true,
+            "jsxElement" | "expressionSequence" => node.children.len() == 1,
+            "singleExpression" => passes_value(node, came_from),
+            _ => false,
         }
-        _ => false,
     };
-    ancestors.iter().rev().find(|node| !wraps(node)).is_some_and(|node| node.kind == "jsxAttributeValue")
+    (0..ancestors.len()).rev().find(|&index| !wraps(index)).is_some_and(|index| ancestors[index].kind == "jsxAttributeValue")
+}
+
+/// Whether the value of the expression `node` can be that of its child at `from`: the only child,
+/// what parentheses hold, a branch of a conditional or the right side of `&&`, `||` or `??`.
+fn passes_value(node: &SyntaxNode, from: Option<usize>) -> bool {
+    let operator = node.children.get(1).map_or("", |token| token.kind.as_str());
+    match node.children.len() {
+        1 => true,
+        _ if node.children.first().is_some_and(|first| first.kind == "'('") => true,
+        5 => operator == "'?'" && matches!(from, Some(2 | 4)),
+        3 => matches!(operator, "'&&'" | "'||'" | "'??'") && from == Some(2),
+        _ => false,
+    }
 }
 
 /// Reports a void element written with children, at the element.

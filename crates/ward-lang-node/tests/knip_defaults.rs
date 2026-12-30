@@ -29,7 +29,7 @@ fn found(rule: &str, files: &[(&str, &str)]) -> Vec<String> {
     let id = format!("ward:typescript/{rule}");
     let rules: Vec<_> = read_rules(&rule_paths(&resources, NODE_RULE_FILES.iter().map(|(name, _)| *name)))
         .into_iter()
-        .filter(|candidate| candidate.id().to_string() == id)
+        .filter(|candidate| candidate.id() == id)
         .collect();
     assert_eq!(rules.len(), 1, "{id}");
     let mut units = Vec::new();

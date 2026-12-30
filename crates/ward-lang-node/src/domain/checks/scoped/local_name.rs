@@ -2,7 +2,7 @@
 
 use super::support::{ReferencesByPlace, ViewedCheck};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::scope::BindingKind;
+use ward_analysis_api::domain::scope::{BindingFlag, BindingKind};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -29,7 +29,7 @@ impl<C: RuleCheck> ViewedCheck for BuiltInNameCheck<C> {
                 .inside(&span)
                 .next()
                 .and_then(|reference| reference.resolved.as_ref())
-                .is_none_or(|binding| binding.kind == BindingKind::Type)
+                .is_none_or(|binding| binding.kind == BindingKind::Type || binding.has(BindingFlag::TypeOnly))
         });
         found
     }
