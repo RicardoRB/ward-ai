@@ -7,3 +7,12 @@ def other(name, identifier=0, *, kind):
 
 
 square = lambda list: list
+
+
+class Reader(Base):
+    @override
+    def read(self, id):
+        return id
+
+    @typing.overload
+    def find(self, type: int) -> int: ...

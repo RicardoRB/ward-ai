@@ -511,21 +511,7 @@ severity = "error"
 category = "security"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["assert_stmt"]
-shape = [
-  "(assert_stmt 'assert' ..)",
-]
-not-root-shape = [
-  "(^ (import_name 'import' (| #pytest #unittest (dotted_as_name #pytest ..) (dotted_as_name #unittest ..) (dotted_as_names .. (| #pytest #unittest) ..))))",
-  "(^ (import_from 'from' #pytest|unittest 'import' ..))",
-  "(^ (import_from 'from' (dotted_name #unittest '.' ..) 'import' ..))",
-]
-every-ancestor-not-shape = [
-  "(funcdef 'def' NAME/^test/ ..)",
-  "(classdef 'class' NAME '(' (^ NAME/TestCase$/) ..)",
-]
-every-ancestor-kinds = ["funcdef", "classdef"]
+check = "runtime-assert"
 message = "assert is removed when Python runs with -O; raise an exception for a check that must hold"
 '''
 

@@ -8,6 +8,7 @@ use crate::domain::syntax::{plain_name, unwrap};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Shape, text};
+use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn shapes(written: &[&str]) -> Vec<Shape> {
     written.iter().filter_map(|shape| Shape::parse(shape).ok()).collect()
@@ -227,11 +228,30 @@ pub fn cache_on_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .collect()
 }
 
+static CACHED_HEAD: LazyLock<Option<JavaRegex>> =
+    LazyLock::new(|| JavaRegex::new(r"^@(functools\.)?(lru_cache|cache)(?![\w.])").ok());
+
+/// A method whose first decorator is a `functools` cache, unless its class is an enum.
+#[must_use]
+pub fn cached_instance_method(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let Some(cache) = CACHED_HEAD.as_ref() else { return Vec::new() };
+    of_kinds(root, &["decorated"])
+        .into_iter()
+        .filter(|visit| {
+            let scopes = ["classdef", "funcdef", "async_funcdef", "lambdef"];
+            let around = visit.ancestors.iter().rev().find(|a| scopes.contains(&a.kind.as_str()));
+            around.is_some_and(|class| class.kind == "classdef" && !is_enum(root, class))
+                && cache.is_match(&text(visit.node))
+        })
+        .map(|visit| Hit::at(visit.node.span))
+        .collect()
+}
+
 const ENUM_BASES: [&str; 6] = ["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum"];
 
 /// Whether the class, or a class of the file that it derives from, has an enum base that is no
 /// class of the file.
-fn is_enum<'t>(root: &'t SyntaxNode, class: &'t SyntaxNode) -> bool {
+pub(super) fn is_enum<'t>(root: &'t SyntaxNode, class: &'t SyntaxNode) -> bool {
     lineage(root, class).into_iter().any(|one| {
         base_names(one).iter().any(|base| {
             let last = base.rsplit('.').next().unwrap_or_default();

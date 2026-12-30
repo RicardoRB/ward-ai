@@ -14,3 +14,9 @@ class Thing:
 
 def __helper__():
     pass
+
+
+class Child(Base):
+    @override
+    def __adapt__(self):
+        return 1

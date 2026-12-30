@@ -226,7 +226,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
 shape = [
-  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ (arglist STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ ',' ..)) ..) ..) ..)",
+  "(raise_stmt 'raise' (atom_expr (& name !#NotImplementedError) (trailer '.' _)* (trailer '(' (| STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ (arglist STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ ',' ..)) ..) ..) ..)",
 ]
 message = "the exception is raised with a sentence written at the raise site; define an exception class whose constructor carries the message"
 '''
