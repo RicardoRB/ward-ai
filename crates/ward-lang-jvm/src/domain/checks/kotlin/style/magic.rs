@@ -20,7 +20,8 @@ const BINARY_RADIX: u32 = 2;
 const PREFIX_LENGTH: usize = 2;
 
 /// Each numeric literal other than -1, 0, 1 and 2. Literals of a `const val`, of `hashCode`, a
-/// literal receiver (`16.dp`) and a named argument value are not reported. A sign is only read
+/// literal receiver (`16.dp`), a named argument value and a parameter default of an annotation
+/// class are not reported. A sign is only read
 /// from a unary minus that applies to the literal alone, so `-(5)` is reported as `5`.
 #[must_use]
 pub fn magic_number(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
@@ -45,8 +46,10 @@ fn visit(node: &SyntaxNode, exempt: bool, message: &str, matches: &mut Vec<RuleM
         }
     } else {
         let receiver = has_literal_receiver(node);
+        let annotation = is_annotation_class(node);
         for (index, child) in node.children.iter().enumerate() {
-            visit(child, inside || (receiver && index == 0), message, matches);
+            let declared = annotation && child.kind == "primaryConstructor";
+            visit(child, inside || declared || (receiver && index == 0), message, matches);
         }
     }
 }
@@ -67,6 +70,15 @@ fn is_exempt(node: &SyntaxNode) -> bool {
         "functionDeclaration" => leaves(node).iter().any(|leaf| text_of(leaf) == "hashCode"),
         _ => false,
     }
+}
+
+/// A default of an annotation class's parameter is named by the parameter.
+fn is_annotation_class(node: &SyntaxNode) -> bool {
+    node.kind == "classDeclaration"
+        && children_of(node, "modifierList")
+            .into_iter()
+            .flat_map(leaves)
+            .any(|leaf| text_of(leaf) == "annotation")
 }
 
 fn is_named_argument(argument: &SyntaxNode) -> bool {
