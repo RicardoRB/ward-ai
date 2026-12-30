@@ -161,7 +161,21 @@ impl Members {
         }
         // a declared function has the members of `Function` too; only those the option makes `any` are read
         let function = !sym.of(DeclKind::Class).is_empty() || (self.bind_gives_any && binds(name) && !sym.of(DeclKind::Function).is_empty());
-        if function { self.of_function(name, &[], depth + 1) } else { None }
+        if !function {
+            return None;
+        }
+        let base = sym.of(DeclKind::Class).into_iter().find_map(|located| located.decl.header.extends_types.first().map(|base| apply(base, &Subst::new(), Some(&located.scope))));
+        match base {
+            Some(base) if self.bind_gives_any && binds(name) => self.inherited_static(&base, name, depth),
+            _ => self.of_function(name, &[], depth + 1),
+        }
+    }
+
+    /// `bind`, `call` or `apply` of a class that extends `base`, which may have a static of that name
+    /// itself or from its own base. Unknown when `base` is not a named type that is read.
+    fn inherited_static(&self, base: &TsType, name: &str, depth: usize) -> Option<Found> {
+        let TsType::Named(base_name, _, reference) = base else { return None };
+        self.find_at(&TsType::Typeof(base_name.clone(), reference.clone()), name, depth + 1)
     }
 }
 

@@ -289,7 +289,8 @@ fn class(node: &SyntaxNode, flags: u32) -> Decl {
     }
     if let Some(heritage) = child(node, "classHeritage") {
         if let Some(clause) = child(heritage, "classExtendsClause") {
-            extended.extend(type_references(clause));
+            // an expression, such as a mixin call, is a base that is not known
+            extended.push(child(clause, "typeReference").map_or(TsType::Unknown, |base| parse(leaves(base))));
         }
         if let Some(clause) = child(heritage, "implementsClause") {
             implemented.extend(type_references(clause));

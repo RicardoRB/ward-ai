@@ -185,8 +185,27 @@ fn bind_option(config: &NodeTsConfig) -> Option<bool> {
 /// each of them is off, since not knowing it is the safe answer.
 fn referenced_bind_option(root: &Path, config: &Path, packages: &[NodePackage]) -> Option<bool> {
     let referenced = referenced(root, config, packages);
-    let off = !referenced.is_empty() && referenced.iter().all(|referenced| bind_option(referenced) == Some(false));
-    off.then_some(false)
+    let every_off = !referenced.is_empty() && referenced.iter().all(|referenced| bind_option(referenced) == Some(false));
+    (every_off && has_no_files(root, config, packages)).then_some(false)
+}
+
+/// Whether `config` has no files of its own: `files` or `include` is set and neither has an entry.
+fn has_no_files(root: &Path, config: &Path, packages: &[NodePackage]) -> bool {
+    let lists = ["files", "include"].map(|key| lists_files(root, config, key, packages, 0));
+    lists.iter().any(Option::is_some) && !lists.contains(&Some(true))
+}
+
+/// Whether the list `key` of `config`, or else of the last config it extends that sets it, has an
+/// entry. A base that cannot be found may have one.
+fn lists_files(root: &Path, config: &Path, key: &str, packages: &[NodePackage], depth: usize) -> Option<bool> {
+    let json = read(config);
+    if let Some(list) = json.get(key) {
+        return Some(list.as_array().is_none_or(|entries| !entries.is_empty()));
+    }
+    extended(&json, depth).into_iter().rev().find_map(|base| {
+        let target = extends_target(root, directory_of(config), base, packages);
+        target.map_or(Some(true), |base| lists_files(root, &base, key, packages, depth + 1))
+    })
 }
 
 fn parent(path: &str) -> &str {
@@ -467,6 +486,7 @@ mod tests {
         write(&dir, "on.json", on);
         write(&dir, "strict.json", r#"{"compilerOptions": {"strict": true}}"#);
         write(&dir, "plain.json", "{}");
+        write(&dir, "including.json", r#"{"include": ["src"]}"#);
         let configs = [
             ("off", off.to_owned(), Some(false)),
             ("on", on.to_owned(), Some(true)),
@@ -482,10 +502,17 @@ mod tests {
             ("later-wins", r#"{"extends": ["../off.json", "../on.json"]}"#.to_owned(), Some(true)),
             ("earlier-kept", r#"{"extends": ["../off.json", "../plain.json"]}"#.to_owned(), Some(false)),
             ("option-over-later-strict", r#"{"extends": ["../off.json", "../strict.json"]}"#.to_owned(), Some(false)),
-            ("references-off", r#"{"references": [{"path": "../off.json"}, {"path": "../loose"}]}"#.to_owned(), Some(false)),
-            ("references-one-unset", r#"{"references": [{"path": "../off.json"}, {"path": "../plain.json"}]}"#.to_owned(), None),
-            ("references-one-on", r#"{"references": [{"path": "../off.json"}, {"path": "../strict.json"}]}"#.to_owned(), None),
-            ("references-none", r#"{"references": []}"#.to_owned(), None),
+            ("references-off", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../loose"}]}"#.to_owned(), Some(false)),
+            ("references-one-unset", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../plain.json"}]}"#.to_owned(), None),
+            ("references-one-on", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../strict.json"}]}"#.to_owned(), None),
+            ("references-none", r#"{"files": [], "references": []}"#.to_owned(), None),
+            ("references-no-file-list", r#"{"references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-include-empty", r#"{"include": [], "references": [{"path": "../off.json"}]}"#.to_owned(), Some(false)),
+            ("references-with-include", r#"{"files": [], "include": ["src"], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-with-files", r#"{"files": ["a.ts"], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-inherited-include", r#"{"extends": "../including.json", "files": [], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-emptied-include", r#"{"extends": "../including.json", "files": [], "include": [], "references": [{"path": "../off.json"}]}"#.to_owned(), Some(false)),
+            ("references-base-not-found", r#"{"extends": "../absent.json", "files": [], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
             ("own-over-references", r#"{"compilerOptions": {"strict": true}, "references": [{"path": "../off.json"}]}"#.to_owned(), Some(true)),
             ("unset", "{}".to_owned(), None),
         ];

@@ -123,6 +123,36 @@ fn what_a_value_typed_function_binds_is_any_with_and_without_strict_bind_call_ap
     }
 }
 
+const HEIRS: &str = "class Base { static call(n: number): string { return ''; } static apply(n: number): string { return ''; } static bind(n: number): string { return ''; } }
+class Child extends Base {} class GrandChild extends Child {} class Generic<T> {} class Plain {} class Heir extends Plain {}
+declare function mixin<T>(base: unknown): new () => object; declare const Built: new () => object; import { Gone } from './missing';
+class Mixed extends mixin(Base) {} class Typed extends mixin<Generic<string>>(Base) {} class Constructed extends Built {} class Lost extends Gone {}
+class Loop extends Loop {} class Ping extends Pong {} class Pong extends Ping {} class Sub extends Generic<string> {}
+";
+
+#[test]
+fn a_class_inherits_the_statics_named_bind_call_and_apply_without_strict_bind_call_apply() {
+    let call = unsafe_any(UnsafeSite::Call);
+    let reported = |case: &str, bind_gives_any| reports_under(&call, &format!("{HEIRS}{case}"), ("src/none.ts", ""), LIBRARY, bind_gives_any);
+    let unsafe_call = |heir: &str, name: &str| format!("const f = {heir}.{name}(1); f();");
+    for bind_gives_any in [true, false] {
+        for name in ["bind", "call", "apply"] {
+            for heir in ["Child", "GrandChild", "Mixed", "Typed", "Constructed", "Lost", "Loop", "Ping"] {
+                assert!(!reported(&unsafe_call(heir, name), bind_gives_any), "{heir}.{name}, option off: {bind_gives_any}");
+            }
+            for heir in ["Plain", "Heir", "Sub"] {
+                assert_eq!(reported(&unsafe_call(heir, name), bind_gives_any), bind_gives_any, "{heir}.{name}, option off: {bind_gives_any}");
+            }
+        }
+    }
+    // the inherited static keeps its declared type: an object in a template is reported
+    let objects = "class Base { static call(n: number): { a: number } { return { a: n }; } } class Child extends Base {} class GrandChild extends Child {}\n";
+    for heir in ["Child", "GrandChild"] {
+        let case = format!("{objects}`${{{heir}.call(1)}}`;");
+        assert!(reports_under(&template(), &case, ("src/none.ts", ""), LIBRARY, true), "{case}");
+    }
+}
+
 const ALIASES: &str = "type Literal<L, B> = L | (B & Record<never, never>); type Tagged<B> = B & { readonly tag: unique symbol };\n";
 
 #[test]
