@@ -15,3 +15,27 @@ final class Copied {
     return this;
   }
 }
+
+final class Outer {
+  public Object clone() {
+    return this;
+  }
+
+  static class Inner {
+    protected Object clone() {
+      throw new IllegalStateException();
+    }
+  }
+}
+
+final class Refusing {
+  public Object clone() {
+    throw new IllegalStateException();
+  }
+
+  static class Nested {
+    public Object clone() {
+      return this;
+    }
+  }
+}

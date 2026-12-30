@@ -199,17 +199,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-shape = [
-  "(methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)",
-]
-# A `final` clone that only throws gives no value that a caller would cast.
-every-ancestor-kinds = ["classBodyDeclaration", "typeDeclaration"]
-every-ancestor-not-shape = [
-  "(classBodyDeclaration .. (modifier (^ 'final')) .. (memberDeclaration (methodDeclaration .. #clone .. (methodBody (block '{' (blockStatement (statement 'throw' ..)) '}')))))",
-  "(typeDeclaration|classBodyDeclaration .. (classOrInterfaceModifier|modifier (^ 'final')) .. (^ (classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #clone .. (methodBody (block '{' (blockStatement (statement 'throw' ..)) '}'))))) ..)))",
-]
+check = "clone-return-type"
 message = "clone returns Object; return the class type so callers need no cast"
 '''
 

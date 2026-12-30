@@ -1,6 +1,7 @@
 //! The typed checks of blocks, classes, declarations, structure and bodies.
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
+use crate::domain::checks::clone_return;
 use crate::domain::checks::classes;
 use crate::domain::checks::declared;
 use crate::domain::checks::imports;
@@ -216,10 +217,11 @@ fn structure_checks() -> Vec<(String, CheckFactory)> {
 }
 
 fn body_checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 5] = [
+    let table: [Plain; 6] = [
         ("unnecessary-constructor", bodies::unnecessary_constructor),
         ("loop-ends-with-branch", bodies::loop_ends_with_branch),
         ("identical-catch-branches", bodies::identical_catch_branches),
+        ("clone-return-type", clone_return::clone_return_type),
         ("overwritten-parameter", bodies::overwritten_parameter),
         ("parameter-assignment", bodies::parameter_assignment),
     ];
