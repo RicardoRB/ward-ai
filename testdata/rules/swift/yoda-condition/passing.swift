@@ -5,3 +5,7 @@ func check(value: Int) {
     let text = "3 == value"
     // 3 == value
 }
+func literals() {
+    if 1 == 1 {}
+    if nil != nil {}
+}

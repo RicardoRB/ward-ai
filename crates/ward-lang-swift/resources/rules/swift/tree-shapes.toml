@@ -188,6 +188,10 @@ shape = [
   "(expression (| numeric_literal boolean_literal nil_literal) (binary_expressions (binary_expression (binary_operator (operator_ '!' '=')) _)))",
   "(expression (| numeric_literal boolean_literal nil_literal) (binary_expressions (binary_expression (binary_operator '<'|'>') _)))",
 ]
+# two literals: there is no variable to move to the left
+not-shape = [
+  "(expression _ (binary_expressions (binary_expression _ (| numeric_literal boolean_literal nil_literal))))",
+]
 message = "put the variable on the left of the comparison"
 '''
 
