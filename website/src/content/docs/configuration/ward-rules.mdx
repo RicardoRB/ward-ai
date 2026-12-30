@@ -168,6 +168,18 @@ A check can also read the version from the code it finds and ask for it per find
 
 `ward:python/timeout-error-alias` works the same way: `socket.timeout` is the built-in `TimeoutError` since Python 3.10 and `asyncio.TimeoutError` since Python 3.11, so each is reported only when the project's lowest Python version has it.
 
+Six C# rules propose an API or a syntax that not every project has, and read the target frameworks and the `LangVersion` of the project of each file: its `.csproj` and the `Directory.Build.props` and `Directory.Build.targets` above it. Each reports only where every target that compiles the line has the form, also inside an `#if` that selects newer targets. Where Ward cannot tell (no project file, a framework or `LangVersion` that a property, a condition or an import it does not read decides, or a target it does not know) they report nothing. With no `LangVersion`, each target has its default version; `latest` and `preview` count as at least the default of the newest target.
+
+| Rule | First C# version | First runtime |
+| --- | --- | --- |
+| `ward:csharp/utf8-string-literal` | 11 | .NET 5, .NET Core 2.1, .NET Standard 2.1 |
+| `ward:csharp/file-scoped-namespace` | 10 | any |
+| `ward:csharp/index-from-end` | 8 | .NET 5, .NET Core 3.0, .NET Standard 2.1 |
+| `ward:csharp/zero-length-array-allocation` | any | .NET 5, .NET Core 1.0, .NET Standard 1.3, .NET Framework 4.6 |
+| `ward:csharp/out-of-range-guard-throw-helper` | any | .NET 8 |
+| `ward:csharp/enum-generic-overload`, `Enum.Parse` | any | .NET 5, .NET Core 2.0, .NET Standard 2.1 |
+| `ward:csharp/enum-generic-overload`, the other methods | any | .NET 5 |
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which

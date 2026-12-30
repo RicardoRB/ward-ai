@@ -8,16 +8,32 @@ pub mod taint;
 
 use crate::domain::scan::scan;
 use crate::domain::FlagParameterCheck;
+use crate::domain::newer::{ConditionalCode, Form, NewerForm};
 use crate::domain::typed::typed;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_engine::application::rule::{
-    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
+    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody, forbidden_node,
 };
+use ward_analysis_engine::domain::check::ModifierTable;
 
 /// The checks of the C# module.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct CSharpCheckProvider;
+#[derive(Clone)]
+pub struct CSharpCheckProvider {
+    /// What the rules that propose a newer form read of `#if` directives.
+    code: Arc<dyn ConditionalCode>,
+}
+
+/// `csharp-newer-form`: a `forbidden-node` body that names the `form` it proposes, limited to the
+/// code of projects that can use it.
+fn csharp_newer_form(body: &RuleBody, table: &ModifierTable, code: &Arc<dyn ConditionalCode>) -> Result<BuiltCheck, BodyError> {
+    let mut shapes = body.clone();
+    let name = shapes.take_string("form").ok_or_else(|| BodyError::Invalid("'form' is required".to_owned()))?;
+    let form = Form::named(&name).ok_or_else(|| BodyError::Invalid(format!("'form': no newer form is named '{name}'")))?;
+    let shapes = forbidden_node(&shapes, table.clone())?;
+    Ok(BuiltCheck::Unit(Box::new(NewerForm::new(Box::new(shapes), form, Arc::clone(code)))))
+}
 
 /// `csharp-scan`: the rule named by the `rule` key of the body, with the `message`.
 fn csharp_scan(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -49,7 +65,9 @@ impl CheckProvider for CSharpCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        let code = Arc::clone(&self.code);
         BTreeMap::from([
+            ("csharp-newer-form".to_owned(), CheckFactory::with_modifiers(move |body, table| csharp_newer_form(body, table, &code))),
             ("csharp-flag-parameter".to_owned(), CheckFactory::new(csharp_flag_parameter)),
             ("csharp-nesting-depth".to_owned(), CheckFactory::new(sizes::nesting_depth)),
             ("csharp-parameter-count".to_owned(), CheckFactory::new(sizes::parameter_count)),
@@ -60,12 +78,12 @@ impl CheckProvider for CSharpCheckProvider {
 }
 
 /// Every provider a run over C# files registers: the shared checks, the C# ones, then the C#
-/// taint check.
+/// taint check. `code` reads the conditional compilation of a file.
 #[must_use]
-pub fn csharp_providers() -> Vec<Box<dyn CheckProvider>> {
+pub fn csharp_providers(code: Arc<dyn ConditionalCode>) -> Vec<Box<dyn CheckProvider>> {
     vec![
         Box::new(CoreCheckProvider),
-        Box::new(CSharpCheckProvider),
+        Box::new(CSharpCheckProvider { code }),
         Box::new(taint::csharp_taint_provider()),
     ]
 }

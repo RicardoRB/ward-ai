@@ -37,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts, WorkLimit};
-use ward_analysis_api::domain::types::{FactKind, MoreFacts, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, MoreFacts, BuildTargets, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 
 /// How many files are loaded before what they declare is joined, so that what a large project's
 /// files declare on their own is not all held beside the joined declarations.
@@ -57,6 +57,8 @@ struct Project {
 #[derive(Default)]
 pub struct CSharpTypeFacts {
     settings: Vec<ProjectSettings>,
+    /// The projects the build targets come from, where they are not the settings.
+    builds: Option<Vec<ProjectSettings>>,
     project: Option<Project>,
     /// The assembly attributes each project lacks, by the path of the file that reports them.
     assembly: BTreeMap<String, Vec<String>>,
@@ -75,6 +77,15 @@ impl CSharpTypeFacts {
     #[must_use]
     pub fn with_settings(settings: Vec<ProjectSettings>) -> Self {
         Self { settings, ..Self::default() }
+    }
+
+    /// The same facts, which take what each file is built for from `builds` in place of the
+    /// settings: the rules that propose a newer form read every project of the tree, and each
+    /// file that MSBuild imports around it.
+    #[must_use]
+    pub fn with_build_settings(mut self, builds: Vec<ProjectSettings>) -> Self {
+        self.builds = Some(builds);
+        self
     }
 
     /// The same facts, keeping what each file declares in the cache of the run as `entries` says,
@@ -117,7 +128,7 @@ impl CSharpTypeFacts {
         declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);
-        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly, entries: None }
+        Self { settings, builds: None, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly, entries: None }
     }
 
     /// Logs what the index holds. Counting the references resolves each of them, which takes long
@@ -208,19 +219,25 @@ impl TypeFacts for CSharpTypeFacts {
         let store = project.cache.as_deref().zip(self.entries.as_deref()).map(|(cache, entries)| Store { cache, entries });
         let mut known = Self::build(&project.units, Arc::clone(&project.frontend), self.settings.clone(), &project.limit, store);
         known.entries.clone_from(&self.entries);
+        known.builds.clone_from(&self.builds);
         known.log_held();
         Some(Arc::new(known))
     }
 
     fn project_digest(&self) -> String {
         // What a rule reads of the project file is part of what a result depends on.
-        self.project.as_ref().map(|project| format!("{}|{:?}|{:?}", project.index.digest(), self.settings, self.assembly)).unwrap_or_default()
+        self.project.as_ref().map(|project| format!("{}|{:?}|{:?}|{:?}", project.index.digest(), self.settings, self.builds, self.assembly)).unwrap_or_default()
     }
 
     fn project_properties(&self, unit: &SourceUnit) -> Option<ProjectProperties> {
         let mut properties = settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)?;
         properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
         Some(properties)
+    }
+
+    fn build_targets(&self, unit: &SourceUnit) -> Option<BuildTargets> {
+        let project = settings::owner(self.builds.as_deref().unwrap_or(&self.settings), unit.path())?;
+        Some(BuildTargets { target_frameworks: project.target_frameworks.clone(), lang_version: project.lang_version.clone() })
     }
 
     fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {

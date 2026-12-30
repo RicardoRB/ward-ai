@@ -17,6 +17,12 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `ward:csharp/utf8-string-literal`, `file-scoped-namespace`, `index-from-end`, `zero-length-array-allocation`,
+  `out-of-range-guard-throw-helper` and `enum-generic-overload` read the target frameworks and the C# version of the
+  project of each file. They report with high certainty only where every target that compiles the line has the form,
+  also inside an `#if` for newer targets, and nothing where Ward cannot tell; they no longer report with low certainty,
+  so a gate that passed can fail on them. Ward also reads the `Directory.Build.props` and `Directory.Build.targets`
+  nearest above each project, not only the one at the root (#1411).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).

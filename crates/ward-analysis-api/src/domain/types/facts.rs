@@ -53,6 +53,16 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project of a source file says it is built for: the target frameworks and the language
+/// version, read from its `.csproj` and the files MSBuild imports around it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildTargets {
+    /// The target framework monikers; none when they are not known.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written; one that is not known holds `$(`.
+    pub lang_version: Option<String>,
+}
+
 /// What the project file that builds a source file says about how it is built; a value the
 /// project does not write is none.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
