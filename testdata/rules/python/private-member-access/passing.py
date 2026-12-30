@@ -90,3 +90,26 @@ shared = Account()
 class Proxy:
     def target(self, current_app):
         return current_app._get_current_object()
+
+
+import os
+
+import vendor
+
+
+class Child(vendor.Parent):
+    def run(self, other: vendor._Hidden) -> vendor._Hidden:
+        seen: vendor._Seen = other
+        os._exit(1)
+        return seen
+
+
+class Value:
+    def __init__(self):
+        self._x = 1
+
+    def __eq__(self, other):
+        return other._x == self._x
+
+    def __add__(self, right):
+        return right._x + self._x

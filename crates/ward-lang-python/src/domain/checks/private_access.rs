@@ -5,6 +5,7 @@ use super::bodies::assigned_names;
 use super::helpers::{defined_name, of_kinds};
 use super::local_bindings::{Bound, binding};
 use super::narrowed::narrowed;
+use super::private_imports::annotations;
 use super::support::Hit;
 use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::{identifier, plain_name, text, unwrap, words};
@@ -29,13 +30,46 @@ struct Enclosing<'t> {
 /// A read or write of `other._name`.
 pub fn private_member_access(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let aliases = import_aliases(root, Some(unit.path()));
+    // an annotation names a type and reads no member when the code runs
+    let written: Vec<(usize, usize)> =
+        annotations(root).iter().map(|a| (a.span.start_offset(), a.span.end_offset())).collect();
     of_kinds(root, &["atom_expr"])
         .into_iter()
+        .filter(|visit| !written.iter().any(|(from, to)| (*from..*to).contains(&visit.node.span.start_offset())))
         .filter(|visit| {
-            private_receiver(visit.node).is_some_and(|receiver| !of_own_class(root, visit, &receiver, &aliases))
+            private_receiver(visit.node).is_some_and(|receiver| {
+                !exits_the_process(visit.node)
+                    && !is_other_operand(&visit.ancestors, &receiver)
+                    && !of_own_class(root, visit, &receiver, &aliases)
+            })
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
+}
+
+/// The operator methods whose second parameter is the other operand of the class's own operator.
+const OPERATORS: [&str; 12] = [
+    "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__add__", "__sub__", "__mul__", "__and__",
+    "__or__", "__xor__",
+];
+
+/// `os._exit` is the documented way to end a process without cleanup.
+fn exits_the_process(node: &SyntaxNode) -> bool {
+    matches!(words(node).as_slice(), [object, dot, member, ..] if object == "os" && dot == "." && member == "_exit")
+}
+
+fn is_other_operand(ancestors: &[&SyntaxNode], receiver: &str) -> bool {
+    let Some(at) = ancestors.iter().rposition(|a| a.kind == "funcdef") else {
+        return false;
+    };
+    let function = ancestors[at];
+    let operator = defined_name(function).is_some_and(|name| OPERATORS.contains(&name.as_str()));
+    let second = of_kinds(function, &["tfpdef"]).get(1).map(|v| identifier_of(v.node));
+    operator && is_method(&ancestors[..at]) && second.as_deref() == Some(receiver)
+}
+
+fn identifier_of(parameter: &SyntaxNode) -> String {
+    words(parameter).first().cloned().unwrap_or_default()
 }
 
 /// The name before `._member`, when it is not `self` or `cls`.

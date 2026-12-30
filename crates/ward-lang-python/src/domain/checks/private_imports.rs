@@ -45,7 +45,7 @@ fn bound_names(import: &SyntaxNode) -> Vec<String> {
 }
 
 /// The annotations of parameters, returns and annotated assignments.
-fn annotations(root: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn annotations(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
     for visit in of_kinds(root, &["tfpdef", "annassign", "funcdef"]) {
         let separator = if visit.node.kind == "funcdef" { "->" } else { ":" };

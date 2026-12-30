@@ -58,3 +58,14 @@ class Table:
         if flag:
             rows = Table()
         rows._rows
+
+
+class Value:
+    def merge(self, other):
+        return other._x
+
+    def __eq__(self, other):
+        return holder._x == 1
+
+
+os._hidden()
