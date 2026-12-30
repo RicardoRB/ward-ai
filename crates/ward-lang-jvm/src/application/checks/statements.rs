@@ -10,7 +10,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
-use crate::domain::checks::guarded_shape::{self, Guard};
+use crate::domain::checks::guarded_shape::{self, Forbidden, Guard};
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::initialization;
 use crate::domain::checks::inverted_length_guard;
@@ -804,6 +804,10 @@ fn guarded(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         .collect::<Result<Vec<_>, _>>()?;
     let name = body.required("unless")?;
     let guard = Guard::named(&name).ok_or_else(|| BodyError::Invalid(format!("unless: unknown guard {name}")))?;
-    let kinds = body.strings("kinds")?.into_iter().collect();
-    built(body, guarded_shape::guarded_shape(kinds, shapes, guard))
+    let forbidden = Forbidden {
+        kinds: body.strings("kinds")?.into_iter().collect(),
+        shapes,
+        modifiers: body.optional_strings("modifiers")?.into_iter().collect(),
+    };
+    built(body, guarded_shape::guarded_shape(forbidden, guard))
 }

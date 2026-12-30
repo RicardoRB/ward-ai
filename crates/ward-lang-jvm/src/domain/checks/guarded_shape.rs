@@ -5,6 +5,8 @@ use super::closed_type::cannot_be_subclassed;
 use super::privileged_block::privileged;
 use super::corrected_remainder::corrected;
 use super::non_negative::non_negative_operand;
+use super::one_time_guard::filled_once;
+use super::jnodes::modifiers;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
@@ -22,6 +24,8 @@ pub enum Guard {
     CorrectedRemainder,
     /// The tested operand cannot be negative.
     NonNegativeOperand,
+    /// The method fills the object only once.
+    FilledOnce,
 }
 
 impl Guard {
@@ -34,6 +38,7 @@ impl Guard {
             "privileged" => Some(Self::Privileged),
             "corrected-remainder" => Some(Self::CorrectedRemainder),
             "non-negative-operand" => Some(Self::NonNegativeOperand),
+            "filled-once" => Some(Self::FilledOnce),
             _ => None,
         }
     }
@@ -45,17 +50,38 @@ impl Guard {
             Self::Privileged => privileged(root, visit),
             Self::CorrectedRemainder => corrected(visit),
             Self::NonNegativeOperand => non_negative_operand(visit),
+            Self::FilledOnce => filled_once(visit),
         }
     }
 }
 
-/// The nodes that a selector of `kinds` picks and one of `shapes` matches, unless `guard` holds.
-pub fn guarded_shape(kinds: Vec<String>, shapes: Vec<Shape>, guard: Guard) -> FindBoxed {
+/// Which nodes a rule forbids before its guard is asked.
+pub struct Forbidden {
+    /// Selectors of which one must pick the node.
+    pub kinds: Vec<String>,
+    /// Shapes of which one must match it.
+    pub shapes: Vec<Shape>,
+    /// Modifiers that the declaration must write, all of them.
+    pub modifiers: Vec<String>,
+}
+
+impl Forbidden {
+    fn picks(&self, visit: &Visit<'_>) -> bool {
+        self.kinds.iter().any(|selector| selects(selector, visit.node))
+            && self.shapes.iter().any(|shape| shape.matches(visit.node))
+            && (self.modifiers.is_empty() || {
+                let written = modifiers(visit);
+                self.modifiers.iter().all(|wanted| written.iter().any(|word| word == wanted))
+            })
+    }
+}
+
+/// The nodes that `forbidden` picks, unless `guard` holds.
+pub fn guarded_shape(forbidden: Forbidden, guard: Guard) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|_| true)
             .into_iter()
-            .filter(|visit| kinds.iter().any(|selector| selects(selector, visit.node)))
-            .filter(|visit| shapes.iter().any(|shape| shape.matches(visit.node)))
+            .filter(|visit| forbidden.picks(visit))
             .filter(|visit| !guard.holds(root, visit))
             .map(|visit| Hit::at(visit.node.span))
             .collect()

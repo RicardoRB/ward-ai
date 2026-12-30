@@ -93,6 +93,7 @@ pub mod god_class;
 pub mod guarded_by;
 pub mod guarded_shape;
 pub mod handed_over;
+pub mod one_time_guard;
 pub mod hidden_field;
 pub mod identity;
 pub mod immutable_class;
