@@ -16,3 +16,21 @@ class Widened : Base() {
 }
 
 class Holder(public override val id: Int) : Base()
+
+open class Guarded {
+    protected open fun f() {}
+    internal open val id = 1
+}
+
+class Opened : Guarded() {
+    public override fun f() {}
+    public override val id = 2
+}
+
+open class Middle : Guarded() {
+    override fun f() {}
+}
+
+class Lower : Middle() {
+    public override fun f() {}
+}
