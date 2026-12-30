@@ -2,4 +2,8 @@ module
   import Foo @1:8 from Foo
   import Bar @2:8 from Bar
   import Baz @3:18 from Baz
+  import CoreImage @4:8 from CoreImage
+  import CoreImage @5:8 from CoreImage.CIFilterBuiltins
+  import UIKit @6:8 from UIKit
+  import UIKit @7:8 from UIKit.UIGestureRecognizerSubclass
 references

@@ -3,6 +3,10 @@ use super::trees::{child, children, compact, descendants, has_token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// Submodules that importing their module does not bring in, so both imports are needed. Syntax
+/// cannot tell such a submodule from another one.
+const EXPLICIT_SUBMODULES: &[&str] = &["CoreImage.CIFilterBuiltins", "UIKit.UIGestureRecognizerSubclass"];
+
 /// `swift-duplicate-imports`: an import repeated outside `#if`, or a submodule of another import
 /// that has no attributes.
 #[must_use]
@@ -16,6 +20,7 @@ pub fn duplicate_imports(root: &SyntaxNode) -> Vec<Span> {
         let path = &paths[index];
         let repeated = !conditional && !seen.insert(path.clone());
         let submodule = !compact(node).starts_with('@')
+            && !EXPLICIT_SUBMODULES.contains(&path.as_str())
             && paths.iter().enumerate().any(|(other, text)| {
                 other != index && text != path && path.starts_with(&format!("{text}."))
             });
