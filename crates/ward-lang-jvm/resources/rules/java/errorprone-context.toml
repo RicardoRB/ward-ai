@@ -98,7 +98,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 shape = [
-  "(statement 'try' (block '{' .. (statement (expression (| (methodCall #fail (arguments ..)) (expression #Assert '.' (methodCall #fail (arguments ..))))) ';') '}') (catchClause 'catch' '(' .. (catchType (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable))) _ ')' _) ..)",
+  "(statement 'try' (block '{' .. (statement (expression (| (methodCall #fail (arguments ..)) (expression #Assert '.' (methodCall #fail (arguments ..))))) ';') '}') (& (catchClause 'catch' '(' .. (catchType (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable))) $t ')' _) (! (^ (| (& (statement 'throw' ..) (^ $t)) (methodCall #assertEquals|assertNotEquals|assertSame|assertTrue|assertFalse|assertInstanceOf|assertArrayEquals|assertThat (arguments .. (^ $t) ..)))))) ..)",
 ]
 message = "fail() throws an AssertionError that this catch of Throwable swallows; catch a narrower type or use assertThrows"
 '''

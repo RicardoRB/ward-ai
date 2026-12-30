@@ -6,3 +6,21 @@ final class T {
     }
   }
 }
+
+final class Ignored {
+  void present() {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertNotNull(t);
+    }
+  }
+
+  void other(Object value) {
+    try { // hit
+      fail();
+    } catch (Throwable t) {
+      assertEquals(1, value);
+    }
+  }
+}
