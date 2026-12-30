@@ -1,8 +1,24 @@
 module
   class Watcher @1:7
+  class Watching @6:13
   class @1:1
     function stop @2:10
     function @2:5
       block @2:17
+  class @6:1
+    constant center @7:9
+    variable bus @8:9
+    constant relay @9:9
+    function stop @10:10
+    function @10:5
+      block @10:17
 references
   3:9 center read -> unresolved
+  8:9 bus write -> class variable bus @8:9
+  8:15 NotificationCenter read -> unresolved
+  11:9 NotificationCenter read -> unresolved
+  12:9 center read -> class constant center @7:9
+  13:9 bus read -> class variable bus @8:9
+  14:9 relay read -> class constant relay @9:9
+  15:9 NSWorkspace read -> unresolved
+  16:9 unknown read -> unresolved

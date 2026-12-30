@@ -10,6 +10,9 @@ use crate::domain::checks::over_facts::OverFacts;
 use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_booleans, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
+use crate::domain::checks::array_init::ArrayInit;
+use crate::domain::checks::collection_literals::EmptyCollectionLiteral;
+use crate::domain::checks::notification_center::NotificationCenterDetachment;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
@@ -287,6 +290,7 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 }
 
 fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    register_receiver_checks(checks);
     checks.insert(
         "swift-redundant-nil-coalescing".to_owned(),
         CheckFactory::new(|body| {
@@ -346,6 +350,31 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
                 message,
                 targets,
             })))
+        }),
+    );
+}
+
+/// The checks that read what the file declares the receiver of a call or a comparison to be.
+fn register_receiver_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-array-init".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(ArrayInit { message })))
+        }),
+    );
+    checks.insert(
+        "swift-empty-collection-literal".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(EmptyCollectionLiteral { message })))
+        }),
+    );
+    checks.insert(
+        "swift-notification-center-detachment".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(NotificationCenterDetachment { message })))
         }),
     );
 }

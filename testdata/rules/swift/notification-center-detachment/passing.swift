@@ -5,3 +5,13 @@ class Watcher {
 }
 // center.removeObserver(self)
 let ward1032_0 = "center.removeObserver(self)"
+final class Library {
+    let listeners = Registry()
+    let hub: Registry
+    func stop() {
+        listeners.removeObserver(self)
+        self.hub.removeObserver(self)
+        PHPhotoLibrary.shared().removeObserver(self)
+        NotificationCenter.default.removeObserver(other)
+    }
+}

@@ -74,12 +74,7 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-not-inside = ["deinitializer_declaration"]
-shape = [
-  "(postfix_expression (postfix_expression _ '.' #removeObserver) (function_call_argument_clause '(' (| 'self' (function_call_argument_list 'self' ',' (function_call_argument #name ':' ..) ..)) ..))",
-]
+check = "swift-notification-center-detachment"
 message = "an object should only remove itself as an observer in deinit"
 '''
 

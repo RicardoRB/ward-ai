@@ -10,11 +10,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression (postfix_expression _ '.' #map) (trailing_closure (closure_expression '{' Identifier/^\\$0$/ '}')))",
-]
+check = "swift-array-init"
 message = "prefer Array(sequence) to map { $0 }"
 '''
 

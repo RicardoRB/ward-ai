@@ -1,9 +1,11 @@
 //! The declarative checks that only Swift rules use. Each reads the `SwiftParser.g4` tree.
 pub mod access;
 pub mod accessors;
+pub mod array_init;
 pub mod asynchrony;
 pub mod attribute_lines;
 pub mod braces;
+pub mod collection_literals;
 pub mod commented_out_code;
 pub mod comments;
 pub mod concurrency;
@@ -39,6 +41,7 @@ mod nil_declarations;
 mod nil_lookup;
 mod nil_type_names;
 mod nil_types;
+pub mod notification_center;
 pub mod npath;
 pub mod operators;
 pub mod optional_booleans;

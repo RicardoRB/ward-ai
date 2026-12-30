@@ -75,11 +75,7 @@ severity = "warning"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["binary_expression"]
-shape = [
-  "(binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) (| (array_literal '[' ']') (dictionary_literal '[' ':' ']')))",
-]
+check = "swift-empty-collection-literal"
 message = "compare with isEmpty instead of an empty collection literal"
 '''
 

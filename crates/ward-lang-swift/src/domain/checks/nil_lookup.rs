@@ -52,6 +52,20 @@ impl<'a> Declarations<'a> {
         })
     }
 
+    /// The written types the value `name` can have at `read`: one for each declaration of the
+    /// nearest level, none for a declaration without a written type.
+    pub(super) fn written_types(&self, name: Name<'_>, read: Read) -> Vec<Option<&'a SyntaxNode>> {
+        self.nearest(name, read).map(|found| found.values.iter().map(|binding| binding.type_).collect()).unwrap_or_default()
+    }
+
+    /// The written result types of the functions that a call of `name` can mean at `read`.
+    pub(super) fn written_results(&self, name: Name<'_>, read: Read) -> Vec<Option<&'a SyntaxNode>> {
+        let Some(found) = self.nearest(name, read).filter(|found| found.values.is_empty() && !self.types.declares(name.text)) else {
+            return Vec::new();
+        };
+        found.functions.iter().map(|binding| binding.type_).collect()
+    }
+
     /// The answer every value of the nearest level gives. Unknown when they differ, when one has no
     /// written type, or when the level only has a function of the name.
     fn agreed(&self, name: Name<'_>, read: Read, answer: impl Fn(&SyntaxNode) -> Optionality) -> Optionality {

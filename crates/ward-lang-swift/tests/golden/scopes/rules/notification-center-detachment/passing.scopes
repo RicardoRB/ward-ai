@@ -1,9 +1,22 @@
 module
   class Watcher @1:7
   constant ward1032_0 @7:5
+  class Library @8:13
   class @1:1
     function @2:5
       block @2:12
+  class @8:1
+    constant listeners @9:9
+    constant hub @10:9
+    function stop @11:10
+    function @11:5
+      block @11:17
 references
   3:9 center read -> unresolved
   7:5 ward1032_0 write -> module constant ward1032_0 @7:5
+  9:9 listeners write -> class constant listeners @9:9
+  9:21 Registry read -> unresolved
+  12:9 listeners read -> class constant listeners @9:9
+  14:9 PHPhotoLibrary read -> unresolved
+  15:9 NotificationCenter read -> unresolved
+  15:51 other read -> unresolved
