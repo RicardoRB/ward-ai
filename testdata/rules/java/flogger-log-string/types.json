@@ -55,5 +55,130 @@
         }
       ]
     }
+  },
+  "23:5-23:30": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "24:5-24:37": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "25:5-25:30": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "26:5-26:30": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "27:5-27:42": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "23:25-23:29": {
+    "constant": "l"
+  },
+  "24:25-24:36": {
+    "constant": "l"
+  },
+  "22:26-22:32": {
+    "constant": "local"
+  },
+  "27:33-27:35": {
+    "constant": "x"
+  },
+  "27:39-27:41": {
+    "constant": "y"
+  },
+  "13:5-13:30": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "14:5-14:44": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "14:33-14:35": {
+    "constant": "x"
+  },
+  "15:5-15:33": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.flogger.LoggingApi"
+      },
+      "name": "log",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ]
+    }
+  },
+  "11:20-11:22": {
+    "constant": "a"
   }
 }

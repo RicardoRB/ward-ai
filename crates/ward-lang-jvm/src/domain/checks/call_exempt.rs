@@ -3,7 +3,7 @@
 use super::buffer_bounds::{TYPE_DECLARATIONS, accounted_array};
 use super::closed_type::cannot_be_subclassed;
 use super::compared_charset::harmless_default_charset;
-use super::computed_charset::computed_charset_name;
+use super::computed_charset::{computed_charset_name, constant_argument};
 use super::conditional_trace::conditional_trace;
 use super::date_boundary::date_boundary;
 use super::discards::run_for_its_work;
@@ -49,6 +49,8 @@ pub enum Exempt {
     ThreadConfined,
     /// A result that programs a mock, belongs to a call expected to throw, or has no value.
     UnusedOnPurpose,
+    /// A call whose only argument is a constant.
+    ConstantArgument,
 }
 
 impl Exempt {
@@ -69,6 +71,7 @@ impl Exempt {
             "super-run" => Some(Self::SuperRun),
             "thread-confined" => Some(Self::ThreadConfined),
             "unused-on-purpose" => Some(Self::UnusedOnPurpose),
+            "constant-argument" => Some(Self::ConstantArgument),
             _ => None,
         }
     }
@@ -82,7 +85,9 @@ impl Exempt {
                     .extend(TYPE_DECLARATIONS.map(str::to_owned));
                 need.facts.insert(FactKind::Members);
             }
-            Self::ComputedCharsetName | Self::HarmlessDefaultCharset => {
+            Self::ComputedCharsetName
+            | Self::HarmlessDefaultCharset
+            | Self::ConstantArgument => {
                 need.facts.insert(FactKind::Constant);
             }
             Self::Nothing
@@ -114,6 +119,7 @@ impl Exempt {
             Self::SuperRun => super_run(visit),
             Self::ThreadConfined => thread_confined(visit, types),
             Self::UnusedOnPurpose => unused_on_purpose(visit, types),
+            Self::ConstantArgument => constant_argument(visit, types),
         }
     }
 }
