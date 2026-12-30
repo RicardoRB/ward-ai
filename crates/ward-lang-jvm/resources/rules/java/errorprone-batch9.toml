@@ -244,7 +244,15 @@ ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #org '.' #mockito ..) ..) ..)",
 ]
 shape = [
-  "(expression (expression (expression (methodCall #doReturn (arguments ..))) '.' (methodCall (identifier 'when') (arguments ..))) '.' (methodCall _ (arguments ..)))",
+  "(expression (expression (expression (methodCall #doReturn (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s:_) ')'))) '.' (methodCall _ (arguments ..)))",
+]
+scope-kinds = ["compilationunit"]
+not-scope-shape = [
+  "(^ (variableDeclarator (variableDeclaratorId $s) '=' (variableInitializer (expression (methodCall #spy (arguments ..))))))",
+  "(^ (expression $s '=' (expression (methodCall #spy (arguments ..)))))",
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Spy) ..))) .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $s) ..) ..) ..))))",
+  "(^ (expression (expression (methodCall (identifier 'when') (arguments '(' (expressionList (expression $s '.' (methodCall ..))) ')'))) '.' (methodCall #thenThrow (arguments ..))))",
+  "(^ (expression (expression (methodCall #doThrow (arguments ..))) '.' (methodCall (identifier 'when') (arguments '(' (expressionList $s) ')'))))",
 ]
 message = "when(mock.call()).thenReturn(value) checks the value type at compile time and reads better than doReturn; keep doReturn only for a spy or a call that throws"
 '''
