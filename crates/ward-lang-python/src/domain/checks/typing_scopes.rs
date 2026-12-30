@@ -290,6 +290,15 @@ fn identifiers(inner: &str) -> Option<Vec<String>> {
     (!names.is_empty()).then_some(names)
 }
 
+/// Whether the alias value reads an attribute or subscripts a name that is no built-in type.
+fn subscripts_or_attributes(inner: &str) -> bool {
+    let subscripted = inner.split('[').rev().skip(1).any(|before| {
+        let head = before.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or_default();
+        !PLAIN.contains(&head)
+    });
+    inner.contains('.') || subscripted
+}
+
 /// A type alias written as a string although every name in it exists when the line runs.
 pub fn quoted_type_alias(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = no_builtins(view);
@@ -301,7 +310,9 @@ pub fn quoted_type_alias(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView
         let token = text(literal);
         let inner = token.trim_matches(|c| c == '"' || c == '\'');
         let quoted = token.len() == inner.len() + 2 && literal.kind == "STRING";
-        let Some(names) = quoted.then(|| identifiers(inner)).flatten() else { continue };
+        // A subscript or an attribute may exist for a type checker alone, so its quotes can be needed.
+        let needed = subscripts_or_attributes(inner);
+        let Some(names) = (quoted && !needed).then(|| identifiers(inner)).flatten() else { continue };
         let bound = |name: &String| {
             PLAIN.contains(&name.as_str())
                 || scopes.module().bindings.iter().any(|b| {
