@@ -1,5 +1,6 @@
 //! Swallowed exceptions and empty `if` and `else` branches.
 use super::helpers::of_kinds;
+use super::quiet::{bound_name, says_ignored};
 use super::support::Hit;
 use crate::domain::fstring::{is_f_string, names};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -22,6 +23,7 @@ pub fn swallowed_exception(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             if let (true, Some(body), Some(exit)) = (clause.kind == "except_clause", body, exit)
                 && catches_broadly(clause)
                 && !reads_exception(clause, body)
+                && !bound_name(clause).is_some_and(|name| says_ignored(&name))
             {
                 found.push(Hit::with(clause.span, exit));
             }

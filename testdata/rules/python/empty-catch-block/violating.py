@@ -7,3 +7,11 @@ def run(task):
         task()
     except:
         ...
+
+
+try:
+    work()
+except KeyError:
+    pass  # already gone
+except ValueError as error:
+    pass

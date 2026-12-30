@@ -154,3 +154,10 @@ def domain_lookup(users, user_id):
         return users.get(pk=user_id)
     except users.model.DoesNotExist:
         return None
+
+
+def probe():
+    try:
+        work()
+    except Exception as ignored:
+        return None

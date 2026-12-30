@@ -733,31 +733,34 @@ The exemptions that ask what a name means (a parser, a `NoReturn` function, an e
 
 After the merge of that branch the three `manual-*` rules pass the probes of their pages, and a member reached by `getattr` with its name in a string is not reported by `unused-function`, `unused-method` or `unused-attribute`.
 
+## Reviewed after the wider network access
+
+Read from the pages of Checkstyle, detekt, PMD, Biome and the .NET quality rules. Exceptions that Python code can have, and were reported, are now accepted; each is a fixture case.
+
+| rule | documented exception |
+|---|---|
+| `trailing-comment` | a comment after a line that only closes brackets (Checkstyle's default `format`) |
+| `one-statement-per-line` | a `;` with no statement after it |
+| `abbreviation-as-word-in-name` | the name of an `@override` method |
+| `missing-javadoc-method` | an `@override` method |
+| `empty-catch-block` | a comment inside the handler; a bound name `_`, `ignore…` or `expected…` |
+| `swallowed-exception` | a bound name `_`, `ignore…` or `expected…` |
+| `variable-declaration-usage-distance` | a name annotated `Final` |
+
+No change: `parameter-assignment`, `hex-literal-case`, `line-ending`, `no-code-in-file`, `numerical-prefixes-infixes-suffixes-character-case`, `newline-at-end-of-file`, `unnecessary-parentheses` (the multi-line forms Python needs are already accepted), `illegal-import`, `function-length`, `avoid-inline-conditionals`, `catch-parameter-name`, `method-count`, `nested-for-depth`, `nested-if-depth`, `nested-try-depth`, `regexp-singleline`, `static-variable-name`, `lambda-parameter-name`, `missing-javadoc-type`, `constant-name`, `member-name`, `overload-methods-declaration-order`, `multiple-string-literals`, `n-path-complexity`, `empty-if-block`, `empty-else-block`, and the taint rules with a .NET counterpart, whose only exception is validated or trusted input.
+
+Matters of taste from these pages, unchanged:
+
+| rule | exception | recommendation |
+|---|---|---|
+| `missing-switch-default` | Checkstyle leaves out `switch` statements with patterns, which the Java compiler checks for exhaustiveness | keep: Python checks no `match` |
+| `abbreviation-as-word-in-name` | Checkstyle's default allows up to four capitals in a row; Ward allows one | a limit, not an exception |
+
+Where a rule has several counterparts, the pages of the others (ktlint, SwiftLint, Error Prone, ESLint) were not all read.
+
+The instruction counts of every changed rule, measured alone on a generated file, are no higher than on `origin/0.14.1`.
+
 ## Not reviewed
 
-### standard and strict
-
-- biome, checkstyle, eslint, pmd (1): `parameter-assignment`
-- checkstyle (4): `hex-literal-case`, `line-ending`, `no-code-in-file`, `numerical-prefixes-infixes-suffixes-character-case`
-- checkstyle, detekt (1): `newline-at-end-of-file`
-- checkstyle, detekt, errorprone, pmd (1): `unnecessary-parentheses`
-- checkstyle, eslint (1): `trailing-comment`
-
-### opt-in
-
-- android-lint (1): `cleartext-transport`
-- biome, checkstyle, detekt, eslint, pmd (1): `illegal-import`
-- biome, checkstyle, detekt, eslint, swiftlint (1): `function-length`
-- biome, checkstyle, eslint (1): `avoid-inline-conditionals`
-- biome, checkstyle, eslint, pmd (1): `missing-switch-default`
-- checkstyle (9): `abbreviation-as-word-in-name`, `catch-parameter-name`, `method-count`, `nested-for-depth`, `nested-if-depth`, `nested-try-depth`, `one-statement-per-line`, `regexp-singleline`, `static-variable-name`
-- checkstyle, detekt (2): `lambda-parameter-name`, `missing-javadoc-type`
-- checkstyle, detekt, errorprone, pmd, swiftlint (1): `missing-javadoc-method`
-- checkstyle, detekt, ktlint (1): `constant-name`
-- checkstyle, detekt, pmd (2): `empty-catch-block`, `member-name`
-- checkstyle, errorprone (1): `overload-methods-declaration-order`
-- checkstyle, pmd (3): `multiple-string-literals`, `n-path-complexity`, `variable-declaration-usage-distance`
-- detekt (3): `empty-else-block`, `empty-if-block`, `swallowed-exception`
-- dotnet-analyzers (13): `command-injection`, `cookie-missing-secure`, `dsa-signature-algorithm`, `html-injection`, `ldap-injection`, `path-injection`, `regex-injection`, `unsafe-reflection`, `untrusted-deserialization`, `untrusted-redirect`, `xml-external-entities`, `xml-injection`, `xpath-injection`
-- dotnet-analyzers, spotbugs (1): `sql-injection`
-- eslint (1): `naming`
+- `cleartext-transport`: its counterpart is Android Lint, whose page this network does not reach.
+- `naming`: its counterpart is ESLint, whose site is not allowed.

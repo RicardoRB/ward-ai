@@ -10,9 +10,7 @@ severity = "error"
 category = "naming"
 presets = ["standard", "strict"]
 body = '''
-check = "identifier-pattern"
-kinds = ["classdef", "funcdef", "tfpdef"]
-name = "NAME"
+check = "declared-name"
 pattern = "^(?!.*[A-Z]{2}).*$"
 message = "name '{value}' has more than one consecutive capital letter"
 '''
@@ -124,8 +122,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["simple_stmts>';'"]
+check = "python-one-statement-per-line"
 message = "more than one statement on a line"
 '''
 
@@ -178,15 +175,7 @@ capability = "SYNTAX"
 severity = "error"
 category = "docs"
 body = '''
-check = "forbidden-node"
-kinds = ["funcdef"]
-shape = [
-  "(funcdef 'def' NAME/^[^_]/ ..)",
-]
-not-shape = [
-  "(funcdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING) ..) ..))",
-  "(funcdef .. (block (simple_stmts (expr_stmt STRING) ..)))",
-]
+check = "missing-method-docstring"
 message = "public function has no docstring"
 '''
 

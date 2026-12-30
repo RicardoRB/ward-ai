@@ -12,6 +12,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         // Takes the body for its `certainty`: a callee may be known to be immutable elsewhere.
         ("call-in-dataclass-default".to_owned(), with_body(call_in_dataclass_default)),
         ("function-name".to_owned(), with_body(function_name)),
+        ("declared-name".to_owned(), with_body(declared_name)),
         ("parameter-name".to_owned(), with_body(parameter_name)),
         ("local-variable-name".to_owned(), with_body(local_variable_name)),
         ("aliased-text".to_owned(), with_body(aliased_text)),
@@ -98,6 +99,10 @@ fn name_pattern(body: &RuleBody) -> Result<JavaRegex, BodyError> {
 
 fn function_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     Ok(c::function_name(name_pattern(body)?))
+}
+
+fn declared_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::declared_name(name_pattern(body)?))
 }
 
 fn parameter_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {

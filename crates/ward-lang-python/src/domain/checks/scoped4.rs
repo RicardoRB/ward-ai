@@ -1,5 +1,7 @@
 //! Redefined functions, variables a `locals()` call may read, and variables used far from where
 //! they are declared.
+use super::helpers::of_kinds;
+use super::scope_names::FileNames;
 use super::helpers::decorator_names;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -209,16 +211,33 @@ fn is_local(scope: &Scope) -> bool {
     matches!(scope.kind, ScopeKind::Function | ScopeKind::Block)
 }
 
+/// Where the targets that are annotated `Final` start: a constant may be declared far from its use.
+fn finals(root: &SyntaxNode) -> Vec<usize> {
+    let file = FileNames::new(root);
+    of_kinds(root, &["expr_stmt"])
+        .into_iter()
+        .filter_map(|statement| {
+            let [target, annotated] = statement.node.children.as_slice() else { return None };
+            let annotation = annotated.children.get(1).filter(|_| annotated.kind == "annassign").map(text)?;
+            let head = annotation.split('[').next().unwrap_or_default();
+            let meant = file.imported_as(&statement.ancestors, head.trim())?;
+            matches!(meant.as_str(), "typing.Final" | "typing_extensions.Final").then(|| target.span.start_offset())
+        })
+        .collect()
+}
+
 /// A variable first read more than `max` statements after the one that declares it.
 pub fn variable_distance(max: usize) -> super::support::ScopedBoxed {
     Box::new(move |root, view| {
         let scopes = view.scopes();
+        let fixed = finals(root);
         let found = scopes
             .scopes()
             .iter()
             .filter(|scope| is_local(scope))
             .flat_map(|scope| scope.bindings.iter())
             .filter(|binding| binding.kind == BindingKind::Variable)
+            .filter(|binding| !fixed.contains(&binding.declaration.start_offset()))
             .filter(|binding| {
                 first_use(binding, scopes)
                     .and_then(|usage| distance(root, &binding.declaration, &usage))

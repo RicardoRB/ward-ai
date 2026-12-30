@@ -2,13 +2,15 @@
 //! keeps the name of the base, an immutable default is safe to share, an enum member outlives
 //! its cache.
 use super::bodies::own_scope;
+use super::django_settings::shapes;
 use super::helpers::{decorator_names, decorator_names_near, of_kinds, unwrap_any};
 use super::scope_names::FileNames;
 use super::support::{FindBoxed, Hit};
 use std::cell::OnceCell;
+use std::sync::LazyLock;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{first_descendant, text};
+use ward_analysis_engine::domain::check::{Shape, first_descendant, text};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The parts of `parameter = value`.
@@ -76,6 +78,43 @@ pub fn parameter_name(pattern: JavaRegex) -> FindBoxed {
             .collect()
     })
 }
+
+/// The name of a class, function or parameter outside `pattern`, unless an `@override` method
+/// takes it from its base.
+pub fn declared_name(pattern: JavaRegex) -> FindBoxed {
+    Box::new(move |root, _| {
+        let file = FileNames::new(root);
+        of_kinds(root, &["classdef", "funcdef", "tfpdef"])
+            .into_iter()
+            .filter(|declared| declared.node.kind != "funcdef" || !overrides(&file, &declared.ancestors))
+            .filter_map(|declared| first_descendant(declared.node, "NAME", &BTreeSet::new()))
+            .filter_map(|name| misnamed(name, &pattern))
+            .collect()
+    })
+}
+
+/// A public function without a docstring; an `@override` method is documented where it is first
+/// declared.
+#[must_use]
+pub fn missing_method_docstring(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
+    of_kinds(root, &["funcdef"])
+        .into_iter()
+        .filter(|function| {
+            let name = function.node.children.get(1).map(text).unwrap_or_default();
+            !name.starts_with('_') && !DOCUMENTED.iter().any(|shape| shape.matches(function.node)) && !overrides(&file, &function.ancestors)
+        })
+        .map(|function| Hit::at(function.node.span))
+        .collect()
+}
+
+/// The functions whose body starts with a string.
+static DOCUMENTED: LazyLock<Vec<Shape>> = LazyLock::new(|| {
+    shapes(&[
+        "(funcdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING) ..) ..))",
+        "(funcdef .. (block (simple_stmts (expr_stmt STRING) ..)))",
+    ])
+});
 
 fn misnamed(name: &SyntaxNode, pattern: &JavaRegex) -> Option<Hit> {
     let written = text(name);
