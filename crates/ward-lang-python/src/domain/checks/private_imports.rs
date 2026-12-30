@@ -28,7 +28,7 @@ fn imported_words(import: &SyntaxNode) -> Vec<String> {
 }
 
 /// The names an import binds: each alias, else the imported name or the first module of a path.
-fn bound_names(import: &SyntaxNode) -> Vec<String> {
+pub(super) fn bound_names(import: &SyntaxNode) -> Vec<String> {
     let tokens: Vec<String> = leaves(import).into_iter().map(text).collect();
     let mut after = tokens.split(|token| token == "import");
     let listed: Vec<&String> = after.nth(1).map_or_else(Vec::new, |rest| rest.iter().collect());

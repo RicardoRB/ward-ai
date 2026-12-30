@@ -565,13 +565,20 @@ Nothing here changed. Each would only make a rule quieter.
 
 ## What the fixes change on the Python corpora
 
-The corpora were not run; the reports are rewritten once at the end of the release. Judged by the code, every fix only removes findings of the named rule:
+The corpora were not run; the reports are rewritten once at the end of the release. Judged by the code, against `origin/0.14.1`:
 
-- the shapes and checks of the rules marked "fixed" above add exemptions and nothing else;
-- `typing.assert_never` and `typing_extensions.assert_never` now end a path in the flow graphs, so the other flow rules also lose any finding that needed a path through such a call;
+- most fixes add an exemption to the rule they name, so that rule can only lose findings;
+- `possibly-used-before-assignment` can also gain findings: a test counts as repeated only when nothing it reads is reassigned between the two `if` statements, the reassignment inside the first body included;
+- `typing.assert_never` and `typing_extensions.assert_never` now end a path in the flow graphs, which every flow rule reads. A rule that needed a path through such a call loses that finding, and a rule that reports what no path reaches could gain one;
 - the names a `# type:` comment writes now count as uses for `unused-import`.
 
-No fix reads anything new from another file, so no cache key changes. `return`-path analysis and the new exemptions read the file alone.
+No fix reads anything new from another file, so no cache key changes.
+
+The exemptions that ask what a name means (a parser, a `NoReturn` function, an enum base, a generator, a callable, a class with its own `split`) resolve it in the scope that binds it, and read its bindings in order where the answer depends on it. What another file says is not read, so these are still reported:
+
+- an argument parser that a function gets as a parameter, or that another file builds;
+- a `NoReturn` function or method of another file, a method inherited from a class of another file included;
+- an enum whose project base class is declared in another file.
 
 ## Listed, not changed
 

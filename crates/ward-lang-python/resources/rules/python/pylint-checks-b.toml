@@ -411,17 +411,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["decorated"]
-inside = ["classdef"]
-shape = [
-  "(decorated (| (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) (decorators .. (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) ..)) ..)",
-]
-# an enum has a fixed set of members that live as long as the class, so a cache keeps none alive
-every-ancestor-kinds = ["classdef"]
-every-ancestor-not-shape = [
-  "(classdef 'class' _ '(' (| #Enum|IntEnum|StrEnum|ReprEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|ReprEnum|Flag|IntFlag)) (arglist .. (| #Enum|IntEnum|StrEnum|ReprEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|ReprEnum|Flag|IntFlag))) ..)) ')' ..)",
-]
+check = "cache-on-method"
 message = "lru_cache(maxsize=None) or cache on a method keeps self alive; give the cache a maxsize"
 '''
 

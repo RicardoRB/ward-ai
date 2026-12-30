@@ -256,27 +256,7 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["lambdef"]
-shape = [
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '(' $a@chain ')')))",
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' $a@chain ')')))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
-]
-not-shape = [
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $a@chain ..))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $a@chain ..))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $b@chain ..))",
-]
-# a name that is deleted, looped over or bound a second time may mean another object when the
-# lambda runs, so the lambda is needed to read it late
-every-ancestor-kinds = ["file_input", "funcdef"]
-every-ancestor-not-shape = [
-  "(file_input .. (| (& (^ (del_stmt 'del' (| $f (exprlist .. $f ..)))) (! (^ (funcdef ..)))) (for_stmt 'for' (| $f (exprlist .. $f ..)) 'in' ..)) ..)",
-  "(funcdef .. (^ (| (del_stmt 'del' (| $f (exprlist .. $f ..))) (for_stmt 'for' (| $f (exprlist .. $f ..)) 'in' ..))))",
-  "(| (file_input .. (| (& (^ (expr_stmt $f '=' ..)) (! (^ (funcdef ..)))) (funcdef 'def' $f ..)) .. (& (^ (expr_stmt $f '=' ..)) (! (^ (funcdef ..)))) ..) (funcdef .. (block .. (^ (| (expr_stmt $f '=' ..) (funcdef 'def' $f ..))) .. (^ (expr_stmt $f '=' ..)) ..)))",
-]
+check = "unnecessary-lambda"
 message = "the lambda only passes its arguments on to another callable; use the callable itself"
 '''
 

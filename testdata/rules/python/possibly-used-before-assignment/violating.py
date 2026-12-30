@@ -827,3 +827,21 @@ def either(flag, other):
     if flag or other:
         return value
     return 0
+
+
+def moved(flag, other, ready):
+    if flag:
+        value = 1
+    flag = other
+    if flag and ready:
+        return value
+    return 0
+
+
+def swapped(flag, other):
+    if flag:
+        value = 1
+    flag = other
+    if flag:
+        return value
+    return 0

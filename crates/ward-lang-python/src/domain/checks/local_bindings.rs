@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
 /// The statements that can bind a name.
-const BINDERS: [&str; 9] = ["expr_stmt", "for_stmt", "sync_comp_for", "with_item", "except_clause", "namedexpr_test", "global_stmt", "nonlocal_stmt", "tfpdef"];
+pub(super) const BINDERS: [&str; 9] = ["expr_stmt", "for_stmt", "sync_comp_for", "with_item", "except_clause", "namedexpr_test", "global_stmt", "nonlocal_stmt", "tfpdef"];
 
 /// Where the name stands in `except Error as name`.
 const EXCEPT_NAME: usize = 3;
@@ -36,7 +36,7 @@ pub(super) struct Bound<'t> {
 }
 
 impl Bound<'_> {
-    fn binds(&self) -> bool {
+    pub(super) fn binds(&self) -> bool {
         self.parameter.is_some() || self.other || !(self.annotations.is_empty() && self.values.is_empty() && self.unpacked.is_empty())
     }
 }
@@ -48,7 +48,7 @@ pub(super) fn binding<'t>(root: &'t SyntaxNode, ancestors: &[&'t SyntaxNode], na
     functions.chain(std::iter::once(root)).map(|scope| bound_in(scope, name)).find(Bound::binds)
 }
 
-fn bound_in<'t>(scope: &'t SyntaxNode, name: &str) -> Bound<'t> {
+pub(super) fn bound_in<'t>(scope: &'t SyntaxNode, name: &str) -> Bound<'t> {
     let mut bound = Bound::default();
     for node in own_scope(scope, &BINDERS) {
         match node.kind.as_str() {
@@ -95,7 +95,7 @@ fn add_assignment<'t>(bound: &mut Bound<'t>, statement: &'t SyntaxNode, name: &s
 }
 
 /// The part of a statement other than an assignment that names what it binds.
-fn other_target(node: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn other_target(node: &SyntaxNode) -> Option<&SyntaxNode> {
     match node.kind.as_str() {
         "for_stmt" | "sync_comp_for" => node.children.get(1),
         "with_item" => node.children.get(2),
@@ -106,12 +106,12 @@ fn other_target(node: &SyntaxNode) -> Option<&SyntaxNode> {
     }
 }
 
-fn mentions(node: &SyntaxNode, name: &str) -> bool {
+pub(super) fn mentions(node: &SyntaxNode, name: &str) -> bool {
     words(node).iter().any(|word| word == name)
 }
 
 /// Whether a target list such as `name, other` or `[name]` binds `name` itself, not a member of it.
-fn unpacks_into(target: &SyntaxNode, name: &str) -> bool {
+pub(super) fn unpacks_into(target: &SyntaxNode, name: &str) -> bool {
     let words = words(target);
     words.iter().enumerate().any(|(at, word)| {
         word == name && !matches!(words.get(at + 1).map(String::as_str), Some("." | "[" | "(")) && (at == 0 || words[at - 1] != ".")

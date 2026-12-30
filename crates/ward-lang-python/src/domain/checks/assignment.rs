@@ -583,6 +583,7 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
         .filter_map(|visit| {
             let condition = visit.node.children.get(1)?;
             let (test, conjuncts) = (text(condition), conjuncts(condition));
+            let reads = names_of(condition);
             let body = visit.node.children.iter().find(|c| c.kind == "block")?;
             // The span of the block node is empty, so the body runs from its first statement to its last.
             let leaves = statement_leaves(body);
@@ -593,9 +594,13 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
             let (from, to) = (first.span.start_offset(), last.span.end_offset());
-            Some(IfBody { test, conjuncts, from, to, direct, reads: Vec::new() })
+            Some(IfBody { test, conjuncts, from, to, direct, reads })
         })
         .collect()
+}
+
+fn names_of(condition: &SyntaxNode) -> Vec<String> {
+    leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect()
 }
 
 fn conjuncts(test: &SyntaxNode) -> Vec<String> {
@@ -614,7 +619,7 @@ fn conditional_values(root: &SyntaxNode) -> Vec<IfBody> {
             let [value, keyword, condition, ..] = visit.node.children.as_slice() else {
                 return None;
             };
-            let reads = leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect();
+            let reads = names_of(condition);
             let (from, to) = (value.span.start_offset(), value.span.end_offset());
             (text(keyword) == "if")
                 .then(|| IfBody { test: text(condition), conjuncts: conjuncts(condition), from, to, direct: Vec::new(), reads })
@@ -632,9 +637,9 @@ fn repeats_binding_test(bodies: &[IfBody], graph: &ControlFlowGraph, writes: &[S
             && bodies.iter().any(|binder| {
                 (binder.test == reader.test || reader.conjuncts.contains(&binder.test))
                     && binder.to < reader.from
-                    && !reader.reads.iter().any(|name| {
+                    && !binder.reads.iter().any(|name| {
                         writes_of(graph, name).iter().any(|w| {
-                            binder.to <= w.start_offset() && w.start_offset() < reader.from
+                            binder.from <= w.start_offset() && w.start_offset() < reader.from
                         })
                     })
                     && writes.iter().any(|w| binder.direct.iter().any(|d| within(d, w)))

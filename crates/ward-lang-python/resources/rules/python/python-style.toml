@@ -209,20 +209,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["if_stmt", "while_stmt"]
-shape = [
-  "(if_stmt 'if' (atom_expr #len (trailer '(' $n:_ ')')) ':' ..)",
-  "(if_stmt 'if' (not_test 'not' (atom_expr #len (trailer '(' $n:_ ')'))) ':' ..)",
-  "(while_stmt 'while' (atom_expr #len (trailer '(' $n:_ ')')) ':' ..)",
-  "(while_stmt 'while' (not_test 'not' (atom_expr #len (trailer '(' $n:_ ')'))) ':' ..)",
-]
-# a generator has no len(), and its truth value is always true
-every-ancestor-kinds = ["file_input", "funcdef"]
-every-ancestor-not-shape = [
-  "(file_input .. (& (^ (expr_stmt $n '=' (atom '(' (testlist_comp _ comp_for) ')'))) (! (^ (funcdef ..)))) ..)",
-  "(funcdef .. (^ (expr_stmt $n '=' (atom '(' (testlist_comp _ comp_for) ')'))))",
-]
+check = "len-as-condition"
 message = "len() used as a condition; test the sequence's truth value instead"
 '''
 
@@ -234,17 +221,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-# A dictionary, list or tuple that holds the call is not the call: its own node reports it.
-shape = [
-  "(atom_expr $c:_ .. (trailer '.' #split|rsplit) (trailer '(' STRING ')') (trailer '[' (| NUMBER/^0$/ (expr '-' NUMBER/^1$/)) ']'))",
-]
-# a class of the file that defines its own `split` may take no `maxsplit`
-every-ancestor-kinds = ["file_input"]
-every-ancestor-not-shape = [
-  "(file_input .. (^ (classdef 'class' $c .. (^ (funcdef 'def' #split|rsplit ..)))) ..)",
-]
+check = "split-at-one-end"
 message = "split result indexed at one end; pass maxsplit=1"
 '''
 

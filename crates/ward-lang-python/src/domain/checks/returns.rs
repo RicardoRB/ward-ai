@@ -1,5 +1,10 @@
 //! Statements after a jump, and functions that return a value on some paths only.
-use super::helpers::{defined_name, is_token, of_kinds};
+use super::bodies::own_scope;
+use super::helpers::{binding_targets, binding_value, is_token, of_kinds};
+use super::scope_checks::own_methods;
+use super::scope_names::{lineage, lookup};
+use crate::domain::flow::{Aliases, import_aliases};
+use crate::domain::syntax::unwrap;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use std::collections::BTreeSet;
@@ -17,8 +22,8 @@ const WRAPPERS: &[&str] = &[
 const SCOPES: &[&str] = &["funcdef", "classdef", "lambdef", "lambdef_nocond"];
 // `abort` is the Flask and Werkzeug helper that always raises an HTTP exception.
 const EXIT_CALLS: &[&str] =
-    &["sys.exit", "os._exit", "exit", "quit", "abort", "flask.abort", "assert_never", "typing.assert_never"];
-const CALL_HEAD_TOKENS: usize = 4;
+    &["sys.exit", "os._exit", "exit", "quit", "abort", "flask.abort"];
+const CALL_HEAD_TOKENS: usize = 6;
 
 /// The statements of a node, seen through the wrapper nodes of the grammar.
 #[must_use]
@@ -209,39 +214,113 @@ fn inconsistent(function: &SyntaxNode, calls: &Calls) -> bool {
     explicit != 0 && (explicit != returns.len() || !ends_in_return(body, calls))
 }
 
-/// The calls of the file that never return: its functions and methods that are annotated
-/// `NoReturn` or `Never`, and `error` and `exit` of the argument parsers it builds.
-struct Declared {
-    anywhere: Calls,
-    /// The methods of each class, which its own methods call on `self` or `cls`.
-    members: Vec<(usize, String)>,
+/// What the calls of a file mean, to tell which never return.
+struct Exits<'t> {
+    root: &'t SyntaxNode,
+    aliases: Aliases,
 }
 
-impl Declared {
-    fn seen_from(&self, ancestors: &[&SyntaxNode]) -> Calls {
-        let mut calls = self.anywhere.clone();
-        let class = ancestors.iter().rev().find(|a| a.kind == "classdef").map(|c| c.span.start_offset());
-        for (_, name) in self.members.iter().filter(|(at, _)| Some(*at) == class) {
-            calls.extend([format!("self.{name}"), format!("cls.{name}")]);
-        }
-        calls
+const PARSER: &str = "argparse.ArgumentParser";
+const ASSERT_NEVER: [&str; 2] = ["typing.assert_never", "typing_extensions.assert_never"];
+/// The methods of an argument parser that end the process.
+const PARSER_EXITS: [&str; 2] = ["error", "exit"];
+
+impl<'t> Exits<'t> {
+    /// The calls written in the function that never return.
+    fn calls(&self, function: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> Calls {
+        let mut chain = ancestors.to_vec();
+        chain.push(function);
+        own_scope(function, &["atom_expr"])
+            .into_iter()
+            .filter_map(|call| {
+                let written = text(call);
+                let head = written.split_once('(')?.0;
+                head.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.').then(|| head.to_owned())
+            })
+            .filter(|head| self.never(&chain, head))
+            .collect()
     }
-}
 
-fn declared_exits(root: &SyntaxNode) -> Declared {
-    let mut declared = Declared { anywhere: parser_exits(root), members: Vec::new() };
-    for visit in of_kinds(root, &["funcdef"]).into_iter().filter(|v| never_returns(v.node)) {
-        let Some(name) = defined_name(visit.node) else { continue };
-        let owner = visit.ancestors.iter().rev().find(|a| matches!(a.kind.as_str(), "classdef" | "funcdef"));
-        match owner.filter(|o| o.kind == "classdef") {
-            Some(class) => {
-                declared.anywhere.extend(defined_name(class).map(|class| format!("{class}.{name}")));
-                declared.members.push((class.span.start_offset(), name));
+    fn never(&self, chain: &[&'t SyntaxNode], head: &str) -> bool {
+        let parts: Vec<&str> = head.split('.').collect();
+        let class = chain.iter().rev().find(|a| a.kind == "classdef").copied();
+        match parts.as_slice() {
+            [name] => self.bare(chain, name),
+            ["self" | "cls", method] => class.is_some_and(|class| self.method(class, method)),
+            ["self", field, method] => {
+                PARSER_EXITS.contains(method) && class.is_some_and(|class| self.parser_field(class, field))
             }
-            None => drop(declared.anywhere.insert(name)),
+            [owner, method] => self.member(chain, owner, method),
+            _ => false,
         }
     }
-    declared
+
+    fn resolved(&self, written: &str) -> String {
+        let (first, rest) = written.split_once('.').map_or((written, None), |(a, b)| (a, Some(b)));
+        let target = self.aliases.get(first).map_or(first, String::as_str);
+        rest.map_or_else(|| target.to_owned(), |rest| format!("{target}.{rest}"))
+    }
+
+    fn bare(&self, chain: &[&'t SyntaxNode], name: &str) -> bool {
+        lookup(self.root, chain, name).is_some_and(|(_, names)| {
+            let only_functions = !names.bound.binds() && names.classes.is_empty();
+            match names.functions.as_slice() {
+                [] => only_functions && names.imported && ASSERT_NEVER.contains(&self.resolved(name).as_str()),
+                functions => only_functions && functions.iter().all(|f| never_returns(f)),
+            }
+        })
+    }
+
+    /// `owner.method(...)`, the owner a class of the file, an argument parser or a module.
+    fn member(&self, chain: &[&'t SyntaxNode], owner: &str, method: &str) -> bool {
+        lookup(self.root, chain, owner).is_some_and(|(_, names)| {
+            if let Some(class) = names.classes.last() {
+                return self.method(class, method);
+            }
+            if names.imported {
+                return ASSERT_NEVER.contains(&self.resolved(&format!("{owner}.{method}")).as_str());
+            }
+            let bound = &names.bound;
+            PARSER_EXITS.contains(&method)
+                && bound.parameter.is_none()
+                && !bound.other
+                && bound.unpacked.is_empty()
+                && !bound.values.is_empty()
+                && bound.values.iter().all(|value| self.builds_parser(value))
+        })
+    }
+
+    /// Whether the nearest class that has the method, the class itself first, says that it never
+    /// returns.
+    fn method(&self, class: &'t SyntaxNode, name: &str) -> bool {
+        lineage(self.root, class)
+            .into_iter()
+            .map(|one| own_methods(one, name))
+            .find(|methods| !methods.is_empty())
+            .is_some_and(|methods| methods.iter().all(|f| never_returns(f)))
+    }
+
+    /// Whether every assignment of `self.field` in the class builds an argument parser.
+    fn parser_field(&self, class: &'t SyntaxNode, field: &str) -> bool {
+        let written = format!("self.{field}");
+        let values: Vec<&SyntaxNode> = lineage(self.root, class)
+            .into_iter()
+            .flat_map(|one| of_kinds(one, &["expr_stmt"]))
+            .filter(|visit| binding_targets(visit.node).into_iter().any(|target| text(target) == written))
+            .map(|visit| binding_value(visit.node))
+            .collect();
+        !values.is_empty() && values.into_iter().all(|value| self.builds_parser(value))
+    }
+
+    fn builds_parser(&self, value: &SyntaxNode) -> bool {
+        let value = unwrap(value);
+        let Some(call) = value.children.last() else {
+            return false;
+        };
+        let (written, arguments) = (text(value), text(call));
+        let head = written.strip_suffix(&arguments).unwrap_or_default();
+        arguments.starts_with('(') && self.resolved(head) == PARSER
+    }
 }
 
 fn never_returns(function: &SyntaxNode) -> bool {
@@ -253,26 +332,13 @@ fn never_returns(function: &SyntaxNode) -> bool {
     })
 }
 
-fn parser_exits(root: &SyntaxNode) -> Calls {
-    of_kinds(root, &["expr_stmt"])
-        .into_iter()
-        .filter_map(|visit| {
-            let [target, equals, value] = visit.node.children.as_slice() else { return None };
-            let value = text(value);
-            let built = value.starts_with("argparse.ArgumentParser(") || value.starts_with("ArgumentParser(");
-            (text(equals) == "=" && built).then(|| text(target))
-        })
-        .flat_map(|parser| [format!("{parser}.error"), format!("{parser}.exit")])
-        .collect()
-}
-
 /// A function that returns a value on some paths and falls off the end on others.
 #[must_use]
-pub fn inconsistent_return_statements(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let declared = declared_exits(root);
+pub fn inconsistent_return_statements(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let exits = Exits { root, aliases: import_aliases(root, Some(unit.path())) };
     of_kinds(root, &["funcdef"])
         .into_iter()
-        .filter(|v| inconsistent(v.node, &declared.seen_from(&v.ancestors)))
+        .filter(|v| inconsistent(v.node, &exits.calls(v.node, &v.ancestors)))
         .map(|v| Hit::at(v.node.span))
         .collect()
 }

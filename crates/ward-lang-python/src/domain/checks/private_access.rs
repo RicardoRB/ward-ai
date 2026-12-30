@@ -65,7 +65,8 @@ fn is_other_operand(ancestors: &[&SyntaxNode], receiver: &str) -> bool {
     let function = ancestors[at];
     let operator = defined_name(function).is_some_and(|name| OPERATORS.contains(&name.as_str()));
     let second = of_kinds(function, &["tfpdef"]).get(1).map(|v| identifier_of(v.node));
-    operator && is_method(&ancestors[..at]) && second.as_deref() == Some(receiver)
+    let rebound = assigned_names(function).contains(receiver);
+    operator && !rebound && is_method(&ancestors[..at]) && second.as_deref() == Some(receiver)
 }
 
 fn identifier_of(parameter: &SyntaxNode) -> String {

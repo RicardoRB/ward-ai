@@ -1,6 +1,7 @@
 //! `attribute-defined-outside-init`: a `self.name` a method sets that nothing reached from the
 //! initializers and set-up methods defines. A base class that the file does not declare may define
 //! it, so a class is judged only when the file holds its whole hierarchy.
+use super::bodies::own_scope;
 use super::class_hierarchy::{Hierarchy, Lineage};
 use super::helpers::{binding_targets, of_kinds, unwrap_any};
 use super::name_table::{NameTable, attribute_of, self_attribute};
@@ -116,10 +117,10 @@ fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
 
 /// The methods that `property(get, set)` or `property(fset=set)` makes setters.
 fn property_setters(class: &SyntaxNode) -> BTreeSet<String> {
-    of_kinds(class, &["atom_expr"])
+    own_scope(class, &["atom_expr"])
         .into_iter()
-        .filter_map(|visit| {
-            let source = text(visit.node);
+        .filter_map(|call| {
+            let source = text(call);
             let arguments = source.strip_prefix("property(")?.strip_suffix(')')?.to_owned();
             let named = arguments.split(',').find_map(|one| one.strip_prefix("fset="));
             named.or_else(|| arguments.split(',').nth(1)).map(str::to_owned)

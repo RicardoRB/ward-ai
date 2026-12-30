@@ -29,3 +29,13 @@ class Kind(str, Flag):
     @cache
     def label(self):
         return self.name
+
+
+class Named(Enum):
+    pass
+
+
+class Shade(Named):
+    @cache
+    def label(self):
+        return self.name

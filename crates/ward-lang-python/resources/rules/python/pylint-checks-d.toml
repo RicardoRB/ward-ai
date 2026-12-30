@@ -22,16 +22,7 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr $f:#map|filter (trailer '(' ..) ..)",
-]
-# a `map` or `filter` that the module defines is not the builtin
-every-ancestor-kinds = ["file_input"]
-every-ancestor-not-shape = [
-  "(file_input .. (funcdef 'def' $f ..) ..)",
-]
+check = "map-or-filter"
 message = "map and filter are discouraged; use a comprehension or a generator expression"
 '''
 

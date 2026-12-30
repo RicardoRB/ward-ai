@@ -45,3 +45,9 @@ current = handlers[1]
 stale = handlers[0]
 dropper = lambda value: stale(value)
 del stale
+
+
+def itself(first):
+    handler = first
+    handler = lambda value: handler(value)
+    return handler

@@ -1,4 +1,6 @@
 //! Small structural checks: loops, imports, globals, handlers and literals.
+use super::private_imports::bound_names;
+use super::scope_names::deleted_names;
 use super::bodies::{assigned_names, child, own, own_scope};
 use super::shapes::{blocks, has_keyword, nearest_scope_class, sole_if, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
@@ -106,10 +108,9 @@ pub fn collapsible_if(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 
 /// The names that an import or a `del` of the function binds or unbinds.
 fn rebound_names(function: &SyntaxNode) -> impl Iterator<Item = String> {
-    own_scope(function, &["import_name", "import_from", "del_stmt"])
-        .into_iter()
-        .flat_map(leaves)
-        .map(text)
+    let imported = own_scope(function, &["import_name", "import_from"]).into_iter().flat_map(bound_names);
+    let deleted = own_scope(function, &["del_stmt"]).into_iter().flat_map(deleted_names);
+    imported.chain(deleted)
 }
 
 /// A `global` statement naming something the function never assigns.

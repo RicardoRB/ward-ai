@@ -8,3 +8,10 @@ class Table:
 
 
 map(str, values)
+
+
+early = filter(None, values)
+
+
+def filter(check, rows):
+    return rows

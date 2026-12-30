@@ -69,3 +69,9 @@ class Value:
 
 
 os._hidden()
+
+
+class Swapped:
+    def __eq__(self, other):
+        other = self.peer
+        return other._x == 1

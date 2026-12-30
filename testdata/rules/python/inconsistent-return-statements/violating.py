@@ -26,3 +26,41 @@ class Unrelated:
         if flag:
             return 1
         self.abandon()
+
+
+def assert_never(value):
+    return value
+
+
+def own_name(flag):
+    if flag:
+        return 1
+    assert_never(flag)
+
+
+def build():
+    parser = argparse.ArgumentParser()
+    return parser
+
+
+def given(parser, flag):
+    if flag:
+        return 1
+    parser.error("x")
+
+
+def stop():
+    return None
+
+
+def outer():
+    def stop() -> NoReturn:
+        raise ValueError("x")
+
+    stop()
+
+
+def module_stop(flag):
+    if flag:
+        return 1
+    stop()

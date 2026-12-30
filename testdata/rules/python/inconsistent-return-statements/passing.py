@@ -56,9 +56,41 @@ def through(flag, box):
     Box.abandon(box)
 
 
+from typing import assert_never
+
+
 def exhausted(flag: bool):
     if flag is True:
         return 1
     if flag is False:
         return 2
     assert_never(flag)
+
+
+class Tool:
+    def __init__(self):
+        self.parser = argparse.ArgumentParser()
+
+    def run(self, flag):
+        if flag:
+            return 1
+        self.parser.error("x")
+
+
+def typed(flag):
+    parser: argparse.ArgumentParser = argparse.ArgumentParser()
+    if flag:
+        return 1
+    parser.error("x")
+
+
+class Failing:
+    def fail(self) -> NoReturn:
+        raise ValueError("x")
+
+
+class Inheriting(Failing):
+    def run(self, flag):
+        if flag:
+            return 1
+        self.fail()

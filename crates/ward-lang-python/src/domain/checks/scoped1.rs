@@ -192,14 +192,14 @@ fn read_outside(unit: &SourceUnit, name: &str) -> bool {
     }
 }
 
-/// The names that the `# type:` comments write.
-fn type_comment_words(root: &SyntaxNode, unit: &SourceUnit) -> HashSet<String> {
+/// The names that the `# type:` comments write, with the line of each.
+fn type_comment_words(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, String)> {
     comments(root, unit)
         .iter()
-        .filter_map(|comment| comment.body().strip_prefix("type:").map(str::trim))
-        .filter(|written| !written.starts_with("ignore"))
-        .flat_map(|written| {
-            written.split(|c: char| !c.is_alphanumeric() && c != '_').map(str::to_owned).collect::<Vec<_>>()
+        .filter_map(|comment| Some((comment.line, comment.body().strip_prefix("type:")?.trim())))
+        .filter(|(_, written)| !written.starts_with("ignore"))
+        .flat_map(|(line, written)| {
+            written.split(|c: char| !c.is_alphanumeric() && c != '_').map(move |word| (line, word.to_owned()))
         })
         .collect()
 }
@@ -222,7 +222,9 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
                 && !within(&binding.declaration, &probes)
                 && !(within(&binding.declaration, &checking) && quoted.contains(&binding.name))
                 && !kept.contains(&binding.name)
-                && !typed.contains(&binding.name)
+                && !typed.iter().any(|(line, word)| {
+                    *word == binding.name && (scope.span.start_line()..=scope.span.end_line()).contains(line)
+                })
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
             if unused && !submodule_follows(binding, scope) && !plain_import_follows(binding, scope) {

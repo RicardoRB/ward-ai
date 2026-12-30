@@ -1,6 +1,8 @@
 //! Calls against signatures, class hierarchies, method bodies and class limits.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, THREE_PARTS};
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
+use super::scope_checks::own_methods;
+use super::scope_names::{base_names, class_named};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -357,23 +359,15 @@ fn written_defaults(function: &SyntaxNode) -> BTreeSet<(String, String)> {
 
 /// Whether a base class of the file has the method with other defaults, which the override changes.
 fn changes_default(root: &SyntaxNode, ancestors: &[&SyntaxNode], function: &SyntaxNode) -> bool {
-    let Some(class) = ancestors.iter().rev().find(|a| a.kind == "classdef") else {
+    let Some(at) = ancestors.iter().rposition(|a| a.kind == "classdef") else {
         return false;
     };
-    let bases: Vec<String> = class
-        .children
+    let name = defined_name(function).unwrap_or_default();
+    base_names(ancestors[at])
         .iter()
-        .filter(|c| c.kind != "block")
-        .flat_map(leaves)
-        .skip(2)
-        .map(text)
-        .collect();
-    let name = defined_name(function);
-    of_kinds(root, &["classdef"])
-        .into_iter()
-        .filter(|visit| defined_name(visit.node).is_some_and(|class| bases.contains(&class)))
-        .flat_map(|visit| of_kinds(visit.node, &["funcdef"]))
-        .any(|base| defined_name(base.node) == name && written_defaults(base.node) != written_defaults(function))
+        .filter_map(|base| class_named(root, &ancestors[..at], base))
+        .flat_map(|base| own_methods(base, &name))
+        .any(|base| written_defaults(base) != written_defaults(function))
 }
 
 fn own_leaves<'t>(node: &'t SyntaxNode, top: bool, out: &mut Vec<&'t SyntaxNode>) {
