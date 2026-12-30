@@ -25,6 +25,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
   with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
   unresolved one at a time (#1406).
+- The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
+  of the file's length (#1406).
 - `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
   installations still get the install script (#1405).
 - The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
