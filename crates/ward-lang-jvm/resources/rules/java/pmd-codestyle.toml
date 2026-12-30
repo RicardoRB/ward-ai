@@ -158,14 +158,28 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["lambdaExpression"]
+# The shapes that bind no name sort after the others: the first that matches binds it.
 shape = [
-  "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (| (expression (methodCall IDENTIFIER (arguments '(' ')'))) (expression @chain '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
-  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
-  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
-  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
-  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
-  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
-  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+  "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (expression $r:IDENTIFIER '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+  "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (expression (expression 'this' '.' (identifier $r:IDENTIFIER)) '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $r:IDENTIFIER '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression (expression 'this' '.' (identifier $r:IDENTIFIER)) '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression $r:IDENTIFIER '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression (expression 'this' '.' (identifier $r:IDENTIFIER)) '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(| (lambdaExpression (lambdaParameters '(' ')') $r:'->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
+  "(| (lambdaExpression (lambdaParameters '(' ')') $r:'->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' ')'))))))",
+  "(| (lambdaExpression (lambdaParameters $p) $r:'->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')'))))))",
+  "(| (lambdaExpression (lambdaParameters $p) $r:'->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')'))))))",
+  "(| (lambdaExpression (lambdaParameters '(' $p ')') $r:'->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')'))))))",
+  "(| (lambdaExpression (lambdaParameters '(' $p ')') $r:'->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')'))))))",
+  "(| (lambdaExpression (lambdaParameters $p) $r:'->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
+  "(| (lambdaExpression (lambdaParameters '(' $p ')') $r:'->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
+]
+# A method reference reads its receiver once, the lambda at each call: not the same for a field
+# that a method assigns.
+every-ancestor-kinds = ["classBody"]
+every-ancestor-not-shape = [
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration .. (methodBody (^ (expression (| $r (expression 'this' '.' (identifier $r))) '=' _)))))) ..)",
 ]
 message = "the lambda only calls a method; use a method reference"
 '''
