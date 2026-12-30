@@ -180,7 +180,8 @@ fn exempt(strategy: Strategy, symbol: &Symbol, names: &Names) -> bool {
 
 /// Whether something else than a spelled name reads `symbol`: a test runner finds a class that
 /// derives from a test case class, a loader resolves a function or attribute from a string, the
-/// attribute of an object that is not the project's may be read by whoever owns it, and the project
+/// attribute of an object that is not the project's may be read by whoever owns it, a builtin base
+/// reads some attributes of its subclasses, and the project
 /// itself may read every attribute of an object by name at run time.
 fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
     match symbol.kind.as_str() {
@@ -190,6 +191,7 @@ fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
             loaded_by_string(&symbol.name, names)
                 || spelled_on_self(&symbol.name, names)
                 || !names.owners.owns(&symbol.detail)
+                || names.owners.exceptions.base_reads(&names.owners, &symbol.name, &symbol.detail)
                 || names.owners.reads_by_name(&symbol.detail)
         }
         _ => false,
@@ -426,6 +428,48 @@ mod tests {
     fn a_finding_in_a_tests_folder_is_low_certainty_whatever_the_definition() {
         let files = vec![file("src/tests/helper.py", &[("orphan", "function", "")], &[]), file("src/helper.py", &[("lonely", "function", "")], &[])];
         assert_eq!(reported("ward:python/unused-function", files), ["src/helper.py:lonely:High", "src/tests/helper.py:orphan:Low"]);
+    }
+
+    #[test]
+    fn a_class_that_derives_from_a_builtin_type_owns_its_attributes_unless_the_type_or_a_library_reads_them() {
+        let project = vec![
+            file(
+                "app/models.py",
+                &[],
+                &[
+                    "class:Color=str,enum.Enum",
+                    "class:Cache=dict",
+                    "class:Boom=Exception",
+                    "class:Deeper=Boom",
+                    "class:Halt=BaseException",
+                    "class:Row=str,vendor.Base",
+                    "class:Wrong=ValueError",
+                    "class:Plain=",
+                ],
+            ),
+            file("app/state.py", &[], &["instance:current=Deeper"]),
+        ];
+        let owners = [
+            ("on_str", "owner:Color"),
+            ("on_dict", "ref:Cache"),
+            ("on_exception", "owner:Boom"),
+            ("args", "owner:Deeper"),
+            ("args", "ref:Halt"),
+            ("args", "self:Boom"),
+            ("args", "import:app.state.current"),
+            ("args", "owner:Plain"),
+            ("args", "self:Cache"),
+            ("under_library", "owner:Row"),
+            ("under_other_exception", "owner:Wrong"),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["on_str", "on_dict", "on_exception", "args", "args"]);
+    }
+
+    #[test]
+    fn a_project_class_named_as_a_builtin_keeps_its_own_bases() {
+        let project = vec![file("app/models.py", &[], &["class:list=vendor.Base", "class:Exception=", "class:Queue=list", "class:Fault=Exception"])];
+        let owners = [("under_project_list", "owner:Queue"), ("args", "owner:Fault")];
+        assert_eq!(reported_attributes(&owners, project), ["args"]);
     }
 
     /// The names of the attributes of `app/use.py` that are reported as unused, one attribute for

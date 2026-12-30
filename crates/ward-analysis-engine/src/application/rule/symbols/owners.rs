@@ -1,6 +1,7 @@
 //! Whose object an attribute of a Python file is stored on. Every attribute asks, so the lookups are
 //! built once for the run and each question costs a few hash lookups.
 
+use super::exceptions::{EXCEPTION_BASES, Exceptions};
 use super::reads::{Hierarchy, Reads, reached};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use ward_analysis_api::domain::ir::FileSummary;
@@ -18,8 +19,9 @@ pub(super) const IMPORT: &str = "import:";
 const CLASS_ENTRY: &str = "class:";
 const INSTANCE_ENTRY: &str = "instance:";
 const PACKAGE_FILE: &str = "__init__";
-// The bases that read no attribute of the class that derives from them.
-const PLAIN_BASES: [&str; 17] = [
+// The bases that read no attribute of the class that derives from them. The builtin value types
+// look up only dunder hooks and their own methods on a subclass.
+const PLAIN_BASES: [&str; 28] = [
     "object",
     "ABC",
     "abc.ABC",
@@ -37,6 +39,17 @@ const PLAIN_BASES: [&str; 17] = [
     "enum.ReprEnum",
     "Enum",
     "IntEnum",
+    "str",
+    "int",
+    "float",
+    "complex",
+    "bytes",
+    "bytearray",
+    "tuple",
+    "list",
+    "dict",
+    "set",
+    "frozenset",
 ];
 
 /// What the project declares that can own an attribute.
@@ -49,6 +62,7 @@ pub(super) struct Owners<'a> {
     pub(super) classes: HashSet<&'a str>,
     /// The classes that derive from no class outside the project that could read their attributes.
     own_classes: HashSet<&'a str>,
+    pub(super) exceptions: Exceptions<'a>,
     /// For a module (any trailing run of a path, or none) and a top-level name: where in
     /// `instances` stand the instances they can name.
     named: HashMap<(&'a str, &'a str), usize>,
@@ -72,12 +86,14 @@ impl<'a> Owners<'a> {
             modules: modules(summaries),
             classes: bases.keys().copied().collect(),
             own_classes: HashSet::new(),
+            exceptions: Exceptions::default(),
             named: HashMap::new(),
             instances: Vec::new(),
             reads: Reads::default(),
         };
         let hierarchy = Hierarchy::of(&owners, &bases);
         owners.own_classes = without_library_heirs(&owners, &bases, &hierarchy);
+        owners.exceptions = Exceptions::of(&owners, &bases, &hierarchy);
         owners.add_instances(summaries);
         owners.reads = Reads::of(&owners, summaries, &hierarchy);
         owners
@@ -178,10 +194,22 @@ fn without_library_heirs<'a>(
     bases: &HashMap<&'a str, Vec<&'a str>>,
     hierarchy: &Hierarchy<'a>,
 ) -> HashSet<&'a str> {
-    let outside = |base: &&'a str| !PLAIN_BASES.contains(base) && owners.project_class(base).is_none();
-    let direct = bases.iter().filter(|(_, of_name)| of_name.iter().any(outside)).map(|(&name, _)| name);
-    let library = reached(direct.collect(), &hierarchy.heirs);
+    let outside = |base: &str| !PLAIN_BASES.contains(&base) && !EXCEPTION_BASES.contains(&base);
+    let library = heirs_of(owners, bases, hierarchy, outside);
     owners.classes.difference(&library).copied().collect()
+}
+
+/// The classes with a base outside the project that `picked` accepts, and those that derive from
+/// them.
+pub(super) fn heirs_of<'a>(
+    owners: &Owners<'a>,
+    bases: &HashMap<&'a str, Vec<&'a str>>,
+    hierarchy: &Hierarchy<'a>,
+    picked: impl Fn(&str) -> bool,
+) -> HashSet<&'a str> {
+    let outside = |base: &&'a str| owners.project_class(base).is_none() && picked(base);
+    let direct = bases.iter().filter(|(_, of_name)| of_name.iter().any(outside)).map(|(&name, _)| name);
+    reached(direct.collect(), &hierarchy.heirs)
 }
 
 /// The path of a module without its suffix; a package file stands for its folder.

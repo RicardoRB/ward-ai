@@ -5,6 +5,7 @@
 mod accessibility;
 pub mod architecture;
 mod cyclic;
+mod exceptions;
 mod general;
 mod owners;
 mod reads;
