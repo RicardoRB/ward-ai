@@ -104,12 +104,21 @@ pub fn collapsible_if(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .collect()
 }
 
+/// The names that an import or a `del` of the function binds or unbinds.
+fn rebound_names(function: &SyntaxNode) -> impl Iterator<Item = String> {
+    own_scope(function, &["import_name", "import_from", "del_stmt"])
+        .into_iter()
+        .flat_map(leaves)
+        .map(text)
+}
+
 /// A `global` statement naming something the function never assigns.
 #[must_use]
 pub fn global_variable_not_assigned(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let mut found = Vec::new();
     for visit in of_kinds(root, &["funcdef"]) {
-        let assigned = assigned_names(visit.node);
+        let mut assigned = assigned_names(visit.node);
+        assigned.extend(rebound_names(visit.node));
         for global in own_scope(visit.node, &["global_stmt"]) {
             let unassigned = global
                 .children
