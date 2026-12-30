@@ -70,9 +70,10 @@ const WRAPPERS: [&str; 5] = [
     "statement",
     "enumEntries",
 ];
-const DOCUMENTABLE: [&str; 10] = [
+const DOCUMENTABLE: [&str; 11] = [
     "classDeclaration",
     "objectDeclaration",
+    "companionObject",
     "functionDeclaration",
     "propertyDeclaration",
     "typeAlias",
@@ -113,13 +114,16 @@ impl RuleCheck for KdocPlacementCheck {
 fn is_placed(visit: &Visit) -> bool {
     let mut node = visit.node;
     for parent in visit.ancestors.iter().rev() {
-        if DOCUMENTABLE.contains(&parent.kind.as_str()) {
+        // The parser gives a companion object with no body the comment that follows it.
+        let trailing = parent.kind == "companionObject"
+            && !parent.children.iter().any(|child| child.kind == "classBody");
+        if DOCUMENTABLE.contains(&parent.kind.as_str()) && !trailing {
             return false;
         }
         if let Some(next) = next_significant(&parent.children, node) {
             return is_documentable(next);
         }
-        if !CLIMBABLE.contains(&parent.kind.as_str()) {
+        if !CLIMBABLE.contains(&parent.kind.as_str()) && !trailing {
             return false;
         }
         node = parent;
