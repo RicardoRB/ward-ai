@@ -189,11 +189,21 @@ fn argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
 }
 
 fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    // `asList` of several arrays makes a list of arrays on purpose.
+    if c.argument_primitive_array && lists_several(call) {
+        return false;
+    }
     (c.any_argument_types.is_empty() && !c.argument_primitive_array)
         || call_arguments(call)
             .iter()
             .filter_map(|argument| types.type_of(&argument.span))
             .any(|ty| any_type_meets(c, ty))
+}
+
+fn lists_several(call: &SyntaxNode) -> bool {
+    let list = call.children.iter().find(|part| part.kind == METHOD_CALL);
+    list.is_some_and(|method| method.children.iter().any(|c| c.kind == "identifier" && text(c) == "asList"))
+        && call_arguments(call).len() > 1
 }
 
 fn any_type_meets(c: &Criteria, ty: &TypeRef) -> bool {

@@ -15,3 +15,9 @@ final class Lists {
     return Arrays.asList(1, 2, 3);
   }
 }
+
+final class Pairs {
+  List<int[]> both(int[] first, int[] second) {
+    return Arrays.asList(first, second);
+  }
+}
