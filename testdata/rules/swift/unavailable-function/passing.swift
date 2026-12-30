@@ -30,3 +30,7 @@ func fallback(x: Int) -> Int {
     if x > 0 { return x }
     fatalError()
 }
+func report() -> Never {
+    log("failed")
+    fatalError()
+}

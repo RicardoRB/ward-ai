@@ -36,3 +36,9 @@ B2 [expression@31] -> B1
 B3 [empty] -> B2
 B4 [return_statement@30] -> B1
   r:x
+== report(0)
+graph report(0)
+B0 [expression@34, expression@35] -> B1
+  s:call log(1)
+  s:call fatalError(0)
+B1 [exit]

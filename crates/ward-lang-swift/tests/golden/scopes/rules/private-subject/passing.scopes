@@ -2,6 +2,9 @@ module
   class Model @1:7
   constant ward1032_0 @6:5
   function emit @7:6
+  function hold @14:6
+  class Guarded @17:7
+  class Publishing @21:10
   class @1:1
     variable changes @2:17
     variable names @3:9
@@ -11,9 +14,19 @@ module
       constant other @9:9
       lambda @10:10 open
         variable inner @11:13
+  function @14:1
+    block @14:13
+      constant subject @15:9
+  class @17:1
+    constant feed @18:21
+    variable last @19:17
+  class @21:1 open
 references
   3:9 names write -> class variable names @3:9
   6:5 ward1032_0 write -> module constant ward1032_0 @6:5
   8:9 local write -> block variable local @8:9
   10:5 send read -> unresolved
   11:13 inner write -> lambda variable inner @11:13
+  15:9 subject write -> block constant subject @15:9
+  18:21 feed write -> class constant feed @18:21
+  19:17 last write -> class variable last @19:17

@@ -14,3 +14,8 @@ case .eight(let i, 1): break
 case .nine(let i): break
 default: break
 }
+switch nested {
+case .outer(let a, .inner(var b)): break
+case .first(let a), .second(var a): break
+default: break
+}

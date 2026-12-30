@@ -6,6 +6,7 @@ module
   function stop @20:6
   class Retired @22:7
   function fallback @29:6
+  function report @33:6
   function @1:1
     block @2:17
   function @17:1
@@ -26,6 +27,8 @@ module
     block @29:30
       block @30:5
         block @30:14
+  function @33:1
+    block @33:24
 references
   3:5 fatalError read -> unresolved
   6:5 ward1032_0 write -> module constant ward1032_0 @6:5
@@ -38,3 +41,5 @@ references
   30:8 x read -> function parameter x @29:15
   30:23 x read -> function parameter x @29:15
   31:5 fatalError read -> unresolved
+  34:5 log read -> unresolved
+  35:5 fatalError read -> unresolved

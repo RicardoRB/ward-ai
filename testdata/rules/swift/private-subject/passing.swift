@@ -11,3 +11,13 @@ func emit() {
         var inner = PassthroughSubject<Int, Never>()
     }
 }
+func hold() {
+    let subject = PassthroughSubject<Int, Never>()
+}
+class Guarded {
+    fileprivate let feed = PassthroughSubject<Int, Never>()
+    private var last = CurrentValueSubject<Int, Never>(0)
+}
+protocol Publishing {
+    var feed: PassthroughSubject<Int, Never> { get }
+}

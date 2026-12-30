@@ -5,6 +5,11 @@ module
   constant adapter @19:5
   constant ignored @26:5
   constant again @27:5
+  constant meta @28:5
+  constant typed @29:5
+  constant owned @30:5
+  constant text @31:5
+  constant outer @32:5
   lambda @1:9
     parameter x @1:11
   function @2:1
@@ -33,6 +38,17 @@ module
     parameter `foo` @26:17
   lambda @27:13
     parameter foo @27:15
+  lambda @28:12
+    parameter `class` @28:14
+  lambda @29:13
+    parameter count @29:16
+  lambda @30:13
+    parameter value @30:30
+  lambda @31:12
+    parameter name @31:14
+  lambda @32:13
+    parameter item @32:15
+    lambda @32:27 open
 references
   1:5 g write -> module constant g @1:5
   1:16 x read -> lambda parameter x @1:11
@@ -73,3 +89,14 @@ references
   27:5 again write -> module constant again @27:5
   27:22 _ write -> unresolved
   27:26 `foo` read -> unresolved
+  28:5 meta write -> module constant meta @28:5
+  28:25 `class` read -> lambda parameter `class` @28:14
+  29:5 typed write -> module constant typed @29:5
+  29:31 count read -> lambda parameter count @29:16
+  30:5 owned write -> module constant owned @30:5
+  30:48 value read -> lambda parameter value @30:30
+  31:5 text write -> module constant text @31:5
+  31:22 name read -> lambda parameter name @31:14
+  32:5 outer write -> module constant outer @32:5
+  32:23 run read -> module function run @2:6
+  32:29 item read -> lambda parameter item @32:15
