@@ -72,8 +72,18 @@ impl<'t> Typer<'t> {
         }
         let all = self.expand(declared, 0);
         let tests = self.tests_over(node);
+        // a test that an assignment undid is left out, so the later ones read `any`
+        let assigned = if declared.name() == Some("any") && self.model.uses_of(binding).assigned() {
+            self.assigned_before(node, binding)
+        } else {
+            0
+        };
         let mut kept = all.clone();
-        for test in &tests {
+        let holds = |test: &&Test<'t>| {
+            let (Test::Condition(condition, _) | Test::Cases(condition, ..)) = test;
+            condition.span.end_offset() > assigned
+        };
+        for test in tests.iter().filter(holds) {
             kept = match test {
                 Test::Condition(condition, outcome) => self.keep(kept, condition, *outcome, binding)?,
                 Test::Cases(subject, values, equal) => self.cases(kept, (subject, values), *equal, binding)?,

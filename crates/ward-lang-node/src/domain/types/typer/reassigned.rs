@@ -32,7 +32,7 @@ impl<'t> Typer<'t> {
             .iter()
             .filter_map(|test| {
                 let (Test::Condition(condition, _) | Test::Cases(condition, ..)) = test;
-                self.mentions(condition, binding).then(|| condition.span.end_offset())
+                self.narrows(condition, binding).then(|| condition.span.end_offset())
             })
             .collect();
         let last_test = tested.into_iter().max()?;
@@ -58,6 +58,27 @@ impl<'t> Typer<'t> {
             }
         }
         undone
+    }
+
+    /// Whether `condition` can narrow a name declared `any`: one of its parts is enough.
+    fn narrows(&self, condition: &SyntaxNode, binding: &'t Binding) -> bool {
+        let uses = self.model.uses_of(binding).within(&condition.span);
+        uses.into_iter().any(|used| self.model.nodes_at(&used.span).iter().any(|name| self.narrows_any(name)))
+    }
+
+    /// Where the last assignment to the name that may have run before `node` stands, 0 with none.
+    /// A test that ends before it says nothing any more.
+    pub(super) fn assigned_before(&self, node: &'t SyntaxNode, binding: &'t Binding) -> usize {
+        let mut root = node;
+        while let Some(parent) = self.model.parent(root) {
+            root = parent;
+        }
+        let writes = self.model.uses_of(binding).within(&root.span).filter(|reference| {
+            reference.access == ReferenceAccess::Write
+                && reference.span.start_offset() < node.span.start_offset()
+                && !matches!(self.reach(&reference.span, node), Reach::NotYet)
+        });
+        writes.map(|reference| reference.span.start_offset()).max().unwrap_or(0)
     }
 
     /// Whether a function that starts after the last test holds `later`: it may run when the name

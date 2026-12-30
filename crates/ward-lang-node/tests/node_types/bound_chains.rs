@@ -129,6 +129,30 @@ fn an_assignment_later_in_a_loop_or_after_a_closure_undoes_a_test() {
     ]);
 }
 
+#[test]
+fn an_assignment_is_not_skipped_for_a_later_test_that_narrows_no_any() {
+    check_all(&assertion(), false, ASSIGNED, &[
+        "function f(v: any) { if (typeof v === 'string') { v = next(); if (v) { v as string; } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (v) { v as string; } v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (v.length > 2) { v as string; } v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { v && (v as string); v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { const g = () => { if (v !== 'x') { v as string; } }; v = next(); g(); } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { on() && v && (v as string); v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { v ? (v as string) : 2; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { while (v) { v as string; break; } v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (v === null) { return; } v as string; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { for (const x of list) { if (v === null) { return; } v as string; v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { const k = () => { if (v === null) { return; } v as string; }; v = next(); k(); } }",
+        "function f(v: any) { if (typeof v === 'string') { for (const x of list) { v && (v as string); v = next(); } } }",
+    ]);
+    check_all(&assertion(), true, ASSIGNED, &[
+        "function f(v: any) { if (typeof v === 'string') { if (v) { v as string; } v = next(); } }",
+        "function f(v: any) { if (typeof v === 'string') { v = next(); if (typeof v === 'number') { v as number; } } }",
+        "function f(v: any) { if (typeof v === 'string') { v = next(); if (typeof v === 'string') { v as string; } } }",
+        "function f(v: any) { if (typeof v === 'string') { v = next(); if (v && typeof v === 'string') { v as string; } } }",
+    ]);
+}
+
 const CALLEES: &str = "declare const v: any; declare const client: any;\n";
 
 #[test]
