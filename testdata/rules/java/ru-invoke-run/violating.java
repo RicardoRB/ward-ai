@@ -3,3 +3,16 @@ final class Sample {
     r.run();
   }
 }
+
+final class Starter {
+  static final class Worker extends Thread {
+    void kick() {
+      super.run();
+    }
+
+    @Override
+    public void run() {
+      new Thread().run();
+    }
+  }
+}

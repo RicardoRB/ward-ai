@@ -58,6 +58,7 @@ check = "call-match"
 names = ["format"]
 receiver-types = ["java.text.DateFormat", "java.text.SimpleDateFormat"]
 text = '^[A-Z][A-Z0-9_]*\.'
+exempt = "thread-confined"
 message = "DateFormat in a static field is not thread safe; create one per use"
 '''
 

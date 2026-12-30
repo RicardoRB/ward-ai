@@ -42,6 +42,10 @@ pub enum Exempt {
     TrustedStream,
     /// A call in a type that can have no subclass.
     ClosedType,
+    /// `super.run()` in a `run` method, which is the running thread's own work.
+    SuperRun,
+    /// A call on what a `ThreadLocal` hands out, which only one thread holds.
+    ThreadConfined,
 }
 
 impl Exempt {
@@ -59,6 +63,8 @@ impl Exempt {
             "computed-charset-name" => Some(Self::ComputedCharsetName),
             "trusted-stream" => Some(Self::TrustedStream),
             "closed-type" => Some(Self::ClosedType),
+            "super-run" => Some(Self::SuperRun),
+            "thread-confined" => Some(Self::ThreadConfined),
             _ => None,
         }
     }
@@ -79,7 +85,9 @@ impl Exempt {
             | Self::DeliberateDiscard
             | Self::ConditionalTrace
             | Self::DateBoundary
-            | Self::ClosedType => {}
+            | Self::ClosedType
+            | Self::SuperRun
+            | Self::ThreadConfined => {}
         }
         need
     }
@@ -98,8 +106,40 @@ impl Exempt {
             Self::ComputedCharsetName => computed_charset_name(visit, types),
             Self::TrustedStream => trusted_stream(visit, types),
             Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
+            Self::SuperRun => super_run(visit),
+            Self::ThreadConfined => thread_confined(visit, types),
         }
     }
+}
+
+/// Whether the call is `super.run()` written in a method named `run` that takes nothing.
+fn super_run(visit: &Visit) -> bool {
+    let on_super = visit
+        .node
+        .children
+        .first()
+        .is_some_and(|receiver| ward_analysis_engine::domain::check::text(receiver) == "super");
+    on_super
+        && visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|node| node.kind == "methodDeclaration")
+            .is_some_and(|method| {
+                method.children.iter().any(|c| c.kind == "identifier" && ward_analysis_engine::domain::check::text(c) == "run")
+                    && method.children.iter().any(|c| c.kind == "formalParameters" && c.children.len() == 2)
+            })
+}
+
+/// Whether the receiver of the call is what a call of `ThreadLocal` returns.
+fn thread_confined(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    visit
+        .node
+        .children
+        .first()
+        .and_then(|receiver| types.call_target(&receiver.span))
+        .and_then(|source| source.declaring_type.as_ref())
+        .is_some_and(|owner| owner.name == "java.lang.ThreadLocal")
 }
 
 /// The argument expressions of a method call or of a `new` expression, in order.

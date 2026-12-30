@@ -389,6 +389,7 @@ body = '''
 check = "call-match"
 names = ["run"]
 receiver-types = ["java.lang.Thread"]
+exempt = "super-run"
 message = "run() on a Thread runs in the calling thread; call start"
 '''
 
