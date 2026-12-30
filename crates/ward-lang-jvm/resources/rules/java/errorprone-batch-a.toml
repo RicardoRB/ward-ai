@@ -183,6 +183,13 @@ shape = [
 not-parent-shape = [
   "(statement 'if' '(' _ ')' _ 'else' _)",
 ]
+# A switch cannot select on these types.
+every-ancestor-kinds = ["methodDeclaration", "classBody"]
+every-ancestor-not-shape = [
+  "(methodDeclaration .. (^ (formalParameter .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclaratorId $v))) ..)",
+  "(methodDeclaration .. (^ (localVariableDeclaration .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $v) ..) ..))) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $v) ..) ..) ..))) ..)",
+]
 message = "this chain of if statements compares one variable with constants three times or more; a switch states the cases once and tests the variable once"
 '''
 

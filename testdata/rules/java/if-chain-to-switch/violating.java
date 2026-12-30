@@ -22,3 +22,15 @@ class Chains {
     }
   }
 }
+
+class Selector {
+  void ints(int x, long other) {
+    if (x == 1) {
+      go();
+    } else if (x == 2) {
+      go();
+    } else if (x == 3) {
+      go();
+    }
+  }
+}
