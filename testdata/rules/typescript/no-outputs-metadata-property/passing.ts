@@ -10,3 +10,10 @@ export class FDirective {}
 export class FComponent {
   @Output() change = new EventEmitter<void>();
 }
+
+@Component({
+  selector: 'app-slider',
+  template: '',
+  outputs: ['changed', 'disabled: sliderDisabled'],
+})
+export class SliderComponent extends BaseSlider {}

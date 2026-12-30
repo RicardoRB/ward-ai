@@ -120,6 +120,8 @@ pub fn input_output_pairs(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
                 elements(class)
                     .into_iter()
                     .filter(|element| decorator_names(element).iter().any(|name| name == decorator))
+                    // `model()` takes no transform, so such an input is no half of a model
+                    .filter(|element| !transforms(element))
                     .filter_map(|element| element_name(element).map(|name| (text(name), name.span)))
                     .collect()
             };
@@ -131,6 +133,16 @@ pub fn input_output_pairs(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// Whether a decorator of `element` sets a `transform`.
+fn transforms(element: &SyntaxNode) -> bool {
+    element
+        .children
+        .iter()
+        .filter(|child| child.kind == "decoratorList")
+        .flat_map(|list| visits(list, &|kind| kind == "propertyName"))
+        .any(|name| text(name.node) == "transform")
 }
 
 fn lines_of(node: &SyntaxNode) -> usize {
