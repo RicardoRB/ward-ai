@@ -268,6 +268,12 @@ fn a_range_from_an_integer_literal_is_built_by_the_standard_library() {
     assert_eq!(alone(&braces(), unknown), Vec::<usize>::new());
 }
 
+#[test]
+fn a_comment_between_members_does_not_hide_a_declaration() {
+    let source = "class Handle : Closeable {\n    fun open(x: Int) = read(x, x, x, x)\n    abstract fun read(a: Int, b: Int, c: Int, d: Int): Int\n\n    /** Like the other one. */\n    abstract fun write(a: Int): Int\n\n    // the last one\n    abstract fun flush()\n}\n";
+    assert_eq!(alone(&arguments(), source), [2]);
+}
+
 const PACK: &str = "package shop\nfun pack(a: Int, b: Int, c: Int, d: Int) {}\nfun Sheet.fill() {\n    pack(1, 2, 3, 4)\n}\n";
 
 #[test]

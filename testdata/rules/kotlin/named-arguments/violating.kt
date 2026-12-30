@@ -74,3 +74,12 @@ fun stack(a: Int, b: Int, c: Int, d: Int) {}
 fun Crate.pile() {
     stack(1, 2, 3, 4)
 }
+
+abstract class Valve : Unlisted() {
+    fun turn() = spin(1, 2, 3, 4)
+
+    abstract fun spin(a: Int, b: Int, c: Int, d: Int): Int
+
+    /** Stops the valve. */
+    abstract fun stop()
+}

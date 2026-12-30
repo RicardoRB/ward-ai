@@ -95,7 +95,7 @@ impl Signature {
 fn peel(node: &SyntaxNode) -> &SyntaxNode {
     let mut current = node;
     while !DECLARATIONS.contains(&current.kind.as_str()) {
-        let mut parts = current.children.iter().filter(|c| c.kind != "anysemi" && c.kind != "semi");
+        let mut parts = current.children.iter().filter(|c| !matches!(c.kind.as_str(), "anysemi" | "semi" | "comment"));
         let (Some(only), None) = (parts.next(), parts.next()) else { break };
         current = only;
     }
