@@ -273,6 +273,24 @@ fn placed(declaration: &SyntaxNode) -> Option<Placed> {
     })
 }
 
+fn field_names_of(declaration: &SyntaxNode) -> Vec<String> {
+    all_descendants(declaration)
+        .into_iter()
+        .filter(|node| node.kind == "variableDeclarator")
+        .filter_map(|declarator| declarator.children.first().map(text))
+        .collect()
+}
+
+/// Whether the field reads an earlier field of its group with stricter access, which it therefore
+/// cannot precede.
+fn reads_stricter(declaration: &SyntaxNode, member: &Placed, fields: &[(usize, String, usize)]) -> bool {
+    all_descendants(declaration)
+        .into_iter()
+        .filter(|node| node.kind == "primary")
+        .filter_map(|primary| primary.children.first().filter(|name| name.kind == "identifier").map(text))
+        .any(|read| fields.iter().any(|(group, name, rank)| *group == member.group && *name == read && *rank > member.access))
+}
+
 /// A member declared before one of an earlier group, or with a looser access than the one before it.
 pub fn declaration_order() -> FindBoxed {
     Box::new(|root, _| {
@@ -280,9 +298,15 @@ pub fn declaration_order() -> FindBoxed {
         for visit in visits(root, &|k| k == "classBody") {
             let mut furthest = STATIC_VARIABLE;
             let mut last_access: [Option<usize>; 2] = [None, None];
-            for member in visit.node.children.iter().filter_map(placed) {
+            let mut fields: Vec<(usize, String, usize)> = Vec::new();
+            for declaration in &visit.node.children {
+                let Some(member) = placed(declaration) else { continue };
                 let loose = member.group <= INSTANCE_VARIABLE
-                    && last_access[member.group].is_some_and(|previous| member.access < previous);
+                    && last_access[member.group].is_some_and(|previous| member.access < previous)
+                    && !reads_stricter(declaration, &member, &fields);
+                if member.group <= INSTANCE_VARIABLE {
+                    fields.extend(field_names_of(declaration).into_iter().map(|name| (member.group, name, member.access)));
+                }
                 if member.group < furthest || loose {
                     hits.push(Hit::at(member.start));
                 }

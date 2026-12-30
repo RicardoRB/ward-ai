@@ -6,3 +6,10 @@ class Violating {
   void m() {}
   int d;
 }
+
+class Independent {
+  private static final int BASE = 1;
+  public static final int LIMIT = 2;
+  private int step;
+  int stride = step(BASE);
+}
