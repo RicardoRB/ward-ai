@@ -10,6 +10,7 @@ use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck, UnitViews, te
 use ward_analysis_engine::domain::rule::{ProjectMatch, RuleMatch};
 
 const PACKAGE_INFO: &str = "package-info.java";
+const MODULE_INFO: &str = "module-info.java";
 const JSPECIFY: &str = "org.jspecify.annotations";
 
 /// Where a `@NullMarked` annotation is asked for.
@@ -71,11 +72,27 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
     found
 }
 
+/// The source roots of the modules that are marked: the folders of each `module-info.java` with
+/// `@NullMarked`, ending in `/` unless the root is the project itself.
+fn marked_modules(trees: &BTreeMap<String, SyntaxNode>) -> Vec<String> {
+    trees
+        .iter()
+        .filter(|(path, tree)| path.rsplit('/').next() == Some(MODULE_INFO) && module_is_marked(tree))
+        .map(|(path, _)| path.strip_suffix(MODULE_INFO).unwrap_or_default().to_owned())
+        .collect()
+}
+
+/// A `module-info.java` holds no annotation but those of its module.
+fn module_is_marked(tree: &SyntaxNode) -> bool {
+    has_null_marked(all_descendants(tree).into_iter().filter(|node| node.kind == "annotation"))
+}
+
 fn unmarked_classes(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let marked_folders: Vec<&str> = trees.iter().filter(|(path, tree)| is_package_info(path) && package_is_marked(tree)).map(|(path, _)| folder(path)).collect();
+    let modules = marked_modules(trees);
     let mut found = Vec::new();
-    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !path.ends_with("module-info.java")) {
-        if marked_folders.contains(&folder(path)) {
+    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !path.ends_with(MODULE_INFO)) {
+        if marked_folders.contains(&folder(path)) || modules.iter().any(|root| path.starts_with(root.as_str())) {
             continue;
         }
         for declaration in kids(tree, "typeDeclaration") {
