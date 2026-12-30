@@ -17,6 +17,7 @@ pub mod expressions;
 pub mod escaping;
 pub mod file_types;
 pub mod files;
+pub mod gestures;
 pub mod flag_callers;
 mod flag_facts;
 mod flag_members;

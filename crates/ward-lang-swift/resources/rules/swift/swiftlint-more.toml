@@ -211,15 +211,7 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression (postfix_expression _ '.' #onTapGesture) ..)",
-]
-every-ancestor-kinds = ["postfix_expression"]
-every-ancestor-not-shape = [
-  "(^ #accessibilityAddTraits|accessibilityRemoveTraits|accessibilityElement|accessibilityHidden)",
-]
+check = "swift-accessibility-trait-for-button"
 message = "a tap gesture on a view needs the button trait for accessibility"
 '''
 
