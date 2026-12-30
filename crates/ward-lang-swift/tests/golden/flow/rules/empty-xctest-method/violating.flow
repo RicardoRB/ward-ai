@@ -2,3 +2,15 @@
 graph ParserTests#testParses(0)
 B0 [entry] -> B1
 B1 [exit]
+== LoaderTests#testLoads(0)
+graph LoaderTests#testLoads(0)
+B0 [entry] -> B1
+B1 [exit]
+== ParserTests#testAgain(0)
+graph ParserTests#testAgain(0)
+B0 [entry] -> B1
+B1 [exit]
+== FeedSpec#testFeed(0)
+graph FeedSpec#testFeed(0)
+B0 [entry] -> B1
+B1 [exit]
