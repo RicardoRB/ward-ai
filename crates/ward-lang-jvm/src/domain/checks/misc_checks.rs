@@ -181,23 +181,78 @@ fn on_formatter(root: &SyntaxNode, ancestors: &[&SyntaxNode], call: &SyntaxNode)
     value.starts_with("LogManager.getFormatterLogger(") && !assigned(root, &found, name)
 }
 
-/// The arguments that the format specifiers of a message take; none for a message with an indexed
-/// or relative specifier, which the count does not give.
-fn specifiers(message: &str) -> Option<usize> {
-    let mut count = 0;
-    let mut rest = message;
-    while let Some(at) = rest.find('%') {
-        rest = &rest[at + 1..];
-        let specifier = rest.trim_start_matches(|c: char| "-#+ 0,(.".contains(c) || c.is_ascii_digit());
-        match specifier.chars().next() {
-            Some('$' | '<') => return None,
-            Some('%' | 'n') => {}
-            Some(_) => count += 1,
-            None => break,
+/// The conversions of `java.util.Formatter` that take an argument.
+const CONVERSIONS: &str = "bBhHsScCdoxXeEfgGaA";
+
+/// What the specifiers of a format string take.
+enum Format {
+    /// The number of arguments they reach.
+    Takes(usize),
+    /// A specifier that `java.util.Formatter` does not know.
+    Unknown(String),
+}
+
+/// The arguments that a format string reaches: the next one for a plain specifier, the one of its
+/// index for `%2$s`, and the one before it for `%<s`.
+fn specifiers(message: &str) -> Format {
+    let (mut next, mut highest) = (0, 0);
+    let mut chars = message.chars();
+    while let Some(character) = chars.next() {
+        if character != '%' {
+            continue;
         }
-        rest = specifier.get(1..).unwrap_or_default();
+        match specifier(&mut chars) {
+            Ok(Specifier::Literal) => {}
+            Ok(Specifier::Indexed(at)) => highest = highest.max(at),
+            // There is no argument before the first specifier to use again.
+            Ok(Specifier::Previous) => highest = highest.max(1),
+            Ok(Specifier::Next) => {
+                next += 1;
+                highest = highest.max(next);
+            }
+            Err(written) => return Format::Unknown(written),
+        }
     }
-    Some(count)
+    Format::Takes(highest)
+}
+
+/// Which argument one specifier takes.
+enum Specifier {
+    /// `%%` and `%n` take none.
+    Literal,
+    Next,
+    Previous,
+    Indexed(usize),
+}
+
+/// The specifier that follows a `%`, or the text of one that is not known.
+fn specifier(chars: &mut std::str::Chars<'_>) -> Result<Specifier, String> {
+    let mut written = String::from("%");
+    let mut digits = String::new();
+    let mut taken = Specifier::Next;
+    let conversion = loop {
+        let Some(c) = chars.next() else {
+            return Err(written);
+        };
+        written.push(c);
+        match c {
+            '0'..='9' => {
+                digits.push(c);
+                continue;
+            }
+            '$' => taken = digits.parse().map_or(Specifier::Next, Specifier::Indexed),
+            '<' => taken = Specifier::Previous,
+            '-' | '#' | '+' | ' ' | ',' | '(' | '.' => {}
+            other => break other,
+        }
+        digits.clear();
+    };
+    match conversion {
+        '%' | 'n' => Ok(Specifier::Literal),
+        't' | 'T' if chars.next().is_some_and(|part| part.is_ascii_alphabetic()) => Ok(taken),
+        known if CONVERSIONS.contains(known) => Ok(taken),
+        _ => Err(written),
+    }
 }
 
 fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatter: bool) -> Option<Hit> {
@@ -211,7 +266,10 @@ fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatter: bool) -> Op
         .position(|a| is_literal(&text(a)))?;
     let message = text(arguments[at]);
     let placeholders = if formatter {
-        specifiers(&message)?
+        match specifiers(&message) {
+            Format::Takes(count) => count,
+            Format::Unknown(written) => return Some(Hit::with(call.span, format!("unknown conversion {written}"))),
+        }
     } else {
         unescaped_placeholders(&message)
     };

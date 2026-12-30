@@ -20,5 +20,7 @@ class Formatting {
   void run(int a, String b) {
     LOG.info("%s has %d rows, 100%% sure%n", b, a);
     LOG.info("%1$s and %1$s", b);
+    LOG.info("%2$s %1$s %<s", b, a);
+    LOG.info("%,d rows at %tY", a, a);
   }
 }
