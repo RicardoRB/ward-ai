@@ -7,3 +7,15 @@ class Registry extends Base {
 
 class Base implements Cloneable {
 }
+
+class Copying extends Base {
+  private static Copying instance = new Copying();
+
+  private Copying() {
+  }
+
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+    return super.clone();
+  }
+}

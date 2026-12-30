@@ -1159,7 +1159,8 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "refused-clone"
 kinds = ["classDeclaration"]
 shape = [
   "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #clone (formalParameters '(' ')') ..))))",
