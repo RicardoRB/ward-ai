@@ -36,7 +36,7 @@ pub fn constructor_group(root: &SyntaxNode) -> Vec<(Span, String)> {
         let (mut initialized, mut left_group) = (false, false);
         // a comment between two initializers is not a member that ends their group
         for member in body.node.children.iter().filter(|member| member.kind != COMMENT_KIND) {
-            let initializer = hit(INITIALIZER.as_ref(), &text(member));
+            let initializer = is_initializer(member);
             if initializer && left_group {
                 found.push((member.span, "init".to_owned()));
             }
@@ -48,6 +48,27 @@ pub fn constructor_group(root: &SyntaxNode) -> Vec<(Span, String)> {
         }
     }
     found
+}
+
+/// Whether a member is an initializer, or an `#if` block that holds only initializers.
+fn is_initializer(member: &SyntaxNode) -> bool {
+    if !member.children.iter().any(|child| child.kind == "compiler_control_statement") {
+        return hit(INITIALIZER.as_ref(), &text(member));
+    }
+    let mut held = Vec::new();
+    declarations(member, &mut held);
+    !held.is_empty() && held.into_iter().all(|declaration| hit(INITIALIZER.as_ref(), &text(declaration)))
+}
+
+/// The declarations an `#if` block holds, not those inside them.
+fn declarations<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
+    for part in &node.children {
+        if part.kind == "declaration" {
+            out.push(part);
+        } else {
+            declarations(part, out);
+        }
+    }
 }
 
 /// `swift-import-sort`: an import whose module sorts before the previous import of the same
@@ -102,20 +123,27 @@ fn missing_tags(signature: &SyntaxNode, comment: &str, operator: bool) -> Vec<St
     let parameters = visits(signature, &|kind| kind == "parameter")
         .into_iter()
         .flat_map(|parameter| parameter.node.children.iter().filter(|c| c.kind == "local_parameter_name").map(text).collect::<Vec<_>>())
-        .filter(|name| !operator && !has_parameter(comment, name))
+        .filter(|name| !operator && name != "_" && !has_parameter(comment, name))
         .map(|name| format!("- Parameter {name}:"));
     let mut missing: Vec<String> = parameters.collect();
     for (kind, tag) in [("function_result", "Returns"), ("throws_clause", "Throws")] {
         // A `throws` inside a parameter or the result type belongs to a function type, not to the function.
         let own = visits(signature, &|k| k == kind)
             .iter()
-            .any(|visit| !visit.ancestors.iter().any(|a| matches!(a.kind.as_str(), "parameter" | "function_type" | "function_result")));
+            .filter(|visit| !visit.ancestors.iter().any(|a| matches!(a.kind.as_str(), "parameter" | "function_type" | "function_result")))
+            .any(|visit| !gives_nothing(visit.node));
         let rethrows = kind == "throws_clause" && signature.children.iter().any(|child| child.kind == "'rethrows'");
         if (own || rethrows) && !has_tag(comment, tag) {
             missing.push(format!("- {tag}:"));
         }
     }
     missing
+}
+
+/// Whether a result clause names no value, or a throws clause no error.
+fn gives_nothing(clause: &SyntaxNode) -> bool {
+    let written = text(clause);
+    ["->Void", "->Swift.Void", "->()", "->Never", "->Swift.Never", "throws(Never)", "throws(Swift.Never)"].contains(&written.as_str())
 }
 
 fn has_parameter(comment: &str, name: &str) -> bool {
@@ -125,6 +153,56 @@ fn has_parameter(comment: &str, name: &str) -> bool {
 
 fn has_tag(comment: &str, tag: &str) -> bool {
     hit(compile(&format!(r"(?i)-\s*{tag}\s*:")).as_ref(), comment)
+}
+
+static EMPTY_TAG: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r"-\s*(Parameter\s+\w+|Returns|Throws)\s*:[ \t]*$"));
+
+/// A line of a comment without its marker.
+struct CommentLine<'a> {
+    text: &'a str,
+    comment: Span,
+    line: usize,
+}
+
+/// `swift-empty-atclause`: a comment with a `- Parameter`, `- Returns:` or `- Throws:` tag that
+/// neither its own line nor the lines below it describe.
+#[must_use]
+pub fn empty_atclause(root: &SyntaxNode) -> Vec<Span> {
+    let lines: Vec<CommentLine<'_>> = visits(root, &|kind| kind == COMMENT_KIND).into_iter().flat_map(|visit| comment_lines(visit.node)).collect();
+    let mut found: Vec<Span> = lines
+        .iter()
+        .enumerate()
+        .filter(|(at, line)| {
+            hit(EMPTY_TAG.as_ref(), line.text)
+                && !lines.get(at + 1).is_some_and(|next| next.line == line.line + 1 && describes(line.text, next.text))
+        })
+        .map(|(_, line)| line.comment)
+        .collect();
+    found.dedup();
+    found
+}
+
+/// Whether `next` carries on the description of `tag`: text that is not a list item, or an item
+/// indented more than the tag, such as the errors under `- Throws:`.
+fn describes(tag: &str, next: &str) -> bool {
+    let indent = |line: &str| line.len() - line.trim_start().len();
+    let next_text = next.trim_start();
+    !next_text.is_empty() && (!next_text.starts_with(['-', '*', '+']) || indent(next) > indent(tag))
+}
+
+fn comment_lines(comment: &SyntaxNode) -> Vec<CommentLine<'_>> {
+    let written = comment.fields.get("text").map_or("", String::as_str);
+    written
+        .split('\n')
+        .enumerate()
+        .map(|(index, whole)| {
+            let start = whole.trim_start();
+            let marker = ["///", "//", "/**", "/*", "*/", "*"].into_iter().find(|marker| start.starts_with(marker));
+            let skipped = whole.len() - start.len() + marker.map_or(0, str::len);
+            let text = whole[skipped..].trim_end().trim_end_matches("*/").trim_end();
+            CommentLine { text, comment: comment.span, line: comment.span.start_line() + index }
+        })
+        .collect()
 }
 
 /// `swift-doc-summary`: a run of documentation comments whose first paragraph does not end a

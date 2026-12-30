@@ -29,3 +29,25 @@ B0 [expression@20] -> B1
   p:item r:item
   s:param item @#parameter(0)
 B1 [exit]
+== Guarded#init(0)
+graph Guarded#init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Guarded#init(1)
+graph Guarded#init(1)
+B0 [entry] -> B1
+  p:debug
+  s:param debug @#parameter(0)
+B1 [exit]
+== Guarded#init(1)
+graph Guarded#init(1)
+B0 [entry] -> B1
+  p:release
+  s:param release @#parameter(0)
+B1 [exit]
+== Guarded#init(1)
+graph Guarded#init(1)
+B0 [entry] -> B1
+  p:two
+  s:param two @#parameter(0)
+B1 [exit]

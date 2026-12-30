@@ -166,9 +166,7 @@ severity = "error"
 category = "docs"
 presets = ["standard", "strict"]
 body = '''
-check = "text-pattern"
-target = "comments"
-pattern = '-\s*(Parameter\s+\w+|Returns|Throws)\s*:[ \t]*(\n|$)'
+check = "swift-empty-atclause"
 message = "documentation tag has no description"
 '''
 

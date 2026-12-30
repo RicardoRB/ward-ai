@@ -20,3 +20,13 @@ struct Headers {
         items = [item]
     }
 }
+
+struct Guarded {
+    init() {}
+    #if DEBUG
+    init(debug: Int) {}
+    #else
+    init(release: Int) {}
+    #endif
+    init(two: Int) {}
+}

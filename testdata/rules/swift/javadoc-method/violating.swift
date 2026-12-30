@@ -19,3 +19,12 @@ func around(_ closure: () throws -> Void) rethrows { try closure() }
 
 /// Adds two points.
 func + (lhs: Point, rhs: Point) -> Point { lhs }
+
+/// Counts.
+func tally() -> Int? { nil }
+
+/// Keeps.
+func keep(_ value: Int) {}
+
+/// Loads.
+func load() throws(Failure) {}

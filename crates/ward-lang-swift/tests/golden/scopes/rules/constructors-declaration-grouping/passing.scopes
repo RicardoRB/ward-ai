@@ -1,6 +1,7 @@
 module
   class Point @1:8
   class Headers @7:8
+  class Guarded @24:8
   class @1:1
     function scale @4:10
     function @2:5
@@ -20,6 +21,18 @@ module
     function @19:5
       parameter item @19:14
       block @19:28
+  class @24:1
+    function @25:5
+      block @25:12
+    function @27:5
+      parameter debug @27:10
+      block @27:22
+    function @29:5
+      parameter release @29:10
+      block @29:24
+    function @31:5
+      parameter two @31:10
+      block @31:20
 references
   8:17 items write -> class variable items @8:17
   15:22 items read -> function parameter items @14:12
