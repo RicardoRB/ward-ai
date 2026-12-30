@@ -7,3 +7,7 @@ func store(_ value: Int) {
         return value
     }
 }
+func pass() {
+    var size: Int { return 1 }
+    return bar()
+}
