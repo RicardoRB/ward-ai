@@ -19,3 +19,9 @@ class Reader {
     return;
   }
 }
+function measure(flag: boolean): number | undefined {
+  if (flag) {
+    return 1;
+  }
+  return;
+}

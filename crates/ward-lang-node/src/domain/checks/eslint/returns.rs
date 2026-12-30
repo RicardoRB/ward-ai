@@ -8,6 +8,18 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 const VALUE: &str = "expressionSequence";
 
+/// The return types that take a `return` with no value: it gives the function's declared result.
+const VOID_RESULTS: [&str; 2] = ["void", "Promise<void>"];
+
+/// Whether the function declares that it returns nothing, alone or in a union.
+fn declares_void(function: &SyntaxNode) -> bool {
+    let holder = child_of(function, "callSignature").unwrap_or(function);
+    child_of(holder, "typeAnnotation").is_some_and(|annotation| {
+        let text: String = leaf_text(annotation).chars().filter(|c| !c.is_whitespace()).collect();
+        text.trim_start_matches(':').split('|').any(|part| VOID_RESULTS.contains(&part))
+    })
+}
+
 /// Reports a `return` that disagrees with the first `return` of its function about carrying a
 /// value, like the explicit part of ESLint `consistent-return`. A function that falls off its end
 /// is not reported.
@@ -27,6 +39,9 @@ impl ConsistentReturnCheck {
         if node.kind != "classDeclaration" && NESTED_BODIES.contains(&node.kind.as_str()) {
             let mut returns = Vec::new();
             returns_in(&node.children, &mut returns);
+            if declares_void(node) {
+                returns.retain(|statement| has_child(statement, VALUE));
+            }
             if let Some(first) = returns.first() {
                 let valued = has_child(first, VALUE);
                 matches.extend(
