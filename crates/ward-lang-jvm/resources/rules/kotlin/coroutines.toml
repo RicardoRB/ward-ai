@@ -62,8 +62,9 @@ check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 shape = [
   "(postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' ..))",
+  "(postfixUnaryExpression #CoroutineScope (valueArguments '(' (^ (postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' (postfixUnaryExpression #coroutineContext ..)) ..)) ..) ..)",
 ]
-# Reading the context of the scope starts nothing.
+# Reading the context of the scope starts nothing, unless a new scope is built on it.
 not-shape = [
   "(postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' (postfixUnaryExpression #coroutineContext|isActive ..)) ..)",
 ]
