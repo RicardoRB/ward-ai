@@ -64,8 +64,8 @@ impl<C> DocumentedCheck<C> {
             Documented::LoopHead => loop_heads(root, &mut spans),
             Documented::Override => overrides(root, &mut spans),
         }
-        // a member or its name is excepted as written, not what stands inside it
-        let inside = !matches!(self.form, Documented::Override);
+        // a member, its name or a `return` is excepted as written, not what stands inside it
+        let inside = !matches!(self.form, Documented::Override | Documented::TypedReturn);
         found.retain(|matched| {
             matched.span.is_none_or(|span| {
                 let found = (span.start_offset(), span.end_offset());
@@ -191,7 +191,7 @@ fn needs_value(function: &SyntaxNode, aliases: &Aliases<'_>) -> bool {
                 return false;
             }
             child(annotation, "type_").is_none_or(|ty| {
-                let valueless = |member: &SyntaxNode| matches!(text(member).as_str(), "undefined" | "never");
+                let valueless = |member: &SyntaxNode| matches!(text(member).as_str(), "undefined" | "never" | "any" | "unknown");
                 let mut members = Vec::new();
                 aliases.members(ty, &mut BTreeSet::new(), &mut members);
                 !(members.iter().copied().any(has_void)

@@ -835,9 +835,10 @@ with-child = ["arguments"]
 shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argumentList (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..) ')'))",
 ]
-# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
+# the functions of `Math` take no `this`
 not-shape = [
-  "(singleExpression (singleExpression (singleExpression singleExpression (| '.' '?.' '[') ..) ..) ..)",
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! #Math)) (| '.' '?.' '[') ..) ..) ..)",
 ]
 message = "use the spread operator instead of .apply()"
 '''
@@ -856,9 +857,10 @@ with-child = ["arguments"]
 shape = [
   "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..))",
 ]
-# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
+# the functions of `Math` take no `this`
 not-shape = [
-  "(singleExpression (singleExpression (singleExpression singleExpression (| '.' '?.' '[') ..) ..) ..)",
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! #Math)) (| '.' '?.' '[') ..) ..) ..)",
 ]
 message = "use the spread operator instead of .apply()"
 '''
@@ -936,7 +938,7 @@ capability = "SYNTAX"
 severity = "ERROR"
 category = "style"
 body = '''
-check = "forbidden-node"
+check = "node-delete"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
 shape = [
@@ -958,7 +960,7 @@ capability = "SYNTAX"
 severity = "ERROR"
 category = "style"
 body = '''
-check = "forbidden-node"
+check = "node-delete"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
 shape = [

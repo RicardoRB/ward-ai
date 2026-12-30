@@ -22,3 +22,9 @@ type Nothing = void;
 export function gone(): Nothing {
   return undefined;
 }
+export function anything(): any {
+  return undefined;
+}
+export function factory(): () => number | undefined {
+  return function () { return undefined; };
+}

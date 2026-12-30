@@ -24,8 +24,7 @@ class Box {
 }
 const table = { run(_task) { return _task(); } };
 // names assigned by destructuring
-const [_first, ..._rest] = readPair();
-const { _id, stored: _stored, ..._others } = readRecord();
+const { _id, _size = 1 } = readRecord();
 const { nested: { _deep } } = readRecord();
 for (const { _key } of readRecords()) {
   console.info(visible);

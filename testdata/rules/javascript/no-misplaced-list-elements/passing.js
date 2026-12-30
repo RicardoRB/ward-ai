@@ -6,3 +6,4 @@ const k5 = <li />;
 const k6 = <ul>{x ? <li /> : null}</ul>;
 export const wrapped = <List><li>one</li></List>;
 export const member = <Menu.Items><li>two</li></Menu.Items>;
+const inFragment = <ul><Fragment><li>a</li></Fragment></ul>;

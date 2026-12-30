@@ -2,6 +2,9 @@
 
 use ward_analysis_engine::domain::regex::JavaRegex;
 use crate::domain::checks::documented::{Documented, DocumentedCheck};
+use crate::domain::checks::scoped::delete::DeleteCheck;
+use crate::domain::checks::scoped::dangling_name::DanglingNameCheck;
+use crate::domain::checks::scoped::reused_regex::ReusedRegexCheck;
 use crate::domain::checks::scoped::documented::{FlattenableChainCheck, SingleUseConstantCheck};
 use ward_analysis_engine::domain::check::UnresolvedNameCheck;
 use crate::domain::checks::scoped::block_var::BlockScopedVarCheck;
@@ -166,6 +169,20 @@ fn single_use_constant(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(SingleUseConstantCheck::new(forbidden_node(body, ModifierTable::none())?))
 }
 
+fn delete(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let listed = forbidden_node(body, ModifierTable::none())?;
+    Ok(BuiltCheck::Unit(Box::new(DeleteCheck::new(listed, body.required("message")?))))
+}
+
+fn dangling_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let listed = forbidden_node(body, ModifierTable::none())?;
+    Ok(BuiltCheck::Unit(Box::new(DanglingNameCheck::new(listed, body.required("message")?))))
+}
+
+fn reused_regex(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(ReusedRegexCheck::new(forbidden_node(body, ModifierTable::none())?))))
+}
+
 fn flattenable_chain(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(FlattenableChainCheck::new(forbidden_node(body, ModifierTable::none())?))
 }
@@ -198,6 +215,9 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("node-no-extend-native".to_owned(), CheckFactory::new(extend_native)),
         ("node-built-in-name".to_owned(), CheckFactory::new(built_in_name)),
         ("node-single-use-constant".to_owned(), CheckFactory::new(single_use_constant)),
+        ("node-delete".to_owned(), CheckFactory::new(delete)),
+        ("node-dangling-name".to_owned(), CheckFactory::new(dangling_name)),
+        ("node-reused-regex".to_owned(), CheckFactory::new(reused_regex)),
         ("node-flattenable-chain".to_owned(), CheckFactory::new(flattenable_chain)),
         ("node-environment-global".to_owned(), CheckFactory::new(environment_global)),
         ("node-prefer-rest-params".to_owned(), CheckFactory::new(prefer_rest_params)),

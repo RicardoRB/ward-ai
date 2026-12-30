@@ -629,16 +629,17 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-dangling-name"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
 every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
-  "(formalParameterArg ..)",
-  "(requiredParameter ..)",
-  "(optionalParameter ..)",
-  "(arrowFunctionParameters ..)",
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
   "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [
@@ -657,16 +658,17 @@ severity = "ERROR"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-dangling-name"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
 every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
 every-ancestor-not-shape = [
-  "(formalParameterArg ..)",
-  "(requiredParameter ..)",
-  "(optionalParameter ..)",
-  "(arrowFunctionParameters ..)",
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
   "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
   "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
 ]
 shape = [

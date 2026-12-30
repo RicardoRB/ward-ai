@@ -270,7 +270,7 @@ severity = "WARNING"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-reused-regex"
 kinds = ["literal"]
 ancestor-kinds = ["functionBody", "arrowFunctionBody"]
 ancestor-shape = [
@@ -280,8 +280,6 @@ ancestor-shape = [
 shape = [
   "RegularExpressionLiteral",
 ]
-# a global or sticky expression keeps a position, so each call needs its own
-not-shape = ['RegularExpressionLiteral/\/[a-z]*[gy][a-z]*$/']
 message = "declare the regular expression at the top level of the module so that it is built once"
 '''
 
@@ -293,7 +291,7 @@ severity = "WARNING"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-reused-regex"
 kinds = ["literal"]
 ancestor-kinds = ["functionBody", "arrowFunctionBody"]
 ancestor-shape = [
@@ -303,8 +301,6 @@ ancestor-shape = [
 shape = [
   "RegularExpressionLiteral",
 ]
-# a global or sticky expression keeps a position, so each call needs its own
-not-shape = ['RegularExpressionLiteral/\/[a-z]*[gy][a-z]*$/']
 message = "declare the regular expression at the top level of the module so that it is built once"
 '''
 

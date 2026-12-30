@@ -361,8 +361,13 @@ enum Step {
 
 fn rendered_step(ancestor: &SyntaxNode) -> Step {
     match ancestor.kind.as_str() {
-        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING)
-            .map_or(Step::Continue, |opening| Step::Rendered(jsx::element_name(opening))),
+        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING).map_or(Step::Continue, |opening| {
+            // a named fragment renders its children in place, as `<>` does
+            match jsx::element_name(opening).as_str() {
+                "Fragment" | "React.Fragment" => Step::Continue,
+                name => Step::Rendered(name.to_owned()),
+            }
+        }),
         jsx::FRAGMENT | jsx::EXPRESSION_CHILD | "singleExpression" => Step::Continue,
         _ => Step::Stop,
     }
