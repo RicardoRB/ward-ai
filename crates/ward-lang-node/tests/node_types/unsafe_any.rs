@@ -63,7 +63,12 @@ fn reports_with(check: &dyn RuleCheck, code: &str, file: (&str, &str)) -> bool {
 }
 
 /// As [`reports_with`], over `library` as the library of the compiler.
-pub(super) fn reports_in(check: &dyn RuleCheck, code: &str, (path, text): (&str, &str), library: &str) -> bool {
+pub(super) fn reports_in(check: &dyn RuleCheck, code: &str, file: (&str, &str), library: &str) -> bool {
+    reports_under(check, code, file, library, false)
+}
+
+/// As [`reports_in`], with `strictBindCallApply` of the unit off when `bind_gives_any`.
+pub(super) fn reports_under(check: &dyn RuleCheck, code: &str, (path, text): (&str, &str), library: &str, bind_gives_any: bool) -> bool {
     let project = TypeProject::default()
         .file(path, text)
         .file(UNIT, code)
@@ -75,7 +80,7 @@ pub(super) fn reports_in(check: &dyn RuleCheck, code: &str, (path, text): (&str,
     let need = check.needs();
     let mut spans = Vec::new();
     asked(&tree, &|kind| need.node_kinds.contains(kind), &mut spans);
-    let facts = project.facts().facts_of(&unit, &spans, &need.facts);
+    let facts = project.facts().with_bind_option(Box::new(move |path| bind_gives_any && path == UNIT)).facts_of(&unit, &spans, &need.facts);
     !check.matches_typed(&tree, &unit, &facts).is_empty()
 }
 

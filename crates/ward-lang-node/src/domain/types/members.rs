@@ -21,11 +21,13 @@ pub struct Found {
 /// Finds the members of types over the declarations of a program.
 pub struct Members {
     program: Arc<Program>,
+    /// Whether `strictBindCallApply` is off for the file asked about.
+    bind_gives_any: bool,
 }
 
 impl Members {
-    pub fn new(program: Arc<Program>) -> Self {
-        Self { program }
+    pub fn new(program: Arc<Program>, bind_gives_any: bool) -> Self {
+        Self { program, bind_gives_any }
     }
 
     pub fn global(&self, name: &str) -> Option<Sym> {
@@ -60,13 +62,14 @@ impl Members {
         }
     }
 
-    /// The member `name` that every function has. What `bind`, `call` and `apply` give depends on
-    /// `strictBindCallApply`, which is not read: it is unknown, not the `any` of `Function`, unless
-    /// `call` or `apply` is applied to a function whose signatures all return `any`.
+    /// The member `name` that every function has. With `strictBindCallApply` off, `bind`, `call`
+    /// and `apply` give the `any` of `Function`. With it on, or not known, their signatures are not
+    /// modelled: what they give is unknown, unless `call` or `apply` is applied to a function whose
+    /// signatures all return `any`.
     fn of_function(&self, name: &str, own: &[Sig], depth: usize) -> Option<Found> {
         let found = self.in_sym(self.global("Function").as_ref(), &[], name, depth)?;
         let gives_any = !own.is_empty() && own.iter().all(|sig| sig.returns.name() == Some("any"));
-        if !matches!(name, "bind" | "call" | "apply") || (name != "bind" && gives_any) {
+        if self.bind_gives_any || !binds(name) || (name != "bind" && gives_any) {
             return Some(found);
         }
         let unread = |sig: Sig| Sig { returns: TsType::Unknown, ..sig };
@@ -156,8 +159,15 @@ impl Members {
             let value = value_of(Some(&namespaced), name);
             return Some(Found { member: Member::new(name, value.clone(), Vec::new(), 0, Vec::new()), sigs: Vec::new(), ty: value, owner: type_name.to_owned() });
         }
-        if sym.of(DeclKind::Class).is_empty() { None } else { self.of_function(name, &[], depth + 1) }
+        // a declared function has the members of `Function` too; only those the option makes `any` are read
+        let function = !sym.of(DeclKind::Class).is_empty() || (self.bind_gives_any && binds(name) && !sym.of(DeclKind::Function).is_empty());
+        if function { self.of_function(name, &[], depth + 1) } else { None }
     }
+}
+
+/// Whether `strictBindCallApply` decides what the member `name` of a function gives.
+fn binds(name: &str) -> bool {
+    matches!(name, "bind" | "call" | "apply")
 }
 
 /// The one type all of `types` print as, unknown when they differ.

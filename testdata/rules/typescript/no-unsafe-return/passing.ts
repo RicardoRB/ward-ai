@@ -102,3 +102,9 @@ const loose = list.map<any>((n) => {
 const kept = list.filter((n) => {
   return a;
 });
+
+// with `strictBindCallApply` on, what `apply` gives is not known
+declare function join(a: string): string;
+function joined(): string {
+  return join.apply(null, ['a']);
+}

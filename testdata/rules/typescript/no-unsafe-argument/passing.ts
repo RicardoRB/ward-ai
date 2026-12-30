@@ -86,3 +86,7 @@ Pair.join(message);
 // a `this` parameter types the receiver: the argument belongs to the parameter after it
 function onEvent(this: Window, detail: any) {}
 onEvent(message);
+
+// with `strictBindCallApply` on, what `call` gives is not known
+declare function half(a: number): number;
+Math.abs(half.call(null, 1));

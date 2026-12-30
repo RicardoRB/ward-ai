@@ -365,5 +365,35 @@
         }
       ]
     }
+  },
+  "5:10-5:27": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "5:1-5:28": {
+    "call": {
+      "name": "abs",
+      "declaring": {
+        "name": "Math"
+      },
+      "params": [
+        {
+          "name": "number",
+          "primitive": true,
+          "args": [],
+          "array": 0
+        }
+      ],
+      "returns": {
+        "name": "number",
+        "primitive": true,
+        "args": [],
+        "array": 0
+      }
+    }
   }
 }

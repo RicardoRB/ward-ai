@@ -1,7 +1,7 @@
 //! Facts that decide what a rule may say after `bind`, of a generic alias, of an optional chain, of
 //! a name assigned in a loop or a closure, and of a callback given to an `any` callee.
 
-use super::unsafe_any::{reports_in, unsafe_any};
+use super::unsafe_any::{reports_in, reports_under, unsafe_any};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_lang_node::domain::checks::lint::{
     BooleanLiteralCompareCheck, RestrictTemplateCheck, StrictBooleanCheck, TemplatePolicy, Typed, UnnecessaryAssertionCheck, UnsafeSite};
@@ -56,6 +56,71 @@ fn what_bind_call_and_apply_give_is_unknown_and_not_any() {
         "const x: string = session.request.apply(session, [1]);",
     ]);
     check_all(&assignment, true, BOUND, &["declare const loose: Function; const x: string = loose.call(null);"]);
+}
+
+const VALUES: &str = "declare function add(a: number): number; declare const session: { request(a: number): string };
+const twice = (a: number) => a * 2; function local(a: number) { return a; }
+class Plain { m() {} static make(): Plain { return new Plain(); } }
+";
+
+/// Each case, after `VALUES`, is silent or reported with `strictBindCallApply` off or not.
+fn check_bound(site: UnsafeSite, bind_gives_any: bool, expected: bool, cases: &[&str]) {
+    let check = unsafe_any(site);
+    let wrong: Vec<&&str> = cases
+        .iter()
+        .filter(|case| reports_under(&check, &format!("{VALUES}{case}"), ("src/none.ts", ""), LIBRARY, bind_gives_any) != expected)
+        .collect();
+    assert!(wrong.is_empty(), "{site:?}, option off: {bind_gives_any}, expected reported={expected}: {wrong:#?}");
+}
+
+#[test]
+fn what_bind_call_and_apply_give_is_any_when_the_config_turns_strict_bind_call_apply_off() {
+    let cases = [
+        (UnsafeSite::Call, "const f = add.bind(null); f(1);"),
+        (UnsafeSite::Call, "add.bind(null)(1);"),
+        (UnsafeSite::Call, "const f = local.bind(null); f(1);"),
+        (UnsafeSite::Call, "const f = twice.bind(null); f(1);"),
+        (UnsafeSite::Call, "const f = session.request.bind(session); f(1);"),
+        (UnsafeSite::Call, "const f = Plain.bind(null); f();"),
+        (UnsafeSite::Return, "function r(): string { return session.request.call(session, 1); }"),
+        (UnsafeSite::Return, "function r(): string { return add.apply(null, [1]); }"),
+        (UnsafeSite::Member, "twice.call(null, 1).toFixed;"),
+        (UnsafeSite::Argument, "declare function take(n: number): void; take(add.call(null, 1));"),
+        (UnsafeSite::Assignment, "const x: string = session.request.apply(session, [1]);"),
+        (UnsafeSite::Assignment, "const x: string = local.call(null, 1);"),
+    ];
+    for (site, case) in cases {
+        check_bound(site, true, true, &[case]);
+        check_bound(site, false, false, &[case]);
+    }
+}
+
+#[test]
+fn a_method_named_bind_call_or_apply_keeps_its_declared_type_without_strict_bind_call_apply() {
+    let declared = "class Own { static bind(a: number): string { return ''; } call(a: number): string { return ''; } apply: () => string = () => ''; }\ndeclare const own: Own; declare const port: { bind(a: number): string; call(): string; apply(): string };\n";
+    for bind_gives_any in [true, false] {
+        for case in [
+            "const x: string = Own.bind(1);",
+            "const x: string = own.call(1);",
+            "const x: string = own.apply();",
+            "const x: string = port.bind(1);",
+            "const x: string = port.call();",
+            "const x: string = port.apply();",
+        ] {
+            check_bound(UnsafeSite::Assignment, bind_gives_any, false, &[&format!("{declared}{case}")]);
+        }
+    }
+}
+
+#[test]
+fn what_a_value_typed_function_binds_is_any_with_and_without_strict_bind_call_apply() {
+    for bind_gives_any in [true, false] {
+        check_bound(UnsafeSite::Call, bind_gives_any, true, &["declare const loose: Function; const f = loose.bind(null); f();"]);
+        check_bound(UnsafeSite::Assignment, bind_gives_any, true, &[
+            "declare const loose: Function; const x: string = loose.call(null);",
+            "declare const loose: Function; const x: string = loose.apply(null);",
+        ]);
+    }
 }
 
 const ALIASES: &str = "type Literal<L, B> = L | (B & Record<never, never>); type Tagged<B> = B & { readonly tag: unique symbol };\n";

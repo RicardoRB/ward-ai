@@ -27,6 +27,13 @@ pub struct NodeTsConfig {
     pub paths: Vec<(String, Vec<String>)>,
     /// `noUncheckedIndexedAccess`, when the config or one it extends sets it.
     pub unchecked_index: Option<bool>,
+    /// `strict`, when the config or one it extends sets it.
+    pub strict: Option<bool>,
+    /// `strictBindCallApply`. While a config and its bases are read it is what one of them sets; in
+    /// a layout it is the value that applies to the files: the option, else `strict`, else off when
+    /// every config it references is off. `None` is not known: the default of `strict` is not the
+    /// same in every compiler version (it became true in TypeScript 6).
+    pub strict_bind: Option<bool>,
 }
 
 /// A workspace package read from its `package.json`.
