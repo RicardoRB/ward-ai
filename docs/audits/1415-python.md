@@ -786,7 +786,7 @@ Matters of taste from these pages, unchanged:
 
 Where a rule has several counterparts, the pages of the others (ktlint, SwiftLint, Error Prone, ESLint) were not all read.
 
-Speed: before this last review, the instruction count of each changed rule, run alone on a generated file of about 900 lines, was no higher than on `origin/0.14.1`, and timings on a file of 5,300 lines showed no rule clearly slower. The rules changed in this last review were not measured.
+Speed, on a generated file of 12,900 lines: the check of each of `inconsistent-return-statements`, `function-call-in-default-argument`, `unnecessary-lambda`, `function-call-in-dataclass-default-argument`, `cached-instance-method`, `method-cache-max-size-none` and `useless-parent-delegation`, timed alone on the parsed tree, takes under 0.06 s, about three times its time on 4,000 lines. The other changed rules were last measured before these corrections.
 
 ## Not reviewed
 
