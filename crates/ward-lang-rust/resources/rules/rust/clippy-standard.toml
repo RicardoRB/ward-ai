@@ -706,6 +706,10 @@ kinds = ["ifExpression", "predicateLoopExpression"]
 shape = [
   "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (| (tupleStructPattern #Some|Ok|Err '(' '_' ')') #None) '=' _) ..)",
 ]
+# The value matched lives to the end of the block: a lock guard or a borrow held there would be released earlier.
+not-shape = [
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' _ '=' (^ (expression _ '.' #lock|read|write|try_lock|try_read|try_write|borrow|borrow_mut '(' ')'))) ..)",
+]
 message = "use is_some, is_ok, is_err or is_none instead of matching a pattern that binds nothing"
 '''
 
