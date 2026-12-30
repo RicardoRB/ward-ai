@@ -1,6 +1,6 @@
 //! Checks of test classes whose public test methods the framework never runs.
 use super::jnodes::kids;
-use super::jsyntax::{annotations_of, class_members, is_test, method_of, name_of};
+use super::jsyntax::{annotations_of, class_members, is_test, method_of, modifier_texts, name_of};
 use super::junit_serial::superclass;
 use super::snippets::{has_no_parameters, uses_junit4};
 use super::support::{FindBoxed, Hit};
@@ -51,7 +51,9 @@ fn runs_as_test(method: &Visit<'_>) -> bool {
 
 /// Whether the method says it overrides another one, which fixes its name.
 fn states_override(method: &Visit<'_>) -> bool {
-    method.ancestors.iter().rev().take(2).any(|holder| annotations_of(holder).contains("Override"))
+    method.ancestors.iter().rev().take(2).any(|holder| {
+        modifier_texts(holder).iter().any(|word| word == "@Override" || word == "@java.lang.Override")
+    })
 }
 
 /// A method whose name `pattern` does not match as a whole. An `@Override` method has the name its

@@ -33,3 +33,13 @@ class NotVersions {
   void old_work() {
   }
 }
+
+class Versions {
+  void guava_33_4() {
+  }
+}
+
+final class OwnOverride {
+  @com.example.Override
+  void Own_HTTPName() {}
+}
