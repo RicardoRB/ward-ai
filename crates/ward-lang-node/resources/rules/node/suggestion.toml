@@ -1910,6 +1910,10 @@ not-previous-shape = [
 ]
 next-of = "unionOrIntersectionOrPrimaryType"
 not-next-token = ["&"]
+# an empty interface that extends two or more interfaces gives their intersection a name no other declaration gives
+not-parent-shape = [
+  "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
+]
 # the body of an interface declared inside a `declare` module, global or namespace block can merge with the interface of another file
 ancestor-kinds = ["namespaceDeclaration"]
 not-ancestor-shape = [
