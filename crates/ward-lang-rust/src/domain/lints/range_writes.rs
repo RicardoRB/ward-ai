@@ -60,5 +60,5 @@ fn is_write(node: &SyntaxNode, bounds: &[String]) -> bool {
 fn is_write_statement(node: &SyntaxNode, bounds: &[String]) -> bool {
     is_write(node, bounds)
         || matches!(node.kind.as_str(), "statement" | "expressionStatement")
-            && node.children.first().is_some_and(|inner| is_write_statement(inner, bounds))
+        && node.children.first().is_some_and(|inner| is_write_statement(inner, bounds))
 }

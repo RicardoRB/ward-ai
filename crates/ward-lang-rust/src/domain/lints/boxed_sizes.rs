@@ -10,6 +10,14 @@ const LARGEST_RETURNED: u64 = 128;
 /// How deep a type may name other types of the file before its parts count as nothing.
 const DEPTH: u8 = 8;
 
+/// The sizes of the primitive types, and of the three words of a `String` or `Vec` on a 64-bit target.
+const ONE_BYTE: u64 = 1;
+const TWO_BYTES: u64 = 2;
+const FOUR_BYTES: u64 = 4;
+const EIGHT_BYTES: u64 = 8;
+const SIXTEEN_BYTES: u64 = 16;
+const THREE_WORDS: u64 = 24;
+
 /// The return types of the file that box a large value.
 pub fn large_boxes(root: &SyntaxNode) -> Vec<Span> {
     let structs: BTreeMap<String, Vec<String>> = definitions(root)
@@ -37,13 +45,13 @@ fn size(written: &str, structs: &BTreeMap<String, Vec<String>>, depth: u8) -> u6
         return size(element, structs, depth).saturating_mul(length);
     }
     match written {
-        "bool" | "u8" | "i8" => 1,
-        "u16" | "i16" => 2,
-        "u32" | "i32" | "f32" | "char" => 4,
-        "u64" | "i64" | "f64" | "usize" | "isize" => 8,
-        "u128" | "i128" => 16,
-        "String" => 24,
-        _ if written.starts_with("Vec<") => 24,
+        "bool" | "u8" | "i8" => ONE_BYTE,
+        "u16" | "i16" => TWO_BYTES,
+        "u32" | "i32" | "f32" | "char" => FOUR_BYTES,
+        "u64" | "i64" | "f64" | "usize" | "isize" => EIGHT_BYTES,
+        "u128" | "i128" => SIXTEEN_BYTES,
+        "String" => THREE_WORDS,
+        _ if written.starts_with("Vec<") => THREE_WORDS,
         _ => depth.checked_sub(1).map_or(0, |left| {
             structs
                 .get(written)

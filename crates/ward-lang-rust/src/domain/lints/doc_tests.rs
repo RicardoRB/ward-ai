@@ -18,6 +18,9 @@ const RUN_WORDS: [&str; 9] = [
     "",
 ];
 
+/// The fewest ticks or tildes that open a block.
+const FENCE_MARKS: usize = 3;
+
 /// A line of a line doc comment that starts with `#[test]`, outside a block that is not run.
 pub(super) fn test_attr_in_doctest(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
@@ -50,7 +53,7 @@ fn attributes_of_run(run: &[&SyntaxNode], found: &mut Vec<Found>) {
 fn fence_info(line: &str) -> Option<&str> {
     ['`', '~'].into_iter().find_map(|mark| {
         let info = line.trim_start_matches(mark);
-        (line.len() - info.len() >= 3).then_some(info)
+        (line.len() - info.len() >= FENCE_MARKS).then_some(info)
     })
 }
 
