@@ -39,3 +39,13 @@ def _(value: int):
 @show.register
 def _(value: str):
     return value
+
+
+@register
+def _(value: int):
+    return value
+
+
+@register
+def _(value: str):
+    return value

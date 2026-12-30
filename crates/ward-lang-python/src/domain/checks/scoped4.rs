@@ -51,9 +51,15 @@ fn decorated_exempt(decorated: &SyntaxNode, name: &str) -> bool {
         .any(|source| source.starts_with(&format!("@{name}.")) || source.contains("overload"))
 }
 
-/// `_` names what nothing refers to by name, such as each handler that a decorator registers.
+/// Whether the definition with these ancestors has a decorator, seen past `async`.
+fn is_decorated(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors.iter().rev().take(2).any(|ancestor| ancestor.kind == "decorated")
+}
+
+/// A decorated `_` names what nothing refers to by name, such as each handler that a decorator
+/// registers.
 fn exempt(ancestors: &[&SyntaxNode], name: &str) -> bool {
-    name == "_" || ancestors.iter().any(|ancestor| {
+    (name == "_" && is_decorated(ancestors)) || ancestors.iter().any(|ancestor| {
         matches!(
             ancestor.kind.as_str(),
             "if_stmt" | "try_stmt" | "while_stmt" | "for_stmt" | "with_stmt"
