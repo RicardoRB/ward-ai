@@ -42,7 +42,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `assigning-non-slot` | pylint, ruff | generic base | not reported |
 |  |  | class attribute reassigned | not reported |
 |  |  | unknown base | not reported |
-|  |  | setattr defined | real false positive |
+|  |  | setattr defined | real false positive, fixed |
 |  |  | inherited descriptor | not reported |
 |  |  | forwarding setattr | finding is right |
 | `assignment-from-no-return` | pylint | coroutine | not reported |
@@ -52,18 +52,18 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `assignment-from-none` | pylint | none found | |
 | `attribute-defined-outside-init` | pylint | unknown base | not reported |
 |  |  | narrowed object | not reported |
-|  |  | property call setter | real false positive |
+|  |  | property call setter | real false positive, fixed |
 |  |  | helper from init | covered by a fixture case |
 |  |  | initialised by setattr | not reported |
 |  |  | test setup and post init | not reported |
 |  |  | mixin | taste |
 |  |  | decorator setter | covered by a fixture case |
-| `bad-builtin` | pylint | shadowed map | real false positive |
+| `bad-builtin` | pylint | shadowed map | real false positive, fixed |
 | `bad-chained-comparison` | pylint | none found | |
 | `bad-classmethod-argument` | pylint, ruff | none found | |
 | `bad-dunder-name` | pylint | user index | not reported |
 |  |  | suppress context | not reported |
-|  |  | aiter and newer protocol names | real false positive |
+|  |  | aiter and newer protocol names | real false positive, fixed |
 |  |  | library protocols | taste |
 | `bad-except-order` | pylint | none found | |
 | `bad-exception-cause` | pylint | unknown cause bases | not reported |
@@ -82,8 +82,8 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `chained-comparison-all-equal` | pylint | none found | |
 | `class-variable-slots-conflict` | pylint | annotation only | not reported |
 | `collapsible-else-if` | pylint, ruff | none found | |
-| `compare-to-empty-string` | pylint, ruff | chained comparison | real false positive |
-|  |  | chained mixed | real false positive |
+| `compare-to-empty-string` | pylint, ruff | chained comparison | real false positive, fixed |
+|  |  | chained mixed | real false positive, fixed |
 | `comparison-of-constants` | pylint | none found | |
 | `comparison-with-callable` | pylint | typing constants | not reported |
 |  |  | callable that raises | not reported |
@@ -98,7 +98,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `consider-ternary-expression` | pylint, ruff | none found | |
 | `consider-using-assignment-expr` | pylint | none found | |
 | `consider-using-dict-items` | pylint, ruff | delete by key | not reported |
-|  |  | reassigned entry | real false positive |
+|  |  | reassigned entry | real false positive, fixed |
 | `consider-using-enumerate` | pylint | none found | |
 | `consider-using-f-string` | pylint, ruff | left side not a string | not reported |
 | `consider-using-from-import` | pylint, ruff | none found | |
@@ -111,13 +111,13 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 |  |  | local import | not reported |
 | `consider-using-ternary` | pylint | sequence based | covered by a fixture case |
 | `consider-using-tuple` | pylint | none found | |
-| `consider-using-with` | pylint, ruff | ternary with with | real false positive |
+| `consider-using-with` | pylint, ruff | ternary with with | real false positive, fixed |
 |  |  | exit stack | not reported |
 |  |  | executors | not reported |
 |  |  | returned | covered by a fixture case |
-|  |  | assigned in branches then with | real false positive |
+|  |  | assigned in branches then with | real false positive, fixed |
 |  |  | async exit stack | not reported |
-|  |  | with after nested function | real false positive |
+|  |  | with after nested function | real false positive, fixed |
 |  |  | branches never in with | finding is right |
 |  |  | inside context manager | not reported |
 | `contextmanager-generator-missing-cleanup` | pylint | yield in if else | not reported |
@@ -141,25 +141,25 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `format-string-without-interpolation` | pylint | none found | |
 | `function-redefined` | pylint | annotation then def | not reported |
 |  |  | conditional | covered by a fixture case |
-|  |  | dummy names | real false positive |
-|  |  | singledispatch register | real false positive |
+|  |  | dummy names | real false positive, fixed |
+|  |  | singledispatch register | real false positive, fixed |
 | `global-at-module-level` | pylint, ruff | none found | |
 | `global-statement` | pylint, ruff | none found | |
-| `global-variable-not-assigned` | pylint, ruff | import rebinds | real false positive |
-|  |  | del | real false positive |
+| `global-variable-not-assigned` | pylint, ruff | import rebinds | real false positive, fixed |
+|  |  | del | real false positive, fixed |
 | `global-variable-undefined` | pylint | class name | not reported |
 | `import-outside-toplevel` | pylint, ruff | none found | |
-| `import-private-name` | pylint, ruff | annotations only all kinds | real false positive |
+| `import-private-name` | pylint, ruff | annotations only all kinds | real false positive, fixed |
 | `import-self` | pylint, ruff | none found | |
 | `inconsistent-mro` | pylint | none found | |
 | `inconsistent-return-statements` | pylint | exit and quit | not reported |
 |  |  | raise in else | not reported |
 |  |  | while true | not reported |
 |  |  | sys exit | covered by a fixture case |
-|  |  | argparse error | real false positive |
-|  |  | noreturn annotation | real false positive |
-|  |  | noreturn method via class | real false positive |
-|  |  | noreturn method via self | real false positive |
+|  |  | argparse error | real false positive, fixed |
+|  |  | noreturn annotation | real false positive, fixed |
+|  |  | noreturn method via class | real false positive, fixed |
+|  |  | noreturn method via self | real false positive, fixed |
 |  |  | os exit | not reported |
 | `inherit-non-class` | pylint | generic protocol | not reported |
 |  |  | class getitem | not reported |
@@ -169,7 +169,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `invalid-bytes-returned` | pylint, ruff | none found | |
 | `invalid-class-object` | pylint | unknown value | not reported |
 | `invalid-enum-extension` | pylint | annotations only parent | not reported |
-| `invalid-envvar-default` | pylint, ruff | converted | real false positive |
+| `invalid-envvar-default` | pylint, ruff | converted | real false positive, fixed |
 |  |  | kept | finding is right |
 | `invalid-envvar-value` | pylint, ruff | none found | |
 | `invalid-field-call` | pylint | none found | |
@@ -207,7 +207,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `logging-unsupported-format` | pylint | no arguments | not reported |
 | `match-class-bind-self` | pylint | none found | |
 | `match-class-positional-attributes` | pylint | none found | |
-| `method-cache-max-size-none` | pylint | enum | real false positive |
+| `method-cache-max-size-none` | pylint | enum | real false positive, fixed |
 | `method-hidden` | pylint | cached property | covered by a fixture case |
 |  |  | private | finding is right |
 |  |  | subclass defines | not reported |
@@ -227,7 +227,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `named-expr-without-context` | pylint, ruff | none found | |
 | `nan-comparison` | pylint, ruff | none found | |
 | `nested-min-max` | pylint, ruff | nested lists | finding is right |
-|  |  | inner keyword | real false positive |
+|  |  | inner keyword | real false positive, fixed |
 | `no-classmethod-decorator` | pylint, ruff | none found | |
 | `no-else-break` | pylint | none found | |
 | `no-else-continue` | pylint | none found | |
@@ -235,7 +235,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `no-method-argument` | pylint | none found | |
 | `no-self-use` | pylint, ruff | protocol generic | not reported |
 |  |  | overload | not reported |
-|  |  | self used before nested class | real false positive |
+|  |  | self used before nested class | finding is right |
 |  |  | builtin property | not reported |
 |  |  | self used before nested function | not reported |
 |  |  | self used before lambda and after class | not reported |
@@ -268,12 +268,12 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `possibly-unused-variable` | pylint | none found | |
 | `possibly-used-before-assignment` | pylint | exhaustive match | not reported |
 |  |  | conditional import dotted | not reported |
-|  |  | assert never | real false positive |
+|  |  | assert never | real false positive, fixed |
 |  |  | noreturn call | covered by a fixture case |
 |  |  | same test repeated | covered by a fixture case |
-|  |  | stronger and test | real false positive |
+|  |  | stronger and test | real false positive, fixed |
 |  |  | lambda parameter | not reported |
-|  |  | assert never from extensions | real false positive |
+|  |  | assert never from extensions | real false positive, fixed |
 | `potential-index-error` | pylint, ruff | starred | not reported |
 | `prefer-typing-namedtuple` | pylint | none found | |
 | `property-with-parameters` | pylint, ruff | none found | |
@@ -336,11 +336,11 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `triple-single-quotes` | pylint, ruff | none found | |
 | `truncated-format-string` | pylint | none found | |
 | `try-except-raise` | pylint | parent handler follows | covered by a fixture case |
-|  |  | tuple in different namespace | real false positive |
-|  |  | keyboard interrupt then exception | real false positive |
+|  |  | tuple in different namespace | real false positive, fixed |
+|  |  | keyboard interrupt then exception | real false positive, fixed |
 |  |  | unrelated sibling | finding is right |
 |  |  | parent in later handler | covered by a fixture case |
-|  |  | custom subclass | real false positive |
+|  |  | custom subclass | real false positive, fixed |
 | `typevar-double-variance` | pylint, ruff | none found | |
 | `typevar-name-incorrect-variance` | pylint, ruff | none found | |
 | `typevar-name-mismatch` | pylint, ruff | none found | |
@@ -351,8 +351,8 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 |  |  | else returns | not reported |
 |  |  | else noreturn | not reported |
 |  |  | annotations and defaults | not reported |
-| `undocumented-param` | pylint, ruff | overload and escaped | real false positive |
-|  |  | google next line and keyword args | real false positive |
+| `undocumented-param` | pylint, ruff | overload and escaped | real false positive, fixed |
+|  |  | google next line and keyword args | real false positive, fixed |
 |  |  | class refers to parameters | not reported |
 |  |  | google next line only | not reported |
 | `unexpected-keyword-arg` | pylint | dynamic classes | not reported |
@@ -390,7 +390,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 |  |  | callbacks | taste |
 | `unused-import` | pylint, vulture | six with metaclass | not reported |
 |  |  | type checking | taste |
-|  |  | type comments and strings | real false positive |
+|  |  | type comments and strings | real false positive, fixed |
 |  |  | keywords and metaclass | not reported |
 |  |  | augmented and class assignment | not reported |
 |  |  | all export and future | covered by a fixture case |
@@ -399,8 +399,8 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 |  |  | percent locals and format | not reported |
 | `use-implicit-booleaness-not-comparison` | pylint | chained | not reported |
 | `use-implicit-booleaness-not-comparison-to-zero` | pylint | chained | not reported |
-| `use-implicit-booleaness-not-len` | pylint, ruff | generator | real false positive |
-| `use-maxsplit-arg` | pylint, ruff | index incremented and custom | real false positive |
+| `use-implicit-booleaness-not-len` | pylint, ruff | generator | real false positive, fixed |
+| `use-maxsplit-arg` | pylint, ruff | index incremented and custom | real false positive, fixed |
 | `use-sequence-for-iteration` | pylint | none found | |
 | `use-yield-from` | pylint | yield value used | not reported |
 | `used-before-assignment` | pylint | inner return annotation | not reported |
@@ -423,7 +423,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `useless-else-on-loop` | pylint, ruff | nested break | finding is right |
 | `useless-import-alias` | pylint, ruff | package reexport | not reported |
 | `useless-object-inheritance` | pylint, ruff | none found | |
-| `useless-parent-delegation` | pylint | defaults | real false positive |
+| `useless-parent-delegation` | pylint | defaults | real false positive, fixed |
 | `useless-return` | pylint, ruff | only return | covered by a fixture case |
 | `useless-with-lock` | pylint, ruff | none found | |
 | `using-constant-test` | pylint | unknown decorator | not reported |
@@ -490,8 +490,8 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `percent-format-mixed-positional-and-named` | pylint, ruff | none found | |
 | `percent-format-positional-count-mismatch` | pylint, ruff | mixed and starred | not reported |
 |  |  | manual and attribute | not reported |
-| `private-member-access` | pylint, ruff | allowed forms | real false positive |
-|  |  | inside special methods | real false positive |
+| `private-member-access` | pylint, ruff | allowed forms | real false positive, fixed |
+|  |  | inside special methods | real false positive, fixed |
 |  |  | class name and namedtuple | finding is right |
 | `raise-literal` | pylint, ruff | none found | |
 | `raise-not-implemented` | pylint, ruff | none found | |
@@ -510,7 +510,7 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `todo-comment` | checkstyle, detekt, eslint, pylint, ruff, swiftlint | docstring and commented code | taste |
 | `trailing-whitespace` | detekt, pylint | none found | |
 | `type-comparison` | pylint, ruff | in operator | not reported |
-| `unary-prefix-increment-decrement` | pylint, ruff | parens | real false positive |
+| `unary-prefix-increment-decrement` | pylint, ruff | parens | not reported |
 | `undefined-export` | pylint, ruff | none found | |
 | `undefined-name` | pylint, ruff | loop variable shadow | not reported |
 |  |  | generics and class scope | not reported |
@@ -518,9 +518,9 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 |  |  | metaclass reuse | not reported |
 | `unnecessary-collection-call` | pylint, ruff | none found | |
 | `unnecessary-comprehension` | pylint, ruff | none found | |
-| `unnecessary-comprehension-in-call` | pylint, ruff | async comprehension | real false positive |
-| `unnecessary-lambda` | errorprone, pylint, ruff | keyword and reassigned | real false positive |
-| `unnecessary-list-comprehension-dict` | pylint, ruff | not convertible | real false positive |
+| `unnecessary-comprehension-in-call` | pylint, ruff | async comprehension | real false positive, fixed |
+| `unnecessary-lambda` | errorprone, pylint, ruff | keyword and reassigned | real false positive, fixed |
+| `unnecessary-list-comprehension-dict` | pylint, ruff | not convertible | real false positive, fixed |
 | `unnecessary-list-comprehension-set` | pylint, ruff | none found | |
 | `unused-class` | vulture | getattr by name | not reported |
 |  |  | all export | not reported |
@@ -542,6 +542,36 @@ Preset rules first, opt-in rules last. "none found" means the documentation read
 | `yield-from-in-async-function` | pylint, ruff | none found | |
 | `yield-outside-function` | pylint, ruff | none found | |
 | `yoda-conditions` | pylint, ruff | none found | |
+
+## For the owner: matters of taste
+
+Nothing here changed. Each would only make a rule quieter.
+
+| rule | exception | recommendation |
+|---|---|---|
+| `attribute-defined-outside-init` | a mixin class sets attributes its host defines | keep: the class name is a convention and the file does not show the host |
+| `bad-dunder-name` | protocols of libraries, such as `__rich_repr__` or `__get_pydantic_core_schema__` | keep: a list of library names never ends; a configured list of names would serve |
+| `logging-f-string` | an f-string message that also has `%` arguments | keep: the f-string is still built when the level is off |
+| `logging-string-format` | `format` with a format spec | keep: `%` formatting can write most specs |
+| `method-hidden` | a method decorated by an unknown decorator that may be property-like | keep: an exemption for every unknown decorator silences the rule for decorated methods |
+| `unused-argument` | callback parameters named `cb_` or `_cb` | keep: a leading underscore already says unused |
+| `unused-local-variable` | names such as `unused_x` or `dummy`; an annotated name read only by a comprehension variable | keep: `_` is the convention Ward reads |
+| `unused-import` | an import under `TYPE_CHECKING` that nothing names; `import x as _` | keep: the import does nothing |
+| `todo-comment` | a tag inside commented-out code | keep: the tag is still in the file |
+| `single-line-implicit-string-concatenation` | a raw literal next to a plain one | keep |
+| `line-length` | a line that is one long URL, or ends in a tool pragma | allow the URL-only line in a later release; keep the pragma |
+| `module-import-not-at-top-of-file` | imports after an `if` or `with` block | keep |
+| `hidden-field` | a name assigned in a module-level `except` handler | keep |
+
+## What the fixes change on the Python corpora
+
+The corpora were not run; the reports are rewritten once at the end of the release. Judged by the code, every fix only removes findings of the named rule:
+
+- the shapes and checks of the rules marked "fixed" above add exemptions and nothing else;
+- `typing.assert_never` and `typing_extensions.assert_never` now end a path in the flow graphs, so the other flow rules also lose any finding that needed a path through such a call;
+- the names a `# type:` comment writes now count as uses for `unused-import`.
+
+No fix reads anything new from another file, so no cache key changes. `return`-path analysis and the new exemptions read the file alone.
 
 ## Listed, not changed
 
