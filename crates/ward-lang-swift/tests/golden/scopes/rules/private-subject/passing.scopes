@@ -1,9 +1,19 @@
 module
   class Model @1:7
   constant ward1032_0 @6:5
+  function emit @7:6
   class @1:1
     variable changes @2:17
     variable names @3:9
+  function @7:1
+    block @7:13
+      variable local @8:9
+      constant other @9:9
+      lambda @10:10 open
+        variable inner @11:13
 references
   3:9 names write -> class variable names @3:9
   6:5 ward1032_0 write -> module constant ward1032_0 @6:5
+  8:9 local write -> block variable local @8:9
+  10:5 send read -> unresolved
+  11:13 inner write -> lambda variable inner @11:13

@@ -1,0 +1,8 @@
+== emit(0)
+graph emit(0)
+B0 [declaration@8, declaration@9, expression@10] -> B1
+  w:local w:inner
+  s:call PassthroughSubject(0)
+  s:call PassthroughSubject(0)
+  s:call send(1)
+B1 [exit]

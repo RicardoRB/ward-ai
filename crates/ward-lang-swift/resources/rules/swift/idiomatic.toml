@@ -51,6 +51,8 @@ not-inside = ["enum_case_pattern"]
 shape = [
   "(enum_case_name (| 'none' #none))",
 ]
+# a case with an associated value is never `Optional.none`
+not-parent-shape = ["(union_style_enum_case enum_case_name tuple_type)"]
 message = "enum case named none can conflict with Optional.none"
 '''
 
@@ -227,6 +229,12 @@ check = "forbidden-node"
 kinds = ["variable_declaration"]
 shape = [
   "(variable_declaration (| 'var' (variable_declaration_head .. 'var')) #hashValue ..)",
+]
+# only an instance property of type Int is the Hashable requirement
+parent-path = "declaration>class_member|struct_member|extension_member|union_style_enum_member|raw_value_style_enum_member"
+not-shape = [
+  "(variable_declaration (variable_declaration_head .. (^ 'static'|'class') ..) ..)",
+  "(variable_declaration .. (type_annotation ':' (! (| (type_identifier #Int) (type_identifier #Swift '.' (type_identifier #Int))))) ..)",
 ]
 message = "implement hash(into:) instead of hashValue"
 '''
@@ -455,8 +463,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration"]
 shape = [
-  "(function_declaration (function_head (attributes (attribute '@' #objc ..) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
-  "(variable_declaration (variable_declaration_head (attributes (attribute '@' #objc ..) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
+  "(function_declaration (function_head (attributes (attribute '@' #objc) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
+  "(variable_declaration (variable_declaration_head (attributes (attribute '@' #objc) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
 ]
 message = "@objc is redundant on an Interface Builder declaration"
 '''
@@ -586,6 +594,14 @@ check = "forbidden-node"
 kinds = ["function_declaration"]
 shape = [
   "(function_declaration 'func' .. (code_block '{' (postfix_expression #fatalError (function_call_argument_clause '(' .. ')')) '}'))",
+]
+# a `Never` helper is called for its effect, and a member of an unavailable type already is unavailable
+not-shape = [
+  "(function_declaration .. (function_signature .. (function_result arrow_operator (| (type_identifier #Never) (type_identifier #Swift '.' (type_identifier #Never))))) ..)",
+]
+every-ancestor-kinds = ["class_declaration", "struct_declaration", "extension_declaration", "union_style_enum", "raw_value_style_enum"]
+every-ancestor-not-shape = [
+  "(class_declaration|struct_declaration|extension_declaration|union_style_enum|raw_value_style_enum (^ (attribute '@' #available (^ #unavailable))) ..)",
 ]
 message = "an unimplemented function should be marked unavailable"
 '''
