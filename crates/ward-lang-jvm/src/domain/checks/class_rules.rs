@@ -1,5 +1,6 @@
 //! Checks on statement counts, caught exceptions, qualifiers, EJB fields, casts and logging.
 use crate::domain::tree_shapes::CAST_PARTS;
+use super::dominance::{dominated, member_start, written_targets};
 use super::call_match::call_arguments;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, simple_name};
 use super::imports;
@@ -366,11 +367,32 @@ pub fn cast_need() -> FactNeed {
     FactNeed::of(&["expression"], &[FactKind::Type])
 }
 
+/// Whether an `instanceof` of the same value and the type of the cast dominates the cast, and
+/// nothing in the member assigns the value.
+fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
+    let [_, ty, _, value] = cast.children.as_slice() else {
+        return false;
+    };
+    let raw = |written: &str| simple_name(written.split('<').next().unwrap_or_default()).to_owned();
+    let target = raw(&text(ty));
+    let subject = text(value);
+    let assigned = member_start(ancestors).is_some_and(|at| {
+        written_targets(ancestors[at]).iter().any(|(written, _)| text(written) == subject)
+    });
+    !assigned
+        && dominated(ancestors, cast, &|condition, truth| {
+            truth
+                && matches!(condition.children.as_slice(), [tested, word, checked, ..]
+                    if text(word) == "instanceof" && text(tested) == subject && raw(&text(checked)) == target)
+        })
+}
+
 /// A cast between two listed types.
 pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|k| k == "expression")
             .into_iter()
+            .filter(|visit| !narrowed(&visit.ancestors, visit.node))
             .map(|visit| visit.node)
             .filter(|cast| {
                 let parts = &cast.children;

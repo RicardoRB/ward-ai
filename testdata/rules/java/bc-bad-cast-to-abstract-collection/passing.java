@@ -10,3 +10,19 @@ class CastsOk {
     return (List<String>) items;
   }
 }
+
+class Guarded {
+  Object first(Collection<String> items) {
+    if (items instanceof List) {
+      return ((List<String>) items).get(0);
+    }
+    return items instanceof List<String> ? ((List<String>) items).get(1) : null;
+  }
+
+  Object early(Collection<String> items) {
+    if (!(items instanceof java.util.List)) {
+      return null;
+    }
+    return ((List<String>) items).get(0);
+  }
+}
