@@ -191,8 +191,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression _ '.' (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
-  "(expression (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
+  "(expression _ '.' (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ',' ..) ')'))))",
+  "(expression (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ',' ..) ')'))))",
 ]
 message = "format string contains \\n; use %n"
 '''
