@@ -24,3 +24,13 @@ class Outer {
 
   class Inner {}
 }
+
+@SpringBootApplication
+public class Application {
+  public static void main(String[] args) {}
+}
+
+@org.springframework.boot.autoconfigure.SpringBootApplication
+public class Service {
+  public static void main(String[] args) {}
+}

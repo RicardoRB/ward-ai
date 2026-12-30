@@ -16,3 +16,8 @@ class Pair {
     return new Pair();
   }
 }
+
+@Configuration
+public class Settings {
+  public static void main(String[] args) {}
+}
