@@ -560,6 +560,39 @@ const STANDARD: [&str; 12] = [
     "value",
 ];
 
+const LITERAL_TAGS: [&str; 3] = ["{@code", "{@literal", "{@snippet"];
+
+/// The byte ranges of a row that lie inside a tag whose content is literal text. `open` counts the
+/// braces of such a tag that are still open, from the rows before and for the rows after.
+fn literal_parts(row: &str, open: &mut usize) -> Vec<std::ops::Range<usize>> {
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for (at, c) in row.char_indices() {
+        if *open == 0 {
+            let starts = LITERAL_TAGS.iter().any(|tag| {
+                row[at..]
+                    .strip_prefix(tag)
+                    .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
+            });
+            if starts {
+                *open = 1;
+                from = at + 1;
+            }
+        } else if at >= from && c == '{' {
+            *open += 1;
+        } else if at >= from && c == '}' {
+            *open -= 1;
+            if *open == 0 {
+                parts.push(from..at);
+            }
+        }
+    }
+    if *open > 0 {
+        parts.push(from..row.len());
+    }
+    parts
+}
+
 /// An inline tag that Javadoc does not define.
 pub fn invalid_inline_tag() -> FindBoxed {
     let inline = regex("\\{@(\\w+)");
@@ -572,12 +605,16 @@ pub fn invalid_inline_tag() -> FindBoxed {
             .flat_map(|p| p.children.iter())
             .filter(|c| is_javadoc(c))
         {
+            // The braces still open in a `{@code ...}`, whose content is literal text.
+            let mut literal = 0_usize;
             for row in rows_of(comment) {
+                let written = literal_parts(&row.text, &mut literal);
                 for found in inline.captures_all(&row.text) {
                     let Some((start, _)) = found.range(0) else {
                         continue;
                     };
-                    if !STANDARD.contains(&found.text(1)) {
+                    let inside = written.iter().any(|part| part.contains(&start));
+                    if !inside && !STANDARD.contains(&found.text(1)) {
                         hits.push(Hit::with(
                             row.at(start, comment.span),
                             found.text(1).to_owned(),

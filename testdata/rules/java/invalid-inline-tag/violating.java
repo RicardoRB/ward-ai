@@ -12,3 +12,10 @@ final class Doubler {
     return 0;
   }
 }
+
+final class AfterCode {
+  /** After {@code {a}} comes {@bogus x}. */
+  int zero() {
+    return 0;
+  }
+}
