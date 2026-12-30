@@ -49,3 +49,21 @@ struct Z {
     self.a = a
   }
 }
+struct Wrapped {
+  var b: Int
+  init(@Clamped b: Int) {
+    self.b = b
+  }
+}
+struct Built {
+  let content: () -> Int
+  init(@Builder content: @escaping () -> Int) {
+    self.content = content
+  }
+}
+struct Deferred {
+  let make: () -> Int
+  init(make: @autoclosure () -> Int) {
+    self.make = make
+  }
+}

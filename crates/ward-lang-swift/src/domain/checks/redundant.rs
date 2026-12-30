@@ -127,6 +127,13 @@ fn type_of(node: &SyntaxNode) -> String {
     descendants(node, "type_annotation").first().and_then(|annotation| child(annotation, "type_")).map(compact).unwrap_or_default()
 }
 
+/// Whether a parameter has a wrapper, a result builder or `@autoclosure`, which the memberwise
+/// initializer of a plain property would not give it.
+fn changes_the_argument(parameter: &SyntaxNode) -> bool {
+    child(parameter, "attributes").is_some()
+        || descendants(parameter, "attribute").into_iter().any(|attribute| compact(attribute) == "@autoclosure")
+}
+
 fn is_synthesized(init: &SyntaxNode, properties: &[(String, String)]) -> bool {
     let plain = child(init, "initializer_head").map(compact).unwrap_or_default() == "init" && !has_token(init, "throws");
     let parameters = child(init, "parameter_clause").map(|clause| descendants(clause, "parameter")).unwrap_or_default();
@@ -138,6 +145,7 @@ fn is_synthesized(init: &SyntaxNode, properties: &[(String, String)]) -> bool {
             && type_of(parameter) == *type_
             && child(parameter, "external_parameter_name").is_none()
             && child(parameter, "default_argument_clause").is_none()
+            && !changes_the_argument(parameter)
     });
     let expected: Vec<String> = properties.iter().map(|(name, _)| format!("self.{name}={name}")).collect();
     let mut actual = Vec::new();

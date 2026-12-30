@@ -56,3 +56,24 @@ B0 [expression@49] -> B1
   s:param a @#parameter(0)
   s:write a@this(1)
 B1 [exit]
+== Wrapped#init(1)
+graph Wrapped#init(1)
+B0 [expression@55] -> B1
+  p:b r:b
+  s:param b @#parameter(0)
+  s:write b@this(1)
+B1 [exit]
+== Built#init(1)
+graph Built#init(1)
+B0 [expression@61] -> B1
+  p:content r:content
+  s:param content @#parameter(0)
+  s:write content@this(1)
+B1 [exit]
+== Deferred#init(1)
+graph Deferred#init(1)
+B0 [expression@67] -> B1
+  p:make r:make
+  s:param make @#parameter(0)
+  s:write make@this(1)
+B1 [exit]

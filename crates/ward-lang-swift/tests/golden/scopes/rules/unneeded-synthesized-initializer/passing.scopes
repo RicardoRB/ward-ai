@@ -7,6 +7,9 @@ module
   class X @33:8
   class Y @40:8
   class Z @46:8
+  class Wrapped @52:8
+  class Built @58:8
+  class Deferred @64:8
   class @1:1
     constant a @2:7
     variable b @3:7
@@ -50,6 +53,21 @@ module
     function @48:3
       parameter a @48:16
       block @48:24
+  class @52:1
+    variable b @53:7
+    function @54:3
+      parameter b @54:17
+      block @54:25
+  class @58:1
+    constant content @59:7
+    function @60:3
+      parameter content @60:17
+      block @60:47
+  class @64:1
+    constant make @65:7
+    function @66:3
+      parameter make @66:8
+      block @66:38
 references
   5:14 a read -> function parameter a @4:8
   6:14 c read -> function parameter c @4:16
@@ -62,3 +80,6 @@ references
   37:14 a read -> function parameter a @36:8
   43:14 a read -> function parameter a @42:15
   49:14 a read -> function parameter a @48:16
+  55:14 b read -> function parameter b @54:17
+  61:20 content read -> function parameter content @60:17
+  67:17 make read -> function parameter make @66:8
