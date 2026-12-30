@@ -335,12 +335,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-certainty = "low"
-shape = [
-  "(methodCall #cancel (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')'))",
-]
+check = "interrupting-cancel"
 message = "cancel(true) interrupts the thread that runs the task, which can leave shared state half updated; pass false unless this code passes on an interrupting cancellation it received"
 '''
 

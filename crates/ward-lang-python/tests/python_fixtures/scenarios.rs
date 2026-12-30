@@ -96,17 +96,19 @@ fn a_later_handler_of_a_base_class_declared_in_another_file_hides_the_finding() 
 }
 
 #[test]
-fn an_attribute_stored_on_a_foreign_object_is_reported_with_low_certainty() {
+fn an_attribute_stored_on_a_foreign_object_is_reported_only_when_the_project_owns_it() {
     use ward_analysis_api::domain::ir::Certainty;
     let own = "class Box:\n    def __init__(self):\n        self.size = 1\n";
     let foreign = "def open_store(g, sqlite3):\n    g.db = sqlite3.connect(\"x\")\n    g.db.row_factory = sqlite3.Row\n    return g.db\n";
+    let annotated = "from own import Box\n\n\ndef mark(box: Box):\n    box.label = 1\n";
     assert_eq!(
         symbol_certainties("unused-attribute", &[("own.py", own)], &[]),
         vec![("own.py:3".to_owned(), Certainty::High)]
     );
+    assert!(symbol_certainties("unused-attribute", &[("store.py", foreign)], &[]).is_empty());
     assert_eq!(
-        symbol_certainties("unused-attribute", &[("store.py", foreign)], &[]),
-        vec![("store.py:3".to_owned(), Certainty::Low)]
+        symbol_certainties("unused-attribute", &[("own.py", own), ("mark.py", annotated)], &[]),
+        vec![("mark.py:5".to_owned(), Certainty::High), ("own.py:3".to_owned(), Certainty::High)]
     );
 }
 
@@ -186,7 +188,7 @@ fn an_attribute_of_an_object_from_a_module_of_the_project_is_still_reported() {
     ];
     assert_eq!(
         symbol_certainties("unused-attribute", &sources, &[]),
-        vec![("app/boot.py:4".to_owned(), Certainty::Low)]
+        vec![("app/boot.py:4".to_owned(), Certainty::High)]
     );
 }
 

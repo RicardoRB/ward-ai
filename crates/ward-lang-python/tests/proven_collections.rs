@@ -2,9 +2,14 @@
 //! loop of `append` is reported only on a proven list, and a tested `remove` only on a proven set.
 #![forbid(unsafe_code)]
 
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
+use ward_analysis_engine::domain::check::ScopeView;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_lang_python::domain::checks::{Hit, check_and_remove_from_set, manual_list_copy};
+use ward_lang_python::domain::scopes::PythonScopes;
 
 /// What the checks prove about a receiver.
 #[derive(Debug, PartialEq, Eq)]
@@ -27,15 +32,15 @@ fn probed(source: &str) -> Vec<Held> {
         let name = receiver.trim_start();
         let indent = &receiver[..receiver.len() - name.len()];
         probes.push(lines.len() + 1);
-        lines.push(format!("{indent}for item in items:"));
-        lines.push(format!("{indent}    {name}.append(item)"));
+        lines.push(format!("{indent}for row in items:"));
+        lines.push(format!("{indent}    {name}.append(row)"));
         lines.push(format!("{indent}if item in {name}:"));
         lines.push(format!("{indent}    {name}.remove(item)"));
     }
     let text = lines.join("\n") + "\n";
     let tree = PythonFrontend::shape_text(&text).expect("parses");
     let unit = SourceUnit::new("m.py", AnalysisLanguage::Python, text).expect("unit");
-    let (lists, sets) = (starts(&manual_list_copy(&tree, &unit)), starts(&check_and_remove_from_set(&tree, &unit)));
+    let (lists, sets) = (starts(&manual_list_copy(&tree, &unit, &scopes(&unit, &tree))), starts(&check_and_remove_from_set(&tree, &unit)));
     let held = |line: usize| match (lists.contains(&line), sets.contains(&(line + 2))) {
         (true, false) => Held::List,
         (false, true) => Held::Set,
@@ -43,6 +48,12 @@ fn probed(source: &str) -> Vec<Held> {
         (true, true) => panic!("line {line} is proven a list and a set"),
     };
     probes.into_iter().map(held).collect()
+}
+
+fn scopes(unit: &SourceUnit, tree: &SyntaxNode) -> ScopeView {
+    let none: Arc<dyn BuiltinNames> = Arc::new(|_: &BTreeSet<String>| BTreeSet::new());
+    let analysis = Arc::new(PythonScopes::new(none));
+    ScopeView::new(analysis.analyze(unit, tree), analysis)
 }
 
 fn starts(hits: &[Hit]) -> Vec<usize> {

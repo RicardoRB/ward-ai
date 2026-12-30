@@ -2,6 +2,7 @@
 //! `MemberFacts` and `ConstantFacts` give it.
 
 use super::instantiate::{Subst, apply};
+use super::members::substitution;
 use super::model::{Decl, DeclKind, Member, Sig, TsType, needs_parentheses};
 use super::program::{Located, Lookup, Sym};
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, TypeKind, TypeMembers, TypeRef, TypeShape};
@@ -42,11 +43,21 @@ fn settle(ty: &TsType, depth: usize) -> Option<TsType> {
             let Some(sym) = reference.sym() else {
                 return reference.is_declared().then(|| ty.clone());
             };
-            match sym.of(DeclKind::Alias).first() {
-                Some(alias) if args.is_empty() && alias.decl.header.type_params.is_empty() && depth < MAX_DEPTH => {
-                    settle(&apply(&alias.decl.ty, &Subst::new(), Some(&alias.scope)), depth + 1)
-                }
-                _ => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, Some(reference.clone()))),
+            let mut generic = false;
+            let named = sym.of(DeclKind::Alias).first().filter(|alias| depth < MAX_DEPTH && args.len() >= alias.decl.header.type_params.len()).and_then(|alias| {
+                let params = &alias.decl.header.type_params;
+                let named = apply(&alias.decl.ty, &substitution(params, args), Some(&alias.scope));
+                // a generic alias of a union or an intersection, such as `L | (B & {})`, is what it
+                // names; one of any other type, such as a mapped type, stays the name it is
+                generic = !args.is_empty() || !params.is_empty();
+                (!generic || matches!(named, TsType::Union(_) | TsType::Inter(_))).then_some(named)
+            });
+            let kept = || settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, Some(reference.clone())));
+            match named {
+                // a generic alias with a part that is not read keeps its name
+                Some(named) if generic => settle(&named, depth + 1).or_else(kept),
+                Some(named) => settle(&named, depth + 1),
+                None => kept(),
             }
         }
         TsType::Named(name, args, reference) => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, reference.clone())),
@@ -73,6 +84,7 @@ pub fn target(owner: &str, name: &str, sig: &Sig, is_static: bool) -> CallTarget
         return_type: type_ref(&sig.returns),
         is_static,
         is_varargs: sig.is_varargs(),
+        type_parameters: sig.type_params.clone(),
         ..CallTarget::default()
     }
 }

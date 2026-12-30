@@ -1,19 +1,26 @@
 const sorted = [10, 9, 1].sort();
 const copy = [3, 2].toSorted();
-const unknown = values.sort();
-const mixed = Array.from(values).sort();
-const wrapped = new Array(count).sort();
-const other = Buffer.from(values).sort();
-const named = new Float32List(4).sort();
-function plain(values) {
-  const list = [...values];
-  list.sort();
+
+function ranked() {
+  const scores = [4, 25, 100];
+  scores.sort();
+  return scores.toSorted();
 }
+
 class Scores {
-  held = [];
+  held = [10, 1];
   order() {
     this.held.sort();
   }
 }
-values.slice(1).sort();
-Array.from(values).filter(Boolean).toSorted();
+
+const days = [new Date(2024, 1, 1), new Date(2023, 1, 1)];
+days.sort();
+
+const lengths = Object.keys(config).map(() => 1);
+lengths.sort();
+
+const seed = 7;
+[seed, limit].sort();
+
+[{ id: 2 }, { id: 1 }].sort();

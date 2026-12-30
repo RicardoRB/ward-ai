@@ -4,15 +4,17 @@ use super::message_only;
 use crate::domain::checks::scoped::support::{Scoped, ViewedCheck};
 use crate::domain::checks::symbols::array_sort::ArraySortCompareCheck;
 use crate::domain::checks::symbols::atomic::AtomicUpdateCheck;
+use crate::domain::checks::symbols::catch_variable::UnknownCatchVariableCheck;
 use crate::domain::checks::symbols::effects::{AsyncEffectCheck, EffectCleanupCheck};
 use crate::domain::checks::symbols::hooks::ExhaustiveDependenciesCheck;
 use crate::domain::checks::symbols::keys::RandomKeyCheck;
+use crate::domain::checks::symbols::new_cap::NewCapCheck;
 use crate::domain::checks::symbols::props::ComponentPropsCheck;
 use crate::domain::checks::symbols::qualifier::UnnecessaryQualifierCheck;
 use crate::domain::checks::symbols::render::{MutatedStateCheck, SetStateInRenderCheck};
 use crate::domain::checks::symbols::qwik::{HookUsageCheck, LoaderLocationCheck, SerializableScopeCheck};
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 /// A factory of a check that reads the scopes and whose only parameter is its message.
 fn scoped_message<C: ViewedCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
@@ -27,6 +29,17 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             CheckFactory::new(|body: &RuleBody| {
                 Ok(BuiltCheck::Unit(Box::new(ArraySortCompareCheck(body.required("message")?))))
             }),
+        ),
+        (
+            "node-unknown-catch-variable".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let check = UnknownCatchVariableCheck::new(body.required("message")?).map_err(BodyError::Invalid)?;
+                Ok(BuiltCheck::Unit(Box::new(check)))
+            }),
+        ),
+        (
+            "node-new-cap".to_owned(),
+            CheckFactory::new(|body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(NewCapCheck(body.required("message")?))))),
         ),
         ("node-unnecessary-qualifier".to_owned(), message_only(UnnecessaryQualifierCheck::new)),
         (

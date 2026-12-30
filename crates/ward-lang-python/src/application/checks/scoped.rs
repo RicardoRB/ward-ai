@@ -7,7 +7,7 @@ use ward_analysis_api::domain::scope::ScopeKind;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([
+    let mut all = BTreeMap::from([
         (
             "unused-import-binding".to_owned(),
             scoped_unit(|| Box::new(c::unused_import_binding)),
@@ -101,7 +101,27 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             scoped_limit("max", c::variable_distance),
         ),
         ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
-    ])
+    ]);
+    all.extend(comprehension_checks());
+    all
+}
+
+/// The loops that a comprehension or a copy replaces, told apart by where their names are read.
+fn comprehension_checks() -> [(String, CheckFactory); 3] {
+    [
+        (
+            "manual-list-copy".to_owned(),
+            scoped_unit(|| Box::new(c::manual_list_copy)),
+        ),
+        (
+            "manual-list-comprehension".to_owned(),
+            scoped_unit(|| Box::new(c::manual_list_comprehension)),
+        ),
+        (
+            "manual-dict-comprehension".to_owned(),
+            scoped_unit(|| Box::new(c::manual_dict_comprehension)),
+        ),
+    ]
 }
 
 fn outside_scope(body: &RuleBody) -> Result<ScopedBoxed, BodyError> {

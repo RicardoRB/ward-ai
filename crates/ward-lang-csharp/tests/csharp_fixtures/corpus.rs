@@ -7,7 +7,9 @@ use precision::{changed, found_places, label_problems, limit, read_corpus, rule_
 use std::fs;
 use std::path::Path;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::domain::check::is_generated_source;
+use ward_analysis_engine::domain::rule::{ProjectFiles, is_wanted};
 use ward_lang_csharp::domain::types::{ProjectFlag, ProjectFlags, ProjectSettings};
 use super::common::{repository, rules, engine};
 use super::project::with_project_types;
@@ -29,6 +31,31 @@ pub fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
     let nullable = nullable_folders(corpus).into_iter().map(|folder| ProjectSettings { directory: [corpus, folder].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"), nullable: Some("enable".to_owned()), ..base.clone() });
     let nullable: Vec<ProjectSettings> = nullable.collect();
     std::iter::once(base).chain(nullable).collect()
+}
+
+/// The files of a corpus as the gate gives them to a project check, named as its units are.
+pub fn corpus_files(corpus: &str, root: &Path, supports: &[FrontendSupport]) -> ProjectFiles {
+    let wanted = supports.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
+    let mut texts = std::collections::BTreeMap::new();
+    let mut existing = std::collections::BTreeSet::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(&dir).expect("corpus folder").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let name = format!("{corpus}/{}", path.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/"));
+            if is_wanted(&wanted, &name)
+                && let Ok(text) = fs::read_to_string(&path)
+            {
+                texts.insert(name.clone(), text);
+            }
+            existing.insert(name);
+        }
+    }
+    ProjectFiles::with_existing(texts, existing)
 }
 
 /// The rules whose findings, or some of them, depend on the project having the version with what they
@@ -113,7 +140,8 @@ pub fn the_corpora_give_the_committed_counts() {
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let mut found = result.findings().to_vec();
-        found.extend(engine.0.run_project(&units, &supports, &others));
+        let root = repository().join("target/corpus/out/csharp").join(folder);
+        found.extend(engine.0.run_project_with_files(&units, &supports, &others, &corpus_files(name, &root, &engine.1)));
         let real = with_project_types(&engine.1, &units, real_settings(name));
         let by_project = engine.0.run(&units, &real, &decided);
         assert!(by_project.execution_errors().is_empty(), "{name}: {:?}", by_project.execution_errors());

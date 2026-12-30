@@ -127,7 +127,7 @@ fn reportable(function: &SyntaxNode) -> bool {
         && !has_token(function, "await")
         && !carries(function, "override")
         // `@concurrent` is only valid on an async function, so it cannot be dropped.
-        &&!carries(function, "concurrent")
+        && !carries(function, "concurrent")
 }
 
 /// Whether the modifiers or attributes of the function hold `word`. An `override` has the

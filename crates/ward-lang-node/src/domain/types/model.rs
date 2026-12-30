@@ -252,6 +252,9 @@ impl Decl {
     pub const MODULE: u32 = 16;
     /// A function declaration that has a body, which is not one of its overloads.
     pub const IMPLEMENTATION: u32 = 32;
+    /// An alias of a type that the parser does not read and that is certainly neither `any` nor
+    /// `unknown`.
+    pub const NOT_ANY: u32 = 64;
 
     pub const fn has(&self, flag: u32) -> bool {
         self.flags & flag != 0

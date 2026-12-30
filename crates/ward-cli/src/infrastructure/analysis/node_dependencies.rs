@@ -148,25 +148,64 @@ fn tsconfigs(root: &Path, files: &BTreeSet<String>, packages: &[NodePackage]) ->
             config.is_file().then(|| {
                 let loaded = load(root, &config, packages, 0);
                 let unchecked_index = loaded.unchecked_index.or_else(|| referenced_index_option(root, &config, packages));
-                NodeTsConfig { directory, unchecked_index, ..loaded }
+                let strict_bind = bind_option(&loaded).or_else(|| referenced_bind_option(root, &config, packages));
+                NodeTsConfig { directory, unchecked_index, strict_bind, ..loaded }
             })
         })
         .collect()
 }
 
-/// `noUncheckedIndexedAccess` of a config that leaves its files to those it references: on when one
-/// of them sets it. The references of a referenced config are not followed.
-fn referenced_index_option(root: &Path, config: &Path, packages: &[NodePackage]) -> Option<bool> {
+/// The configs that `config` references. The references of a referenced config are not followed.
+fn referenced(root: &Path, config: &Path, packages: &[NodePackage]) -> Vec<NodeTsConfig> {
     let json = read(config);
-    let references = json.get("references")?.as_array()?;
+    let references = json.get("references").and_then(Value::as_array);
     references
-        .iter()
+        .into_iter()
+        .flatten()
         .filter_map(|reference| {
             let path = normalize(&directory_of(config).join(reference.get("path")?.as_str()?));
             let file = if path.is_dir() { path.join(TSCONFIG) } else { path };
-            load(root, &file, packages, 0).unchecked_index
+            Some(load(root, &file, packages, 0))
         })
-        .reduce(|one, other| one || other)
+        .collect()
+}
+
+/// `noUncheckedIndexedAccess` of a config that leaves its files to those it references: on when one
+/// of them sets it.
+fn referenced_index_option(root: &Path, config: &Path, packages: &[NodePackage]) -> Option<bool> {
+    referenced(root, config, packages).into_iter().filter_map(|referenced| referenced.unchecked_index).reduce(|one, other| one || other)
+}
+
+/// `strictBindCallApply` of one config with its bases: the option wins over `strict`.
+fn bind_option(config: &NodeTsConfig) -> Option<bool> {
+    config.strict_bind.or(config.strict)
+}
+
+/// `strictBindCallApply` of a config that leaves its files to those it references: off only when
+/// each of them is off, since not knowing it is the safe answer.
+fn referenced_bind_option(root: &Path, config: &Path, packages: &[NodePackage]) -> Option<bool> {
+    let referenced = referenced(root, config, packages);
+    let every_off = !referenced.is_empty() && referenced.iter().all(|referenced| bind_option(referenced) == Some(false));
+    (every_off && has_no_files(root, config, packages)).then_some(false)
+}
+
+/// Whether `config` has no files of its own: `files` or `include` is set and neither has an entry.
+fn has_no_files(root: &Path, config: &Path, packages: &[NodePackage]) -> bool {
+    let lists = ["files", "include"].map(|key| lists_files(root, config, key, packages, 0));
+    lists.iter().any(Option::is_some) && !lists.contains(&Some(true))
+}
+
+/// Whether the list `key` of `config`, or else of the last config it extends that sets it, has an
+/// entry. A base that cannot be found may have one.
+fn lists_files(root: &Path, config: &Path, key: &str, packages: &[NodePackage], depth: usize) -> Option<bool> {
+    let json = read(config);
+    if let Some(list) = json.get(key) {
+        return Some(list.as_array().is_none_or(|entries| !entries.is_empty()));
+    }
+    extended(&json, depth).into_iter().rev().find_map(|base| {
+        let target = extends_target(root, directory_of(config), base, packages);
+        target.map_or(Some(true), |base| lists_files(root, &base, key, packages, depth + 1))
+    })
 }
 
 fn parent(path: &str) -> &str {
@@ -181,16 +220,19 @@ fn load(root: &Path, config: &Path, packages: &[NodePackage], depth: usize) -> N
     let options = json.get("compilerOptions").and_then(Value::as_object).unwrap_or(&empty);
     let directory = directory_of(config);
     let base_url = options.get("baseUrl").and_then(Value::as_str).map(|value| relative(root, &directory.join(value))).or(inherited.base_url);
-    let unchecked_index = options.get("noUncheckedIndexedAccess").and_then(Value::as_bool).or(inherited.unchecked_index);
+    let flag = |name: &str| options.get(name).and_then(Value::as_bool);
+    let unchecked_index = flag("noUncheckedIndexedAccess").or(inherited.unchecked_index);
+    let strict = flag("strict").or(inherited.strict);
+    let strict_bind = flag("strictBindCallApply").or(inherited.strict_bind);
     let Some(declared) = options.get("paths").and_then(Value::as_object) else {
-        return NodeTsConfig { base_url, unchecked_index, ..inherited };
+        return NodeTsConfig { base_url, unchecked_index, strict, strict_bind, ..inherited };
     };
     let paths_base = Some(base_url.clone().unwrap_or_else(|| relative(root, directory)));
     let paths = declared
         .iter()
         .filter_map(|(pattern, value)| Some((pattern.clone(), value.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect())))
         .collect();
-    NodeTsConfig { directory: String::new(), base_url, paths_base, paths, unchecked_index }
+    NodeTsConfig { directory: String::new(), base_url, paths_base, paths, unchecked_index, strict, strict_bind }
 }
 
 /// The `extends` values of a config, none past the depth the chain is followed to.
@@ -206,9 +248,11 @@ fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[
     extended(json, depth).into_iter().map(|extended| base(root, config, extended, packages, depth)).fold(NodeTsConfig::default(), |earlier, later| {
         let base_url = later.base_url.clone().or_else(|| earlier.base_url.clone());
         let unchecked_index = later.unchecked_index.or(earlier.unchecked_index);
+        let strict = later.strict.or(earlier.strict);
+        let strict_bind = later.strict_bind.or(earlier.strict_bind);
         // the later config wins, and `paths` are never merged
         let kept = if later.paths_base.is_some() { later } else { earlier };
-        NodeTsConfig { base_url, unchecked_index, ..kept }
+        NodeTsConfig { base_url, unchecked_index, strict, strict_bind, ..kept }
     })
 }
 
@@ -429,5 +473,60 @@ mod tests {
         let read: Vec<bool> = folders.iter().map(|folder| ward_lang_node::domain::dependency::index_may_be_undefined(&layout, &format!("{folder}/a.ts"))).collect();
         fs::remove_dir_all(&dir).expect("clean");
         assert_eq!(read, [true, true, true, false, true, false, false]);
+    }
+
+    #[test]
+    fn the_bind_option_is_read_from_the_config_its_bases_and_its_references() {
+        let dir = std::env::temp_dir().join(format!("ward-node-bind-option-{}", std::process::id()));
+        crate::infrastructure::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
+        let off = r#"{"compilerOptions": {"strictBindCallApply": false}}"#;
+        let on = r#"{"compilerOptions": {"strictBindCallApply": true}}"#;
+        write(&dir, "node_modules/@acme/loose/tsconfig.json", off);
+        write(&dir, "off.json", off);
+        write(&dir, "on.json", on);
+        write(&dir, "strict.json", r#"{"compilerOptions": {"strict": true}}"#);
+        write(&dir, "plain.json", "{}");
+        write(&dir, "including.json", r#"{"include": ["src"]}"#);
+        let configs = [
+            ("off", off.to_owned(), Some(false)),
+            ("on", on.to_owned(), Some(true)),
+            ("strict", r#"{"compilerOptions": {"strict": true}}"#.to_owned(), Some(true)),
+            ("loose", r#"{"compilerOptions": {"strict": false}}"#.to_owned(), Some(false)),
+            ("off-under-strict", r#"{"compilerOptions": {"strict": true, "strictBindCallApply": false}}"#.to_owned(), Some(false)),
+            ("on-without-strict", r#"{"compilerOptions": {"strict": false, "strictBindCallApply": true}}"#.to_owned(), Some(true)),
+            ("strict-over-base", r#"{"extends": "../off.json", "compilerOptions": {"strict": true}}"#.to_owned(), Some(false)),
+            ("strict-off-over-base", r#"{"extends": "../on.json", "compilerOptions": {"strict": false}}"#.to_owned(), Some(true)),
+            ("path", r#"{"extends": "../off.json"}"#.to_owned(), Some(false)),
+            ("installed", r#"{"extends": "@acme/loose/tsconfig.json"}"#.to_owned(), Some(false)),
+            ("paths", r#"{"extends": "../off.json", "compilerOptions": {"paths": {}}}"#.to_owned(), Some(false)),
+            ("later-wins", r#"{"extends": ["../off.json", "../on.json"]}"#.to_owned(), Some(true)),
+            ("earlier-kept", r#"{"extends": ["../off.json", "../plain.json"]}"#.to_owned(), Some(false)),
+            ("option-over-later-strict", r#"{"extends": ["../off.json", "../strict.json"]}"#.to_owned(), Some(false)),
+            ("references-off", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../loose"}]}"#.to_owned(), Some(false)),
+            ("references-one-unset", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../plain.json"}]}"#.to_owned(), None),
+            ("references-one-on", r#"{"files": [], "references": [{"path": "../off.json"}, {"path": "../strict.json"}]}"#.to_owned(), None),
+            ("references-none", r#"{"files": [], "references": []}"#.to_owned(), None),
+            ("references-no-file-list", r#"{"references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-include-empty", r#"{"include": [], "references": [{"path": "../off.json"}]}"#.to_owned(), Some(false)),
+            ("references-with-include", r#"{"files": [], "include": ["src"], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-with-files", r#"{"files": ["a.ts"], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-inherited-include", r#"{"extends": "../including.json", "files": [], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("references-emptied-include", r#"{"extends": "../including.json", "files": [], "include": [], "references": [{"path": "../off.json"}]}"#.to_owned(), Some(false)),
+            ("references-base-not-found", r#"{"extends": "../absent.json", "files": [], "references": [{"path": "../off.json"}]}"#.to_owned(), None),
+            ("own-over-references", r#"{"compilerOptions": {"strict": true}, "references": [{"path": "../off.json"}]}"#.to_owned(), Some(true)),
+            ("unset", "{}".to_owned(), None),
+        ];
+        for (folder, text, _) in &configs {
+            write(&dir, &format!("{folder}/tsconfig.json"), text);
+        }
+        let folders = configs.iter().map(|(folder, ..)| *folder).chain(["none"]);
+        let layout = layout(&dir, folders.map(|folder| format!("{folder}/a.ts")).collect());
+        let read: Vec<(&str, Option<bool>)> = configs.iter().map(|(folder, ..)| (*folder, layout.tsconfigs.iter().find(|config| config.directory == *folder).and_then(|config| config.strict_bind))).collect();
+        let any: Vec<&str> = configs.iter().map(|(folder, ..)| *folder).chain(["none"]).filter(|folder| ward_lang_node::domain::dependency::bind_gives_any(&layout, &format!("{folder}/a.ts"))).collect();
+        fs::remove_dir_all(&dir).expect("clean");
+        let expected: Vec<(&str, Option<bool>)> = configs.iter().map(|(folder, _, value)| (*folder, *value)).collect();
+        assert_eq!(read, expected);
+        let off: Vec<&str> = configs.iter().filter(|(.., value)| *value == Some(false)).map(|(folder, ..)| *folder).collect();
+        assert_eq!(any, off);
     }
 }

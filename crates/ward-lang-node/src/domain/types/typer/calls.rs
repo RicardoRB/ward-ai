@@ -2,6 +2,7 @@
 //! `ArgumentTyper`, `Calls`, `Callables` and `ParamContext` choose it.
 
 use super::Typer;
+use super::chains::Stops;
 use crate::domain::types::exprs::{self, SINGLE, member_name, name_of};
 use crate::domain::types::instantiate::{Subst, apply, apply_sig};
 use crate::domain::types::literals::widen;
@@ -53,7 +54,11 @@ impl<'t> Typer<'t> {
             (Some(target), _) => self.via_name(target, &types),
         }?;
         // `a?.b()` is `undefined` when `a` is missing
-        let returns = if exprs::is_optional(&callee_parts) && call.returns.is_known() { join(call.returns, TsType::named("undefined")) } else { call.returns };
+        let returns = match self.stops(&found) {
+            Stops::May if call.returns.is_known() => join(call.returns, TsType::named("undefined")),
+            Stops::Unsure => TsType::Unknown,
+            _ => call.returns,
+        };
         Some(Call { returns, ..call })
     }
 
@@ -75,7 +80,7 @@ impl<'t> Typer<'t> {
         Some(Call { returns: inferred, is_static: true, ..call })
     }
 
-    fn declaration(&self, name: &SyntaxNode) -> Option<&'t SyntaxNode> {
+    pub(super) fn declaration(&self, name: &SyntaxNode) -> Option<&'t SyntaxNode> {
         let binding = self.model.reference(&name.span)?.resolved.as_ref()?;
         self.model.site(&binding.declaration).map(|site| site.node)
     }
@@ -106,7 +111,10 @@ impl<'t> Typer<'t> {
         let args = self.argument_types(&arguments, &[]);
         let instance = TsType::Named(type_name.clone(), self.type_arguments(&parts(target)), Some(reference));
         let declared = pick(&constructors(&sym), &args).map_or_else(|| Sig { type_params: Vec::new(), params: Vec::new(), returns: instance.clone(), guard: None }, |(sig, _)| sig);
-        let chosen = Sig { type_params: declared.type_params, params: declared.params, returns: instance.clone(), guard: None };
+        // the parameters of a constructor may name a type parameter of its class
+        let mut type_params = declared.type_params;
+        type_params.extend(sym.of(DeclKind::Class).into_iter().flat_map(|located| located.decl.header.type_params.iter().cloned()));
+        let chosen = Sig { type_params, params: declared.params, returns: instance.clone(), guard: None };
         Some(Call { owner: type_name, name: "<init>".to_owned(), sig: chosen, returns: instance, is_static: false })
     }
 
@@ -120,7 +128,7 @@ impl<'t> Typer<'t> {
             .collect()
     }
 
-    fn context_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
+    pub(super) fn context_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
         let found = parts(callee);
         if let Some(name) = member_name(&found) {
             return self.find_member(&non_null(self.type_of(found[0])), &name).map(|member| if member.sigs.is_empty() { callable(&member.ty) } else { member.sigs }).unwrap_or_default();
@@ -128,14 +136,24 @@ impl<'t> Typer<'t> {
         callable(&self.type_of(callee))
     }
 
+    /// The signatures of a callee typed as an intersection of function types, none when a part of
+    /// it is no written function type: that part may add a signature that is not read here.
+    pub(super) fn intersected_sigs(&self, callee: &'t SyntaxNode) -> Vec<Sig> {
+        let found = parts(callee);
+        let ty = match member_name(&found) {
+            Some(name) => self.find_member(&non_null(self.type_of(found[0])), &name).map(|member| member.ty),
+            None => Some(self.type_of(callee)),
+        };
+        let Some(TsType::Inter(intersected)) = ty else { return Vec::new() };
+        let written = intersected.iter().all(|part| matches!(part, TsType::Fn(_)));
+        if written { intersected.iter().flat_map(callable).collect() } else { Vec::new() }
+    }
+
     fn argument_types(&self, arguments: &[&'t SyntaxNode], sigs: &[Sig]) -> Vec<TsType> {
-        let function = |argument: &'t SyntaxNode| function_of(exprs::argument_value(argument)).is_some();
+        let function = |argument: &'t SyntaxNode| is_function_argument(argument);
         // the arguments that are no function decide the overload, and with it the types that the
         // parameters of the others get
-        let values: Vec<TsType> = arguments
-            .iter()
-            .map(|argument| if exprs::is_spread(argument) || function(argument) { TsType::Unknown } else { self.type_of(exprs::argument_value(argument)) })
-            .collect();
+        let values = self.value_types(arguments);
         let context = fitting(sigs, &values)
             .filter(|sig| arguments.iter().enumerate().all(|(index, argument)| function(argument) || settles(sigs, &values, index, sig)));
         let context = context.map(|sig| apply_sig(&Sig { type_params: Vec::new(), ..sig.clone() }, &inferred(sig, &values), None));
@@ -148,6 +166,14 @@ impl<'t> Typer<'t> {
             types[index] = self.type_of(value);
         }
         types
+    }
+
+    /// The types of the arguments that are no function, unknown for one that is or is spread.
+    pub(super) fn value_types(&self, arguments: &[&'t SyntaxNode]) -> Vec<TsType> {
+        arguments
+            .iter()
+            .map(|argument| if exprs::is_spread(argument) || is_function_argument(argument) { TsType::Unknown } else { self.type_of(exprs::argument_value(argument)) })
+            .collect()
     }
 
     fn contextualize_function(&self, node: &SyntaxNode, expected: &TsType) {
@@ -165,7 +191,7 @@ fn via_type(callee: &TsType, args: &[TsType]) -> Option<Call> {
     pick(&callable(callee), args).map(|(sig, returns)| Call { owner: String::new(), name, sig, returns, is_static: true })
 }
 
-fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
     if exprs::is_name_kind(&target.kind) {
         return Some(target);
     }
@@ -176,8 +202,12 @@ fn constructed_name(target: &SyntaxNode) -> Option<&SyntaxNode> {
     constructed_name(found[0])
 }
 
-fn constructors(sym: &Sym) -> Vec<Sig> {
+pub(super) fn constructors(sym: &Sym) -> Vec<Sig> {
     sym.of(DeclKind::Class).into_iter().flat_map(|located| located.decl.header.constructs.iter().map(|sig| apply_sig(sig, &Subst::new(), Some(&located.scope)))).collect()
+}
+
+fn is_function_argument(argument: &SyntaxNode) -> bool {
+    function_of(exprs::argument_value(argument)).is_some()
 }
 
 fn function_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -241,7 +271,29 @@ pub fn pick(sigs: &[Sig], args: &[TsType]) -> Option<(Sig, TsType)> {
 }
 
 fn fitting<'s>(sigs: &'s [Sig], args: &[TsType]) -> Option<&'s Sig> {
-    sigs.iter().find(|sig| sig.accepts(args.len()) && compatible(sig, args))
+    let applies = |sig: &&Sig| sig.accepts(args.len()) && compatible(sig, args);
+    // as the compiler does, first the overloads that take each `any` as it is: a later generic one
+    // goes before an earlier one that asks an `any` argument for a type
+    let strict = || sigs.iter().filter(applies).find(|sig| keeps_any(sig, args));
+    let any = args.iter().any(|arg| arg.name() == Some("any"));
+    any.then(strict).flatten().or_else(|| sigs.iter().find(applies))
+}
+
+/// Whether every `any` argument meets a parameter typed `any`, `unknown` or a type parameter of
+/// `sig` that no callback writes another type for: the written type is then the inferred one.
+fn keeps_any(sig: &Sig, args: &[TsType]) -> bool {
+    let takes = |param: &Param| element_type(param).name().is_some_and(|name| matches!(name, "any" | "unknown") || (sig.type_params.iter().any(|own| own == name) && !written_by_a_callback(sig, args, name)));
+    args.iter().enumerate().filter(|(_, arg)| arg.name() == Some("any")).all(|(index, _)| parameter(sig, index).is_none_or(takes))
+}
+
+/// Whether a function among `args` has a parameter of a known type other than `any` where `sig`
+/// asks for one of type `name`.
+fn written_by_a_callback(sig: &Sig, args: &[TsType], name: &str) -> bool {
+    let written = |declared: &Param, given: &Param| declared.ty.name() == Some(name) && given.ty.is_known() && given.ty.name() != Some("any");
+    args.iter().enumerate().any(|(index, arg)| match (parameter(sig, index).map(element_type), arg) {
+        (Some(TsType::Fn(declared)), TsType::Fn(given)) => declared.params.iter().zip(&given.params).any(|(declared, given)| written(declared, given)),
+        _ => false,
+    })
 }
 
 /// Whether the argument at `index` leaves no doubt that the call picks `sig`: the other overloads
@@ -256,18 +308,18 @@ fn settles(sigs: &[Sig], args: &[TsType], index: usize, sig: &Sig) -> bool {
 }
 
 /// The type one argument has for `param`: the element of a rest parameter.
-fn element_type(param: &Param) -> &TsType {
+pub(super) fn element_type(param: &Param) -> &TsType {
     match (&param.ty, param.rest) {
         (TsType::Arr(element), true) => element.as_ref(),
         (ty, _) => ty,
     }
 }
 
-fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
+pub(super) fn parameter(sig: &Sig, index: usize) -> Option<&Param> {
     sig.params.get(index).or_else(|| if sig.is_varargs() { sig.params.last() } else { None })
 }
 
-fn compatible(sig: &Sig, args: &[TsType]) -> bool {
+pub(super) fn compatible(sig: &Sig, args: &[TsType]) -> bool {
     args.iter().enumerate().all(|(index, arg)| parameter(sig, index).is_none_or(|param| !clash(element_type(param), arg)))
 }
 

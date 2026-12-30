@@ -36,7 +36,7 @@ fn check(warm: &Project, step: &str) -> (Vec<String>, usize) {
 }
 
 /// Edits `edited`, which holds [`BYTES`] with what `files` put around it: another body, another
-/// return type, as it was, removed, and added again. `reaching` units reach it.
+/// return type, removed, added again, and as it was. `reaching` units reach it.
 fn follows(name: &str, files: &[(&str, &str)], edited: &str, reaching: usize) {
     let itself = usize::from(edited.starts_with("src/"));
     let warm = project(files);
@@ -50,12 +50,13 @@ fn follows(name: &str, files: &[(&str, &str)], edited: &str, reaching: usize) {
     let (changed, analysed) = check(&warm, name);
     assert!(changed.len() > base.len(), "{name}: the type changed: {changed:?}");
     assert_eq!(analysed, reaching, "{name}");
+    // a call whose type is unknown is not reported, so the finding goes with the file
+    std::fs::remove_file(warm.0.join(edited)).expect("remove");
+    assert_eq!(check(&warm, name).0, base, "{name}: removed");
+    warm.write(edited, NUMBERS);
+    assert_eq!(check(&warm, name).0, changed, "{name}: restored");
     warm.write(edited, BYTES);
     assert_eq!(check(&warm, name).0, base, "{name}: back");
-    std::fs::remove_file(warm.0.join(edited)).expect("remove");
-    assert_ne!(check(&warm, name).0, base, "{name}: removed");
-    warm.write(edited, BYTES);
-    assert_eq!(check(&warm, name).0, base, "{name}: restored");
 }
 
 #[test]
@@ -106,11 +107,11 @@ fn typescript_file_reached_through_a_file_that_is_no_unit_is_part_of_the_cache_k
 #[test]
 fn typescript_excluded_file_that_does_not_parse_is_read_again_once_it_does() {
     let warm = project(&[("src/use.ts", "import { load } from '../lib/load';\n\nload().sort();\n")]);
-    warm.write("lib/load.ts", "export function load(: Uint8Array {\n");
+    warm.write("lib/load.ts", "export function load(: number[] {\n");
     let (broken, _) = check(&warm, "broken");
-    warm.write("lib/load.ts", BYTES);
+    warm.write("lib/load.ts", NUMBERS);
     let (repaired, _) = check(&warm, "repaired");
-    assert_ne!(repaired, broken);
+    assert!(repaired.len() > broken.len(), "{repaired:?}");
 }
 
 /// Checks `src/use.ts` as the check after an edit does, and gives what it reports and whether it

@@ -29,5 +29,8 @@ fn the_types_digest_changes_with_the_declarations_and_the_declared_globals_only(
     assert!(!base.is_empty());
     assert_eq!(digest("// note\nexport function load(): number {\n      return 1;\n}\n"), base);
     assert_ne!(digest("export function load(): string { return ''; }\n"), base);
+    // a type the parser does not read is kept only as whether it is certainly not `any`
+    let mapped = digest("export type Shape<T> = { [k in keyof T]: k };\n");
+    assert_ne!(digest("export type Shape<T> = T extends string ? any : T;\n"), mapped);
     assert_ne!(digest("/* global host */\nexport function load(): number { return 1; }\n"), base);
 }

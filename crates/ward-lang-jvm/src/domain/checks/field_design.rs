@@ -254,7 +254,7 @@ fn assigns_first(method: &SyntaxNode, name: &str) -> bool {
     starts.sort_unstable();
     !starts.is_empty()
         // the first mention is the written target itself, so nothing reads the field before
-        &&(target.start_offset()..=target.start_offset() + THIS_PREFIX).contains(&starts[0])
+        && (target.start_offset()..=target.start_offset() + THIS_PREFIX).contains(&starts[0])
         && starts
             .iter()
             .filter(|&&at| at >= target.start_offset() && at < target.end_offset())
