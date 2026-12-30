@@ -4,7 +4,7 @@ use super::jnodes::{
     annotation_texts, array_names, field_names, imported, is_object, kid, members_of, methods_of,
     modifiers, name, parameter_types, resolves, simple_name,
 };
-use super::jsyntax::annotations_of;
+use super::jsyntax::{annotations_of, modifier_texts};
 use super::members;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -143,6 +143,45 @@ pub fn misplaced_scope() -> FindBoxed {
     })
 }
 
+/// Whether the array does not leave the class: a private method returns it and every call only
+/// reads its length or an element, or iterates it.
+fn stays_inside(root: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let Some(at) = ancestors.iter().rposition(|a| a.kind == members::METHOD) else {
+        return false;
+    };
+    let Some(holder) = ancestors[..at].iter().rfind(|a| a.kind == "classBodyDeclaration") else {
+        return false;
+    };
+    if !modifier_texts(holder).iter().any(|m| m == "private") {
+        return false;
+    }
+    let method = name(ancestors[at]);
+    let referred = format!("::{method}");
+    !visits(root, &|k| k == "expression")
+        .iter()
+        .any(|v| text(v.node).ends_with(&referred))
+        && visits(root, &|k| k == "methodCall")
+            .iter()
+            .filter(|call| name(call.node) == method)
+            .all(|call| read_in_place(&call.ancestors))
+}
+
+/// Whether the call is the receiver of `.length` or of an index, or the source of a for-each.
+fn read_in_place(ancestors: &[&SyntaxNode]) -> bool {
+    let [.., user, expression] = ancestors else {
+        return false;
+    };
+    if expression.kind != "expression" {
+        return false;
+    }
+    let parts = &user.children;
+    let receiver = parts.first().is_some_and(|first| first.span == expression.span);
+    let indexed = receiver && parts.get(1).is_some_and(|p| p.kind == "'['");
+    let measured = receiver && parts.len() == 3 && text(&parts[2]) == "length";
+    let iterated = user.kind == "enhancedForControl" && parts.last().is_some_and(|last| last.span == expression.span && last.kind == "expression");
+    indexed || measured || iterated
+}
+
 /// `return field;` of a non-empty array field.
 pub fn method_returns_internal_array() -> FindBoxed {
     Box::new(|root, _| {
@@ -155,7 +194,7 @@ pub fn method_returns_internal_array() -> FindBoxed {
                     && parts[0].kind == "'return'"
                     && parts[1].kind == "expression"
                     && arrays.contains(&text(&parts[1]));
-                if returned {
+                if returned && !stays_inside(root, &statement.ancestors) {
                     hits.push(Hit::with(statement.node.span, text(&parts[1])));
                 }
             }
