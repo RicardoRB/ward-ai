@@ -265,6 +265,11 @@ impl UselessConstructorCheck {
             return false;
         };
         let body = Self::body_text(&parts);
+        // A written `public` over a `super` call can widen a protected constructor of the base class.
+        let written_public = parts.iter().any(|part| part.kind == "accessibilityModifier");
+        if written_public && !body.is_empty() {
+            return false;
+        }
         if arguments.is_empty() {
             return body.is_empty() || body == "super()" || body == "super();";
         }

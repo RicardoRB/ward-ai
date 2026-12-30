@@ -11,3 +11,11 @@ export class Rest extends Base {
     super(...args);
   }
 }
+export class Written {
+  public constructor() {}
+}
+export class Plain extends Base {
+  constructor() {
+    super();
+  }
+}

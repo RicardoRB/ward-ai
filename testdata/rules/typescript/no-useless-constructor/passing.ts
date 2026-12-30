@@ -20,3 +20,13 @@ export class Overloaded extends Base {
     this.value = value;
   }
 }
+export class Widened extends Guarded {
+  public constructor() {
+    super();
+  }
+}
+export class Opened extends Guarded {
+  public constructor(value: number) {
+    super(value);
+  }
+}
