@@ -91,6 +91,7 @@ shape = [
 ]
 not-shape = [
   "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (singleExpression literal)) ']'))",
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (singleExpression '-' DecimalLiteral)) ']'))",
 ]
 message = "delete a property by its name, not by a computed key"
 '''
