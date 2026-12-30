@@ -176,9 +176,17 @@ fn links(comment: &SyntaxNode) -> Vec<(ward_analysis_api::domain::ir::Span, Stri
     found
 }
 
-/// Whether two written owners may name one type: they are equal, or one is the simple name.
+/// Whether two written owners may name one type: they are equal, one is the simple name, or one
+/// ends the other, as `Map.Entry` ends `java.util.Map.Entry`.
 fn same_owner(one: &str, other: &str) -> bool {
-    one == other || !one.contains('.') || !other.contains('.')
+    let ends = |long: &str, short: &str| {
+        long.strip_suffix(short).is_some_and(|package| package.ends_with('.'))
+    };
+    one == other
+        || !one.contains('.')
+        || !other.contains('.')
+        || ends(one, other)
+        || ends(other, one)
 }
 
 /// A link to an API a comment already linked. Two different qualified names are two APIs, and a
