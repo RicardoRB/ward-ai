@@ -272,3 +272,118 @@ pub fn wait_context(mode: WaitMode) -> FindBoxed {
             .collect()
     })
 }
+
+// ---- unsynchronized-static-formatter ----
+
+/// The formatters of `java.text`, which are not thread-safe.
+const FORMATTERS: [&str; 6] = [
+    "SimpleDateFormat",
+    "DateFormat",
+    "DecimalFormat",
+    "NumberFormat",
+    "MessageFormat",
+    "ChoiceFormat",
+];
+
+/// A static formatter field, unless it is private and every use of it holds one same lock.
+pub fn unsynchronized_static_formatter() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| k == "fieldDeclaration")
+            .into_iter()
+            .filter(|visit| is_static_formatter(visit.node, &visit.ancestors))
+            .filter(|visit| !guarded(root, visit.node, &visit.ancestors))
+            .map(|visit| Hit::at(visit.node.span))
+            .collect()
+    })
+}
+
+fn is_static_formatter(field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let Some(written) = kid(field, "typeType").map(text) else {
+        return false;
+    };
+    let simple = written.strip_prefix("java.text.").unwrap_or(&written);
+    FORMATTERS.contains(&simple) && holds_word(ancestors, "static")
+}
+
+fn holds_word(ancestors: &[&SyntaxNode], word: &str) -> bool {
+    ancestors
+        .iter()
+        .rfind(|a| a.kind == "classBodyDeclaration")
+        .is_some_and(|holder| holder_modifiers(holder).iter().any(|m| m == word))
+}
+
+/// Whether each use of each declared name calls a method on the field while it holds the lock of
+/// the field, or each does so in a static synchronized method of the class. A field that nothing
+/// uses is not guarded.
+fn guarded(root: &SyntaxNode, field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let Some(class) = ancestors.iter().rfind(|a| a.kind == "classBody") else {
+        return false;
+    };
+    if !holds_word(ancestors, "private") {
+        return false;
+    }
+    field_names(field).iter().all(|name| {
+        let uses: Vec<Vec<&SyntaxNode>> = visits(root, &|k| k == EXPRESSION)
+            .into_iter()
+            .filter(|v| names_field(v.node, name))
+            .filter(|v| !is_lock(&v.ancestors))
+            .map(|v| {
+                let mut chain = v.ancestors;
+                chain.push(v.node);
+                chain
+            })
+            .collect();
+        !uses.is_empty()
+            && uses.iter().all(|chain| is_receiver(chain))
+            && (uses.iter().all(|chain| in_block_on(chain, name))
+                || uses.iter().all(|chain| in_static_synchronized(chain, class)))
+    })
+}
+
+fn names_field(node: &SyntaxNode, name: &str) -> bool {
+    let written = text(node);
+    written == name || written.split_once('.').is_some_and(|(_, member)| member == name)
+}
+
+/// Whether the expression is the object that a `synchronized` statement locks.
+fn is_lock(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .last()
+        .is_some_and(|parent| parent.kind == STATEMENT && first_is(parent, "'synchronized'"))
+}
+
+/// Whether the field is only the receiver of a call, so that it does not leave the lock.
+fn is_receiver(chain: &[&SyntaxNode]) -> bool {
+    let [.., parent, named] = chain else {
+        return false;
+    };
+    parent.kind == EXPRESSION
+        && parent.children.first().is_some_and(|first| first.span == named.span)
+        && parent.children.last().is_some_and(|last| last.kind == "methodCall")
+}
+
+/// The ancestors from the nearest, up to a body that runs later than the code around it.
+fn running<'a, 'b>(chain: &'b [&'a SyntaxNode]) -> impl Iterator<Item = &'b &'a SyntaxNode> {
+    chain.iter().rev().take_while(|a| !matches!(a.kind.as_str(), "lambdaExpression" | "classBody"))
+}
+
+fn in_block_on(chain: &[&SyntaxNode], name: &str) -> bool {
+    running(chain).any(|a| {
+        a.kind == STATEMENT
+            && first_is(a, "'synchronized'")
+            && kid(a, EXPRESSION).is_some_and(|lock| {
+                let locked = text(lock);
+                locked == name || locked.ends_with(&format!(".{name}"))
+            })
+    })
+}
+
+fn in_static_synchronized(chain: &[&SyntaxNode], class: &SyntaxNode) -> bool {
+    let Some(at) = chain.iter().rposition(|a| a.kind == "classBodyDeclaration") else {
+        return false;
+    };
+    let words = holder_modifiers(chain[at]);
+    let own = at.checked_sub(1).is_some_and(|above| chain[above].span == class.span);
+    let later = chain[at..].iter().any(|a| matches!(a.kind.as_str(), "lambdaExpression" | "classBody"));
+    own && !later && ["static", "synchronized"].iter().all(|word| words.iter().any(|m| m == word))
+}

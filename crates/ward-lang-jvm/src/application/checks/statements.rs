@@ -425,6 +425,12 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
             }),
         ),
         (
+            "unsynchronized-static-formatter".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, concurrency::unsynchronized_static_formatter())
+            }),
+        ),
+        (
             "serial-constructor".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 built(
