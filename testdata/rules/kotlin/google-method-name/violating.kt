@@ -11,3 +11,5 @@ class A {
 fun guava_33() {}
 
 fun guava33_x() {}
+
+fun guava_33_4() {}

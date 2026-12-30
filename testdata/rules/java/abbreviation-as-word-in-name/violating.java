@@ -11,3 +11,12 @@ final class Receiver extends Base {
     int badXML = 1;
   }
 }
+
+final class Overriding extends Base {
+  @Override
+  public void set(String id) {
+    new Object() {
+      void parseXML() {}
+    };
+  }
+}

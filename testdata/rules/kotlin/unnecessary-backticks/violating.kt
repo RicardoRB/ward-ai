@@ -6,3 +6,5 @@ fun `run`(`name`: String) {
 }
 
 val `_a` = 6
+
+val `__b__` = 7

@@ -16,3 +16,9 @@ class Bus {
         private val _hidden = 2
     }
 }
+
+private val _cache = mutableListOf<String>()
+
+class Elsewhere {
+    val cache: List<String> = emptyList()
+}

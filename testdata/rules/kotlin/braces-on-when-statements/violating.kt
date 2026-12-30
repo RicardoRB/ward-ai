@@ -16,3 +16,10 @@ fun call(x: Int) {
         else -> println(0)
     }
 }
+
+fun assign(x: Int) {
+    var y = 0
+    when (x) {
+        1 -> { y = 1 }
+    }
+}

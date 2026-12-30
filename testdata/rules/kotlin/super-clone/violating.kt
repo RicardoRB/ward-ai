@@ -13,3 +13,7 @@ open class B : Cloneable {
 open class Other : Base() {
     override fun clone(): Any = helper<Base>.clone()
 }
+
+open class Field : Base() {
+    override fun clone(): Any = copy.clone()
+}

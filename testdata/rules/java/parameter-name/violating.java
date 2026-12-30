@@ -9,3 +9,9 @@ final class Underscored {
     return _x;
   }
 }
+
+final class Doubled {
+  int add(int __) {
+    return 0;
+  }
+}

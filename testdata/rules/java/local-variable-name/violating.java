@@ -11,3 +11,9 @@ final class Underscored {
     int __ = 2;
   }
 }
+
+final class Doubled {
+  void run() {
+    int _1 = 1;
+  }
+}

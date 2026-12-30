@@ -15,3 +15,8 @@ class Views {
     val wide: MutableCollection<Int> = mutableListOf()
     val again = mutableListOf(1).toList().toMutableList()
 }
+
+class Sized {
+    val qualified: java.util.List<String> = mutableListOf()
+    val listed = mutableListOf(listOf(1).size)
+}

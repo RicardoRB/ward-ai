@@ -22,3 +22,7 @@ annotation class Marked {
         fun pick(n: Int) = n * 37
     }
 }
+
+annotation class Held(val max: Int) {
+    class Inner(val min: Int = 58)
+}
