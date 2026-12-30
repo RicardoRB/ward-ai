@@ -100,3 +100,20 @@ class Branches {
     return keep((flag ? "a" : maybe)); // hit
   }
 }
+
+@NullMarked
+class OnOnePath {
+  private @Nullable String cached;
+
+  @EnsuresNonNull("cached")
+  void fill() {
+    cached = "a";
+  }
+
+  String maybe(boolean flag) {
+    if (flag) {
+      fill();
+    }
+    return cached; // hit
+  }
+}

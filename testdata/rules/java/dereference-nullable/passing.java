@@ -216,3 +216,40 @@ class Conditional {
     return item.length();
   }
 }
+
+@NullMarked
+class EnsuredOnEveryWay {
+  private @Nullable String item;
+
+  @EnsuresNonNull("item")
+  void fill() {
+    item = "a";
+  }
+
+  @EnsuresNonNullIf("item")
+  boolean has() {
+    return item != null;
+  }
+
+  int bothBranches(boolean flag) {
+    if (flag) {
+      fill();
+    } else {
+      this.fill();
+    }
+    return item.length();
+  }
+
+  int shortCircuit() {
+    return has() && item.length() > 0 ? item.length() : 0;
+  }
+
+  int looped() {
+    while (has()) {
+      return item.length();
+    }
+    fill();
+    int n = item.length();
+    return n;
+  }
+}

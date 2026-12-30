@@ -1,6 +1,6 @@
 //! What a method says about nullness without a flow analysis: which names it declares nullable, and
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
-use super::contracts::held_by_contract;
+use super::contracts::{ensured_at, required_of_caller};
 use super::model::{Method, Param, Type};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
 use std::collections::{BTreeMap, BTreeSet};
@@ -190,7 +190,9 @@ fn returned_field(method: &Method<'_>) -> Option<String> {
 }
 
 /// The names a method looks at, and the calls it can know to return null.
-pub(super) struct Known {
+pub(super) struct Known<'t, 'a> {
+    ty: &'t Type<'a>,
+    body: Option<&'a SyntaxNode>,
     pub names: BTreeSet<String>,
     pub calls: BTreeSet<String>,
     /// What the method compares with null or assigns, as written: `parent()` after `parent() == null`.
@@ -202,9 +204,9 @@ pub(super) struct Known {
     kept: BTreeMap<(String, usize), Vec<usize>>,
 }
 
-impl Known {
+impl<'t, 'a> Known<'t, 'a> {
     /// What `method` of `ty` may see as null.
-    pub fn of(ty: &Type<'_>, method: &Method<'_>, facts: &UnitTypeFacts) -> Self {
+    pub fn of(ty: &'t Type<'a>, method: &Method<'a>, facts: &UnitTypeFacts) -> Self {
         let mut checked = guarded(method);
         let contracts = contracted(method, facts);
         checked.extend(contracts.iter().cloned());
@@ -214,9 +216,10 @@ impl Known {
         });
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
-        let held = held_by_contract(ty, method);
-        let unchecked = &nullable_names(ty, method) - &held;
+        let unchecked = &nullable_names(ty, method) - &required_of_caller(method);
         Self {
+            ty,
+            body: method.body,
             names: &unchecked - &contracts,
             calls: nullable_calls(ty),
             checked,
@@ -233,7 +236,7 @@ impl Known {
     fn nullable_among(&self, expression: &SyntaxNode, names: &BTreeSet<String>) -> bool {
         let written = syntax::name(expression);
         if is_name(&written) {
-            return names.contains(&written);
+            return names.contains(&written) && !self.ensured(expression, &written);
         }
         call(expression).is_some_and(|found| {
             (found.receiver.is_empty() || found.receiver == "this")
@@ -241,6 +244,11 @@ impl Known {
                 && !self.checked.contains(&written)
                 && !self.gives_a_value(&found)
         })
+    }
+
+    /// Whether a method with a postcondition on `name` has run on every way to `expression`.
+    fn ensured(&self, expression: &SyntaxNode, name: &str) -> bool {
+        self.body.is_some_and(|body| ensured_at(self.ty, body, expression, name))
     }
 
     /// Whether the call passes no null where its `@Contract` needs none to give a value.

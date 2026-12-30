@@ -35,3 +35,20 @@ class Branches {
     take(keep((String) null)); // hit
   }
 }
+
+@NullMarked
+class LateFill {
+  private @Nullable String cached;
+
+  @EnsuresNonNull("cached")
+  void fill() {
+    cached = "a";
+  }
+
+  void take(String value) {}
+
+  void run() {
+    take(cached); // hit
+    fill();
+  }
+}

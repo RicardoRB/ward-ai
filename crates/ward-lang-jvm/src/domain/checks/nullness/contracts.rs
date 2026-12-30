@@ -31,46 +31,108 @@ pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
     out
 }
 
-/// Whether the answer of the call is asked: it is part of a condition of an `if`, a `while`, a
-/// `?:`, an `&&` or an `||`.
-fn tested(method: &Method<'_>, found: &flow::Call<'_>) -> bool {
-    let within = |condition: &SyntaxNode| {
-        condition.span.start_offset() <= found.node.span.start_offset()
-            && found.node.span.end_offset() <= condition.span.end_offset()
-    };
-    let of_statement = syntax::scan(method.body, &["statement"]).into_iter().any(|statement| {
-        let parts = &statement.children;
-        let asks = parts.first().is_some_and(|c| matches!(leaf_text(c), "if" | "while"));
-        asks && parts.iter().filter(|c| c.kind != "statement").any(within)
-    });
-    of_statement
-        || syntax::expressions(method.body).into_iter().any(|expression| {
-            match syntax::operator(expression).as_str() {
-                "&&" | "||" => within(expression),
-                "?" => expression.children.first().is_some_and(within),
-                _ => false,
-            }
-        })
+/// The fields that the contract of `method` requires of its caller: non-null all through it.
+pub(super) fn required_of_caller(method: &Method<'_>) -> BTreeSet<String> {
+    values(&method.notes, REQUIRES).into_iter().collect()
 }
 
-/// The fields that the contracts make non-null in `method`: those it requires of its caller, and
-/// those that a method of `ty` it calls ensures, always or when it returns true.
-pub(super) fn held_by_contract(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<String> {
-    let mut held: BTreeSet<String> = values(&method.notes, REQUIRES).into_iter().collect();
-    let calls = syntax::expressions(method.body).into_iter().filter_map(call);
-    for found in calls.filter(|found| found.receiver.is_empty() || found.receiver == "this") {
-        let callees = ty
-            .methods
-            .iter()
-            .filter(|callee| callee.name == found.name && callee.params.len() == found.args.len());
-        for callee in callees {
-            held.extend(values(&callee.notes, ENSURES));
-            if tested(method, &found) {
-                held.extend(values(&callee.notes, ENSURES_IF));
-            }
+/// Whether, on every way through `body` to `used`, a method of `ty` has ensured the field: by a
+/// call before the use, or by a condition whose outcome on this way says so.
+pub(super) fn ensured_at(ty: &Type<'_>, body: &SyntaxNode, used: &SyntaxNode, field: &str) -> bool {
+    let chain = path(body, used);
+    chain.windows(2).any(|pair| {
+        let (outer, inner) = (pair[0], pair[1]);
+        let Some(index) = outer.children.iter().position(|child| std::ptr::eq(child, inner)) else {
+            return false;
+        };
+        let parts = &outer.children;
+        if syntax::starts(outer, "if") {
+            return index >= THEN && (evaluates(ty, &parts[CONDITION], field) || tests(ty, &parts[CONDITION], field, index == THEN));
+        }
+        if syntax::starts(outer, "while") {
+            return index >= THEN && tests(ty, &parts[CONDITION], field, true);
+        }
+        match connective(outer).as_str() {
+            "&&" if index == 2 => return evaluates(ty, &parts[0], field) || tests(ty, &parts[0], field, true),
+            "||" if index == 2 => return evaluates(ty, &parts[0], field) || tests(ty, &parts[0], field, false),
+            "?" if index > 0 => return evaluates(ty, &parts[0], field) || tests(ty, &parts[0], field, index == 2),
+            _ => {}
+        }
+        // What ran before this part: an earlier statement, or an earlier operand or argument.
+        parts[..index].iter().any(|earlier| match earlier.kind.as_str() {
+            "blockStatement" => completes_ensured(ty, earlier, field),
+            "expression" | "expressionList" => evaluates(ty, earlier, field),
+            _ => false,
+        })
+    })
+}
+
+/// The operator of a binary expression, or `?` for a ternary one.
+fn connective(expression: &SyntaxNode) -> String {
+    match expression.children.as_slice() {
+        [_, question, _, _, _] if text(question) == "?" => "?".to_owned(),
+        _ => syntax::operator(expression),
+    }
+}
+
+/// The nodes from `from` down to `to`, both included; empty when `to` is not below `from`.
+fn path<'a>(from: &'a SyntaxNode, to: &SyntaxNode) -> Vec<&'a SyntaxNode> {
+    if std::ptr::eq(from, to) {
+        return vec![from];
+    }
+    for child in &from.children {
+        let mut below = path(child, to);
+        if !below.is_empty() {
+            below.insert(0, from);
+            return below;
         }
     }
-    held
+    Vec::new()
+}
+
+/// Whether evaluating the expression always calls a method that ensures the field.
+fn evaluates(ty: &Type<'_>, node: &SyntaxNode, field: &str) -> bool {
+    if matches!(node.kind.as_str(), "lambdaExpression" | "classBody" | "switchExpression") {
+        return false;
+    }
+    if call(node).is_some_and(|found| ensured_by(ty, &found, field)) {
+        return true;
+    }
+    let conditional = matches!(connective(node).as_str(), "&&" | "||" | "?");
+    let parts = if conditional { &node.children[..1] } else { &node.children[..] };
+    parts.iter().any(|part| evaluates(ty, part, field))
+}
+
+/// Whether the field is ensured wherever execution continues after the node.
+fn completes_ensured(ty: &Type<'_>, node: &SyntaxNode, field: &str) -> bool {
+    let parts = &node.children;
+    let inside = |part: &SyntaxNode| completes_ensured(ty, part, field);
+    match node.kind.as_str() {
+        "expression" | "expressionList" => evaluates(ty, node, field),
+        "blockStatement" | "block" | "localVariableDeclaration" | "variableDeclarators"
+        | "variableDeclarator" | "variableInitializer" => parts.iter().any(inside),
+        "statement" if syntax::starts(node, "if") && parts.len() > THEN => {
+            let condition = &parts[CONDITION];
+            let way = |branch: Option<&SyntaxNode>, outcome: bool| {
+                tests(ty, condition, field, outcome)
+                    || branch.is_some_and(|branch| inside(branch) || exits(branch, "return throw continue break"))
+            };
+            evaluates(ty, condition, field) || way(parts.get(THEN), true) && way(parts.get(THEN + 2), false)
+        }
+        // Past a `try`, its body ran through unless a `catch` took over and let execution go on.
+        "statement" if syntax::starts(node, "try") => {
+            let finished = parts.iter().any(|part| part.kind == "finallyBlock" && part.children.iter().any(inside));
+            let handled = parts.iter().filter(|part| part.kind == "catchClause").all(|clause| {
+                clause.children.iter().any(|part| part.kind == "block" && leaves_method(part))
+            });
+            finished || handled && parts.iter().any(|part| part.kind == "block" && inside(part))
+        }
+        "statement" if syntax::starts(node, "synchronized") => parts.iter().any(|part| part.kind == "block" && inside(part)),
+        "statement" => parts.iter().any(|part| part.kind == "block" && inside(part)) && parts.len() == 1
+            || parts.first().is_some_and(|part| part.kind == "expression" && inside(part))
+            || syntax::starts(node, "return") && parts.iter().any(inside),
+        _ => false,
+    }
 }
 
 pub(super) fn strings(annotation: &SyntaxNode) -> Vec<String> {
@@ -278,6 +340,12 @@ fn established_before(root: &SyntaxNode, ty: &Type<'_>, chain: &[&SyntaxNode], f
             _ => false,
         }
     })
+}
+
+/// Whether the block ends by returning or throwing.
+fn leaves_method(block: &SyntaxNode) -> bool {
+    let last = block.children.iter().rev().find_map(|holder| syntax::first(holder, "statement"));
+    last.is_some_and(|last| syntax::starts(last, "return") || syntax::starts(last, "throw"))
 }
 
 /// `if (!has()) return;`, after which `has()` was true.

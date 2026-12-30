@@ -93,3 +93,56 @@ class Unasked {
     return name.length();
   }
 }
+
+@NullMarked
+class Ensuring {
+  private @Nullable String cached;
+
+  @EnsuresNonNull("cached")
+  void fill() {
+    cached = "a";
+  }
+
+  @EnsuresNonNullIf("cached")
+  boolean filled() {
+    return cached != null;
+  }
+
+  int afterUse() {
+    int n = cached.length(); // hit
+    fill();
+    return n;
+  }
+
+  int onOneBranch(boolean flag) {
+    if (flag) {
+      fill();
+    }
+    return cached.length(); // hit
+  }
+
+  int otherBranch() {
+    if (filled()) {
+      return 0;
+    } else {
+      return cached.length(); // hit
+    }
+  }
+
+  int caught() {
+    try {
+      fill();
+    } catch (RuntimeException e) {
+      return 0;
+    }
+    return cached.length();
+  }
+
+  int swallowed() {
+    try {
+      fill();
+    } catch (RuntimeException e) {
+    }
+    return cached.length(); // hit
+  }
+}
