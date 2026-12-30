@@ -4,6 +4,9 @@ module
   class Encoder @23:15
   class Page @36:13
   class Help @55:15
+  class Registry @73:8
+  class Sink @92:10
+  class Tally @95:8
   class @1:1
     variable x @2:9
     function move @6:10
@@ -64,6 +67,30 @@ module
       parameter abstract @66:11
       parameter shouldDisplay @67:9
       block @68:7
+  class @73:1
+    variable shared @74:16
+    constant limit @75:16
+    function read @77:10
+    variable capacity @82:9
+    function make @83:17
+    function @77:5
+      parameter limit @77:15
+      block @77:34
+        constant shared @78:13
+    function @83:5
+      parameter capacity @83:22
+      block @83:49
+        class Probe @84:16
+        class @84:9
+          variable seed @85:17
+          function run @86:18
+          function @86:13
+            block @86:24
+  class @92:1 open
+    parameter count @93:17
+  class @95:1
+    variable count @96:9
+    constant handler @97:9
 references
   2:9 x write -> class variable x @2:9
   4:18 x read -> function parameter x @3:10
@@ -103,3 +130,15 @@ references
   51:9 print read -> unresolved
   51:15 title read -> block constant title @50:19
   69:25 abstract read -> function parameter abstract @66:11
+  74:16 shared write -> class variable shared @74:16
+  75:16 limit write -> class constant limit @75:16
+  78:13 shared write -> block constant shared @78:13
+  78:22 limit read -> function parameter limit @77:15
+  79:16 shared read -> block constant shared @78:13
+  82:9 capacity write -> class variable capacity @82:9
+  85:17 seed write -> class variable seed @85:17
+  86:26 print read -> unresolved
+  86:32 seed read -> class variable seed @85:17
+  88:16 Registry read -> module class Registry @73:8
+  88:35 capacity read -> function parameter capacity @83:22
+  96:9 count write -> class variable count @96:9

@@ -6,6 +6,7 @@ module
   function testHTTPBasicAuthentication @7:6
   function `default` @8:6
   function _response @9:6
+  class Screen @10:7
   function @1:1
     block @1:17
   class @2:1
@@ -24,4 +25,14 @@ module
     block @8:18
   function @9:1
     block @9:18
+  class @10:1 open
+    function ReloadAll @11:19
+    function load_all @12:26
+    function Refresh_View @13:25
+    function @11:5
+      block @11:31
+    function @12:5
+      block @12:37
+    function @13:5
+      block @13:40
 references

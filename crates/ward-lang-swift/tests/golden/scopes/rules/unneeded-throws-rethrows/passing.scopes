@@ -3,11 +3,38 @@ module
   function plain @5:6
   constant ward1032_0 @7:5
   constant ward1032Block @13:5
+  class Loader @18:12
+  class Cached @22:13
+  function wait @27:6
+  variable size @30:5
   function @1:1
     block @1:28
   function @5:1
     block @5:21
+  class @18:1
+    function prepare @19:15
+    function start @20:17
+    function @19:5
+      block @19:32
+    function @20:5
+      block @20:32
+  class @22:1 open
+    function start @23:19
+    function @23:5
+      block @23:34
+  function @27:1
+    parameter items @27:13
+    block @27:51
+      block @28:5
+        variable item @28:19
+        block @28:33
+  block @31:16
 references
   2:9 load read -> unresolved
   7:5 ward1032_0 write -> module constant ward1032_0 @7:5
   13:5 ward1032Block write -> module constant ward1032Block @13:5
+  24:15 LoadError read -> unresolved open
+  28:19 item write -> block variable item @28:19
+  28:27 items read -> function parameter items @27:13
+  28:35 print read -> unresolved
+  28:41 item read -> block variable item @28:19

@@ -2,14 +2,30 @@ module
   class Counter @1:8
   class Model @5:8
   constant ward1032_0 @10:5
+  class Meter @11:8
   class @1:1
     variable count @2:24
   class @5:1
     variable store @6:30
     variable open @7:28
+  class @11:1 open
+    variable reading @12:9
+    variable body @18:9
+    block @12:22
+      variable local @14:13
+    block @18:25
+      lambda @19:17 open
+        variable inner @19:30
+  lambda @22:10 open
+    variable on @23:29
 references
   2:24 count write -> class variable count @2:24
   6:30 store write -> class variable store @6:30
   6:38 Store read -> unresolved
   7:28 open write -> class variable open @7:28
   10:5 ward1032_0 write -> module constant ward1032_0 @10:5
+  14:13 local write -> block variable local @14:13
+  15:16 local read -> block variable local @14:13
+  19:9 content read -> unresolved open
+  19:30 inner write -> lambda variable inner @19:30
+  23:29 on write -> lambda variable on @23:29
