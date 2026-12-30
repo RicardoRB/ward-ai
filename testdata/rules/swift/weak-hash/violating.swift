@@ -8,3 +8,11 @@ func digests(_ data: Data) {
     CC_MD5([UInt8](data), CC_LONG(data.count), &out)
     _ = (first, second)
 }
+
+func more(_ data: Data) -> String {
+  let digest: Insecure.SHA1.Digest? = nil
+  let code = HMAC<Insecure.MD5>.self
+  let text = "\(Insecure.MD5.hash(data: data))"
+  let full = CryptoKit.Insecure.SHA1()
+  return text
+}

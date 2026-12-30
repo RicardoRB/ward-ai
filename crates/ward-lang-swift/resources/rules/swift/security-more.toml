@@ -101,6 +101,12 @@ shape = [
   "(postfix_expression _ '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3)",
   "(declaration_identifier #kSSLProtocol2|kSSLProtocol3|kTLSProtocol1|kTLSProtocol11)",
 ]
+# a comparison that only refuses the version, with a branch that throws, allows nothing
+every-ancestor-kinds = ["if_statement", "guard_statement"]
+every-ancestor-not-shape = [
+  "(if_statement 'if' (expression (prefix_expression (postfix_expression @chain)) (binary_expressions (binary_expression (binary_operator (operator_ (operator_head '=') (operator_character (operator_head '=')))) (| (implicit_member_expression '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3) (postfix_expression _ '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3) #kSSLProtocol2|kSSLProtocol3|kTLSProtocol1|kTLSProtocol11)))) (code_block '{' (control_transfer_statement throw_statement) '}'))",
+  "(guard_statement 'guard' (expression (prefix_expression (postfix_expression @chain)) (binary_expressions (binary_expression (binary_operator (operator_ (operator_head '!') (operator_character (operator_head '=')))) (| (implicit_member_expression '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3) (postfix_expression _ '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3) #kSSLProtocol2|kSSLProtocol3|kTLSProtocol1|kTLSProtocol11)))) 'else' (code_block '{' (control_transfer_statement throw_statement) '}'))",
+]
 message = "this protocol version is obsolete and has known attacks; allow TLS 1.2 or TLS 1.3 only"
 '''
 

@@ -5,3 +5,59 @@ B0 [declaration@4, declaration@5, expression@6] -> B1
   s:call CCAlgorithm(1)
   s:call CCAlgorithm(1)
 B1 [exit]
+== compared(2)
+graph compared(2)
+B0 [condition@10] -> B4:true B3:false
+  p:algorithm p:data r:algorithm
+  s:param algorithm @#parameter(0)
+  s:param data @#parameter(0)
+  s:call CCAlgorithm(1)
+B1 [exit]
+B2 [condition@11] -> B7:true B6:false
+  r:algorithm
+  s:call CCAlgorithm(1)
+B3 [empty] -> B2
+B4 [expression@10] -> B2
+  r:algorithm
+  s:call use(1)
+B5 [condition@12] -> B9:true B8:false
+  r:algorithm
+  s:call CCAlgorithm(1)
+B6 [empty] -> B5
+B7 [throw_statement@11] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B8 [throw_statement@12] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B9 [condition@13] -> B12:true B11:false
+  r:algorithm
+  s:call CCAlgorithm(1)
+B10 [condition@17] -> B15:true B14:false
+  s:call CCAlgorithm(1)
+  s:call CCCrypt(3)
+B11 [empty] -> B10
+B12 [expression@14, throw_statement@15] -> B1:exception
+  r:algorithm
+  s:call log(1)
+  s:member broken@CipherError:CipherError(1)
+B13 [condition@18] -> B18:true B17:false
+  s:call CCAlgorithm(1)
+  s:call CCCrypt(3)
+  s:call CCCryptorStatus(1)
+B14 [empty] -> B13
+B15 [throw_statement@17] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B16 [condition@19] -> B21:true B20:false
+  r:algorithm
+  s:call CCAlgorithm(1)
+B17 [empty] -> B16
+B18 [throw_statement@18] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B19 [expression@20] -> B1
+  r:data
+  s:call CCAlgorithm(1)
+  s:call CCCrypt(4)
+B20 [expression@19] -> B19
+  s:call CCAlgorithm(1)
+  s:call start(1)
+B21 [throw_statement@19] -> B1:exception
+  s:member broken@CipherError:CipherError(1)

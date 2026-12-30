@@ -1,10 +1,29 @@
 module
   import CommonCrypto @1:8 from CommonCrypto
   function encrypt @3:6
+  function compared @9:6
   function @3:1
     block @3:16
       constant algorithm @4:9
       constant second @5:9
+  function @9:1
+    parameter algorithm @9:17
+    parameter data @9:41
+    block @9:63
+      block @10:3
+        block @10:48
+      block @11:3
+        block @11:48
+      block @12:56
+      block @13:3
+        block @13:48
+      block @17:3
+        block @17:65
+      block @18:3
+        block @18:81
+      block @19:3
+        block @19:48
+      block @19:82
 references
   4:9 algorithm write -> block constant algorithm @4:9
   4:21 CCAlgorithm read -> unresolved
@@ -15,3 +34,44 @@ references
   6:5 _ write -> unresolved
   6:10 algorithm read -> block constant algorithm @4:9
   6:21 second read -> block constant second @5:9
+  10:6 algorithm read -> function parameter algorithm @9:17
+  10:19 CCAlgorithm read -> unresolved
+  10:31 kCCAlgorithmDES read -> unresolved
+  10:50 use read -> unresolved
+  10:54 algorithm read -> function parameter algorithm @9:17
+  11:6 algorithm read -> function parameter algorithm @9:17
+  11:19 CCAlgorithm read -> unresolved
+  11:31 kCCAlgorithmDES read -> unresolved
+  11:56 CipherError read -> unresolved
+  12:9 algorithm read -> function parameter algorithm @9:17
+  12:22 CCAlgorithm read -> unresolved
+  12:34 kCCAlgorithmRC2 read -> unresolved
+  12:64 CipherError read -> unresolved
+  13:6 algorithm read -> function parameter algorithm @9:17
+  13:19 CCAlgorithm read -> unresolved
+  13:31 kCCAlgorithmRC4 read -> unresolved
+  14:5 log read -> unresolved
+  14:9 algorithm read -> function parameter algorithm @9:17
+  15:11 CipherError read -> unresolved
+  17:6 CCCrypt read -> unresolved
+  17:17 CCAlgorithm read -> unresolved
+  17:29 kCCAlgorithm3DES read -> unresolved
+  17:54 kCCSuccess read -> unresolved
+  17:73 CipherError read -> unresolved
+  18:6 CCCrypt read -> unresolved
+  18:17 CCAlgorithm read -> unresolved
+  18:29 kCCAlgorithmDES read -> unresolved
+  18:53 CCCryptorStatus read -> unresolved
+  18:69 kCCSuccess read -> unresolved
+  18:89 CipherError read -> unresolved
+  19:6 algorithm read -> function parameter algorithm @9:17
+  19:19 CCAlgorithm read -> unresolved
+  19:31 kCCAlgorithmDES read -> unresolved
+  19:56 CipherError read -> unresolved
+  19:84 start read -> unresolved
+  19:90 CCAlgorithm read -> unresolved
+  19:102 kCCAlgorithmDES read -> unresolved
+  20:3 CCCrypt read -> unresolved
+  20:14 CCAlgorithm read -> unresolved
+  20:26 kCCAlgorithmDES read -> unresolved
+  20:47 data read -> function parameter data @9:41
