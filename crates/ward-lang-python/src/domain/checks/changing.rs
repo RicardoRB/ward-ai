@@ -27,6 +27,10 @@ const CHANGING_CALLS: &[&str] = &[
     "getpass.getuser", "getpass.getpass", "shutil.which", "shutil.disk_usage", "platform.node",
     "socket.gethostname", "socket.getfqdn", "socket.gethostbyname",
     "threading.get_ident", "threading.get_native_id",
+    "multiprocessing.cpu_count", "os.process_cpu_count", "os.sched_getaffinity", "os.get_terminal_size",
+    "os.uname", "os.access", "os.readlink", "os.getenvb",
+    "sys.stdout.isatty", "sys.stdin.isatty", "sys.stdin.read", "sys.stdin.readline",
+    "torch.cuda.is_available", "psutil.cpu_count", "pendulum.now", "arrow.now", "arrow.utcnow",
 ];
 
 /// Calls of `time` that read the clock when no time is given.
@@ -44,7 +48,7 @@ const PATH_ANCHORS: &[&str] = &[".resolve", ".absolute", ".expanduser"];
 /// Methods of a path that test or read the file system.
 const PATH_READS: &[&str] = &[
     ".exists", ".is_file", ".is_dir", ".is_symlink", ".stat", ".lstat", ".read_text", ".read_bytes",
-    ".iterdir", ".glob", ".rglob", ".samefile", ".owner",
+    ".iterdir", ".glob", ".rglob", ".samefile", ".owner", ".open",
 ];
 
 const PATH_TYPES: &[&str] = &[

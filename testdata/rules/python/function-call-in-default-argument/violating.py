@@ -201,3 +201,39 @@ def own_file(a: str = str(HERE.stat())):
 
 def named_path(a: bool = HERE.exists()):
     return a
+
+
+import sys, multiprocessing, multiprocessing as mp, psutil, pendulum, arrow, torch
+from multiprocessing import cpu_count
+
+
+def workers(a: int = multiprocessing.cpu_count(), b: int = mp.cpu_count(), c: int = max(1, cpu_count() - 1)):
+    return a, b, c
+
+
+def system(a: int = os.process_cpu_count(), b: int = len(os.sched_getaffinity(0)), c: str = str(os.get_terminal_size())):
+    return a, b, c
+
+
+def kernel(a: str = str(os.uname()), b: bool = os.access("x", 0), c: str = os.readlink("x"), d: bytes = os.getenvb(b"A")):
+    return a, b, c, d
+
+
+def console(a: bool = sys.stdout.isatty(), b: bool = sys.stdin.isatty()):
+    return a, b
+
+
+def typed(a: str = sys.stdin.read(), b: str = sys.stdin.readline()):
+    return a, b
+
+
+def machine(a: bool = torch.cuda.is_available(), b: int = psutil.cpu_count()):
+    return a, b
+
+
+def clocks(a: str = str(pendulum.now()), b: str = str(arrow.utcnow()), c: str = str(arrow.now())):
+    return a, b, c
+
+
+def opened(a: str = pathlib.Path("a").open().read()):
+    return a
