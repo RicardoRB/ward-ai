@@ -11,3 +11,21 @@ final class Holder {
     }
   }
 }
+
+enum Bodied {
+  ONE {};
+
+  Bodied() {
+    new Thread().start();
+  }
+}
+
+class Wrapped {
+  Wrapped(Thread t) {
+    new Object() {
+      {
+        t.start();
+      }
+    };
+  }
+}

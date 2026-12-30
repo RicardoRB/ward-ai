@@ -10,3 +10,11 @@ interface Loader {
     return getClass().getResourceAsStream("b.txt");
   }
 }
+
+enum Bodied {
+  ONE {};
+
+  Object find() {
+    return getClass().getResource("a");
+  }
+}

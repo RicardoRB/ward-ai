@@ -13,3 +13,9 @@ final class Idle {
     half = half % 10;
   }
 }
+
+final class Constants {
+  void limit() {
+    int top = Integer.MAX_VALUE;
+  }
+}

@@ -15,3 +15,11 @@ final class Also {
     }
   }
 }
+
+final class Cast {
+  void show(java.util.Map<String, Integer> map) {
+    for (Object key : map.keySet()) {
+      System.out.println(map.get((String) key));
+    }
+  }
+}

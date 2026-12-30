@@ -26,3 +26,13 @@ final class Alone implements java.io.Serializable {
     }
   }
 }
+
+final class Hooks implements java.io.Serializable {
+  private synchronized void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+    out.defaultWriteObject();
+  }
+
+  private synchronized void readObject(java.io.ObjectInputStream in) throws Exception {
+    in.defaultReadObject();
+  }
+}

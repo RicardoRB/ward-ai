@@ -199,9 +199,19 @@ fn returns_parameter(method: &SyntaxNode) -> bool {
         [copy, back] => back
             .strip_prefix("return")
             .and_then(|rest| rest.strip_suffix(';'))
-            .is_some_and(|local| copy.ends_with(&format!("{local}={name};"))),
+            .is_some_and(|local| declares_copy(block, local, name) && copy.ends_with(&format!("={name};"))),
         _ => false,
     })
+}
+
+/// Whether the first statement of the block declares `local` with the value `name`.
+fn declares_copy(block: &SyntaxNode, local: &str, name: &str) -> bool {
+    let written = format!("{local}={name}");
+    block
+        .children
+        .iter()
+        .find(|child| child.kind == "blockStatement")
+        .is_some_and(|first| descendants(first).into_iter().any(|node| node.kind == "variableDeclarator" && text(node) == written))
 }
 
 /// What each field declares, by `Type#name`.

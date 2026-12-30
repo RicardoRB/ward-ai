@@ -1,21 +1,22 @@
 //! Code that runs on another thread than the one that writes it: a lambda or an anonymous class
 //! handed to a thread or an executor, which holds no lock of the code around it.
 use super::call_exempt::{call_taking, called_name};
+use super::shadowing::{declared_types, redefines};
 use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
 const EXPRESSION: &str = "expression";
 
-/// The calls that run their argument later, on a thread of their own choosing.
-const DEFERRING: [&str; 7] = [
-    "submit",
-    "schedule",
-    "scheduleAtFixedRate",
-    "scheduleWithFixedDelay",
-    "runAsync",
-    "supplyAsync",
-    "invokeLater",
+/// The types whose `submit` and `schedule` run a task on a thread of theirs.
+const EXECUTORS: [&str; 7] = [
+    "ExecutorService",
+    "ScheduledExecutorService",
+    "ThreadPoolExecutor",
+    "ScheduledThreadPoolExecutor",
+    "ForkJoinPool",
+    "CompletionService",
+    "ExecutorCompletionService",
 ];
 
 /// The calls of a thread builder, such as `Thread.ofVirtual().start(task)`.
@@ -29,10 +30,19 @@ pub fn innermost_handed_over(ancestors: &[&SyntaxNode]) -> Option<usize> {
         let node = ancestors[*at];
         match node.kind.as_str() {
             "lambdaExpression" => holder(&ancestors[..*at]).is_some_and(|value| runs_elsewhere(&value, &ancestors[..*at])),
-            "classBody" => anonymous(&ancestors[..*at]).is_some_and(|value| runs_elsewhere(&value, &ancestors[..*at])),
+            "classBody" => in_run_method(&ancestors[*at..]) && anonymous(&ancestors[..*at]).is_some_and(|value| runs_elsewhere(&value, &ancestors[..*at])),
             _ => false,
         }
     })
+}
+
+/// Whether the code below a class body is in its `run` or `call`: the rest of the body, such as
+/// an initializer block, runs on the thread that creates the object.
+fn in_run_method(below: &[&SyntaxNode]) -> bool {
+    below
+        .iter()
+        .find(|node| node.kind == "methodDeclaration")
+        .is_some_and(|method| method.children.iter().any(|c| c.kind == "identifier" && matches!(text(c).as_str(), "run" | "call")))
 }
 
 /// The `expression` that a lambda is, with the nodes above it.
@@ -84,24 +94,74 @@ fn created(expression: &SyntaxNode) -> Option<String> {
 /// Whether the value of an expression is run by another thread: it is itself a new thread, it is
 /// given to a call that defers it, or it is a local that is only ever given to one.
 fn runs_elsewhere(value: &Visit<'_>, above: &[&SyntaxNode]) -> bool {
-    if created(value.node).is_some_and(|name| name == "Thread" || name == "TimerTask") {
-        return true;
+    let Some(&root) = above.first() else {
+        return false;
+    };
+    if is_new_thread(root, value.node) {
+        return !run_here(value, above);
     }
     if let Some(call) = call_taking(value) {
-        return defers(call);
+        let at = value.ancestors.iter().rposition(|node| std::ptr::eq(*node, call));
+        let made = at.map(|at| unwrapped(Visit { node: call, ancestors: value.ancestors[..at].to_vec() }));
+        return defers(root, call) && made.is_none_or(|made| !is_new_thread(root, call) || !run_here(&made, above));
     }
     local_name(value).is_some_and(|name| only_deferred(&name, above))
 }
 
-fn defers(call: &SyntaxNode) -> bool {
-    if created(call).is_some_and(|name| name == "Thread") {
+fn is_new_thread(root: &SyntaxNode, expression: &SyntaxNode) -> bool {
+    created(expression).is_some_and(|name| {
+        (name == "Thread" && !redefines(root, &name, &["java.lang"])) || (name == "TimerTask" && !redefines(root, &name, &["java.util"]))
+    })
+}
+
+/// Whether the new thread or task is also run by the thread that makes it: `new Thread(task).run()`,
+/// also behind a local.
+fn run_here(value: &Visit<'_>, above: &[&SyntaxNode]) -> bool {
+    let direct = super::call_exempt::call_on(value).is_some_and(|call| called_name(call).as_deref() == Some("run"));
+    let Some(name) = local_name(value) else {
+        return direct;
+    };
+    let call = format!("{name}.run()");
+    let method = above.iter().rev().find(|node| node.kind == "methodDeclaration");
+    direct || method.is_some_and(|method| all_descendants(method).iter().any(|node| node.kind == EXPRESSION && text(node) == call))
+}
+
+/// Whether the call runs its argument on another thread, going by the class it is called on: a
+/// method of the same name on anything else may run it at once.
+fn defers(root: &SyntaxNode, call: &SyntaxNode) -> bool {
+    if is_new_thread(root, call) {
         return true;
     }
     let Some(name) = called_name(call) else {
         return false;
     };
-    let on_thread = call.children.first().map(text).is_some_and(|receiver| receiver == "Thread" || receiver.starts_with("Thread.of"));
-    DEFERRING.contains(&name.as_str()) || (on_thread && THREAD_CALLS.contains(&name.as_str()))
+    let receiver = call.children.first().filter(|c| c.kind == EXPRESSION).map(text).unwrap_or_default();
+    let library = |class: &str, package: &str| {
+        (receiver == class || receiver == format!("{package}.{class}")) && !redefines(root, class, &[package])
+    };
+    match name.as_str() {
+        "runAsync" | "supplyAsync" => library("CompletableFuture", "java.util.concurrent"),
+        "invokeLater" => library("SwingUtilities", "javax.swing") || library("EventQueue", "java.awt"),
+        "submit" | "schedule" | "scheduleAtFixedRate" | "scheduleWithFixedDelay" => is_executor(root, &receiver),
+        _ => {
+            THREAD_CALLS.contains(&name.as_str())
+                && (receiver == "Thread" || receiver.starts_with("Thread.of"))
+                && !redefines(root, "Thread", &["java.lang"])
+        }
+    }
+}
+
+/// Whether the receiver is an executor of `java.util.concurrent`: made by `Executors`, or a
+/// variable declared as one.
+fn is_executor(root: &SyntaxNode, receiver: &str) -> bool {
+    if receiver.starts_with("Executors.") || receiver == "ForkJoinPool.commonPool()" {
+        return !redefines(root, "Executors", &["java.util.concurrent"]);
+    }
+    let types = declared_types(root, receiver.strip_prefix("this.").unwrap_or(receiver));
+    !types.is_empty()
+        && types
+            .iter()
+            .all(|ty| EXECUTORS.contains(&ty.as_str()) && !redefines(root, ty, &["java.util.concurrent"]))
 }
 
 /// The name of the local that the expression initializes.
@@ -127,7 +187,7 @@ fn only_deferred(name: &str, above: &[&SyntaxNode]) -> bool {
         if is_use(node, name) {
             uses += 1;
         }
-        if node.kind == EXPRESSION && (created(node).is_some() || called_name(node).is_some()) && defers(node) {
+        if node.kind == EXPRESSION && (created(node).is_some() || called_name(node).is_some()) && above.first().is_some_and(|root| defers(root, node)) {
             deferred += super::call_exempt::arguments_of(node).iter().filter(|argument| text(argument) == name).count();
         }
     }

@@ -21,3 +21,15 @@ final class Wrong {
     return slot;
   }
 }
+
+final class Own {
+  static final class Math {
+    static int abs(int value) {
+      return value;
+    }
+  }
+
+  int slot(Object key, int size) {
+    return Math.abs(key.hashCode() % size);
+  }
+}

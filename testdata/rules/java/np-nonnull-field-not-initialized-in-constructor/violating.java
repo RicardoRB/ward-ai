@@ -44,3 +44,41 @@ final class Shadowed {
     name = "y";
   }
 }
+
+final class OtherArity {
+  @javax.annotation.Nonnull
+  private String name;
+
+  OtherArity() {
+    init();
+  }
+
+  private void init() {}
+
+  private void init(int size) {
+    name = "x";
+  }
+}
+
+final class Later {
+  @javax.annotation.Nonnull
+  private String name;
+
+  Later() {
+    Runnable r = () -> init();
+  }
+
+  private void init() {
+    name = "x";
+  }
+}
+
+final class OwnInject {
+  @interface Inject {}
+
+  @Inject
+  @javax.annotation.Nonnull
+  private String name;
+
+  OwnInject() {}
+}

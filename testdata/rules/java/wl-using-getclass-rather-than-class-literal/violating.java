@@ -15,3 +15,13 @@ final class Holder {
     }
   }
 }
+
+enum Bodied {
+  ONE {};
+
+  void run(java.util.List<String> list) {
+    synchronized (getClass()) {
+      list.clear();
+    }
+  }
+}

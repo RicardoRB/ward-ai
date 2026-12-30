@@ -13,3 +13,8 @@ class Independent {
   private int step;
   int stride = step(BASE);
 }
+
+class Shadowed {
+  private int value;
+  java.util.function.IntUnaryOperator same = value -> value;
+}

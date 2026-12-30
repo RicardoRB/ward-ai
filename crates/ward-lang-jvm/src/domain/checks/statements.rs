@@ -1,5 +1,6 @@
 //! Java checks on loops, parameters, conditions and throws clauses.
 use crate::domain::tree_shapes::PARENTHESIZED_PARTS;
+use super::shadowing::{declared_types, redefines};
 use super::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid, kids};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
@@ -623,11 +624,57 @@ fn between_lock_calls(ancestors: &[&SyntaxNode]) -> bool {
                 return false;
             };
             let release = format!("{key}.unlock();");
-            !key.to_ascii_lowercase().contains("read")
+            guards(ancestors, key)
+                && !released_on_the_way(ancestors, block, &release)
                 && !siblings[taken..at].contains(&release)
                 && siblings[at..].iter().any(|later| *later == release || releases_in_finally(later, &release))
         })
     })
+}
+
+/// Whether the lock taken as `key` excludes other threads: no read lock, which is shared, and no
+/// lock that the method itself creates.
+fn guards(ancestors: &[&SyntaxNode], key: &str) -> bool {
+    let shared = |written: &str| written.to_ascii_lowercase().contains("read");
+    let method = ancestors.iter().rev().find(|a| a.kind == "methodDeclaration");
+    let local = method.is_some_and(|method| {
+        all_descendants(method)
+            .iter()
+            .any(|n| n.kind == "localVariableDeclaration" && all_descendants(n).iter().any(|id| id.kind == "variableDeclaratorId" && text(id) == key))
+    });
+    let stored = ancestors.first().is_some_and(|root| {
+        all_descendants(root)
+            .iter()
+            .any(|n| n.kind == "variableDeclarator" && n.children.first().is_some_and(|id| text(id) == key) && n.children.last().is_some_and(|value| shared(&text(value))))
+    });
+    !shared(key) && !local && !stored && ancestors.first().is_some_and(|root| is_lock(root, key))
+}
+
+/// Whether `key` is a lock of `java.util.concurrent.locks`: the write lock of a pair, or a variable
+/// declared as a lock.
+fn is_lock(root: &SyntaxNode, key: &str) -> bool {
+    let types = declared_types(root, key);
+    key.ends_with(".writeLock()")
+        || !types.is_empty()
+            && types
+                .iter()
+                .all(|ty| matches!(ty.as_str(), "Lock" | "ReentrantLock" | "WriteLock") && !redefines(root, ty, &["java.util.concurrent.locks", "java.util.concurrent.locks.ReentrantReadWriteLock"]))
+}
+
+/// Whether a statement before the code, in a block below `block`, releases the lock again.
+fn released_on_the_way(ancestors: &[&SyntaxNode], block: &SyntaxNode, release: &str) -> bool {
+    ancestors
+        .windows(2)
+        .skip_while(|pair| !std::ptr::eq(pair[0], block))
+        .skip(1)
+        .filter(|pair| pair[0].kind == "block")
+        .any(|pair| {
+            pair[0]
+                .children
+                .iter()
+                .take_while(|child| !std::ptr::eq(*child, pair[1]))
+                .any(|child| written_unqualified(child) == release)
+        })
 }
 
 fn written_unqualified(node: &SyntaxNode) -> String {

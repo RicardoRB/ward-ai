@@ -6,6 +6,7 @@ use super::tokens::{self, Use};
 use crate::domain::checks::closed_type::cannot_be_subclassed;
 use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::members;
+use crate::domain::checks::shadowing::redefines;
 use crate::domain::checks::support::{Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -336,14 +337,14 @@ pub fn nonnull_field_init(root: &SyntaxNode) -> Vec<Hit> {
             let mut around = visit.ancestors.clone();
             around.push(visit.node);
             around.extend(visit.node.children.iter().filter(|child| child.kind == "classBody"));
-            in_class(visit.node, cannot_be_subclassed(&around))
+            in_class(root, visit.node, cannot_be_subclassed(&around))
         })
         .collect()
 }
 
-fn in_class(class: &SyntaxNode, closed: bool) -> Vec<Hit> {
+fn in_class(root: &SyntaxNode, class: &SyntaxNode, closed: bool) -> Vec<Hit> {
     let entries = entries(class);
-    let unset = unset_fields(&entries);
+    let unset = unset_fields(root, &entries);
     if unset.is_empty() {
         return Vec::new();
     }
@@ -383,7 +384,7 @@ fn delegates(constructor: &SyntaxNode) -> bool {
 
 /// The methods of the class that no subclass can replace, by name: private or final ones, or any
 /// of a final class.
-fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<(String, &'a SyntaxNode)> {
+fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<((String, usize), &'a SyntaxNode)> {
     entries
         .iter()
         .filter(|entry| {
@@ -392,7 +393,8 @@ fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<(String, &'a Syn
         })
         .filter_map(|entry| {
             let method = first(entry, "memberDeclaration").and_then(|member| first(member, "methodDeclaration"))?;
-            Some((first(method, "identifier").map(text)?, method))
+            let arity = all_descendants(method).into_iter().filter(|n| matches!(n.kind.as_str(), "formalParameter" | "lastFormalParameter")).count();
+            Some(((first(method, "identifier").map(text)?, arity), method))
         })
         .collect()
 }
@@ -406,18 +408,27 @@ fn parameter_names(method: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
-/// The names of the helpers that the body calls on the object itself.
-fn called_on_self(body: Option<&SyntaxNode>) -> Vec<String> {
+/// The helpers, by name and argument count, that the body calls on the object itself and at once:
+/// not from a lambda or a class body.
+fn called_on_self(body: Option<&SyntaxNode>) -> Vec<(String, usize)> {
+    let later: Vec<_> = body
+        .into_iter()
+        .flat_map(all_descendants)
+        .filter(|node| matches!(node.kind.as_str(), "lambdaExpression" | "classBody"))
+        .flat_map(all_descendants)
+        .map(|node| node.span)
+        .collect();
     super::syntax::expressions(body)
         .into_iter()
+        .filter(|expression| !later.contains(&expression.span))
         .filter_map(super::flow::call)
         .filter(|call| call.receiver.is_empty() || call.receiver == "this")
-        .map(|call| call.name)
+        .map(|call| (call.name, call.args.len()))
         .collect()
 }
 
 /// Whether the constructor, or a helper it calls on the way, assigns each name.
-fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[(String, &SyntaxNode)]) -> bool {
+fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[((String, usize), &SyntaxNode)]) -> bool {
     let mut bodies = vec![(first(constructor, "block"), parameter_names(constructor))];
     let mut pending = called_on_self(first(constructor, "block"));
     let mut seen = BTreeSet::new();
@@ -437,7 +448,7 @@ fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[(S
 }
 
 /// The names of the never-null instance fields that no initializer or block sets.
-fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
+fn unset_fields(root: &SyntaxNode, entries: &[&SyntaxNode]) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     let mut set = BTreeSet::new();
     for entry in entries {
@@ -448,7 +459,7 @@ fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
             .map(text)
             .collect();
         for field in fields(entry) {
-            collect(entry, &modifiers, field, &mut names, &mut set);
+            collect(root, entry, &modifiers, field, &mut names, &mut set);
         }
     }
     let blocks = instance_blocks(entries);
@@ -464,7 +475,24 @@ fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
         .collect()
 }
 
+/// Whether the annotation is that of an injector, written in full or imported from it.
+fn is_injection(root: &SyntaxNode, written: &str, name: &str) -> bool {
+    let packages: &[&str] = match name {
+        "Inject" => &["javax.inject", "jakarta.inject", "com.google.inject"],
+        "Autowired" => &["org.springframework.beans.factory.annotation"],
+        _ => return false,
+    };
+    packages.iter().any(|package| {
+        written.starts_with(&format!("@{package}.{name}"))
+            || all_descendants(root).iter().any(|node| {
+                let import = text(node);
+                node.kind == "importDeclaration" && (import == format!("import{package}.{name};") || import == format!("import{package}.*;"))
+            }) && !redefines(root, name, packages)
+    })
+}
+
 fn collect(
+    root: &SyntaxNode,
     entry: &SyntaxNode,
     modifiers: &BTreeSet<String>,
     field: &SyntaxNode,
@@ -478,7 +506,7 @@ fn collect(
     // An injector sets the field before anything can read it.
     let injected = syntax::annotations(entry)
         .iter()
-        .any(|note| matches!(simple_name(note).as_str(), "Inject" | "Autowired"));
+        .any(|note| is_injection(root, &text(note), &simple_name(note)));
     if !non_null || primitive || injected || modifiers.contains("static") || modifiers.contains("final") {
         return;
     }

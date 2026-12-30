@@ -34,3 +34,39 @@ final class MaybeNegative {
     return code % 2 == 1;
   }
 }
+
+final class Lengths {
+  private int count;
+  private Offset offset;
+
+  interface Offset {
+    int length();
+  }
+
+  boolean own() {
+    return offset.length() % 2 == 1;
+  }
+
+  boolean reused(String text, java.io.InputStream in) throws java.io.IOException {
+    {
+      int n = text.length();
+    }
+    int m = 0;
+    {
+      int n = in.read();
+      return n % 2 == 1;
+    }
+  }
+
+  boolean field() {
+    if (count >= 0) {
+      reset();
+      return count % 2 == 1;
+    }
+    return false;
+  }
+
+  void reset() {
+    count = -3;
+  }
+}

@@ -11,3 +11,9 @@ final class Mixed {
     return odd + String.format("\\n %d\n", n);
   }
 }
+
+final class Trailing {
+  String run(int n) {
+    return String.format("a\\\n", n);
+  }
+}

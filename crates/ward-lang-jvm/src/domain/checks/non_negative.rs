@@ -1,6 +1,7 @@
 //! A value that the code shows cannot be negative: a length or a size, `Math.abs`, a counting
 //! loop variable, or a local or parameter that nothing changes and a condition bounds below.
 use super::call_exempt::called_name;
+use super::shadowing::{declared_types, redefines};
 use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -13,7 +14,10 @@ pub fn non_negative_operand(visit: &Visit<'_>) -> bool {
     let Some(value) = visit.node.children.first().map(strip).and_then(|rem| rem.children.first()).map(strip) else {
         return false;
     };
-    if measures(value) {
+    let Some(&root) = visit.ancestors.first() else {
+        return false;
+    };
+    if measures(root, value) {
         return true;
     }
     single_name(value).is_some_and(|name| bounded_name(&name, visit))
@@ -39,15 +43,60 @@ fn single_name(expression: &SyntaxNode) -> Option<String> {
     }
 }
 
-/// `s.length()`, `list.size()`, `array.length` or `Math.abs(x)`.
-fn measures(expression: &SyntaxNode) -> bool {
+/// The library types whose `length()` or `size()` is never negative.
+const MEASURED: [&str; 19] = [
+    "String",
+    "CharSequence",
+    "StringBuilder",
+    "StringBuffer",
+    "File",
+    "Collection",
+    "List",
+    "ArrayList",
+    "LinkedList",
+    "Set",
+    "HashSet",
+    "LinkedHashSet",
+    "TreeSet",
+    "Map",
+    "HashMap",
+    "LinkedHashMap",
+    "TreeMap",
+    "Deque",
+    "Queue",
+];
+
+/// `s.length()`, `list.size()`, `array.length` or `Math.abs(x)` of the library.
+fn measures(root: &SyntaxNode, expression: &SyntaxNode) -> bool {
     let written = text(expression);
     let call = called_name(expression);
-    let no_argument = written.ends_with("()");
-    let measured = matches!(call.as_deref(), Some("length" | "size")) && no_argument;
-    let absolute = call.as_deref() == Some("abs") && written.starts_with("Math.");
-    let array = matches!(expression.children.as_slice(), [_, dot, name] if dot.kind == "'.'" && name.kind == "identifier" && text(name) == "length");
+    let receiver = expression.children.first().map(text).unwrap_or_default();
+    let types = declared_types(root, receiver.strip_prefix("this.").unwrap_or(&receiver));
+    let declared_as = |allowed: &dyn Fn(&str) -> bool| !types.is_empty() && types.iter().all(|ty| allowed(ty));
+    let literal = receiver.starts_with('"');
+    let measured = matches!(call.as_deref(), Some("length" | "size"))
+        && written.ends_with("()")
+        && (literal || declared_as(&|ty| MEASURED.contains(&ty) && !redefines(root, ty, &["java.lang", "java.util", "java.io"])));
+    let absolute = call.as_deref() == Some("abs") && receiver == "Math" && !redefines(root, "Math", &["java.lang"]);
+    let array = matches!(expression.children.as_slice(), [_, dot, name] if dot.kind == "'.'" && name.kind == "identifier" && text(name) == "length")
+        && declared_as(&|ty| ty == "[]");
     measured || absolute || array
+}
+
+/// Whether the variable `name` that `visit` reads is a parameter or a local of the method around
+/// it, so that only this method changes it.
+fn declared_around(method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
+    let declares = |node: &SyntaxNode| {
+        all_descendants(node).iter().any(|n| n.kind == "variableDeclaratorId" && text(n) == name)
+    };
+    let parameter = method.children.iter().any(|c| c.kind == "formalParameters" && declares(c));
+    let chain = &visit.ancestors;
+    parameter
+        || chain.iter().filter(|node| node.kind == "block").any(|block| {
+            block.children.iter().filter(|c| c.kind == "blockStatement").any(|statement| {
+                statement.children.iter().any(|c| c.kind == "localVariableDeclaration" && declares(c))
+            })
+        })
 }
 
 fn bounded_name(name: &str, visit: &Visit<'_>) -> bool {
@@ -63,7 +112,7 @@ fn bounded_name(name: &str, visit: &Visit<'_>) -> bool {
     if counting_loop(name, visit, &changes) {
         return true;
     }
-    changes.is_empty() && (measured_local(method, name) || guarded(name, visit))
+    changes.is_empty() && declared_around(method, name, visit) && (measured_local(method, name, visit) || guarded(name, visit))
 }
 
 /// The places in `scope` that change the variable `name`.
@@ -83,17 +132,29 @@ fn changes_of<'a>(scope: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
         .collect()
 }
 
-/// `int name = s.length();`
-fn measured_local(method: &SyntaxNode, name: &str) -> bool {
-    all_descendants(method).into_iter().any(|node| {
-        node.kind == "variableDeclarator"
-            && node.children.first().is_some_and(|id| text(id) == name)
-            && node
-                .children
-                .last()
-                .and_then(|init| init.children.first())
-                .is_some_and(|value| measures(value))
-    })
+/// `int name = s.length();` in a block around the use.
+fn measured_local(method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
+    let Some(&root) = visit.ancestors.first() else {
+        return false;
+    };
+    visit
+        .ancestors
+        .iter()
+        .filter(|node| node.kind == "block")
+        .flat_map(|block| block.children.iter())
+        .flat_map(|statement| statement.children.iter())
+        .filter(|declaration| declaration.kind == "localVariableDeclaration")
+        .flat_map(|declaration| all_descendants(declaration))
+        .any(|node| {
+            node.kind == "variableDeclarator"
+                && node.children.first().is_some_and(|id| text(id) == name)
+                && node
+                    .children
+                    .last()
+                    .and_then(|init| init.children.first())
+                    .is_some_and(|value| measures(root, value))
+        })
+        && method.kind != "lambdaExpression"
 }
 
 /// The variable of `for (int name = 0; ...; name++)` that nothing else changes.

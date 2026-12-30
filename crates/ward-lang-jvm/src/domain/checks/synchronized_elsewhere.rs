@@ -13,8 +13,16 @@ pub fn synchronized_elsewhere(visit: &Visit<'_>) -> bool {
     };
     body.children
         .iter()
-        .filter(|member| member.kind == "classBodyDeclaration" && member.span != visit.node.span)
+        .filter(|member| member.kind == "classBodyDeclaration" && member.span != visit.node.span && !serialization_hook(member))
         .any(|member| synchronized_method(member) || locks_this(member))
+}
+
+/// Whether the member is `writeObject` or `readObject`, which no other thread's state relies on.
+fn serialization_hook(member: &SyntaxNode) -> bool {
+    all_descendants(member)
+        .into_iter()
+        .find(|node| node.kind == "methodDeclaration")
+        .is_some_and(|method| method.children.iter().any(|c| c.kind == "identifier" && matches!(text(c).as_str(), "writeObject" | "readObject")))
 }
 
 fn synchronized_method(member: &SyntaxNode) -> bool {

@@ -60,3 +60,23 @@ final class Constructed implements Externalizable {
     }
   }
 }
+
+final class Overloaded implements Externalizable {
+  private boolean loaded;
+  private int value;
+
+  public void readExternal(ObjectInput in) throws IOException {
+    fill(in);
+  }
+
+  private void fill(ObjectInput in) throws IOException {
+    value = in.readInt();
+  }
+
+  private void fill() {
+    if (loaded) {
+      return;
+    }
+    loaded = true;
+  }
+}

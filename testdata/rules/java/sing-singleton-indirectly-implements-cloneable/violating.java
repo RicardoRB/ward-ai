@@ -19,3 +19,19 @@ class Copying extends Base {
     return super.clone();
   }
 }
+
+class Guarded extends Base {
+  private static Guarded instance = new Guarded();
+  private static boolean open;
+
+  private Guarded() {
+  }
+
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+    if (!open) {
+      throw new CloneNotSupportedException();
+    }
+    return super.clone();
+  }
+}

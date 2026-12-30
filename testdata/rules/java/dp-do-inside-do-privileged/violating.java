@@ -29,3 +29,36 @@ final class Outside {
     open.run();
   }
 }
+
+final class Named {
+  interface Action {
+    Object run();
+  }
+
+  static Object doPrivileged(Action action) {
+    return action.run();
+  }
+
+  void own(java.lang.reflect.Field field) {
+    doPrivileged(
+        () -> {
+          field.setAccessible(true);
+          return null;
+        });
+  }
+
+  void later(java.lang.reflect.Field field) {
+    java.security.AccessController.doPrivileged(
+        (java.security.PrivilegedAction<Runnable>)
+            () -> () -> field.setAccessible(true));
+  }
+
+  private Runnable deferred(java.lang.reflect.Field field) {
+    return () -> field.setAccessible(true);
+  }
+
+  Object get(java.lang.reflect.Field field) {
+    return java.security.AccessController.doPrivileged(
+        (java.security.PrivilegedAction<Runnable>) () -> deferred(field));
+  }
+}

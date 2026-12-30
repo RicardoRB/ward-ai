@@ -1,7 +1,8 @@
 //! Code that runs inside a `doPrivileged` call: the lambda or anonymous action given to it, also
 //! behind a local, and a private method that only such code calls.
 use super::call_exempt::{call_taking, called_name};
-use super::handed_over::{innermost_handed_over, unwrapped};
+use super::handed_over::unwrapped;
+use super::shadowing::redefines;
 use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -18,10 +19,14 @@ pub fn privileged(root: &SyntaxNode, visit: &Visit<'_>) -> bool {
 }
 
 fn inside(root: &SyntaxNode, ancestors: &[&SyntaxNode], depth: usize) -> bool {
-    // Code that another thread runs has its own stack, whatever surrounds it here.
-    let from = innermost_handed_over(ancestors).map_or(0, |at| at + 1);
-    let in_action = (from..ancestors.len()).any(|at| action_at(ancestors, at));
-    in_action || (from == 0 && only_called_privileged(root, ancestors, depth))
+    // A lambda or method nested in an action may be handed out and run after it, so only the
+    // innermost function around the code counts.
+    let function = ancestors.iter().rposition(|node| matches!(node.kind.as_str(), "lambdaExpression" | "methodDeclaration"));
+    match function {
+        Some(at) if action_at(ancestors, at) => true,
+        Some(at) if ancestors[at].kind == "methodDeclaration" => only_called_privileged(root, ancestors, depth),
+        _ => false,
+    }
 }
 
 /// Whether the node at `at` is a lambda, or a `run` of an anonymous class, that is the action of a
@@ -55,17 +60,39 @@ fn anonymous_of(ancestors: &[&SyntaxNode], at: usize) -> Option<usize> {
 
 /// Whether the expression is given to `doPrivileged`, directly or as a local that only it reads.
 fn is_action(value: &Visit<'_>) -> bool {
+    let Some(&root) = value.ancestors.first() else {
+        return false;
+    };
     if let Some(call) = call_taking(value) {
-        return is_privileged_call(call);
+        return is_privileged_call(root, call);
     }
-    local_only_privileged(value)
+    local_only_privileged(root, value)
 }
 
-fn is_privileged_call(call: &SyntaxNode) -> bool {
-    called_name(call).is_some_and(|name| name == "doPrivileged" || name == "doPrivilegedWithCombiner")
+/// `AccessController.doPrivileged`, also statically imported; a method of that name elsewhere
+/// grants nothing.
+fn is_privileged_call(root: &SyntaxNode, call: &SyntaxNode) -> bool {
+    let named = called_name(call)
+        .or_else(|| call.children.first().filter(|c| c.kind == "methodCall").and_then(|c| c.children.first()).map(text))
+        .filter(|name| name == "doPrivileged" || name == "doPrivilegedWithCombiner");
+    let Some(name) = named else {
+        return false;
+    };
+    if redefines(root, "AccessController", &["java.security"]) {
+        return false;
+    }
+    match call.children.first().filter(|c| c.kind == EXPRESSION) {
+        Some(receiver) => matches!(text(receiver).as_str(), "AccessController" | "java.security.AccessController"),
+        None => all_descendants(root).iter().any(|node| {
+            let written = text(node);
+            node.kind == "importDeclaration"
+                && written.starts_with("importstaticjava.security.AccessController.")
+                && (written.ends_with(&format!(".{name};")) || written.ends_with(".*;"))
+        }),
+    }
 }
 
-fn local_only_privileged(value: &Visit<'_>) -> bool {
+fn local_only_privileged(root: &SyntaxNode, value: &Visit<'_>) -> bool {
     let mut up = value.ancestors.iter().rev();
     if up.next().is_none_or(|node| node.kind != "variableInitializer") {
         return false;
@@ -76,10 +103,10 @@ fn local_only_privileged(value: &Visit<'_>) -> bool {
     let local = value.ancestors.iter().any(|node| node.kind == "localVariableDeclaration");
     let method = value.ancestors.iter().rev().find(|node| node.kind == "methodDeclaration");
     let name = text(id);
-    local && method.is_some_and(|method| only_given_to_privileged(method, &name))
+    local && method.is_some_and(|method| only_given_to_privileged(root, method, &name))
 }
 
-fn only_given_to_privileged(method: &SyntaxNode, name: &str) -> bool {
+fn only_given_to_privileged(root: &SyntaxNode, method: &SyntaxNode, name: &str) -> bool {
     let nodes = all_descendants(method);
     let uses = nodes
         .iter()
@@ -87,7 +114,7 @@ fn only_given_to_privileged(method: &SyntaxNode, name: &str) -> bool {
         .count();
     let given: usize = nodes
         .iter()
-        .filter(|node| node.kind == EXPRESSION && is_privileged_call(node))
+        .filter(|node| node.kind == EXPRESSION && is_privileged_call(root, node))
         .map(|call| super::call_exempt::arguments_of(call).iter().filter(|a| text(a) == name).count())
         .sum();
     uses > 0 && uses == given

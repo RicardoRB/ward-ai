@@ -25,3 +25,25 @@ public class Boxed {
     }
   }
 }
+
+public class Chosen {
+  public String name(Mode mode) {
+    if (!mode.label().isEmpty()) {
+      return AccessController.doPrivileged((PrivilegedAction<String>) () -> mode.label());
+    }
+    return null;
+  }
+
+  public enum Mode {
+    PLAIN {
+      @Override
+      String label() {
+        return "b";
+      }
+    };
+
+    String label() {
+      return "a";
+    }
+  }
+}

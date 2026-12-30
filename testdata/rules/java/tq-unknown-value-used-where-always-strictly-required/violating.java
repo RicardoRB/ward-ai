@@ -22,3 +22,13 @@ final class Other {
     return kept;
   }
 }
+
+final class Contrary {
+  String bx;
+
+  @Strict
+  String suffix(String x) {
+    String bx = x;
+    return this.bx;
+  }
+}

@@ -165,7 +165,7 @@ fn uses_in<'a>(
             }
             let parameter = text(receiver);
             let target = types.call_target(&node.span)?;
-            let sealed_off = types.shape_of(&receiver.span).is_some_and(is_final_class);
+            let sealed_off = types.shape_of(&receiver.span).is_some_and(|shape| is_final_class(shape) && shape.is_final);
             let overridable = !sealed_off
                 && !target.is_static
                 && target.is_final == Some(false)

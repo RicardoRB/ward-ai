@@ -12,3 +12,12 @@ class Shared {
     return BY_NAME.get("day").format(d);
   }
 }
+
+class OneForAll {
+  static final java.text.DateFormat ONE = new java.text.SimpleDateFormat("y");
+  static final ThreadLocal<java.text.DateFormat> LOCAL = ThreadLocal.withInitial(() -> ONE);
+
+  String run(java.util.Date d) {
+    return LOCAL.get().format(d);
+  }
+}

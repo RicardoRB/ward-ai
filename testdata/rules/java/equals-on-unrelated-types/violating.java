@@ -40,3 +40,21 @@ class Rejected {
     return inches.equals(count);
   }
 }
+
+final class Refusing {
+  @Override
+  public boolean equals(Object other) {
+    if (other instanceof Stranger) {
+      return false;
+    }
+    return other instanceof Refusing;
+  }
+}
+
+final class Stranger {}
+
+class Refused {
+  boolean rejected(Refusing left, Stranger right) {
+    return left.equals(right);
+  }
+}

@@ -16,3 +16,18 @@ final class Starter {
     }
   }
 }
+
+final class Other {
+  static final class Worker extends Thread {
+    private final Thread next = new Thread();
+
+    @Override
+    public void run() {
+      next.run();
+    }
+
+    public void launch() {
+      super.run();
+    }
+  }
+}

@@ -2,6 +2,7 @@
 //! and a local that is shifted by `n` when it is below zero.
 use super::call_exempt::{call_taking, called_name};
 use super::handed_over::unwrapped;
+use super::shadowing::redefines;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
@@ -24,7 +25,8 @@ fn made_absolute(value: &Visit<'_>) -> bool {
             let written = text(receiver);
             written == "Math" || written == "java.lang.Math" || written == "StrictMath"
         });
-        on_math && called_name(call).as_deref() == Some("abs")
+        let own = value.ancestors.first().is_some_and(|root| redefines(root, "Math", &["java.lang"]));
+        on_math && !own && called_name(call).as_deref() == Some("abs")
     })
 }
 

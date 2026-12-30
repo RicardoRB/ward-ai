@@ -40,11 +40,18 @@ fn body_of<'a>(class: &'a SyntaxNode, method: &'a SyntaxNode) -> Option<&'a Synt
     let Some(called) = delegate else {
         return Some(block);
     };
-    members_of(class)
+    // With overloads the name does not say which one runs.
+    let named: Vec<_> = members_of(class)
         .into_iter()
         .filter(|member| member.node.kind == "methodDeclaration" && name(member.node) == called)
-        .filter(|member| super::jnodes::holder_modifiers(member.holder).iter().any(|w| w == "private"))
-        .find_map(|member| kid(member.node, "methodBody").and_then(|body| kid(body, "block")))
+        .collect();
+    let [member] = &named[..] else {
+        return Some(block);
+    };
+    if !super::jnodes::holder_modifiers(member.holder).iter().any(|w| w == "private") {
+        return Some(block);
+    }
+    kid(member.node, "methodBody").and_then(|body| kid(body, "block"))
 }
 
 fn statements(block: &SyntaxNode) -> Vec<&SyntaxNode> {

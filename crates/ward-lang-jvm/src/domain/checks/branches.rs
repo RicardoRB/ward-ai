@@ -284,10 +284,22 @@ fn field_names_of(declaration: &SyntaxNode) -> Vec<String> {
 /// Whether the field reads an earlier field of its group with stricter access, which it therefore
 /// cannot precede.
 fn reads_stricter(declaration: &SyntaxNode, member: &Placed, fields: &[(usize, String, usize)]) -> bool {
+    // A lambda's parameter hides a field, and a class body runs after the fields are set.
+    let mut bound = BTreeSet::new();
+    let mut deferred = Vec::new();
+    for node in all_descendants(declaration) {
+        if node.kind == "lambdaParameters" {
+            bound.extend(all_descendants(node).into_iter().filter(|n| matches!(n.kind.as_str(), "identifier" | "variableDeclaratorId")).map(text));
+        }
+        if node.kind == "classBody" {
+            deferred.extend(all_descendants(node).into_iter().map(|n| n.span));
+        }
+    }
     all_descendants(declaration)
         .into_iter()
-        .filter(|node| node.kind == "primary")
+        .filter(|node| node.kind == "primary" && !deferred.contains(&node.span))
         .filter_map(|primary| primary.children.first().filter(|name| name.kind == "identifier").map(text))
+        .filter(|read| !bound.contains(read))
         .any(|read| fields.iter().any(|(group, name, rank)| *group == member.group && *name == read && *rank > member.access))
 }
 
@@ -413,7 +425,7 @@ fn may_act(statement: &SyntaxNode) -> bool {
         .filter(|node| node.kind == EXPRESSION)
         .any(|node| match node.children.as_slice() {
             [_, open, ..] if open.kind == "'['" => true,
-            [owner, dot, _] if dot.kind == "'.'" => text(owner) != "this",
+            [owner, dot, _] if dot.kind == "'.'" => !matches!(text(owner).as_str(), "this" | "Integer" | "Long" | "Short" | "Byte" | "Character" | "Float" | "Double" | "Math"),
             [_, sign, divisor] if matches!(sign.kind.as_str(), "'/'" | "'%'" | "'/='" | "'%='") => !is_nonzero_literal(divisor),
             [open, .., _] if open.kind == "'('" => node.children.iter().any(|c| c.kind == "typeType" && !is_primitive_type(c)),
             _ => false,

@@ -3,7 +3,7 @@ use super::members::Member;
 use super::model::{JvmMethod, OnlyReturn, RawEquals};
 use super::syntax::{child, children, text, token};
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The parts of a parenthesized expression, a binary expression and a member access.
 const THREE: usize = 3;
@@ -49,7 +49,7 @@ fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> 
         }),
         compares_class: nodes.iter().any(|e| compares_classes(e, parameter)),
         requires_super: requires_super(body, parameter),
-        accepts: accepts(&nodes, parameter),
+        accepts: accepts(&nodes, parameter, &rejected(body, parameter)),
         accessors: accessors(body, parameter, body_of),
     }
 }
@@ -247,12 +247,24 @@ fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
     returned(statement).is_some_and(|e| text(e) == value)
 }
 
+/// The tests of an `if` whose branch answers false: `if (other instanceof X) return false;`.
+fn rejected(body: &SyntaxNode, parameter: &str) -> Vec<Span> {
+    nodes(body)
+        .into_iter()
+        .filter(|node| node.kind == "statement" && node.children.len() >= 5 && token(&node.children[0]) == "if")
+        .filter(|node| matches!(text(&node.children[4]).as_str(), "returnfalse;" | "{returnfalse;}"))
+        .flat_map(|node| nodes(&node.children[2]))
+        .filter(|test| matches!(test.children.as_slice(), [tested, operator, _] if token(operator) == "instanceof" && is_name(tested, parameter)))
+        .map(|test| test.span)
+        .collect()
+}
+
 /// The types the body tests the argument with or casts it to.
-fn accepts(nodes: &[&SyntaxNode], parameter: &str) -> Vec<String> {
+fn accepts(nodes: &[&SyntaxNode], parameter: &str, rejected: &[Span]) -> Vec<String> {
     let mut found = BTreeSet::new();
     for node in nodes {
         let tested = match node.children.as_slice() {
-            [tested, operator, pattern] if token(operator) == "instanceof" && is_name(tested, parameter) => Some(pattern),
+            [tested, operator, pattern] if token(operator) == "instanceof" && is_name(tested, parameter) && !rejected.contains(&node.span) => Some(pattern),
             _ if is_cast_of(node, parameter) => strip(node).children.get(1),
             _ => None,
         };

@@ -115,13 +115,20 @@ impl Exempt {
             Self::LocaleOverload => locale_overload_delegate(visit, types),
             Self::ComputedCharsetName => computed_charset_name(visit, types),
             Self::TrustedStream => trusted_stream(visit, types),
-            Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
+            Self::ClosedType => constructed_type_is_closed(visit),
             Self::SuperRun => super_run(visit),
             Self::ThreadConfined => thread_confined(visit, types),
             Self::UnusedOnPurpose => unused_on_purpose(visit, types),
             Self::ConstantArgument => constant_argument(visit, types),
         }
     }
+}
+
+/// Whether the type under construction around the call, or else the type that holds it, can have
+/// no subclass. An anonymous class inside a constructor does not finish that constructor.
+fn constructed_type_is_closed(visit: &Visit) -> bool {
+    let constructor = visit.ancestors.iter().rposition(|node| node.kind == "constructorDeclaration");
+    cannot_be_subclassed(&visit.ancestors[..constructor.unwrap_or(visit.ancestors.len())])
 }
 
 /// Whether the call is `super.run()` written in a method named `run` that takes nothing.
@@ -143,15 +150,27 @@ fn super_run(visit: &Visit) -> bool {
             })
 }
 
-/// Whether the receiver of the call is what a call of `ThreadLocal` returns.
+/// Whether the receiver of the call is what a `ThreadLocal` of this file returns, one that makes
+/// a new object for each thread and is never set to another.
 fn thread_confined(visit: &Visit, types: &UnitTypeFacts) -> bool {
-    visit
-        .node
-        .children
-        .first()
-        .and_then(|receiver| types.call_target(&receiver.span))
+    let Some(receiver) = visit.node.children.first() else {
+        return false;
+    };
+    let from_thread_local = types
+        .call_target(&receiver.span)
         .and_then(|source| source.declaring_type.as_ref())
-        .is_some_and(|owner| owner.name == "java.lang.ThreadLocal")
+        .is_some_and(|owner| owner.name == "java.lang.ThreadLocal");
+    let holder = receiver.children.first().map(written).unwrap_or_default();
+    let name = holder.rsplit('.').next().unwrap_or_default();
+    from_thread_local
+        && visit
+            .ancestors
+            .first()
+            .is_some_and(|root| super::per_thread::per_thread(root, name))
+}
+
+fn written(node: &SyntaxNode) -> String {
+    ward_analysis_engine::domain::check::text(node)
 }
 
 /// The argument expressions of a method call or of a `new` expression, in order.
