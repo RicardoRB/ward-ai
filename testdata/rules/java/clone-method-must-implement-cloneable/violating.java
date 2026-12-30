@@ -9,3 +9,9 @@ class Unsettled { // hit
     throw new CloneNotSupportedException();
   }
 }
+
+class Declines { // hit
+  public final Object clone() {
+    throw new UnsupportedOperationException();
+  }
+}

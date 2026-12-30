@@ -30,5 +30,21 @@
         "name": "javax.crypto.Cipher"
       }
     }
+  },
+  "9:12-9:66": {
+    "call": {
+      "declaring": {
+        "name": "javax.crypto.Cipher"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "javax.crypto.Cipher"
+      }
+    }
   }
 }
