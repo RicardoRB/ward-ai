@@ -3,3 +3,8 @@ final class Naming {
     return 0;
   }
 }
+
+final class Keeps {
+  @Deprecated
+  void to_text() {}
+}

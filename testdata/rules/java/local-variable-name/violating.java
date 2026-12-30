@@ -4,3 +4,10 @@ final class Locals {
     return Local_X;
   }
 }
+
+final class Underscored {
+  void run() {
+    int _x = 1;
+    int __ = 2;
+  }
+}

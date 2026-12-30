@@ -23,3 +23,5 @@ fun locals(): Int {
     var xY = 4
     return e + a + b + xY
 }
+
+val gradle9_5_1 = 1

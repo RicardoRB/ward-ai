@@ -28,3 +28,7 @@ actual fun readFIFO(): Boolean = true
 internal external open class Dirent {
     open fun isFIFO(): Boolean
 }
+
+fun guava33_4_5() {}
+
+fun toJdk1_8() {}
