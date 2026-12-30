@@ -82,6 +82,7 @@ const FINDERS: &[(&str, Find)] = &[
         conditions::blanket_disable_command,
     ),
     ("swift-explicit-acl", access::explicit_acl),
+    ("swift-static-operator", crate::domain::checks::operators::static_operator),
     ("swift-let-var-whitespace", access::let_var_whitespace),
     ("swift-implicit-return", types::implicit_return),
     (

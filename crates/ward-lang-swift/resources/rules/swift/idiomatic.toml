@@ -692,13 +692,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["function_declaration"]
-inside = ["top_level"]
-not-inside = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
-shape = [
-  "(function_declaration (| 'func' (function_head ..)) operator_|'/'|'='|'-'|'+'|'!'|'*'|'%'|'<'|'>'|'&'|'|'|'^'|'~'|'?'|'.' ..)",
-]
+check = "swift-static-operator"
 message = "operator should be declared as a static function in its type"
 '''
 
