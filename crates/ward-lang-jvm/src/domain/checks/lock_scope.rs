@@ -1,4 +1,5 @@
 //! A call inside or outside a lock or loop, as SpotBugs' lock-scope rules ask.
+use super::handed_over::innermost_handed_over;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -55,9 +56,14 @@ pub fn lock_scope_call(call: JavaRegex, lock: Presence, looped: Presence) -> Fin
             .into_iter()
             .filter(|visit| call.is_match(&text(visit.node)))
             .filter(|visit| {
+                // A sleep in code that another thread runs holds no lock of the code around it.
+                let from = if lock == Presence::Yes {
+                    innermost_handed_over(&visit.ancestors).map_or(0, |at| at + 1)
+                } else {
+                    0
+                };
                 lock.admits(
-                    visit
-                        .ancestors
+                    visit.ancestors[from..]
                         .iter()
                         .any(|a| first_is(a, &["'synchronized'"]) || synchronized_member(a)),
                 )

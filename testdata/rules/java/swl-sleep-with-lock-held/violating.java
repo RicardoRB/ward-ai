@@ -5,3 +5,35 @@ final class Sample {
     }
   }
 }
+
+final class Here {
+  synchronized void each(java.util.List<String> names) {
+    names.forEach(name -> {
+      try {
+        Thread.sleep(1);
+      } catch (InterruptedException e) {
+      }
+    });
+  }
+
+  synchronized void direct() {
+    Runnable now = () -> {
+      try {
+        Thread.sleep(2);
+      } catch (InterruptedException e) {
+      }
+    };
+    now.run();
+  }
+
+  void inside() {
+    new Thread(() -> {
+      synchronized (this) {
+        try {
+          Thread.sleep(3);
+        } catch (InterruptedException e) {
+        }
+      }
+    }).start();
+  }
+}
