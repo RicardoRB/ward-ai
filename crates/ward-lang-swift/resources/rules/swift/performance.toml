@@ -189,9 +189,13 @@ category = "performance"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["expression"]
+kinds = ["postfix_expression"]
 shape = [
-  "(^ (postfix_expression (| (postfix_expression _ '.' #sorted) (postfix_expression (postfix_expression _ '.' #sorted) (| trailing_closure (function_call_argument_clause '(' ')') (function_call_argument_clause '(' (function_call_argument #by ':' ..) ')')))) '.' #first|last))",
+  "(postfix_expression (| (postfix_expression _ '.' #sorted) (postfix_expression (postfix_expression _ '.' #sorted) (| trailing_closure (function_call_argument_clause '(' ')') (function_call_argument_clause '(' (function_call_argument #by ':' ..) ')')))) '.' #first|last)",
+]
+# first(where:) and last { } look for a match, which min() and max() do not
+not-parent-shape = [
+  "(postfix_expression _ (| function_call_argument_clause trailing_closure) ..)",
 ]
 
 message = "use min() or max() instead of sorting to get the first or last element"
