@@ -12,3 +12,31 @@ class Contracts {
     this.name = "";
   }
 }
+
+class Exits {
+  private String name;
+
+  @EnsuresNonNull("name")
+  void sometimes(boolean bad) {
+    if (bad) {
+      throw new IllegalStateException();
+    }
+  }
+
+  @EnsuresNonNull("name")
+  void late(boolean skip) {
+    if (skip) {
+      return;
+    }
+    java.util.Objects.requireNonNull(name);
+  }
+
+  @EnsuresNonNull("name")
+  void swallows() {
+    if (name == null) {
+      log();
+    }
+  }
+
+  void log() {}
+}

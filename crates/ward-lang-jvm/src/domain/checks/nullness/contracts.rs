@@ -1,5 +1,6 @@
 //! The rules about `@RequiresNonNull` and `@EnsuresNonNull` contracts of one file.
-use super::flow::{self, call};
+use super::flow::{self, Call, call};
+use super::init::Setter;
 use super::model::{Method, Type};
 use super::syntax::{self, Notes};
 use super::values::shadowed;
@@ -7,11 +8,14 @@ use super::{Unit, hit};
 use crate::domain::checks::support::Hit;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaf_text, leaves};
+use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 
 pub(super) const REQUIRES: &str = "RequiresNonNull";
 pub(super) const ENSURES: &str = "EnsuresNonNull";
 const ENSURES_IF: &str = "EnsuresNonNullIf";
+/// The children of an `if` statement: the word, the condition in parentheses and the branches.
+const CONDITION: usize = 2;
+const THEN: usize = 4;
 
 /// The field names that the annotations named `name` list.
 pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
@@ -84,23 +88,93 @@ pub(super) fn annotation_value_invalid(unit: &Unit<'_>) -> Vec<Hit> {
     hits
 }
 
-/// A method that ensures a field is non-null and never sets it.
+/// A method that ensures a field is non-null and can complete without establishing it.
 pub(super) fn postcondition_not_satisfied(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
-    for method in unit.types.iter().flat_map(|ty| ty.methods.iter()) {
-        if method.body.is_none() {
-            continue;
+    for ty in &unit.types {
+        for method in ty.methods.iter().filter(|method| method.body.is_some()) {
+            hits.extend(
+                values(&method.notes, ENSURES)
+                    .into_iter()
+                    .filter(|field| !field.contains('.'))
+                    .filter(|field| !establishes(unit, ty, method, field))
+                    .map(|field| hit(method.node, field)),
+            );
         }
-        let hidden = shadowed(method);
-        hits.extend(
-            values(&method.notes, ENSURES)
-                .into_iter()
-                .filter(|field| !field.contains('.'))
-                .filter(|field| !flow::assigns(method.body, field, &hidden))
-                .map(|field| hit(method.node, field)),
-        );
     }
     hits
+}
+
+/// Whether the method sets the field, itself or through a method that it calls, never completes,
+/// or rules out a null field on the way to its first `return`.
+fn establishes(unit: &Unit<'_>, ty: &Type<'_>, method: &Method<'_>, field: &str) -> bool {
+    let setter = Setter {
+        types: &unit.types,
+        name: field,
+    };
+    syntax::always_throws(method.body)
+        || setter.sets(ty, method.body, &shadowed(method))
+        || method.body.is_some_and(|body| {
+            body.children
+                .iter()
+                .take_while(|holder| !syntax::returns(holder))
+                .filter_map(|holder| syntax::first(holder, "statement"))
+                .any(|statement| rules_out_null(ty, statement, field))
+        })
+}
+
+/// Whether execution continues after the statement only when the field is not null.
+fn rules_out_null(ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
+    let parts = &statement.children;
+    if syntax::starts(statement, "if") {
+        return parts.len() > THEN
+            && compares_to_null(&parts[CONDITION], field, "==")
+            && exits(&parts[THEN], "throw");
+    }
+    syntax::first(statement, "expression")
+        .and_then(call)
+        .is_some_and(|found| {
+            let required = found.name == "requireNonNull"
+                && found.args.first().is_some_and(|arg| syntax::name(arg) == field);
+            required || ensured_by(ty, &found, field)
+        })
+}
+
+fn compares_to_null(condition: &SyntaxNode, field: &str, operator: &str) -> bool {
+    syntax::operator(condition) == operator
+        && syntax::is_null(&condition.children[2])
+        && syntax::name(&condition.children[0]) == field
+}
+
+/// Whether the statement, or the block it is, ends by leaving with one of `words`.
+fn exits(statement: &SyntaxNode, words: &str) -> bool {
+    let last = syntax::first(statement, "block").map_or(Some(statement), |block| {
+        block
+            .children
+            .iter()
+            .rev()
+            .find_map(|holder| syntax::first(holder, "statement"))
+    });
+    last.is_some_and(|last| words.split(' ').any(|word| syntax::starts(last, word)))
+}
+
+/// Whether the call is of a method of `ty` and every such method ensures the field.
+fn ensured_by(ty: &Type<'_>, found: &Call<'_>, field: &str) -> bool {
+    let callees = callees(ty, found);
+    !callees.is_empty()
+        && callees
+            .iter()
+            .all(|callee| values(&callee.notes, ENSURES).iter().any(|name| name == field))
+}
+
+fn callees<'t, 'a>(ty: &'t Type<'a>, found: &Call<'_>) -> Vec<&'t Method<'a>> {
+    if !(found.receiver.is_empty() || found.receiver == "this") {
+        return Vec::new();
+    }
+    ty.methods
+        .iter()
+        .filter(|callee| callee.name == found.name && callee.params.len() == found.args.len())
+        .collect()
 }
 
 /// A call of a method that requires a nullable field to be non-null, with no check of it.
@@ -118,24 +192,90 @@ fn check_calls(ty: &Type<'_>, caller: &Method<'_>, hits: &mut Vec<Hit>) {
     let guarded = flow::guarded(caller);
     let nullable = field_names(ty, true);
     let held = values(&caller.notes, REQUIRES);
-    for expression in syntax::expressions(caller.body) {
-        let Some(found) = call(expression) else {
+    let Some(body) = caller.body else {
+        return;
+    };
+    for visit in visits(body, &|kind| kind == "expression") {
+        let Some(found) = call(visit.node) else {
             continue;
         };
-        if !(found.receiver.is_empty() || found.receiver == "this") {
-            continue;
-        }
-        for callee in &ty.methods {
-            if callee.name != found.name || callee.params.len() != found.args.len() {
-                continue;
-            }
+        let chain = visit.chain();
+        for callee in callees(ty, &found) {
             hits.extend(
                 values(&callee.notes, REQUIRES)
                     .into_iter()
                     .filter(|field| nullable.contains(field) && !guarded.contains(field))
                     .filter(|field| !held.contains(field))
-                    .map(|field| hit(expression, field)),
+                    .filter(|field| !established_before(ty, &chain, field))
+                    .map(|field| hit(visit.node, field)),
             );
         }
     }
+}
+
+/// Whether, on every way to the last node of `chain`, a call has ensured the field: a statement
+/// before it that calls a method with `@EnsuresNonNull`, or a condition that calls one with
+/// `@EnsuresNonNullIf`.
+fn established_before(ty: &Type<'_>, chain: &[&SyntaxNode], field: &str) -> bool {
+    chain.windows(2).any(|pair| {
+        let (outer, inner) = (pair[0], pair[1]);
+        let index = outer
+            .children
+            .iter()
+            .position(|child| std::ptr::eq(child, inner));
+        match index {
+            Some(index) if outer.kind == "block" => outer.children[..index]
+                .iter()
+                .filter_map(|holder| syntax::first(holder, "statement"))
+                .any(|statement| {
+                    rules_out_null(ty, statement, field) || leaves_unless(ty, statement, field)
+                }),
+            Some(index) if syntax::starts(outer, "if") && index >= THEN => {
+                tests(ty, &outer.children[CONDITION], field, index == THEN)
+            }
+            _ => false,
+        }
+    })
+}
+
+/// `if (!has()) return;`, after which `has()` was true.
+fn leaves_unless(ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
+    let parts = &statement.children;
+    syntax::starts(statement, "if")
+        && parts.len() > THEN
+        && tests(ty, &parts[CONDITION], field, false)
+        && exits(&parts[THEN], "return throw continue break")
+}
+
+/// Whether the condition being `outcome` means that the field is not null.
+fn tests(ty: &Type<'_>, condition: &SyntaxNode, field: &str, outcome: bool) -> bool {
+    let parts = &condition.children;
+    match parts.as_slice() {
+        [primary] if primary.kind == "primary" => syntax::first(primary, "expression")
+            .is_some_and(|inner| tests(ty, inner, field, outcome)),
+        [not, inner] if text(not) == "!" => tests(ty, inner, field, !outcome),
+        [left, operator, right] if text(operator) == if outcome { "&&" } else { "||" } => {
+            tests(ty, left, field, outcome) || tests(ty, right, field, outcome)
+        }
+        _ => call(condition).is_some_and(|found| {
+            let callees = callees(ty, &found);
+            !callees.is_empty()
+                && callees
+                    .iter()
+                    .all(|callee| ensures_when(callee, field) == Some(outcome))
+        }),
+    }
+}
+
+/// The result with which `@EnsuresNonNullIf` of the method ensures the field.
+fn ensures_when(method: &Method<'_>, field: &str) -> Option<bool> {
+    let note = method
+        .notes
+        .nodes
+        .iter()
+        .find(|note| syntax::simple_name(note) == ENSURES_IF)?;
+    strings(note)
+        .iter()
+        .any(|name| name == field)
+        .then(|| !text(note).contains("result=false"))
 }

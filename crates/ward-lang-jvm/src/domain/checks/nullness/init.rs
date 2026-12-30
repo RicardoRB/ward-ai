@@ -49,7 +49,7 @@ pub(super) fn method_no_init(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for ty in &unit.types {
         for method in ty.methods.iter().filter(|m| m.constructor && m.body.is_some()) {
-            if delegates(method) || jpa_constructor(ty, method) || always_throws(method) {
+            if delegates(method) || jpa_constructor(ty, method) || syntax::always_throws(method.body) {
                 continue;
             }
             let mut missing = missing(&unit.types, ty, method);
@@ -88,26 +88,6 @@ fn set_by_container(unit: &Unit<'_>, ty: &Type<'_>, name: &str) -> bool {
     called_after_construction(unit, ty)
         .into_iter()
         .any(|method| setter.sets(ty, method.body, &shadowed(method)))
-}
-
-/// Whether the constructor cannot complete, so that no object is built: its body throws outside
-/// of any condition and never returns.
-fn always_throws(constructor: &Method<'_>) -> bool {
-    let Some(block) = constructor.body else {
-        return false;
-    };
-    let starts = |statement: &SyntaxNode, word: &str| {
-        statement.children.first().is_some_and(|first| text(first) == word)
-    };
-    let throws = block
-        .children
-        .iter()
-        .filter_map(|holder| super::syntax::first(holder, "statement"))
-        .any(|statement| starts(statement, "throw"));
-    throws
-        && !syntax::scan(Some(block), &["statement"])
-            .into_iter()
-            .any(|statement| starts(statement, "return"))
 }
 
 /// The fields that no initializer block or initializer method sets.
@@ -182,13 +162,13 @@ fn set_by_a_call_before(
 }
 
 /// What sets the field `name`: an assignment, or a call of a method of the type that assigns it.
-struct Setter<'u, 'a> {
-    types: &'u [Type<'a>],
-    name: &'u str,
+pub(super) struct Setter<'u, 'a> {
+    pub types: &'u [Type<'a>],
+    pub name: &'u str,
 }
 
 impl<'a> Setter<'_, 'a> {
-    fn sets(&self, ty: &Type<'a>, body: Option<&SyntaxNode>, hidden: &BTreeSet<String>) -> bool {
+    pub fn sets(&self, ty: &Type<'a>, body: Option<&SyntaxNode>, hidden: &BTreeSet<String>) -> bool {
         self.reaches(ty, body, hidden, &mut BTreeSet::new())
     }
 

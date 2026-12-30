@@ -145,3 +145,28 @@ pub(super) fn base_name(node: &SyntaxNode) -> String {
         .unwrap_or_default()
         .to_owned()
 }
+
+/// Whether the body cannot complete: it throws outside of any condition and never returns.
+pub(super) fn always_throws(body: Option<&SyntaxNode>) -> bool {
+    let Some(block) = body else {
+        return false;
+    };
+    let throws = block
+        .children
+        .iter()
+        .filter_map(|holder| first(holder, "statement"))
+        .any(|statement| starts(statement, "throw"));
+    throws && !returns(block)
+}
+
+/// Whether the statement starts with `word`.
+pub(super) fn starts(statement: &SyntaxNode, word: &str) -> bool {
+    statement.children.first().is_some_and(|first| text(first) == word)
+}
+
+/// Whether a `return` statement sits in `node`, outside of lambdas and local classes.
+pub(super) fn returns(node: &SyntaxNode) -> bool {
+    scan(Some(node), &["statement"])
+        .into_iter()
+        .any(|statement| starts(statement, "return"))
+}
