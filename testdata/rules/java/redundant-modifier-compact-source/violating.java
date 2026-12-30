@@ -11,3 +11,13 @@ private static final <T> void kept(T... items) {}
 final void fixed(String item) {}
 
 void main() {}
+
+public String toString(int radix) {
+  return "compact";
+}
+public boolean equals(String other) {
+  return false;
+}
+static int hashCode(int seed) {
+  return seed;
+}
