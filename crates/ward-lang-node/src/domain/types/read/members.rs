@@ -3,7 +3,7 @@
 
 use super::sigs;
 use crate::domain::types::model::{Member, Sig, TsType};
-use crate::domain::types::tree::{child, children, has_token, leaves, parts, text, text_of, unquote};
+use crate::domain::types::tree::{find, child, children, has_token, leaves, parts, text, text_of, unquote};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -106,20 +106,24 @@ fn class_member(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink
     let flags = child(node, "propertyMemberBase").map_or(0, |base| modifiers(&leaves(base)));
     let name = child(node, PROPERTY_NAME);
     match (name, child(node, CALL_SIGNATURE)) {
-        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags, decorated),
+        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags | optional(node), decorated),
         (Some(name), None) => property(node, name, flags, decorated, sink),
         _ => other(node, flags, decorated, sink),
     }
 }
 
 fn property(node: &SyntaxNode, name: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
-    let all = flags | if has_token(node, "?") { Member::OPTIONAL } else { 0 };
+    let all = flags | optional(node);
     let annotation = child(node, TYPE_ANNOTATION);
     let ty = match (annotation, child(node, "initializer")) {
         (None, Some(initializer)) => sigs::simple_init(child(initializer, "singleExpression"), all & Member::READONLY != 0),
         _ => sigs::annotated(annotation),
     };
     sink.add(Member::new(unquote(&text(name)), ty, Vec::new(), all, decorated));
+}
+
+fn optional(node: &SyntaxNode) -> u32 {
+    if has_token(node, "?") { Member::OPTIONAL } else { 0 }
 }
 
 fn other(node: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
@@ -140,7 +144,10 @@ fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {
     let list = SyntaxNode { kind: "formalParameterList".into(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
     let holder = SyntaxNode { kind: "holder".into(), span: argument.span, fields: Default::default(), children: vec![list].into() };
     for param in sigs::params(&holder) {
-        sink.add(Member::new(param.name, param.ty, Vec::new(), hidden, Vec::new()));
+        // `private readonly a?: T` is a property that may be missing
+        let written = ["optionalParameter", "formalParameterArg"].iter().filter_map(|kind| find(argument, kind)).chain([argument]).any(|node| has_token(node, "?"));
+        let missing = if written { Member::OPTIONAL } else { 0 };
+        sink.add(Member::new(param.name, param.ty, Vec::new(), hidden | missing, Vec::new()));
     }
 }
 

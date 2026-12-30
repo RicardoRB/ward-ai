@@ -59,6 +59,13 @@ pub fn index_may_be_undefined(layout: &NodeProjectLayout, from: &str) -> bool {
     nearest(layout, parent(from)).and_then(|config| config.unchecked_index).unwrap_or(false)
 }
 
+/// Whether `bind`, `call` and `apply` of a function give `any` in `from`: its nearest config is
+/// known to have `strictBindCallApply` off.
+#[must_use]
+pub fn bind_gives_any(layout: &NodeProjectLayout, from: &str) -> bool {
+    nearest(layout, parent(from)).and_then(|config| config.strict_bind) == Some(false)
+}
+
 fn is_relative(specifier: &str) -> bool {
     specifier.starts_with("./") || specifier.starts_with("../") || specifier == "." || specifier == ".."
 }

@@ -258,57 +258,6 @@ impl TypedFind for UnaryMinusCheck {
     }
 }
 
-/// Reports an `as` assertion to the type the expression already has.
-#[derive(Debug, Clone)]
-pub struct UnnecessaryAssertionCheck {
-    message: String,
-}
-
-impl UnnecessaryAssertionCheck {
-    /// The check with the message of the rule.
-    #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
-    }
-}
-
-/// The spans of the assertions to `unknown` or `any` that are the value of another assertion, the
-/// double assertion `x as unknown as T`: the middle step changes what the outer one may name.
-fn double_assertion_steps(root: &SyntaxNode) -> BTreeSet<Span> {
-    nodes_of(root, EXPRESSION)
-        .into_iter()
-        .filter_map(infix)
-        .filter(|(_, operator, _)| is_token(Some(operator), "as"))
-        .map(|(value, _, _)| value)
-        .filter(|value| infix(value).is_some_and(|(_, _, ty)| matches!(text_of(ty).as_str(), "unknown" | "any")))
-        .map(|value| value.span)
-        .collect()
-}
-
-impl TypedFind for UnnecessaryAssertionCheck {
-    fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let steps = double_assertion_steps(root);
-        nodes_of(root, EXPRESSION)
-            .into_iter()
-            .filter(|node| !steps.contains(&node.span))
-            .filter_map(|node| {
-                let (value, _, ty) = infix(node).filter(|(_, operator, _)| is_token(Some(operator), "as"))?;
-                let known = type_of(types, value)?;
-                (known.display() == text_of(ty))
-                    .then(|| RuleMatch::at(node.span, self.message.clone()).with_certainty(assertion_certainty(value, ty)))
-            })
-            .collect()
-    }
-}
-
-/// How sure it is that an assertion to `target` changes nothing. A call or a `new` that the facts
-/// type as `any` or `unknown` may only be a type the facts could not follow, such as an overload
-/// whose parameters are unresolved, so the match is a loose one.
-fn assertion_certainty(value: &SyntaxNode, target: &SyntaxNode) -> Certainty {
-    let from_call = call_parts(value).is_some() || value.children.first().is_some_and(|first| is_token(Some(first), "new"));
-    if from_call && matches!(text_of(target).as_str(), "any" | "unknown") { Certainty::Low } else { Certainty::High }
-}
-
 /// Reports a method read from an object without being called, such as `const f = obj.method`,
 /// which loses the object as `this`. A property with the same name is not a method.
 #[derive(Debug, Clone)]

@@ -5,6 +5,7 @@ mod members;
 pub mod sigs;
 
 use super::model::{Decl, DeclKind, Export, FileDecls, Header, Import, TsType};
+use super::outline::{is_never_untyped, outline};
 use super::parse::parse;
 use super::tree::{child, children, find, find_all, has_token, leaves, parts, text, unquote, variable_name};
 pub use members::decorators;
@@ -107,6 +108,13 @@ fn statement_of(statement: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     }
 }
 
+/// What an `export` that stands behind the decorators of a class says: the tree holds it inside the
+/// class declaration.
+fn export_flags(class: &SyntaxNode) -> u32 {
+    let flag = |token, flag| if has_token(class, token) { flag } else { 0 };
+    flag("export", Decl::EXPORTED) | flag("default", Decl::DEFAULT)
+}
+
 fn declaration(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
     match node.kind.as_str() {
         "variableStatement" => {
@@ -115,7 +123,7 @@ fn declaration(node: &SyntaxNode, flags: u32, sink: &mut DeclSink) {
             }
         }
         "functionDeclaration" => sink.add(function(node, flags)),
-        "classDeclaration" => sink.add(class(node, flags)),
+        "classDeclaration" => sink.add(class(node, flags | export_flags(node))),
         "interfaceDeclaration" => sink.add(interface(node, flags)),
         "typeAliasDeclaration" => sink.add(alias(node, flags)),
         "enumDeclaration" => sink.add(enumeration(node, flags)),
@@ -223,11 +231,37 @@ fn variables(node: &SyntaxNode, flags: u32) -> Vec<Decl> {
 fn variable(declaration: &SyntaxNode, name: String, flags: u32) -> Decl {
     let annotation = child(declaration, "typeAnnotation");
     let ty = if annotation.is_none() && has_token(declaration, "=") {
-        sigs::simple_init(children(declaration, SINGLE).last().copied(), flags & Decl::CONST != 0)
+        initial_type(declaration, flags & Decl::CONST != 0)
     } else {
         sigs::annotated(annotation)
     };
     Decl { kind: DeclKind::Variable, name, header: Header::default(), members: Vec::new(), ty, body: Vec::new(), flags }
+}
+
+/// The type that the initial value of an unannotated variable writes.
+fn initial_type(declaration: &SyntaxNode, is_const: bool) -> TsType {
+    let value = children(declaration, SINGLE).last().copied();
+    let signature = value.filter(|_| is_const).and_then(|value| written_signature(declaration, value));
+    signature.unwrap_or_else(|| sigs::simple_init(value, is_const))
+}
+
+/// The call signature of an arrow or function value that writes its return type, so that another
+/// file knows what calling the constant gives. Nothing is inferred from the body.
+fn written_signature(declaration: &SyntaxNode, value: &SyntaxNode) -> Option<TsType> {
+    let wrapper = child(value, "anonymousFunction")?;
+    let function = match parts(wrapper).as_slice() {
+        [only] => *only,
+        _ => wrapper,
+    };
+    let mut sig = sigs::of(child(function, "callSignature").unwrap_or(function));
+    if !sig.returns.is_known() {
+        return None;
+    }
+    // the type parameters of a generic arrow stand beside the value, not inside it
+    if sig.type_params.is_empty() {
+        sig.type_params = sigs::type_params(child(declaration, "typeParameters"));
+    }
+    Some(TsType::Fn(Box::new(sig)))
 }
 
 /// The function that `node` declares.
@@ -255,7 +289,8 @@ fn class(node: &SyntaxNode, flags: u32) -> Decl {
     }
     if let Some(heritage) = child(node, "classHeritage") {
         if let Some(clause) = child(heritage, "classExtendsClause") {
-            extended.extend(type_references(clause));
+            // an expression, such as a mixin call, is a base that is not known
+            extended.push(child(clause, "typeReference").map_or(TsType::Unknown, |base| parse(leaves(base))));
         }
         if let Some(clause) = child(heritage, "implementsClause") {
             implemented.extend(type_references(clause));
@@ -296,7 +331,10 @@ fn interface(node: &SyntaxNode, flags: u32) -> Decl {
 
 fn alias(node: &SyntaxNode, flags: u32) -> Decl {
     let header = Header { type_params: sigs::type_params(child(node, "typeParameters")), ..Header::default() };
-    let ty = child(node, "type_").map_or(TsType::Unknown, |ty| parse(leaves(ty)));
+    let written = child(node, "type_").map(leaves).unwrap_or_default();
+    let ty = parse(written.clone());
+    let unread = ty == TsType::Unknown && is_never_untyped(&outline(written));
+    let flags = flags | if unread { Decl::NOT_ANY } else { 0 };
     Decl { kind: DeclKind::Alias, name: text(identifier(node)), header, members: Vec::new(), ty, body: Vec::new(), flags }
 }
 

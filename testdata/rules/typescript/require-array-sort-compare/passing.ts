@@ -40,3 +40,77 @@ function derived(bytes: Float64Array, raw: ArrayBuffer, view: unknown) {
   new Int16Array(raw).toReversed().sort();
   return (view as Holder).data.subarray(1).sort();
 }
+
+function keys(source: Record<string, number>, line: string) {
+  Object.keys(source).sort();
+  Object.getOwnPropertyNames(source).toSorted();
+  line.split(",").sort();
+  Array.from(new Set<string>(["b", "a"])).sort();
+  const parts = line.split(" ");
+  parts.sort();
+  const names = Object.keys(source);
+  names.filter(Boolean).sort();
+  const copies = [...names, "extra"];
+  copies.sort();
+  ["b", "a"].sort();
+  [`${line}-2`, "a"].toSorted();
+}
+
+type Direction = "north" | "south";
+
+function strings(names: string[], maybe?: readonly string[], turns?: Direction[], keyed?: `id-${string}`[]) {
+  names.sort();
+  maybe!.sort();
+  maybe?.toSorted();
+  turns?.sort();
+  keyed?.sort();
+}
+
+function sparse(holes: (string | undefined)[], pair: [string, string], list: ReadonlyArray<string> | null) {
+  holes.sort();
+  pair.sort();
+  list?.toSorted();
+}
+
+function rowsOf(rows: unknown[], anything: any[]) {
+  rows.map((row) => JSON.stringify(row)).sort();
+  rows.sort();
+  anything.toSorted();
+  const lines = [];
+  lines.push(JSON.stringify(rows));
+  lines.sort();
+}
+
+enum Color {
+  Red = "red",
+  Blue = "blue",
+}
+
+function generic<T>(items: T[], colors: Color[], imported: Item[]) {
+  items.sort();
+  colors.sort();
+  imported.toSorted();
+}
+
+class Queue {
+  sort() {
+    return this;
+  }
+}
+
+function own(queue: Queue, label: string) {
+  queue.sort();
+  new Queue().sort();
+  label.sort();
+}
+
+function narrowed(either: number[] | string) {
+  if (typeof either !== "string") {
+    return either;
+  }
+  return either.sort();
+}
+
+function restOfNames(...names: string[]) {
+  names.sort();
+}

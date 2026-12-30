@@ -2,6 +2,7 @@
 //! predicate. Any other test, such as one of its properties, leaves it `any`.
 
 use super::Typer;
+use super::calls::is_call;
 use super::narrowing::SEQUENCE;
 use crate::domain::types::exprs;
 use crate::domain::types::model::TsType;
@@ -48,10 +49,25 @@ impl<'t> Typer<'t> {
         }
     }
 
-    /// Whether `expression` is `any`, as each member of an `any` is.
-    fn is_any(&self, expression: &'t SyntaxNode) -> bool {
+    /// Whether `expression` is `any`, as each member of an `any` is, and what a call of one gives.
+    pub(super) fn is_any(&self, expression: &'t SyntaxNode) -> bool {
         let found = parts(expression);
-        self.type_of(expression).name() == Some("any") || (exprs::member_name(&found).is_some() && self.is_any(found[0]))
+        // an alias of `any` is `any`, and so is a union with it
+        self.expand(&self.type_of(expression), 0).iter().any(|member| member.name() == Some("any")) || ((exprs::member_name(&found).is_some() || is_call(&found)) && self.is_any(found[0]))
+            || self.initialized_any(expression)
+    }
+}
+
+impl<'t> Typer<'t> {
+    /// Whether `name` is a variable with no type of its own that is never assigned again and starts
+    /// as an `any`.
+    fn initialized_any(&self, name: &'t SyntaxNode) -> bool {
+        let Some(name) = exprs::name_of(name) else { return false };
+        let Some(binding) = self.model.reference(&name.span).and_then(|reference| reference.resolved.as_ref()) else { return false };
+        let Some(declaration) = self.declaration(name).filter(|_| !self.model.uses_of(binding).assigned()) else { return false };
+        // one declared before it is used, so that the initializers cannot lead back here
+        let before = declaration.span.end_offset() <= name.span.start_offset();
+        matches!(parts(declaration).as_slice(), [_, equals, initializer] if before && text(equals) == "=" && self.is_any(initializer))
     }
 }
 

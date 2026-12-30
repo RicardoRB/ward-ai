@@ -6,3 +6,160 @@ export function label(x: number): string {
       return 'other';
   }
 }
+
+export function port(protocol: 'ws' | 'http'): number {
+  switch (protocol) {
+    case 'ws':
+      return 81;
+    case 'http':
+      return 80;
+  }
+}
+
+type Answer = "yes" | "no" | null | undefined;
+
+export function reply(answer: Answer): number {
+  switch (answer) {
+    case 'yes':
+      return 1;
+    case 'no':
+    case null:
+    case undefined:
+      return 0;
+  }
+}
+
+export function flag(open: boolean): string {
+  switch (open) {
+    case true:
+      return 'open';
+    case false:
+      return 'closed';
+  }
+}
+
+enum Color {
+  Red = 'r',
+  Green = 'g',
+}
+
+export function paint(color: Color): string {
+  switch (color) {
+    case Color.Red:
+      return 'red';
+    case Color.Green:
+      return 'green';
+  }
+}
+
+export function single(mode: 'only'): number {
+  switch (mode) {
+    case 'only':
+      return 1;
+  }
+}
+
+export function weekend(day: 6 | 7): string {
+  switch (day) {
+    case 6:
+      return 'saturday';
+    case 7:
+      return 'sunday';
+  }
+}
+
+export function measure(value: unknown): number {
+  switch (typeof value) {
+    case 'string':
+    case 'number':
+    case 'bigint':
+    case 'boolean':
+      return 1;
+    case 'symbol':
+    case 'undefined':
+      return 0;
+    case 'object':
+    case 'function':
+      return 2;
+  }
+}
+
+export function length(value: string | number): number {
+  switch (typeof value) {
+    case 'string':
+      return value.length;
+    case 'number':
+      return value;
+  }
+}
+
+export function sign(amount: number): string {
+  const kind = amount > 0 ? 'gain' : 'loss';
+  switch (kind) {
+    case 'gain':
+      return '+';
+    case 'loss':
+      return '-';
+  }
+}
+
+export class Valve {
+  private state: 'on' | 'off' = 'off';
+
+  read(): number {
+    switch (this.state) {
+      case 'on':
+        return 1;
+      case 'off':
+        return 0;
+    }
+  }
+
+  warm(): number {
+    if (this.state === 'off') {
+      return 0;
+    }
+    switch (this.state) {
+      case 'on':
+        return 1;
+    }
+    return 2;
+  }
+}
+
+export function narrowed(side: 'left' | 'right' | 'top'): number {
+  if (side === 'top') {
+    return 0;
+  }
+  switch (side) {
+    case 'left':
+      return -1;
+    case 'right':
+      return 1;
+  }
+}
+
+declare const LEFT: 'left';
+
+export function constants(side: 'left' | 'right'): number {
+  switch (side) {
+    case LEFT:
+      return -1;
+    case 'right':
+      return 1;
+  }
+}
+
+interface Targets {
+  json: unknown;
+  form: unknown;
+}
+
+export function target(name: keyof Targets): number {
+  switch (name) {
+    case 'json':
+      return 1;
+    case 'form':
+      return 2;
+  }
+}

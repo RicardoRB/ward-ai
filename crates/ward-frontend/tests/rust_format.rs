@@ -152,6 +152,20 @@ fn the_syntax_lists_the_rules_of_the_tree_in_pre_order_with_their_lines() {
 }
 
 #[test]
+fn an_operator_after_a_comment_spaces_as_it_does_without_the_comment() {
+    let source = "fn f(a: bool, b: i32, c: &i32) -> bool {\n    let d = b // left\n        - -b\n        /* times */\n        * *c;\n    let e = /* negated */ -1;\n    g(\n        // shared\n        &d,\n        // read\n        *c,\n    );\n    a\n        // not\n        && !(d > e)\n        // or\n        || !a\n}\n";
+    let result = RustFormatter.format(source, &options(&VARIANTS[0].1));
+    assert_eq!(result, FormatResult::Unchanged);
+}
+
+#[test]
+fn an_operator_after_an_attribute_attaches_to_its_operand() {
+    let source = "fn f(a: &u8, b: &u8) {\n    let all = [\n        #[cfg(unix)]\n        &a,\n        #[cfg(unix)] // why\n        *b,\n        #[cfg(unix)]\n        -1,\n    ];\n}\n";
+    let result = RustFormatter.format(source, &options(&VARIANTS[0].1));
+    assert_eq!(result, FormatResult::Unchanged);
+}
+
+#[test]
 fn a_question_mark_after_a_block_touches_the_brace() {
     let source = "fn first(x: Option<u8>) -> Option<u8> {\n    let y = match x {\n        Some(v) => Some(v),\n        None => None,\n    } ?;\n    let z = if y > 1 { x } else { None } ?.max(1);\n    Some(z)\n}\n\nfn sized<T: ?Sized>(_: &T) {}\n";
     match RustFormatter.format(source, &options(&VARIANTS[0].1)) {

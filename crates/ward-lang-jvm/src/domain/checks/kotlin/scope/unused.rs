@@ -153,7 +153,7 @@ pub(super) fn private_classes<'a>(
                 && !source.annotated(binding.declaration)
                 && !source.used_elsewhere(&binding.name, binding.declaration)
                 // the word search does not see `$Name` in a string template
-                &&!mentions.elsewhere(&binding.name, binding.declaration)
+                && !mentions.elsewhere(&binding.name, binding.declaration)
         })
         .collect()
 }

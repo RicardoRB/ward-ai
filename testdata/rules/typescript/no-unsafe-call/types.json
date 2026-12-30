@@ -14,5 +14,13 @@
       "args": [],
       "array": 0
     }
+  },
+  "6:1-6:5": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
   }
 }

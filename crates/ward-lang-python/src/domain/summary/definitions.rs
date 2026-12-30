@@ -4,11 +4,14 @@
 //! shortcut: a name is used when any file spells it, with no scope or import resolution, so a
 //! same-named local variable hides a dead definition; upgrade by resolving imports per file.
 //! Decorated definitions are left out because decorators register them (routes, fixtures, entry
-//! points). Like vulture, a `getattr` or `hasattr` string literal uses the attribute it names, and
+//! points). Like vulture, a `getattr` or `hasattr` string literal uses the attribute it names, a
+//! string that is a whole name or path may name a function or attribute to a loader, and
 //! importing `unittest`, `mock` or `django` uses the names of their whitelists.
 
 use super::members;
 use super::origins::{BASES_PREFIX, Origins};
+use super::owners::Owners;
+use super::strings;
 use crate::domain::flow::top_level_class_bases;
 use crate::domain::exports::{declared_all, top_level_statements};
 use crate::domain::fstring::is_f_string;
@@ -144,7 +147,9 @@ fn is_app_config(statement: &SyntaxNode) -> bool {
 
 /// Every identifier under `tree` except the name a `def` or `class` introduces and the name an
 /// assignment stores on a target, plus the entries of a literal `__all__`, which export a name
-/// without using it, and the whitelisted names of an imported unittest or mock.
+/// without using it, and the whitelisted names of an imported unittest or mock. Entries with a `:`
+/// are no identifiers: the names that string literals give to loaders, the module's classes with
+/// their bases, its instances, and the objects whose attributes it reads by name at run time.
 #[must_use]
 pub fn used_names(tree: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
@@ -152,6 +157,9 @@ pub fn used_names(tree: &SyntaxNode) -> BTreeSet<String> {
     if let Some(listed) = declared_all(tree) {
         names.extend(listed);
     }
+    names.extend(strings::loader_names(tree));
+    let origins = Origins::of(tree);
+    Owners::of(tree, &origins).entries(tree, &mut names);
     add_whitelist(&mut names, "unittest", &UNITTEST_WHITELIST);
     add_whitelist(&mut names, "mock", &MOCK_WHITELIST);
     add_whitelist(&mut names, "django", &DJANGO_WHITELIST);

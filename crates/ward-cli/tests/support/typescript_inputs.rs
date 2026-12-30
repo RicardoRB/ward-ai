@@ -114,3 +114,20 @@ fn typescript_index_option_of_the_config_is_part_of_the_cache_key() {
     let files = [("tsconfig.json", off.as_str()), ("src/use.ts", "export function first(list: string[]): string {\n  return list[0] as string;\n}\n")];
     typescript_edit_is_part_of_the_key(None, "typescript.non-nullable-type-assertion-style", &files, &[("tsconfig.json", on.as_str())]);
 }
+
+/// #1412: with `strictBindCallApply` off, `bind` gives `any`, so what it gives is reported when it
+/// is called. The option is set by the config itself or by a base it extends.
+#[test]
+fn typescript_bind_option_of_the_config_is_part_of_the_cache_key() {
+    let library = ("node_modules/typescript/lib/lib.esnext.full.d.ts", "interface Function { bind(this: Function, receiver: any): any; }\n");
+    let code = ("src/use.ts", "declare function add(a: number): number;\nconst bound = add.bind(null);\nbound(1);\n");
+    let config = |on: bool| format!("{{\"compilerOptions\": {{\"strictBindCallApply\": {on}}}}}");
+    let (off, on) = (config(false), config(true));
+    let extending = "{\"extends\": \"./config/base.json\"}";
+    for (from, to) in [(off.as_str(), on.as_str()), (on.as_str(), off.as_str())] {
+        let own = [library, code, ("tsconfig.json", from)];
+        typescript_edit_is_part_of_the_key(None, "typescript.no-unsafe-call", &own, &[("tsconfig.json", to)]);
+        let inherited = [library, code, ("tsconfig.json", extending), ("config/base.json", from)];
+        typescript_edit_is_part_of_the_key(None, "typescript.no-unsafe-call", &inherited, &[("config/base.json", to)]);
+    }
+}

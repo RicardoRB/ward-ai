@@ -1,7 +1,9 @@
 //! The factories of the checks on switch forms, declarations, expressions and comments that the
 //! syntax tree of one file decides.
 use super::typed::{Plain, plain_and_low};
-use crate::domain::checks::{comment_style, declaration_style, expression_style, literal_values, own_case_conversions, resource_copies, subclass_initialization, switch_style};
+use crate::domain::checks::{
+    cancel_checks, comment_style, declaration_style, expression_style, literal_values, own_case_conversions, resource_copies, shared_maps, subclass_initialization, switch_style,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
@@ -34,10 +36,11 @@ const PLAIN: [Plain; 25] = [
 ];
 
 /// Checks that decide from a name as written, so they report with low certainty.
-const NAMED: [Plain; 8] = [
+const NAMED: [Plain; 9] = [
+    ("interrupting-cancel", cancel_checks::interrupting_cancel),
     ("thread-local-usage", declaration_style::thread_local_usage),
     ("do-not-use-threads", declaration_style::do_not_use_threads),
-    ("use-concurrent-hash-map", declaration_style::use_concurrent_hash_map),
+    ("use-concurrent-hash-map", shared_maps::use_concurrent_hash_map),
     ("jdk-obsolete", declaration_style::jdk_obsolete),
     ("hash-code-in-objects-hash", expression_style::hash_code_in_objects_hash),
     ("throw-specific-exceptions", expression_style::throw_specific_exceptions),

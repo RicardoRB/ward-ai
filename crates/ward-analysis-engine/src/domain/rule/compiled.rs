@@ -6,7 +6,7 @@ use std::hash::Hasher;
 use std::collections::BTreeMap;
 #[cfg(any(test, feature = "verify-shared"))]
 use ward_analysis_api::domain::ir::ControlFlowGraph;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -27,9 +27,15 @@ pub trait FileSummaries: Send + Sync {
     fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch>;
 
     /// Like [`Self::join`], given the manifest files of the project; a check that reads none
-    /// ignores them. The engine calls this one.
+    /// ignores them.
     fn join_with_files(&self, summaries: &BTreeMap<String, String>, _files: &ProjectFiles) -> Vec<ProjectMatch> {
         self.join(summaries)
+    }
+
+    /// Like [`Self::join_with_files`], with how sure each match is; a check whose matches are all
+    /// certain, the default, ignores it. The engine calls this one.
+    fn join_certain(&self, summaries: &BTreeMap<String, String>, files: &ProjectFiles) -> Vec<(ProjectMatch, Certainty)> {
+        self.join_with_files(summaries, files).into_iter().map(|found| (found, Certainty::High)).collect()
     }
 
     /// The name of the summary that this check reads, when other checks read the same one: the

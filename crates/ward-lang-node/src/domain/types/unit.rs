@@ -4,7 +4,7 @@
 use super::program::Module;
 use super::tree::{child, find, text, variable_name};
 use super::uses::{BindingUses, Uses};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, UnitScopes};
@@ -75,16 +75,23 @@ pub struct UnitModel<'t> {
     sites: HashMap<SpanKey, Site<'t>>,
     nodes: NodesBySpan<'t>,
     parents: HashMap<usize, &'t SyntaxNode>,
+    /// The names of the classes, interfaces and enums declared anywhere in the unit.
+    object_types: HashSet<String>,
 }
 
 impl<'t> UnitModel<'t> {
     pub fn new(tree: &'t SyntaxNode, scopes: &'t UnitScopes, module: Arc<Module>) -> Self {
         let references = scopes.references().iter().enumerate().map(|(index, reference)| (SpanKey::of(&reference.span), index)).collect();
-        let mut model = Self { module, scopes, references, uses: BindingUses::new(scopes), sites: HashMap::new(), nodes: NodesBySpan::new(Vec::new()), parents: HashMap::new() };
+        let mut model = Self { module, scopes, references, uses: BindingUses::new(scopes), sites: HashMap::new(), nodes: NodesBySpan::new(Vec::new()), parents: HashMap::new(), object_types: HashSet::new() };
         let mut found = Vec::new();
         model.index(tree, None, &mut found);
         model.nodes = NodesBySpan::new(found);
         model
+    }
+
+    /// Whether the unit declares a class, an interface or an enum named `name`, at any depth.
+    pub fn declares_object_type(&self, name: &str) -> bool {
+        self.object_types.contains(name)
     }
 
     pub fn reference(&self, span: &Span) -> Option<&'t NameReference> {
@@ -120,6 +127,11 @@ impl<'t> UnitModel<'t> {
     }
 
     fn declare(&mut self, node: &'t SyntaxNode) {
+        if matches!(node.kind.as_str(), "classDeclaration" | "interfaceDeclaration" | "enumDeclaration")
+            && let Some(name) = child(node, "identifier")
+        {
+            self.object_types.insert(text(name));
+        }
         match node.kind.as_str() {
             "variableDeclaration" => {
                 let list = self.parent(node);

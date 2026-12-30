@@ -596,16 +596,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["compilation_unit"]
-shape = [
-  "(^ (primary_expression #WebApplication|WebHost|Host '.' #CreateBuilder|CreateDefaultBuilder))",
-]
-not-shape = [
-  "(^ String_Literal/(?i)x-frame-options|frame-ancestors/)",
-  "(^ #UseXfo|XFrameOptions)",
-]
+check = "csharp-frame-protection"
 message = "the startup code of this web application never sets X-Frame-Options or a frame-ancestors policy, so other sites can show its pages in a frame; add the header to every response"
 '''
 

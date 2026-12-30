@@ -131,6 +131,25 @@ fn a_module_is_looked_for_once_however_many_names_come_through_it() {
     assert_eq!(p.lookups() - before - one, one);
 }
 
+/// Declarations of the standard library of Node write a module under one of its two names and
+/// export it again under the other, in either direction.
+#[test]
+fn a_built_in_module_declared_under_one_name_and_exported_under_the_other_resolves() {
+    let unit = "import { a } from \"node:one\";\nimport { b } from \"one\";\nimport { c } from \"node:two\";\nimport { d } from \"two\";\nimport { e } from \"node:three\";\nimport { f } from \"four\";\nconst r1 = a();\nconst r2 = b();\nconst r3 = c();\nconst r4 = d();\nconst r5 = e();\nconst r6 = f();\n";
+    let p = project(unit).file(
+        "types/env.d.ts",
+        "declare module \"node:one\" { export function a(): string; export function b(): number; }\ndeclare module \"one\" { export * from \"node:one\"; }\ndeclare module \"two\" { export function c(): boolean; export function d(): bigint; }\ndeclare module \"node:two\" { export * from \"two\"; }\ndeclare module \"three\" { export function e(): symbol; }\ndeclare module \"node:four\" { export function f(): string; }\n",
+    );
+
+    assert_eq!(type_of(&p, "a()"), "string");
+    assert_eq!(type_of(&p, "b()"), NUMBER);
+    assert_eq!(type_of(&p, "c()"), "boolean");
+    assert_eq!(type_of(&p, "d()"), "bigint");
+    assert_eq!(type_of(&p, "e()"), "symbol");
+    // Nothing declares `four`, which may be a package of that name.
+    assert_eq!(type_of(&p, "f()"), "-");
+}
+
 const EXPORTS: &str = "import dflt from \"a\";
 import assigned from \"b\";
 import { ns, wide } from \"c\";

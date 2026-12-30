@@ -1,23 +1,54 @@
 const sorted = [10, 9, 1].sort();
 const copy = [3, 2].toSorted();
-const unknown = values.sort();
-const mixed = Array.from(values).sort();
-const wrapped = new Array(count).sort();
-const other = Buffer.from(values).sort();
-const named = new Float32List(4).sort();
-function plain(values: number[], chunks: Uint8Array[]) {
+function plain(values: number[], wide: Array<number>, when: Date[], mixed: (string | number)[]) {
   values.sort();
-  chunks.sort();
+  wide.toSorted();
+  when.sort();
+  mixed.sort();
 }
+
 class Scores {
   private held: number[] = [];
-  order(samples: string[]) {
+  order(totals: readonly bigint[], maybe?: number[]) {
     this.held.sort();
-    samples.toSorted();
+    totals.toSorted();
+    maybe!.sort();
+    maybe?.sort();
   }
 }
-function shadow(data: Uint8Array) {
-  return (data: number[]) => data.sort();
+
+class Entry {
+  constructor(public id: number) {}
 }
-values.slice(1).sort();
-Array.from(values).filter(Boolean).toSorted();
+
+interface Row {
+  id: number;
+}
+
+function records(entries: Entry[], rows: ReadonlyArray<Row>, pairs: [number, string][], flags: boolean[]) {
+  entries.sort();
+  rows.toSorted();
+  pairs.sort();
+  flags.sort();
+}
+
+type Id = number;
+
+function aliased(ids: Id[], tuple: [string, number], points: { x: number }[], hooks: (() => void)[]) {
+  ids.sort();
+  tuple.sort();
+  points.sort();
+  hooks.sort();
+}
+
+const limits = new Array<number>(3);
+limits.sort();
+const lengths = ["a", "bb"].map((word) => word.length as number);
+lengths.sort();
+
+declare const seed: number;
+[seed, 1].sort();
+
+function rest(...ids: number[]) {
+  ids.sort();
+}

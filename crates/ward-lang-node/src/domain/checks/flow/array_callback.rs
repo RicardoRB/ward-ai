@@ -2,6 +2,7 @@
 //! `array-callback-return`. A method name alone says nothing: only a receiver known to be an
 //! array counts.
 
+use crate::domain::checks::TYPED_NODES;
 use super::array_receiver::Arrays;
 use super::completion::{completes, has_try};
 use super::support::{falls_off_end, first_leaf, graph_of, graphs_of, leaf_text, returns_in};
@@ -254,7 +255,7 @@ impl RuleCheck for NodeArrayCallbackReturnCheck {
     }
 
     fn needs(&self) -> FactNeed {
-        FactNeed::of(&["singleExpression"], &[FactKind::Type])
+        FactNeed::of(&TYPED_NODES, &[FactKind::Type])
     }
 
     fn matches_viewed(
