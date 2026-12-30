@@ -74,7 +74,9 @@ fn typed_kotlin(project: &ProjectIndex, unit: &SourceUnit, tree: &SyntaxNode) ->
     let local = unit_model.declared().into_iter().map(|(name, class)| (name, Arc::new(class))).collect();
     let scopes = KotlinScopes::new(Arc::new(|_: &BTreeSet<String>| BTreeSet::new())).analyze(unit, tree);
     let base = Typer::new(project.classes.with_local(local), unit_model.scope.clone(), Vec::new());
-    typer::KotlinTyper::new(base, &scopes).run(&unit_model)
+    let mut typer = typer::KotlinTyper::new(base, &scopes);
+    typer.note_receivers(tree);
+    typer.run(&unit_model)
 }
 
 /// The binary names of the top-level classes of the Kotlin unit `tree`.

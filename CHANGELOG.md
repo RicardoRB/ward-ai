@@ -130,6 +130,15 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
+  knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
+  one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer
+  reports a constant that is named like a class. `ward:java/optional-map-to-optional` reports only `Optional.map`.
+  `ward:kotlin/named-arguments` no longer counts the elements of a `vararg`. `ward:kotlin/forbidden-method-call` no
+  longer reports a member with the name of a forbidden top-level function.
+  `ward:kotlin/unnecessary-braces-around-trailing-lambda` reports only a lambda that is the last parameter. Some findings
+  that were low certainty are now high, so a gate that passed can fail on them. The first run after the update reads the
+  Java and Kotlin types of the project again.
 - C#, Python and Swift rules that guessed when a type was unknown now report only what the code or the type facts show,
   with high certainty: `settable-collection-property`, `single-character-string-argument`, `redundant-lambda`,
   `check-and-remove-from-set`, `manual-list-copy`, `attribute-defined-outside-init` and `redundant-nil-coalescing`. An

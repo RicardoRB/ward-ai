@@ -24,6 +24,7 @@ mod overload;
 mod refs;
 mod scope;
 mod signature;
+mod signature_match;
 mod source;
 pub(crate) mod syntax;
 mod typed_unit;
@@ -102,6 +103,7 @@ fn typed_java(project: &ProjectIndex, unit: &SourceUnit, tree: &SyntaxNode) -> T
     let local = model.declared().into_iter().map(|(name, class)| (name, Arc::new(source::with_package_scopes(&class, &annotations)))).collect();
     let mut typer = Typer::new(project.classes.with_local(local), model.scope.clone(), annotations);
     typer.run(&model);
+    typer.note_static_imports(tree);
     typer
 }
 

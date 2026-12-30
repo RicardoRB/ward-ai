@@ -135,13 +135,21 @@ pub enum ResultHolds {
     Owner,
 }
 
-/// What the body of a method shows, when it was read.
+/// What the body of a method shows, when it was read, and how its declaration stands to the ones
+/// around it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BodyFacts {
     /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
     pub equals: Option<Arc<EqualsBody>>,
     /// What the result holds; none when it is not known.
     pub result_holds: Option<ResultHolds>,
+    /// Whether the project's sources declare the method, so they hold its body; false when unknown.
+    /// A stored class of another file does not say everything its source does, such as which
+    /// parameter of a Kotlin method is a `vararg`.
+    pub declared_by_project: bool,
+    /// For a method that a declaration overrides: whether the declaration has the same signature,
+    /// also after erasure; false when it differs or is not known.
+    pub same_signature: bool,
 }
 
 /// The method a call resolves to.
@@ -223,12 +231,18 @@ pub struct TypeMembers {
     pub methods: Arc<[CallTarget]>,
     /// How many declared methods are left out of `methods` because a type they name is unknown.
     pub unresolved_methods: usize,
+    /// The names of the members of the type and its ancestors that are left out because a type
+    /// they name is unknown; empty when the language does not give them.
+    pub unresolved_names: Vec<String>,
     /// The fields the type declares.
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
     pub ancestors: Vec<TypeRef>,
     /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
     pub ancestor_kinds: Vec<TypeKind>,
+    /// The names of `ancestors` that the project's sources declare, not a library; empty when the
+    /// language does not give them.
+    pub project_ancestors: Vec<String>,
     /// The direct base class with its type arguments; none for an interface, for the root class,
     /// and where the language does not give it.
     pub base_class: Option<TypeRef>,

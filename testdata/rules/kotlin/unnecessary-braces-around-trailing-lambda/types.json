@@ -1,0 +1,18 @@
+{
+  "25:14": {
+    "call": {
+      "declaring": {"name": "java.util.concurrent.Executor"},
+      "name": "execute",
+      "params": [{"name": "java.lang.Runnable"}]
+    }
+  },
+  "52:26": {
+    "call": {
+      "declaring": {"name": "java.util.Arrays"},
+      "name": "asList",
+      "params": [{"name": "java.lang.Object", "array": 1}],
+      "static": true,
+      "varargs": true
+    }
+  }
+}

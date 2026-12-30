@@ -364,17 +364,12 @@ message = "a Throwable kept in a static field carries the stack trace of the mom
 [[rules]]
 id = "ward:java/unnecessary-static-import"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["importDeclaration"]
-certainty = "low"
-shape = [
-  "(importDeclaration 'import' 'static' (qualifiedName .. IDENTIFIER/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/) ';')",
-]
+check = "nested-type-static-import"
 message = "this static import names a nested type, which an ordinary import of the type can replace"
 '''
 

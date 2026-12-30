@@ -3,6 +3,7 @@
 mod calls;
 mod creators;
 mod expr;
+mod imports;
 mod lambdas;
 mod locals;
 mod names;
@@ -17,7 +18,7 @@ use super::source::{ClassDecl, UnitModel};
 use super::syntax::{child, token};
 use super::members::Member;
 use super::written::Written;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{ConstantValue, FieldRef, Nullness};
@@ -101,6 +102,9 @@ pub(super) struct Typer {
     pub expressions: HashMap<Key, Typed>,
     pub declarations: HashMap<Key, DeclInfo>,
     annotations: Vec<String>,
+    /// The classes of the unit that write a type in a bound that does not resolve, so their class
+    /// entries, which drop it, do not say what the bound is.
+    unread_bounds: HashSet<String>,
 }
 
 /// Running the typer over classes and members.
@@ -115,6 +119,7 @@ impl Typer {
             expressions: HashMap::new(),
             declarations: HashMap::new(),
             annotations: package_annotations,
+            unread_bounds: HashSet::new(),
         }
     }
 
@@ -132,6 +137,7 @@ impl Typer {
         let outer = self.annotations.clone();
         self.annotations = decl.class.annotations.iter().chain(&outer).cloned().collect();
         self.note_header_types(decl.node);
+        self.note_bounds(decl.node, &decl.class.name);
         decl.members.iter().for_each(|member| self.visit_member(member, decl));
         decl.nested.iter().for_each(|inner| self.visit_class(inner));
         self.annotations = outer;
@@ -140,6 +146,9 @@ impl Typer {
 
     fn visit_member(&mut self, member: &Member<'_>, owner: &ClassDecl<'_>) {
         let saved = std::mem::replace(&mut self.scope, member.scope.clone());
+        if let Some(wrapper) = member.wrapper {
+            self.note_bounds(wrapper, &owner.class.name);
+        }
         if member.method.is_some() || !member.fields.is_empty() {
             let info = DeclInfo {
                 method: member.method.clone(),
@@ -161,6 +170,26 @@ impl Typer {
         self.frames.pop();
         self.note_types(member.outer);
         self.scope = saved;
+    }
+
+    /// Notes `class` when a type written in a bound of the type parameters of `declaration` does
+    /// not resolve.
+    fn note_bounds(&mut self, declaration: &SyntaxNode, class: &str) {
+        let parameters = declaration.children.iter().filter(|c| c.kind == "typeParameters");
+        let mut pending: Vec<&SyntaxNode> = parameters.collect();
+        while let Some(node) = pending.pop() {
+            if node.kind == "typeType" && self.written(node).is_none() {
+                self.unread_bounds.insert(class.to_owned());
+                return;
+            }
+            pending.extend(&node.children);
+        }
+    }
+
+    /// Whether `class`, a class of the unit, or one around it writes a bound that does not resolve.
+    pub(super) fn has_unread_bound(&self, class: &str) -> bool {
+        let outer = std::iter::successors(Some(class), |name| name.rsplit_once('$').map(|(outer, _)| outer));
+        outer.into_iter().any(|name| self.unread_bounds.contains(name))
     }
 
     /// Records the type every `typeType` under `node` writes, after the expressions, so a

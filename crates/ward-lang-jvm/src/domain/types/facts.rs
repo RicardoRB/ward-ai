@@ -5,6 +5,7 @@ use super::hierarchy::Found;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
+use super::signature_match::Declared;
 use super::typed_unit::TypedUnit;
 use super::typer::{DeclInfo, Key, Typed, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -107,6 +108,7 @@ impl FactTable<'_> {
     /// The target of a resolved call, with what its result holds.
     fn called(&self, found: &Found<JvmMethod>) -> Option<CallTarget> {
         let mut called = target(&found.owner, &found.member)?;
+        called.body.declared_by_project = self.classes().declares(&found.owner.name);
         called.body.result_holds = self.classes().result_holds(found);
         Some(called)
     }
@@ -199,6 +201,13 @@ impl FactTable<'_> {
         Some(CallTarget { body, ..found })
     }
 
+    fn unresolved_names(&self, class: &JvmClass, ancestors: &[String]) -> Vec<String> {
+        let inherited = ancestors.iter().filter_map(|name| self.classes().find(name));
+        let mut names: Vec<String> = class.unresolved.iter().map(|member| member.name.clone()).collect();
+        names.extend(inherited.flat_map(|owner| owner.unresolved.iter().map(|member| member.name.clone()).collect::<Vec<_>>()));
+        names
+    }
+
     fn members_of(&self, class: &JvmClass) -> TypeMembers {
         let names = self.ancestor_names(class);
         let mut inherited_methods = Vec::new();
@@ -211,6 +220,8 @@ impl FactTable<'_> {
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
             unresolved_methods: class.unresolved.len(),
+            unresolved_names: self.unresolved_names(class, &names),
+            project_ancestors: names.iter().filter(|name| self.classes().declares(name)).map(|name| display(name)).collect(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
@@ -265,7 +276,17 @@ impl FactTable<'_> {
             }
             let bound = self.classes().bindings(&parent, args);
             let matching = parent.methods.iter().filter(|candidate| overrides(method, candidate, &bound) && reachable(candidate, &parent, &packages));
-            let added: Vec<CallTarget> = matching.filter_map(|candidate| target(&parent, candidate)).collect();
+            let mine = Declared { class: owner, method };
+            let unread = [owner.name.as_str(), parent.name.as_str()].iter().any(|class| self.unit.typer.has_unread_bound(class));
+            let added: Vec<CallTarget> = matching
+                .filter_map(|candidate| {
+                    let same = !unread && self.classes().same_signature(mine, Declared { class: &parent, method: candidate }, &bound);
+                    target(&parent, candidate).map(|found| {
+                        let body = BodyFacts { same_signature: same, ..found.body };
+                        CallTarget { body, ..found }
+                    })
+                })
+                .collect();
             if !added.is_empty() {
                 packages.insert(parent.package().to_owned());
                 found.extend(added);
