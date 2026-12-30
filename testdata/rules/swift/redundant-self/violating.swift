@@ -9,3 +9,12 @@ struct Counter {
     return self.count * 2
   }
 }
+struct Counter {
+    func bump() {
+        self.count = 1
+    }
+    func hold() {
+        run { guard let self else { return } }
+        self.total = 1
+    }
+}

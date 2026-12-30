@@ -32,3 +32,23 @@ struct Limits {
         return value < Self.limit
     }
 }
+extension String? {
+    func loud() -> String {
+        guard let self else { return "" }
+        return self.uppercased()
+    }
+}
+struct Point {
+    var x: Int
+    init(x: Int) { self.x = x }
+    func move(x: Int) { self.x = x }
+    func later() {
+        run { self.x = 1 }
+        run { [weak self] in self?.x = 1 }
+    }
+    func read() {
+        switch other {
+        case let x: self.x = x
+        }
+    }
+}

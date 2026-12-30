@@ -16,6 +16,10 @@ const IDENTIFIER: &str = "Identifier";
 pub fn redundant_self(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for function in descendants(root, "function_declaration") {
+        // After `guard let self` in an Optional extension, `self` is the unwrapped value.
+        if rebinds_self(function) {
+            continue;
+        }
         let mut bare = BTreeSet::new();
         bare_names(function, &mut bare);
         explicit_members(function, &bare, &mut found);
@@ -23,6 +27,15 @@ pub fn redundant_self(root: &SyntaxNode) -> Vec<Span> {
     found.sort_by_key(Span::start_offset);
     found.dedup();
     found
+}
+
+/// Whether a binding in the function, outside closures, names `self`.
+fn rebinds_self(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        CLOSURE => false,
+        "optional_binding_condition" => child(node, "pattern").is_some_and(|pattern| leaves(pattern).iter().any(|leaf| token(leaf) == Some("self"))),
+        _ => node.children.iter().any(rebinds_self),
+    }
 }
 
 /// The member of a `self.member` chain: the self expression and the member token.
