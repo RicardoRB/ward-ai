@@ -6,3 +6,15 @@ class P {
   private int hidden;
   int packaged;
 }
+
+class LocalMembers {
+  void run() {
+    class Inner {
+      public int innerPublic;
+    }
+    Object o =
+        new Object() {
+          public int anonymousPublic;
+        };
+  }
+}
