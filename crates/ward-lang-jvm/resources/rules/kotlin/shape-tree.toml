@@ -99,7 +99,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["simpleIdentifier"]
-shape = ["(simpleIdentifier Identifier/^`(?!(?:as|break|class|continue|do|else|false|for|fun|if|in|interface|is|null|object|package|return|super|this|throw|true|try|typealias|typeof|val|var|when|while)`$)[A-Za-z_][A-Za-z0-9_]*`$/)"]
+shape = ["(simpleIdentifier Identifier/^`(?!(?:_+|as|break|class|continue|do|else|false|for|fun|if|in|interface|is|null|object|package|return|super|this|throw|true|try|typealias|typeof|val|var|when|while)`$)[A-Za-z_][A-Za-z0-9_]*`$/)"]
 message = "the backticks around this name are not needed; write it without them"
 '''
 
@@ -157,6 +157,14 @@ not-shape = [
 ]
 ancestor-kinds = ["postfixUnaryExpression"]
 not-ancestor-shape = ["(postfixUnaryExpression (parenthesizedExpression ..) (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
+# A constant and an argument or a default of an annotation must be compile-time constants, which a
+# trim call is not.
+not-inside = ["annotation"]
+every-ancestor-kinds = ["propertyDeclaration", "classDeclaration"]
+every-ancestor-not-shape = [
+  "(propertyDeclaration (modifierList .. 'const' ..) ..)",
+  "(classDeclaration (modifierList .. 'annotation' ..) ..)",
+]
 # A string held by a `val` that is trimmed where it is read.
 scope-kinds = ["functionBody"]
 scope-binding-shape = ["(propertyDeclaration .. 'val' .. (variableDeclaration $n ..) '=' .. (expression (literalConstant (stringLiteral multiLineStringLiteral))) ..)"]
