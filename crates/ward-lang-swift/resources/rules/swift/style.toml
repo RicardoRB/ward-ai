@@ -71,6 +71,12 @@ check = "forbidden-node"
 kinds = ["numeric_literal"]
 not-shape = ["(numeric_literal (| Decimal_literal/^[012]$/ Floating_point_literal/^[012]\\.0$/))"]
 not-parent-path = "literal>literal_expression>primary_expression>postfix_expression>prefix_expression>expression>initializer>pattern_initializer>pattern_initializer_list>constant_declaration"
+# a compiler condition and a raw value take no constant; a constant made of literals names them all
+not-inside = ["compilation_condition", "raw_value_assignment"]
+every-ancestor-kinds = ["constant_declaration"]
+every-ancestor-not-shape = [
+  "(constant_declaration .. (pattern_initializer _ (initializer '=' (expression numeric_literal (binary_expressions (+ (binary_expression binary_operator numeric_literal)))))))",
+]
 message = "'{value}' is a magic number"
 '''
 
@@ -100,7 +106,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "code"
-pattern = '^(?!\s*//).*;[ \t]*[^\s/]'
+pattern = '^(?!\s*//).*;[ \t]*[^\s/}]'
 message = "more than one statement on a line; put each statement on its own line"
 '''
 
@@ -114,7 +120,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = "TODO:"
+pattern = '\bTODO:'
 message = "resolve the TODO: comment before merging"
 '''
 
