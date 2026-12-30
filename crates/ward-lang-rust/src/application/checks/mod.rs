@@ -184,6 +184,7 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-redundant-locals".to_owned(), excused(lints::moves_into_blocks)),
         ("rust-uninit-assumed-init".to_owned(), excused(lints::arrays_of_uninit)),
         ("rust-mut-range-bound".to_owned(), excused(lints::writes_that_leave)),
+        ("rust-manual-range-contains".to_owned(), excused(lints::float_constant_bounds)),
         ("rust-arithmetic-side-effects".to_owned(), excused(lints::exact_arithmetic)),
         ("rust-min-ident-chars".to_owned(), excused(lints::trait_parameter_names)),
         ("rust-into-iter-without-iter".to_owned(), excused(lints::private_iterables)),
