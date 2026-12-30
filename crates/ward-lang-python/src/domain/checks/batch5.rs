@@ -1,5 +1,5 @@
 //! Calls against signatures, class hierarchies, method bodies and class limits.
-use crate::domain::syntax::ASSIGNMENT_PARTS;
+use crate::domain::syntax::{ASSIGNMENT_PARTS, THREE_PARTS};
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -349,7 +349,7 @@ fn delegates_only(function: &SyntaxNode) -> bool {
 fn written_defaults(function: &SyntaxNode) -> BTreeSet<(String, String)> {
     let parts = parameter_nodes(function);
     parts
-        .windows(3)
+        .windows(THREE_PARTS)
         .filter(|w| is_parameter(w[0]) && text(w[1]) == "=")
         .map(|w| (text(&w[0].children[0]), text(w[2])))
         .collect()
