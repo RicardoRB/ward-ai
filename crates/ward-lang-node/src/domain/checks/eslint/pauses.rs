@@ -169,7 +169,7 @@ fn closes_at_end(written: &[&str]) -> bool {
 
 /// Where the parenthesis that opens `written` closes.
 fn matching(written: &[&str]) -> Option<usize> {
-    let mut depth = 0usize;
+    let mut depth = 0_usize;
     written.iter().position(|word| {
         match *word {
             "(" => depth += 1,
