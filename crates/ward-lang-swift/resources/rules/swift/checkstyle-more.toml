@@ -193,7 +193,8 @@ body = '''
 check = "count"
 kinds = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
 counted = ["function_declaration"]
-skip = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
+# a function declared in a body or a closure is local to it and no member of the type
+skip = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration", "function_body", "initializer_body", "code_block", "closure_expression"]
 max = 30
 message = "type declares {value} methods; the limit is {max}"
 '''
