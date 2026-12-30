@@ -68,3 +68,14 @@ class GuardedParent {
 export class Opened extends GuardedParent {
   constructor(id: number) { super(id); }
 }
+class Shadowed {
+  constructor(id: number) {}
+}
+export function guardedInside() {
+  class Shadowed {
+    protected constructor(id: number) {}
+  }
+  return class extends Shadowed {
+    constructor(id: number) { super(id); }
+  };
+}

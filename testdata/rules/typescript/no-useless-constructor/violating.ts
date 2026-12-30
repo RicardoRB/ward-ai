@@ -42,3 +42,12 @@ class OpenParent {
 export class Again extends OpenParent {
   constructor(id: number) { super(id); }
 }
+export function openInside() {
+  class LocalParent {
+    constructor(id: number) {}
+  }
+  class LocalChild extends LocalParent {
+    public constructor(id: number) { super(id); }
+  }
+  return LocalChild;
+}

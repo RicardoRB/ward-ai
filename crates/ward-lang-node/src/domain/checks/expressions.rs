@@ -220,27 +220,52 @@ fn extends(class: &SyntaxNode) -> Option<&SyntaxNode> {
     clause.children.iter().find(|child| child.kind == "typeReference")
 }
 
-/// The classes that the file declares outside every body, by name.
-struct Classes<'t>(BTreeMap<String, Vec<&'t SyntaxNode>>);
+/// The classes of one body, or of the file outside every body, by name.
+type Declared<'t> = BTreeMap<String, Vec<&'t SyntaxNode>>;
+
+/// The classes that are visible at a place of the file: those of the file and of each body around
+/// it that declares one, the innermost last.
+struct Classes<'t>(Vec<Declared<'t>>);
+
+fn holds_statements(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "functionBody" | "arrowFunctionBody" | "block" | "classTail" | "namespaceDeclaration")
+}
+
+/// Adds the classes declared under `node` and outside every body below it.
+fn declare<'t>(node: &'t SyntaxNode, found: &mut Declared<'t>) {
+    if node.kind == "classDeclaration"
+        && let Some(name) = node.children.iter().find(|child| child.kind == "identifier")
+    {
+        found.entry(text(name)).or_default().push(node);
+    }
+    for child in node.children.iter().filter(|child| !holds_statements(child)) {
+        declare(child, found);
+    }
+}
 
 impl<'t> Classes<'t> {
     fn of(root: &'t SyntaxNode) -> Self {
-        let mut found = Self(BTreeMap::new());
-        found.add(root);
-        found
+        let mut file = Declared::new();
+        declare(root, &mut file);
+        Self(vec![file])
     }
 
-    fn add(&mut self, node: &'t SyntaxNode) {
-        if node.kind == "classDeclaration"
-            && let Some(name) = node.children.iter().find(|child| child.kind == "identifier")
-        {
-            self.0.entry(text(name)).or_default().push(node);
+    /// Makes the classes that the body `node` declares visible; tells whether it declares any.
+    fn enter(&mut self, node: &'t SyntaxNode) -> bool {
+        if !holds_statements(node) {
+            return false;
         }
-        // a class declared inside a body is another name than one of the same spelling outside it
-        let body = matches!(node.kind.as_str(), "functionBody" | "arrowFunctionBody" | "block" | "classTail" | "namespaceDeclaration");
-        for child in node.children.iter().filter(|_| !body) {
-            self.add(child);
+        let mut own = Declared::new();
+        node.children.iter().for_each(|child| declare(child, &mut own));
+        let any = !own.is_empty();
+        if any {
+            self.0.push(own);
         }
+        any
+    }
+
+    fn leave(&mut self) {
+        self.0.pop();
     }
 
     /// Whether the constructor that a class extending `base` inherits is known to be `protected`,
@@ -260,8 +285,8 @@ impl<'t> Classes<'t> {
 
     /// The one class of the file that `base` names.
     fn named(&self, base: Option<&SyntaxNode>) -> Option<&'t SyntaxNode> {
-        let name = base?.children.iter().find(|child| child.kind == "typeName")?;
-        match self.0.get(&text(name)).map(Vec::as_slice) {
+        let name = text(base?.children.iter().find(|child| child.kind == "typeName")?);
+        match self.0.iter().rev().find_map(|declared| declared.get(&name)).map(Vec::as_slice) {
             Some([class]) => Some(*class),
             _ => None,
         }
@@ -316,14 +341,18 @@ impl UselessConstructorCheck {
         Self { message }
     }
 
-    fn collect<'t>(&self, node: &'t SyntaxNode, classes: &Classes<'t>, base: Option<&'t SyntaxNode>, found: &mut Vec<RuleMatch>) {
+    fn collect<'t>(&self, node: &'t SyntaxNode, classes: &mut Classes<'t>, base: Option<&'t SyntaxNode>, found: &mut Vec<RuleMatch>) {
         if Self::is_constructor(node) && Self::useless(node, classes, base) {
             found.push(RuleMatch::at(node.span, self.message.clone()));
         }
         // a class gives its members its own base, or none
         let base = if node.children.iter().any(|child| child.kind == CLASS_TAIL) { extends(node) } else { base };
+        let entered = classes.enter(node);
         for child in &node.children {
             self.collect(child, classes, base, found);
+        }
+        if entered {
+            classes.leave();
         }
     }
 
@@ -410,7 +439,7 @@ impl UselessConstructorCheck {
 impl RuleCheck for UselessConstructorCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut found = Vec::new();
-        self.collect(root, &Classes::of(root), None, &mut found);
+        self.collect(root, &mut Classes::of(root), None, &mut found);
         found
     }
 }
