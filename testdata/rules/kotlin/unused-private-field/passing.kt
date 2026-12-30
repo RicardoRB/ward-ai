@@ -46,3 +46,13 @@ class Payloads {
         private val version = 1
     }
 }
+
+@Entity
+class Account(private val id: Long) {
+    private var owner: String = ""
+}
+
+@javax.persistence.Embeddable
+class Address {
+    private var street: String = ""
+}

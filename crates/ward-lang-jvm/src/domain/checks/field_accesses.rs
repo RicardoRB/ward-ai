@@ -92,6 +92,8 @@ pub struct Field<'a> {
     pub is_private: bool,
     /// Whether it is static.
     pub is_static: bool,
+    /// Whether it is transient.
+    pub is_transient: bool,
     /// Whether an annotation marks it.
     pub annotated: bool,
 }
@@ -242,6 +244,7 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
         },
         is_private: modifiers.iter().any(|m| m == "private"),
         is_static: modifiers.iter().any(|m| m == "static"),
+        is_transient: modifiers.iter().any(|m| m == "transient"),
         annotated: modifiers.iter().any(|m| m.starts_with('@')),
     }
 }
@@ -506,6 +509,14 @@ pub fn lombok_annotations(visit: &Visit<'_>) -> BTreeSet<String> {
         .into_iter()
         .map(annotation_name)
         .collect()
+}
+
+/// The annotations of a class whose fields a persistence provider reads and writes by reflection.
+pub const PERSISTENCE_ANNOTATIONS: [&str; 3] = ["Entity", "Embeddable", "MappedSuperclass"];
+
+/// Whether a persistence provider reads the fields of a class with these annotations.
+pub fn persisted_fields(annotations: &BTreeSet<String>) -> bool {
+    any_of(annotations, &PERSISTENCE_ANNOTATIONS)
 }
 
 fn any_of(annotations: &BTreeSet<String>, names: &[&str]) -> bool {

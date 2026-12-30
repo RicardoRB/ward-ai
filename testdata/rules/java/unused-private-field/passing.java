@@ -7,3 +7,19 @@ class Fields {
     return used;
   }
 }
+
+@javax.persistence.Entity
+class Account {
+  private Long id;
+  private String owner;
+}
+
+@Embeddable
+class Address {
+  private String street;
+}
+
+@jakarta.persistence.MappedSuperclass
+abstract class Audited {
+  private long version;
+}

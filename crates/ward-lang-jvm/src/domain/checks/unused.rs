@@ -1,5 +1,5 @@
 //! Checks on private members the file never uses.
-use super::field_accesses::{FieldAccesses, Use, lombok_annotations, uses_fields};
+use super::field_accesses::{FieldAccesses, Use, lombok_annotations, persisted_fields, uses_fields};
 use super::jsyntax::{annotations_of, class_members, method_of, name_of, parameter_count};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::cell::LazyCell;
@@ -136,20 +136,25 @@ fn named_elsewhere(
     named.get(name).copied().unwrap_or_default() > own + 1
 }
 
-/// A private field never read (`unread`) or never touched (`unused`).
+/// A private field never read (`unread`) or never touched (`unused`). The fields that a persistence
+/// provider stores are left alone.
 pub fn unused_private_field(unread: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         let named = LazyCell::new(|| identifier_counts(root));
         for visit in visits(root, &|k| k == "classDeclaration") {
-            if uses_fields(&lombok_annotations(&visit)) {
+            let annotations = lombok_annotations(&visit);
+            if uses_fields(&annotations) {
                 continue;
             }
+            let persisted = persisted_fields(&annotations);
             let accesses = FieldAccesses::of(visit.node);
             for field in accesses
                 .fields
                 .iter()
                 .filter(|f| f.is_private && !f.annotated && f.name != "serialVersionUID")
+                // The provider stores every field of an entity but the static and transient ones.
+                .filter(|f| !persisted || f.is_static || f.is_transient)
             {
                 let own = accesses.accesses_to(&field.name);
                 let read = own.iter().any(|a| a.usage == Use::Read);

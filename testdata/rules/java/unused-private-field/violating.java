@@ -6,3 +6,14 @@ class Fields {
     return used;
   }
 }
+
+@Entity
+class Ledger {
+  private static long total;
+  private transient String cache;
+}
+
+@Deprecated
+class Old {
+  private Long id;
+}

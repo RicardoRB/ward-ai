@@ -4,7 +4,8 @@
 use std::collections::HashMap;
 use crate::domain::checks::kotlin::syntax_rows::has_modifier;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{code_name, leaves, visits};
+use ward_analysis_engine::domain::check::{code_name, leaves, text, visits};
+use crate::domain::checks::field_accesses::PERSISTENCE_ANNOTATIONS;
 
 /// The annotations whose compiler plugin reads every property of a class.
 const READING_ANNOTATIONS: [&str; 2] = ["@Serializable", "@Parcelize"];
@@ -30,7 +31,8 @@ impl<'a> Mentions<'a> {
 
     /// Whether code the compiler generates reads the property declared at `declaration`: `equals`,
     /// `hashCode` and `toString` read the constructor properties of a data or value class, and a
-    /// serializer reads every property of its class.
+    /// serializer reads every property of its class. A persistence provider reads the properties of
+    /// an entity; those of its companion and nested objects are not stored.
     #[must_use]
     pub fn generated_reads(&self, declaration: Span) -> bool {
         let Some(class) = visits(self.root, &|kind| kind == "classDeclaration")
@@ -43,7 +45,9 @@ impl<'a> Mentions<'a> {
         };
         let compared = ["data", "value"].iter().any(|word| has_modifier(class, word))
             && class.children.iter().any(|part| part.kind == "primaryConstructor" && holds(part, declaration));
-        compared || READING_ANNOTATIONS.iter().any(|name| has_modifier(class, name))
+        compared
+            || READING_ANNOTATIONS.iter().any(|name| has_modifier(class, name))
+            || persisted(class, declaration)
     }
 
     /// Whether the code writes `name` outside its declaration.
@@ -53,6 +57,23 @@ impl<'a> Mentions<'a> {
             places.iter().any(|&at| at < declaration.start_offset() || at >= declaration.end_offset())
         })
     }
+}
+
+fn persisted(class: &SyntaxNode, declaration: Span) -> bool {
+    let entity = class
+        .children
+        .iter()
+        .filter(|child| child.kind == "modifierList")
+        .flat_map(|list| visits(list, &|kind| kind == "annotation"))
+        .any(|annotation| {
+            let written = text(annotation.node);
+            let name = written.split('(').next().unwrap_or_default().rsplit(['.', '@']).next();
+            name.is_some_and(|name| PERSISTENCE_ANNOTATIONS.contains(&name))
+        });
+    entity
+        && !visits(class, &|kind| kind == "companionObject" || kind == "objectDeclaration")
+            .into_iter()
+            .any(|object| holds(object.node, declaration))
 }
 
 fn holds(node: &SyntaxNode, at: Span) -> bool {
