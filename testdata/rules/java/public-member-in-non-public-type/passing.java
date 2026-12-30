@@ -38,3 +38,17 @@ class ConverterOfText implements java.util.function.Function<String, Integer> {
     return text.length();
   }
 }
+
+final class Money {
+  public String toString() {
+    return "money";
+  }
+
+  public int hashCode() {
+    return 1;
+  }
+
+  public boolean equals(final Object other) {
+    return other == this;
+  }
+}

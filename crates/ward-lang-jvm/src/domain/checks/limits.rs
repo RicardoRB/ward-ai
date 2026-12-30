@@ -374,7 +374,24 @@ fn exempt(member: &SyntaxNode) -> bool {
     let method = members::declaration(member)
         .is_some_and(|d| d.kind == members::METHOD || d.kind == "genericMethodDeclaration");
     let main = modifier_texts(member).iter().any(|m| m == "static") && is_main(member);
-    method && (annotations_of(member).contains("Override") || main)
+    method && (annotations_of(member).contains("Override") || main || is_object_method(member))
+}
+
+/// `toString()`, `hashCode()` and `equals(Object)` override `Object` and cannot drop `public`.
+fn is_object_method(member: &SyntaxNode) -> bool {
+    let Some(method) = members::declaration(member) else {
+        return false;
+    };
+    let parameters: Vec<String> = all_descendants(method)
+        .into_iter()
+        .filter(|node| matches!(node.kind.as_str(), "formalParameter" | "lastFormalParameter"))
+        .filter_map(|parameter| parameter.children.iter().find(|child| child.kind == "typeType").map(text))
+        .collect();
+    match child_name(method).as_str() {
+        "toString" | "hashCode" => parameters.is_empty(),
+        "equals" => matches!(parameters.as_slice(), [one] if one == "Object" || one == "java.lang.Object"),
+        _ => false,
+    }
 }
 
 /// A public method of a type with supertypes can be the one an interface or a superclass requires to be public,
