@@ -10,3 +10,14 @@ class Violating {
     return left + right;
   }
 }
+
+class Closed {
+  /**
+   * Uses {@code x} and <!-- a note --> words.
+   *
+   * @returns the sum
+   */
+  int sum() {
+    return 0;
+  }
+}

@@ -11,3 +11,17 @@ final class Wraps {
     return value;
   }
 }
+
+class AfterSample {
+  /**
+   * Summary.
+   *
+   * @return the value, as in <pre>
+   * first();
+   *     </pre> and a line
+   * that goes on
+   */
+  int sample() {
+    return 0;
+  }
+}

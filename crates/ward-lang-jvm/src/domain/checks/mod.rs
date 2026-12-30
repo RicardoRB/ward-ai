@@ -130,6 +130,7 @@ pub mod package_docs;
 pub mod serialized_bytes;
 pub mod text_patterns;
 pub mod javadoc_more;
+mod javadoc_regions;
 pub mod javadoc_prose;
 pub mod javadoc_tags;
 pub mod jnodes;

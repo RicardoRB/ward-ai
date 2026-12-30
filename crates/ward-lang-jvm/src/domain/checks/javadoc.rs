@@ -1,5 +1,6 @@
 //! Checks on the block tags and text of Javadoc comments.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::javadoc_regions::{Kind, Region, regions};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -44,6 +45,8 @@ fn span_of(fallback: Span, line: usize, column: usize, length: usize, offset: us
 struct Line {
     span: Span,
     indent: usize,
+    /// Whether the line starts inside preformatted text, whose spaces show as written.
+    preformatted: bool,
 }
 
 pub(super) struct Tag {
@@ -57,6 +60,7 @@ struct Builder<'a> {
     comment: &'a SyntaxNode,
     tags: Vec<Tag>,
     continuation: Vec<Line>,
+    regions: Vec<Region>,
     open: bool,
     fenced: bool,
     name: String,
@@ -78,6 +82,7 @@ impl<'a> Builder<'a> {
             comment,
             tags: Vec::new(),
             continuation: Vec::new(),
+            regions: regions(&comment_text(comment).chars().collect::<Vec<_>>()),
             open: false,
             fenced: false,
             name: String::new(),
@@ -122,16 +127,29 @@ impl<'a> Builder<'a> {
         } else {
             content + 1
         };
-        if written.starts_with('@') {
+        if written.starts_with('@') && !self.read_as_text(row_start) {
             self.finish();
             self.start_tag(&written, line, column, offset);
         } else if self.open {
             let at = span_of(span, line, column, 1, offset);
+            let preformatted = self
+                .regions
+                .iter()
+                .any(|r| matches!(r.kind, Kind::Literal | Kind::Preformatted) && r.holds(row_start));
             self.continuation.push(Line {
                 span: at,
                 indent: content - star,
+                preformatted,
             });
         }
+    }
+
+    /// Whether an at sign that opens the row at `row_start` is inside an inline tag or an HTML
+    /// comment, where Javadoc reads it as text.
+    fn read_as_text(&self, row_start: usize) -> bool {
+        self.regions
+            .iter()
+            .any(|r| r.kind != Kind::Preformatted && r.holds(row_start))
     }
 
     fn start_tag(&mut self, written: &str, line: usize, column: usize, offset: usize) {
@@ -332,7 +350,7 @@ pub fn tag_continuation_indentation(offset: usize) -> FindBoxed {
             .filter(|n| is_javadoc(n))
             .flat_map(tags_of)
             .flat_map(|tag| tag.continuation)
-            .filter(|line| line.indent < offset)
+            .filter(|line| !line.preformatted && line.indent < offset)
             .map(|line| Hit::with_limit(line.span, "", offset.to_string()))
             .collect()
     })
