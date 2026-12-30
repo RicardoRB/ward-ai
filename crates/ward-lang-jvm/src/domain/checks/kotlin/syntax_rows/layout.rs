@@ -86,7 +86,7 @@ pub fn trailing_comment(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> 
     let mut waiting: Vec<&SyntaxNode> = Vec::new();
     let written = tokens(root)
         .into_iter()
-        .filter(|t| t.kind != "EOF" && !text_of(t).trim().is_empty());
+        .filter(|t| t.kind != "EOF" && !["", "}", ";"].contains(&text_of(t).trim()));
     for token in written {
         if is_comment(token) {
             if token.span.start_line() == code_line {

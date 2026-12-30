@@ -22,11 +22,12 @@ fn precedes(token: &SyntaxNode, comment: Span) -> bool {
     token.span.end_line() == comment.start_line() && token.span.end_column() < comment.start_column()
 }
 
-/// Whether `token` is code that stands on the line where `comment` ends, after it.
+/// Whether `token` is code that stands on the line where `comment` ends, after it. A brace that
+/// closes a block and a semicolon are not: the comment still ends what the line says.
 fn code_follows(token: &SyntaxNode, comment: Span) -> bool {
     token.kind != COMMENT
         && token.kind != "EOF"
-        && !leaf_text(token).trim().is_empty()
+        && !["", "}", ";"].contains(&leaf_text(token).trim())
         && token.span.start_line() == comment.end_line()
         && token.span.start_column() >= comment.end_column()
 }

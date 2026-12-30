@@ -11,3 +11,8 @@ class Ends {
     stop(); /* first */ /* second */
   }
 }
+
+class Closers {
+  void run() {
+    stop(); /* done */ }
+}

@@ -9,3 +9,7 @@ fun run() {
 fun ends() {
     stop() /* first */ /* second */
 }
+
+fun closers() {
+    run { stop() /* done */ }
+}
