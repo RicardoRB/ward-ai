@@ -1,11 +1,11 @@
 //! The factories of the checks on switch forms, declarations, expressions and comments that the
 //! syntax tree of one file decides.
 use super::typed::{Plain, plain_and_low};
-use crate::domain::checks::{comment_style, declaration_style, expression_style, literal_values, resource_copies, subclass_initialization, switch_style};
+use crate::domain::checks::{comment_style, declaration_style, expression_style, literal_values, own_case_conversions, resource_copies, subclass_initialization, switch_style};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
-const PLAIN: [Plain; 24] = [
+const PLAIN: [Plain; 25] = [
     ("use-enhanced-switch", switch_style::use_enhanced_switch),
     ("traditional-switch-expression", switch_style::traditional_switch_expression),
     ("when-should-be-used", switch_style::when_should_be_used),
@@ -26,6 +26,7 @@ const PLAIN: [Plain; 24] = [
     ("pattern-matching-instanceof", expression_style::pattern_matching_instanceof),
     ("self-set", expression_style::self_set),
     ("inexact-decimal-argument", literal_values::inexact_decimal_argument),
+    ("case-without-locale", own_case_conversions::case_without_locale),
     ("trailing-comment", comment_style::trailing_comment),
     ("almost-javadoc", comment_style::almost_javadoc),
     ("argument-trailing-comment", comment_style::argument_trailing_comment),

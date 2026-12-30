@@ -937,11 +937,7 @@ severity = "error"
 category = "correctness"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-shape = [
-  "(methodCall #toLowerCase|toUpperCase (arguments '(' ')'))",
-]
+check = "case-without-locale"
 message = "case conversion without a Locale depends on the default locale"
 '''
 

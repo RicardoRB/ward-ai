@@ -120,6 +120,7 @@ pub mod javadoc_inline;
 pub mod covariant_store;
 pub mod loop_calls;
 pub mod operand_types;
+pub mod own_case_conversions;
 pub mod override_checks;
 pub mod require_this;
 pub mod descendant_token;
