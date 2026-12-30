@@ -123,6 +123,20 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
+Or with a [package manager](https://ricardorb.github.io/ward-ai/getting-started/installation/#package-managers).
+Homebrew, on macOS or Linux:
+
+```bash
+brew install ward-ai-hq/tap/ward
+```
+
+Scoop, on Windows:
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
 **2. Set up your project.** The wizard asks for a preset, the checks, your coding agent, and the Git
 hooks:
 
@@ -242,7 +256,7 @@ fixes. See
 - Support for more languages beyond Java, Kotlin, TypeScript, JavaScript, Python, Swift, Rust, C#, and Android
 - Shared Git hooks (for example through `core.hooksPath`), so teammates get the commit and push
   layers without a setup step
-- Homebrew tap, Scoop and winget packages, and container image
+- winget package and container image
 
 **Known limitations:** Ward never installs tools; a missing tool, such as a compiler or a test
 runner, is reported as `UNAVAILABLE`. The security rules follow data across files in Java and Kotlin, and inside

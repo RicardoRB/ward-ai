@@ -1,6 +1,6 @@
 ---
 title: Instalación
-description: Instala el binario nativo de Ward o compílalo desde el código fuente.
+description: Instala Ward con un gestor de paquetes, con un script o a mano, o compílalo desde el código fuente.
 ---
 
 Ward es un único ejecutable nativo, `ward` (`ward.exe` en Windows). No necesita una JVM, Node.js ni
@@ -24,6 +24,42 @@ macOS, el que informa `/usr/libexec/java_home`. Ward solo lee ese archivo; nunca
   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
   allowfullscreen
 ></iframe>
+
+## Gestores de paquetes
+
+Homebrew y Scoop instalan los mismos binarios que la
+[versión de GitHub](https://github.com/RicardoRB/ward-ai/releases).
+
+Si antes instalaste Ward con un script, [elimina esa copia](#eliminar-una-instalación-del-script)
+primero, para que solo haya un `ward` en tu `PATH`.
+
+:::caution[Actualizar desde la 0.14.0]
+El aviso de actualización de Ward 0.14.0 y su `ward doctor` recomiendan siempre el script de
+instalación, que dejaría una segunda copia. Si instalaste Ward con Homebrew o Scoop, usa el comando de
+actualización que aparece abajo.
+:::
+
+### Homebrew (macOS y Linux)
+
+| | Comando |
+|---|---|
+| Instalar | `brew install ward-ai-hq/tap/ward` |
+| Actualizar | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Eliminar | `brew uninstall ward-ai-hq/tap/ward` |
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+| | Comando |
+|---|---|
+| Actualizar | `scoop update ward` |
+| Eliminar | `scoop uninstall ward` y después `scoop bucket rm ward` |
+
+Scoop instala el binario nativo en x86_64 y en ARM64.
 
 ## Script de instalación (Linux y macOS)
 
@@ -88,6 +124,17 @@ Lee las mismas variables `WARD_VERSION`, `WARD_INSTALL_DIR`, `WARD_DOC_DIR` y `W
 ```powershell
 $env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
+
+### Eliminar una instalación del script
+
+En Linux y macOS, borra el binario y sus archivos de licencia. Con los directorios por defecto:
+
+```bash
+rm ~/.local/bin/ward
+rm -r ~/.local/share/doc/ward
+```
+
+En Windows, borra `%LOCALAPPDATA%\Programs\ward` y quita su directorio `bin` del `PATH` de tu usuario.
 
 ## Descarga manual
 

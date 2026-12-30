@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the Ward native binary or build it from source.
+description: Install Ward with a package manager, a script or by hand, or build it from source.
 ---
 
 Ward is one native executable, `ward` (`ward.exe` on Windows). It needs no JVM, Node.js, or Python
@@ -24,6 +24,41 @@ of an installed JDK: the one `JAVA_HOME` names, else the `java` on `PATH`, else 
   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
   allowfullscreen
 ></iframe>
+
+## Package managers
+
+Homebrew and Scoop install the same binaries as the
+[GitHub release](https://github.com/RicardoRB/ward-ai/releases).
+
+If you installed Ward with a script before, [remove that copy](#remove-a-script-installation) first,
+so that only one `ward` is on your `PATH`.
+
+:::caution[Updating from 0.14.0]
+The update notice of Ward 0.14.0 and its `ward doctor` always recommend the install script, which
+would leave a second copy. If you installed Ward with Homebrew or Scoop, use the update command below.
+:::
+
+### Homebrew (macOS and Linux)
+
+| | Command |
+|---|---|
+| Install | `brew install ward-ai-hq/tap/ward` |
+| Update | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Remove | `brew uninstall ward-ai-hq/tap/ward` |
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+| | Command |
+|---|---|
+| Update | `scoop update ward` |
+| Remove | `scoop uninstall ward`, then `scoop bucket rm ward` |
+
+Scoop installs the native binary on x86_64 and ARM64.
 
 ## Install script (Linux and macOS)
 
@@ -86,6 +121,17 @@ variables; `WARD_DOC_DIR` defaults to the install directory's parent:
 ```powershell
 $env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
+
+### Remove a script installation
+
+On Linux and macOS, delete the binary and its license files. With the default directories:
+
+```bash
+rm ~/.local/bin/ward
+rm -r ~/.local/share/doc/ward
+```
+
+On Windows, delete `%LOCALAPPDATA%\Programs\ward` and take its `bin` directory out of your user `PATH`.
 
 ## Manual download
 
