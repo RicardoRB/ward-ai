@@ -219,8 +219,9 @@ pub struct EqualsBody {
     /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
     /// `equals` for it, so an instance of another class is never equal.
     pub compares_class: bool,
-    /// The simple names of the types it tests the argument with or casts it to, sorted, so a value
-    /// of one of them can be equal; empty for a class read from a class file.
+    /// The binary names of the types it tests the argument with or casts it to, sorted, so a value
+    /// of one of them can be equal; a type that does not resolve is its simple name after a `?`.
+    /// Empty for a class read from a class file.
     pub accepts: Vec<String>,
     /// The names of the methods without parameters it calls on `this`, or on the argument seen as
     /// the class itself or a type above it, sorted.

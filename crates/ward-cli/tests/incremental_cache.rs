@@ -57,6 +57,8 @@ mod typescript_never;
 mod typescript_project_summaries;
 #[path = "support/typescript_rarely_found.rs"]
 mod typescript_rarely_found;
+#[path = "support/java_equals_reads.rs"]
+mod java_equals_reads;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

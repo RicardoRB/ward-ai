@@ -180,12 +180,20 @@ fn accepted(receiver: &SyntaxNode, argument: &SyntaxNode, types: &UnitTypeFacts)
     let Some(body) = body.filter(|body| !body.compares_class && !body.identity) else {
         return false;
     };
-    let simple = |name: &str| name.rsplit('.').next().unwrap_or(name).to_owned();
-    let own = types.type_of(&argument.span).map(|t| simple(&t.name));
-    let above = types.members_of(&argument.span).into_iter().flat_map(|m| m.ancestors.iter().map(|a| simple(&a.name)));
+    let own = types.type_of(&argument.span).map(|t| t.name.clone());
+    let above = types.members_of(&argument.span).into_iter().flat_map(|m| m.ancestors.iter().map(|a| a.name.clone()));
     own.into_iter()
         .chain(above)
-        .any(|name| body.accepts.binary_search(&name).is_ok())
+        .any(|name| body.accepts.iter().any(|accepted| names_same(accepted, &name)))
+}
+
+/// Whether the accepted type is the class `name`; a type that did not resolve is matched by its
+/// simple name.
+fn names_same(accepted: &str, name: &str) -> bool {
+    match accepted.strip_prefix('?') {
+        Some(simple) => name.rsplit(['.', '$']).next() == Some(simple),
+        None => accepted.replace('$', ".") == name.replace('$', "."),
+    }
 }
 
 /// What `unrelated-argument`, `incompatible-argument-type` and the lookups read.
