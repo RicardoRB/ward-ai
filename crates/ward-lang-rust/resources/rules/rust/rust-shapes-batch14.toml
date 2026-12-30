@@ -44,6 +44,7 @@ message = "the comparison with the largest or smallest value of an integer type 
 
 [[rules]]
 id = "ward:rust/tuple-array-conversions"
+min-target-version = "1.71"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -116,6 +117,7 @@ message = "the literal has neither a type nor a suffix, so it falls back to i32 
 
 [[rules]]
 id = "ward:rust/checked-conversions"
+min-target-version = "1.34"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

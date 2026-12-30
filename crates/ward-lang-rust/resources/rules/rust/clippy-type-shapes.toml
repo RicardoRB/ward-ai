@@ -313,6 +313,7 @@ message = "seeking to the start is rewind; call rewind"
 
 [[rules]]
 id = "ward:rust/seek-from-current"
+min-target-version = "1.51"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

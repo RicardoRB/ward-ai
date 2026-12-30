@@ -173,6 +173,7 @@ message = "the duration is a whole number of a larger unit; build it with the la
 
 [[rules]]
 id = "ward:rust/manual-option-as-slice"
+min-target-version = "1.75"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -210,6 +211,7 @@ message = "the loop changes a variable that is a bound of its range, but the ran
 
 [[rules]]
 id = "ward:rust/manual-take"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -345,6 +347,7 @@ message = "the block is nested {value} deep; the limit is {max}"
 
 [[rules]]
 id = "ward:rust/manual-hash-one"
+min-target-version = "1.71"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -422,6 +425,7 @@ message = "a paragraph of the doc comment does not end with punctuation; end eac
 
 [[rules]]
 id = "ward:rust/manual-strip"
+min-target-version = "1.45"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

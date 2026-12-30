@@ -10,7 +10,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-approx-constant"
 kinds = ["FLOAT_LITERAL"]
 shape = [
   "FLOAT_LITERAL/^(3\\.14(1(59?)?)?|3\\.142|3\\.1416|3\\.14159(2|3)?|2\\.718(2|3)?|2\\.7183|6\\.28(3|32)?|6\\.2832)(f32|f64)?$/",
@@ -183,6 +183,7 @@ message = "the operation always gives zero"
 
 [[rules]]
 id = "ward:rust/err-expect"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -344,6 +345,7 @@ message = "use is_empty instead of comparing the length with zero"
 
 [[rules]]
 id = "ward:rust/manual-range-contains"
+min-target-version = "1.35"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -410,6 +412,7 @@ message = "use Option::take instead of replacing with None"
 
 [[rules]]
 id = "ward:rust/mem-replace-with-default"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -674,6 +677,7 @@ message = "the closure only calls a function with its argument; pass the functio
 
 [[rules]]
 id = "ward:rust/redundant-field-names"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -710,6 +714,7 @@ message = "use is_some, is_ok, is_err or is_none instead of matching a pattern t
 
 [[rules]]
 id = "ward:rust/redundant-static-lifetimes"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

@@ -2,6 +2,7 @@
 
 [[rules]]
 id = "ward:rust/allow-attributes"
+min-target-version = "1.81"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -22,6 +23,7 @@ message = "use expect instead of allow, so that a stale attribute is reported"
 
 [[rules]]
 id = "ward:rust/allow-attributes-without-reason"
+min-target-version = "1.81"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

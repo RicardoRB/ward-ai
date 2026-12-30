@@ -41,6 +41,14 @@ fn excused(exempt: lints::Exempt) -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape whose matches each say which Rust their advice needs.
+fn versioned(need: lints::Need) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(lints::needing(Box::new(inner), need)))
+    })
+}
+
 /// A `forbidden-node` shape of a query handed a `format!`, kept where the text has a run-time value.
 fn runtime_sql() -> CheckFactory {
     CheckFactory::with_modifiers(|body: &RuleBody, table| {
@@ -108,7 +116,7 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-zombie-processes".to_owned(), zombie_processes()),
         ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
-        ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),
+        ("rust-iter-kv-map".to_owned(), message_only(|message| lints::needing(IterKvMapCheck::boxed(message), lints::into_keys))),
         ("rust-manual-contains".to_owned(), message_only(ManualContainsCheck::boxed)),
         ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
         ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
@@ -180,6 +188,11 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-update".to_owned(), message_only(lints::needless_update)),
         ("rust-missing-fields-in-debug".to_owned(), message_only(lints::missing_fields_in_debug)),
         ("rust-manual-noop-waker".to_owned(), message_only(lints::manual_noop_waker)),
+        ("rust-approx-constant".to_owned(), versioned(lints::tau_constant)),
+        ("rust-assigning-clones".to_owned(), versioned(lints::clone_into)),
+        ("rust-question-mark".to_owned(), versioned(lints::question_mark_of_option)),
+        ("rust-unnecessary-lazy-evaluations".to_owned(), versioned(lints::then_some)),
+        ("rust-from-over-into".to_owned(), versioned(lints::from_of_foreign_type)),
         ("rust-wrong-self-convention".to_owned(), excused(lints::conversions_of_copy_types)),
         ("rust-redundant-locals".to_owned(), excused(lints::moves_into_blocks)),
         ("rust-uninit-assumed-init".to_owned(), excused(lints::arrays_of_uninit)),

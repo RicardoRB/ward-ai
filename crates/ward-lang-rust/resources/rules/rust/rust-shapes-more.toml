@@ -202,6 +202,7 @@ message = "the remainder is compared with zero; for an unsigned number call is_m
 
 [[rules]]
 id = "ward:rust/manual-midpoint"
+min-target-version = "1.85"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -253,6 +254,7 @@ message = "the value is replaced by uninitialized memory, which is undefined beh
 
 [[rules]]
 id = "ward:rust/option-as-ref-deref"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

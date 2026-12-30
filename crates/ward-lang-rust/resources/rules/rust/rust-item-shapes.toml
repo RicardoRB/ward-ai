@@ -166,6 +166,7 @@ message = "import the macros by path with use instead of macro_use"
 
 [[rules]]
 id = "ward:rust/manual-non-exhaustive"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -260,6 +261,7 @@ message = "the assertion has no message; say what a failure means"
 
 [[rules]]
 id = "ward:rust/manual-c-str-literals"
+min-target-version = "1.77"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

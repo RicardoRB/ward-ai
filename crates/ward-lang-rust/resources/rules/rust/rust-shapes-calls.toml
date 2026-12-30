@@ -19,6 +19,7 @@ message = "the value is converted with as, which silently truncates, wraps or sa
 
 [[rules]]
 id = "ward:rust/cast-abs-to-unsigned"
+min-target-version = "1.51"
 language = "rust"
 capability = "SYNTAX"
 severity = "error"
@@ -180,6 +181,7 @@ message = "the value is compared with both infinities by hand; call is_infinite"
 
 [[rules]]
 id = "ward:rust/manual-str-repeat"
+min-target-version = "1.16"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

@@ -1,5 +1,4 @@
 //! `chunks_exact` of a slice with a fixed size, and an inherent `to_string` beside `Display`.
-use super::msrv::Minimum;
 use super::{CHUNKS_EXACT, DISPLAY_SHADOW, Notes};
 use crate::infrastructure::facts::usage::{is_library, method_name};
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, ModuleDef, PathResolution};
@@ -7,14 +6,11 @@ use ra_ap_ide_db::famous_defs::FamousDefs;
 use ra_ap_syntax::ast::{HasArgList, LiteralKind};
 use ra_ap_syntax::{AstNode, ast};
 
-/// The minor version of Rust 1 that has `as_chunks`.
-const AS_CHUNKS_MINOR: u32 = 88;
-
 /// `slice.chunks_exact(4)` and `slice.chunks_exact_mut(4)` where the standard slice method is
 /// called with a size that is a literal or a constant of the project, above zero, in a package
 /// whose minimum Rust version has `as_chunks` (1.88).
-pub(super) fn chunks_exact(notes: &mut Notes, call: &ast::MethodCallExpr, minimum: Minimum) {
-    if !matches!(method_name(call).as_str(), "chunks_exact" | "chunks_exact_mut") || !minimum.allows(1, AS_CHUNKS_MINOR) {
+pub(super) fn chunks_exact(notes: &mut Notes, call: &ast::MethodCallExpr, has_as_chunks: bool) {
+    if !matches!(method_name(call).as_str(), "chunks_exact" | "chunks_exact_mut") || !has_as_chunks {
         return;
     }
     let arguments: Vec<ast::Expr> = call.arg_list().map(|list| list.args().collect()).unwrap_or_default();

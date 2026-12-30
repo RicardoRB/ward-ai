@@ -51,6 +51,7 @@ mod trait_names;
 mod type_complexity;
 mod uninit_types;
 mod unsafe_blocks;
+mod versions;
 mod wakers;
 
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
@@ -121,6 +122,7 @@ pub use must_use_returns::must_use_returns;
 pub use private_iterables::private_iterables;
 pub use trait_names::trait_parameter_names;
 pub use returned_references::returned_references;
+pub use versions::{Need, clone_into, from_of_foreign_type, into_keys, needing, question_mark_of_option, tau_constant, then_some};
 pub use range_writes::writes_that_leave;
 pub use rebinding::moves_into_blocks;
 pub use shape_exemptions::{Exempt, exempting};

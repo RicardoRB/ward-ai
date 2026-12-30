@@ -4,10 +4,11 @@
 
 use crate::domain::target_version::TargetVersions;
 use regex::Regex;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_engine::domain::rule::target_version;
+use ward_analysis_engine::domain::rule::{rust_version, target_version};
 
 /// The first C# version that `net5.0` and later targets compile with.
 const CSHARP_FOR_NET5: u32 = 9;
@@ -17,14 +18,15 @@ const CSHARP_FOR_NETCOREAPP3: u32 = 8;
 /// The first `netcoreapp` major version whose default is C# 8.
 const FIRST_NETCOREAPP_WITH_CSHARP8: u32 = 3;
 const CSHARP_FOR_OLDER: u32 = 7;
-/// What each Rust edition needs at least: Rust 1.0, 1.31, 1.56 and 1.85.
-const EDITIONS: [(&str, u32); 4] = [("2015", 100), ("2018", 131), ("2021", 156), ("2024", 185)];
 
 /// Reads the build files under the project root.
 pub struct FileTargetVersions;
 
 impl TargetVersions for FileTargetVersions {
     fn detect(&self, root: &Path, language: AnalysisLanguage, file: &str) -> Option<u32> {
+        if language == AnalysisLanguage::Rust {
+            return rust_version_of(root, file);
+        }
         let mut dir = root.join(file).parent().map(Path::to_path_buf)?;
         loop {
             if let Some(version) = in_dir(&dir, language) {
@@ -47,8 +49,8 @@ fn in_dir(dir: &Path, language: AnalysisLanguage) -> Option<u32> {
         AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => read("package.json").and_then(|text| node_engine(&text)),
         AnalysisLanguage::CSharp => csharp_version(dir),
         AnalysisLanguage::Swift => read("Package.swift").and_then(|text| swift_tools(&text)),
-        AnalysisLanguage::Rust => read("Cargo.toml").and_then(|text| rust_version(&text)),
-        AnalysisLanguage::OpenApi | AnalysisLanguage::Android => None,
+        // A Rust package is not the folder of the file: see `rust_version_of`.
+        AnalysisLanguage::Rust | AnalysisLanguage::OpenApi | AnalysisLanguage::Android => None,
     }
 }
 
@@ -126,13 +128,19 @@ pub fn swift_tools(manifest: &str) -> Option<u32> {
     target_version::parse(AnalysisLanguage::Swift, &value)
 }
 
-/// The `rust-version` of a Cargo manifest, else what its edition needs at least.
-pub fn rust_version(manifest: &str) -> Option<u32> {
-    if let Some(value) = capture(r#"(?m)^\s*rust-version\s*=\s*['"]([\d.]+)['"]"#, manifest) {
-        return target_version::parse(AnalysisLanguage::Rust, &value);
+/// The `rust-version` the package of `file` states, read from the manifests from its folder up to
+/// `root`; none when it states none. An edition says nothing about it.
+fn rust_version_of(root: &Path, file: &str) -> Option<u32> {
+    let mut texts = BTreeMap::new();
+    let mut folder = Path::new(file).parent();
+    while let Some(dir) = folder {
+        if let Ok(text) = fs::read_to_string(root.join(dir).join("Cargo.toml")) {
+            let prefix: String = dir.components().map(|part| format!("{}/", part.as_os_str().to_string_lossy())).collect();
+            texts.insert(format!("{prefix}Cargo.toml"), text);
+        }
+        folder = dir.parent();
     }
-    let edition = capture(r#"(?m)^\s*edition\s*=\s*['"](\d{4})['"]"#, manifest)?;
-    EDITIONS.iter().find(|(name, _)| *name == edition).map(|(_, version)| *version)
+    rust_version::of_file(&rust_version::parse(&texts), file)
 }
 
 /// The C# language version of the project file of `dir`: its `LangVersion` when that is a number,
@@ -273,12 +281,24 @@ mod tests {
     }
 
     #[test]
-    fn swift_and_rust_come_from_the_manifest() {
+    fn swift_comes_from_the_manifest() {
         assert_eq!(swift_tools("// swift-tools-version: 5.9\nimport PackageDescription"), Some(509));
         assert_eq!(swift_tools("// swift-tools-version:6.0\n"), Some(600));
-        assert_eq!(rust_version("[package]\nedition = \"2021\"\nrust-version = \"1.74\"\n"), Some(174));
-        assert_eq!(rust_version("[package]\nedition = \"2021\"\n"), Some(156));
-        assert_eq!(rust_version("[package]\nname = \"x\"\n"), None);
+    }
+
+    #[test]
+    fn rust_takes_the_version_of_the_package_and_never_of_its_edition() {
+        let root = project("rust-packages", &[
+            ("Cargo.toml", "[workspace]\n[workspace.package]\nrust-version = \"1.75\"\n"),
+            ("inherits/Cargo.toml", "[package]\nname = \"a\"\nrust-version.workspace = true\n"),
+            ("own/Cargo.toml", "[package]\nname = \"b\"\nrust-version = \"1.60.0\"\n"),
+            ("silent/Cargo.toml", "[package]\nname = \"c\"\nedition = \"2018\"\n"),
+        ]);
+        let of = |file: &str| FileTargetVersions.detect(&root, AnalysisLanguage::Rust, file);
+        assert_eq!(of("inherits/src/lib.rs"), Some(175));
+        assert_eq!(of("own/src/deep/mod.rs"), Some(160));
+        assert_eq!(of("silent/src/lib.rs"), None);
+        assert_eq!(of("loose.rs"), None);
     }
 
     #[test]

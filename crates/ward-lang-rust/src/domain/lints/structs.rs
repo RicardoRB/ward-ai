@@ -42,6 +42,11 @@ fn field_list(fields: &SyntaxNode) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Whether the file declares a struct, an enum or a union called `name`.
+pub(super) fn declares_type(root: &SyntaxNode, name: &str) -> bool {
+    ["structStruct", "tupleStruct", "enumeration", "union_"].iter().any(|kind| all(root, kind).into_iter().any(|one| name_of(one).as_deref() == Some(name)))
+}
+
 /// The structs of the file whose name no other struct of the file shares.
 pub(super) fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
     let defs: Vec<Def> = all(root, "item")

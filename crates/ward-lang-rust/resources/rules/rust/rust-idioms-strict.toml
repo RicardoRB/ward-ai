@@ -249,6 +249,7 @@ message = "a union without #[repr(C)] has no fixed layout; add the repr attribut
 
 [[rules]]
 id = "ward:rust/unnested-or-patterns"
+min-target-version = "1.53"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -298,6 +299,7 @@ message = "the if subtracts one unless the value is zero; call saturating_sub"
 
 [[rules]]
 id = "ward:rust/manual-repeat-n"
+min-target-version = "1.82"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

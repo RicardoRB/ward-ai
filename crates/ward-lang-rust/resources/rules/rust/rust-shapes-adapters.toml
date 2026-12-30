@@ -3,6 +3,7 @@
 
 [[rules]]
 id = "ward:rust/manual-try-fold"
+min-target-version = "1.27"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -60,6 +61,7 @@ message = "the closure runs statements and hands its argument back unchanged; ca
 
 [[rules]]
 id = "ward:rust/manual-is-variant-and"
+min-target-version = "1.70"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

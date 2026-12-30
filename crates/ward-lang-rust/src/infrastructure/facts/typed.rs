@@ -45,7 +45,7 @@ const EXPANSION_DEPTH: usize = 8;
 pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
     let (files, libs, left_out) = project;
     let file = files.get(path)?;
-    let minimum = super::gate::msrv::of_file(manifests, path);
+    let has_as_chunks = super::gate::msrv::allows(manifests, path, super::gate::msrv::AS_CHUNKS_VERSION);
     let captures = super::gate::msrv::captures(manifests, path);
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
@@ -69,7 +69,7 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         for (key, notes) in super::liveness::read(&sema, db, &lines, tree.syntax()) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
-        for (key, notes) in super::gate::read(&sema, db, &lines, tree.syntax(), minimum) {
+        for (key, notes) in super::gate::read(&sema, db, &lines, tree.syntax(), has_as_chunks) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
