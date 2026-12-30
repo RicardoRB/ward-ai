@@ -38,20 +38,40 @@ pub fn innermost_handed_over(ancestors: &[&SyntaxNode]) -> Option<usize> {
 /// The `expression` that a lambda is, with the nodes above it.
 fn holder<'a>(above: &[&'a SyntaxNode]) -> Option<Visit<'a>> {
     let at = above.iter().rposition(|node| node.kind == EXPRESSION)?;
-    Some(Visit {
+    Some(unwrapped(Visit {
         node: above[at],
         ancestors: above[..at].to_vec(),
-    })
+    }))
+}
+
+/// The outermost expression that only casts or parenthesizes the value at `visit`.
+pub(super) fn unwrapped<'a>(visit: Visit<'a>) -> Visit<'a> {
+    let mut ancestors = visit.ancestors;
+    let mut node = visit.node;
+    loop {
+        let parens = ancestors.last().is_some_and(|parent| parent.kind == "primary" && parent.children.len() == 3);
+        let wraps = if parens {
+            ancestors.pop();
+            ancestors.pop()
+        } else {
+            let cast = ancestors.last().is_some_and(|parent| parent.kind == EXPRESSION && parent.children.first().is_some_and(|c| c.kind == "'('"));
+            if cast { ancestors.pop() } else { None }
+        };
+        let Some(outer) = wraps else {
+            return Visit { node, ancestors };
+        };
+        node = outer;
+    }
 }
 
 /// The `new ...` expression whose class body follows `above`.
 fn anonymous<'a>(above: &[&'a SyntaxNode]) -> Option<Visit<'a>> {
     let creator = above.last().filter(|node| node.kind == "classCreatorRest")?;
     let at = above.iter().rposition(|node| node.kind == EXPRESSION && node.children.iter().any(|c| c.children.contains(creator)))?;
-    Some(Visit {
+    Some(unwrapped(Visit {
         node: above[at],
         ancestors: above[..at].to_vec(),
-    })
+    }))
 }
 
 /// The simple name of the class a `new` expression creates.

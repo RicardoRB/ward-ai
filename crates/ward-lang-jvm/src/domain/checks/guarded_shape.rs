@@ -2,7 +2,9 @@
 //! that what the rule says cannot happen there.
 use super::clone_refusal::refuses_to_clone;
 use super::closed_type::cannot_be_subclassed;
+use super::privileged_block::privileged;
 use super::support::{FindBoxed, Hit};
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
 
 /// What makes a matched node harmless.
@@ -12,6 +14,8 @@ pub enum Guard {
     ClosedType,
     /// The class declares a `clone()` that only throws.
     RefusedClone,
+    /// The node runs inside a `doPrivileged` call.
+    Privileged,
 }
 
 impl Guard {
@@ -21,14 +25,16 @@ impl Guard {
         match name {
             "closed-type" => Some(Self::ClosedType),
             "refused-clone" => Some(Self::RefusedClone),
+            "privileged" => Some(Self::Privileged),
             _ => None,
         }
     }
 
-    fn holds(self, visit: &Visit<'_>) -> bool {
+    fn holds(self, root: &SyntaxNode, visit: &Visit<'_>) -> bool {
         match self {
             Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
             Self::RefusedClone => refuses_to_clone(visit.node),
+            Self::Privileged => privileged(root, visit),
         }
     }
 }
@@ -40,7 +46,7 @@ pub fn guarded_shape(kinds: Vec<String>, shapes: Vec<Shape>, guard: Guard) -> Fi
             .into_iter()
             .filter(|visit| kinds.iter().any(|selector| selects(selector, visit.node)))
             .filter(|visit| shapes.iter().any(|shape| shape.matches(visit.node)))
-            .filter(|visit| !guard.holds(visit))
+            .filter(|visit| !guard.holds(root, visit))
             .map(|visit| Hit::at(visit.node.span))
             .collect()
     })
