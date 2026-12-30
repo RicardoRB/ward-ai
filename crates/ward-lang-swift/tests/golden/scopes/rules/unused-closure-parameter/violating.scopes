@@ -1,6 +1,22 @@
 module
   constant g @1:5
+  constant skipped @2:5
+  constant projected @3:5
+  constant labelled @4:5
   lambda @1:9
     parameter x @1:11
+  lambda @2:15
+    parameter bad @2:17
+  lambda @3:17
+    parameter $bad @3:19
+  lambda @4:16
+    parameter `bad` @4:18
 references
   1:5 g write -> module constant g @1:5
+  2:5 skipped write -> module constant skipped @2:5
+  2:24 print read -> unresolved
+  3:5 projected write -> module constant projected @3:5
+  3:27 print read -> unresolved
+  3:33 item read -> unresolved
+  4:5 labelled write -> module constant labelled @4:5
+  4:27 send read -> unresolved

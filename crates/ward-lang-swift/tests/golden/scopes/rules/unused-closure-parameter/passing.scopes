@@ -3,6 +3,8 @@ module
   function run @2:6
   constant isOffline @13:5
   constant adapter @19:5
+  constant ignored @26:5
+  constant again @27:5
   lambda @1:9
     parameter x @1:11
   function @2:1
@@ -23,6 +25,14 @@ module
     parameter request @19:25
     parameter _ @19:34
     variable request @20:9
+  lambda @24:14
+    parameter $name @24:16
+  lambda @25:14
+    parameter $name @25:16
+  lambda @26:15
+    parameter `foo` @26:17
+  lambda @27:13
+    parameter foo @27:15
 references
   1:5 g write -> module constant g @1:5
   1:16 x read -> lambda parameter x @1:11
@@ -49,3 +59,17 @@ references
   20:19 request read -> lambda variable request @20:9
   21:5 request read -> lambda variable request @20:9
   22:12 request read -> lambda variable request @20:9
+  24:1 List read -> unresolved
+  24:6 names read -> unresolved
+  24:25 Text read -> unresolved
+  24:30 name read -> unresolved
+  25:1 List read -> unresolved
+  25:6 names read -> unresolved
+  25:25 TextField read -> unresolved
+  25:35 name read -> unresolved
+  26:5 ignored write -> module constant ignored @26:5
+  26:26 _ write -> unresolved
+  26:30 foo read -> unresolved
+  27:5 again write -> module constant again @27:5
+  27:22 _ write -> unresolved
+  27:26 `foo` read -> unresolved

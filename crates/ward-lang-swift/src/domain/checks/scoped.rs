@@ -3,6 +3,7 @@
 //! them. The patterns spell out Java's ASCII `\s` and `\w`.
 use super::trees::{child, descendants, has_token, leaves, token, utf8_offset};
 use regex::Regex;
+use std::cell::OnceCell;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -47,22 +48,46 @@ impl RuleCheck for UnusedClosureParameter {
         Vec::new()
     }
 
-    fn matches_viewed(&self, _root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
+    fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
         let scopes = view.scopes();
+        let closures = OnceCell::new();
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| scope.kind == ScopeKind::Lambda)
             .flat_map(|scope| scope.bindings.iter())
             .filter(|binding| is_unused_parameter(binding, scopes))
+            .filter(|binding| !read_as_another_spelling(closures.get_or_init(|| descendants(root, "closure_expression")), binding))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.clone()))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
         found
     }
+}
+
+/// The name without the `$` of a projected value and the backticks of an escaped identifier.
+fn bare(name: &str) -> &str {
+    name.trim_start_matches('$').trim_matches('`')
+}
+
+/// Whether the closure that declares `binding` reads it under another spelling, which the scopes do
+/// not resolve: `$name` read as `name` or `$name`, `` `name` `` read as `name`, or the reverse.
+fn read_as_another_spelling(closures: &[&SyntaxNode], binding: &Binding) -> bool {
+    let at = binding.declaration.start_offset();
+    // the closures are in document order, so the last one that starts before the name and holds it
+    // is the one that declares it
+    let before = closures.partition_point(|closure| closure.span.start_offset() <= at);
+    let Some(closure) = closures[..before].iter().rfind(|closure| at < closure.span.end_offset()) else { return false };
+    let tokens: Vec<(&str, usize)> = leaves(closure).into_iter().filter_map(|leaf| Some((token(leaf)?, leaf.span.start_offset()))).collect();
+    let projected = binding.name.starts_with('$');
+    tokens.iter().enumerate().any(|(index, &(name, offset))| {
+        let member = index > 0 && tokens[index - 1].0 == ".";
+        let label = tokens.get(index + 1).is_some_and(|next| next.0 == ":");
+        offset != at && !member && !label && bare(name) == bare(&binding.name) && (projected || name != binding.name)
+    })
 }
 
 /// `swift-hidden-field`: a local variable, constant or parameter, other than an initializer

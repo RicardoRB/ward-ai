@@ -21,3 +21,7 @@ let adapter = Adapter { request, _ in
     request.retries += 1
     return request
 }
+List($names) { $name in Text(name) }
+List($names) { $name in TextField($name) }
+let ignored = { `foo` in _ = foo }
+let again = { foo in _ = `foo` }
