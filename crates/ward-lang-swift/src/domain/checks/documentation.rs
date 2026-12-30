@@ -80,7 +80,8 @@ pub fn import_sort(root: &SyntaxNode) -> Vec<(Span, String)> {
     for visit in visits(root, &|kind| kind == "import_declaration") {
         let whole = text(visit.node);
         let testable = whole.starts_with("@testable");
-        let name = whole.find("import").map_or(whole.as_str(), |at| &whole[at + "import".len()..]).to_owned();
+        // the module path alone: the kind of `import struct A.B` is no part of the name
+        let Some(name) = visit.node.children.iter().find(|child| child.kind == "import_path").map(text) else { continue };
         let branch = visit.ancestors.iter().rev().find(|a| a.kind.ends_with("_directive_clause")).map(|a| a.span.start_offset());
         if previous.get(&testable).is_some_and(|(before, before_branch)| *before_branch == branch && utf16_less(&name, before)) {
             found.push((visit.node.span, name.clone()));
