@@ -3,8 +3,10 @@
 use super::javadoc::COMMENT_OPENING;
 use super::implied_modifiers::component_names;
 use super::javadoc::{
-    MODIFIER_KINDS, Row, documented_by, first_word, is_javadoc, kinds_of, methods, rows_of, tags_of,
+    MODIFIER_KINDS, Row, comment_text, documented_by, first_word, is_javadoc, kinds_of, methods,
+    rows_of, tags_of,
 };
+use super::javadoc_regions::{Kind, blanked};
 use super::javadoc_prose::documented_exception;
 use super::jnodes::{kid, kids};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -158,11 +160,14 @@ pub fn see_tag_order() -> FindBoxed {
 /// A `{@link}` or `{@linkplain}` tag, with its reference.
 static LINK: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\\{@link(?:plain)?\\s+([^\\s}]+)"));
 
-/// The `{@link}` and `{@linkplain}` references of a comment, each with its place.
+/// The `{@link}` and `{@linkplain}` references of a comment, each with its place. A tag written
+/// inside `{@code}`, `{@literal}` or `{@snippet}` is text and links nothing.
 fn links(comment: &SyntaxNode) -> Vec<(ward_analysis_api::domain::ir::Span, String)> {
     let mut found = Vec::new();
-    for row in rows_of(comment) {
-        for caught in LINK.captures_all(&row.text) {
+    let written: Vec<char> = comment_text(comment).chars().collect();
+    let shown: String = blanked(&written, &[Kind::Literal]).into_iter().collect();
+    for (row, seen) in rows_of(comment).into_iter().zip(shown.split('\n')) {
+        for caught in LINK.captures_all(seen) {
             if let Some((start, _)) = caught.range(1) {
                 found.push((row.at(start, comment.span), caught.text(1).to_owned()));
             }
@@ -189,6 +194,13 @@ pub fn link_first_occurrence() -> FindBoxed {
     })
 }
 
+/// Whether `target` is written like a class: its last segment starts with an upper-case letter. A
+/// package, such as `java.lang.ref`, is not one.
+fn names_a_class(target: &str) -> bool {
+    let simple = target.rsplit('.').next().unwrap_or_default();
+    simple.starts_with(char::is_uppercase)
+}
+
 /// A link to a class of a well-known package, or to a well-known simple name; members are not reported.
 pub fn link_well_known_api(packages: Vec<String>, names: Vec<String>) -> FindBoxed {
     Box::new(move |root, _| {
@@ -196,7 +208,9 @@ pub fn link_well_known_api(packages: Vec<String>, names: Vec<String>) -> FindBox
         for comment in javadocs(root) {
             for (span, target) in links(comment) {
                 let known = match target.rsplit_once('.') {
-                    Some((package, _)) => packages.iter().any(|p| p == package),
+                    Some((package, _)) => {
+                        names_a_class(&target) && packages.iter().any(|p| p == package)
+                    }
                     None => names.contains(&target),
                 };
                 if !target.contains('#') && known {
