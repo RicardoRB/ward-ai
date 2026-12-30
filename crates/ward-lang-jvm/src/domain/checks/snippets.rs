@@ -2,6 +2,8 @@
 use crate::domain::radix::HEX_RADIX;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids};
 use super::jsyntax::{annotations_of, class_members, is_test, method_of, name_of};
+use super::junit_serial::superclass;
+use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -81,6 +83,9 @@ pub(super) fn has_no_parameters(method: &SyntaxNode) -> bool {
 }
 
 /// A lifecycle method of a test class that lacks the annotation which makes the framework run it.
+/// With `junit4_only`, only files of JUnit 3 or 4 are read and a method that something else runs
+/// is left out: the tests call it themselves, JUnit 3 finds it by its name, or it overrides a
+/// method that JUnit 4 runs.
 pub fn unit_test_lifecycle(
     method_name: String,
     annotations: BTreeSet<String>,
@@ -90,17 +95,85 @@ pub fn unit_test_lifecycle(
         if junit4_only && !uses_junit4(root) {
             return Vec::new();
         }
-        visits(root, &|k| k == "classBody")
+        lacking(root, &method_name, &annotations)
             .into_iter()
-            .map(|v| class_members(v.node))
-            .filter(|members| members.iter().any(|m| is_test(m)))
-            .flatten()
-            .filter(|m| annotations_of(m).is_disjoint(&annotations))
-            .filter_map(method_of)
-            .filter(|m| name_of(m) == method_name && has_no_parameters(m))
-            .map(|m| Hit::with(m.span, name_of(m)))
+            .filter(|(class, method)| {
+                !junit4_only
+                    || !(called_by_the_class(class, method) || run_by_parent(root, class, method, &annotations))
+            })
+            .map(|(_, method)| Hit::with(method.span, name_of(method)))
             .collect()
     })
+}
+
+/// The methods named `method_name` without one of the annotations in the bodies that hold a test,
+/// each after the class, or the body, that declares it.
+fn lacking<'a>(
+    root: &'a SyntaxNode,
+    method_name: &str,
+    annotations: &BTreeSet<String>,
+) -> Vec<(&'a SyntaxNode, &'a SyntaxNode)> {
+    visits(root, &|k| k == "classBody")
+        .into_iter()
+        .flat_map(|v| {
+            let class = v.parent().unwrap_or(v.node);
+            let members = class_members(v.node);
+            let tested = members.iter().any(|m| is_test(m));
+            members
+                .into_iter()
+                .filter(move |_| tested)
+                .filter(|m| annotations_of(m).is_disjoint(annotations))
+                .filter_map(method_of)
+                .filter(|m| name_of(m) == method_name && has_no_parameters(m))
+                .map(move |m| (class, m))
+        })
+        .collect()
+}
+
+/// Whether a private method is called in its class: it is a helper of the tests.
+fn called_by_the_class(class: &SyntaxNode, method: &SyntaxNode) -> bool {
+    let name = name_of(method);
+    let private = visits(class, &|k| k == members::MEMBER).iter().any(|entry| {
+        method_of(entry.node).is_some_and(|m| m.span == method.span)
+            && entry.node.children.iter().any(|c| c.kind == "modifier" && text(c) == "private")
+    });
+    private
+        && visits(class, &|k| k == EXPRESSION).iter().any(|v| {
+            let called = text(v.node);
+            called == format!("{name}()") || called == format!("this.{name}()")
+        })
+}
+
+/// Whether JUnit runs the method because of a supertype: the class is a `TestCase`, or the method
+/// overrides one that an annotation makes run. A superclass that the file does not declare is not
+/// judged for a method that says it overrides.
+fn run_by_parent(
+    root: &SyntaxNode,
+    class: &SyntaxNode,
+    method: &SyntaxNode,
+    annotations: &BTreeSet<String>,
+) -> bool {
+    let Some(parent) = superclass(class) else {
+        return false;
+    };
+    if parent == "TestCase" {
+        return true;
+    }
+    let name = name_of(method);
+    let declared = visits(root, &|k| k == "classDeclaration")
+        .into_iter()
+        .find(|v| name_of(v.node) == parent);
+    let Some(declared) = declared else {
+        return visits(class, &|k| k == members::MEMBER).iter().any(|entry| {
+            method_of(entry.node).is_some_and(|m| m.span == method.span)
+                && annotations_of(entry.node).contains("Override")
+        });
+    };
+    kids(declared.node, "classBody")
+        .into_iter()
+        .flat_map(class_members)
+        .filter(|m| method_of(m).is_some_and(|d| name_of(d) == name && has_no_parameters(d)))
+        .any(|m| !annotations_of(m).is_disjoint(annotations))
 }
 
 /// A retention that ends in `RUNTIME`.
