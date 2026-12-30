@@ -8,3 +8,11 @@ class Violating {
   void go() {
   }
 }
+
+class Late extends Violating {
+  Late() {
+    super();
+    go();
+    int x;
+  }
+}
