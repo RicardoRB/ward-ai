@@ -363,6 +363,52 @@ impl HandlerPair {
     }
 }
 
+/// What the attributes of an element give it, spreads of a written object included.
+#[derive(Default)]
+struct Given {
+    /// The attributes with a value; a handler set to null or undefined is no handler.
+    names: Vec<String>,
+    /// Whether a spread of unknown content gives something.
+    unknown: bool,
+    /// The attributes written as null after the last such spread.
+    removed: BTreeSet<String>,
+}
+
+impl Given {
+    fn by(element: &SyntaxNode) -> Self {
+        let mut given = Self::default();
+        for attribute in jsx::attributes(element) {
+            let Some(spread) = jsx::spread_value(attribute) else {
+                given.set(jsx::name(attribute), super::elements::null_value(attribute));
+                continue;
+            };
+            match jsx::written_properties(spread) {
+                Some(properties) => properties.into_iter().for_each(|(name, null)| given.set(name, null)),
+                None => {
+                    given.unknown = true;
+                    given.removed.clear();
+                }
+            }
+        }
+        given
+    }
+
+    fn set(&mut self, name: String, null: bool) {
+        self.names.retain(|known| *known != name);
+        if null {
+            self.removed.insert(name);
+        } else {
+            self.removed.remove(&name);
+            self.names.push(name);
+        }
+    }
+
+    /// Whether a spread of unknown content may give a partner of `pair`.
+    fn may_give(&self, pair: &HandlerPair) -> bool {
+        self.unknown && pair.partners.iter().any(|partner| !self.removed.contains(partner))
+    }
+}
+
 /// Reports a DOM element with a handler and none of its partners, at the element.
 #[derive(Debug, Clone)]
 pub struct JsxHandlerPairCheck {
@@ -384,18 +430,12 @@ impl RuleCheck for JsxHandlerPairCheck {
             .into_iter()
             .filter(|element| jsx::is_dom_element(element))
             .filter(|element| !selected_by(&self.exempt, element))
-            .filter(|element| !(self.silent_on_spread && jsx::has_spread(element)))
             .filter(|element| {
                 !(self.skip_hidden && surely_hidden(element, unit.text()))
             })
             .filter(|element| {
-                // a handler set to null or undefined is no handler
-                let names: Vec<String> = jsx::attributes(element)
-                    .into_iter()
-                    .filter(|attribute| !super::elements::null_value(attribute))
-                    .map(jsx::name)
-                    .collect();
-                self.pairs.iter().any(|pair| pair.unpaired(&names))
+                let given = Given::by(element);
+                self.pairs.iter().any(|pair| pair.unpaired(&given.names) && !(self.silent_on_spread && given.may_give(pair)))
             })
             .collect();
         all(nodes, &self.message)

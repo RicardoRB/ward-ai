@@ -86,6 +86,37 @@ pub fn has_spread(element: &SyntaxNode) -> bool {
     attributes(element).into_iter().any(is_spread)
 }
 
+/// The expression that a spread attribute spreads.
+#[must_use]
+pub fn spread_value(attribute: &SyntaxNode) -> Option<&SyntaxNode> {
+    child(attribute, SPREAD)?.children.iter().find(|part| part.kind == "singleExpression")
+}
+
+/// The properties of an object literal that writes each key, each with whether its value is null or
+/// undefined; none for any other expression or an object with a spread, a method or a computed key.
+#[must_use]
+pub fn written_properties(value: &SyntaxNode) -> Option<Vec<(String, bool)>> {
+    let [object] = value.children.as_slice() else {
+        return None;
+    };
+    if object.kind != "objectLiteral" {
+        return None;
+    }
+    let parts = object.children.iter().filter(|part| !matches!(part.kind.as_str(), "'{'" | "'}'" | "','"));
+    parts.map(written_property).collect()
+}
+
+fn written_property(property: &SyntaxNode) -> Option<(String, bool)> {
+    let (key, value) = match property.children.as_slice() {
+        [shorthand] if shorthand.kind == "identifierOrKeyWord" => (shorthand, None),
+        [key, colon, value] if key.kind == "propertyName" && colon.kind == "':'" => (key, Some(value)),
+        _ => return None,
+    };
+    let name = text(key).trim_matches(['"', '\'']).to_owned();
+    let null = value.is_some_and(|value| matches!(text(value).as_str(), "null" | "undefined"));
+    Some((name, null))
+}
+
 fn is_spread(attribute: &SyntaxNode) -> bool {
     attribute.children.iter().any(|child| child.kind == SPREAD)
 }
