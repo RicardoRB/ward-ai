@@ -66,19 +66,23 @@ impl<'t> Typer<'t> {
         uses.into_iter().any(|used| self.model.nodes_at(&used.span).iter().any(|name| self.narrows_any(name)))
     }
 
-    /// Where the last assignment to the name that may have run before `node` stands, 0 with none.
-    /// A test that ends before it says nothing any more.
-    pub(super) fn assigned_before(&self, node: &'t SyntaxNode, binding: &'t Binding) -> usize {
+    /// Whether an assignment to the name may run between the test that ends at `test` and `node`:
+    /// one before `node`, one in a loop that starts after the test and holds `node`, or any one when
+    /// a function that starts after the test holds `node`. The test then says nothing any more.
+    pub(super) fn assigned_since(&self, node: &'t SyntaxNode, binding: &'t Binding, test: usize) -> bool {
+        if self.in_later_function(node, test) {
+            return true;
+        }
         let mut root = node;
         while let Some(parent) = self.model.parent(root) {
             root = parent;
         }
-        let writes = self.model.uses_of(binding).within(&root.span).filter(|reference| {
-            reference.access == ReferenceAccess::Write
-                && reference.span.start_offset() < node.span.start_offset()
-                && !matches!(self.reach(&reference.span, node), Reach::NotYet)
-        });
-        writes.map(|reference| reference.span.start_offset()).max().unwrap_or(0)
+        let mut writes = self.model.uses_of(binding).within(&root.span).filter(|reference| reference.access == ReferenceAccess::Write);
+        writes.any(|write| {
+            let start = write.span.start_offset();
+            let before = start >= test && start < node.span.start_offset() && !matches!(self.reach(&write.span, node), Reach::NotYet);
+            before || self.runs_before_again(&write.span, node, test)
+        })
     }
 
     /// Whether a function that starts after the last test holds `later`: it may run when the name

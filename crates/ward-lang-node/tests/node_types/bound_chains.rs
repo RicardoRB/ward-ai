@@ -167,6 +167,17 @@ fn an_assignment_is_not_skipped_for_a_later_test_that_narrows_no_any() {
     ]);
 }
 
+#[test]
+fn an_outer_test_is_undone_by_a_later_write_although_an_inner_one_narrows_too() {
+    check_all(&assertion(), false, ASSIGNED, &[
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (typeof v === 'string' || typeof v === 'number') { v as string; } v = next(); } } }",
+        "function f(v: any) { if (typeof v === 'string') { const g = () => { if (typeof v === 'string' || typeof v === 'number') { v as string; } }; v = next(); g(); } }",
+    ]);
+    check_all(&assertion(), true, ASSIGNED, &[
+        "function f(v: any) { if (typeof v === 'string') { while (on()) { if (typeof v === 'number') { v as number; } v = next(); } } }",
+    ]);
+}
+
 const CALLEES: &str = "declare const v: any; declare const client: any;\n";
 
 #[test]
