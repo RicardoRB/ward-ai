@@ -3,3 +3,8 @@ graph load(0)
 B0 [declaration@2] -> B1
   w:Total
 B1 [exit]
+== hide(0)
+graph hide(0)
+B0 [declaration@5] -> B1
+  w:_count
+B1 [exit]

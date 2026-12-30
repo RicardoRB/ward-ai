@@ -3,3 +3,9 @@ graph load(0)
 B0 [declaration@2] -> B1
   w:total
 B1 [exit]
+== discard(0)
+graph discard(0)
+B0 [declaration@5] -> B1
+  w:_
+  s:call compute(0)
+B1 [exit]
