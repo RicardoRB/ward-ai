@@ -143,3 +143,125 @@ class OwnAssert {
     File("/data/own" + n)
   }
 }
+
+class NestedAssignments {
+  fun assignedInLet(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    r.getParameter("b")?.let { w = it }
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInRun(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    run { w = r.getParameter("b") }
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInEach(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    listOf(r.getParameter("b")).forEach { w = it }
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInPlus(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    listOf(r.getParameter("b")).forEach { w += it }
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInLock(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    synchronized(r) { w = r.getParameter("b") }
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInLocal(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    fun take() { w = r.getParameter("b") }
+    take()
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInStored(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    val take = { w = r.getParameter("b") }
+    take()
+    File("/data/" + w).delete()
+  }
+
+  fun assignedInThread(r: HttpServletRequest) {
+    var w = r.getParameter("a")
+    if (w != "a") return
+    val task = object : Runnable {
+      override fun run() { w = r.getParameter("b") }
+    }
+    task.run()
+    File("/data/" + w).delete()
+  }
+
+  fun finallyAfterRequire(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w == "a")
+      println()
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+
+  fun finallyAfterEither(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w == "a" || w == "b")
+      println()
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+
+  fun finallyAfterMessage(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w == "a") { "unknown" }
+      println()
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+
+  fun finallyAfterCheck(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      check(w == "a")
+      println()
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+
+  fun finallyAfterLeaving(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      if (w != "a") return
+    } finally {
+      File("/data/" + w).delete()
+    }
+  }
+
+  fun caughtAssertion(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w == "a")
+    } catch (e: IllegalArgumentException) {
+      println()
+    }
+    File("/data/" + w).delete()
+  }
+}

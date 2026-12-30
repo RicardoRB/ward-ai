@@ -116,3 +116,12 @@ class ReassignedInBranch {
     n = request.getParameter("m")
   }
 }
+
+class ReassignedBeforeGuard {
+  fun kept(request: HttpServletRequest, db: Statement) {
+    var n = request.getParameter("n")
+    n = n.trim()
+    require(n == "a")
+    db.executeQuery("select " + n)
+  }
+}

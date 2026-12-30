@@ -72,9 +72,10 @@ impl AllowListGuards {
     }
 
     /// Whether nothing the file shows can put another `require` or `check` in front of the
-    /// standard one at `span`: an imported package or a supertype may declare one.
+    /// standard one at `span`: an imported package or a supertype may declare one. Inside a `try`,
+    /// code runs after a failed assertion too.
     fn standard_at(&self, span: Span) -> bool {
-        !self.file.foreign_wildcard && !self.file.inheriting.iter().any(|outer| contains(*outer, span))
+        !self.file.foreign_wildcard && !self.file.inheriting.iter().chain(&self.file.tries).any(|outer| contains(*outer, span))
     }
 
     fn listed(&self, statement: &SyntaxNode) -> Option<String> {

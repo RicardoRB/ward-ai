@@ -104,8 +104,8 @@ pub(super) struct FileTypes {
     pub(super) foreign_wildcard: bool,
     /// The types with supertypes, whose members can be a `require` or `check`.
     pub(super) inheriting: Vec<Span>,
-    /// The loops, whose next round runs after what stands above.
-    pub(super) loops: Vec<Span>,
+    /// The `try` expressions, whose `catch` or `finally` runs when an assertion fails.
+    pub(super) tries: Vec<Span>,
 }
 
 struct NameTypes {
@@ -172,7 +172,7 @@ impl FileTypes {
             own_asserts: declares_assert(tree) || names.imports_assert(&ASSERTS),
             foreign_wildcard: names.wildcard_outside(&LIBRARY_PACKAGES),
             inheriting: spans_of(tree, &|node| child(node, "delegationSpecifiers").is_some()),
-            loops: spans_of(tree, &|node| LOOPS.contains(&node.kind.as_str())),
+            tries: spans_of(tree, &|node| node.kind == "tryExpression"),
         }
     }
 }
@@ -182,7 +182,6 @@ const ASSERTS: [&str; 2] = ["require", "check"];
 /// import of any other package may bring one of the project.
 const LIBRARY_PACKAGES: [&str; 9] =
     ["java", "javax", "jakarta", "kotlin", "kotlinx", "android", "androidx", "org.springframework", "io.ktor"];
-const LOOPS: [&str; 3] = ["forStatement", "whileStatement", "doWhileStatement"];
 /// The declarations that bind a name which a call of it would reach.
 const BINDING: [&str; 4] = ["functionDeclaration", "variableDeclaration", "parameter", "classParameter"];
 
