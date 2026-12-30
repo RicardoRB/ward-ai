@@ -554,15 +554,17 @@ const EMPHASIS: [&str; 4] = ["**", "__", "*", "_"];
 
 fn ends_emphasised(written: &str) -> bool {
     EMPHASIS.iter().any(|marker| {
-        written.starts_with(marker)
+        written
+            .strip_prefix(marker)
+            .is_some_and(|text| text.starts_with(|c: char| c.is_alphanumeric() || c == '`'))
             && written
-                .match_indices(&format!(".{marker}"))
-                .any(|(at, found)| {
-                    written[at + found.len()..]
-                        .chars()
-                        .next()
-                        .is_none_or(char::is_whitespace)
-                })
+            .match_indices(&format!(".{marker}"))
+            .any(|(at, found)| {
+                written[at + found.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(char::is_whitespace)
+            })
     })
 }
 

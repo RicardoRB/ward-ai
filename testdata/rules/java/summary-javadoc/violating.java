@@ -23,3 +23,11 @@ class Unfinished {
   /** Returns the count<br> */
   int broken;
 }
+
+class Globs {
+  /** *.* and others */
+  int glob;
+
+  /** The <b>value.</b>s */
+  int bold;
+}
