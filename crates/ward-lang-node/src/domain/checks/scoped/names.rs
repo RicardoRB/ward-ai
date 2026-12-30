@@ -2,7 +2,7 @@
 //! unused parameters and variables that are read but never assigned.
 
 use super::jsx_ref::ref_names;
-use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, sort_by_start, text};
+use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
@@ -340,6 +340,60 @@ impl ViewedCheck for UnassignedVarsCheck {
                     .filter(|binding| Self::read_only(scopes, binding, &assigned))
                     .map(|binding| RuleMatch::at(*identifier, fill(&self.message, &binding.name)))
             })
+            .collect()
+    }
+}
+
+/// Reports `value! ?? fallback`, like typescript-eslint `no-non-null-asserted-nullish-coalescing`. The
+/// `!` on a variable that was declared without a value and has not been assigned yet is left out:
+/// there it tells the compiler to read the variable at all.
+#[derive(Debug, Clone)]
+pub struct AssertedNullishCheck {
+    message: String,
+}
+
+impl AssertedNullishCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    /// The operand of `operand! ?? fallback`, when `node` is one.
+    fn asserted(node: &SyntaxNode) -> Option<&SyntaxNode> {
+        let [left, operator, _] = node.children.as_slice() else {
+            return None;
+        };
+        let [operand, bang] = left.children.as_slice() else {
+            return None;
+        };
+        (text(operator) == "??" && text(bang) == "!").then_some(operand)
+    }
+}
+
+impl ViewedCheck for AssertedNullishCheck {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let mut unvalued = BTreeMap::new();
+        UnassignedVarsCheck::collect(root, &mut unvalued);
+        let scopes = view.scopes();
+        let unassigned = |operand: &SyntaxNode| {
+            let Some(reference) = scopes.references().iter().find(|reference| reference.span == operand.span) else {
+                return false;
+            };
+            reference.resolved.as_ref().is_some_and(|binding| {
+                unvalued.contains_key(&binding.declaration.start_offset())
+                    && !scopes.uses_of(binding).iter().any(|other| {
+                        other.access == ReferenceAccess::Write
+                            // the declaration is a reference of its own name
+                            && other.span.start_offset() != binding.declaration.start_offset()
+                            && other.span.start_offset() < operand.span.start_offset()
+                    })
+            })
+        };
+        nodes_of(root, "singleExpression")
+            .into_iter()
+            .filter(|node| Self::asserted(node).is_some_and(|operand| !unassigned(operand)))
+            .map(|node| RuleMatch::at(node.span, self.message.clone()))
             .collect()
     }
 }

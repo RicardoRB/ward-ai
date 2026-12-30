@@ -4,3 +4,11 @@ value! + 1;
 (value!) ?? fallback;
 // value! ?? fallback;
 const text = 'value! ?? fallback';
+let pending: string;
+pending! ?? '';
+function later() {
+  let chosen: number;
+  const value = chosen! ?? 0;
+  chosen = 1;
+  return value;
+}

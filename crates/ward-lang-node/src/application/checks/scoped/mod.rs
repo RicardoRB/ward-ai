@@ -14,7 +14,7 @@ use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
 use crate::domain::checks::scoped::loop_function::LoopFunctionCheck;
 use crate::domain::checks::scoped::module_state::ModuleStateCheck;
 use crate::domain::checks::scoped::names::{
-    LabelVarCheck, NamespaceAccessCheck, UnassignedVarsCheck, UnusedParameterCheck,
+    AssertedNullishCheck, LabelVarCheck, NamespaceAccessCheck, UnassignedVarsCheck, UnusedParameterCheck,
 };
 use crate::domain::checks::scoped::prefer_const::PreferConstCheck;
 use crate::domain::checks::scoped::redeclare::{RedeclareCheck, RedeclareOptions};
@@ -213,6 +213,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             message_only(UnassignedVarsCheck::new),
         ),
         ("node-no-redeclare".to_owned(), CheckFactory::new(redeclare)),
+        (
+            "node-no-asserted-nullish-coalescing".to_owned(),
+            message_only(AssertedNullishCheck::new),
+        ),
         (
             "node-no-restricted-globals".to_owned(),
             CheckFactory::new(restricted_globals),
