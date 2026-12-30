@@ -130,7 +130,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement>'for'"]
 shape = [
-  "(statement 'for' '(' (enhancedForControl .. ':' (expression $m:IDENTIFIER '.' (methodCall #keySet (arguments '(' ')')))) ')' (^ (expression $m '.' (methodCall #get (arguments ..)))))",
+  "(statement 'for' '(' (enhancedForControl .. (variableDeclaratorId $k:IDENTIFIER) ':' (expression $m:IDENTIFIER '.' (methodCall #keySet (arguments '(' ')')))) ')' (^ (expression $m '.' (methodCall #get (arguments '(' (expressionList (expression $k)) ')')))))",
 ]
 message = "loop over keySet that looks each value up; iterate entrySet instead"
 '''

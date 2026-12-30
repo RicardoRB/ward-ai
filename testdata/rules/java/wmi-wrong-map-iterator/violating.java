@@ -7,3 +7,11 @@ final class Sample {
     return total;
   }
 }
+
+final class Also {
+  void show(java.util.Map<String, Integer> map) {
+    for (var key : map.keySet()) {
+      System.out.println(key + map.get(key));
+    }
+  }
+}
