@@ -176,6 +176,8 @@ struct Element<'t> {
     attributes: &'t str,
     /// Whether it stands in a `PropertyGroup` outside every `Target`, so that it sets a property.
     property: bool,
+    /// Whether it stands in a `Target`, which a build runs only when asked for it.
+    in_target: bool,
     /// The conditions on it and on the elements around it, outermost first, each with the byte of
     /// its element.
     conditions: Vec<(usize, &'t str)>,
@@ -208,6 +210,7 @@ fn elements(text: &str) -> Vec<Element<'_>> {
             inside: condition_of(&open, false),
             attributes: written,
             property: open.last().is_some_and(|parent| parent.name == "PropertyGroup") && !open.iter().any(|around| around.name == "Target"),
+            in_target: open.iter().any(|around| around.name == "Target"),
             conditions: open.iter().filter_map(|around| around.condition).chain(own).collect(),
             raw: part("value"),
             value: part("value").trim(),
@@ -764,5 +767,31 @@ mod tests {
         let found = built("computed", &[("Old/Old.csproj", &computed), ("App/App.csproj", &app), ("App/Ui/Forms.cs", "")]);
         assert_eq!(found["App/Ui/Forms.cs"], Vec::<String>::new());
         assert_eq!(found["App"], ["net8.0"]);
+    }
+
+    #[test]
+    fn an_include_that_cannot_be_computed_reaches_only_what_its_known_end_names() {
+        let app = targeting("net8.0", "");
+        let files = |include: &str| {
+            let old = targeting("net48", &compiles(include));
+            [("Old/Old.csproj".to_owned(), old), ("App/App.csproj".to_owned(), app.clone()), ("App/Gen/A.cs".to_owned(), String::new()), ("App/B.cs".to_owned(), String::new())]
+        };
+        let unknown = |name: &str, include: &str| {
+            let files = files(include);
+            let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+            built(name, &files).into_iter().filter(|(_, targets)| targets.is_empty()).map(|(path, _)| path).collect::<Vec<_>>()
+        };
+        assert_eq!(unknown("generated", "$(IntermediateOutputPath)Gen\\*.cs"), ["App/Gen/A.cs"]);
+        assert_eq!(unknown("everything", "$(Shared)\\**\\*.cs"), Vec::<String>::new());
+        let inside = targeting("net48", "<Target Name=\"T\"><ItemGroup><Compile Include=\"$(Out)B.cs\" /></ItemGroup></Target>");
+        let found = built("in-target", &[("Old/Old.csproj", &inside), ("App/App.csproj", &app), ("App/B.cs", "")]);
+        assert!(found.values().all(|targets| !targets.is_empty()), "{found:?}");
+    }
+
+    #[test]
+    fn a_link_through_a_property_with_the_separators_of_windows_is_followed() {
+        let old = targeting("net48", &format!("{}{}", property("<Src>..\\</Src>"), compiles("$(Src)App\\Forms.cs")));
+        let found = built("separators", &[("Old/Old.csproj", &old), ("App/App.csproj", &targeting("net8.0", "")), ("App/Forms.cs", "")]);
+        assert_eq!(found["App/Forms.cs"], ["net48", "net8.0"]);
     }
 }

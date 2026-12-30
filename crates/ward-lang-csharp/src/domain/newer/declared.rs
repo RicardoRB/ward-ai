@@ -27,6 +27,14 @@ impl<'a> Declarations<'a> {
         type_ending(self.offsets.text().get(..self.offsets.byte(declared)?)?)
     }
 
+    /// What the declaration of the name used at `at` gives it, as written after its `=`.
+    pub(super) fn initializer(&self, at: usize) -> Option<&'a str> {
+        let declared = *self.used().get(&at)?;
+        let after = self.offsets.text().get(self.offsets.byte(declared)?..)?;
+        let (_, value) = after.split_once(';')?.0.split_once('=')?;
+        Some(value.trim())
+    }
+
     /// Whether the name used at `at` is declared with the type `written`.
     pub(super) fn has_type(&self, at: usize, written: &str) -> bool {
         self.written_type(at).is_some_and(|found| found == written)

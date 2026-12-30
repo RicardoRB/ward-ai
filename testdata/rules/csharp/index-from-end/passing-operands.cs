@@ -22,3 +22,12 @@ public class Indexed
 
     public IQueryable<int> Ends(IQueryable<int[]> query) => query.Select(a => a[a.Length - 1]);
 }
+
+public class Counted
+{
+    public int Unknown(Missing.Source source)
+    {
+        var read = source.Read();
+        return read[read.Count - 1];
+    }
+}

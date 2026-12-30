@@ -85,7 +85,8 @@ fn project_build(root: &Path, folder: &Path, text: &str) -> Option<(ProjectSetti
     }
     let directory = relative(root, folder)?;
     // MSBuild reads the items after all the properties.
-    let includes = evaluation.includes.iter().map(|written| evaluation.found.resolved(written)).collect();
+    // A property may hold the separators of Windows.
+    let includes = evaluation.includes.iter().map(|written| evaluation.found.resolved(written).replace('\\', "/")).collect();
     let settings = ProjectSettings { directory, target_frameworks: evaluation.found.frameworks(), lang_version: evaluation.found.language(), ..ProjectSettings::default() };
     Some((settings, includes))
 }
@@ -114,8 +115,9 @@ fn together(mut first: ProjectSettings, other: ProjectSettings) -> ProjectSettin
 struct Linked {
     /// A folder or file below the root, and what a project that compiles it is built for.
     sources: BTreeMap<String, Vec<ProjectSettings>>,
-    /// The file names, `*` for any part, of the sources under a path that Ward cannot compute.
-    names: BTreeSet<String>,
+    /// What the known end of a path that Ward cannot compute may name, one part for each folder
+    /// and the file, `*` for any characters and `**` for any folders.
+    names: BTreeSet<Vec<String>>,
 }
 
 impl Linked {
@@ -125,10 +127,7 @@ impl Linked {
     fn note(&mut self, root: &Path, folder: &Path, linker: &ProjectSettings, includes: &[String]) {
         for path in includes.iter().flat_map(|list| list.split(';')).map(str::trim).filter(|path| !path.is_empty()) {
             if is_computed(path) {
-                let name = path.rsplit('/').next().unwrap_or_default();
-                if !is_computed(name) && name.ends_with(".cs") {
-                    self.names.insert(name.to_owned());
-                }
+                self.names.extend(known_end(path));
                 continue;
             }
             let fixed: PathBuf = Path::new(path).components().take_while(|part| !part.as_os_str().to_string_lossy().contains('*')).collect();
@@ -157,7 +156,7 @@ impl Linked {
             found.push(ProjectSettings { directory: source, ..merged });
         }
         if !self.names.is_empty() {
-            for file in files_named(root, &self.names) {
+            for file in files_ending(root, &self.names) {
                 found.retain(|project| project.directory != file);
                 found.push(ProjectSettings { directory: file, ..ProjectSettings::default() });
             }
@@ -170,12 +169,21 @@ fn covers(directory: &str, path: &str) -> bool {
     directory.is_empty() || directory == path || path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// The files below `root` whose name is one of `names`.
-fn files_named(root: &Path, names: &BTreeSet<String>) -> Vec<String> {
-    let named = |file: &str| names.iter().any(|name| match name.split_once('*') {
-        Some((start, end)) => file.starts_with(start) && file.ends_with(end.rsplit('*').next().unwrap_or_default()),
-        None => file == name,
-    });
+/// The parts of the path after its last computed one, when they name a folder or a file of C#
+/// sources; none where only wildcards are known, which would name every file.
+fn known_end(path: &str) -> Option<Vec<String>> {
+    let end = path.rsplit_once(')').map_or(path, |(_, end)| end);
+    let parts: Vec<String> = end.split('/').filter(|part| !part.is_empty()).map(str::to_owned).collect();
+    let named = |part: &String| !matches!(part.as_str(), "*" | "**" | "*.cs" | "." | "..");
+    (end.ends_with(".cs") && parts.iter().any(named)).then_some(parts)
+}
+
+/// The files below `root` whose path ends as one of `names`.
+fn files_ending(root: &Path, names: &BTreeSet<Vec<String>>) -> Vec<String> {
+    let ends = |file: &str| {
+        let parts: Vec<&str> = file.split('/').collect();
+        names.iter().any(|name| (0..parts.len()).any(|from| matches(&parts[from..], name)))
+    };
     let mut found = Vec::new();
     let mut open = vec![root.to_path_buf()];
     while let Some(folder) = open.pop() {
@@ -185,13 +193,28 @@ fn files_named(root: &Path, names: &BTreeSet<String>) -> Vec<String> {
                 if !skipped_output(&path) {
                     open.push(path);
                 }
-            } else if named(&entry.file_name().to_string_lossy()) {
-                found.extend(relative(root, &path));
+            } else {
+                found.extend(relative(root, &path).filter(|file| ends(file)));
             }
         }
     }
     found.sort();
     found
+}
+
+/// Whether the folders and the file of `parts` are those of `pattern`.
+fn matches(parts: &[&str], pattern: &[String]) -> bool {
+    match pattern.split_first() {
+        None => parts.is_empty(),
+        Some((first, rest)) if first == "**" => (0..=parts.len()).any(|skipped| matches(&parts[skipped..], rest)),
+        Some((first, rest)) => parts.split_first().is_some_and(|(part, more)| matches_name(part, first) && matches(more, rest)),
+    }
+}
+
+fn matches_name(name: &str, pattern: &str) -> bool {
+    let Some((start, rest)) = pattern.split_once('*') else { return name == pattern };
+    let Some(after) = name.strip_prefix(start) else { return false };
+    (0..=after.len()).filter_map(|skipped| after.get(skipped..)).any(|tail| matches_name(tail, rest))
 }
 
 /// `path`, as written in a file of `at` that builds the project of `folder`, with the folders it names.
@@ -356,7 +379,7 @@ impl Evaluation<'_> {
         for element in elements(&uncommented) {
             if element.name.eq_ignore_ascii_case("Import") {
                 self.import(&element, place);
-            } else if element.name.eq_ignore_ascii_case("Compile") {
+            } else if element.name.eq_ignore_ascii_case("Compile") && !element.in_target {
                 self.includes.extend(attribute(element.attributes, "Include").map(|written| in_folders(written, place.at, self.folder)));
             } else if element.property {
                 self.property(&element, place, &mut decided);

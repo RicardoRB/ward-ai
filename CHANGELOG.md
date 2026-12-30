@@ -26,7 +26,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   `file-scoped-namespace` reports only the single namespace that holds every member of its file, and
   `enum-generic-overload` reports `GetName` and `IsDefined` only for a member of the enum, a cast to it or a variable
   the file declares with it, and no type parameter. `out-of-range-guard-throw-helper` reports only a numeric value,
-  `index-from-end` only a type known to take `^`, and neither `index-from-end` nor `utf8-string-literal` reports inside
+  `index-from-end` only a type known to take `^` or an unknown one read with `Length`, and neither `index-from-end` nor `utf8-string-literal` reports inside
   an expression tree. Projects are found at any depth; linked sources, plain properties and a default written for an
   empty property are read. `static-anonymous-function`, `primary-constructor-preferred` and `unbound-generic-in-nameof`
   read the C# version the same way (#1411).

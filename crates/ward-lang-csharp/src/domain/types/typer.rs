@@ -467,6 +467,9 @@ impl<'a> MemberCtx<'a> {
     }
 
     fn scan(&mut self, node: &'a SyntaxNode, parent: &SyntaxNode) {
+        if is_product(node) {
+            return;
+        }
         if node.kind == "identifier" && !USES.contains(&parent.kind.as_str()) {
             *self.declared.entry(text(node)).or_default() += 1;
         }
@@ -567,6 +570,17 @@ impl<'a> MemberCtx<'a> {
             self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
+}
+
+/// Whether the node is `a * b`, which the grammar holds as the declaration of `b` as a pointer to
+/// the type `a`. Only unsafe code declares such a pointer, and there with `out`, mostly of a
+/// predefined type, which no product starts with.
+fn is_product(node: &SyntaxNode) -> bool {
+    node.kind == "declaration_expression"
+        && child(node, "local_variable_type")
+            .and_then(|declared| child(declared, "type_"))
+            .and_then(|ty| child(ty, "pointer_type"))
+            .is_some_and(|pointer| pointer.children.first().is_some_and(|base| base.kind == "type_name"))
 }
 
 /// The names of a `var (a, b)` target, or none.

@@ -13,3 +13,15 @@ public class Limits
             throw new ArgumentOutOfRangeException(nameof(total));
     }
 }
+
+public class Products
+{
+    public decimal Total(decimal unit, int quantity)
+    {
+        if (quantity < 0)
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+
+        var area = unit * quantity;
+        return area + Math.Abs(unit * quantity);
+    }
+}
