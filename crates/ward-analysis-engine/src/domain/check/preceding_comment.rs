@@ -9,6 +9,17 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 /// Parents whose members are public without saying so.
 const IMPLICITLY_PUBLIC_PARENTS: [&str; 2] = ["interfaceDeclaration", "annotationTypeDeclaration"];
 
+/// The last part of the name that opens `after`, so `java.lang.Override` is `Override`.
+fn simple_name(after: &[String]) -> &str {
+    let qualifiers = after
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .take_while(|token| *token == ".")
+        .count();
+    after.get(qualifiers * 2).map_or("", String::as_str)
+}
+
 /// The check.
 pub struct PrecedingCommentCheck {
     /// The declaration kinds.
@@ -19,7 +30,8 @@ pub struct PrecedingCommentCheck {
     pub required: Option<String>,
     /// A modifier that exempts a declaration.
     pub excluded: Option<String>,
-    /// The annotations (`@` then one of these names among the modifiers) that exempt a declaration.
+    /// The annotations (`@` then one of these names among the modifiers, or a qualified name that
+    /// ends in one) that exempt a declaration.
     pub exempt_annotations: BTreeSet<String>,
     /// The message.
     pub message: String,
@@ -46,7 +58,9 @@ impl PrecedingCommentCheck {
     }
 
     fn exempt(&self, modifiers: &[String]) -> bool {
-        modifiers.windows(2).any(|pair| pair[0] == "@" && self.exempt_annotations.contains(&pair[1]))
+        (0..modifiers.len()).any(|at| {
+            modifiers[at] == "@" && self.exempt_annotations.contains(simple_name(&modifiers[at + 1..]))
+        })
     }
 
     /// Whether an enclosing declaration lacks the required modifier, so this one is hidden too.

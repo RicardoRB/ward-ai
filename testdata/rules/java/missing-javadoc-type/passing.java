@@ -22,3 +22,6 @@ public interface Events {
 interface Hidden {
   record Quiet(String id) {}
 }
+
+@javax.annotation.processing.Generated("tool")
+public class Written {}

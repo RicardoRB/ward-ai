@@ -13,3 +13,9 @@ public class HelperTest {
   public void prepare() {
   }
 }
+/** Another annotation written in full. */
+public class Deprecation {
+  @java.lang.Deprecated
+  public void old() {
+  }
+}
