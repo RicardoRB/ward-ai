@@ -10,37 +10,65 @@ use ward_analysis_engine::domain::check::{text, visits};
 const TYPE_ARGUMENT: &str = "typeArgument";
 const TYPE_TYPE: &str = "typeType";
 
+/// What a type argument says about null.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Argument {
+    /// A type, or an upper bound, without an annotation.
+    NonNull,
+    /// A type or a lower bound annotated nullable.
+    Nullable,
+    /// A nullable upper bound, as in `? extends @Nullable String`: its values may be null, but
+    /// the bound is no type argument.
+    NullableBound,
+    /// `?` or `? super T`, which accepts a nullable argument as well.
+    Open,
+}
+
+impl Argument {
+    /// Whether a value of such a type may hold null.
+    fn gives_null(self) -> bool {
+        matches!(self, Self::Nullable | Self::NullableBound)
+    }
+}
+
 /// The type arguments of each variable a method can see, by name.
-pub(super) type Env = BTreeMap<String, Vec<bool>>;
+pub(super) type Env = BTreeMap<String, Vec<Argument>>;
 
 /// The nullability of each type argument of `node`, or none without arguments.
-pub(super) fn of(node: &SyntaxNode) -> Option<Vec<bool>> {
+pub(super) fn of(node: &SyntaxNode) -> Option<Vec<Argument>> {
     let arguments = first_descendant(node, "typeArguments", &[TYPE_ARGUMENT])?;
     Some(
         arguments
             .children
             .iter()
             .filter(|argument| argument.kind == TYPE_ARGUMENT)
-            .map(nullable)
+            .map(argument)
             .collect(),
     )
 }
 
-fn nullable(argument: &SyntaxNode) -> bool {
-    let mut notes = syntax::annotations(argument);
-    if let Some(inner) = first(argument, TYPE_TYPE) {
+fn argument(node: &SyntaxNode) -> Argument {
+    let mut notes = syntax::annotations(node);
+    if let Some(inner) = first(node, TYPE_TYPE) {
         notes.extend(syntax::annotations(inner));
     }
-    Notes::of(notes).nullable()
+    let has = |word: &str| node.children.iter().any(|child| text(child) == word);
+    let upper = has("?") && has("extends");
+    match (Notes::of(notes).nullable(), upper) {
+        (true, true) => Argument::NullableBound,
+        (true, false) => Argument::Nullable,
+        (false, false) if has("?") => Argument::Open,
+        (false, _) => Argument::NonNull,
+    }
 }
 
 /// The type arguments of the written type of a declaration, when it has any.
-pub(super) fn declared_of(declaration: &SyntaxNode) -> Option<Vec<bool>> {
+pub(super) fn declared_of(declaration: &SyntaxNode) -> Option<Vec<Argument>> {
     first(declaration, TYPE_TYPE).and_then(of)
 }
 
 /// The type arguments an expression has: those of `new T<...>()` or of a known name.
-pub(super) fn of_value(expression: &SyntaxNode, env: &Env) -> Option<Vec<bool>> {
+pub(super) fn of_value(expression: &SyntaxNode, env: &Env) -> Option<Vec<Argument>> {
     let parts = &expression.children;
     if parts.len() == 2 && text(&parts[0]) == "new" {
         return first(&parts[1], "createdName").and_then(of);
@@ -75,9 +103,9 @@ fn declare(declaration: &SyntaxNode, name: &str, env: &mut Env) {
 }
 
 /// Whether `actual` has a nullable argument where `declared` has none.
-pub(super) fn widens(declared: &[bool], actual: &[bool]) -> bool {
+pub(super) fn widens(declared: &[Argument], actual: &[Argument]) -> bool {
     declared
         .iter()
         .zip(actual)
-        .any(|(allowed, given)| *given && !*allowed)
+        .any(|(allowed, given)| given.gives_null() && *allowed == Argument::NonNull)
 }

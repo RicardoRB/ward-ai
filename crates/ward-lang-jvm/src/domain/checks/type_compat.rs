@@ -122,10 +122,11 @@ pub(super) fn only_component(
 /// What `equals-on-unrelated-types` reads.
 #[must_use]
 pub fn equals_need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Shape])
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Shape, FactKind::Members])
 }
 
-/// `a.equals(b)` where both are different final classes, unless a test asserts it to be false.
+/// `a.equals(b)` where both are different final classes that no `equals` of `a` can hold equal,
+/// unless a test asserts it to be false.
 pub fn equals_on_unrelated_types() -> TypedHitFind {
     Box::new(|root, types| {
         visits(root, &|kind| kind == EXPRESSION)
@@ -157,8 +158,42 @@ fn unrelated_finals(
     types: &UnitTypeFacts,
 ) -> Option<Hit> {
     let (left, right) = (final_type(receiver, types)?, final_type(argument, types)?);
+    if accepted(receiver, argument, types) {
+        return None;
+    }
     // Type arguments are erased: `Class<Void>` can equal a `Class<?>`.
     (left.name != right.name || left.array_depth != right.array_depth).then(|| Hit::with(call.span, format!("{} and {}", left.display(), right.display())))
+}
+
+/// Whether the `equals(Object)` that the receiver runs tests for the type of the argument, or a
+/// type above it, and does not ask for the same class.
+fn accepted(receiver: &SyntaxNode, argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(members) = types.members_of(&receiver.span) else {
+        return false;
+    };
+    let body = members
+        .methods
+        .iter()
+        .chain(members.inherited_methods.iter())
+        .find(|method| method.name == "equals" && method.parameters.len() == 1 && method.body.equals.is_some())
+        .and_then(|method| method.body.equals.as_ref());
+    let Some(body) = body.filter(|body| !body.compares_class && !body.identity) else {
+        return false;
+    };
+    let own = types.type_of(&argument.span).map(|t| t.name.clone());
+    let above = types.members_of(&argument.span).into_iter().flat_map(|m| m.ancestors.iter().map(|a| a.name.clone()));
+    own.into_iter()
+        .chain(above)
+        .any(|name| body.accepts.iter().any(|accepted| names_same(accepted, &name)))
+}
+
+/// Whether the accepted type is the class `name`; a type that did not resolve is matched by its
+/// simple name.
+fn names_same(accepted: &str, name: &str) -> bool {
+    match accepted.strip_prefix('?') {
+        Some(simple) => name.rsplit(['.', '$']).next() == Some(simple),
+        None => accepted.replace('$', ".") == name.replace('$', "."),
+    }
 }
 
 /// What `unrelated-argument`, `incompatible-argument-type` and the lookups read.

@@ -5,3 +5,8 @@ enum class Color {
     lowerCase,
     Green_x,
 }
+
+enum class Words {
+    änderung,
+    Ändern_x,
+}

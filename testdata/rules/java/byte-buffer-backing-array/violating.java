@@ -119,3 +119,40 @@ final class Buffers {
     Gone.release(buffer.array());
   }
 }
+
+final class Partly {
+  void local(byte[] content, boolean flag) {
+    ByteBuffer part = ByteBuffer.wrap(content, 1, 2);
+    use(part.array());
+    ByteBuffer number = ByteBuffer.allocate(8);
+    number.putInt(1);
+    use(number.array());
+    ByteBuffer sometimes = ByteBuffer.allocate(4);
+    if (flag) {
+      sometimes.putInt(1);
+    }
+    use(sometimes.array());
+    ByteBuffer advanced = ByteBuffer.wrap(content);
+    advanced.get();
+    use(advanced.array());
+  }
+
+  void use(byte[] bytes) {}
+}
+
+final class NotAccounted {
+  byte[] absolute() {
+    ByteBuffer out = ByteBuffer.allocate(8);
+    out.putInt(0, 1);
+    out.putInt(0, 2);
+    return out.array();
+  }
+
+  byte[] sometimes(boolean full) {
+    ByteBuffer out = ByteBuffer.allocate(4);
+    if (full) {
+      out.putInt(1);
+    }
+    return out.array();
+  }
+}

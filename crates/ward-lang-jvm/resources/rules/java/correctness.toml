@@ -124,11 +124,7 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression 'new' (creator (| (createdName #BigDecimal) (createdName #java '.' #math '.' #BigDecimal)) (classCreatorRest (arguments '(' (expressionList (| FLOAT_LITERAL/^(?:\\d+\\.\\d*|\\.\\d+)[dD]?$/ (expression '-' FLOAT_LITERAL/^(?:\\d+\\.\\d*|\\.\\d+)[dD]?$/))) ')'))))",
-]
+check = "inexact-decimal-argument"
 message = "BigDecimal built from a double literal is not exact; use the String constructor"
 '''
 
@@ -1159,7 +1155,8 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "refused-clone"
 kinds = ["classDeclaration"]
 shape = [
   "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #clone (formalParameters '(' ')') ..))))",

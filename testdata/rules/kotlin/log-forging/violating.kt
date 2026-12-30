@@ -2,6 +2,7 @@ import javax.servlet.http.HttpServletRequest
 import org.slf4j.Logger
 import org.springframework.web.bind.annotation.RequestParam
 import org.slf4j.LoggerFactory
+import com.acme.guards.*
 
 class Subject {
   fun direct(request: HttpServletRequest, log: Logger) {
@@ -45,5 +46,13 @@ class AuditTrail {
 
   fun note(text: String) {
     log.info("event " + text)
+  }
+}
+
+class WildcardRequire {
+  fun run(request: HttpServletRequest, log: Logger) {
+    val n = request.getParameter("n")
+    check(n == "a")
+    log.info(n)
   }
 }

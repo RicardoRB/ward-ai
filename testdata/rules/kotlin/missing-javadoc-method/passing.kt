@@ -36,3 +36,23 @@ class Checks {
 
   @Benchmark fun encodes() {}
 }
+
+/** Runs. */
+fun locals() {
+    class Local {
+        fun helper() {}
+    }
+    val o = object : Runnable {
+        override fun run() {}
+
+        fun extra() {}
+    }
+    println(o)
+}
+
+/** Holds a task. */
+val task = object : Runnable {
+    override fun run() {}
+
+    fun extra() {}
+}

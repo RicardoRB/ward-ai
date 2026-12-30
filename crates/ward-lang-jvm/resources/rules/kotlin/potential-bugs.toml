@@ -135,6 +135,10 @@ shape = [
 not-shape = [
   "(propertyDeclaration (| 'private' 'protected' 'internal' (modifierList .. (| 'private' 'protected' 'internal') ..)) ..)",
   "(propertyDeclaration (modifierList .. 'override' ..) ..)",
+  # A written read-only type is what the property exposes.
+  "(propertyDeclaration .. (variableDeclaration .. ':' (| #List|Set|Map|Collection|Iterable (simpleUserType #List|Set|Map|Collection|Iterable ..) (nullableType (simpleUserType #List|Set|Map|Collection|Iterable ..) ..))) ..)",
+  # The initializer ends in a copy or a value read from the collection.
+  "(propertyDeclaration .. '=' (postfixUnaryExpression .. (postfixUnaryOperation '.' (| (postfixUnaryExpression #toList|toSet|toMap (postfixUnaryOperation (callSuffix ..))) #size)) ..) ..)",
 ]
 message = "public val exposes a mutable collection; expose a read-only type instead"
 '''

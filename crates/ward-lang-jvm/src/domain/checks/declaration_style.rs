@@ -2,6 +2,7 @@
 //! changes nothing, interfaces of static methods and permitted subtypes that need no list.
 use super::jnodes::{Member, field_names, holder_modifiers, kid, kids, members_of, modifiers, name};
 use super::per_instance_locals::holds_object_state;
+use super::scope::foreign_annotation;
 use super::style_nodes::{call_arguments, call_name, token, type_declarations, type_name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -29,7 +30,10 @@ pub fn at_least_one_constructor() -> FindBoxed {
         type_declarations(root)
             .into_iter()
             .filter(|v| v.node.kind == "classDeclaration")
-            .filter(|v| !annotated_with(&modifiers(v), &LOMBOK))
+            .filter(|v| {
+                let lombok: Vec<String> = modifiers(v).into_iter().filter(|m| !foreign_annotation(root, m)).collect();
+                !annotated_with(&lombok, &LOMBOK)
+            })
             .filter(|v| {
                 let members = members_of(v.node);
                 let no_constructor = members.iter().all(|m| m.node.kind != "constructorDeclaration");

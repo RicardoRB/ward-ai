@@ -16,3 +16,17 @@ final class Check {
     return doubled;
   }
 }
+
+final class MayThrow {
+  void load() {
+    Object ignored = Other.VALUE;
+  }
+
+  void index(int[] values) {
+    int first = values[0];
+  }
+
+  void narrow(Object value) {
+    String text = (String) value;
+  }
+}

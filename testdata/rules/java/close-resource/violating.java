@@ -1,4 +1,4 @@
-import java.io.FileInputStream;
+import java.io.FileInputStream; import static org.mockito.Mockito.mock;
 
 class Sample {
   void read(java.io.File file) throws Exception {
@@ -190,5 +190,16 @@ class OpenFileStreams {
     java.nio.file.DirectoryStream<java.nio.file.Path> entries =
         java.nio.file.Files.newDirectoryStream(path);
     entries.forEach(System.out::println);
+  }
+}
+
+class OwnMock {
+  java.io.FileInputStream mock(String name) throws Exception {
+    return new java.io.FileInputStream(name);
+  }
+
+  void read(String name) throws Exception {
+    java.io.FileInputStream in = mock(name);
+    in.read();
   }
 }

@@ -25,3 +25,9 @@ class Outer implements Cloneable {
     return (Outer) super.clone();
   }
 }
+
+class Duplicating implements Cloneable {
+  Duplicating duplicate() throws CloneNotSupportedException {
+    return (Duplicating) super.clone();
+  }
+}

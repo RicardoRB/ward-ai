@@ -1,3 +1,4 @@
+import org.junit.Before;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -63,4 +64,48 @@ public class ParserTest {
 final class QuotedTry {
   // try { parse(""); } catch (IllegalArgumentException expected) { }
   private String quoted = "try { parse(\"\"); } catch (IllegalArgumentException expected) { }";
+}
+
+class FixtureTest {
+  @Test
+  public void failsAfterTheStatement() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException expected) {
+      return;
+    }
+    fail("no exception");
+  }
+
+  @Before
+  public void setUp() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException expected) {
+    }
+  }
+
+  @org.junit.After
+  public void close() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException expected) {
+    }
+  }
+
+  public void tearDown() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException expected) {
+    }
+  }
+
+  public static void main(String[] args) {
+    try {
+      new ParserTest().parse("");
+    } catch (IllegalArgumentException expected) {
+    }
+  }
+
+  void parse(String text) {}
 }

@@ -171,6 +171,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
   of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
   `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
+- The Java and Kotlin rules follow the exceptions that the documentation of the language, of the JDK and of the common
+  libraries lists (#1415), so code written in one of those ways is no longer reported. A Kotlin value that a check
+  compares with a literal counts as safe only while nothing assigns it again, so no injection finding is lost.
 - `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
   no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
   `ward format --check` once.

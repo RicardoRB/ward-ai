@@ -60,7 +60,7 @@ pub fn close_resource(resources: Resources) -> TypedHitFind {
                 };
                 leaks
                     .into_iter()
-                    .filter(|(declarator, _)| !in_memory(declarator, &visit, types))
+                    .filter(|(declarator, _)| !in_memory(declarator, &visit, types) && !mocked(declarator, &visit))
                     .filter(|(declarator, name)| kind == Kind::Resource || leaks_files(declarator, name, &visit, types))
                     .map(|(declarator, name)| Hit::with(declarator.span, name))
                     .collect::<Vec<_>>()
@@ -94,6 +94,42 @@ fn resource_kind(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Re
         None => Some(Kind::Resource),
         Some(name) => name.starts_with(STREAMS).then_some(Kind::Stream),
     }
+}
+
+/// Whether the value is `Mockito.mock(...)`, which holds nothing to close. A `spy` wraps a real
+/// object and is not one.
+fn mocked(declarator: &SyntaxNode, visit: &Visit<'_>) -> bool {
+    let value = child(declarator, "variableInitializer").and_then(|v| child(v, EXPRESSION));
+    let Some(call) = value.and_then(|v| child(v, "methodCall")) else {
+        return false;
+    };
+    if child(call, "identifier").map(text).as_deref() != Some("mock") {
+        return false;
+    }
+    match value.and_then(|v| child(v, EXPRESSION)) {
+        Some(owner) => matches!(text(owner).as_str(), "Mockito" | "org.mockito.Mockito"),
+        None => visit
+            .ancestors
+            .first()
+            .is_some_and(|root| imports_mock(root) && !declares_mock(root)),
+    }
+}
+
+/// Whether a method of the file is named `mock`, which an unqualified call would mean.
+fn declares_mock(node: &SyntaxNode) -> bool {
+    node.kind == "methodDeclaration" && child(node, "identifier").map(text).as_deref() == Some("mock")
+        || node.children.iter().any(declares_mock)
+}
+
+/// Whether the file imports `org.mockito.Mockito.mock`, by name or with the others.
+fn imports_mock(root: &SyntaxNode) -> bool {
+    root.children.iter().filter(|c| c.kind == "importDeclaration").any(|import| {
+        let written = text(import);
+        matches!(
+            written.as_str(),
+            "importstaticorg.mockito.Mockito.mock;" | "importstaticorg.mockito.Mockito.*;"
+        )
+    })
 }
 
 fn made_here(declarator: &SyntaxNode, resources: &Resources) -> bool {

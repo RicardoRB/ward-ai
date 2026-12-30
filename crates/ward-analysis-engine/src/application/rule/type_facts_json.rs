@@ -155,6 +155,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         own_data_methods: Vec::new(),
         unreadable_ancestor: flag(members.get("unreadableAncestor")),
         generated_equals: flag(members.get("generatedEquals")),
+        co_implemented: strings(members.get("coImplemented"))?,
     })
 }
 

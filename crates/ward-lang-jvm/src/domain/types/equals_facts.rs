@@ -47,7 +47,9 @@ fn inherited(classes: &Classes, owner: &JvmClass, depth: usize) -> Option<Equals
 /// The body with what it takes over from the inherited `equals` it asks.
 fn joined(raw: RawEquals, parent: EqualsBody) -> EqualsBody {
     let accessors: BTreeSet<String> = raw.accessors.into_iter().chain(parent.accessors).collect();
+    let accepts: BTreeSet<String> = raw.accepts.into_iter().chain(parent.accepts).collect();
     EqualsBody {
+        accepts: accepts.into_iter().collect(),
         identity: raw.only == Some(OnlyReturn::Identity) || (raw.only == Some(OnlyReturn::AsksSuper) && parent.identity),
         compares_class: raw.compares_class || parent.compares_class,
         accessors: accessors.into_iter().collect(),

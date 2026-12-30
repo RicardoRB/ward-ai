@@ -12,3 +12,13 @@ final class Doubler {
     return 0;
   }
 }
+
+final class Quoting {
+  /**
+   * Write {@code {@todo later}} or {@literal {@param n}}, also as {@code
+   * {@nope}} over two rows.
+   */
+  int zero() {
+    return 0;
+  }
+}

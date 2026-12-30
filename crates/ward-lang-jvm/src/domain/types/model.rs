@@ -97,6 +97,8 @@ pub(super) struct RawEquals {
     pub compares_class: bool,
     /// Equality needs `super.equals(o)` to be true.
     pub requires_super: bool,
+    /// The simple names of the types the argument is tested with or cast to, sorted.
+    pub accepts: Vec<String>,
     /// The methods without parameters it calls on `this` or on the argument, sorted.
     pub accessors: Vec<String>,
 }
@@ -177,6 +179,11 @@ impl JvmClass {
     }
 
     /// The direct supertypes: the superclass, then the interfaces.
+    /// Whether the class can have instances of its own: not abstract, not an interface.
+    pub(super) fn is_concrete(&self) -> bool {
+        !matches!(self.kind, Kind::Interface | Kind::Annotation) && self.access & ABSTRACT == 0
+    }
+
     pub(super) fn supertypes(&self) -> Vec<&JType> {
         self.superclass.iter().chain(self.interfaces.iter()).collect()
     }

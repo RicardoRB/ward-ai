@@ -79,6 +79,25 @@ fn package(root: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
+/// The `java.lang` types whose simple name means a type of Kotlin's own.
+const HIDDEN_BY_KOTLIN: [&str; 15] = [
+    "Annotation",
+    "Boolean",
+    "Byte",
+    "CharSequence",
+    "Cloneable",
+    "Comparable",
+    "Deprecated",
+    "Double",
+    "Enum",
+    "Float",
+    "Iterable",
+    "Long",
+    "Number",
+    "Short",
+    "String",
+];
+
 /// A type written with its package, where the file imports it by that name, or its package is
 /// the file's own or one every file sees. The simple name must be free: a file that declares a type
 /// or alias of that name, or imports another type by it, needs the package to say which one it means.
@@ -91,6 +110,10 @@ pub fn unnecessary_fully_qualified_type(root: &SyntaxNode, options: &Options) ->
         .into_iter()
         .filter_map(|visit| {
             let (qualifier, class) = split_qualified(visit.node)?;
+            // Kotlin's own type of this name hides the `java.lang` one, unless the file imports it.
+            if qualifier == "java.lang" && HIDDEN_BY_KOTLIN.contains(&class.as_str()) && !known.contains(&format!("{qualifier}.{class}")) {
+                return None;
+            }
             let in_scope = qualifier == own
                 || DEFAULT_PACKAGES.contains(&qualifier.as_str())
                 || known.contains(&format!("{qualifier}.{class}"));

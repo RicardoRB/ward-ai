@@ -4,8 +4,8 @@ use super::classfile;
 use super::model::{JvmClass, JvmMethod, RawEquals};
 #[cfg(test)]
 use std::collections::BTreeMap;
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 /// Where the compiled classes of a JDK or a library are read from.
 pub trait JvmLibrary: Send + Sync {
@@ -41,6 +41,8 @@ pub(super) struct Classes {
     local: Arc<HashMap<String, Arc<JvmClass>>>,
     /// The digest of the project classes.
     digest: Arc<str>,
+    /// The interfaces that a concrete project class implements together, built on first use.
+    co_implemented: Arc<OnceLock<HashMap<String, BTreeSet<String>>>>,
 }
 
 impl Classes {
@@ -52,6 +54,7 @@ impl Classes {
             cache: Arc::new(Mutex::new(HashMap::new())),
             code: Arc::new(Mutex::new(HashMap::new())),
             local: Arc::new(HashMap::new()),
+            co_implemented: Arc::new(OnceLock::new()),
         }
     }
 
@@ -71,6 +74,22 @@ impl Classes {
         let read = self.library.class_bytes(name).and_then(|bytes| classfile::read(&bytes)).map(Arc::new);
         cache.insert(name.to_owned(), read.clone());
         read
+    }
+
+    /// The other interfaces that a concrete class of the project implements beside `interface`.
+    /// `interfaces_of` gives the interfaces above a class.
+    pub(super) fn co_implemented(&self, interface: &str, interfaces_of: impl Fn(&JvmClass) -> Vec<String>) -> Vec<String> {
+        let together = self.co_implemented.get_or_init(|| {
+            let mut together: HashMap<String, BTreeSet<String>> = HashMap::new();
+            for class in self.project.values().filter(|class| class.is_concrete()) {
+                let interfaces = interfaces_of(class);
+                for one in interfaces.iter().filter(|_| interfaces.len() > 1) {
+                    together.entry(one.clone()).or_default().extend(interfaces.iter().cloned());
+                }
+            }
+            together
+        });
+        together.get(interface).map_or_else(Vec::new, |others| others.iter().filter(|name| *name != interface).cloned().collect())
     }
 
     /// What the `equals(Object)` of a library class does, read from the class file with its code;

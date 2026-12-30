@@ -226,7 +226,8 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "privileged"
 kinds = ["expression"]
 shape = [
   "(expression _ '.' (methodCall #setAccessible (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')')))",

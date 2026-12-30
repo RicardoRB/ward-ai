@@ -16,3 +16,11 @@ class Mentions {
     return 3;
   }
 }
+
+class Words {
+  /** Call @return or @param as the case asks. */
+  int said;
+
+  /** Uses `@return` inline. */
+  int quoted;
+}

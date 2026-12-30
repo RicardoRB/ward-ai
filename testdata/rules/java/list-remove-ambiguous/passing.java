@@ -26,3 +26,10 @@ class ListRemovePassing {
     values.remove(i);
   }
 }
+
+class Meant {
+  void remove(List<Integer> values, int i) {
+    values.remove(/* index */ i);
+    values.remove(/* index= */ 1);
+  }
+}

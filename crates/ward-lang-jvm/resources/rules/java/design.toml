@@ -440,7 +440,7 @@ category = "complexity"
 options.ignore-annotated-by = { type = "string-list" }
 body = '''
 check = "hide-utility-class-constructor"
-ignore-annotated-by = []
+ignore-annotated-by = ["SpringBootApplication"]
 message = "utility class '{value}' should hide its constructor"
 '''
 

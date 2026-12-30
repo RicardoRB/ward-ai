@@ -10,7 +10,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["annotation"]
-shape = ["(annotation LabelReference (valueArguments '(' (valueArgument (simpleIdentifier 'value') '=' _) RPAREN))"]
+shape = ["(annotation $~tag:LabelReference (valueArguments '(' (valueArgument (simpleIdentifier 'value') '=' _) RPAREN))"]
+# Where `value` is not the first parameter it cannot be passed by position. Only a declaration in
+# the same file, at its top level, where no scope can hide it, shows that.
+every-ancestor-kinds = ["kotlinFile"]
+every-ancestor-not-shape = [
+  "(kotlinFile .. (topLevelObject (classDeclaration .. 'class' (simpleIdentifier $~tag:Identifier) .. (primaryConstructor .. (classParameters '(' (& (classParameter ..) (! (classParameter .. (simpleIdentifier 'value') ..))) ..)) ..)) ..)",
+]
 message = "the annotation names its only argument value; write the argument without value ="
 '''
 
@@ -24,8 +30,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-shape = ["(functionDeclaration .. 'fun' #clone (functionValueParameters '(' RPAREN) ..)"]
-not-shape = ["(^ (postfixUnaryExpression 'super' (postfixUnaryOperation '.' (postfixUnaryExpression #clone ..)) ..))"]
+# An `external` or `abstract` function has no body that could call the one of the superclass.
+shape = ["(functionDeclaration .. 'fun' #clone (functionValueParameters '(' RPAREN) .. functionBody)"]
+not-shape = [
+  "(^ (postfixUnaryExpression (| 'super' (superExpression ..)) (postfixUnaryOperation '.' (postfixUnaryExpression #clone ..)) ..))",
+  # The grammar reads `super@Outer.clone()` as the label `super@` before `Outer.clone()`.
+  "(^ (prefixUnaryExpression LabelDefinition/super@/ (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #clone ..)) ..)))",
+]
 # Only a class that can have subclasses gets a copy of the wrong type.
 ancestor-kinds = ["classDeclaration"]
 ancestor-shape = ["(classDeclaration (modifierList .. (^ (| 'open' 'abstract' 'sealed')) ..) ..)"]
@@ -42,7 +53,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-shape = ["(functionDeclaration .. 'fun' #finalize (functionValueParameters '(' RPAREN) ..)"]
-not-shape = ["(^ (postfixUnaryExpression 'super' (postfixUnaryOperation '.' (postfixUnaryExpression #finalize ..)) ..))"]
+# An `external` or `abstract` function has no body that could call the one of the superclass.
+shape = ["(functionDeclaration .. 'fun' #finalize (functionValueParameters '(' RPAREN) .. functionBody)"]
+not-shape = [
+  "(^ (postfixUnaryExpression (| 'super' (superExpression ..)) (postfixUnaryOperation '.' (postfixUnaryExpression #finalize ..)) ..))",
+  # The grammar reads `super@Outer.finalize()` as the label `super@` before `Outer.finalize()`.
+  "(^ (prefixUnaryExpression LabelDefinition/super@/ (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #finalize ..)) ..)))",
+]
 message = "finalize does not call super.finalize(), so the finalizer of the superclass never runs"
 '''

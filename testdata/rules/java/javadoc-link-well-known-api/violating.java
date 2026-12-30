@@ -4,3 +4,8 @@ class Sample {
      */
     String name() { return ""; }
 }
+
+class Classes {
+  /** See {@link java.lang.Thread} and {@literal x} {@link java.lang.Object}. */
+  void classes() {}
+}

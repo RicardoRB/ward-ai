@@ -14,3 +14,18 @@ final class OrderTest {
     }
   }
 }
+
+final class AnonymousTest {
+  @Test
+  void runs() {
+    Runnable task =
+        new Runnable() {
+          public void run() {
+            if (orders().isEmpty()) {
+              return;
+            }
+          }
+        };
+    assertNotNull(task);
+  }
+}

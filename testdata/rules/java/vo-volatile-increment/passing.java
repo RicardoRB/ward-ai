@@ -19,3 +19,23 @@ final class Versioned {
     }
   }
 }
+
+final class Locked {
+  private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
+  private volatile int version;
+
+  void tried() {
+    lock.lock();
+    try {
+      version++;
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  void plain() {
+    this.lock.lock();
+    version += 2;
+    lock.unlock();
+  }
+}

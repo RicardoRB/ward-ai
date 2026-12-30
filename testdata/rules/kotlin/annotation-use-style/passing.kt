@@ -14,3 +14,8 @@ class C
 
 // @Tag(value = "a")
 val text = "@Tag(value = \"a\")"
+
+annotation class Column(val name: String = "", val value: Int = 0)
+
+@Column(value = 1)
+fun column() {}
