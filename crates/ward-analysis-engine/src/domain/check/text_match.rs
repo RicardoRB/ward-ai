@@ -53,6 +53,9 @@ pub struct TextRule {
     /// The kinds of node that end the header of a file: the `comments` targets leave out the
     /// comments before the first of them, such as a licence.
     pub header_before: BTreeSet<String>,
+    /// The names of the files whose documentation comment before those kinds documents the file's
+    /// declaration and is no header.
+    pub documented_files: BTreeSet<String>,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -94,8 +97,8 @@ impl TextMatchCheck {
                 span: file_start(),
             }],
             Target::Header => vec![self.header(unit.text())],
-            Target::Comments | Target::Strings => self.node_items(root),
-            Target::CommentStarts => comment_starts(self.node_items(root)),
+            Target::Comments | Target::Strings => self.node_items(root, unit),
+            Target::CommentStarts => comment_starts(self.node_items(root, unit)),
             Target::Trailing => trailing_items(root, unit.text()),
         }
     }
@@ -120,7 +123,7 @@ impl TextMatchCheck {
             .collect()
     }
 
-    fn node_items(&self, root: &SyntaxNode) -> Vec<Item> {
+    fn node_items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
         let kinds = if matches!(self.rule.target, Target::Comments | Target::CommentStarts) && self.filter.plain_kinds().is_empty()
         {
             BTreeSet::from([COMMENT_KIND.to_owned()])
@@ -128,9 +131,10 @@ impl TextMatchCheck {
             self.filter.plain_kinds()
         };
         let body_start = self.body_start(root);
+        let name = unit.path().rsplit(['/', '\\']).next().unwrap_or_default();
+        let documented = self.rule.documented_files.contains(name);
         visits(root, &|kind| kinds.contains(kind))
             .into_iter()
-            .filter(|visit| visit.node.span.start_offset() >= body_start)
             .map(|visit| Item {
                 text: visit
                     .node
@@ -139,6 +143,9 @@ impl TextMatchCheck {
                     .cloned()
                     .unwrap_or_else(|| text(visit.node)),
                 span: visit.node.span,
+            })
+            .filter(|item| {
+                item.span.start_offset() >= body_start || documented && item.text.starts_with("/**")
             })
             .collect()
     }
