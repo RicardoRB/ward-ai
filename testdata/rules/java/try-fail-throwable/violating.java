@@ -24,3 +24,16 @@ final class Ignored {
     }
   }
 }
+
+class Sometimes {
+  void conditional(boolean verbose) throws Throwable {
+    try { // hit
+      go();
+      fail();
+    } catch (Throwable t) {
+      if (verbose) {
+        throw t;
+      }
+    }
+  }
+}
