@@ -176,18 +176,26 @@ fn links(comment: &SyntaxNode) -> Vec<(ward_analysis_api::domain::ir::Span, Stri
     found
 }
 
-/// A link to an API a comment already linked; the class counts by its simple name.
+/// Whether two written owners may name one type: they are equal, or one is the simple name.
+fn same_owner(one: &str, other: &str) -> bool {
+    one == other || !one.contains('.') || !other.contains('.')
+}
+
+/// A link to an API a comment already linked. Two different qualified names are two APIs, and a
+/// simple name matches any owner that ends with it.
 pub fn link_first_occurrence() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for comment in javadocs(root) {
-            let mut seen = std::collections::BTreeSet::new();
+            let mut seen: Vec<(String, String)> = Vec::new();
             for (span, target) in links(comment) {
                 let (owner, member) = target.split_once('#').unwrap_or((&target, ""));
                 let simple = owner.rsplit('.').next().unwrap_or_default();
-                if !seen.insert(format!("{simple}#{member}")) {
-                    hits.push(Hit::with(span, target));
+                let key = format!("{simple}#{member}");
+                if seen.iter().any(|(k, o)| *k == key && same_owner(o, owner)) {
+                    hits.push(Hit::with(span, target.clone()));
                 }
+                seen.push((key, owner.to_owned()));
             }
         }
         hits
