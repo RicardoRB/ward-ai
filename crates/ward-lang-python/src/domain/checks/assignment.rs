@@ -3,6 +3,7 @@ use super::bodies::own_scope;
 use super::helpers::{bare_name, binding_targets, binding_value, is_token, spells};
 use super::returns::statement_leaves;
 use super::support::Hit;
+use crate::domain::syntax::unwrap;
 use crate::domain::flow::{Aliases, always_runs, import_aliases, is_always_true, is_catch_all, may_throw, swallows};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
@@ -563,6 +564,8 @@ fn guarded_by_partner(bodies: &[(String, usize, usize)], tries: &[Partnered], hi
 /// conditional expression.
 struct IfBody {
     test: String,
+    /// The operands of a test that joins them with `and`, each of which holds when the body runs.
+    conjuncts: Vec<String>,
     from: usize,
     to: usize,
     direct: Vec<(usize, usize)>,
@@ -578,7 +581,8 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
     visits(root, &|kind| kind == "if_stmt")
         .into_iter()
         .filter_map(|visit| {
-            let test = visit.node.children.get(1).map(text)?;
+            let condition = visit.node.children.get(1)?;
+            let (test, conjuncts) = (text(condition), conjuncts(condition));
             let body = visit.node.children.iter().find(|c| c.kind == "block")?;
             // The span of the block node is empty, so the body runs from its first statement to its last.
             let leaves = statement_leaves(body);
@@ -589,9 +593,17 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
             let (from, to) = (first.span.start_offset(), last.span.end_offset());
-            Some(IfBody { test, from, to, direct, reads: Vec::new() })
+            Some(IfBody { test, conjuncts, from, to, direct, reads: Vec::new() })
         })
         .collect()
+}
+
+fn conjuncts(test: &SyntaxNode) -> Vec<String> {
+    let test = unwrap(test);
+    if test.kind != "and_test" {
+        return Vec::new();
+    }
+    test.children.iter().step_by(2).map(text).collect()
 }
 
 /// `value if test else other`: the value runs only when the test holds.
@@ -605,7 +617,7 @@ fn conditional_values(root: &SyntaxNode) -> Vec<IfBody> {
             let reads = leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect();
             let (from, to) = (value.span.start_offset(), value.span.end_offset());
             (text(keyword) == "if")
-                .then(|| IfBody { test: text(condition), from, to, direct: Vec::new(), reads })
+                .then(|| IfBody { test: text(condition), conjuncts: conjuncts(condition), from, to, direct: Vec::new(), reads })
         })
         .collect()
 }
@@ -618,7 +630,7 @@ fn repeats_binding_test(bodies: &[IfBody], graph: &ControlFlowGraph, writes: &[S
         within(&(reader.from, reader.to), read)
             && !writes.iter().any(|w| within(&(reader.from, reader.to), w))
             && bodies.iter().any(|binder| {
-                binder.test == reader.test
+                (binder.test == reader.test || reader.conjuncts.contains(&binder.test))
                     && binder.to < reader.from
                     && !reader.reads.iter().any(|name| {
                         writes_of(graph, name).iter().any(|w| {

@@ -9,11 +9,13 @@ use super::params::Parameters;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-const NEVER_RETURN: [&str; 14] = [
+const NEVER_RETURN: [&str; 16] = [
     "flask.abort",
     "werkzeug.abort",
     "werkzeug.exceptions.abort",
     "sys.exit",
+    "typing.assert_never",
+    "typing_extensions.assert_never",
     "os._exit",
     "os.abort",
     "pytest.fail",

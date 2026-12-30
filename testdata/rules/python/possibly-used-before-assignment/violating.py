@@ -819,3 +819,11 @@ def after_a_generator_that_exits_first(flag):
     else:
         yields_after_the_exit()
     return value
+
+
+def either(flag, other):
+    if flag:
+        value = 1
+    if flag or other:
+        return value
+    return 0
