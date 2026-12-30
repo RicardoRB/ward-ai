@@ -37,3 +37,7 @@ func closures(values: [Int], total: Int) {
     default: break
     }
 }
+
+func opening(a: Bool, b: Bool) {
+    if (a) && (b) {}
+}

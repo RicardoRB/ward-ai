@@ -20,3 +20,15 @@ struct Older: View {
         .accessibility(removeTraits: .isImage)
     }
 }
+
+struct Linked: View {
+    var body: some View {
+        Text("a").onTapGesture { run() }.accessibilityAddTraits([.isLink, .isButton])
+        HStack {
+            Text("b")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .onTapGesture { run() }
+    }
+}

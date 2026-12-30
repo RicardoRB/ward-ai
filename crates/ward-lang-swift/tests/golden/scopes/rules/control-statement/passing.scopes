@@ -4,6 +4,7 @@ module
   constant ward1032_0 @14:5
   constant ward1032Block @22:5
   function closures @30:6
+  function opening @41:6
   function @1:1
     parameter flag @1:12
     block @1:24
@@ -35,6 +36,12 @@ module
       block @35:29
       lambda @36:24 open
       block @37:5
+  function @41:1
+    parameter a @41:14
+    parameter b @41:23
+    block @41:32
+      block @42:5
+        block @42:19
 references
   2:8 flag read -> function parameter flag @1:12
   3:9 print read -> unresolved
@@ -58,3 +65,5 @@ references
   34:20 make read -> unresolved
   36:13 values read -> function parameter values @30:15
   36:26 $0 read -> unresolved open
+  42:9 a read -> function parameter a @41:14
+  42:16 b read -> function parameter b @41:23

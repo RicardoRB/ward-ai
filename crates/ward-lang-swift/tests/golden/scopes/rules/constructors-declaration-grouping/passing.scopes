@@ -2,6 +2,7 @@ module
   class Point @1:8
   class Headers @7:8
   class Guarded @24:8
+  class Counted @34:8
   class @1:1
     function scale @4:10
     function @2:5
@@ -33,6 +34,16 @@ module
     function @31:5
       parameter two @31:10
       block @31:20
+  class @34:1
+    function @35:5
+      parameter a @35:10
+      parameter b @35:18
+      block @35:26
+    function @36:5
+      block @36:12
+    function @37:5
+      parameter a @37:10
+      block @37:18
 references
   8:17 items write -> class variable items @8:17
   15:22 items read -> function parameter items @14:12

@@ -30,3 +30,9 @@ struct Guarded {
     #endif
     init(two: Int) {}
 }
+
+struct Counted {
+    init(a: Int, b: Int) {}
+    init() {}
+    init(a: Int) {}
+}

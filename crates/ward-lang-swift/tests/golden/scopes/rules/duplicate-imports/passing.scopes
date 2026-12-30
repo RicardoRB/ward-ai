@@ -6,4 +6,11 @@ module
   import CoreImage @5:8 from CoreImage.CIFilterBuiltins
   import UIKit @6:8 from UIKit
   import UIKit @7:8 from UIKit.UIGestureRecognizerSubclass
+  import A @8:8 from A.B
+  import A @9:8 from A.C
+  import Logging @11:8 from Logging
+  import Logging @13:8 from Logging
+  import Hidden @15:29 from Hidden
+  import Noted @16:8 from Noted
+  import Part @17:21 from Whole.Part
 references

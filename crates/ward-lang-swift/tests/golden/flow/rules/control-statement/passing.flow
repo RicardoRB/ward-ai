@@ -56,3 +56,13 @@ B15 [expression@36] -> B17:true
   s:call map@values:Int(1)
 B16 [empty] -> B1
 B17 [default_label@37, break_statement@37] -> B16
+== opening(2)
+graph opening(2)
+B0 [condition@42] -> B4:true B3:false
+  p:a p:b r:a r:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [empty] -> B2

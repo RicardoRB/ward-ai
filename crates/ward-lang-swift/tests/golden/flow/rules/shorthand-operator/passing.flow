@@ -32,3 +32,11 @@ B0 [expression@30] -> B1
   s:param lhs @#parameter(0)
   s:param rhs @#parameter(0)
 B1 [exit]
+== order(3)
+graph order(3)
+B0 [declaration@35, expression@36, expression@37, expression@38] -> B1
+  p:a p:b p:flag r:a w:x r:b w:x r:b r:x w:x r:flag r:x r:x w:x
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param flag @#parameter(0)
+B1 [exit]

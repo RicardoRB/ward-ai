@@ -10,6 +10,12 @@ module
   class Wrapped @52:8
   class Built @58:8
   class Deferred @64:8
+  class Checked @70:8
+  class Logged @76:8
+  class Ordered @83:8
+  class Two @91:8
+  class Inline @100:8
+  class Gone @107:8
   class @1:1
     constant a @2:7
     variable b @3:7
@@ -68,6 +74,40 @@ module
     function @66:3
       parameter make @66:8
       block @66:38
+  class @70:1
+    constant a @71:7
+    function @72:3
+      parameter a @72:8
+      block @72:23
+  class @76:1
+    constant a @77:7
+    function @78:3
+      parameter a @78:8
+      block @78:16
+  class @83:1
+    constant a @84:7
+    constant b @85:7
+    function @86:3
+      parameter b @86:8
+      parameter a @86:16
+      block @86:24
+  class @91:1
+    constant a @92:7
+    function @93:3
+      parameter a @93:8
+      block @93:16
+    function @96:3
+      block @96:10
+  class @100:1
+    constant a @101:7
+    function @102:3
+      parameter a @103:8
+      block @103:16
+  class @107:1
+    constant a @108:7
+    function @109:3
+      parameter a @110:8
+      block @110:16
 references
   5:14 a read -> function parameter a @4:8
   6:14 c read -> function parameter c @4:16
@@ -83,3 +123,12 @@ references
   55:14 b read -> function parameter b @54:17
   61:20 content read -> function parameter content @60:17
   67:17 make read -> function parameter make @66:8
+  73:14 a read -> function parameter a @72:8
+  79:14 a read -> function parameter a @78:8
+  80:5 log read -> unresolved
+  80:9 a read -> function parameter a @78:8
+  87:14 a read -> function parameter a @86:16
+  88:14 b read -> function parameter b @86:8
+  94:14 a read -> function parameter a @93:8
+  104:14 a read -> function parameter a @103:8
+  111:14 a read -> function parameter a @110:8

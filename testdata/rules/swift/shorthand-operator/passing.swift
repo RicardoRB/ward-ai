@@ -30,3 +30,10 @@ struct Meters {
         lhs = lhs * rhs
     }
 }
+
+func order(a: Int, b: Int, flag: Bool) {
+    var x = a
+    x = b + 1
+    x = b - x
+    x = flag ? x + 1 : x
+}

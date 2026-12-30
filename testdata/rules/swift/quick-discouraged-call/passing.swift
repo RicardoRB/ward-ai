@@ -38,3 +38,21 @@ final class TableSpec: QuickSpec {
         }
     }
 }
+
+final class HookSpec: QuickSpec {
+    override func spec() {
+        xdescribe("hooks") {
+            justBeforeEach { run() }
+            afterEach { run() }
+            aroundEach { example in example() }
+            beforeSuite { run() }
+            afterSuite { run() }
+            xit("off") { run() }
+            fit("only") { run() }
+            fcontext("x") { itBehavesLike("shared") }
+            #if DEBUG
+            it("debug") { run() }
+            #endif
+        }
+    }
+}

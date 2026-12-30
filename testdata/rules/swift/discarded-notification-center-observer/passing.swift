@@ -28,3 +28,11 @@ func choose(on: Bool) {
     }
     keep(token)
 }
+
+func store(center: NotificationCenter, name: Name) -> Any {
+    tokens.append(center.addObserver(forName: name, object: nil, queue: nil, using: handler))
+    observers["a"] = center.addObserver(forName: name, object: nil, queue: nil, using: handler)
+    keep([center.addObserver(forName: name, object: nil, queue: nil, using: handler)])
+    run { return center.addObserver(forName: name, object: nil, queue: nil, using: handler) }
+    return center.addObserver(forName: name, object: nil, queue: nil, using: handler)
+}
