@@ -27,3 +27,22 @@ class Other {
     return value;
   }
 }
+
+class Outer {
+  private volatile Object instance;
+
+  static class Inner {
+    private static Object instance;
+
+    static Object get() {
+      if (instance == null) { // hit
+        synchronized (Inner.class) {
+          if (instance == null) {
+            instance = new Object();
+          }
+        }
+      }
+      return instance;
+    }
+  }
+}

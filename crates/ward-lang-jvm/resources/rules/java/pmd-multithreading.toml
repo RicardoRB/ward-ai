@@ -85,15 +85,12 @@ severity = "error"
 category = "concurrency"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement>'if'"]
+check = "scoped-shape"
+kind = "statement"
+# A volatile field makes the idiom correct.
+unless = "volatile-field"
 shape = [
   "(statement 'if' '(' (expression $x:IDENTIFIER '==' 'null') ')' (statement (block '{' (blockStatement (statement 'synchronized' '(' _ ')' (block '{' (blockStatement (statement 'if' '(' (expression $x '==' 'null') ')' ..)) ..))) ..)) ..)",
-]
-# A volatile field makes the idiom correct.
-every-ancestor-kinds = ["classBody"]
-every-ancestor-not-shape = [
-  "(classBody .. (classBodyDeclaration .. (modifier 'volatile') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators (^ (variableDeclaratorId $x))) ';'))) ..)",
 ]
 message = "double-checked locking is not thread-safe; use a volatile field or a holder class"
 '''

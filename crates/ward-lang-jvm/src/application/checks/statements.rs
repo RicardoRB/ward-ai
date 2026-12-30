@@ -1,6 +1,7 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
 use crate::domain::checks::arrays;
+use crate::domain::checks::scoped_shape;
 use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::concurrency;
@@ -40,8 +41,8 @@ use crate::domain::checks::statements as find;
 use crate::domain::checks::sync_accessor;
 use crate::domain::checks::unused;
 use crate::domain::checks::{accessors, class_rules, class_shape};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::check::Shape;
-use ward_analysis_engine::application::rule::{BuiltCheck, BodyError, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
@@ -424,6 +425,7 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
                 built(body, concurrency::wait_context(mode))
             }),
         ),
+        ("scoped-shape".to_owned(), CheckFactory::new(scoped_shape)),
         (
             "unsynchronized-static-formatter".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
@@ -720,6 +722,19 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
             }),
         ),
     ]
+}
+
+/// Nodes of a shape that what a name means does not make harmless.
+fn scoped_shape(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shapes = body
+        .strings("shape")?
+        .iter()
+        .map(|shape| Shape::parse(shape).map_err(BodyError::Invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let name = body.required("unless")?;
+    let unless = scoped_shape::Unless::named(&name)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown scoped-shape exception '{name}'")))?;
+    built(body, scoped_shape::scoped_shape(body.required("kind")?, shapes, unless))
 }
 
 fn factories_7() -> Vec<(String, CheckFactory)> {
