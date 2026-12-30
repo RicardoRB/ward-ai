@@ -6,8 +6,9 @@ pub struct Shared {
 
 unsafe impl Send for Shared {}
 
-pub struct Handle {
+pub struct Pool {
     raw: *mut u8,
+    shared: Rc<*const u8>,
 }
 
-unsafe impl Send for Handle {}
+unsafe impl Send for Pool {}

@@ -19,3 +19,16 @@ pub fn text() -> &'static str {
     // unsafe impl Send for Local {}
     "unsafe impl Send for Local {}"
 }
+
+pub struct Table {
+    entries: Vec<*const u8>,
+    head: Option<*mut u8>,
+}
+
+unsafe impl Send for Table {}
+
+pub struct Handle {
+    raw: *mut u8,
+}
+
+unsafe impl Send for Handle {}

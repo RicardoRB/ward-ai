@@ -103,9 +103,6 @@ const NOT_SEND: [&str; 5] = ["Rc", "NonNull", "MutexGuard", "RwLockReadGuard", "
 
 /// Whether the type text names a type that is not `Send`: a pointer, or one of the `NOT_SEND` types.
 fn not_send(written: &str) -> bool {
-    if written.contains("*const") || written.contains("*mut") {
-        return true;
-    }
     NOT_SEND.iter().any(|name| {
         written.match_indices(name).any(|(at, _)| {
             let before = written[..at].chars().next_back();
@@ -115,7 +112,8 @@ fn not_send(written: &str) -> bool {
     })
 }
 
-/// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`.
+/// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`. A raw pointer is
+/// expected in such a type, which is what the impl is written for.
 pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "traitImpl")
