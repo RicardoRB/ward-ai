@@ -10,3 +10,9 @@ class ListRemove {
     values.remove(1);
   }
 }
+
+class OtherLabel {
+  void remove(List<Integer> values, int i) {
+    values.remove(/* element */ i);
+  }
+}
