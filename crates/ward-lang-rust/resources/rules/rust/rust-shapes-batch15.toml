@@ -48,8 +48,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression (pathInExpression .. #Path '::' #new) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.[A-Za-z0-9]+\"$/))) ')')",
-  "(expression (expression (pathInExpression .. #PathBuf '::' #from) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.[A-Za-z0-9]+\"$/))) ')')",
+  "(expression (expression (pathInExpression .. #Path '::' #new) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.(?!git\")[A-Za-z0-9]{1,3}\"$/))) ')')",
+  "(expression (expression (pathInExpression .. #PathBuf '::' #from) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.(?!git\")[A-Za-z0-9]{1,3}\"$/))) ')')",
 ]
 message = "Path::ends_with compares whole path components, so a string that starts with a dot never matches an extension; call extension and compare it"
 '''

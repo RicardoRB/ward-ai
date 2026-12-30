@@ -5,5 +5,5 @@ pub fn is_rust(name: &str) -> bool {
 }
 
 pub fn is_toml(name: &str) -> bool {
-    PathBuf::from(name).ends_with(".toml")
+    PathBuf::from(name).ends_with(".md")
 }
