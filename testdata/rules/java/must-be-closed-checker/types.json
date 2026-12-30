@@ -163,5 +163,35 @@
         "com.google.errorprone.annotations.MustBeClosed"
       ]
     }
+  },
+  "54:18-54:27": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
+  },
+  "67:18-67:27": {
+    "call": {
+      "declaring": {
+        "name": "Api"
+      },
+      "name": "open",
+      "params": [],
+      "returns": {
+        "name": "Res"
+      },
+      "annotations": [
+        "com.google.errorprone.annotations.MustBeClosed"
+      ]
+    }
   }
 }

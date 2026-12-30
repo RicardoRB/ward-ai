@@ -319,7 +319,7 @@ fn guarded(root: &SyntaxNode, field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> 
     let Some(class) = ancestors.iter().rfind(|a| a.kind == "classBody") else {
         return false;
     };
-    if !holds_word(ancestors, "private") {
+    if !holds_word(ancestors, "private") || referred_by_method(root, field) {
         return false;
     }
     field_names(field).iter().all(|name| {
@@ -335,7 +335,7 @@ fn guarded(root: &SyntaxNode, field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> 
             .collect();
         !uses.is_empty()
             && uses.iter().all(|chain| is_receiver(chain))
-            && (uses.iter().all(|chain| in_block_on(chain, name))
+            && (uses.iter().all(|chain| in_block_on(chain, name, class))
                 || uses.iter().all(|chain| in_static_synchronized(chain, class)))
     })
 }
@@ -350,6 +350,18 @@ fn is_lock(ancestors: &[&SyntaxNode]) -> bool {
     ancestors
         .last()
         .is_some_and(|parent| parent.kind == STATEMENT && first_is(parent, "'synchronized'"))
+}
+
+/// Whether a method reference takes one of the fields as its receiver and so hands it on.
+fn referred_by_method(root: &SyntaxNode, field: &SyntaxNode) -> bool {
+    field_names(field).iter().any(|name| {
+        visits(root, &|k| k == EXPRESSION).iter().any(|v| {
+            let written = text(v.node);
+            written
+                .split_once("::")
+                .is_some_and(|(owner, _)| owner.rsplit('.').next() == Some(name.as_str()))
+        })
+    })
 }
 
 /// Whether the field is only the receiver of a call, so that it does not leave the lock.
@@ -367,13 +379,21 @@ fn running<'a, 'b>(chain: &'b [&'a SyntaxNode]) -> impl Iterator<Item = &'b &'a 
     chain.iter().rev().take_while(|a| !matches!(a.kind.as_str(), "lambdaExpression" | "classBody"))
 }
 
-fn in_block_on(chain: &[&SyntaxNode], name: &str) -> bool {
+fn in_block_on(chain: &[&SyntaxNode], name: &str, class: &SyntaxNode) -> bool {
+    let own = chain
+        .iter()
+        .rposition(|a| std::ptr::eq(*a, class))
+        .and_then(|at| at.checked_sub(1))
+        .and_then(|at| kid(chain[at], "identifier"))
+        .map(text);
     running(chain).any(|a| {
         a.kind == STATEMENT
             && first_is(a, "'synchronized'")
             && kid(a, EXPRESSION).is_some_and(|lock| {
                 let locked = text(lock);
-                locked == name || locked.ends_with(&format!(".{name}"))
+                locked == name
+                    || locked == format!("this.{name}")
+                    || own.as_ref().is_some_and(|class| locked == format!("{class}.{name}"))
             })
     })
 }

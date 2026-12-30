@@ -1,6 +1,7 @@
 //! Checks of format templates, log messages and conditionals passed to varargs methods.
 use super::call_match::{call_arguments, need};
-use super::support::{Hit, TypedHitFind, all_descendants};
+use super::scope::{assigned, library_type, referred};
+use super::support::{Hit, TypedHitFind};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -138,10 +139,12 @@ pub fn log_need() -> FactNeed {
 /// An SLF4J or Log4j call whose `{}` count differs from its arguments; `{value}` says both.
 pub fn invalid_log_message_format() -> TypedHitFind {
     Box::new(|root, types| {
-        let formatters = formatter_loggers(root);
-        expressions(root)
+        visits(root, &|k| k == EXPRESSION)
             .into_iter()
-            .filter_map(|call| log_mismatch(call, types, &formatters))
+            .filter_map(|visit| {
+                let formatter = on_formatter(root, &visit.ancestors, visit.node);
+                log_mismatch(visit.node, types, formatter)
+            })
             .collect()
     })
 }
@@ -156,29 +159,26 @@ fn is_log(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     })
 }
 
-/// The names that the file sets to a logger of `LogManager.getFormatterLogger`.
-fn formatter_loggers(root: &SyntaxNode) -> Vec<String> {
-    all_descendants(root)
-        .into_iter()
-        .filter(|node| matches!(node.kind.as_str(), "variableDeclarator" | EXPRESSION))
-        .filter_map(|node| {
-            let written = text(node);
-            let (name, value) = written.split_once('=')?;
-            let value = value.strip_prefix("org.apache.logging.log4j.").unwrap_or(value);
-            value
-                .starts_with("LogManager.getFormatterLogger(")
-                .then(|| name.strip_prefix("this.").unwrap_or(name).to_owned())
-        })
-        .collect()
-}
-
-/// Whether the call is on one of the formatter loggers.
-fn on_formatter(call: &SyntaxNode, formatters: &[String]) -> bool {
-    call.children.first().is_some_and(|receiver| {
-        let written = text(receiver);
-        let name = written.strip_prefix("this.").unwrap_or(&written);
-        formatters.iter().any(|formatter| formatter == name)
-    })
+/// Whether the call is on a variable or field that is declared with a logger of
+/// `LogManager.getFormatterLogger` and assigned nothing else.
+fn on_formatter(root: &SyntaxNode, ancestors: &[&SyntaxNode], call: &SyntaxNode) -> bool {
+    let Some(receiver) = call.children.first().filter(|c| c.kind == EXPRESSION) else {
+        return false;
+    };
+    let Some(found) = referred(root, ancestors, receiver) else {
+        return false;
+    };
+    let Some(value) = found.value.map(text) else {
+        return false;
+    };
+    let value = match value.strip_prefix("org.apache.logging.log4j.") {
+        Some(rest) => rest,
+        None if library_type(root, "LogManager", "org.apache.logging.log4j.LogManager") => &value,
+        None => return false,
+    };
+    let written = text(receiver);
+    let name = written.rsplit('.').next().unwrap_or_default();
+    value.starts_with("LogManager.getFormatterLogger(") && !assigned(root, &found, name)
 }
 
 /// The arguments that the format specifiers of a message take; none for a message with an indexed
@@ -200,7 +200,7 @@ fn specifiers(message: &str) -> Option<usize> {
     Some(count)
 }
 
-fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatters: &[String]) -> Option<Hit> {
+fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatter: bool) -> Option<Hit> {
     if !is_log(call, types) {
         return None;
     }
@@ -210,7 +210,7 @@ fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, formatters: &[String])
         .take(LOG_MESSAGE_SLOTS)
         .position(|a| is_literal(&text(a)))?;
     let message = text(arguments[at]);
-    let placeholders = if on_formatter(call, formatters) {
+    let placeholders = if formatter {
         specifiers(&message)?
     } else {
         unescaped_placeholders(&message)

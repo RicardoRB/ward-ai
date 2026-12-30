@@ -14,3 +14,12 @@ class Misformatting {
     LOG.info("plain text", a);
   }
 }
+
+class Plainly {
+  private static final org.apache.logging.log4j.Logger LOG =
+      org.apache.logging.log4j.LogManager.getLogger(Plainly.class);
+
+  void run(String b) {
+    LOG.info("%s", b); // hit
+  }
+}

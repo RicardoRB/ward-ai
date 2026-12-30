@@ -152,7 +152,9 @@ fn stays_inside(root: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let Some(holder) = ancestors[..at].iter().rfind(|a| a.kind == "classBodyDeclaration") else {
         return false;
     };
-    if !modifier_texts(holder).iter().any(|m| m == "private") {
+    // an element of an array of arrays is an array of the field itself
+    let one_dimension = kid(ancestors[at], "typeTypeOrVoid").map(text).is_some_and(|ty| !ty.ends_with("[][]"));
+    if !one_dimension || !modifier_texts(holder).iter().any(|m| m == "private") {
         return false;
     }
     let method = name(ancestors[at]);
@@ -161,9 +163,9 @@ fn stays_inside(root: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         .iter()
         .any(|v| text(v.node).ends_with(&referred))
         && visits(root, &|k| k == "methodCall")
-            .iter()
-            .filter(|call| name(call.node) == method)
-            .all(|call| read_in_place(&call.ancestors))
+        .iter()
+        .filter(|call| name(call.node) == method)
+        .all(|call| read_in_place(&call.ancestors))
 }
 
 /// Whether the call is the receiver of `.length` or of an index, or the source of a for-each.

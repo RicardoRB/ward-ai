@@ -1,6 +1,7 @@
 //! Java checks on `switch` groups and boolean expressions.
 use crate::domain::tree_shapes::{BINARY_PARTS, TERNARY_PARTS};
 use ward_analysis_engine::domain::regex::Builtin;
+use super::scope::library_type;
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -365,13 +366,27 @@ fn argument_texts(arguments: &SyntaxNode) -> Vec<String> {
 }
 
 /// The calls that give the exception that the caught one only wraps. Only the reflective and
-/// privileged wrappers have one, and every type of the clause must be one of them.
-fn passed_causes(clause: &SyntaxNode, caught: &str) -> Vec<String> {
+/// privileged wrappers of the JDK have one, and every type of the clause must be one of them.
+fn passed_causes(root: &SyntaxNode, clause: &SyntaxNode, caught: &str) -> Vec<String> {
     let types = kid(clause, "catchType").map(text).unwrap_or_default();
-    let getters = |name: &str| match name.rsplit('.').next().unwrap_or(name) {
-        "InvocationTargetException" => &["getCause", "getTargetException"][..],
-        "PrivilegedActionException" => &["getCause", "getException"][..],
-        _ => &[][..],
+    let getters = |written: &str| {
+        let simple = written.rsplit('.').next().unwrap_or(written);
+        let (qualified, getters) = match simple {
+            "InvocationTargetException" => (
+                "java.lang.reflect.InvocationTargetException",
+                &["getCause", "getTargetException"][..],
+            ),
+            "PrivilegedActionException" => (
+                "java.security.PrivilegedActionException",
+                &["getCause", "getException"][..],
+            ),
+            _ => return &[][..],
+        };
+        if written == qualified || written == simple && library_type(root, simple, qualified) {
+            getters
+        } else {
+            &[][..]
+        }
     };
     let names: Vec<&str> = types.split('|').collect();
     let [first, others @ ..] = names.as_slice() else {
@@ -384,6 +399,19 @@ fn passed_causes(clause: &SyntaxNode, caught: &str) -> Vec<String> {
         .collect()
 }
 
+/// The arguments of the constructor that a `throw new ...` calls.
+fn thrown_arguments(throwing: &SyntaxNode) -> Vec<String> {
+    throwing
+        .children
+        .iter()
+        .find(|child| child.kind == EXPRESSION)
+        .and_then(|created| kid(created, "creator"))
+        .and_then(|creator| kid(creator, "classCreatorRest"))
+        .and_then(|rest| kid(rest, "arguments"))
+        .map(argument_texts)
+        .unwrap_or_default()
+}
+
 /// A `throw new ...` in a `catch` clause that does not pass the caught exception on.
 pub fn preserve_stack_trace() -> FindBoxed {
     Box::new(|root, _| {
@@ -393,7 +421,7 @@ pub fn preserve_stack_trace() -> FindBoxed {
                 .first()
                 .map(|n| text(n))
                 .unwrap_or_default();
-            let causes = passed_causes(visit.node, &caught);
+            let causes = passed_causes(root, visit.node, &caught);
             let mut throws = Vec::new();
             for child in &visit.node.children {
                 collect_throws(child, &mut throws);
@@ -403,7 +431,8 @@ pub fn preserve_stack_trace() -> FindBoxed {
                     .into_iter()
                     .filter(|n| n.kind == "arguments")
                     .flat_map(argument_texts)
-                    .any(|argument| argument == caught || causes.contains(&argument));
+                    .any(|argument| argument == caught)
+                    || thrown_arguments(throwing).iter().any(|argument| causes.contains(argument));
                 if !preserves {
                     hits.push(Hit::at(throwing.span));
                 }

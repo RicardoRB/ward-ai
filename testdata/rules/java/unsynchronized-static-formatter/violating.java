@@ -45,3 +45,27 @@ final class Partly {
     }
   }
 }
+
+final class OtherLock {
+  private static final java.text.SimpleDateFormat FORMAT = new java.text.SimpleDateFormat("yyyy"); // hit
+
+  String format(java.util.Date date, Partly other) {
+    synchronized (other.FORMAT) {
+      return FORMAT.format(date);
+    }
+  }
+}
+
+final class HandedOn {
+  private static final java.text.SimpleDateFormat FORMAT = new java.text.SimpleDateFormat("yyyy"); // hit
+
+  String format(java.util.Date date) {
+    synchronized (FORMAT) {
+      return FORMAT.format(date);
+    }
+  }
+
+  java.util.function.Function<java.util.Date, String> later() {
+    return FORMAT::format;
+  }
+}

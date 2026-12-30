@@ -379,7 +379,13 @@ fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
     let assigned = member_start(ancestors).is_some_and(|at| {
         written_targets(ancestors[at]).iter().any(|(written, _)| text(written) == subject)
     });
-    !assigned
+    let named = match value.children.as_slice() {
+        [primary] => primary.kind == "primary" && kid(primary, "identifier").is_some(),
+        [owner, _, member] => text(owner) == "this" && member.kind == "identifier",
+        _ => false,
+    };
+    named
+        && !assigned
         && dominated(ancestors, cast, &|condition, truth| {
             truth
                 && matches!(condition.children.as_slice(), [tested, word, checked, ..]

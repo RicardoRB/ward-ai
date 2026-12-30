@@ -27,3 +27,24 @@ class LostWrapper {
     }
   }
 }
+
+class InvocationTargetException extends Exception {
+}
+
+class OwnWrapper {
+  void invoke() {
+    try {
+      run();
+    } catch (InvocationTargetException e) {
+      throw new IllegalStateException(e.getCause()); // hit
+    }
+  }
+
+  void text(java.lang.reflect.Method method) throws Exception {
+    try {
+      method.invoke(null);
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      throw new IllegalStateException(String.valueOf(e.getCause())); // hit
+    }
+  }
+}

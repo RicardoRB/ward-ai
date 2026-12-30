@@ -29,3 +29,16 @@ class Unproven {
     return null;
   }
 }
+
+class Fetched {
+  Object fetched() {
+    if (next() instanceof List) {
+      return ((List<String>) next()).get(0); // hit
+    }
+    return null;
+  }
+
+  Collection<String> next() {
+    return null;
+  }
+}

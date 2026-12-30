@@ -35,3 +35,15 @@ final class Leaked {
     return this::third;
   }
 }
+
+final class Rows {
+  private final int[][] grid = new int[2][2];
+
+  private int[][] grid() {
+    return grid; // hit
+  }
+
+  int[] first() {
+    return grid()[0];
+  }
+}

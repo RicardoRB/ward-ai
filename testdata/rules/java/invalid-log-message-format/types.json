@@ -172,5 +172,23 @@
       ],
       "varargs": true
     }
+  },
+  "23:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
   }
 }

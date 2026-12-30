@@ -172,7 +172,7 @@ fn upcast_value<'a>(expression: &'a SyntaxNode, types: &UnitTypeFacts) -> &'a Sy
             to.name == "java.lang.Object" && to.array_depth == 0
                 || types.type_of(&value.span).is_some_and(|from| from.name == to.name && from.array_depth == to.array_depth)
                 || to.array_depth == 0
-                    && types.members_of(&value.span).is_some_and(|members| members.ancestors.iter().any(|a| a.name == to.name))
+                && types.members_of(&value.span).is_some_and(|members| members.ancestors.iter().any(|a| a.name == to.name))
         });
     if widens { value } else { expression }
 }

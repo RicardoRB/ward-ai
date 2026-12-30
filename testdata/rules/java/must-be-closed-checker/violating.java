@@ -41,3 +41,29 @@ final class Leaks {
     return () -> api.open();
   }
 }
+
+final class OwnMarker {
+  @interface MustBeClosed {}
+
+  interface Own {
+    @MustBeClosed
+    Res open();
+  }
+
+  Own own(Api api) {
+    return () -> api.open(); // hit
+  }
+
+  interface Defaulted {
+    Res make();
+
+    @com.google.errorprone.annotations.MustBeClosed
+    default Res other() {
+      return null;
+    }
+  }
+
+  Defaulted defaulted(Api api) {
+    return () -> api.open(); // hit
+  }
+}

@@ -1,6 +1,6 @@
 //! Reports each call whose resolved target meets the criteria, by declared facts.
 use super::call_exempt::Exempt;
-use super::jsyntax::annotations_of;
+use super::scope::library_annotation;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -16,6 +16,7 @@ const SEMICOLON: &str = "';'";
 const RETURN: &str = "'return'";
 const STATEMENT_PARTS: usize = 2;
 const MIN_SWITCH_DEPTH: usize = 2;
+const MUST_BE_CLOSED: &str = "com.google.errorprone.annotations.MustBeClosed";
 
 /// What a call must meet; an empty set or pattern places no limit.
 pub struct Criteria {
@@ -173,9 +174,9 @@ fn held_name(chain: &[&SyntaxNode], call: &SyntaxNode) -> Option<String> {
     match chain {
         [_, declaration, declarators, declarator, initializer]
             if declaration.kind == "localVariableDeclaration"
-                && declarators.children.len() == 1
-                && initializer.kind == "variableInitializer"
-                && value(initializer) =>
+            && declarators.children.len() == 1
+            && initializer.kind == "variableInitializer"
+            && value(initializer) =>
         {
             declarator.children.first().map(text)
         }
@@ -184,9 +185,9 @@ fn held_name(chain: &[&SyntaxNode], call: &SyntaxNode) -> Option<String> {
         }
         [_, statement, assignment]
             if statement.kind == STATEMENT
-                && assignment.children.len() == 3
-                && assignment.children[1].kind == "'='"
-                && value(assignment) =>
+            && assignment.children.len() == 3
+            && assignment.children[1].kind == "'='"
+            && value(assignment) =>
         {
             Some(text(&assignment.children[0]))
         }
@@ -233,7 +234,12 @@ fn passes_the_duty_on(visit: &Visit) -> bool {
         .iter()
         .filter(|v| v.node.children.iter().any(|c| c.kind == "identifier" && text(c) == written))
         .flat_map(|v| visits(v.node, &|k| k == "interfaceBodyDeclaration"))
-        .any(|member| annotations_of(member.node).contains("MustBeClosed"))
+        .any(|member| {
+            visits(member.node, &|k| k == "annotation").iter().any(|note| {
+                text(note.node).ends_with("MustBeClosed")
+                    && library_annotation(root, note.node, &[MUST_BE_CLOSED])
+            }) && visits(member.node, &|k| k == "block").is_empty()
+        })
 }
 
 /// The written type of the variable that the lambda initializes, or of the method that returns it.

@@ -38,5 +38,10 @@
     "type": {
       "name": "java.util.Collection"
     }
+  },
+  "36:30-36:35": {
+    "type": {
+      "name": "java.util.Collection"
+    }
   }
 }
