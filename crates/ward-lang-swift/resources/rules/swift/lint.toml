@@ -31,10 +31,13 @@ kinds = ["protocol_declaration"]
 shape = [
   "(protocol_declaration 'protocol' Identifier/Delegate$/ ..)",
 ]
+# class-bound already: a class or class-only protocol it inherits or requires of Self, or another
+# delegate protocol, which this rule checks itself
 not-shape = [
-  "(protocol_declaration .. (type_inheritance_clause .. (^ (| #AnyObject 'class')) ..) ..)",
+  "(protocol_declaration .. (type_inheritance_clause .. (^ (| 'class' #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController Identifier/Delegate$/)) ..) ..)",
+  "(protocol_declaration .. (generic_where_clause 'where' (^ (conformance_requirement 'Self' ':' (^ #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController)))) ..)",
 ]
-message = "delegate protocol {value} should be class-only so it can be weakly referenced"
+message = "a delegate protocol should be class-only so it can be weakly referenced"
 '''
 
 [[rules]]
@@ -135,7 +138,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^//.*swiftlint:(?!(disable|enable)\b)'
+# a command opens the comment, or follows other text with its name written against the colon
+pattern = '^//(\s*swiftlint:(?!(disable|enable)\b)|.*swiftlint:(?!(disable|enable)\b)\S)'
 message = "swiftlint command is invalid"
 '''
 
@@ -179,6 +183,11 @@ check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
   "(postfix_expression #NSNumber|NSDecimalNumber '.' 'init')",
+]
+# a call, and a reference that names its labels, are not ambiguous
+not-parent-shape = [
+  "(postfix_expression _ function_call_argument_clause ..)",
+  "(postfix_expression _ '(' _ ')')",
 ]
 message = "passing an NSNumber initializer as a function reference is dangerous"
 '''
@@ -407,7 +416,12 @@ shape = [
 not-shape = [
   "(variable_declaration (^ 'weak') ..)",
   "(variable_declaration .. (| getter_setter_block code_block) ..)",
+  "(variable_declaration (variable_declaration_head (^ #UIApplicationDelegateAdaptor|NSApplicationDelegateAdaptor) ..) ..)",
+  "(variable_declaration .. (pattern _ (type_annotation ':' (| function_type (type_ function_type ..) (type_ (type_ (tuple_type '(' (^ function_type) ')')) '?'|'!')))) ..)",
 ]
+# a local makes no cycle
+ancestor-kinds = ["code_block", "closure_expression", "class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+not-ancestor-shape = ["code_block|closure_expression"]
 message = "delegates should be weak to avoid reference cycles"
 '''
 
