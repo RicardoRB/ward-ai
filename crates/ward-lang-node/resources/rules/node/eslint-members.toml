@@ -160,37 +160,24 @@ message = "give the variable a value where it is declared"
 [[rules]]
 id = "ward:typescript/new-cap"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression 'new' (identifier Identifier/^[a-z]/) ..)",
-  "(singleExpression (singleExpression (identifierName (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/))) (arguments ..))",
-  "(singleExpression (singleExpression (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/)) (arguments ..))",
-]
-certainty = "low"
+check = "node-new-cap"
 message = "a constructor name starts with a capital letter, and only a constructor is called with new"
 '''
 
 [[rules]]
 id = "ward:javascript/new-cap"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "ERROR"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression 'new' (identifier Identifier/^[a-z]/) ..)",
-  "(singleExpression (singleExpression (identifierName (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/))) (arguments ..))",
-  "(singleExpression (singleExpression (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/)) (arguments ..))",
-]
+check = "node-new-cap"
 message = "a constructor name starts with a capital letter, and only a constructor is called with new"
 '''
 

@@ -41,7 +41,12 @@ pub fn type_params(node: Option<&SyntaxNode>) -> Vec<String> {
     children(list, "typeParameter").into_iter().filter_map(|parameter| child(parameter, "identifier")).map(text).collect()
 }
 
-/// The parameters of `holder`.
+/// Whether the written parameter is `this: T`, which types the receiver and takes no argument.
+pub fn is_this_parameter(node: &SyntaxNode) -> bool {
+    leaves(node).first().is_some_and(|token| token == "this")
+}
+
+/// The parameters of `holder` that take an argument.
 pub fn params(holder: &SyntaxNode) -> Vec<Param> {
     let Some(list) = child(holder, "parameterList").or_else(|| child(holder, "formalParameterList")) else {
         return child(holder, "arrowFunctionParameters").map(arrow_params).unwrap_or_default();
@@ -49,7 +54,7 @@ pub fn params(holder: &SyntaxNode) -> Vec<Param> {
     parts(list)
         .into_iter()
         .filter_map(|part| if part.kind == "parameter" { parts(part).into_iter().next() } else { Some(part) })
-        .filter(|parameter| is_parameter(parameter))
+        .filter(|parameter| is_parameter(parameter) && !is_this_parameter(parameter))
         .map(param)
         .collect()
 }

@@ -34,6 +34,12 @@ impl<'t> Typer<'t> {
         if !named && !matches!(&declared, TsType::Union(_)) {
             return declared;
         }
+        let any = declared.name() == Some("any");
+        if any && self.model.uses_of(binding).assigned()
+            && let Some(assigned) = self.after_assignment(node, binding)
+        {
+            return assigned;
+        }
         if let Some(computed) = self.computed(node, binding, &declared) {
             return computed;
         }
@@ -59,13 +65,21 @@ impl<'t> Typer<'t> {
     /// The type that the tests over `node` leave, when every test of the name is one of them, each
     /// can be read and the name is never written.
     fn computed(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> Option<TsType> {
-        if self.model.uses_of(binding).assigned() {
+        // a declared `any` stays `any` whatever is assigned to it, so only a test after the last
+        // assignment narrows it, which `after_assignment` has settled
+        if self.model.uses_of(binding).assigned() && declared.name() != Some("any") {
             return None;
         }
         let all = self.expand(declared, 0);
         let tests = self.tests_over(node);
+        // a test that an assignment undid is left out, so the later ones read `any`
+        let reassigned = declared.name() == Some("any") && self.model.uses_of(binding).assigned();
         let mut kept = all.clone();
-        for test in &tests {
+        let holds = |test: &&Test<'t>| {
+            let (Test::Condition(condition, _) | Test::Cases(condition, ..)) = test;
+            !(reassigned && self.assigned_since(node, binding, condition.span.end_offset()))
+        };
+        for test in tests.iter().filter(holds) {
             kept = match test {
                 Test::Condition(condition, outcome) => self.keep(kept, condition, *outcome, binding)?,
                 Test::Cases(subject, values, equal) => self.cases(kept, (subject, values), *equal, binding)?,
@@ -251,19 +265,19 @@ fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {
     outer.span.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.span.end_offset()
 }
 
-fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
+pub(super) fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     contains_span(outer, &inner.span)
 }
 
 /// Whether `node` holds a jump of its own, outside the functions nested in it.
-fn jumps(node: &SyntaxNode) -> bool {
+pub(super) fn jumps(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement")
         || (!FUNCTION_KINDS.contains(&node.kind.as_str()) && node.children.iter().any(jumps))
 }
 
 /// Whether a loop is written to run for ever: `while (true)`, `do ... while (true)` or a `for`
 /// without a test.
-fn endless(statement: &SyntaxNode) -> bool {
+pub(super) fn endless(statement: &SyntaxNode) -> bool {
     let inner = parts(statement);
     let is_true = |at: usize| inner.get(at).is_some_and(|test| always_holds(test));
     match inner.first().map(|first| text(first)).as_deref() {
@@ -279,7 +293,7 @@ fn endless(statement: &SyntaxNode) -> bool {
 }
 
 /// The kind of what a `statement` node holds.
-fn kind_of(statement: &SyntaxNode) -> &str {
+pub(super) fn kind_of(statement: &SyntaxNode) -> &str {
     parts(statement).first().map_or("", |inner| inner.kind.as_str())
 }
 

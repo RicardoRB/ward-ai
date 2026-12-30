@@ -113,27 +113,27 @@ fn typescript_and_javascript_read_the_declarations_of_each_other_warm_and_cold()
     ];
     let warm = project(&files, "typescript.require-array-sort-compare\", \"javascript.require-array-sort-compare");
     let none: &[&str] = &[];
-    // A call whose type is unknown is reported, so a removed file leaves its readers with findings.
-    let (script, used, both): (&[&str], &[&str], &[&str]) = (&["script.js"], &["use.ts"], &["script.js", "use.ts"]);
+    // A call whose type is unknown is not reported, so a removed file takes the findings of its readers.
+    let (script, used): (&[&str], &[&str]) = (&["script.js"], &["use.ts"]);
     assert!(found_in(&warm, "base").0.is_empty());
     // What JavaScript reads of the TypeScript declarations.
     after_each(&warm, vec![
         ("a comment above the TypeScript file", vec![Edit::Prepend("src/typed.ts", "// a note\n")], none),
         ("the bodies of the TypeScript file", vec![Edit::Write("src/typed.ts", TYPED_BODY)], none),
         ("the TypeScript function gives a list", vec![Edit::Write("src/typed.ts", TYPED_LISTS)], script),
+        ("the TypeScript file is removed", vec![Edit::Remove("src/typed.ts")], none),
+        ("the TypeScript file is added", vec![Edit::Write("src/typed.ts", TYPED_LISTS)], script),
+        ("the declarations move to JavaScript", vec![Edit::Remove("src/typed.ts"), Edit::Write("src/typed.js", UNTYPED)], none),
+        ("they move back to TypeScript", vec![Edit::Remove("src/typed.js"), Edit::Write("src/typed.ts", TYPED_LISTS)], script),
         ("it gives bytes again", vec![Edit::Write("src/typed.ts", TYPED)], none),
-        ("the TypeScript file is removed", vec![Edit::Remove("src/typed.ts")], both),
-        ("the TypeScript file is added", vec![Edit::Write("src/typed.ts", TYPED)], none),
-        ("the declarations move to JavaScript", vec![Edit::Remove("src/typed.ts"), Edit::Write("src/typed.js", UNTYPED)], both),
-        ("they move back to TypeScript", vec![Edit::Remove("src/typed.js"), Edit::Write("src/typed.ts", TYPED)], none),
     ]);
     // What TypeScript reads of the JavaScript barrel.
     after_each(&warm, vec![
         ("a comment above the barrel", vec![Edit::Prepend("src/barrel.js", "// a note\n")], none),
         ("the JavaScript barrel exports the list", vec![Edit::Write("src/barrel.js", LIST_EXPORT)], used),
+        ("the barrel is removed", vec![Edit::Remove("src/barrel.js")], none),
+        ("the barrel is added", vec![Edit::Write("src/barrel.js", LIST_EXPORT)], used),
         ("it exports the bytes again", vec![Edit::Write("src/barrel.js", BYTES_EXPORT)], none),
-        ("the barrel is removed", vec![Edit::Remove("src/barrel.js")], used),
-        ("the barrel is added", vec![Edit::Write("src/barrel.js", BYTES_EXPORT)], none),
         ("the export of the list moves to TypeScript", vec![Edit::Remove("src/barrel.js"), Edit::Write("src/barrel.ts", LIST_EXPORT)], used),
         ("the TypeScript barrel exports the bytes", vec![Edit::Write("src/barrel.ts", BYTES_EXPORT)], none),
         ("it moves back to JavaScript", vec![Edit::Remove("src/barrel.ts"), Edit::Write("src/barrel.js", BYTES_EXPORT)], none),

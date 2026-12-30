@@ -12,10 +12,12 @@ mod locator;
 mod members;
 mod model;
 mod operators;
+mod outline;
 mod parse;
 mod program;
 mod read;
 mod refs;
+mod takes_any;
 mod tree;
 mod typer;
 mod unit;
@@ -56,24 +58,31 @@ pub struct NativeNodeTypeFacts {
     program: Arc<Program>,
     frontend: Arc<dyn LanguageFrontend>,
     scopes: Arc<dyn ScopeAnalysis>,
-    may_be_undefined: IndexOption,
+    may_be_undefined: CompilerOption,
+    bind_gives_any: CompilerOption,
 }
 
-/// Whether an element read by index in the file at a path may be `undefined`.
-pub type IndexOption = Box<dyn Fn(&str) -> bool + Send + Sync>;
+/// What a compiler option says of the file at a path.
+pub type CompilerOption = Box<dyn Fn(&str) -> bool + Send + Sync>;
 
 impl NativeNodeTypeFacts {
     /// The facts over `program`, parsing units with `frontend` and resolving their names with
     /// `scopes`.
     #[must_use]
     pub fn new(program: Arc<Program>, frontend: Arc<dyn LanguageFrontend>, scopes: Arc<dyn ScopeAnalysis>) -> Self {
-        Self { program, frontend, scopes, may_be_undefined: Box::new(|_| false) }
+        Self { program, frontend, scopes, may_be_undefined: Box::new(|_| false), bind_gives_any: Box::new(|_| false) }
     }
 
     /// The facts with `may_be_undefined` read for each unit, as `noUncheckedIndexedAccess` sets it.
     #[must_use]
-    pub fn with_index_option(self, may_be_undefined: IndexOption) -> Self {
+    pub fn with_index_option(self, may_be_undefined: CompilerOption) -> Self {
         Self { may_be_undefined, ..self }
+    }
+
+    /// The facts with `bind_gives_any` read for each unit, as `strictBindCallApply` sets it.
+    #[must_use]
+    pub fn with_bind_option(self, bind_gives_any: CompilerOption) -> Self {
+        Self { bind_gives_any, ..self }
     }
 }
 
@@ -94,7 +103,7 @@ impl TypeFacts for NativeNodeTypeFacts {
         let scopes = self.scopes.analyze(unit, tree);
         let module = self.program.unit_module(unit.path(), read::read(tree, unit.text()));
         let model = UnitModel::new(tree, &scopes, module);
-        let members = Members::new(Arc::clone(&self.program));
+        let members = Members::new(Arc::clone(&self.program), (self.bind_gives_any)(unit.path()));
         let typer = Typer::new(&model, &members, (self.may_be_undefined)(unit.path()));
         let builder = FactBuilder::new(&typer, unit.path());
         let facts: BTreeMap<String, _> = spans.iter().filter_map(|span| builder.at(span, kinds).map(|known| (UnitTypeFacts::key(span), known))).collect();

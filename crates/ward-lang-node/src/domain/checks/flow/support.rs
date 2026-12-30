@@ -140,7 +140,7 @@ fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>
 }
 
 /// A class declaration, or a class expression in either grammar's shape.
-pub(super) fn is_class(node: &SyntaxNode) -> bool {
+pub(in crate::domain::checks) fn is_class(node: &SyntaxNode) -> bool {
     node.kind == "classDeclaration"
         || node.kind == "singleExpression"
         && node.children.iter().any(|child| child.kind == "'class'")

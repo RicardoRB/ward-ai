@@ -46,6 +46,36 @@ pub fn widen(ty: TsType) -> TsType {
     }
 }
 
+/// The result of a function that returns values of the types `returned` and nothing else: as the
+/// compiler does, a choice of two or more literals of one type keeps them, and every other result
+/// is widened.
+pub fn inferred_result(returned: &[TsType]) -> TsType {
+    let members: Vec<&TsType> = returned.iter().flat_map(|ty| if let TsType::Union(parts) = ty { parts.iter().collect() } else { vec![ty] }).collect();
+    let keep = is_choice_of_literals(&members);
+    let mut distinct: Vec<TsType> = Vec::new();
+    for ty in members {
+        let ty = if keep { ty.clone() } else { widen(ty.clone()) };
+        if !distinct.iter().any(|seen| seen.print() == ty.print()) {
+            distinct.push(ty);
+        }
+    }
+    if distinct.len() == 1 { distinct.remove(0) } else { TsType::Union(distinct) }
+}
+
+/// Whether `members` are two or more different literals of one type, `null` and `undefined` aside.
+fn is_choice_of_literals(members: &[&TsType]) -> bool {
+    let mut base: Option<String> = None;
+    let one_type = members.iter().all(|ty| {
+        let Some(name) = ty.name() else { return false };
+        if matches!(name, "null" | "undefined") {
+            return true;
+        }
+        let widened = widen((*ty).clone()).print();
+        widened != name && *base.get_or_insert_with(|| widened.clone()) == widened
+    });
+    one_type && members.windows(2).any(|pair| pair[0].print() != pair[1].print())
+}
+
 fn widen_name(name: String, reference: Option<std::sync::Arc<super::program::NameRef>>) -> TsType {
     if name.starts_with('"') {
         return TsType::named(STRING);
