@@ -74,3 +74,33 @@ final class Inline {
     };
   }
 }
+
+final class Waited {
+  private final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+  synchronized void submitted() throws Exception {
+    pool.submit(() -> {
+      Thread.sleep(1);
+      return null;
+    }).get();
+  }
+
+  synchronized void held() throws Exception {
+    java.util.concurrent.Future<?> done = pool.submit(() -> {
+      Thread.sleep(2);
+      return null;
+    });
+    done.get();
+  }
+
+  synchronized void joined() throws Exception {
+    Thread worker = new Thread(() -> {
+      try {
+        Thread.sleep(3);
+      } catch (InterruptedException e) {
+      }
+    });
+    worker.start();
+    worker.join();
+  }
+}

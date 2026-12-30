@@ -43,3 +43,21 @@ final class Elsewhere {
     new Thread(later).start();
   }
 }
+
+final class JoinedOutside {
+  private final Object lock = new Object();
+
+  void run() throws Exception {
+    Thread worker;
+    synchronized (lock) {
+      worker = new Thread(() -> {
+        try {
+          Thread.sleep(1);
+        } catch (InterruptedException e) {
+        }
+      });
+      worker.start();
+    }
+    worker.join();
+  }
+}
