@@ -9,3 +9,9 @@ class Registry {
         return inner.size
     }
 }
+
+class Views {
+    val filled = mutableListOf(1).apply { add(2) }
+    val wide: MutableCollection<Int> = mutableListOf()
+    val again = mutableListOf(1).toList().toMutableList()
+}
