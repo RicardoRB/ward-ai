@@ -75,16 +75,25 @@ pub fn public_names(tree: &SyntaxNode) -> BTreeSet<String> {
     let mut comments = Vec::new();
     collect_comments(tree, &mut comments);
     let tokens = Tokens::of(tree);
+    let starts: Vec<usize> = (0..signed(tokens.len())).map(|i| tokens.span(i).start_offset()).collect();
+    // the brace depth before each token, counted once for every comment
+    let depths: Vec<i32> = (0..signed(tokens.len()))
+        .scan(0, |depth, i| {
+            let before = *depth;
+            *depth += i32::from(tokens.is_punctuation(i, "{")) - i32::from(tokens.is_punctuation(i, "}"));
+            Some(before)
+        })
+        .collect();
     comments
         .into_iter()
         .filter(|comment| {
-            let text = comment.fields.get("text").map_or("", String::as_str);
-            let tags = Tags::read(text);
-            (tags.has("public") || tags.has("beta")) && !trails_code(&tokens, comment)
+            let tags = Tags::read(comment.fields.get("text").map_or("", String::as_str));
+            tags.has("public") || tags.has("beta")
         })
         .filter_map(|comment| {
-            let first = first_token_after(&tokens, comment.span.end_offset())?;
-            (depth_at(&tokens, first) == 0).then(|| declared_name(&tokens, first)).flatten()
+            let next = starts.partition_point(|&start| start < comment.span.end_offset());
+            let trails = next.checked_sub(1).is_some_and(|last| tokens.span(signed(last)).end_line() == comment.span.start_line());
+            (!trails && depths.get(next) == Some(&0)).then(|| declared_name(&tokens, signed(next))).flatten()
         })
         .collect()
 }
@@ -94,14 +103,6 @@ fn collect_comments<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
         found.push(node);
     }
     node.children.iter().for_each(|child| collect_comments(child, found));
-}
-
-/// Whether a token of the code stands before `comment` on its line.
-fn trails_code(tokens: &Tokens<'_>, comment: &SyntaxNode) -> bool {
-    let start = comment.span.start_offset();
-    (0..signed(tokens.len()))
-        .map(|i| tokens.span(i))
-        .any(|span| span.end_offset() <= start && span.start_line() == comment.span.start_line())
 }
 
 /// The tags of each top-level declaration of `tree` that a JSDoc block documents, by name.
