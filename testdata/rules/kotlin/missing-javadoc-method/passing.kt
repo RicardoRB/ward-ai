@@ -47,6 +47,7 @@ fun locals() {
 
         fun extra() {}
     }
+    println(o)
 }
 
 /** Holds a task. */

@@ -29,4 +29,5 @@ fun scopes() {
     val o = object {
         inner class X
     }
+    println(o)
 }
