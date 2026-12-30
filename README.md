@@ -137,7 +137,7 @@ scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
 scoop install ward
 ```
 
-Debian, Ubuntu, Fedora and RHEL have a [`.deb` or an `.rpm`](https://ricardorb.github.io/ward-ai/getting-started/installation/#debian-and-ubuntu-deb).
+Debian, Ubuntu, Fedora and RHEL have a signed [`apt` or `dnf` repository](https://ricardorb.github.io/ward-ai/getting-started/installation/#debian-and-ubuntu-apt).
 
 **2. Set up your project.** The wizard asks for a preset, the checks, your coding agent, and the Git
 hooks:
