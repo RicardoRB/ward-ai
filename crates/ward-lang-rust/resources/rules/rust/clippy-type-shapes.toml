@@ -302,7 +302,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-seek-to-start-instead-of-rewind"
 kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #seek '(' (callParams (expression (pathInExpression .. #SeekFrom '::' #Start) '(' (callParams INTEGER_LITERAL/^0$/) ')')) ')')",

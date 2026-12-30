@@ -9,7 +9,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-assign-op-pattern"
 kinds = ["expression"]
 shape = [
   "(expression $a@chain '=' (expression $a '+'|'-'|'*'|'/'|'%'|'&'|'|'|'^' _))",
@@ -61,7 +61,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-explicit-iter-loop"
 kinds = ["iteratorLoopExpression"]
 shape = [
   "(iteratorLoopExpression 'for' _ 'in' (expression (expression ..) '.' #iter|iter_mut '(' ')') _)",
@@ -190,7 +190,7 @@ severity = "warning"
 category = "complexity"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-is-multiple-of"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '%' _) (comparisonOperator '=='|'!=') (expression INTEGER_LITERAL/^0$/))",

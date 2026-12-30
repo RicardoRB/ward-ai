@@ -43,7 +43,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-inspect"
 kinds = ["expression"]
 shape = [
   "(expression _ '.' #map|map_err '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression (blockExpression '{' (statements (+ (statement ..)) (expression $x)) '}'))))) ')')",
@@ -207,7 +207,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-bit-width"
 kinds = ["expression"]
 shape = [
   "(expression (expression (| (pathInExpression (pathExprSegment #size_of '::' (genericArgs ..))) (pathInExpression .. '::' (pathExprSegment #size_of '::' (genericArgs ..)))) '(' ')') '*' INTEGER_LITERAL/^8(?:_?(?:usize|u32|u64))?$/)",

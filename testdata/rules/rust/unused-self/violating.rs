@@ -11,3 +11,17 @@ impl Counter {
         value * 2
     }
 }
+
+impl Counter {
+    pub(crate) fn capacity(&self) -> usize {
+        CAPACITY
+    }
+
+    pub(super) fn is_closed(&self, state: &State) -> bool {
+        state.closed
+    }
+
+    fn duration(&self, ticks: u64) -> Duration {
+        Duration::from_millis(ticks)
+    }
+}

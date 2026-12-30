@@ -1,8 +1,10 @@
 //! The declarative checks that only Rust rules use, and the providers a Rust run registers.
+mod excused;
 mod magic_number;
 mod too_many_methods;
 pub mod taint;
 
+use crate::domain::excuses::{self, excusing};
 use crate::domain::fact_lints as facts;
 use crate::domain::flag_parameter::BooleanFlagParameterCheck;
 use crate::domain::lints;
@@ -45,7 +47,8 @@ fn runtime_sql() -> CheckFactory {
 fn zombie_processes() -> CheckFactory {
     CheckFactory::with_modifiers(|body: &RuleBody, table| {
         let inner = forbidden_node(body, table.clone())?;
-        Ok(BuiltCheck::Unit(facts::zombie_processes(Box::new(inner), body.required("message")?)))
+        let found = facts::zombie_processes(Box::new(inner), body.required("message")?);
+        Ok(BuiltCheck::Unit(excusing(found, excuses::zombie_processes)))
     })
 }
 
@@ -83,7 +86,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).chain(excused::checks()).collect()
     }
 }
 

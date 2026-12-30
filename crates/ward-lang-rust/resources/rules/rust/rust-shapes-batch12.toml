@@ -339,7 +339,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unused-async"
 kinds = ["function_"]
 shape = [
   "(function_ (functionQualifiers .. 'async' ..) ..)",
@@ -366,7 +366,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unused-self"
 kinds = ["blockExpression"]
 parent-shape = [
   "(function_ .. (| (selfParam ..) (functionParameters (selfParam ..) ..)) .. (blockExpression ..))",

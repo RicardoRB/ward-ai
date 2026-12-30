@@ -132,6 +132,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- 24 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
+  guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer

@@ -3,3 +3,9 @@ fn spin(ready: bool) {
         work();
     }
 }
+
+fn watched(ready: bool) {
+    while ready {
+        log!("waiting {}", ready);
+    }
+}

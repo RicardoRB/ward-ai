@@ -10,7 +10,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-get-unwrap"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #get|get_mut '(' _ ')') '.' #unwrap '(' ')')",
