@@ -35,6 +35,23 @@ fn identifiers_in_body(method: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
+/// Whether the method is the private `readObject` or `writeObject` that serialization calls: the
+/// JDK finds it by its one stream parameter, so the parameter stays whether or not it is used.
+fn serialization_hook(method: &SyntaxNode) -> bool {
+    let stream = match kid(method, IDENTIFIER).map(text).as_deref() {
+        Some("readObject") => "ObjectInputStream",
+        Some("writeObject") => "ObjectOutputStream",
+        _ => return false,
+    };
+    let types: Vec<String> = kids(method, "formalParameters")
+        .into_iter()
+        .flat_map(all_descendants)
+        .filter(|p| p.kind == PARAMETER)
+        .filter_map(|p| kid(p, "typeType").map(text))
+        .collect();
+    matches!(types.as_slice(), [only] if only.rsplit('.').next() == Some(stream))
+}
+
 fn unused_parameters(method: &SyntaxNode) -> Vec<Hit> {
     let named = identifiers_in_body(method);
     kids(method, "formalParameters")
@@ -55,7 +72,10 @@ pub fn unused_formal_parameter(check_all: bool) -> FindBoxed {
             .into_iter()
             .flat_map(|v| class_members(v.node))
             .filter(|m| check_all || holder_modifiers(m).iter().any(|w| w == "private"))
-            .filter_map(method_of)
+            .filter_map(|member| {
+                let private = holder_modifiers(member).iter().any(|w| w == "private");
+                method_of(member).filter(|method| !(private && serialization_hook(method)))
+            })
             .flat_map(unused_parameters)
             .collect()
     })

@@ -3,3 +3,14 @@ final class Helpers {
     System.out.println(text);
   }
 }
+
+final class Lookalikes {
+  private void readObject(String text) {
+  }
+
+  private void writeObject(ObjectOutputStream out, int extra) {
+  }
+
+  private void readThing(ObjectInputStream in) {
+  }
+}
