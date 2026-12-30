@@ -44,6 +44,10 @@ pub fn kdoc_method(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<
     let docs = KotlinDocs::new(root);
     let mut matches = Vec::new();
     for visit in visits_of(root, FUNCTION) {
+        // An override has the contract of the function it overrides, documented there.
+        if !has_no_modifier(visit.node, &["override"]) {
+            continue;
+        }
         let Some(kdoc) = docs.documenting(visit.node) else {
             continue;
         };
@@ -66,12 +70,15 @@ fn missing_tags(function: &SyntaxNode, kdoc: &str) -> Vec<String> {
     missing
 }
 
-/// Whether `kdoc` holds `@param`, whitespace and `name` that a word character does not continue,
-/// as the pattern `@param\s+<name>\b` finds it.
+/// Whether `kdoc` documents the parameter `name`: `@param`, whitespace and the name, which a word
+/// character does not continue, or the bracket form `@param[name]`, with or without a space.
 fn has_param_tag(kdoc: &str, name: &str) -> bool {
     kdoc.match_indices(PARAM_TAG).any(|(at, _)| {
         let after = &kdoc[at + PARAM_TAG.len()..];
         let rest = after.trim_start_matches(|c: char| c.is_ascii_whitespace());
+        if let Some(bracketed) = rest.strip_prefix('[') {
+            return bracketed.strip_prefix(name).is_some_and(|tail| tail.starts_with(']'));
+        }
         rest.len() < after.len()
             && rest
                 .strip_prefix(name)
@@ -102,7 +109,8 @@ fn returns_value(function: &SyntaxNode) -> bool {
     function.children.iter().any(|c| text_of(c) == ":")
         && children_of(function, "type")
             .into_iter()
-            .any(|ty| text(ty) != "Unit")
+            // `Unit` has one value and `Nothing` none, so neither has a result to describe.
+            .any(|ty| !["Unit", "kotlin.Unit", "Nothing", "kotlin.Nothing"].contains(&text(ty).as_str()))
 }
 
 /// Each public property that has no KDoc comment, outside the test source sets.

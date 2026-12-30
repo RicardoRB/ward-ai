@@ -1,7 +1,7 @@
 //! The KDoc checks that read the block tags of a comment: their order, the parameters they name,
 //! and the tags that have a replacement. The tags come from the shared Javadoc tag reader, which
 //! reads the same `@name description` rows in a KDoc comment.
-use super::super::super::javadoc::tags_of;
+use super::super::super::javadoc::{Tag, tags_of};
 use super::super::support::{KotlinDocs, children_of, first_name, has_no_modifier, text_of};
 use super::docs::parameter_names;
 use super::{visits_of, with_value};
@@ -35,7 +35,7 @@ pub fn kdoc_atclause_order(root: &SyntaxNode, _unit: &SourceUnit, message: &str)
     let mut matches = Vec::new();
     for kdoc in KotlinDocs::new(root).kdocs() {
         let mut previous: Option<usize> = None;
-        for tag in tags_of(kdoc) {
+        for tag in kdoc_tags(kdoc) {
             let Some(index) = TAG_ORDER.iter().position(|name| *name == tag.name) else {
                 continue;
             };
@@ -54,10 +54,23 @@ pub fn kdoc_deprecated_tag(root: &SyntaxNode, _unit: &SourceUnit, message: &str)
     KotlinDocs::new(root)
         .kdocs()
         .into_iter()
-        .flat_map(tags_of)
+        .flat_map(kdoc_tags)
         .filter(|tag| tag.name == DEPRECATED)
         .map(|tag| RuleMatch::at(tag.span, message))
         .collect()
+}
+
+/// The block tags of a KDoc comment. A tag written with its name in brackets and no space, such as
+/// `@param[name]`, is split into the tag and its description.
+fn kdoc_tags(kdoc: &SyntaxNode) -> Vec<Tag> {
+    let mut tags = tags_of(kdoc);
+    for tag in &mut tags {
+        if let Some(at) = tag.name.find('[') {
+            let subject = tag.name.split_off(at);
+            tag.description = format!("{subject} {}", tag.description).trim().to_owned();
+        }
+    }
+    tags
 }
 
 fn first_word(description: &str) -> &str {
@@ -87,8 +100,8 @@ pub fn kdoc_param_order(root: &SyntaxNode, _unit: &SourceUnit, message: &str) ->
         };
         let parameters = parameter_names(visit.node);
         let mut previous: Option<usize> = None;
-        for tag in tags_of(kdoc).into_iter().filter(|t| t.name == PARAM) {
-            let name = first_word(&tag.description);
+        for tag in kdoc_tags(kdoc).into_iter().filter(|t| t.name == PARAM) {
+            let name = param_name(&tag.description);
             let Some(index) = parameters.iter().position(|p| *p == name) else {
                 continue;
             };
@@ -112,8 +125,8 @@ pub fn kdoc_outdated_param(root: &SyntaxNode, _unit: &SourceUnit, message: &str)
         };
         let parameters = parameter_names(visit.node);
         let type_parameters = type_parameter_names(visit.node);
-        for tag in tags_of(kdoc).into_iter().filter(|t| t.name == PARAM) {
-            let name = first_word(&tag.description);
+        for tag in kdoc_tags(kdoc).into_iter().filter(|t| t.name == PARAM) {
+            let name = param_name(&tag.description);
             if !name.is_empty() && !parameters.contains(&name) && !type_parameters.contains(&name) {
                 matches.push(RuleMatch::at(tag.span, with_value(message, name)));
             }
@@ -171,7 +184,7 @@ pub fn kdoc_illegal_tag(root: &SyntaxNode, _unit: &SourceUnit, message: &str) ->
     docs.kdocs()
         .into_iter()
         .filter(|comment| docs.precedes_declaration(comment))
-        .flat_map(tags_of)
+        .flat_map(kdoc_tags)
         .filter(|tag| tag.name != DEPRECATED && !KDOC_TAGS.contains(&tag.name.as_str()))
         .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name)))
         .collect()
@@ -185,7 +198,7 @@ fn tags_not_on(root: &SyntaxNode, kinds: &[&str], banned: &[&str], message: &str
             continue;
         };
         matches.extend(
-            tags_of(kdoc)
+            kdoc_tags(kdoc)
                 .into_iter()
                 .filter(|tag| banned.contains(&tag.name.as_str()))
                 .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name))),
@@ -233,7 +246,7 @@ pub fn kdoc_type_param(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> 
         };
         let type_parameters = type_parameter_names(visit.node);
         let declared = [type_parameters.clone(), constructor_parameter_names(visit.node)].concat();
-        let tags: Vec<_> = tags_of(kdoc).into_iter().filter(|t| t.name == PARAM).collect();
+        let tags: Vec<_> = kdoc_tags(kdoc).into_iter().filter(|t| t.name == PARAM).collect();
         for tag in &tags {
             let name = param_name(&tag.description);
             if !name.is_empty() && !declared.contains(&name) {
@@ -268,7 +281,7 @@ pub fn kdoc_throws_order(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -
     let mut matches = Vec::new();
     for kdoc in KotlinDocs::new(root).kdocs() {
         let mut previous = String::new();
-        for tag in tags_of(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
+        for tag in kdoc_tags(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
             let name = first_word(&tag.description);
             if name.is_empty() {
                 continue;
@@ -293,7 +306,7 @@ pub fn kdoc_error_in_throws(root: &SyntaxNode, _unit: &SourceUnit, message: &str
             continue;
         };
         let body = ward_analysis_engine::domain::check::text(visit.node);
-        for tag in tags_of(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
+        for tag in kdoc_tags(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
             let name = first_word(&tag.description);
             let simple = name.rsplit('.').next().unwrap_or(name);
             if simple.ends_with("Error") && !body.contains(&format!("throw{simple}(")) {
