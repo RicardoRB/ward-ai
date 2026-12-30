@@ -30,3 +30,14 @@ pub mod inner {
 
 // o.unwrap()
 pub const WARD_1032_IN_A_STRING: &str = r##"o.unwrap()"##;
+
+pub const LIMIT: u32 = Some(1).unwrap();
+pub static NAME: u8 = Some(1).unwrap();
+
+pub const fn first(value: Option<u8>) -> u8 {
+    value.unwrap()
+}
+
+pub fn block() -> u8 {
+    const { Some(1).unwrap() }
+}
