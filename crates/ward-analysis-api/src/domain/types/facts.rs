@@ -345,9 +345,22 @@ pub struct SpanFacts {
     pub more: More,
 }
 
+/// What becomes of the code of a lambda given to a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lambdas {
+    /// It is compiled and run.
+    #[default]
+    Run,
+    /// A query provider translates it: the value is an `IQueryable` or a `DbSet` by the type
+    /// written for it.
+    Translated,
+}
+
 /// The facts that few spans have.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MoreFacts {
+    /// What becomes of the code of a lambda that the expression takes.
+    pub lambdas: Lambdas,
     /// What the compiler's resolution says about the span.
     pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
@@ -381,6 +394,7 @@ pub struct MoreFacts {
 pub struct More(Option<Box<MoreFacts>>);
 
 static NONE: MoreFacts = MoreFacts {
+    lambdas: Lambdas::Run,
     resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),

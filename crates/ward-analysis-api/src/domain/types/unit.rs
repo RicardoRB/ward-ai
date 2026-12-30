@@ -1,7 +1,7 @@
 //! The type facts of one file, looked up by span.
 
 use super::asked::{AskedSpans, OwnSpans};
-use super::facts::{CallTarget, ConstantValue, FieldRef, More, BuildTargets, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{Lambdas, CallTarget, ConstantValue, FieldRef, More, BuildTargets, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -48,6 +48,12 @@ impl UnitTypeFacts {
     pub fn with_project(mut self, project: Option<ProjectProperties>) -> Self {
         self.project = project.map(Arc::new);
         self
+    }
+
+    /// Whether the expression at `span` is a query that a provider translates.
+    #[must_use]
+    pub fn is_query(&self, span: &Span) -> bool {
+        self.facts.get(&Self::key(span)).is_some_and(|facts| facts.more.lambdas == Lambdas::Translated)
     }
 
     /// What the project that builds the file says about how it is built, when the file belongs to

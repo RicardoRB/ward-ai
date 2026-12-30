@@ -8,7 +8,7 @@
 //! modifier), internal or protected would get a wider access. A static member, or a property with
 //! an accessor of its own, cannot be given the parameter in its initializer.
 
-use super::project::{CSHARP_12, lang_major};
+use super::project::{CSHARP_12, built_lang_major};
 use super::tree::{TypeDecl, type_declarations};
 use crate::domain::modern::{statement, statements_of};
 use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text, tokens};
@@ -16,7 +16,7 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    if lang_major(types) < Some(CSHARP_12) {
+    if built_lang_major(types) < Some(CSHARP_12) {
         return Vec::new();
     }
     type_declarations(root)

@@ -1293,7 +1293,7 @@ check = "csharp-newer-form"
 form = "enum-generic"
 kinds = ["primary_expression"]
 shape = [
-  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier/^(?!T(?:[A-Z]\\w*)?$).*$/) ')')) ..) ')')",
+  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier) ')')) ..) ')')",
 ]
 message = "the enum type is written in typeof; call the generic overload, which is type safe and avoids the boxing"
 '''

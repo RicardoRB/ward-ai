@@ -4,7 +4,7 @@
 use crate::domain::paths;
 use crate::domain::project::{BuildTool, Framework, Language, Project};
 use ward_analysis_engine::domain::regex::StdBuiltin;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -85,118 +85,9 @@ fn project_file(folder: &Path) -> Option<(String, String)> {
     Some((first.file_stem()?.to_string_lossy().into_owned(), fs::read_to_string(first).ok()?))
 }
 
-/// What every project below `root` is built for, listed in a solution or not: its target
-/// frameworks and `LangVersion`, from its `.csproj` files and the `Directory.Build.props` and
-/// `Directory.Build.targets` above them (see [`surroundings`]). What an import Ward does not read
-/// may set is unknown where the project does not write it. Nothing is evaluated.
-pub fn build_settings(root: &Path) -> Vec<ProjectSettings> {
-    let mut folders = super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH);
-    folders.push(root.to_path_buf());
-    folders.sort();
-    folders.dedup();
-    let mut found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| folder_settings(root, folder)).collect();
-    add_linked(root, &folders, &mut found);
-    log::debug!("event=dotnet-build-settings projects={}", found.len());
-    found
-}
+mod build;
 
-/// What the project that owns `file` (the one in the nearest folder above it, up to `root`) is
-/// built for, as [`build_settings`] reads it; only the folders above the file are read.
-pub fn owning_build(root: &Path, file: &str) -> Option<ProjectSettings> {
-    root.join(file).parent()?.ancestors().take_while(|folder| folder.starts_with(root)).find_map(|folder| folder_settings(root, folder))
-}
-
-/// Adds, for each source folder or file that a project compiles from outside its own folder
-/// (`<Compile Include="..\Shared\A.cs" />`), what both that project and the one that owns the
-/// source are built for.
-fn add_linked(root: &Path, folders: &[PathBuf], found: &mut Vec<ProjectSettings>) {
-    let mut linked: BTreeMap<String, Vec<ProjectSettings>> = BTreeMap::new();
-    for folder in folders {
-        for text in project_files(folder).iter().filter_map(|file| fs::read_to_string(file).ok()) {
-            let Some(linker) = project_build(root, folder, &text) else { continue };
-            for source in linked_sources(root, folder, &text) {
-                linked.entry(source).or_default().push(linker.clone());
-            }
-        }
-    }
-    for (source, linkers) in linked {
-        let owner = found.iter().filter(|project| covers(&project.directory, &source)).max_by_key(|project| project.directory.len()).cloned();
-        let mut all = owner.into_iter().chain(linkers);
-        let Some(first) = all.next() else { continue };
-        let merged = all.fold(first, together);
-        found.retain(|project| project.directory != source);
-        found.push(ProjectSettings { directory: source, ..merged });
-    }
-}
-
-/// Whether the project in `directory` owns the source `path`.
-fn covers(directory: &str, path: &str) -> bool {
-    directory.is_empty() || directory == path || path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'))
-}
-
-/// The sources below `root` and outside `folder` that the project `text` compiles: each file, or
-/// for a pattern the folder before its first wildcard. A computed path is not followed.
-fn linked_sources(root: &Path, folder: &Path, text: &str) -> Vec<String> {
-    let uncommented = uncommented(text);
-    let included = elements(&uncommented).into_iter().filter(|element| element.name.eq_ignore_ascii_case("Compile")).filter_map(|element| attribute(element.attributes, "Include"));
-    let written: Vec<String> = included.flat_map(|list| list.split(';').map(|part| in_folders(part.trim(), folder, folder)).collect::<Vec<_>>()).collect();
-    written
-        .into_iter()
-        .filter(|path| !path.is_empty() && !is_computed(path))
-        .filter_map(|path| {
-            let fixed: PathBuf = Path::new(&path).components().take_while(|part| !part.as_os_str().to_string_lossy().contains('*')).collect();
-            let source = paths::normalize(&folder.join(fixed));
-            let outside = !source.starts_with(paths::normalize(folder));
-            outside.then(|| source.strip_prefix(paths::normalize(root)).ok().map(|path| path.to_string_lossy().replace('\\', "/"))).flatten()
-        })
-        .collect()
-}
-
-/// `path`, as written in a file of `at` that builds the project of `folder`, with the folders it names.
-fn in_folders(path: &str, at: &Path, folder: &Path) -> String {
-    path.replace("$(MSBuildThisFileDirectory)", &format!("{}/", at.display())).replace("$(MSBuildProjectDirectory)", &folder.display().to_string()).replace('\\', "/")
-}
-
-/// The settings of the projects of `folder`, none when it has none. Two projects of one folder that
-/// build the same files with other frameworks or another `LangVersion` give both.
-fn folder_settings(root: &Path, folder: &Path) -> Option<ProjectSettings> {
-    let texts = project_files(folder).into_iter().filter_map(|file| fs::read_to_string(file).ok());
-    let mut all = texts.filter_map(|text| project_build(root, folder, &text));
-    let first = all.next()?;
-    Some(all.fold(first, together))
-}
-
-/// What the project `text` of `folder` is built for, reading what MSBuild reads in its order: the
-/// nearest `Directory.Build.props`, the project, then the nearest `Directory.Build.targets`, each
-/// with what it imports where it imports it. The last value written wins.
-fn project_build(root: &Path, folder: &Path, text: &str) -> Option<ProjectSettings> {
-    let mut evaluation = Evaluation { folder, found: Properties::default() };
-    let around = |name: &str| nearest(folder, name).and_then(|file| Some((fs::read_to_string(&file).ok()?, file.parent()?.to_path_buf())));
-    if let Some((props, at)) = around(PROPS_FILE) {
-        evaluation.read(&props, Place { at: &at, conditional: false, depth: 0 });
-    }
-    evaluation.read(text, Place { at: folder, conditional: false, depth: 0 });
-    if let Some((targets, at)) = around(TARGETS_FILE) {
-        evaluation.read(&targets, Place { at: &at, conditional: false, depth: 0 });
-    }
-    let directory = folder.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
-    Some(ProjectSettings { directory, target_frameworks: evaluation.found.frameworks(), lang_version: evaluation.found.language(), ..ProjectSettings::default() })
-}
-
-/// The settings of a folder whose projects are `first` and `other`.
-fn together(mut first: ProjectSettings, other: ProjectSettings) -> ProjectSettings {
-    if first.target_frameworks.is_empty() || other.target_frameworks.is_empty() {
-        first.target_frameworks = Vec::new();
-    } else {
-        first.target_frameworks.extend(other.target_frameworks);
-        first.target_frameworks.sort();
-        first.target_frameworks.dedup();
-    }
-    if first.lang_version != other.lang_version {
-        first.lang_version = Some(UNKNOWN.to_owned());
-    }
-    first
-}
+pub use build::{build_settings, owning_build};
 
 /// The `.csproj` files of `folder`, sorted.
 fn project_files(folder: &Path) -> Vec<PathBuf> {
@@ -223,141 +114,6 @@ fn nearest(folder: &Path, name: &str) -> Option<PathBuf> {
     }
     None
 }
-
-/// What stands for a value that an import Ward does not read may have set; a later value of the
-/// project replaces it.
-const IMPORTED: &str = "$(imported)";
-
-/// The properties that say what a project is built for, as far as they are read.
-#[derive(Default)]
-struct Properties {
-    one: Option<String>,
-    several: Option<String>,
-    language: Option<String>,
-}
-
-impl Properties {
-    /// The target frameworks; none when they cannot be told, also when both properties are set.
-    fn frameworks(&self) -> Vec<String> {
-        let written = match (&self.one, &self.several) {
-            (Some(one), None) => one,
-            (None, Some(several)) => several,
-            _ => return Vec::new(),
-        };
-        known_frameworks(written.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect())
-    }
-
-    fn language(&self) -> Option<String> {
-        self.language.as_ref().map(|written| if written == IMPORTED { UNKNOWN.to_owned() } else { written.clone() })
-    }
-
-    /// Takes the property `element`, which a condition around the file decides when `conditional`.
-    fn take(&mut self, element: &Element<'_>, conditional: bool) {
-        let certain = !conditional && element.condition == Condition::Always;
-        let decided = |value: &str| {
-            if !certain {
-                return Some(UNKNOWN.to_owned());
-            }
-            (!value.is_empty()).then(|| value.to_owned())
-        };
-        if element.name.eq_ignore_ascii_case("TargetFramework") {
-            self.one = decided(element.value);
-            self.several.take_if(|several| several == IMPORTED);
-        } else if element.name.eq_ignore_ascii_case("LangVersion") {
-            self.language = decided(element.value);
-        } else if element.name.eq_ignore_ascii_case("TargetFrameworks") {
-            let chosen = conditional || element.condition == Condition::Chosen;
-            self.several = match element.value.strip_prefix(OWN_FRAMEWORKS) {
-                Some(_) if !chosen => self.added(element.value),
-                Some(_) => Some(UNKNOWN.to_owned()),
-                None => decided(element.value),
-            };
-            self.one.take_if(|one| one == IMPORTED);
-        }
-    }
-
-    /// `TargetFrameworks` after a value that adds literal targets to those written before it; with
-    /// or without the addition the project has no target outside this list.
-    fn added(&self, value: &str) -> Option<String> {
-        let before = self.several.as_deref().filter(|before| !is_computed(before));
-        match (before, addition(value)) {
-            (Some(before), Some(more)) => Some(format!("{before}{more}")),
-            _ => Some(UNKNOWN.to_owned()),
-        }
-    }
-
-    /// What an import that Ward does not read may leave behind.
-    fn unknown(&mut self) {
-        let imported = || Some(IMPORTED.to_owned());
-        (self.one, self.several, self.language) = (imported(), imported(), imported());
-    }
-}
-
-/// An `<Import>` element.
-struct Import {
-    project: String,
-    /// Its `Condition`, empty for none.
-    condition: String,
-}
-
-/// Where the text being read stands.
-#[derive(Clone, Copy)]
-struct Place<'p> {
-    /// The folder of its file.
-    at: &'p Path,
-    /// Whether a condition decides that it is read at all.
-    conditional: bool,
-    depth: usize,
-}
-
-/// The reading of the files that build the project of `folder`, in order.
-struct Evaluation<'p> {
-    folder: &'p Path,
-    found: Properties,
-}
-
-impl Evaluation<'_> {
-    fn read(&mut self, text: &str, place: Place<'_>) {
-        let uncommented = uncommented(text);
-        for element in elements(&uncommented) {
-            if element.name.eq_ignore_ascii_case("Import") {
-                self.import(&element, place);
-            } else {
-                self.found.take(&element, place.conditional);
-            }
-        }
-    }
-
-    /// Reads what an `<Import>` takes in: nothing for the toolset, the next file above for one of
-    /// the `Directory.Build` files, else the file it names. What cannot be followed may set anything.
-    fn import(&mut self, element: &Element<'_>, place: Place<'_>) {
-        let import = Import { project: attribute(element.attributes, "Project").unwrap_or_default().to_owned(), condition: attribute(element.attributes, "Condition").unwrap_or_default().trim().to_owned() };
-        if attribute(element.attributes, "Sdk").is_some() || TOOLSET.iter().any(|prefix| import.project.contains(prefix)) {
-            return;
-        }
-        let only_if_there = import.condition.strip_prefix("Exists('").and_then(|rest| rest.strip_suffix("')")).is_some_and(|path| !path.contains('\''));
-        let conditional = place.conditional || element.inside != Condition::Always || !import.condition.is_empty() && !only_if_there;
-        let surrounding = [PROPS_FILE, TARGETS_FILE].into_iter().find(|name| import.project.contains(name) && is_computed(&import.project));
-        let written = match surrounding {
-            Some(name) => place.at.parent().and_then(|above| nearest(above, name)),
-            None => Some(place.at.join(in_folders(&import.project, place.at, self.folder))),
-        };
-        let Some(file) = written else { return };
-        let followed = !is_computed(&file.to_string_lossy()) && !file.to_string_lossy().contains('*') && place.depth < IMPORT_DEPTH;
-        match fs::read_to_string(&file).ok().filter(|_| followed) {
-            Some(text) => self.read(&text, Place { at: file.parent().unwrap_or(place.at), conditional, depth: place.depth + 1 }),
-            // A build goes on without an optional file that is not there.
-            None if followed && only_if_there && !file.exists() => {}
-            None => self.found.unknown(),
-        }
-    }
-}
-
-/// The files of the .NET toolset that projects import, which set no version of a project.
-const TOOLSET: [&str; 5] = ["$(MSBuildToolsPath)", "$(MSBuildBinPath)", "$(MSBuildExtensionsPath", "$(VSToolsPath)", "$(MSBuildSDKsPath)"];
-
-/// How many imports deep a file is read.
-const IMPORT_DEPTH: usize = 4;
 
 /// The value of the attribute `name` among those of an element.
 fn attribute<'t>(written: &'t str, name: &str) -> Option<&'t str> {
@@ -418,6 +174,13 @@ struct Element<'t> {
     inside: Condition,
     /// Its attributes, as written.
     attributes: &'t str,
+    /// Whether it stands in a `PropertyGroup` outside every `Target`, so that it sets a property.
+    property: bool,
+    /// The conditions on it and on the elements around it, outermost first, each with the byte of
+    /// its element.
+    conditions: Vec<(usize, &'t str)>,
+    /// The text up to the next tag, as written.
+    raw: &'t str,
     /// The text up to the next tag, trimmed.
     value: &'t str,
 }
@@ -427,8 +190,8 @@ fn elements(text: &str) -> Vec<Element<'_>> {
     // A quoted attribute value may hold `>`, and the attributes may stand on several lines.
     static TAGS: OnceLock<StdBuiltin> = OnceLock::new();
     let tags = TAGS.get_or_init(|| StdBuiltin::new(r#"<(?P<end>/?)(?P<name>[A-Za-z_][\w.:-]*)(?P<attributes>(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(?P<empty>/?)>(?P<value>[^<]*)"#));
-    // For each open element, what it makes decide whether its content applies.
-    let mut open: Vec<Condition> = Vec::new();
+    // For each open element: what it makes decide whether its content applies, its name and its condition.
+    let mut open: Vec<Open<'_>> = Vec::new();
     let mut found = Vec::new();
     for tag in tags.captures_iter(text) {
         let part = |group: &str| tag.name(group).map_or("", |matched| matched.as_str());
@@ -438,20 +201,37 @@ fn elements(text: &str) -> Vec<Element<'_>> {
         }
         let name = part("name");
         let written = tag.name("attributes").map_or("", |matched| matched.as_str());
-        let own = has_condition(written);
-        found.push(Element { name, condition: condition_of(&open, own), inside: condition_of(&open, false), attributes: written, value: part("value").trim() });
+        let own = attribute(written, "Condition").filter(|condition| !condition.is_empty()).map(|condition| (tag.get(0).map_or(0, |all| all.start()), condition));
+        found.push(Element {
+            name,
+            condition: condition_of(&open, own.is_some()),
+            inside: condition_of(&open, false),
+            attributes: written,
+            property: open.last().is_some_and(|parent| parent.name == "PropertyGroup") && !open.iter().any(|around| around.name == "Target"),
+            conditions: open.iter().filter_map(|around| around.condition).chain(own).collect(),
+            raw: part("value"),
+            value: part("value").trim(),
+        });
         if part("empty").is_empty() {
-            open.push(frame(name, own));
+            open.push(Open { decides: frame(name, own.is_some()), name, condition: own });
         }
     }
     found
 }
 
+/// An element that is not closed yet.
+struct Open<'t> {
+    decides: Condition,
+    name: &'t str,
+    condition: Option<(usize, &'t str)>,
+}
+
 /// What decides an element inside the elements `open`, which has a condition of its own when `own`.
-fn condition_of(open: &[Condition], own: bool) -> Condition {
-    if open.contains(&Condition::Chosen) {
+fn condition_of(open: &[Open<'_>], own: bool) -> Condition {
+    let around = |decides| open.iter().any(|element| element.decides == decides);
+    if around(Condition::Chosen) {
         Condition::Chosen
-    } else if own || open.contains(&Condition::Stated) {
+    } else if own || around(Condition::Stated) {
         Condition::Stated
     } else {
         Condition::Always
@@ -477,11 +257,6 @@ fn attributes() -> &'static StdBuiltin {
 fn uncommented(text: &str) -> String {
     static COMMENT: OnceLock<StdBuiltin> = OnceLock::new();
     COMMENT.get_or_init(|| StdBuiltin::new(r"(?s)<!--.*?-->")).replace_all(text, "").into_owned()
-}
-
-/// Whether the attributes hold a `Condition` that is not empty; an empty one always holds.
-fn has_condition(written: &str) -> bool {
-    attributes().captures_iter(written).any(|found| &found["name"] == "Condition" && found.name("double").or_else(|| found.name("single")).is_some_and(|value| !value.as_str().is_empty()))
 }
 
 /// The value of the framework or `LangVersion` property `name`: unknown when a condition decides any
@@ -623,6 +398,7 @@ fn read_settings(text: &str) -> ProjectSettings {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use super::*;
 
     #[test]
@@ -927,5 +703,66 @@ mod tests {
         let settings: Vec<String> = project_settings(&root).into_iter().map(|project| project.directory).collect();
         fs::remove_dir_all(&root).expect("clean up");
         assert_eq!(settings, ["src/Other"]);
+    }
+
+    /// The frameworks of each entry of a tree of `files`, by directory.
+    fn built(name: &str, files: &[(&str, &str)]) -> BTreeMap<String, Vec<String>> {
+        let root = tree(name, files);
+        let found = build_settings(&root).into_iter().map(|project| (project.directory, project.target_frameworks)).collect();
+        fs::remove_dir_all(&root).expect("clean up");
+        found
+    }
+
+    fn targeting(moniker: &str, more: &str) -> String {
+        project(&format!("{}{more}", property(&format!("<TargetFramework>{moniker}</TargetFramework>"))))
+    }
+
+    fn compiles(include: &str) -> String {
+        format!("<ItemGroup><Compile Include=\"{include}\" /></ItemGroup>")
+    }
+
+    #[test]
+    fn a_default_for_an_empty_property_applies_only_where_nothing_set_it() {
+        let guarded = "<Project><PropertyGroup><TargetFramework Condition=\"'$(TargetFramework)' == ''\">net8.0</TargetFramework></PropertyGroup><PropertyGroup Condition=\"'$(LangVersion)' == ''\"><LangVersion>12</LangVersion></PropertyGroup></Project>";
+        assert_eq!(read_tree("default", &[("Directory.Build.props", guarded), ("src/App/App.csproj", SDK)]), known(&["net8.0"], Some("12")));
+        let after = targeting("net48", "<PropertyGroup><TargetFramework Condition=\"'$(TargetFramework)' == ''\">net8.0</TargetFramework></PropertyGroup>");
+        assert_eq!(read_tree("set-before", &[("src/App/App.csproj", &after)]), known(&["net48"], None));
+        let other = targeting("net48", "<PropertyGroup Condition=\"'$(Configuration)' == ''\"><TargetFramework>net8.0</TargetFramework></PropertyGroup>");
+        assert_eq!(read_tree("other-condition", &[("src/App/App.csproj", &other)]), known(&[], None));
+    }
+
+    #[test]
+    fn a_target_is_read_from_a_plain_property_and_only_from_a_property() {
+        let named = props("<Modern>net8.0</Modern><Latest>12</Latest>");
+        let app = project(&property("<TargetFrameworks>$(Modern);net9.0</TargetFrameworks><LangVersion>$(Latest)</LangVersion>"));
+        assert_eq!(read_tree("named", &[("Directory.Build.props", &named), ("src/App/App.csproj", &app)]), known(&["net8.0", "net9.0"], Some("12")));
+        let inside = targeting("net8.0", "<ItemGroup><ProjectReference Include=\"../B/B.csproj\"><TargetFramework>net48</TargetFramework></ProjectReference></ItemGroup><Target Name=\"T\"><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Target>");
+        assert_eq!(read_tree("metadata", &[("src/App/App.csproj", &inside)]), known(&["net8.0"], None));
+        assert_eq!(read_tree("spaces", &[("src/App/App.csproj", &targeting(" net8.0 ", ""))]), known(&[], None));
+    }
+
+    #[test]
+    fn a_project_is_found_at_any_depth_and_in_a_folder_named_build() {
+        let old = targeting("net48", "");
+        let new = targeting("net8.0", "");
+        let found = built("deep", &[("App.csproj", &new), ("a/b/c/d/e/Old.csproj", &old), ("build/Tool/Tool.csproj", &old)]);
+        assert_eq!(found["a/b/c/d/e"], ["net48"]);
+        assert_eq!(found["build/Tool"], ["net48"]);
+    }
+
+    #[test]
+    fn a_link_from_a_shared_file_a_pattern_or_a_computed_path_reaches_the_sources() {
+        let app = targeting("net8.0", "");
+        let from_props = format!("<Project>{}</Project>", compiles("$(MSBuildThisFileDirectory)Common.cs"));
+        let old = targeting("net48", "");
+        let found = built("from-props", &[("old/Directory.Build.props", &from_props), ("old/Old.csproj", &old), ("App/App.csproj", &app)]);
+        assert!(found.values().all(|targets| !targets.is_empty()), "{found:?}");
+        let pattern = targeting("net48", &compiles("..\\**\\*.cs"));
+        let found = built("pattern", &[("Old/Old.csproj", &pattern), ("App/App.csproj", &app)]);
+        assert_eq!(found["App"], ["net48", "net8.0"]);
+        let computed = targeting("net48", &compiles("$(Elsewhere)/Forms.cs"));
+        let found = built("computed", &[("Old/Old.csproj", &computed), ("App/App.csproj", &app), ("App/Ui/Forms.cs", "")]);
+        assert_eq!(found["App/Ui/Forms.cs"], Vec::<String>::new());
+        assert_eq!(found["App"], ["net8.0"]);
     }
 }

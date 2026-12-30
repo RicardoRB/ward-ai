@@ -15,6 +15,7 @@ mod modern;
 mod names;
 pub mod newer;
 mod ordering;
+mod query;
 pub mod scan;
 pub mod scopes;
 pub mod smells;
