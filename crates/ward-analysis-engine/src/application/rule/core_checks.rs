@@ -251,7 +251,8 @@ fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltChe
         pattern(body, "pattern")?,
         body.required("message")?,
         regex(body, "exempt-attribute")?,
-    )))
+    )
+    .without_shapes(shapes(body, "not-shape")?)))
 }
 
 /// The one character of the `escape` key, if the body has it.

@@ -56,3 +56,11 @@ B0 [entry] -> B1
   p:data
   s:param data @#parameter(0)
 B1 [exit]
+== Sub#IsOperator(0)
+graph Sub#IsOperator(0)
+B0 [entry] -> B1
+B1 [exit]
+== Sub#go(0)
+graph Sub#go(0)
+B0 [entry] -> B1
+B1 [exit]

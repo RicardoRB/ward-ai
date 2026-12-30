@@ -37,6 +37,8 @@ escape = '`'
 kinds = ["function_declaration"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
+# an override cannot be renamed
+not-shape = ["(function_declaration (function_head .. (^ 'override') ..) ..)"]
 pattern = '[a-z][a-zA-Z0-9]*'
 message = "method name '{value}' does not match the name pattern of this rule"
 '''
@@ -54,7 +56,8 @@ body = '''
 check = "identifier-pattern"
 escape = '`'
 kinds = ["constant_declaration", "variable_declaration"]
-not-modifiers = ["static"]
+# an override cannot be renamed
+not-modifiers = ["static", "override"]
 not-inside = ["code_block", "closure_expression"]
 name = "declaration_identifier"
 skip = ["attributes"]
@@ -118,7 +121,8 @@ not-modifiers = ["static"]
 not-inside = ["code_block", "closure_expression"]
 name = "declaration_identifier"
 skip = ["attributes"]
-pattern = '_?[a-z][a-z0-9]*+(?:[A-Z]++[a-z0-9]*+)*+'
+# an underscore may stand between two digits, as in a version number
+pattern = '_?[a-z](?:[a-z]|[0-9]++(?:_[0-9]++)*+)*+(?:[A-Z]++(?:[a-z]|[0-9]++(?:_[0-9]++)*+)*+)*+'
 message = "field name '{value}' does not match the name pattern of this rule"
 '''
 
