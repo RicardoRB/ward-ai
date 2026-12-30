@@ -9,3 +9,11 @@ func check(_ x: Int) -> Int {
 func other(_ x: Int) throws {
     if x > 1 { throw Failure.big } else { print("ok") }
 }
+func state() {
+    if flag { return } else { other() }
+}
+func counted() -> Int {
+    log()
+    if flag { return 1 } else { other() }
+    return 2
+}

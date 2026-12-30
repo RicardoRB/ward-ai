@@ -17,3 +17,25 @@ struct Row: View {
         Label { Text("Spot") } icon: { Image(systemName: "box.truck") }
     }
 }
+Image("lamp").accessibility(label: Text("Lamp"))
+Image(systemName: "bolt").accessibility(hidden: true)
+Image("lamp", label: Text("Lamp"))
+SwiftUI.Image("lamp")
+HStack {
+    Image("lamp")
+}
+.accessibilityElement(children: .combine)
+.accessibilityLabel("Lamp")
+Button(action: open) {
+    Image("lamp")
+}
+.accessibilityLabel("Open")
+NavigationLink(destination: Detail()) {
+    Image("lamp")
+    Text("Detail")
+}
+Label {
+    Text("Lamp")
+} icon: {
+    Image("lamp")
+}
