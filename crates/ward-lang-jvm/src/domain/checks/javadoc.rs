@@ -211,6 +211,10 @@ impl Row {
         while self.index > 0 && body.starts_with('*') {
             body = body[1..].trim();
         }
+        // More asterisks after the opening delimiter are decoration, not text.
+        if self.index == 0 && body.chars().all(|c| c == '*') {
+            body = "";
+        }
         body.to_owned()
     }
 }

@@ -5,3 +5,9 @@ class Violating {
   void run() {
   }
 }
+
+class Banner {
+  /*** Text after the banner.
+   */
+  int a;
+}

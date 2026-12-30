@@ -130,8 +130,12 @@ pub fn javadoc_content_location() -> FindBoxed {
                 while position < chars.len() && chars[position].is_whitespace() {
                     position += 1;
                 }
+                // A first line of asterisks alone, as in `/*****`, holds no text.
+                let decoration = chars[position.min(chars.len())..]
+                    .iter()
+                    .all(|c| *c == '*' || c.is_whitespace());
                 let closes = chars[position.min(chars.len())..].starts_with(&['*', '/']);
-                (position < chars.len() && !closes)
+                (position < chars.len() && !closes && !decoration)
                     .then(|| Hit::at(rows[0].at(position, comment.span)))
             })
             .collect()
