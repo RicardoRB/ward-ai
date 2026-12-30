@@ -161,6 +161,7 @@ shape = [
 not-shape = [
   "(catchBlock 'catch' '(' simpleIdentifier/^(?:_|ignore|expected)/ ..)",
   "(catchBlock 'catch' '(' _ ':' #InterruptedException|MalformedURLException|NumberFormatException|ParseException RPAREN ..)",
+  "(catchBlock 'catch' '(' _ ':' (userType .. (simpleUserType #InterruptedException|MalformedURLException|NumberFormatException|ParseException)) RPAREN ..)",
   "(catchBlock 'catch' '(' $\"e ':' _ RPAREN (^ $\"e))",
 ]
 message = "the caught exception is swallowed; log it, pass it as a cause, or rethrow it"
