@@ -7,3 +7,6 @@ struct Worker {
         return work(1) + work(2)
     }
 }
+func later(value: @escaping @autoclosure () -> String) { kept = value }
+func show(body: @escaping () -> String) { other(value: body()) }
+func mixed(body: @escaping () -> String) { later(tag: body()) }
