@@ -19,3 +19,33 @@ func commented() {
     let a = 1
     print(a, words)
 }
+func gather() {
+    var v1 = 0
+    var v2 = 0
+    var v3 = 0
+    var v4 = 0
+    var v5 = 0
+    mutate(&v1, &v2, &v3, &v4, &v5)
+}
+func time() {
+    var start = CFAbsoluteTimeGetCurrent()
+    step()
+    step()
+    step()
+    step()
+    print(start)
+    var began = Date()
+    step()
+    step()
+    step()
+    step()
+    print(began)
+}
+func snapshot() {
+    let before = count()
+    step()
+    step()
+    step()
+    step()
+    print(before)
+}

@@ -1,6 +1,7 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
 pub mod taint;
 
+use crate::domain::checks::distance;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
 use crate::domain::checks::flag_callers::FlagParameterCheck;
@@ -315,7 +316,8 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let max = body.integer("max")?;
             let message = body.required("message")?;
-            Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
+            let check = VariableDistanceCheck::new(max, message).with_rules(distance::measures_time);
+            Ok(BuiltCheck::Unit(Box::new(check)))
         }),
     );
     checks.insert(

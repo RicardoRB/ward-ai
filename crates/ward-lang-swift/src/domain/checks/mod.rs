@@ -12,6 +12,7 @@ pub mod contents;
 pub mod declarations;
 pub mod default_parameters;
 pub mod docs;
+pub mod distance;
 pub mod documentation;
 pub mod expressions;
 pub mod escaping;
