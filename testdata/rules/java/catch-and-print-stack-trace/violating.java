@@ -56,3 +56,19 @@ final class Loader {
 
   void read() throws Exception {}
 }
+
+final class SometimesRethrows {
+  void load(boolean strict) {
+    try {
+      read();
+    } catch (Exception e) {
+      e.printStackTrace();
+      if (!strict) {
+        return;
+      }
+      throw new IllegalStateException(e);
+    }
+  }
+
+  void read() throws Exception {}
+}

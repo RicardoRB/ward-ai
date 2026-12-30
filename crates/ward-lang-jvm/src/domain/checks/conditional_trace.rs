@@ -1,5 +1,6 @@
-//! A `printStackTrace` behind a condition, in a catch block that handles the error whatever the
-//! condition says: the trace is extra output for debugging, not what becomes of the error.
+//! A `printStackTrace` in a catch block that handles the error itself: it rethrows on every way out,
+//! or the call is behind a condition and the block handles the error whatever the condition says.
+//! The trace is extra output, not what becomes of the error.
 use super::jnodes::kid;
 use super::jsyntax::is_assignment;
 use super::support::all_descendants;
@@ -19,6 +20,9 @@ pub fn conditional_trace(visit: &Visit) -> bool {
         return false;
     };
     let inside = &visit.ancestors[at + 1..];
+    if !inside.iter().any(|node| node.kind == "lambdaExpression") && rethrows(visit.ancestors[at]) {
+        return true;
+    }
     if !inside.iter().any(|node| is_if(node)) {
         return false;
     }
@@ -30,6 +34,22 @@ pub fn conditional_trace(visit: &Visit) -> bool {
             .filter(|part| !inside.iter().any(|node| node.span == part.span))
             .any(handles)
     })
+}
+
+/// Whether every way out of the catch block throws: its last statement is a `throw`, and nothing
+/// in it returns or jumps.
+fn rethrows(clause: &SyntaxNode) -> bool {
+    let Some(block) = kid(clause, "block") else {
+        return false;
+    };
+    let last = block.children.iter().rev().find(|part| part.kind == "blockStatement");
+    let throws = last
+        .and_then(|part| kid(part, STATEMENT))
+        .is_some_and(|statement| statement.children.first().is_some_and(|c| c.kind == "'throw'"));
+    let leaves = all_descendants(block)
+        .into_iter()
+        .any(|node| matches!(node.kind.as_str(), "'return'" | "'break'" | "'continue'"));
+    throws && !leaves
 }
 
 fn is_if(node: &SyntaxNode) -> bool {
