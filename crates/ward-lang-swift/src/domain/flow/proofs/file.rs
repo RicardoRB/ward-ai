@@ -126,21 +126,15 @@ impl File {
             "function_name" => {
                 self.declared.insert(text(node));
             }
-            "identifier_pattern" => {
-                self.declared.insert(text(node));
-                if !in_body {
-                    *found.members.entry(text(node)).or_default() += 1;
-                }
-            }
-            "variable_name" => {
+            "identifier_pattern" | "variable_name" => {
                 self.declared.insert(text(node));
                 if !in_body {
                     *found.members.entry(text(node)).or_default() += 1;
                 }
             }
             "constant_declaration" => self.constant(node, in_body, found),
-            "pattern_initializer" => self.string_binding(node),
-            "parameter" => self.parameter(node, found),
+            "pattern_initializer" => string_binding(node, &mut self.strings),
+            "parameter" => parameter(node, &mut self.strings, found),
             kind if TYPE_DECLARATIONS.contains(&kind) => self.type_declaration(node, found),
             _ => {}
         }
@@ -157,30 +151,9 @@ impl File {
                 let Some(start) = bound(pattern) else { continue };
                 self.constants.insert(start);
                 if !in_body {
-                    found.shared.push((start, child(pattern, "pattern").map(|p| compact(p)).unwrap_or_default()));
+                    found.shared.push((start, child(pattern, "pattern").map(compact).unwrap_or_default()));
                 }
             }
-        }
-    }
-
-    /// `let name: String`, or `let name = … ?? "text"`.
-    fn string_binding(&mut self, node: &SyntaxNode) {
-        let annotated = child(node, "pattern").and_then(|p| child(p, "type_annotation")).is_some_and(string_type);
-        let defaulted = child(node, "initializer").and_then(|i| child(i, "expression")).is_some_and(defaults_to_text);
-        if annotated || defaulted {
-            self.strings.extend(bound(node));
-        }
-    }
-
-    fn parameter(&mut self, node: &SyntaxNode, found: &mut Collected) {
-        let name = child(node, "local_parameter_name").or_else(|| child(node, "external_parameter_name"));
-        let Some(start) = name.map(|n| n.span.start_offset()) else { return };
-        let Some(annotation) = child(node, "type_annotation") else { return };
-        if child(annotation, "'inout'").is_none() {
-            found.parameters.insert(start);
-        }
-        if string_type(annotation) {
-            self.strings.insert(start);
         }
     }
 
@@ -272,4 +245,25 @@ fn elements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         }
     }
     found
+}
+
+/// `let name: String`, or `let name = … ?? "text"`.
+fn string_binding(node: &SyntaxNode, strings: &mut HashSet<usize>) {
+    let annotated = child(node, "pattern").and_then(|p| child(p, "type_annotation")).is_some_and(string_type);
+    let defaulted = child(node, "initializer").and_then(|i| child(i, "expression")).is_some_and(defaults_to_text);
+    if annotated || defaulted {
+        strings.extend(bound(node));
+    }
+}
+
+fn parameter(node: &SyntaxNode, strings: &mut HashSet<usize>, found: &mut Collected) {
+    let name = child(node, "local_parameter_name").or_else(|| child(node, "external_parameter_name"));
+    let Some(start) = name.map(|n| n.span.start_offset()) else { return };
+    let Some(annotation) = child(node, "type_annotation") else { return };
+    if child(annotation, "'inout'").is_none() {
+        found.parameters.insert(start);
+    }
+    if string_type(annotation) {
+        strings.insert(start);
+    }
 }

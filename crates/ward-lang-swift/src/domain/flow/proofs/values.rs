@@ -18,8 +18,8 @@ pub(super) fn postfix(node: &SyntaxNode, file: &File) -> Vec<FlowSite> {
 
 /// `table[name]`: one of the literals of the table.
 fn element(node: &SyntaxNode, file: &File) -> Option<FlowSite> {
-    let [table, open, index, ..] = node.children.as_slice() else { return None };
-    if open.kind != "'['" || node.children.len() != 4 {
+    let [table, open, index, _close] = node.children.as_slice() else { return None };
+    if open.kind != "'['" {
         return None;
     }
     plain_name(index)?;
@@ -27,7 +27,7 @@ fn element(node: &SyntaxNode, file: &File) -> Option<FlowSite> {
 }
 
 /// The arguments of a call `name(…)`, with their labels.
-fn call<'a>(node: &'a SyntaxNode) -> Option<(String, Vec<&'a SyntaxNode>)> {
+fn call(node: &SyntaxNode) -> Option<(String, Vec<&SyntaxNode>)> {
     let [callee, clause] = node.children.as_slice() else { return None };
     if clause.kind != "function_call_argument_clause" {
         return None;
