@@ -20,10 +20,36 @@ pub fn quick_discouraged_call(root: &SyntaxNode) -> Vec<Span> {
     for call in descendants(root, "postfix_expression") {
         let Some(closure) = child(call, "trailing_closure").and_then(|t| child(t, "closure_expression")) else { continue };
         if callee(call).is_some_and(|name| GROUPS.contains(&name)) {
-            statements(closure).into_iter().filter(|s| discouraged(s)).for_each(|s| found.push(s.span));
+            check_statements(closure, &mut found);
         }
     }
     found
+}
+
+fn check_statements(closure: &SyntaxNode, found: &mut Vec<Span>) {
+    for statement in statements(closure) {
+        match generator(statement) {
+            Some(body) => check_statements(body, found),
+            None => found.extend(discouraged(statement).then_some(statement.span)),
+        }
+    }
+}
+
+/// The closure of a `forEach` that declares examples or groups, which is read as the group is.
+fn generator(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    let call = descendants(child(statement, "expression")?, "postfix_expression").into_iter().next()?;
+    if leaves(call.children.first()?).last().copied().and_then(token) != Some("forEach") {
+        return None;
+    }
+    let closure = descendants(call, "closure_expression").into_iter().next()?;
+    declares_examples(closure).then_some(closure)
+}
+
+fn declares_examples(closure: &SyntaxNode) -> bool {
+    descendants(closure, "postfix_expression")
+        .into_iter()
+        .filter_map(callee)
+        .any(|name| GROUPS.contains(&name) || matches!(name, "it" | "fit" | "xit" | "itBehavesLike"))
 }
 
 /// The name of the function a call expression names, for a plain `name(...)` or `name { }`.
