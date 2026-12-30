@@ -123,23 +123,21 @@ ward:rust/missing-fields-in-debug
 ward:rust/similar-names
 ward:rust/single-call-fn
 ward:rust/unnecessary-trailing-comma
-# fixable (#1375): {:?} and tracing `?field` escape line breaks, but the flow reads every argument of a log macro alike; read the specifier of each placeholder and leave Debug ones out; passing fixture needs: {:?}, {x:?}, {0:?}, {:#?}, a named `n = x` with {n:?}, `?x`; 1 of 2 judged labelled findings right, 3 undecided
+# opt-in (#1375): Debug placeholders no longer count, but most findings are a value of the local environment or command line, which only the project can call untrusted; 1 right, 0 wrong, 4 undecided on the corpora, and on 486 published packages 2 wrong (the name of an HTTP header, which holds no line break; fixed since) and 11 undecided
 ward:rust/log-forging
-# fixable (#1375): a braced name in a string that is no forgotten format argument (a route, a template) is reported; report it only when a local or parameter of that name is in scope, and not as the text searched for by replace; passing fixture needs: "/users/{id}" with no `id`, "{name}".replace and .replace("{name}", name); no labelled findings on the corpora
+# opt-in (#1375): reports only a string whose every braced name is a local or parameter in scope; no findings on the corpora and 3 on 486 published packages, all right: too few to prove 90 %, and always low confidence
 ward:rust/literal-string-with-formatting-args
-# fixable (#1375): every `for _ in x.drain(..)` is reported, also a String, a field, a `&mut` parameter or a collection used again; report only an owned local Vec, VecDeque or BinaryHeap (type facts) that is not used afterwards; passing fixture needs: those four, and a loop inside a loop; no labelled findings, and the corpus run has no type facts (#1359)
+# opt-in (#1375): reports only an owned local Vec, VecDeque or BinaryHeap that nothing names after the loop (type facts); no findings on the corpora nor on 486 published packages, so nothing proves its precision
 ward:rust/iter-with-drain
-# fixable (#1375): a fixed-size array or a type with its own Index is reported like a slice; report only a slice or Vec (type facts) and accept chunks_exact as a length check; passing fixture needs: [u8; 4], a newtype with Index, chunks_exact(3); no labelled findings, and the corpus run has no type facts (#1359)
+# opt-in (#1375): reports only a slice, a Vec or a boxed slice (type facts); no findings on the corpora; on 486 published packages 10 right and 3 wrong, all three fixed since, so no fresh sample proves 90 % yet
 ward:rust/missing-asserts-for-indexing
-# fixable (#1375): an end statement that uses a name bound by the `if let` pattern is reported, though it cannot move out; count those names like the branch's own `let`s; passing fixture needs: `if let Some(x) = a { log(x); } else { log(x); }` after other statements; no labelled findings on the corpora
-ward:rust/branches-sharing-code
-# fixable (#1375): reported also where the package's rust-version is below 1.58, which Ward now reads from Cargo.toml (facts/gate/msrv.rs); take the verdict from the facts; passing fixture needs: a package with rust-version = "1.57"; what stays is style; no labelled findings, and the corpus run has no type facts (#1359)
+# opt-in (#1375): a matter of style, so the owner decides on a preset; it reads the rust-version, the edition and the standard macro from the facts; all 49 findings on the corpora and 1,046 on 486 published packages are right
 ward:rust/uninlined-format-args
 # blocked (#1375): needs whether a MAC covers the ciphertext the cipher reads, often in another function; no findings on the corpora
 ward:rust/unauthenticated-cbc
 # blocked (#1375): needs repr(transparent) noted on a struct's type facts, since such a wrapper of a primitive is one access; no labelled findings on the corpora
 ward:rust/volatile-composites
-# blocked (#1375): needs a labelled corpus run with type facts (#1359); it decides from types, and no wrong shape was found in its code
+# opt-in (#1375): it decides from types, and no wrong shape was found in its code; measured with type facts, it has no findings on the corpora nor on 486 published packages, so nothing proves its precision
 ward:rust/coerce-container-to-any
 # blocked (#1375): needs a labelled corpus run; no wrong shape was found in their code; no labelled findings on the corpora
 ward:rust/suspicious-operation-groupings

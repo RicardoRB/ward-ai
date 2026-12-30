@@ -146,6 +146,10 @@ impl AnalysisCache for Keeping {
     fn finish(&self) {
         self.cache.finish();
     }
+
+    fn finish_after_edit(&self) {
+        self.cache.finish_after_edit();
+    }
 }
 
 #[cfg(test)]
@@ -180,6 +184,10 @@ mod tests {
         fn write(&self, key: &str, _: &str) {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).push(key.to_owned());
         }
+
+        fn finish_after_edit(&self) {
+            self.write("finished after an edit", "");
+        }
     }
 
     fn parse(faults: &ParseFaults, path: &str) -> ParseResult {
@@ -189,6 +197,13 @@ mod tests {
 
     fn keys(written: &Written) -> Vec<String> {
         written.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    #[test]
+    fn the_end_of_a_check_after_an_edit_reaches_the_cache_as_such() {
+        let written = Arc::new(Written::default());
+        ParseFaults::default().run(Arc::clone(&written) as Arc<dyn AnalysisCache>).cache().finish_after_edit();
+        assert_eq!(keys(&written), ["finished after an edit"]);
     }
 
     #[test]

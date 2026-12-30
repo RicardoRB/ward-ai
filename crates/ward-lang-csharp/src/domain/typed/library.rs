@@ -92,7 +92,7 @@ pub(super) fn call_parts(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxN
 }
 
 /// The arguments of `(a, b)`, the parentheses included in `list`.
-fn positional(list: &[SyntaxNode]) -> Option<Vec<&SyntaxNode>> {
+pub(super) fn positional(list: &[SyntaxNode]) -> Option<Vec<&SyntaxNode>> {
     let [open, rest @ ..] = list else { return None };
     if text(open) != "(" {
         return None;

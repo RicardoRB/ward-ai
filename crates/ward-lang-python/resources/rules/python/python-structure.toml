@@ -105,13 +105,8 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["if_stmt"]
-shape = [
-  "(if_stmt 'if' (comparison $x 'in' $s@chain) ':' (| (block NEWLINE INDENT (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE) DEDENT) (block (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE))))",
-]
-certainty = "low"
-message = "the membership test before remove can be replaced by discard when the collection is a set"
+check = "check-and-remove-from-set"
+message = "the membership test before remove can be replaced by discard"
 '''
 
 [[rules]]

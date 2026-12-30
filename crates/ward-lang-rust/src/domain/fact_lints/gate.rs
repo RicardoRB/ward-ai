@@ -26,3 +26,9 @@ pub fn boxed_local(message: String) -> Box<dyn RuleCheck> {
 pub fn needless_borrows_for_generic_args(message: String) -> Box<dyn RuleCheck> {
     noted(message, &["expression"], "gate:needless-borrow-for-generic-arg")
 }
+
+/// A loop that drains all of a local collection nothing reads afterwards.
+#[must_use]
+pub fn iter_with_drain(message: String) -> Box<dyn RuleCheck> {
+    noted(message, &["iteratorLoopExpression"], "gate:iter-with-drain")
+}

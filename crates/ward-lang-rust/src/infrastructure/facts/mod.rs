@@ -7,7 +7,9 @@
 //! This file holds the port's adapter ([`CompilerFacts`]) and the state of a project; the loaded
 //! database and the work of one file are in `session.rs`, the warm cache, its key and the cached
 //! read of the declarations in `cache.rs`, and the facts themselves in `queries.rs` (names) and
-//! `typed.rs` (types, calls, traits).
+//! `typed.rs` (types, calls, traits). The bodies too heavy for the type inference are told by
+//! `weight.rs`, decided by `decision.rs` and left out by
+//! `large.rs`.
 mod asm;
 mod attribute_names;
 mod borrows;
@@ -15,12 +17,15 @@ mod cache;
 mod code;
 mod constants;
 mod copies;
+mod decision;
 mod drop_parts;
 mod eviction;
+mod expansion;
 mod expression_types;
 mod exports;
 mod gate;
 mod imports;
+mod large;
 mod layout;
 mod lines;
 mod liveness;
@@ -37,6 +42,7 @@ mod typed;
 mod uninhabited;
 mod unsafe_ops;
 mod usage;
+mod weight;
 mod workspace;
 mod writers;
 mod written;
@@ -85,6 +91,8 @@ struct Project {
     flights: cache::Flights,
     hidden: Mutex<BTreeMap<String, Arc<queries::Names>>>,
     surfaces: OnceLock<Surfaces>,
+    /// Which bodies are too heavy, decided before the first key.
+    decided: OnceLock<decision::Decision>,
     cache: Option<Arc<dyn AnalysisCache>>,
     code: OnceLock<String>,
 }
@@ -145,6 +153,7 @@ impl Project {
             flights: cache::Flights::default(),
             hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
+            decided: OnceLock::new(),
             cache: context.cache.clone(),
             code: OnceLock::new(),
         }
@@ -152,6 +161,22 @@ impl Project {
 
     fn toolchain(&self) -> Option<&(PathBuf, PathBuf)> {
         self.toolchain.get_or_init(self.library).as_ref()
+    }
+
+    /// Takes the load of the run for the calling thread or the one it hands it to: no other is
+    /// started, and the load works out the crates of the files `lacking` at once.
+    fn claim_load(&self, lacking: Vec<String>) {
+        let files = lacking.len();
+        if self.wanted.set(lacking).is_err() {
+            log::debug!("event=rust_facts_prefetch_already_decided files={files}");
+        }
+        self.loading.store(true, Ordering::SeqCst);
+    }
+
+    /// Loads the analyzer on the calling thread.
+    fn load_now(&self) {
+        let loaded = self.session().is_some();
+        log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
     }
 }
 
@@ -263,21 +288,37 @@ impl TypeFacts for CompilerFacts {
 
     /// Loads the analyzer for the files that no run has missed as they are and that lack facts:
     /// this run misses them. A file that a run missed and that asked for no fact does not load it.
+    /// Nothing when a load of this run is already under way.
     fn load_ahead(&self, units: &[&SourceUnit]) {
         let Some(project) = &self.project else { return };
         let Some(cache) = &project.cache else { return };
+        if project.loading.load(Ordering::SeqCst) {
+            return;
+        }
         let new = |unit: &&&SourceUnit| project.positions.contains_key(unit.path()) && !cache.contains(&project.missed_key(unit));
         let lacking: Vec<String> = units.iter().filter(new).filter(|unit| project.lacks_facts(cache.as_ref(), unit)).map(|unit| unit.path().to_owned()).collect();
         if lacking.is_empty() {
             return;
         }
         log::debug!("event=rust_facts_prefetch_started files={} lacking_facts={} ahead=true", project.units.len(), lacking.len());
-        if project.wanted.set(lacking).is_err() {
-            log::debug!("event=rust_facts_prefetch_already_decided files={}", units.len());
+        project.claim_load(lacking);
+        project.load_now();
+    }
+
+    /// The load of [`Self::load_ahead`] for the files whose text no run has seen (see
+    /// [`Project::seen`]), which this run therefore misses and which lack facts.
+    fn load_early(&self, units: &[&SourceUnit]) -> Option<Box<dyn FnOnce() + Send>> {
+        let project = self.project.as_ref()?;
+        let cache = project.cache.as_ref()?;
+        let new = |unit: &&&SourceUnit| project.positions.contains_key(unit.path()) && !project.seen(cache.as_ref(), unit);
+        let unseen: Vec<String> = units.iter().filter(new).map(|unit| unit.path().to_owned()).collect();
+        if unseen.is_empty() {
+            return None;
         }
-        project.loading.store(true, Ordering::SeqCst);
-        let loaded = project.session().is_some();
-        log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
+        log::debug!("event=rust_facts_prefetch_started files={} lacking_facts={} early=true", project.units.len(), unseen.len());
+        project.claim_load(unseen);
+        let project = Arc::clone(project);
+        Some(Box::new(move || project.load_now()))
     }
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a
@@ -291,7 +332,7 @@ impl TypeFacts for CompilerFacts {
     /// What the compiler's facts of `unit` read of the other files: see [`Surfaces`].
     fn unit_digest(&self, unit: &SourceUnit) -> String {
         match &self.project {
-            Some(project) if unit.language() == AnalysisLanguage::Rust => project.surfaces().of(unit.path()),
+            Some(project) if unit.language() == AnalysisLanguage::Rust => project.file_digest(unit.path()),
             _ => String::new(),
         }
     }

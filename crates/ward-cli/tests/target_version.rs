@@ -114,3 +114,57 @@ fn a_version_test_is_reported_only_when_the_project_reaches_the_version_the_test
     assert!(!report.contains("\"file\":\"old/pkg/mod.py\""), "{report}");
     assert!(!report.contains("\"file\":\"undeclared/pkg/mod.py\""), "{report}");
 }
+
+const TIMEOUT_RULES: &str = "version = 1\n[select]\npreset = \"none\"\ninclude = [\"python.timeout-error-alias\"]\n";
+const TIMEOUTS: &str = "import asyncio\nimport socket\ntry:\n    pass\nexcept socket.timeout:\n    pass\ntry:\n    pass\nexcept asyncio.TimeoutError:\n    pass\n";
+const SOCKET_LINE: &str = "\"file\":\"mod.py\",\"line\":5";
+const ASYNCIO_LINE: &str = "\"file\":\"mod.py\",\"line\":9";
+
+fn requires(python: &str) -> String {
+    format!("[project]\nname = \"t\"\nrequires-python = \"{python}\"\n")
+}
+
+/// Whether the report holds the socket finding and the asyncio one.
+fn aliases_in(report: &str) -> (bool, bool) {
+    (report.contains(SOCKET_LINE), report.contains(ASYNCIO_LINE))
+}
+
+fn timeouts(pyproject: Option<&str>) -> Project {
+    let project = Project::new(TIMEOUT_RULES);
+    if let Some(text) = pyproject {
+        project.write("pyproject.toml", text);
+    }
+    project.write("mod.py", TIMEOUTS);
+    project
+}
+
+#[test]
+fn a_timeout_alias_is_reported_only_from_the_version_that_made_it_the_built_in_class() {
+    for (minimum, expected) in [(">=3.8", (false, false)), (">=3.10", (true, false)), (">=3.11", (true, true))] {
+        let report = timeouts(Some(&requires(minimum))).report();
+        assert_eq!(aliases_in(&report), expected, "{minimum}: {report}");
+        assert!(!report.contains("\"certainty\":\"low\""), "{report}");
+    }
+}
+
+#[test]
+fn a_timeout_alias_is_not_reported_when_no_version_can_be_read() {
+    let dynamic = "[project]\nname = \"t\"\ndynamic = [\"requires-python\"]\n";
+    for pyproject in [None, Some(requires("unknown")), Some(dynamic.to_owned())] {
+        let report = timeouts(pyproject.as_deref()).report();
+        assert_eq!(aliases_in(&report), (false, false), "{pyproject:?}: {report}");
+    }
+}
+
+#[test]
+fn a_changed_minimum_version_is_applied_to_the_cached_findings() {
+    let project = timeouts(Some(&requires(">=3.11")));
+    assert_eq!(aliases_in(&project.report()), (true, true));
+    project.write("pyproject.toml", &requires(">=3.8"));
+    let older = project.report();
+    assert_eq!(aliases_in(&older), (false, false), "{older}");
+    assert!(older.contains("event=ward-gate-cache analyzed=0 cached=1"), "the second run reads the cache: {older}");
+    project.write("pyproject.toml", &requires(">=3.11"));
+    let again = project.report();
+    assert_eq!(aliases_in(&again), (true, true), "{again}");
+}

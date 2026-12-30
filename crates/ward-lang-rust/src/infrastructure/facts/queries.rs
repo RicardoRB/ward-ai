@@ -3,6 +3,7 @@
 //! span that Ward's own syntax tree gives the same place.
 use super::attribute_names;
 use super::copies;
+use super::large::LeftOut;
 use super::lines::Lines;
 use super::surface::Surfaces;
 use super::tested::{self, Tests};
@@ -55,6 +56,8 @@ pub(super) struct Context<'a> {
     pub tests: &'a BTreeSet<FileId>,
     pub surfaces: &'a Surfaces,
     pub hidden: &'a Mutex<BTreeMap<String, Arc<Names>>>,
+    /// The bodies the database does not hold, whose names hide uses.
+    pub left_out: &'a LeftOut,
 }
 
 /// The facts of the unit at `path`, whose text is `text`, by span key; none for a file that the
@@ -162,7 +165,7 @@ impl<'a> Hidden<'a> {
         if let Some(known) = self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
             return Arc::clone(known);
         }
-        let names = Arc::new(hidden_in(&self.tests, self.context.files, path));
+        let names = Arc::new(hidden_in(&self.tests, self.context, path));
         self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&names));
         names
     }
@@ -175,7 +178,7 @@ fn mentions(token: &ra_ap_syntax::SyntaxToken, name: &str) -> bool {
 
 /// Whether `names` holds `name` itself or a part that a macro joins into it: `start*`, `*end` or
 /// `*middle*`.
-fn names_one(names: &BTreeSet<String>, name: &str) -> bool {
+pub(super) fn names_one(names: &BTreeSet<String>, name: &str) -> bool {
     let joins = |part: &String| match (part.strip_prefix('*'), part.strip_suffix('*')) {
         (Some(rest), Some(_)) => name.contains(rest.trim_end_matches('*')),
         (Some(end), None) => name.ends_with(end),
@@ -393,10 +396,15 @@ fn is_active(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
 /// What a file hides: the names inside an attribute or a macro call that cannot be expanded, every
 /// name of a file that an `include!` it holds names (the analyzer reads the included file as a file
 /// of its own, so the uses in it are never found as uses of the including module), and the names
-/// that the code which the configuration leaves out refers to.
-fn hidden_in(tests: &Tests<'_>, files: &BTreeMap<String, FileId>, path: &str) -> Names {
+/// that the code which the configuration leaves out refers to, and those of the bodies of the file
+/// that the database does not hold.
+fn hidden_in(tests: &Tests<'_>, context: &Context<'_>, path: &str) -> Names {
     let mut names = Names::default();
-    hide_file(tests, files, path, &mut names, &mut BTreeSet::new());
+    hide_file(tests, context.files, path, &mut names, &mut BTreeSet::new());
+    if let Some(bodies) = context.files.get(path).and_then(|file| context.left_out.file(*file)) {
+        names.shipped.extend(bodies.shipped.iter().cloned());
+        names.tests.extend(bodies.tests.iter().cloned());
+    }
     names
 }
 
@@ -482,7 +490,7 @@ fn searched(sema: &Semantics<'_, RootDatabase>, call: &ast::MacroCall) -> bool {
 
 /// The parts of names that a macro joins, as `[<ROCKET_ $route>]` writes them: `ROCKET_*` for the
 /// first part of a name, `*_ID` for the last and `*_MID_*` for one between.
-fn joined(node: &ra_ap_syntax::SyntaxNode) -> Vec<String> {
+pub(super) fn joined(node: &ra_ap_syntax::SyntaxNode) -> Vec<String> {
     let tokens: Vec<String> = node.descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| !token.kind().is_trivia()).map(|token| token.text().to_owned()).collect();
     let opens = (0..tokens.len()).filter(|&at| tokens[at] == "[" && tokens.get(at + 1).is_some_and(|next| next == "<"));
     opens.flat_map(|at| patterns(&name_parts(&tokens[at + 2..]))).collect()
@@ -534,7 +542,7 @@ fn holds_call(call: &ast::MacroCall) -> bool {
 }
 
 /// Every name of the file at `path` and of the files it includes in turn.
-fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
+pub(super) fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
     let Some(tree) = parse_once(sema, files, path, visited) else { return };
     names.extend(idents(tree.syntax()));
     for call in tree.syntax().descendants().filter_map(ast::MacroCall::cast) {
@@ -597,7 +605,7 @@ fn in_standard_path(words: &[(String, bool)], at: usize) -> bool {
 }
 
 /// The path of the file an `include!("file.rs")` in the file at `from` names, relative to it.
-fn included_path(call: &ast::MacroCall, from: &str) -> Option<String> {
+pub(super) fn included_path(call: &ast::MacroCall, from: &str) -> Option<String> {
     if call.path()?.segment()?.name_ref()?.text() != "include" {
         return None;
     }

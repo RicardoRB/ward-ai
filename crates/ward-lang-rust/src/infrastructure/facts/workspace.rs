@@ -223,10 +223,13 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>,
         .iter()
         .filter_map(|(path, _)| Some(((*path).to_owned(), vfs.file_id(&VfsPath::from(abs(&format!("{ROOT}/{path}"))))?.0)))
         .collect();
+    // The loader turns `\r\n` into `\n`; the units keep theirs, so that an offset of the database is
+    // one of the text the rules read.
+    let own: BTreeMap<FileId, &str> = units.iter().filter_map(|(path, text)| Some((*files.get(*path)?, *text))).collect();
     for (_, changed) in vfs.take_changes() {
         if let ra_ap_vfs::Change::Create(contents, _) | ra_ap_vfs::Change::Modify(contents, _) = changed.change {
             let text = match contents {
-                ra_ap_vfs::FileContents::Text { text, .. } => Some(text),
+                ra_ap_vfs::FileContents::Text { text, .. } => Some(own.get(&changed.file_id).map_or(text, |own| (*own).to_owned())),
                 ra_ap_vfs::FileContents::Binary(_) => None,
             };
             change.change_file(changed.file_id, text);

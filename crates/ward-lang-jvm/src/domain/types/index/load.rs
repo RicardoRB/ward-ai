@@ -12,7 +12,7 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, ProjectContext};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "7";
+const FORMAT: &str = "8";
 
 /// A Java or Kotlin file of the project and the digest of its text.
 pub(super) struct File<'a> {

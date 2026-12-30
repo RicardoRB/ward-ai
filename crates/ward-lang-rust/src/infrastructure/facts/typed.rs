@@ -23,6 +23,7 @@ use call_target::target;
 use spelling::{is_library, path_of, type_ref};
 
 use super::imports::Imports;
+use super::large::{File as LeftFile, LeftOut};
 use super::lines::Lines;
 use super::{uninhabited, unsafe_ops};
 use ra_ap_hir::{self as hir, HasAttrs, HasVisibility, ModuleDef, PathResolution, Semantics};
@@ -38,11 +39,14 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `project` is the file of each unit and the root files of the libraries; `spelling` gives the
-/// files that spell a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
-    let (files, libs) = project;
+/// `project` is the file of each unit, the root files of the libraries and the bodies the database
+/// does not hold; `spelling` gives the
+/// files that spell a name; `manifests` say which Rust version and edition the file's package supports.
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
+    let (files, libs, left_out) = project;
     let file = files.get(path)?;
+    let minimum = super::gate::msrv::of_file(manifests, path);
+    let captures = super::gate::msrv::captures(manifests, path);
     // Before `sema`, which borrows it for as long as it lives.
     let lines = Lines::new(text);
     let spelled_elsewhere = |name: &str| spelling(name).iter().any(|other| other != file);
@@ -56,9 +60,10 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let binary = !libs.contains(&krate.root_file(db));
-        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling), imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let own = left_out.file(*file);
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new(), captures };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, &spelled_elsewhere) {
+        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, (&spelled_elsewhere, own)) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         for (key, notes) in super::liveness::read(&sema, db, &lines, tree.syntax()) {
@@ -71,6 +76,9 @@ pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BT
         reader.drop_tainted();
         reader.drop_dependent();
         super::tested::drop_left_out(&sema, tree.syntax(), &lines, &mut reader.facts);
+        if let Some(bodies) = own {
+            bodies.drop_facts(&lines, &mut reader.facts);
+        }
         Some(reader.facts)
     })
 }
@@ -84,6 +92,8 @@ struct Reader<'a> {
     /// Whether the crate is a binary, whose items nothing outside it can name.
     binary: bool,
     pointers: pointers::Pointers<'a>,
+    /// The bodies of the file that the database does not hold.
+    left_out: Option<&'a LeftFile>,
     imports: Imports,
     facts: BTreeMap<String, SpanFacts>,
     /// The body each fact was read in, by where the body starts and ends.
@@ -94,6 +104,8 @@ struct Reader<'a> {
     tainted: BTreeSet<Body>,
     /// The patterns that bind names of a type that does not resolve, by body: only what depends on them is dropped.
     narrow: BTreeMap<Body, Vec<SyntaxNode>>,
+    /// The format macros of the file that may capture their arguments inline.
+    captures: super::gate::msrv::Captures,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -122,6 +134,9 @@ impl Reader<'_> {
         }
         if depth == 0 {
             self.captured_paths(call, node);
+        }
+        if let Some(path) = super::gate::capturing_macro(self.sema, self.db, call, self.captures) {
+            self.annotate(path.syntax(), super::gate::INLINE_CAPTURES);
         }
         let Some(expanded) = self.sema.expand_macro_call(call) else { return };
         if asm::nomem_with_pointer(self.sema, &expanded.value) {

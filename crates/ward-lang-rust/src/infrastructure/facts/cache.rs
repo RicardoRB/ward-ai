@@ -81,7 +81,7 @@ impl Flights {
 }
 
 /// The digest of `parts`, each framed by its length.
-fn framed_digest(parts: &[&str]) -> String {
+pub(super) fn framed_digest(parts: &[&str]) -> String {
     let mut framed = String::new();
     for part in parts {
         framed.push_str(&part.chars().count().to_string());
@@ -90,6 +90,11 @@ fn framed_digest(parts: &[&str]) -> String {
         framed.push(';');
     }
     sha256(&framed)
+}
+
+/// The key the read of the declarations of `unit` is kept under: its content and the facts' code.
+fn surface_key(code: &str, unit: &SourceUnit) -> String {
+    sha256(&format!("rust-surface;{code};{}", unit.text()))
 }
 
 impl Project {
@@ -136,14 +141,14 @@ impl Project {
     pub(super) fn stored_key(&self, unit: &SourceUnit, part: Part) -> String {
         let code = self.code.get_or_init(code::version);
         let surfaces = self.surfaces();
-        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()])
+        framed_digest(&["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &self.file_digest(unit.path()), surfaces.global(), part.name()])
     }
 
     /// The key that says a run has missed `unit` as it is, with what its facts read of the other
     /// files: a file without it is one that no run has analysed like this.
     pub(super) fn missed_key(&self, unit: &SourceUnit) -> String {
         let surfaces = self.surfaces();
-        framed_digest(&["rust-missed", unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global()])
+        framed_digest(&["rust-missed", unit.path(), unit.text(), &self.file_digest(unit.path()), surfaces.global()])
     }
 
     /// Whether `cache` keeps no facts of either part of `unit`.
@@ -164,11 +169,22 @@ impl Project {
         format!("{}:{stamp:?}:{ANALYZER}", sysroot.display())
     }
 
+    /// Whether a run may have seen the text of `unit`: the cache holds the read of its
+    /// declarations. When it does not, no entry holds a miss or facts of this text, so
+    /// [`Self::lacks_facts`] is true and no [`Self::missed_key`] exists. Both of those keys hold
+    /// the text and are made from [`Self::surfaces`], which writes this entry for every file
+    /// before it returns. So no such entry is written without it, whatever the other files declare.
+    /// Should the cache lose this entry and keep one of those, or not take it, a load is started
+    /// that no file may need; no answer changes.
+    pub(super) fn seen(&self, cache: &dyn AnalysisCache, unit: &SourceUnit) -> bool {
+        cache.contains(&surface_key(self.code.get_or_init(code::version), unit))
+    }
+
     /// The read of the declarations of `unit`: kept in the cache under the file's content and the
     /// facts' code, so a warm run parses only the files that changed.
     fn read_surface(&self, unit: &SourceUnit) -> surface::Read {
         let Some(cache) = &self.cache else { return surface::read(unit.text()) };
-        let key = sha256(&format!("rust-surface;{};{}", self.code.get_or_init(code::version), unit.text()));
+        let key = surface_key(self.code.get_or_init(code::version), unit);
         if let Some(read) = cache.read(&key).and_then(|text| surface::Read::decode(&text)) {
             return read;
         }

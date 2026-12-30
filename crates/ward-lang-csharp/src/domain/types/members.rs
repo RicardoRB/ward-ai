@@ -74,7 +74,9 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
         result.unresolved_methods += usize::from(base.library == Library::Partial);
         let (methods, fields, _) = declared(index, &ancestor, base);
         inherited.extend(methods.into_iter().filter(|m| m.name != ".ctor" && m.accessibility != Some(Accessibility::Private)));
-        result.inherited_fields.extend(fields.into_iter().filter(|f| f.accessibility != Some(Accessibility::Private)));
+        // A member of an interface that writes no modifier is public, not private.
+        let interface = base.kind == TypeKind::Interface;
+        result.inherited_fields.extend(fields.into_iter().filter(|f| interface || f.accessibility != Some(Accessibility::Private)));
     }
     result.inherited_methods = inherited.into();
     Some(Arc::new(result))

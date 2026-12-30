@@ -348,3 +348,8 @@ fn takes_rewritten_failure() {
     }
   }
 }
+
+async fn named_by_a_header(headers: HeaderMap) {
+  let name = headers.get("x-tool").unwrap().to_str().unwrap();
+  Command::new("sh").arg("-c").arg(name).status().unwrap();
+}

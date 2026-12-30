@@ -1,12 +1,14 @@
 //! Loops that build a set, a list or a dictionary one item at a time.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, FOR_STMT_PARTS, IF_STMT_PARTS};
 use super::comprehension_scope::{LoopParts, fits_comprehension};
+use super::containers::{Held, held};
 use super::created_collections::{Collection, appended_to, created_here};
 use super::read_after::read_after;
 use super::loop_index::FileIndex;
 use super::helpers::{bare_name, of_kinds, token_leaves, unwrap_any};
+use super::name_table::NameTable;
 use super::support::Hit;
-use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text};
+use super::statement_readers::{is_token, statement_lists, core, sole_statement, method_call, receiver_text, MethodCall};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{ScopeView, leaves, text};
 
@@ -55,7 +57,7 @@ fn simple_loops(root: &SyntaxNode) -> Vec<SimpleLoop<'_>> {
 }
 
 /// The loops whose one statement is `receiver.method(<the loop variable>)` for one of `methods`.
-fn loops_calling<'t>(root: &'t SyntaxNode, methods: &[&str]) -> Vec<(SimpleLoop<'t>, String)> {
+fn loops_calling<'t>(root: &'t SyntaxNode, methods: &[&str]) -> Vec<(SimpleLoop<'t>, MethodCall<'t>)> {
     simple_loops(root)
         .into_iter()
         .filter(|l| l.condition.is_none() && l.names.len() == 1)
@@ -63,7 +65,7 @@ fn loops_calling<'t>(root: &'t SyntaxNode, methods: &[&str]) -> Vec<(SimpleLoop<
             let call = method_call(l.statement)?;
             let [argument] = call.arguments.as_slice() else { return None };
             let own = text(argument) == l.names[0] && receiver_text(&call) != l.names[0];
-            (methods.contains(&call.method.as_str()) && own).then_some((l, call.method))
+            (methods.contains(&call.method.as_str()) && own).then_some((l, call))
         })
         .collect()
 }
@@ -73,7 +75,7 @@ fn loops_calling<'t>(root: &'t SyntaxNode, methods: &[&str]) -> Vec<(SimpleLoop<
 pub fn for_loop_set_mutations(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     loops_calling(root, &["add", "discard"])
         .into_iter()
-        .map(|(l, method)| Hit::with(l.node.span, if method == "add" { "update" } else { "difference_update" }))
+        .map(|(l, call)| Hit::with(l.node.span, if call.method == "add" { "update" } else { "difference_update" }))
         .collect()
 }
 
@@ -83,15 +85,27 @@ pub fn for_loop_writes(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     loops_calling(root, &["write"]).into_iter().map(|(l, _)| Hit::at(l.node.span)).collect()
 }
 
-/// A loop that appends each item of an iterable to a list unchanged.
+/// A loop that appends each item of an iterable to a list unchanged. `list()` cannot consume an
+/// asynchronous iterator, so an `async for` is left alone, and `append` is the method of many
+/// classes, so the receiver must be proven a list.
 #[must_use]
 pub fn manual_list_copy(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
-    let loops = loops_calling(root, &["append"]);
+    let mut loops = loops_calling(root, &["append"]);
+    loops.retain(|(l, _)| !is_async(&l.ancestors));
+    if loops.is_empty() {
+        return Vec::new();
+    }
+    let table = NameTable::of(root);
+    loops.retain(|(l, call)| held(&table, &l.ancestors, &call.receiver) == Held::List);
     if loops.is_empty() {
         return Vec::new();
     }
     let index = FileIndex::new(root, view.scopes());
     loops.into_iter().filter(|(l, _)| !l.variable_read_later(&index)).map(|(l, _)| Hit::at(l.node.span)).collect()
+}
+
+fn is_async(around: &[&SyntaxNode]) -> bool {
+    around.last().is_some_and(|parent| parent.kind == "async_stmt")
 }
 
 /// A loop that appends a changed or filtered item to a list the scope creates.

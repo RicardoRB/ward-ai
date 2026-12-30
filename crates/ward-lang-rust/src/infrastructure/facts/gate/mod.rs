@@ -7,10 +7,13 @@
 mod borrows;
 mod boxed;
 mod deref;
+mod drain;
+mod format;
 mod methods;
 mod owned;
 pub(super) mod msrv;
 
+pub(super) use format::{INLINE_CAPTURES, capturing_macro};
 use super::lines::Lines;
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
@@ -24,6 +27,7 @@ pub(super) const BOXED_LOCAL: &str = "gate:boxed-local";
 pub(super) const GENERIC_BORROW: &str = "gate:needless-borrow-for-generic-arg";
 pub(super) const GENERIC_TO_OWNED: &str = "gate:unnecessary-to-owned-for-generic-arg";
 pub(super) const AUTO_DEREF_RECEIVER: &str = "gate:explicit-auto-deref-receiver";
+pub(super) const ITER_WITH_DRAIN: &str = "gate:iter-with-drain";
 
 /// What each reader needs: the semantic model, the lines to place notes by, and the notes so far.
 pub(super) struct Notes<'a> {
@@ -50,6 +54,8 @@ pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDataba
             methods::chunks_exact(&mut notes, &call, minimum);
             borrows::method_call(&mut notes, &call);
             deref::receiver(&mut notes, &call);
+        } else if let Some(expression) = ast::ForExpr::cast(node.clone()) {
+            drain::drain_loop(&mut notes, &expression);
         } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
             borrows::call(&mut notes, &call);
         } else if let Some(implementation) = ast::Impl::cast(node.clone()) {

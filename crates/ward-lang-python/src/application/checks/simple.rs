@@ -219,6 +219,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("reimplemented-builtin", c::reimplemented_builtin),
     ("for-loop-set-mutations", c::for_loop_set_mutations),
     ("for-loop-writes", c::for_loop_writes),
+    ("check-and-remove-from-set", c::check_and_remove_from_set),
+    ("timeout-error-alias", c::timeout_error_alias),
     ("dict-init-mutate", c::dict_init_mutate),
     ("error-instead-of-exception", c::error_instead_of_exception),
     ("log-exception-outside-except-handler", c::log_exception_outside_except_handler),

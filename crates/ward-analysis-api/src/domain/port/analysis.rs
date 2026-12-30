@@ -24,6 +24,12 @@ pub trait AnalysisCache: Send + Sync {
 
     /// Called once when a run is done with the cache; a cache that grows keeps itself within its limit here.
     fn finish(&self) {}
+
+    /// Called in place of [`Self::finish`] by a run that analysed only edited files, which is on
+    /// the path of every edit: a cache may put off work whose cost grows with what it holds.
+    fn finish_after_edit(&self) {
+        self.finish();
+    }
 }
 
 /// The builtin names of a language for each environment.
@@ -331,6 +337,16 @@ pub trait TypeFacts: Send + Sync {
     /// misses them for sure, so the load can go beside the preparation that finds the other misses.
     /// Nothing by default, and nothing when no such file needs it.
     fn load_ahead(&self, _units: &[&SourceUnit]) {}
+
+    /// [`Self::load_ahead`] decided before anything is read of what the other files declare: the
+    /// load that the files among `units` are sure to need, for the caller to run beside the rest of
+    /// the run. The decision is made before this returns, on the calling thread, and reads nothing
+    /// of the other files. It may give a load only where [`Self::load_ahead`] would load; where it
+    /// cannot tell that from a unit alone it gives none and leaves the unit to
+    /// [`Self::load_ahead`]. Nothing by default.
+    fn load_early(&self, _units: &[&SourceUnit]) -> Option<Box<dyn FnOnce() + Send>> {
+        None
+    }
 
     /// Works ahead of the first ask about `unit`, of which the rules of the run will ask `kinds`.
     /// May block for as long as the work takes: the run calls it on a thread of its own, when the

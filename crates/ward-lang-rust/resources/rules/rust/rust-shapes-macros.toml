@@ -69,39 +69,11 @@ message = "the macro already borrows its arguments; pass the value without the l
 [[rules]]
 id = "ward:rust/uninlined-format-args"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["macroInvocationSemi", "macroInvocation"]
-shape = [
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
-]
-certainty = "low"
+check = "rust-uninlined-format-args"
 message = "the argument is a plain name that can sit inside the format string; write it between the braces"
 '''

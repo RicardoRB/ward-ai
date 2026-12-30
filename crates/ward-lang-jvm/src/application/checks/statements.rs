@@ -62,7 +62,7 @@ fn plain_checks<const N: usize>(table: [Plain; N]) -> Vec<(String, CheckFactory)
         .collect()
 }
 
-const PLAIN_FIRST: [Plain; 42] = [
+const PLAIN_FIRST: [Plain; 41] = [
     (
         "implicit-functional-interface",
         design::implicit_functional_interface,
@@ -82,7 +82,6 @@ const PLAIN_FIRST: [Plain; 42] = [
     ("inline-me", more_small::inline_me),
     ("exception-flow", class_rules::exception_flow),
     ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
-    ("delegating-override", class_rules::delegating_override),
     ("dead-store-in-return", class_rules::dead_store_in_return),
     (
         "consecutive-appends-should-reuse",
