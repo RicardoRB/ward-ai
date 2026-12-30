@@ -4,7 +4,7 @@
 use super::conditions::conditions;
 use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, first_argument, is_any,
-    is_array, is_primitive, type_of, value_kind,
+    is_array, is_number_text, is_primitive, named_kind, type_of, value_kind,
 };
 use crate::domain::checks::lint::text::{children_of, is_token, nodes_of, text_of};
 use crate::domain::checks::type_text::split_outer;
@@ -240,6 +240,15 @@ impl UnaryMinusCheck {
     }
 }
 
+/// Whether every member of the printed union is a number or a bigint, which `-` takes.
+fn is_numeric_union(ty: &TypeRef) -> bool {
+    ty.array_depth == 0
+        && ty.name.split('|').all(|member| {
+            let member = member.trim();
+            matches!(named_kind(member), Some(ValueKind::Number | ValueKind::Bigint)) || is_number_text(member)
+        })
+}
+
 impl TypedFind for UnaryMinusCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
         let unsafe_operand = |operand: &SyntaxNode| {
@@ -247,7 +256,7 @@ impl TypedFind for UnaryMinusCheck {
                 !matches!(
                     value_kind(ty),
                     ValueKind::Any | ValueKind::Number | ValueKind::Bigint | ValueKind::Never
-                )
+                ) && !is_numeric_union(ty)
             })
         };
         nodes_of(root, EXPRESSION)
