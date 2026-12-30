@@ -30,3 +30,13 @@ pub fn float_const_inside(x: f64) -> bool {
 pub fn integers_beside_a_float_constant(x: i32) -> bool {
     x < 1 || x > HIGH
 }
+
+mod ratio {
+    pub const LIMIT: f64 = 1.0;
+}
+
+const LIMIT: i32 = 9;
+
+pub fn outside_an_integer_limit(x: i32) -> bool {
+    x < 0 || x > LIMIT
+}

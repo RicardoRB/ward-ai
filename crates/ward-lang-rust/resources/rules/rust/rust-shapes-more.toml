@@ -330,17 +330,11 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-range-minus-one"
 kinds = ["expression"]
 shape = [
   "(expression _ '..=' (expression _ '-' INTEGER_LITERAL/^1$/))",
   "(expression _ '..=' (expression '(' (expression _ '-' INTEGER_LITERAL/^1$/) ')'))",
-]
-# The other range type only serves where it is iterated, indexes, or is the receiver of a method.
-parent-shape = [
-  "(iteratorLoopExpression 'for' _ 'in' ..)",
-  "(expression _ '[' _ ']')",
-  "(expression '(' _ ')')",
 ]
 certainty = "low"
 message = "the inclusive range ends one before its bound; write the exclusive range with .."
@@ -354,17 +348,11 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-range-plus-one"
 kinds = ["expression"]
 shape = [
   "(expression _ '..' (expression _ '+' INTEGER_LITERAL/^1$/))",
   "(expression _ '..' (expression '(' (expression _ '+' INTEGER_LITERAL/^1$/) ')'))",
-]
-# The other range type only serves where it is iterated, indexes, or is the receiver of a method.
-parent-shape = [
-  "(iteratorLoopExpression 'for' _ 'in' ..)",
-  "(expression _ '[' _ ']')",
-  "(expression '(' _ ')')",
 ]
 certainty = "low"
 message = "the range stops one before its end plus one; write the inclusive range with ..="

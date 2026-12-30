@@ -4,7 +4,7 @@ use super::ascii;
 use super::locals;
 use super::names::{SEQUENCE, UNKNOWN, classify, declared_text, element, impl_type, is_impl};
 use super::returns::{ReceiverTypes, ReturnTypes};
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{child, children, count_tokens, find, name, text};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use regex::Captures;
 use std::collections::{BTreeMap, BTreeSet};
@@ -418,12 +418,19 @@ fn free_functions(root: &SyntaxNode) -> BTreeMap<String, String> {
     types
 }
 
+/// Whether the attribute is `track_caller`, alone or under a `cfg_attr`; a string or a comment that says it is not.
+fn tracks_caller(attribute: &SyntaxNode) -> bool {
+    let Some(attr) = child(attribute, "attr") else { return false };
+    let path = child(attr, "simplePath").map(text).unwrap_or_default();
+    path == "track_caller" || path == "cfg_attr" && count_tokens(attr, "NON_KEYWORD_IDENTIFIER", "track_caller") > 0
+}
+
 fn collect(node: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &mut BTreeSet<String>) {
     if is_impl(node) || node.kind == "trait_" {
         return;
     }
     // A function that reports where it is called from moves that place when it is passed instead of called.
-    if node.kind == "item" && children(node, "outerAttribute").any(|a| text(a).contains("track_caller")) {
+    if node.kind == "item" && children(node, "outerAttribute").any(tracks_caller) {
         if let Some(function_name) = find(node, "function_").and_then(|f| child(f, "identifier")) {
             let key = name(function_name);
             types.remove(&key);

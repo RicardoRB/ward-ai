@@ -18,3 +18,27 @@ fn released_early(held: String, lock: Guard) {
     }
     rest();
 }
+
+fn after_a_closure(values: Vec<String>, item: String) {
+    values.iter().map(|item| item.len()).count();
+    {
+        let item = item;
+    }
+}
+
+fn after_an_arm(value: Option<String>, name: String) {
+    match value {
+        Some(name) => drop(name),
+        None => {}
+    }
+    {
+        let name = name;
+    }
+}
+
+fn frozen() {
+    let mut name = String::new();
+    name.push('a');
+    let name = name;
+    drop(name);
+}

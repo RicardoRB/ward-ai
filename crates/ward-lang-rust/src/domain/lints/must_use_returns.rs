@@ -1,46 +1,41 @@
 //! A function that returns a type of the file marked `#[must_use]`: the value cannot be dropped unnoticed already.
-use crate::domain::trees::{all, child, children, find, text};
-use std::collections::BTreeSet;
+use super::declared_paths::Declared;
+use crate::domain::trees::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The items and members of the file whose return type is such a type.
 pub fn must_use_returns(root: &SyntaxNode) -> Vec<Span> {
-    let marked: BTreeSet<String> = all_items(root)
-        .into_iter()
-        .filter(|item| children(item, "outerAttribute").any(|a| text(a).starts_with("#[must_use")))
-        .filter_map(|item| {
-            let visible = child(item, "visItem")?;
-            let definition = ["struct_", "enumeration", "union_"].iter().find_map(|kind| child(visible, kind))?;
-            find(definition, "identifier").map(text)
-        })
-        .collect();
+    let types = Declared::of(root, &["structStruct", "tupleStruct", "enumeration", "union_"], &["item", "associatedItem"]);
+    let mut marked = Vec::new();
+    marked_definitions(root, &mut marked);
     let mut found = Vec::new();
-    visit(root, &marked, &mut found);
+    visit(root, &types, &marked, &mut found);
     found
 }
 
-fn all_items(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let mut found = all(root, "item");
-    found.extend(all(root, "module").into_iter().flat_map(all_items_below));
-    found
-}
-
-fn all_items_below(module: &SyntaxNode) -> Vec<&SyntaxNode> {
-    module.children.iter().flat_map(all_items).collect()
-}
-
-fn visit(node: &SyntaxNode, marked: &BTreeSet<String>, found: &mut Vec<Span>) {
-    if matches!(node.kind.as_str(), "item" | "associatedItem") && returns_marked(node, marked) {
-        found.push(node.span);
+/// The places of the definitions below `node` that `#[must_use]` marks.
+fn marked_definitions(node: &SyntaxNode, found: &mut Vec<Span>) {
+    if node.kind == "item"
+        && children(node, "outerAttribute").any(|a| text(a).starts_with("#[must_use"))
+        && let Some(visible) = child(node, "visItem")
+    {
+        found.extend(visible.children.iter().flat_map(|c| std::iter::once(c).chain(&c.children)).map(|d| d.span));
     }
-    node.children.iter().for_each(|c| visit(c, marked, found));
+    node.children.iter().for_each(|c| marked_definitions(c, found));
 }
 
-fn returns_marked(member: &SyntaxNode, marked: &BTreeSet<String>) -> bool {
-    let function = child(member, "function_").or_else(|| child(member, "visItem").and_then(|v| child(v, "function_")));
-    function.and_then(|f| child(f, "functionReturnType")).is_some_and(|returned| {
-        let written = text(returned);
-        let name = written.trim_start_matches("->").split('<').next().unwrap_or_default();
-        marked.contains(name)
-    })
+fn visit(node: &SyntaxNode, types: &Declared<'_>, marked: &[Span], found: &mut Vec<Span>) {
+    if matches!(node.kind.as_str(), "item" | "associatedItem") {
+        let function =
+            child(node, "function_").or_else(|| child(node, "visItem").and_then(|v| child(v, "function_")));
+        let returned = function.and_then(|f| child(f, "functionReturnType")).map(text);
+        let named = returned.and_then(|written| {
+            let name = written.trim_start_matches("->").split('<').next().unwrap_or_default().to_owned();
+            types.resolve(&name, node.span)
+        });
+        if named.is_some_and(|definition| marked.contains(&definition.span)) {
+            found.push(node.span);
+        }
+    }
+    node.children.iter().for_each(|c| visit(c, types, marked, found));
 }

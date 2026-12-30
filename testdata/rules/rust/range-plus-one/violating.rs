@@ -15,3 +15,7 @@ fn used(v: &[u8], n: usize) {
     let b: Vec<usize> = (0..n + 1).collect();
     let c = (0..(n + 1)).contains(&n);
 }
+
+fn mapped(n: usize) -> usize {
+    (0..n + 1).rev().count()
+}

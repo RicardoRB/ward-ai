@@ -305,7 +305,7 @@ shape = [
 ]
 not-shape = [
   # These cannot overflow or panic: a division by a literal other than zero, adding zero, multiplying by one.
-  "(expression _ '/'|'%'|'/='|'%=' (expression (literalExpression INTEGER_LITERAL/^(?!0+(_|[ui]|$))/)))",
+  "(expression _ '/'|'%'|'/='|'%=' (expression (literalExpression INTEGER_LITERAL/^(?!0[xob]?[0_]*([ui][0-9a-z]*)?$)/)))",
   "(expression _ '+'|'-'|'+='|'-=' (expression (literalExpression INTEGER_LITERAL/^0$/)))",
   "(expression (expression (literalExpression INTEGER_LITERAL/^0$/)) '+' _)",
   "(expression _ '*'|'*=' (expression (literalExpression INTEGER_LITERAL/^1$/)))",

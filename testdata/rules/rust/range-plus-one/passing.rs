@@ -19,3 +19,8 @@ fn bounds(n: usize) -> std::ops::Range<usize> {
     take(0..n + 1);
     0..n + 1
 }
+
+fn typed(n: usize) -> Range<usize> {
+    let r: Range<usize> = (0..n + 1);
+    r
+}

@@ -32,3 +32,17 @@ pub struct Handle {
 }
 
 unsafe impl Send for Handle {}
+
+struct Bounded<T> {
+    first: *mut T,
+    all: Vec<T>,
+}
+
+unsafe impl<T: Send> Send for Bounded<T> {}
+
+struct Pointers<T> {
+    first: *mut T,
+    marker: std::marker::PhantomData<T>,
+}
+
+unsafe impl<T> Send for Pointers<T> {}

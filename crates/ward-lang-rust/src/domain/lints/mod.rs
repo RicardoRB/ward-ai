@@ -6,6 +6,8 @@ mod array_commas;
 mod bindings;
 mod boxed_sizes;
 mod condvar;
+mod declared_paths;
+mod values;
 mod exact_arithmetic;
 mod float_bounds;
 mod branches;
@@ -37,6 +39,7 @@ mod recursion;
 mod recursion_params;
 mod redundant_comparisons;
 mod returned_references;
+mod range_bounds;
 mod range_writes;
 mod rebinding;
 mod shadowing;
@@ -127,6 +130,7 @@ pub use range_writes::writes_that_leave;
 pub use rebinding::moves_into_blocks;
 pub use shape_exemptions::{Exempt, exempting};
 pub use uninit_types::arrays_of_uninit;
+pub use range_bounds::ranges_of_fixed_type;
 pub use sql_format::without_constant_text;
 
 /// A `#[test]` attribute in a documentation example that rustdoc runs.

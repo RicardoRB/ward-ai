@@ -16,3 +16,5 @@ mod maybe_tests {
 }
 
 use preload::shapes::*;
+
+use interprelude_data::types::*;

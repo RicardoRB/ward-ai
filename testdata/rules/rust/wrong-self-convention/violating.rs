@@ -45,3 +45,12 @@ mod other {
         }
     }
 }
+
+#[derive(Clone, Copy)]
+struct Stamp(u8);
+
+impl other::Stamp {
+    fn to_bytes(self) -> u8 {
+        self.0
+    }
+}

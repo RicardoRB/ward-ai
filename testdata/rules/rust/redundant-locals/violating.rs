@@ -23,3 +23,21 @@ fn in_loop(names: Vec<String>) {
         let name = name;
     }
 }
+
+#[derive(Clone, Copy)]
+struct Point(u8, u8);
+
+fn copies(pair: (u8, u8), limit: Option<u32>, at: Point) {
+    {
+        let pair = pair;
+        let limit = limit;
+        let at = at;
+    }
+}
+
+fn around_a_nested_function(count: u32) {
+    fn helper(count: String) {}
+    {
+        let count = count;
+    }
+}

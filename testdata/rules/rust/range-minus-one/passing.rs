@@ -18,3 +18,8 @@ fn bounds(n: usize) -> std::ops::RangeInclusive<usize> {
     take(0..=n - 1);
     0..=n - 1
 }
+
+fn typed(n: usize) -> RangeInclusive<usize> {
+    let r: RangeInclusive<usize> = (0..=n - 1);
+    r
+}

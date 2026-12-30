@@ -28,3 +28,12 @@ fn copies(seen: &mut std::collections::HashSet<String>, name: &str, key: &String
         seen.insert(String::from(name));
     }
 }
+
+fn remembered(seen: &mut HashSet<String>, paths: &mut HashSet<PathBuf>, v: &Item, path: &Path) {
+    if !seen.contains(&v.name) {
+        seen.insert(v.name.clone());
+    }
+    if !paths.contains(path) {
+        paths.insert(path.to_path_buf());
+    }
+}

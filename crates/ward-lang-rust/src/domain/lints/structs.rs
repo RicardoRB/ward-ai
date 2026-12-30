@@ -17,6 +17,8 @@ pub(super) struct Def<'a> {
     unit: bool,
     /// The fields in declaration order with the text of their types.
     pub(super) fields: Vec<(String, String)>,
+    /// The types of those fields, in the same order.
+    types: Vec<&'a SyntaxNode>,
 }
 
 /// Every node of `kind` at or below `node`, in source order.
@@ -58,12 +60,15 @@ pub(super) fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
             let name = name_of(shape)?;
             let fields = child(shape, "structFields").map(field_list).unwrap_or_default();
             let unit = child(shape, "structFields").is_none() && child(shape, "'{'").is_none();
-            Some(Def { name, item, derives: derived(item), unit, fields })
+            let types = child(shape, "structFields")
+                .map(|fields| children(fields, "structField").filter_map(|f| child(f, "type_")).collect())
+                .unwrap_or_default();
+            Some(Def { name, item, derives: derived(item), unit, fields, types })
         })
         .collect();
     defs.iter()
         .filter(|d| defs.iter().filter(|o| o.name == d.name).count() == 1)
-        .map(|d| Def { name: d.name.clone(), item: d.item, derives: d.derives.clone(), unit: d.unit, fields: d.fields.clone() })
+        .map(|d| Def { name: d.name.clone(), item: d.item, derives: d.derives.clone(), unit: d.unit, fields: d.fields.clone(), types: d.types.clone() })
         .collect()
 }
 
@@ -107,15 +112,55 @@ pub(super) fn default_constructed_unit_structs(root: &SyntaxNode) -> Vec<Found> 
 
 const NOT_SEND: [&str; 5] = ["Rc", "NonNull", "MutexGuard", "RwLockReadGuard", "RwLockWriteGuard"];
 
-/// Whether the type text names a type that is not `Send`: a pointer, or one of the `NOT_SEND` types.
-fn not_send(written: &str) -> bool {
-    NOT_SEND.iter().any(|name| {
-        written.match_indices(name).any(|(at, _)| {
-            let before = written[..at].chars().next_back();
-            let after = written[at + name.len()..].chars().next();
-            before.is_none_or(|c| !c.is_alphanumeric() && c != '_') && after.is_some_and(|c| c == '<')
-        })
-    })
+/// Whether the type names, anywhere in it, one of the `NOT_SEND` types with arguments.
+fn not_send(ty: &SyntaxNode) -> bool {
+    let named = ty.kind == "typePathSegment"
+        && find(ty, "genericArgs").is_some()
+        && child(ty, "pathIdentSegment").is_some_and(|name| NOT_SEND.contains(&text(name).as_str()));
+    named || ty.children.iter().any(not_send)
+}
+
+/// Whether a value of the type holds a value of `parameter` itself, not behind a pointer or a reference.
+fn holds_by_value(ty: &SyntaxNode, parameter: &str) -> bool {
+    if matches!(ty.kind.as_str(), "rawPointerType" | "referenceType") {
+        return false;
+    }
+    if ty.kind == "typePathSegment" {
+        let name = child(ty, "pathIdentSegment").map(text).unwrap_or_default();
+        if name == parameter {
+            return true;
+        }
+        if matches!(name.as_str(), "PhantomData" | "AtomicPtr") {
+            return false;
+        }
+    }
+    ty.children.iter().any(|c| holds_by_value(c, parameter))
+}
+
+/// The type parameters of the impl that nothing bounds by `Send`.
+fn unbounded(block: &SyntaxNode) -> Vec<String> {
+    let mut parameters = Vec::new();
+    let mut bounded = BTreeSet::new();
+    for parameter in all(block, "typeParam") {
+        let Some(name) = child(parameter, "identifier").map(text) else { continue };
+        if child(parameter, "typeParamBounds").is_some_and(bounds_send) {
+            bounded.insert(name.clone());
+        }
+        parameters.push(name);
+    }
+    for clause in all(block, "typeBoundWhereClauseItem") {
+        if let (Some(on), Some(bounds)) = (child(clause, "type_"), child(clause, "typeParamBounds"))
+            && bounds_send(bounds)
+        {
+            bounded.insert(text(on));
+        }
+    }
+    parameters.retain(|name| !bounded.contains(name));
+    parameters
+}
+
+fn bounds_send(bounds: &SyntaxNode) -> bool {
+    all(bounds, "typePath").iter().any(|path| last_segment(&text(path)) == "Send")
 }
 
 /// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`. A raw pointer is
@@ -129,7 +174,9 @@ pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
             let sends = child(block, "typePath").is_some_and(|p| last_segment(&text(p)) == "Send");
             let on = last_segment(&text(child(block, "type_")?));
             let def = defs.iter().find(|d| d.name == on)?;
-            (unsafe_impl && sends && def.fields.iter().any(|(_, ty)| not_send(ty))).then(|| Found::unsure(block.span))
+            let free = unbounded(block);
+            let unsound = def.types.iter().any(|ty| not_send(ty) || free.iter().any(|p| holds_by_value(ty, p)));
+            (unsafe_impl && sends && unsound).then(|| Found::unsure(block.span))
         })
         .collect()
 }

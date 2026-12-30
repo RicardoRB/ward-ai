@@ -15,3 +15,18 @@ impl PartialOrd for Grade {
         self.0.cmp(&other.0).into()
     }
 }
+
+#[derive(PartialEq, Eq)]
+struct Reversed(u8);
+
+impl Ord for Reversed {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.cmp(&other.0)
+    }
+}
+
+impl PartialOrd for Reversed {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.cmp(other).reverse().into()
+    }
+}

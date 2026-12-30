@@ -202,6 +202,8 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-min-ident-chars".to_owned(), excused(lints::trait_parameter_names)),
         ("rust-into-iter-without-iter".to_owned(), excused(lints::private_iterables)),
         ("rust-must-use-candidate".to_owned(), excused(lints::must_use_returns)),
+        ("rust-range-minus-one".to_owned(), excused(lints::ranges_of_fixed_type)),
+        ("rust-range-plus-one".to_owned(), excused(lints::ranges_of_fixed_type)),
         ("rust-mutex-atomic".to_owned(), excused(lints::beside_condvar)),
         ("rust-trivially-copy-pass-by-ref".to_owned(), excused(lints::returned_references)),
         ("rust-unnecessary-box-returns".to_owned(), excused(lints::large_boxes)),

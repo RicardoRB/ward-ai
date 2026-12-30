@@ -43,3 +43,20 @@ fn wrapped<'a>(value: &'a u8) -> Option<&'a u8> {
     }
     None
 }
+
+fn wrapped<'a>(value: &'a u32) -> Holder<'a> {
+    Holder::new(value)
+}
+
+fn iterated(limit: &u32) -> impl Iterator<Item = u32> + '_ {
+    (0..10).filter(move |n| n < limit)
+}
+
+fn kept(value: &u32) -> &u32 {
+    let kept = value;
+    kept
+}
+
+fn either(left: &u32, right: &u32, first: bool) -> Option<&u32> {
+    if first { Some(left) } else { Some(&*right) }
+}

@@ -28,3 +28,13 @@ pub fn rejected() {}
 /// #[test]
 /// ```
 pub fn quoted() {}
+
+/// Mark each with
+/// #[test] in your own crate.
+pub fn prose() {}
+
+/// ```test_harness
+/// #[test]
+/// fn runs() {}
+/// ```
+pub fn harness() {}

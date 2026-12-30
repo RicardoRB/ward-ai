@@ -23,3 +23,20 @@ trait Scale {
 impl Scale for u32 {
     fn scale(&self, k: u32, other: u32) {}
 }
+
+trait Area {
+    fn area(&self, q: u32) -> u32;
+}
+
+impl other::Area for Square {
+    fn area(&self, q: u32) -> u32 {
+        q
+    }
+}
+
+impl Area for Circle {
+    fn area(&self, q: u32) -> u32 {
+        let d = q;
+        d
+    }
+}

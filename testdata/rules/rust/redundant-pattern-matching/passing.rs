@@ -13,3 +13,12 @@ pub fn holds_the_guard(lock: &std::sync::Mutex<u8>, cell: &std::cell::RefCell<Ve
         work();
     }
 }
+
+fn held(lock: &Mutex<u8>) {
+    if let Ok(_) = lock.lock() {
+        work();
+    }
+    if let Some(_) = lock.try_lock() {
+        work();
+    }
+}

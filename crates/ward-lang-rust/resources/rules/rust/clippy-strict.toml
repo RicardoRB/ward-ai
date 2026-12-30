@@ -105,7 +105,6 @@ not-ancestor-shape = [
   "(constantItem ..)",
   "(staticItem ..)",
   "(constBlockExpression ..)",
-  "(function_ (functionQualifiers .. 'const' ..) ..)",
 ]
 shape = [
   "(expression _ '.' #expect '(' .. ')')",
@@ -328,7 +327,6 @@ not-ancestor-shape = [
   "(constantItem ..)",
   "(staticItem ..)",
   "(constBlockExpression ..)",
-  "(function_ (functionQualifiers .. 'const' ..) ..)",
 ]
 shape = [
   "(expression _ '.' #unwrap '('  ')')",
@@ -351,7 +349,7 @@ shape = [
 ]
 # A module whose name says prelude is written to be imported whole.
 not-shape = [
-  "(useDeclaration 'use' (useTree (simplePath .. NON_KEYWORD_IDENTIFIER/prelude/ ..) '::' '*') ';')",
+  "(useDeclaration 'use' (useTree (simplePath .. NON_KEYWORD_IDENTIFIER/^prelude$/ ..) '::' '*') ';')",
 ]
 not-parent-shape = [
   "(visItem visibility ..)",

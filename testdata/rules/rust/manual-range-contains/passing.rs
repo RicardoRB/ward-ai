@@ -35,3 +35,7 @@ pub fn named_float_outside(x: f64) -> bool {
 pub fn widest_float_outside(x: f32) -> bool {
     x < f32::MIN || x > f32::MAX
 }
+
+pub fn outside_a_float_limit(x: f64) -> bool {
+    x < 0.5 || x > ratio::LIMIT
+}

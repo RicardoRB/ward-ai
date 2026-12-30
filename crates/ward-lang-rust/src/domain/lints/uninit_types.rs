@@ -1,12 +1,15 @@
 //! `MaybeUninit::uninit().assume_init()` as the value of an array or a tuple of `MaybeUninit`, which needs no
 //! initialisation: the declared type of the `let`, or the return type of the function it ends, says so.
+use super::declared_paths::is_standard;
 use crate::domain::trees::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The values of the file that the declared type makes an array or tuple of `MaybeUninit`.
 pub fn arrays_of_uninit(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
-    visit(root, &mut found);
+    if is_standard(root, "MaybeUninit") {
+        visit(root, &mut found);
+    }
     found
 }
 

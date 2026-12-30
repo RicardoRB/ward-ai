@@ -75,3 +75,12 @@ impl Token {
 pub fn drain<'a>(values: &'a mut Vec<u8>) -> usize {
     values.len()
 }
+
+mod inner {
+    #[must_use]
+    pub struct Token;
+}
+
+pub fn inner_token(n: u8) -> inner::Token {
+    inner::Token
+}

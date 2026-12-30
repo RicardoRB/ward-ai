@@ -15,3 +15,36 @@ fn risky(x: u32, y: u32) {
     let _ = x * 2;
     let _ = 10 - x;
 }
+
+fn shadowed(a: f64, b: u32) -> u32 {
+    let a = b;
+    a + b
+}
+
+fn inner_block(total: u32) -> u32 {
+    {
+        let total: f64 = 1.0;
+        drop(total);
+    }
+    total + total
+}
+
+fn closure_parameter(x: f64) -> impl Fn(u32) -> u32 {
+    move |x| x + x
+}
+
+fn divided(a: Wrapping<u32>, b: Wrapping<u32>) -> Wrapping<u32> {
+    a / b
+}
+
+fn zero_in_hex(x: u32) -> u32 {
+    x / 0x0
+}
+
+fn zero_in_binary(x: u32) -> u32 {
+    x % 0b0
+}
+
+fn own_wrapper(a: other::Wrapping<u32>) -> u32 {
+    a + a
+}

@@ -34,3 +34,19 @@ fn stays(mut end: usize) {
         end += 1;
     }
 }
+
+fn inner_label(mut n: usize) {
+    for i in 0..n {
+        'inner: {
+            n += i;
+            break 'inner;
+        }
+    }
+}
+
+fn named_like_break(mut n: usize) {
+    for i in 0..n {
+        n += i;
+        break_circuit();
+    }
+}

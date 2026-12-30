@@ -276,7 +276,7 @@ shape = [
 not-shape = [
   "(ifExpression .. 'else' ..)",
   # The set takes its own copy of a borrowed value, which `contains` spares when the value is already there.
-  "(ifExpression 'if' (expression '!' (expression _ '.' #contains '(' (callParams (| (expression $v@chain) (expression '&' (expression $v@chain)))) ')')) (blockExpression '{' (statements (expressionStatement (expression _ '.' #insert '(' (callParams (| (expression (expression $v) '.' #to_owned|to_string|to_vec|clone|into '(' ')') (expression (expression (pathInExpression .. #String '::' #from) ..) '(' (callParams (expression $v)) ')'))) ')') ';') ..) '}'))",
+  "(ifExpression 'if' (expression '!' (expression _ '.' #contains '(' (callParams (| $v@chain (expression '&' $v@chain))) ')')) (blockExpression '{' (statements (expressionStatement (expression _ '.' #insert '(' (callParams (| (expression $v '.' #to_owned|to_string|to_vec|to_path_buf|clone|into '(' ')') (expression (expression (pathInExpression .. #String '::' #from) ..) '(' (callParams $v) ')'))) ')') ';') ..) '}'))",
 ]
 certainty = "low"
 message = "the set is searched and then inserted into; insert returns whether the item was new, so test its result"

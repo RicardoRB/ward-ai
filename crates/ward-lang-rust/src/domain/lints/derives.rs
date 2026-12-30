@@ -108,9 +108,12 @@ pub(super) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
 
 pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
+        // Exactly the comparison of `Ord`: anything done with its result, such as `reverse`, disagrees with it.
+        let plain = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_');
         let canonical = |b: &str| {
-            b.starts_with("{Some(self.cmp(") && b.ends_with("))}")
-                || b.starts_with("{self.cmp(") && b.ends_with(").into()}")
+            let some = b.strip_prefix("{Some(self.cmp(").and_then(|rest| rest.strip_suffix("))}"));
+            let into = b.strip_prefix("{self.cmp(").and_then(|rest| rest.strip_suffix(").into()}"));
+            some.or(into).is_some_and(plain)
         };
         facts
             .traits
@@ -128,7 +131,8 @@ pub fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Span> {
         facts
             .inherent
             .iter()
-            .filter(|(on, _)| facts.has(on, "Copy"))
+            // A type written with a path is not the type of the same name in this scope.
+            .filter(|(on, block)| facts.has(on, "Copy") && child(block, "type_").is_some_and(|t| !text(t).contains("::")))
             .flat_map(|(_, block)| children(block, "associatedItem"))
             .filter_map(function)
             .filter(|f| child(f, "identifier").is_some_and(|name| text(name).starts_with("to_")))

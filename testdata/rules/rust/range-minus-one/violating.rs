@@ -14,3 +14,7 @@ fn used(v: &[u8], n: usize) {
     let a = &v[1..=n - 1];
     let b: Vec<usize> = (0..=n - 1).collect();
 }
+
+fn mapped(n: usize) -> usize {
+    (0..=n - 1).rev().count()
+}

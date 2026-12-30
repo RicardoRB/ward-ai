@@ -28,3 +28,18 @@ fn leaves(mut end: usize, mut start: usize) {
         break
     }
 }
+
+fn own_label(mut n: usize) {
+    'turns: for i in 0..n {
+        n += i;
+        break 'turns;
+    }
+}
+
+fn returned(mut n: usize) -> usize {
+    for _ in 0..n {
+        n += 1;
+        return n;
+    }
+    n
+}

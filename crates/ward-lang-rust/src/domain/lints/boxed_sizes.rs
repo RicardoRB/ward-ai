@@ -1,6 +1,7 @@
 //! Returned boxes whose value the file shows to be larger than 128 bytes, which is worth keeping off the stack. A
 //! size is the least the type can have: a part that the file does not say the size of counts as nothing.
 use crate::domain::trees::{all, text};
+use super::declared_paths::Declared;
 use super::structs::definitions;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -24,11 +25,16 @@ pub fn large_boxes(root: &SyntaxNode) -> Vec<Span> {
         .into_iter()
         .map(|def| (def.name, def.fields.into_iter().map(|(_, ty)| ty).collect()))
         .collect();
+    let types = Declared::of(root, &["structStruct", "tupleStruct", "enumeration", "union_"], &["functionReturnType"]);
     all(root, "functionReturnType")
         .into_iter()
         .filter(|returned| {
             let written = text(returned);
-            boxed_type(&written).is_some_and(|inner| size(inner, &structs, DEPTH) > LARGEST_RETURNED)
+            boxed_type(&written).is_some_and(|inner| {
+                // A name of the file's structs means the one that the path names from here.
+                let elsewhere = structs.contains_key(inner) && types.resolve(inner, returned.span).is_none();
+                !elsewhere && size(inner, &structs, DEPTH) > LARGEST_RETURNED
+            })
         })
         .map(|returned| returned.span)
         .collect()

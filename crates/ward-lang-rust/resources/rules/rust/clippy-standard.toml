@@ -707,7 +707,11 @@ shape = [
 ]
 # The value matched lives to the end of the block: a lock guard or a borrow held there would be released earlier.
 not-shape = [
-  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' _ '=' (^ (expression _ '.' #lock|read|write|try_lock|try_read|try_write|borrow|borrow_mut '(' ')'))) ..)",
+  # std gives a Result from these, so only a test of Ok or Err holds a guard; an Option comes from a try_ form.
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Ok|Err) '=' (^ (expression _ '.' #lock|read|write|try_lock|try_read|try_write|try_borrow|try_borrow_mut '(' ')'))) ..)",
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Some) '=' (^ (expression _ '.' #try_lock|try_read|try_write '(' ')'))) ..)",
+  # A method chained on a guard may give an Option while the guard lives.
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Some) '=' (expression (^ (expression _ '.' #lock|read|write|borrow|borrow_mut '(' ')')) '.' ..)) ..)",
 ]
 message = "use is_some, is_ok, is_err or is_none instead of matching a pattern that binds nothing"
 '''

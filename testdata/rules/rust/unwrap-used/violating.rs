@@ -11,3 +11,7 @@ pub const fn holder() {
         value.unwrap()
     }
 }
+
+const fn read(value: Option<u8>) -> u8 {
+    value.unwrap()
+}

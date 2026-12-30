@@ -26,3 +26,12 @@ fn shout(x: i32) -> i32 {
 pub fn marked(v: Vec<i32>) -> Vec<i32> {
     v.into_iter().map(|x| shout(x)).collect()
 }
+
+#[doc = "track_caller"]
+fn documented(value: u8) -> u8 {
+    value
+}
+
+fn mapped(values: Vec<u8>) -> Vec<u8> {
+    values.into_iter().map(|value| documented(value)).collect()
+}
