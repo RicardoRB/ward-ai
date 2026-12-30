@@ -123,6 +123,11 @@ shape = [
   "(atom_expr #environ (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
   "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
 ]
+# int, float and bool take the number or boolean that stands for an unset variable
+every-ancestor-kinds = ["atom_expr"]
+every-ancestor-not-shape = [
+  "(atom_expr #int|float|bool (trailer '(' (atom_expr #os|getenv|environ .. (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER)) ..) ')')) ')'))",
+]
 message = "environment variable default must be a string or None"
 '''
 
@@ -302,9 +307,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
+# an inner call with `key` or `default` orders or answers differently from the outer one
 shape = [
-  "(atom_expr #min (trailer '(' (| (atom_expr #min (trailer '(' ..) ..) (arglist .. (atom_expr #min (trailer '(' ..) ..) ..)) ..) ..)",
-  "(atom_expr #max (trailer '(' (| (atom_expr #max (trailer '(' ..) ..) (arglist .. (atom_expr #max (trailer '(' ..) ..) ..)) ..) ..)",
+  "(atom_expr #min (trailer '(' (| (atom_expr #min (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) (arglist .. (atom_expr #min (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) ..)) ..) ..)",
+  "(atom_expr #max (trailer '(' (| (atom_expr #max (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) (arglist .. (atom_expr #max (trailer '(' (! (arglist .. (argument _ '=' _) ..)) ')') ..) ..)) ..) ..)",
 ]
 message = "nested min or max call can be a single call with all the values"
 '''
