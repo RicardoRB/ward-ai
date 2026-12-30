@@ -1,3 +1,4 @@
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 class Plain {
   private Plain() {
   }

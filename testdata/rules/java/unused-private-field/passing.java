@@ -1,3 +1,4 @@
+import javax.persistence.Embeddable;
 class Fields {
   private static final long serialVersionUID = 1L;
   private int used;

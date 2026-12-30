@@ -514,10 +514,16 @@ pub fn lombok_annotations(visit: &Visit<'_>) -> BTreeSet<String> {
 /// The annotations of a class whose fields a persistence provider reads and writes by reflection.
 pub const PERSISTENCE_ANNOTATIONS: [&str; 3] = ["Entity", "Embeddable", "MappedSuperclass"];
 
-/// Whether a persistence provider reads the fields of a class with these annotations.
-pub fn persisted_fields(annotations: &BTreeSet<String>) -> bool {
-    any_of(annotations, &PERSISTENCE_ANNOTATIONS)
-}
+/// The packages whose annotations of those names mark a stored class.
+pub const PERSISTENCE_PACKAGES: [&str; 7] = [
+    "javax.persistence",
+    "jakarta.persistence",
+    "androidx.room",
+    "android.arch.persistence.room",
+    "dev.morphia.annotations",
+    "org.mongodb.morphia.annotations",
+    "io.objectbox.annotation",
+];
 
 fn any_of(annotations: &BTreeSet<String>, names: &[&str]) -> bool {
     names.iter().any(|name| annotations.contains(*name))

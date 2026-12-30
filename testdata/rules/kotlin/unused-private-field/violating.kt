@@ -34,3 +34,13 @@ class Ledger {
 class Old {
     private val id = 0
 }
+
+@Entity
+class Piece {
+    private val health = 1
+}
+
+@com.example.game.Entity
+class Monster {
+    private val speed = 2
+}

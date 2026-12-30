@@ -6,6 +6,7 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, ScopeKind};
+use super::library_names::from_packages;
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck, UnitViews, text};
 use ward_analysis_engine::domain::rule::{ProjectMatch, RuleMatch};
 
@@ -71,10 +72,31 @@ fn marked_roots(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
     trees
         .iter()
         .filter(|(path, tree)| {
-            is_module_info(path) && has_null_marked(all_descendants(tree).into_iter().filter(|node| node.kind == "annotation"))
+            is_module_info(path)
+                && all_descendants(tree).into_iter().filter(|node| node.kind == "annotation").any(|node| {
+                    let written = text(node);
+                    has_null_marked([node]) && from_packages(tree, &written, &[JSPECIFY])
+                })
         })
         .map(|(path, _)| folder(path))
         .collect()
+}
+
+/// The packages that opt out of a marked module with `@NullUnmarked`, by folder.
+fn unmarked_folders(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
+    trees
+        .iter()
+        .filter(|(path, tree)| {
+            is_package_info(path)
+                && all_descendants(tree).into_iter().any(|node| node.kind == "annotation" && text(node).ends_with("NullUnmarked"))
+        })
+        .map(|(path, _)| folder(path))
+        .collect()
+}
+
+/// Whether a marked module covers the file.
+fn marked_by_module(path: &str, roots: &[&str], opted_out: &[&str]) -> bool {
+    is_below(path, roots) && !opted_out.contains(&folder(path))
 }
 
 fn is_below(path: &str, roots: &[&str]) -> bool {
@@ -83,8 +105,8 @@ fn is_below(path: &str, roots: &[&str]) -> bool {
 
 fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let mut found = Vec::new();
-    let roots = marked_roots(trees);
-    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !is_below(path, &roots)) {
+    let (roots, opted_out) = (marked_roots(trees), unmarked_folders(trees));
+    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if !package_is_marked(tree) {
             let span = kid(tree, "packageDeclaration").map_or(tree.span, |declaration| declaration.span);
             found.push(ProjectMatch { path: path.clone(), span: Some(span), message: String::new() });
@@ -96,8 +118,8 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
 fn unmarked_classes(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let marked_folders: Vec<&str> = trees.iter().filter(|(path, tree)| is_package_info(path) && package_is_marked(tree)).map(|(path, _)| folder(path)).collect();
     let mut found = Vec::new();
-    let roots = marked_roots(trees);
-    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !is_module_info(path) && !is_below(path, &roots)) {
+    let (roots, opted_out) = (marked_roots(trees), unmarked_folders(trees));
+    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !is_module_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if marked_folders.contains(&folder(path)) {
             continue;
         }

@@ -1,4 +1,5 @@
 package fixture
+import javax.persistence.Entity
 
 class Cache(private val used: Int, other: Int) {
     private val limit = 10

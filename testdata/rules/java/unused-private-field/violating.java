@@ -17,3 +17,17 @@ class Ledger {
 class Old {
   private Long id;
 }
+
+@Entity
+class Piece {
+  private int health;
+
+  static class Part {
+    private int weight;
+  }
+}
+
+@com.example.game.Entity
+class Monster {
+  private int speed;
+}
