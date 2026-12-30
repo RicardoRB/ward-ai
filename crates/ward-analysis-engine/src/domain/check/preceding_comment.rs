@@ -9,15 +9,15 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 /// Parents whose members are public without saying so.
 const IMPLICITLY_PUBLIC_PARENTS: [&str; 2] = ["interfaceDeclaration", "annotationTypeDeclaration"];
 
-/// The last part of the name that opens `after`, so `java.lang.Override` is `Override`.
-fn simple_name(after: &[String]) -> &str {
+/// The name that opens `after`, qualified as it is written.
+fn written_name(after: &[String]) -> String {
     let qualifiers = after
         .iter()
         .skip(1)
         .step_by(2)
         .take_while(|token| *token == ".")
         .count();
-    after.get(qualifiers * 2).map_or("", String::as_str)
+    after.get(..=qualifiers * 2).map(<[String]>::concat).unwrap_or_default()
 }
 
 /// The check.
@@ -30,8 +30,8 @@ pub struct PrecedingCommentCheck {
     pub required: Option<String>,
     /// A modifier that exempts a declaration.
     pub excluded: Option<String>,
-    /// The annotations (`@` then one of these names among the modifiers, or a qualified name that
-    /// ends in one) that exempt a declaration.
+    /// The annotations (`@` then one of these names among the modifiers, simple or qualified as
+    /// written) that exempt a declaration.
     pub exempt_annotations: BTreeSet<String>,
     /// The kinds of the scopes whose declarations are local: a declaration inside one is not checked.
     pub local_scopes: BTreeSet<String>,
@@ -61,7 +61,7 @@ impl PrecedingCommentCheck {
 
     fn exempt(&self, modifiers: &[String]) -> bool {
         (0..modifiers.len()).any(|at| {
-            modifiers[at] == "@" && self.exempt_annotations.contains(simple_name(&modifiers[at + 1..]))
+            modifiers[at] == "@" && self.exempt_annotations.contains(&written_name(&modifiers[at + 1..]))
         })
     }
 
