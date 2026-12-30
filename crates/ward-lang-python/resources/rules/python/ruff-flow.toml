@@ -66,7 +66,7 @@ message = "the loop writes one item at a time; call writelines with the iterable
 [[rules]]
 id = "ward:python/manual-list-copy"
 language = "python"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "error"
 category = "performance"
 presets = ["strict"]
@@ -78,27 +78,25 @@ message = "the loop copies the items into a list one by one; call list() or exte
 [[rules]]
 id = "ward:python/manual-list-comprehension"
 language = "python"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "error"
 category = "performance"
 presets = ["strict"]
 body = '''
 check = "manual-list-comprehension"
-certainty = "low"
-message = "the loop builds a list one append at a time; write a list comprehension"
+message = "the loop builds a list one append at a time; write a list comprehension, or pass one to extend when the list already holds items"
 '''
 
 [[rules]]
 id = "ward:python/manual-dict-comprehension"
 language = "python"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "error"
 category = "performance"
 presets = ["strict"]
 body = '''
 check = "manual-dict-comprehension"
-certainty = "low"
-message = "the loop fills a dictionary one key at a time; write a dictionary comprehension"
+message = "the loop fills a dictionary one key at a time; write a dictionary comprehension, or pass one to update when the dictionary already holds entries"
 '''
 
 [[rules]]

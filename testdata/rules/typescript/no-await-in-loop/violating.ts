@@ -1,6 +1,6 @@
 
-async function run(items, fetchOne) {
-  const out = [];
+async function run(items: string[], fetchOne: (item: any) => Promise<any>) {
+  const out: any[] = [];
   for (const item of items) {
     out.push(await fetchOne(item));
   }
@@ -17,4 +17,109 @@ async function run(items, fetchOne) {
     await fetchOne(0);
   } while (false);
   return out;
+}
+
+async function timerNotAwaited(items: any[], send: (item: any) => Promise<void>) {
+  for (const item of items) {
+    await send(item);
+    setTimeout(() => item.done(), 100);
+    new Promise(resolve => setTimeout(resolve, 100));
+  }
+}
+
+async function delayInCallbackOnly(items: any[], send: (item: any) => Promise<void>) {
+  for (const item of items) {
+    await send(item);
+    item.onClose(async () => await new Promise(resolve => setTimeout(resolve, 100)));
+  }
+}
+
+async function innerNotPaced(pages, load) {
+  for (const page of pages) {
+    for (const item of page) {
+      await load(item);
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+}
+
+async function timeLimit(items, client) {
+  for (const item of items) {
+    await new Promise((resolve, reject) => {
+      client.send(item, resolve);
+      setTimeout(() => reject(new Error('timeout')), 1000);
+    });
+    await new Promise(resolve => {
+      client.once('reply', resolve);
+      setTimeout(resolve, 1000);
+    });
+  }
+}
+
+async function racing(items: any[], send: (item: any) => Promise<void>) {
+  for (const item of items) {
+    await Promise.race([send(item), new Promise(resolve => setTimeout(resolve, 100))]);
+  }
+}
+
+async function beforeAndAfter(items: any[], send: (item: any) => Promise<void>) {
+  await new Promise(resolve => setTimeout(resolve, 100));
+  for (const item of items) {
+    await send(item);
+  }
+  await new Promise(resolve => setTimeout(resolve, 100));
+}
+
+function sleep(job: any) {
+  return job.hibernate();
+}
+
+function snooze(job: any) {
+  setTimeout(() => job.cancel(), 100);
+  return job.done;
+}
+
+const delay = queue.hibernate;
+
+const record = async (job: any) => {
+  if (job.late) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  await job.save();
+};
+
+async function again(job: any): Promise<void> {
+  return again(job);
+}
+
+class Store {
+  private client: any;
+  pause() {
+    return this.client.pause();
+  }
+
+  async run(jobs: any[]) {
+    for (const job of jobs) {
+      await sleep(job);
+    }
+    for (const job of jobs) {
+      await delay(job);
+    }
+    for (const job of jobs) {
+      await snooze(job);
+    }
+    for (const job of jobs) {
+      await record(job);
+    }
+    for (const job of jobs) {
+      await again(job);
+    }
+    for (const job of jobs) {
+      await this.pause();
+    }
+    for (const job of jobs) {
+      await setTimeout(100);
+      await job.wait(100);
+    }
+  }
 }

@@ -1,9 +1,17 @@
 //! What a Python file offers to the rest of the project: its summary.
 
+mod bindings;
 mod definitions;
+mod entries;
+mod holders;
 mod imports;
 mod members;
+mod names;
+mod objects;
 pub mod origins;
+mod owners;
+mod reads;
+mod strings;
 
 use super::exports;
 use ward_analysis_api::domain::ir::{FileSummary, SourceUnit, SyntaxNode};

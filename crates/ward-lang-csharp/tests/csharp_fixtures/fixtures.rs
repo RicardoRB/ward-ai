@@ -7,7 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
-use ward_analysis_engine::domain::rule::RuleDefinition;
+use ward_analysis_engine::domain::check::is_generated_source;
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, is_wanted};
 
 /// The engine over the C# rules.
 struct CSharp {
@@ -30,14 +31,16 @@ impl CaseRunner for CSharp {
         let name = file.file_name().expect("name").to_string_lossy().into_owned();
         let name = fixture_folder(file).map_or(name.clone(), |folder| format!("{folder}/{name}"));
         let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
-        units.extend(support_units(file));
+        let folder = support_folder(file);
+        let files = project_files(&folder, &name, &self.engine.1);
+        units.extend(if files.is_some() { project_units(&folder) } else { support_units(file) });
         let rules = std::slice::from_ref(rule);
         let supports = supports_for(&self.engine, file, rule, &units);
         let result = self.engine.0.run(&units, &supports, rules);
         if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
             return Err(format!("not run: {:?} {:?}", result.execution_errors(), result.not_run()));
         }
-        let project = self.engine.0.run_project(&units, &supports, rules);
+        let project = self.engine.0.run_project_with_files(&units, &supports, rules, &files.unwrap_or_else(ProjectFiles::empty));
         let duplicates = self.engine.0.run_duplicates(&units, &supports, rules);
         Ok(result
             .findings()
@@ -53,19 +56,69 @@ impl CaseRunner for CSharp {
     }
 }
 
-/// The other files of the project a case is built in: the `.cs` files of `support-<case>/` (or `support/`
-/// for the case with no name) beside the fixture. Findings of those files are not compared.
-fn support_units(file: &Path) -> Vec<SourceUnit> {
+/// The folder beside the fixture that holds the other files of its project: `support-<case>/`, or
+/// `support/` for the case with no name.
+fn support_folder(file: &Path) -> PathBuf {
     let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
-    let folder = stem.split_once('-').map_or("support".to_owned(), |(_, case)| format!("support-{case}"));
-    let Ok(entries) = fs::read_dir(file.with_file_name(&folder)) else { return Vec::new() };
+    file.with_file_name(stem.split_once('-').map_or("support".to_owned(), |(_, case)| format!("support-{case}")))
+}
+
+/// The other files of the project a case is built in: the `.cs` files of its support folder. Findings
+/// of those files are not compared.
+fn support_units(file: &Path) -> Vec<SourceUnit> {
+    let folder = support_folder(file);
+    let name = folder.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    let Ok(entries) = fs::read_dir(&folder) else { return Vec::new() };
     let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|e| e == "cs")).collect();
     paths.sort();
     paths
         .iter()
         .map(|path| {
             let text = fs::read_to_string(path).expect("support file");
-            SourceUnit::new(format!("{folder}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, text).expect("unit")
+            SourceUnit::new(format!("{name}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, text).expect("unit")
+        })
+        .collect()
+}
+
+/// The paths below `folder`, relative to it, in order.
+fn below(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![folder.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        for entry in fs::read_dir(&next).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                found.push(path.strip_prefix(folder).expect("below").to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// A support folder with a `.csproj` is the root of the project the fixture stands in: its files are
+/// beside the fixture. This is its view of the files, as the gate gives it to a project check.
+fn project_files(folder: &Path, fixture: &str, supports: &[FrontendSupport]) -> Option<ProjectFiles> {
+    let paths = below(folder);
+    if !paths.iter().any(|path| path.ends_with(".csproj")) {
+        return None;
+    }
+    let wanted = supports.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
+    let texts = paths.iter().filter(|path| is_wanted(&wanted, path)).map(|path| (path.clone(), fs::read_to_string(folder.join(path)).expect("manifest"))).collect();
+    let existing = paths.into_iter().chain([fixture.to_owned()]).collect();
+    Some(ProjectFiles::with_existing(texts, existing))
+}
+
+/// The `.cs` files of a project layout that the gate reads: all but the generated ones.
+fn project_units(folder: &Path) -> Vec<SourceUnit> {
+    below(folder)
+        .into_iter()
+        .filter(|path| path.ends_with(".cs"))
+        .filter_map(|path| {
+            let text = fs::read_to_string(folder.join(&path)).expect("support file");
+            (!is_generated_source(&path, &text)).then(|| SourceUnit::new(&path, AnalysisLanguage::CSharp, &text).expect("unit"))
         })
         .collect()
 }

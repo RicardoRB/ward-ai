@@ -1,28 +1,27 @@
 //! The unused-definition rules of Python and Swift, over the summaries of the whole project. A definition is unused
 //! only if no file spells its name, so the rules need every summary and run once per run.
 //!
-//! shortcut: the checks are by name and by file name, with no entry-point tables or string
-//! lookups, so a definition reached only through `getattr` or a packaging entry point is
-//! reported; upgrade by reading `pyproject.toml` entry points.
+//! shortcut: the checks are by name and by file name, with no entry-point tables, so a
+//! definition reached only through a packaging entry point is reported; upgrade by reading
+//! `pyproject.toml` entry points. A function or attribute that a whole string literal names counts
+//! as loaded by it.
 
+use super::owners::{Owners, PYTHON_SUFFIX};
 use crate::domain::rule::RuleDefinition;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisLanguage, Certainty, FileSummary, FindingDetail, Symbol,
 };
 
-const PYTHON_SUFFIX: &str = ".py";
 const DUNDER: &str = "__";
 const TEST_PREFIX: &str = "test";
 const ENTRY_FUNCTION: &str = "main";
-// An attribute stored on an object other than self or cls: its class, and so whether a library
-// reads it, is unknown without types, so the finding has low certainty.
-const FOREIGN_ATTRIBUTE: &str = "foreign";
-// An attribute stored on an object that an absolute import supplies, with the module after the
-// prefix, and the bases of a class with their dotted names after theirs: the Python summary
-// writes both.
-const IMPORTED_ATTRIBUTE: &str = "imported:";
+// The bases of a class with their dotted names after the prefix.
 const CLASS_BASES: &str = "bases:";
+// A name that a string literal gives to a loader, an entry among the used names of a Python summary.
+const STRING_NAME: &str = "string:";
+// An attribute that a string literal spells as `self.<name>`, an entry among the same names.
+const SELF_STRING_NAME: &str = "self-string:";
 // The classes that a test runner finds by deriving from them.
 const TEST_CASE_ROOTS: [&str; 4] = [
     "unittest.TestCase",
@@ -86,7 +85,7 @@ struct Names<'a> {
     assigned: HashSet<&'a str>,
     conformance: HashSet<&'a str>,
     test_cases: BTreeSet<String>,
-    modules: BTreeSet<String>,
+    owners: Owners<'a>,
 }
 
 /// The findings of the unused-definition `rules` over `summaries`; the words of the template files
@@ -111,11 +110,11 @@ pub(super) fn findings(
         .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX))
         .collect();
     let names = Names {
+        owners: Owners::new(summaries, &used),
         used,
         assigned,
         conformance,
         test_cases: test_cases(summaries),
-        modules: project_modules(summaries),
     };
     rules
         .iter()
@@ -179,17 +178,32 @@ fn exempt(strategy: Strategy, symbol: &Symbol, names: &Names) -> bool {
     matches!(strategy, Strategy::Python) && (exempt_python(symbol) || found_elsewhere(symbol, names))
 }
 
-/// Whether something outside the project reads `symbol`: a test runner finds a class that derives
-/// from a test case class, and a library reads the attribute of an object it supplied.
+/// Whether something else than a spelled name reads `symbol`: a test runner finds a class that
+/// derives from a test case class, a loader resolves a function or attribute from a string, the
+/// attribute of an object that is not the project's may be read by whoever owns it, a builtin base
+/// reads some attributes of its subclasses, and the project
+/// itself may read every attribute of an object by name at run time.
 fn found_elsewhere(symbol: &Symbol, names: &Names) -> bool {
     match symbol.kind.as_str() {
         "class" => names.test_cases.contains(&symbol.name),
-        "attribute" => symbol
-            .detail
-            .strip_prefix(IMPORTED_ATTRIBUTE)
-            .is_some_and(|module| !names.modules.contains(module)),
+        "function" => loaded_by_string(&symbol.name, names),
+        "attribute" => {
+            loaded_by_string(&symbol.name, names)
+                || spelled_on_self(&symbol.name, names)
+                || !names.owners.owns(&symbol.detail)
+                || names.owners.exceptions.base_reads(&names.owners, &symbol.name, &symbol.detail)
+                || names.owners.reads_by_name(&symbol.detail)
+        }
         _ => false,
     }
+}
+
+fn loaded_by_string(name: &str, names: &Names) -> bool {
+    names.used.contains(format!("{STRING_NAME}{name}").as_str())
+}
+
+fn spelled_on_self(name: &str, names: &Names) -> bool {
+    names.used.contains(format!("{SELF_STRING_NAME}{name}").as_str())
 }
 
 /// The names of the classes that derive from a test case class of the standard library, directly
@@ -220,22 +234,6 @@ fn test_cases(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
 
 fn derives(base: &str, cases: &BTreeSet<String>) -> bool {
     TEST_CASE_ROOTS.contains(&base) || cases.contains(base.rsplit('.').next().unwrap_or(base))
-}
-
-/// The top-level names of the modules and packages that the project's own Python files make: the
-/// first folder of a path, or the file's name without its suffix at the root; any folder of the
-/// path counts, since a scan may start above the source root.
-fn project_modules(summaries: &BTreeMap<String, FileSummary>) -> BTreeSet<String> {
-    summaries
-        .keys()
-        .filter(|path| path.ends_with(PYTHON_SUFFIX))
-        .flat_map(|path| {
-            path.trim_end_matches(PYTHON_SUFFIX)
-                .split('/')
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 /// Whether the Python rules scan the file at `path`.
@@ -280,8 +278,7 @@ fn finding(
     };
     let position = (symbol.span.start_line(), symbol.span.start_column());
     let found = AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()?;
-    let unknown_class = symbol.detail == FOREIGN_ATTRIBUTE || symbol.detail.starts_with(IMPORTED_ATTRIBUTE);
-    Some(if uncertain || unknown_class { found.with_certainty(Certainty::Low) } else { found })
+    Some(if uncertain { found.with_certainty(Certainty::Low) } else { found })
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of
@@ -375,23 +372,276 @@ mod tests {
     }
 
     #[test]
-    fn an_attribute_of_an_object_a_library_supplied_is_read_by_that_library() {
+    fn a_self_attribute_that_a_string_spells_is_read_but_a_function_of_that_name_is_not() {
+        let declared = [("start", "attribute", "self:Span"), ("stop", "attribute", "self:Span"), ("start", "function", "")];
+        let files = vec![file("a.py", &declared, &[]), file("b.py", &[], &["self-string:start"])];
+        assert_eq!(reported("ward:python/unused-attribute", files.clone()), ["a.py:stop:High"]);
+        assert_eq!(reported("ward:python/unused-function", files), ["a.py:start:High"]);
+    }
+
+    #[test]
+    fn an_attribute_of_a_foreign_object_is_reported_when_the_project_owns_the_object() {
+        let classes = file(
+            "app/models.py",
+            &[],
+            &[
+                "class:Settings=",
+                "class:Child=Settings,Generic",
+                "class:Row=app.models.Settings,sqlalchemy.Base",
+                "class:Grand=Row",
+                "class:Color=enum.Enum",
+                "class:Wrapped=?",
+            ],
+        );
         let declared = [
-            ("lib_owned", "attribute", "imported:requests"),
-            ("project_owned", "attribute", "imported:foo"),
-            ("unknown_owner", "attribute", "foreign"),
-            ("plain", "attribute", ""),
+            ("on_class", "attribute", "ref:Settings"),
+            ("on_instance", "attribute", "owner:app.models.Child"),
+            ("on_relative", "attribute", "owner:.models.Settings"),
+            ("on_enum", "attribute", "owner:Color"),
+            ("on_module", "attribute", "import:app.models"),
+            ("on_imported_class", "attribute", "import:app.models.Settings"),
+            ("under_library_base", "attribute", "owner:Row"),
+            ("under_library_grandparent", "attribute", "owner:Grand"),
+            ("under_unnamed_base", "attribute", "owner:Wrapped"),
+            ("on_library_type", "attribute", "owner:sqlite3.Connection"),
+            ("same_name_as_library_class", "attribute", "owner:vendor.Settings"),
+            ("on_imported_instance", "attribute", "import:app.models.current"),
+            ("on_bare_variable", "attribute", "ref:config"),
         ];
-        let files = vec![file("foo.py", &[], &[]), file("x.py", &declared, &[])];
+        let files = vec![classes, file("app/use.py", &declared, &[])];
         assert_eq!(
             reported("ward:python/unused-attribute", files),
-            ["x.py:project_owned:Low", "x.py:unknown_owner:Low", "x.py:plain:High"]
+            ["on_class", "on_instance", "on_relative", "on_enum", "on_module", "on_imported_class"].map(|name| format!("app/use.py:{name}:High"))
         );
+    }
+
+    #[test]
+    fn a_name_a_string_gives_to_a_loader_uses_a_function_and_an_attribute_but_no_class() {
+        let declared = [("make_worker", "function", ""), ("hook", "attribute", ""), ("Worker", "class", "")];
+        let files = vec![file("a.py", &declared, &[]), file("b.py", &[], &["string:make_worker", "string:hook", "string:Worker"])];
+        assert_eq!(reported("ward:python/unused-function", files.clone()), Vec::<String>::new());
+        assert_eq!(reported("ward:python/unused-attribute", files.clone()), Vec::<String>::new());
+        assert_eq!(reported("ward:python/unused-class", files), ["a.py:Worker:High"]);
     }
 
     #[test]
     fn a_finding_in_a_tests_folder_is_low_certainty_whatever_the_definition() {
         let files = vec![file("src/tests/helper.py", &[("orphan", "function", "")], &[]), file("src/helper.py", &[("lonely", "function", "")], &[])];
         assert_eq!(reported("ward:python/unused-function", files), ["src/helper.py:lonely:High", "src/tests/helper.py:orphan:Low"]);
+    }
+
+    #[test]
+    fn a_class_that_derives_from_a_builtin_type_owns_its_attributes_unless_the_type_or_a_library_reads_them() {
+        let project = vec![
+            file(
+                "app/models.py",
+                &[],
+                &[
+                    "class:Color=str,enum.Enum",
+                    "class:Cache=dict",
+                    "class:Boom=Exception",
+                    "class:Deeper=Boom",
+                    "class:Halt=BaseException",
+                    "class:Row=str,vendor.Base",
+                    "class:Wrong=ValueError",
+                    "class:Plain=",
+                ],
+            ),
+            file("app/state.py", &[], &["instance:current=Deeper"]),
+        ];
+        let owners = [
+            ("on_str", "owner:Color"),
+            ("on_dict", "ref:Cache"),
+            ("on_exception", "owner:Boom"),
+            ("args", "owner:Deeper"),
+            ("args", "ref:Halt"),
+            ("args", "self:Boom"),
+            ("args", "import:app.state.current"),
+            ("args", "owner:Plain"),
+            ("args", "self:Cache"),
+            ("under_library", "owner:Row"),
+            ("under_other_exception", "owner:Wrong"),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["on_str", "on_dict", "on_exception", "args", "args"]);
+    }
+
+    #[test]
+    fn a_project_class_named_as_a_builtin_keeps_its_own_bases() {
+        let project = vec![file("app/models.py", &[], &["class:list=vendor.Base", "class:Exception=", "class:Queue=list", "class:Fault=Exception"])];
+        let owners = [("under_project_list", "owner:Queue"), ("args", "owner:Fault")];
+        assert_eq!(reported_attributes(&owners, project), ["args"]);
+    }
+
+    /// The names of the attributes of `app/use.py` that are reported as unused, one attribute for
+    /// each (name, detail) of `owners`, with `project` as the other files.
+    fn reported_attributes(owners: &[(&str, &str)], mut project: Vec<(String, FileSummary)>) -> Vec<String> {
+        let declared: Vec<_> = owners.iter().map(|(name, detail)| (*name, "attribute", *detail)).collect();
+        project.push(file("app/use.py", &declared, &[]));
+        reported("ward:python/unused-attribute", project)
+            .iter()
+            .map(|found| found.split(':').nth(1).unwrap_or_default().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_module_under_a_source_root_is_named_by_any_contiguous_run_of_its_path() {
+        let project = vec![file("src/shop/web/views.py", &[], &[]), file("src/shop/web/__init__.py", &[], &[])];
+        let owners = [
+            ("on_module", "import:shop.web.views"),
+            ("on_package", "import:shop.web"),
+            ("on_inner_run", "import:web.views"),
+            ("from_root", "import:src.shop.web"),
+            ("skips_a_folder", "import:shop.views"),
+            ("part_of_a_folder_name", "import:shop.we"),
+            ("part_of_the_first_name", "import:sho.web"),
+            ("relative_module", "import:.web.views"),
+            ("only_dots", "import:."),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["on_module", "on_package", "on_inner_run", "from_root", "relative_module"]);
+    }
+
+    #[test]
+    fn an_imported_instance_is_owned_when_every_instance_it_can_name_is_of_a_project_class() {
+        let project = vec![
+            file("src/shop/models.py", &[], &["class:Settings=", "class:Remote=vendor.Client"]),
+            file("src/shop/state/store.py", &[], &["instance:current=Settings", "instance:db=sqlite3.Connection"]),
+            file("src/shop/plugins/__init__.py", &[], &["instance:registry=Settings"]),
+            file("src/first/conf.py", &[], &["instance:shared=Settings"]),
+            file("src/second/conf.py", &[], &["instance:shared=Remote"]),
+            file("__init__.py", &[], &["instance:root=Settings"]),
+        ];
+        let owners = [
+            ("nested", "import:shop.state.store.current"),
+            ("short_run", "import:store.current"),
+            ("in_package_file", "import:shop.plugins.registry"),
+            ("package_file_by_name", "import:shop.plugins.__init__.registry"),
+            ("relative_name_only", "import:.current"),
+            ("one_of_two_named", "import:first.conf.shared"),
+            ("either_of_two", "import:conf.shared"),
+            ("either_relative", "import:.shared"),
+            ("of_a_library_type", "import:shop.state.store.db"),
+            ("skips_a_folder", "import:shop.store.current"),
+            ("part_of_a_folder_name", "import:state.tore.current"),
+            ("in_the_root_package", "import:.root"),
+            ("no_such_instance", "import:shop.state.store.missing"),
+        ];
+        assert_eq!(
+            reported_attributes(&owners, project),
+            ["nested", "short_run", "in_package_file", "relative_name_only", "one_of_two_named", "in_the_root_package"]
+        );
+    }
+
+    #[test]
+    fn a_class_reads_its_own_attributes_unless_a_library_class_is_above_it() {
+        let project = vec![
+            file(
+                "app/models.py",
+                &[],
+                &[
+                    "class:Ping=Pong",
+                    "class:Pong=Ping",
+                    "class:Tick=Tock",
+                    "class:Tock=Tick,vendor.Base",
+                    "class:Top=vendor.Base",
+                    "class:Middle=Top",
+                    "class:Leaf=Middle",
+                    "class:Twin=",
+                    "class:Heir=Twin",
+                    "class:Selfish=Selfish",
+                ],
+            ),
+            file("app/other.py", &[], &["class:Twin=vendor.Base"]),
+        ];
+        let owners = [
+            ("in_a_cycle", "owner:Ping"),
+            ("in_a_cycle_too", "owner:Pong"),
+            ("cycle_below_library", "owner:Tick"),
+            ("cycle_with_library", "owner:Tock"),
+            ("under_library", "owner:Top"),
+            ("two_below_library", "owner:Middle"),
+            ("three_below_library", "owner:Leaf"),
+            ("one_of_two_classes_is_a_library_one", "owner:Twin"),
+            ("below_such_a_name", "owner:Heir"),
+            ("its_own_base", "ref:Selfish"),
+        ];
+        assert_eq!(reported_attributes(&owners, project), ["in_a_cycle", "in_a_cycle_too", "its_own_base"]);
+    }
+
+    /// The reads of `detail` entries of one file over the classes of `app/models.py`.
+    fn reading(entries: &[&str]) -> Vec<(String, FileSummary)> {
+        let classes = ["class:Base=", "class:Middle=Base,Mixin", "class:Mixin=", "class:Leaf=Middle", "class:Sibling=Base", "class:Other="];
+        vec![file("app/models.py", &[], &classes), file("app/state.py", &[], &["instance:current=Leaf"]), file("app/reads.py", &[], entries)]
+    }
+
+    const CLASS_STORES: [(&str, &str); 6] = [
+        ("on_base", "self:Base"),
+        ("on_middle", "owner:app.models.Middle"),
+        ("on_mixin", "self:Mixin"),
+        ("on_leaf", "owner:Leaf"),
+        ("on_sibling", "self:Sibling"),
+        ("on_other", "self:Other"),
+    ];
+
+    #[test]
+    fn a_read_of_an_object_covers_every_class_that_can_be_part_of_it_and_no_sibling() {
+        let middle = reading(&["reads:own:self:Middle"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, middle), ["on_sibling", "on_other"]);
+        let sibling = reading(&["reads:own:owner:.models.Sibling"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, sibling), ["on_middle", "on_mixin", "on_leaf", "on_other"]);
+        let library = reading(&["reads:own:owner:vendor.Middle", "reads:own:owner:make"]);
+        assert_eq!(reported_attributes(&CLASS_STORES, library).len(), CLASS_STORES.len());
+    }
+
+    #[test]
+    fn a_read_through_classes_whose_bases_form_a_cycle_ends() {
+        let project = vec![file("app/models.py", &[], &["class:Ping=Pong", "class:Pong=Ping", "reads:own:self:Ping"])];
+        assert_eq!(reported_attributes(&[("on_ping", "self:Ping"), ("on_pong", "self:Pong")], project), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_read_of_an_imported_instance_covers_its_classes() {
+        let read = reading(&["reads:own:import:app.state.current"]);
+        let owners = [("set_on_it", "import:state.current"), ("on_leaf", "owner:Leaf"), ("on_other", "owner:Other")];
+        assert_eq!(reported_attributes(&owners, read), ["on_other"]);
+    }
+
+    #[test]
+    fn a_namespace_of_an_instance_does_not_show_what_its_class_holds() {
+        let owners = [("on_instance", "owner:Other"), ("on_self", "self:Other"), ("on_class", "ref:Other"), ("on_cls", "cls:Other")];
+        let instance = reading(&["reads:own:owner:Other"]);
+        assert_eq!(reported_attributes(&owners, instance), ["on_class", "on_cls"]);
+        let by_name = reading(&["reads:all:self:Other"]);
+        assert_eq!(reported_attributes(&owners, by_name), Vec::<String>::new());
+        let class = reading(&["reads:own:import:app.models.Other"]);
+        assert_eq!(reported_attributes(&owners, class), ["on_instance", "on_self"]);
+    }
+
+    #[test]
+    fn a_read_of_a_module_covers_what_is_set_on_it_however_it_is_imported() {
+        let modules = || vec![file("src/shop/state.py", &[], &[]), file("src/shop/conf/__init__.py", &[], &[])];
+        let owners = [("on_state", "import:shop.state"), ("on_conf", "import:.conf")];
+        let with = |path: &str, entry: &str| {
+            let mut project = modules();
+            project.push(file(path, &[], &[entry]));
+            project
+        };
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:own:import:.state")), ["on_conf"]);
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:all:import:src.shop.conf")), ["on_state"]);
+        assert_eq!(reported_attributes(&owners, with("src/shop/conf/__init__.py", "reads:own:globals")), ["on_state"]);
+        assert_eq!(reported_attributes(&owners, with("src/reads.py", "reads:own:import:vendor.state")), ["on_state", "on_conf"]);
+    }
+
+    #[test]
+    fn a_module_that_reads_its_own_globals_covers_only_imports_that_end_its_path() {
+        let owners = [("on_state", "import:shop.state"), ("on_short", "import:.state")];
+        let reading = |path: &str, entry: &str| {
+            let mut project = vec![file("shop/state.py", &[], &[]), file("state.py", &[], &[]), file("__init__.py", &[], &[])];
+            project.push(file(path, &[], &[entry]));
+            reported_attributes(&owners, project)
+        };
+        assert_eq!(reading("state.py", "reads:own:globals"), ["on_state"]);
+        assert_eq!(reading("shop/state.py", "reads:own:globals"), Vec::<String>::new());
+        assert_eq!(reading("__init__.py", "reads:own:globals"), ["on_state", "on_short"]);
+        assert_eq!(reading("reads.py", "reads:own:import:."), ["on_state", "on_short"]);
     }
 }

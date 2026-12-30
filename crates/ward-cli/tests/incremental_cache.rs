@@ -15,6 +15,8 @@ mod copy_tree;
 mod csharp_declarations;
 #[path = "support/csharp_flag_summaries.rs"]
 mod csharp_flag_summaries;
+#[path = "support/csharp_frame_summaries.rs"]
+mod csharp_frame_summaries;
 #[path = "support/edited_project.rs"]
 mod edited_project;
 #[path = "support/demeter_cache.rs"]
@@ -41,6 +43,8 @@ mod mixed_languages;
 mod swift_project_checks;
 #[path = "support/python_facts.rs"]
 mod python_facts;
+#[path = "support/python_unused_summaries.rs"]
+mod python_unused_summaries;
 #[path = "support/typescript_excluded.rs"]
 mod typescript_excluded;
 #[path = "support/typescript_inputs.rs"]
