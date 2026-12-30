@@ -59,7 +59,6 @@ def through(flag, box):
 def exhausted(flag: bool):
     if flag is True:
         return 1
-    elif flag is False:
+    if flag is False:
         return 2
-    else:
-        assert_never(flag)
+    assert_never(flag)
