@@ -4,6 +4,8 @@
 
 use super::{call, mentions, statements, walk};
 use crate::domain::checks::trees::{child, compact, leaves, token};
+use std::cell::OnceCell;
+use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const EVALUATIONS: [&str; 5] = [
@@ -17,6 +19,7 @@ const EVALUATIONS: [&str; 5] = [
 /// The calls that accept any certificate.
 pub fn unverified_tls(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
+    let file = OnceCell::new();
     walk(root, &mut Vec::new(), &mut |node, path| {
         let Some(built) = call(node) else { return };
         let trust = match (built.callee.as_str(), built.arguments.as_slice()) {
@@ -27,25 +30,55 @@ pub fn unverified_tls(root: &SyntaxNode) -> Vec<Span> {
         let evaluated = path.iter().filter(|n| n.kind == "function_declaration").any(|function| {
             leaves(function).iter().any(|leaf| token(leaf).is_some_and(|t| EVALUATIONS.contains(&t)))
         });
-        if !evaluated && !trust.is_some_and(|trust| checked(root, path, &trust)) {
+        if !evaluated && !trust.is_some_and(|trust| checked(file.get_or_init(|| FileNames::of(root)), path, &trust)) {
             found.push(node.span);
         }
     });
     found
 }
 
+/// What the whole file declares, read once: every candidate asks for it.
+#[derive(Default)]
+struct FileNames<'a> {
+    /// Each declaration of a name: whether a `let` declares it, and the functions around it.
+    declared: HashMap<String, Vec<(bool, Vec<&'a SyntaxNode>)>>,
+    /// Each function of a name: the type it is in, and whether it returns true only after an
+    /// evaluation.
+    functions: HashMap<String, Vec<(Option<&'a SyntaxNode>, &'a SyntaxNode)>>,
+}
+
+impl<'a> FileNames<'a> {
+    fn of(root: &'a SyntaxNode) -> Self {
+        let mut names = Self::default();
+        walk(root, &mut Vec::new(), &mut |node, path| match node.kind.as_str() {
+            "identifier_pattern" | "variable_name" | "local_parameter_name" => {
+                let constant = path.iter().any(|n| n.kind == "constant_declaration");
+                let functions = path.iter().copied().filter(|n| n.kind == "function_declaration").collect();
+                names.declared.entry(compact(node)).or_default().push((constant, functions));
+            }
+            "function_declaration" => {
+                if let Some(name) = child(node, "function_name") {
+                    names.functions.entry(compact(name)).or_default().push((type_of(path), node));
+                }
+            }
+            _ => {}
+        });
+        names
+    }
+}
+
 /// The function a call is in, and the file, for the facts a proof needs.
 struct Site<'a> {
-    root: &'a SyntaxNode,
+    names: &'a FileNames<'a>,
     function: &'a SyntaxNode,
     path: &'a [&'a SyntaxNode],
     trust: &'a str,
 }
 
 /// Whether every way to the call passes a condition that proves the server.
-fn checked(root: &SyntaxNode, path: &[&SyntaxNode], trust: &str) -> bool {
+fn checked<'a>(names: &'a FileNames<'a>, path: &'a [&'a SyntaxNode], trust: &'a str) -> bool {
     let Some(at) = path.iter().position(|n| n.kind == "function_declaration") else { return false };
-    let site = Site { root, function: path[at], path, trust };
+    let site = Site { names, function: path[at], path, trust };
     if !bound_once(site.function, trust, None) {
         return false;
     }
@@ -138,19 +171,8 @@ fn pins(site: &Site<'_>, condition: &str) -> bool {
 /// Whether `name` is a `let` of the file outside the function, and nothing else of that name is
 /// declared.
 fn constant_of_the_file(site: &Site<'_>, name: &str) -> bool {
-    let mut constants = 0;
-    let mut other = false;
-    walk(site.root, &mut Vec::new(), &mut |node, path| {
-        let declares = matches!(node.kind.as_str(), "identifier_pattern" | "variable_name" | "local_parameter_name")
-            && compact(node) == name;
-        if declares {
-            let constant = path.iter().rev().any(|n| n.kind == "constant_declaration")
-                && !path.iter().any(|n| std::ptr::eq(*n, site.function));
-            constants += usize::from(constant);
-            other |= !constant;
-        }
-    });
-    constants == 1 && !other
+    let declared = site.names.declared.get(name).map_or(&[][..], Vec::as_slice);
+    matches!(declared, [(true, functions)] if !functions.iter().any(|f| std::ptr::eq(*f, site.function)))
 }
 
 /// A call, with the trust, of the one function of that name in the file, which returns true only
@@ -166,15 +188,9 @@ fn calls_evaluator(site: &Site<'_>, condition: &str) -> bool {
         None if binds_locally(site.function, name) => return false,
         None => name,
     };
-    let mut helpers = Vec::new();
-    walk(site.root, &mut Vec::new(), &mut |node, path| {
-        if node.kind == "function_declaration" && child(node, "function_name").is_some_and(|n| compact(n) == name) {
-            let owner = type_of(path);
-            let visible = owner.is_none_or(|o| type_of(site.path).is_some_and(|c| std::ptr::eq(o, c)));
-            helpers.push(visible && evaluates(node));
-        }
-    });
-    helpers == [true]
+    let [(owner, function)] = site.names.functions.get(name).map_or(&[][..], Vec::as_slice) else { return false };
+    let visible = owner.is_none_or(|o| type_of(site.path).is_some_and(|c| std::ptr::eq(o, c)));
+    visible && evaluates(function)
 }
 
 fn type_of<'a>(path: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {

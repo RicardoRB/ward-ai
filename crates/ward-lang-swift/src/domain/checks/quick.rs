@@ -1,6 +1,7 @@
 //! `swift-quick-discouraged-call`: a call or object creation directly in the body of a Quick
 //! `describe`, `context` or `sharedExamples` closure, which runs while the examples are collected.
-use super::trees::{child, descendants, has_token, leaves, token};
+use super::trees::{compact, child, descendants, has_token, leaves, token};
+use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const GROUPS: &[&str] = &["describe", "context", "sharedExamples", "fdescribe", "xdescribe", "fcontext", "xcontext"];
@@ -71,6 +72,52 @@ fn statements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         }
     }
     found
+}
+
+const FOCUSED: [&str; 3] = ["fit", "fdescribe", "fcontext"];
+
+/// `swift-quick-discouraged-focused-test`: `fit("…") { }` and its group forms. A function of the file
+/// with that name is not Quick's, unless it is a member of a type that is no spec.
+#[must_use]
+pub fn quick_focused_test(root: &SyntaxNode) -> Vec<Span> {
+    let found: Vec<(&str, Span)> = descendants(root, "postfix_expression").into_iter().filter_map(focused_call).collect();
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let mut own = HashSet::new();
+    own_functions(root, false, &mut own);
+    found.into_iter().filter(|(name, _)| !own.contains(*name)).map(|(_, span)| span).collect()
+}
+
+/// A focused call with a trailing closure whose first argument, the description, has no label.
+fn focused_call(node: &SyntaxNode) -> Option<(&str, Span)> {
+    let [call, closure] = node.children.as_slice() else { return None };
+    let [name, clause] = call.children.as_slice() else { return None };
+    if closure.kind != "trailing_closure" || clause.kind != "function_call_argument_clause" {
+        return None;
+    }
+    let name = leaves(name).first().copied().and_then(token).filter(|name| FOCUSED.contains(name))?;
+    let list = child(clause, "function_call_argument_list").unwrap_or(clause);
+    let labelled = child(list, "function_call_argument").is_some_and(|first| has_token(first, ":") && child(first, "label_identifier").is_some());
+    (!labelled).then_some((name, node.span))
+}
+
+/// The names of the functions that a bare call can mean: those declared by a statement, and all
+/// those of a spec.
+fn own_functions(node: &SyntaxNode, in_spec: bool, found: &mut HashSet<String>) {
+    let spec = in_spec
+        || node.kind == "class_declaration"
+        && child(node, "type_inheritance_clause").is_some_and(|clause| has_token(clause, "QuickSpec") || has_token(clause, "AsyncSpec"));
+    let member = matches!(node.kind.as_str(), "class_body" | "struct_body" | "actor_declaration" | "extension_body" | "union_style_enum" | "raw_value_style_enum");
+    if node.kind == "function_declaration"
+        && let Some(name) = child(node, "function_name")
+    {
+        found.insert(compact(name));
+    }
+    if member && !spec {
+        return;
+    }
+    node.children.iter().for_each(|child| own_functions(child, spec, found));
 }
 
 fn discouraged(statement: &SyntaxNode) -> bool {

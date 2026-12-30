@@ -24,31 +24,36 @@ impl RuleCheck for BlockBasedKvo {
 /// `run_time` holds the parameters and loop variables that are in scope at `node`.
 fn walk<'a>(node: &'a SyntaxNode, run_time: &mut Vec<String>, found: &mut Vec<&'a SyntaxNode>) {
     let outer = run_time.len();
-    let mut rebound = Vec::new();
     run_time.extend(bound_names(node));
-    if node.kind == "statements" {
-        rebound = run_time.clone();
-    }
+    // the names a block declares again are gone only inside it
+    let before = (node.kind == "statements" && !run_time.is_empty()).then(|| run_time.clone());
     if adds_observer(node, run_time) || observes(node) {
         found.push(node);
     }
     for part in &node.children {
         walk(part, run_time, found);
-        if let Some(name) = constant_name(part) {
+        if !run_time.is_empty()
+            && let Some(name) = constant_name(part)
+        {
             run_time.retain(|bound| *bound != name);
         }
     }
     run_time.truncate(outer);
-    if node.kind == "statements" {
-        *run_time = rebound;
+    if let Some(before) = before {
+        *run_time = before;
     }
 }
 
 /// The name a statement declares again with a literal, such as `let key = "name"`.
 fn constant_name(statement: &SyntaxNode) -> Option<String> {
-    let declared = descendants(statement, "pattern_initializer").into_iter().next()?;
+    if !matches!(statement.kind.as_str(), "statement" | "statement__next") {
+        return None;
+    }
+    // only the declaration itself, not one somewhere inside the statement
+    let declaration = child(statement, "declaration")?.children.first()?;
+    let declared = descendants(declaration, "pattern_initializer").into_iter().next()?;
     let value = child(declared, "initializer").map(compact)?;
-    (statement.kind == "statement" && value.starts_with("=\"") && !value.contains("\\("))
+    (value.starts_with("=\"") && !value.contains("\\("))
         .then(|| child(declared, "pattern").map(compact))
         .flatten()
 }
