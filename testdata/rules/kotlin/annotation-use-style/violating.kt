@@ -12,3 +12,10 @@ annotation class Wide(val name: String = "", val value: Int = 0)
 
 @Single(value = 1)
 fun single() {}
+
+class Schema {
+    annotation class Shared(val name: String = "", val value: Int = 0)
+}
+
+@Shared(value = 3)
+fun elsewhere() {}
