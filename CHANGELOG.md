@@ -23,6 +23,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   also inside an `#if` for newer targets, and nothing where Ward cannot tell; they no longer report with low certainty,
   so a gate that passed can fail on them. Ward also reads the `Directory.Build.props` and `Directory.Build.targets`
   nearest above each project, not only the one at the root (#1411).
+  `file-scoped-namespace` reports only the single namespace that holds every member of its file, and
+  `enum-generic-overload` reports `GetName` and `IsDefined` only for a member of the enum or a cast to it.
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
@@ -170,6 +172,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   `ward format --check` once.
 - `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
   built-in class (#1411).
+- The C# rules with a lowest language version (`ward:csharp/static-anonymous-function`,
+  `primary-constructor-preferred` and `unbound-generic-in-nameof`) read it as the rules above do:
+  they report nothing where a property or a condition decides the version, and a
+  `Directory.Build.props` above the project counts (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
   expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
   a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves

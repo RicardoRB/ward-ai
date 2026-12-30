@@ -142,7 +142,7 @@ monorepo each use their own:
 | Kotlin | the `languageVersion` of `build.gradle(.kts)` |
 | Python | the lower bound of `requires-python` in `pyproject.toml`, or of `python` under `[tool.poetry.dependencies]` |
 | TypeScript, JavaScript | the lower bound of `engines.node` in `package.json` |
-| C# | `LangVersion` of the `.csproj` or `Directory.Build.props`, else the default of its lowest `TargetFramework` (`net8.0` is C# 12) |
+| C# | `LangVersion` of the `.csproj` of the file, with the `Directory.Build.props` and `Directory.Build.targets` above it, else the default of its lowest `TargetFramework` (`net8.0` is C# 12); none when a property, a condition or an import Ward does not read decides it |
 | Swift | `// swift-tools-version` of `Package.swift` |
 | Rust | `rust-version` of `Cargo.toml`, else what its `edition` needs at least (2021 is Rust 1.56) |
 
@@ -168,7 +168,9 @@ A check can also read the version from the code it finds and ask for it per find
 
 `ward:python/timeout-error-alias` works the same way: `socket.timeout` is the built-in `TimeoutError` since Python 3.10 and `asyncio.TimeoutError` since Python 3.11, so each is reported only when the project's lowest Python version has it.
 
-Six C# rules propose an API or a syntax that not every project has, and read the target frameworks and the `LangVersion` of the project of each file: its `.csproj` and the `Directory.Build.props` and `Directory.Build.targets` above it. Each reports only where every target that compiles the line has the form, also inside an `#if` that selects newer targets. Where Ward cannot tell (no project file, a framework or `LangVersion` that a property, a condition or an import it does not read decides, or a target it does not know) they report nothing. With no `LangVersion`, each target has its default version; `latest` and `preview` count as at least the default of the newest target.
+Six C# rules propose an API or a syntax that not every project has, and read the target frameworks and the `LangVersion` of the project of each file: its `.csproj` and the `Directory.Build.props` and `Directory.Build.targets` above it. Each reports only where every target that compiles the line has the form, also inside an `#if` that selects newer targets. Where Ward cannot tell (no project file, a framework or `LangVersion` that a property, a condition or an import it does not read decides, or a target it does not know) they report nothing. With no `LangVersion`, each target has its default version; `latest` and `preview` count as at least the default of the newest target. Ward reads the project files and what they import in the order the build does, so the last value written wins; a project that sets both `TargetFramework` and `TargetFrameworks` counts as unknown. A source that another project links with `<Compile Include>` is built for the targets of both projects. A line whose `#if` depends on a `#define` that itself stands under a condition Ward cannot decide is not reported.
+
+Some forms also depend on the code. `file-scoped-namespace` reports only the single namespace that holds every member of its file. `zero-length-array-allocation` leaves arrays of pointers. `enum-generic-overload` reports `GetName` and `IsDefined` only where the argument names a member of the enum or casts to it, so a plain variable is not reported.
 
 | Rule | First C# version | First runtime |
 | --- | --- | --- |

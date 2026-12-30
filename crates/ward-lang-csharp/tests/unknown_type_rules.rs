@@ -35,7 +35,7 @@ fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
     let path = repository().join("crates/ward-lang-csharp/resources/rules/modifiers/csharp.toml");
     let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table("csharp.toml", &text).expect("modifier table");
-    let registry = CheckRegistry::new(csharp_providers(std::sync::Arc::new(ward_lang_csharp::infrastructure::conditional::FrontendConditionalCode))).expect("registry");
+    let registry = CheckRegistry::new(csharp_providers(std::sync::Arc::new(ward_lang_csharp::infrastructure::conditional::FrontendConditionalCode::default()))).expect("registry");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(CSharpModifiers(table)));
     let frontend = Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>;
     let empty: Arc<dyn TypeFacts> = Arc::new(FixtureTypeFacts::default());

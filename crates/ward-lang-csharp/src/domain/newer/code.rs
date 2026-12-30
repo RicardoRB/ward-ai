@@ -1,6 +1,7 @@
 //! The port to the conditional compilation of a C# file: its directives, the value of a
 //! condition and the tree of the branches that a set of symbols selects.
 
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A directive that decides which lines a build compiles, at the byte of its `#`.
@@ -30,6 +31,7 @@ pub trait ConditionalCode: Send + Sync {
     /// cannot tell; none when the value depends on such a symbol.
     fn evaluate(&self, condition: &str, symbol: &dyn Fn(&str) -> Option<bool>) -> Option<bool>;
 
-    /// The tree of `text` compiled with `symbols` defined, none when it does not parse.
-    fn tree(&self, text: &str, symbols: &[String]) -> Option<SyntaxNode>;
+    /// The trees of `text` compiled with each of `builds`, the symbols one target defines: those
+    /// that parse and compile other lines than the build that defines none, each once.
+    fn branches(&self, text: &str, builds: &[Vec<String>]) -> Arc<[SyntaxNode]>;
 }

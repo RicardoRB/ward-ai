@@ -81,6 +81,18 @@ impl Form {
         }
     }
 
+    /// Whether the form can be written for the code `reported`, where `declared` says whether a
+    /// variable is written with a type: there is no empty array of pointers
+    /// to ask for, and the generic `GetName` and `IsDefined` take a value of the enum, which is
+    /// known only where the code names a member of it, casts to it or passes a variable of its type.
+    pub(super) fn fits(self, reported: &str, declared: &dyn Fn(&str, &str) -> bool) -> bool {
+        match self {
+            Self::ArrayEmpty => !reported.contains('*'),
+            Self::EnumGeneric if matches!(method_of(reported), "GetName" | "IsDefined") => passes_the_enum(reported, declared),
+            _ => true,
+        }
+    }
+
     /// Whether `target` has the API of the form where `reported` is the code the rule reports.
     pub(super) fn in_runtime(self, target: Target, reported: &str) -> bool {
         let runtime = match self {
@@ -102,12 +114,41 @@ fn method_of(reported: &str) -> &str {
     after.split(|c: char| !c.is_alphanumeric()).next().unwrap_or_default()
 }
 
+/// Whether the argument after `typeof(E)` of `reported` is `E.Member`, `(E)value` or a variable
+/// declared as `E`.
+fn passes_the_enum(reported: &str, declared: &dyn Fn(&str, &str) -> bool) -> bool {
+    let Some((name, rest)) = reported.split_once("typeof").and_then(|(_, rest)| rest.split_once('(')).and_then(|(_, rest)| rest.split_once(')')) else { return false };
+    let name = name.trim();
+    let Some(value) = rest.trim_start().strip_prefix(',').and_then(|value| value.trim().strip_suffix(')')) else { return false };
+    let value = value.trim();
+    let member = value.strip_prefix(name).and_then(|member| member.strip_prefix('.'));
+    let cast = value.strip_prefix('(').and_then(|cast| cast.strip_prefix(name)).and_then(|cast| cast.strip_prefix(')'));
+    member.is_some_and(is_name) || cast.is_some_and(|operand| is_name(operand.trim())) || is_name(value) && declared(value, name)
+}
+
+fn is_name(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn has(form: Form, moniker: &str, reported: &str) -> bool {
         form.in_runtime(Target::of(moniker).expect("moniker"), reported)
+    }
+
+    #[test]
+    fn a_form_is_not_proposed_where_the_newer_call_does_not_take_the_code() {
+        let fits = |reported: &str| Form::EnumGeneric.fits(reported, &|variable, written| variable == "mode" && written == "Mode");
+        assert!(fits("Enum.IsDefined(typeof(Mode), mode)"));
+        assert!(fits("Enum.IsDefined(typeof(Mode), Mode.A)") && fits("Enum.GetName(typeof(Mode), (Mode)value)"));
+        assert!(fits("Enum.Parse(typeof(Mode), text, true)") && fits("Enum.GetValues(typeof(Mode))"));
+        for argument in ["1", "\"A\"", "value", "Mode.A + 1", "Other.A", "(int)value"] {
+            assert!(!fits(&format!("Enum.IsDefined(typeof(Mode), {argument})")), "{argument}");
+        }
+        let unknown = |_: &str, _: &str| false;
+        assert!(!Form::ArrayEmpty.fits("new int*[0]", &unknown) && Form::ArrayEmpty.fits("new int[0]", &unknown));
     }
 
     #[test]

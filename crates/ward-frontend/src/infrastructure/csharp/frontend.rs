@@ -30,6 +30,13 @@ impl CSharpFrontend {
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
     }
 
+    /// The text that a build that defines `symbols` compiles: every directive and every branch it
+    /// leaves out is blank.
+    #[must_use]
+    pub fn compiled_text(text: &str, symbols: &[String]) -> String {
+        prepare_with(text, symbols).text
+    }
+
     /// [`Self::shape_text`] for a build that defines `symbols`: the branches that `#if` selects
     /// with them are the ones parsed.
     ///

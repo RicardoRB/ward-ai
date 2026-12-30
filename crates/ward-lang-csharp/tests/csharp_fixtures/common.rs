@@ -40,7 +40,7 @@ impl ModifierTables for CSharpModifiers {
 }
 
 pub fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
-    let registry = CheckRegistry::new(csharp_providers(std::sync::Arc::new(ward_lang_csharp::infrastructure::conditional::FrontendConditionalCode))).expect("registry");
+    let registry = CheckRegistry::new(csharp_providers(std::sync::Arc::new(ward_lang_csharp::infrastructure::conditional::FrontendConditionalCode::default()))).expect("registry");
     let path = resources().join("rules/modifiers/csharp.toml");
     let text = fs::read_to_string(path).expect("the modifier table");
     let table = parse_modifier_table("csharp.toml", &text).expect("modifier table");

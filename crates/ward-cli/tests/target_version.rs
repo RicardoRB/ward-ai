@@ -94,6 +94,24 @@ fn the_static_lambda_rule_needs_csharp_9() {
 }
 
 #[test]
+fn the_static_lambda_rule_reads_the_props_above_the_project_and_is_silent_on_a_computed_version() {
+    let lambda = "using System;\nclass C {\n  void M() {\n    Func<int, int> f = x => x + 1;\n  }\n}\n";
+    let net8 = |more: &str| format!("<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework>{more}</PropertyGroup></Project>");
+    let project = Project::new(RULES);
+    project.write("Directory.Build.props", "<Project><PropertyGroup><LangVersion>8.0</LangVersion></PropertyGroup></Project>");
+    project.write("pinned/Pinned.csproj", &net8(""));
+    project.write("own/Own.csproj", &net8("<LangVersion>12</LangVersion>"));
+    project.write("computed/Computed.csproj", &net8("<LangVersion>$(Chosen)</LangVersion>"));
+    for member in ["pinned", "own", "computed"] {
+        project.write(&format!("{member}/C.cs"), lambda);
+    }
+    let report = project.report();
+    assert!(report.contains("own/C.cs"), "{report}");
+    assert!(!report.contains("\"file\":\"pinned/C.cs\""), "{report}");
+    assert!(!report.contains("\"file\":\"computed/C.cs\""), "{report}");
+}
+
+#[test]
 fn a_wrong_target_version_table_is_a_configuration_problem() {
     let project = Project::new(&format!("{RULES}[target-version]\npython = \"newest\"\n"));
     project.write("mod.py", OLD_IMPORT);

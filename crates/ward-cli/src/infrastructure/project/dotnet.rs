@@ -4,7 +4,7 @@
 use crate::domain::paths;
 use crate::domain::project::{BuildTool, Framework, Language, Project};
 use ward_analysis_engine::domain::regex::StdBuiltin;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -94,49 +94,93 @@ pub fn build_settings(root: &Path) -> Vec<ProjectSettings> {
     folders.push(root.to_path_buf());
     folders.sort();
     folders.dedup();
-    let found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| folder_settings(root, folder)).collect();
+    let mut found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| folder_settings(root, folder)).collect();
+    add_linked(root, &folders, &mut found);
     log::debug!("event=dotnet-build-settings projects={}", found.len());
     found
+}
+
+/// What the project that owns `file` (the one in the nearest folder above it, up to `root`) is
+/// built for, as [`build_settings`] reads it; only the folders above the file are read.
+pub fn owning_build(root: &Path, file: &str) -> Option<ProjectSettings> {
+    root.join(file).parent()?.ancestors().take_while(|folder| folder.starts_with(root)).find_map(|folder| folder_settings(root, folder))
+}
+
+/// Adds, for each source folder or file that a project compiles from outside its own folder
+/// (`<Compile Include="..\Shared\A.cs" />`), what both that project and the one that owns the
+/// source are built for.
+fn add_linked(root: &Path, folders: &[PathBuf], found: &mut Vec<ProjectSettings>) {
+    let mut linked: BTreeMap<String, Vec<ProjectSettings>> = BTreeMap::new();
+    for folder in folders {
+        for text in project_files(folder).iter().filter_map(|file| fs::read_to_string(file).ok()) {
+            let Some(linker) = project_build(root, folder, &text) else { continue };
+            for source in linked_sources(root, folder, &text) {
+                linked.entry(source).or_default().push(linker.clone());
+            }
+        }
+    }
+    for (source, linkers) in linked {
+        let owner = found.iter().filter(|project| covers(&project.directory, &source)).max_by_key(|project| project.directory.len()).cloned();
+        let mut all = owner.into_iter().chain(linkers);
+        let Some(first) = all.next() else { continue };
+        let merged = all.fold(first, together);
+        found.retain(|project| project.directory != source);
+        found.push(ProjectSettings { directory: source, ..merged });
+    }
+}
+
+/// Whether the project in `directory` owns the source `path`.
+fn covers(directory: &str, path: &str) -> bool {
+    directory.is_empty() || directory == path || path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// The sources below `root` and outside `folder` that the project `text` compiles: each file, or
+/// for a pattern the folder before its first wildcard. A computed path is not followed.
+fn linked_sources(root: &Path, folder: &Path, text: &str) -> Vec<String> {
+    let uncommented = uncommented(text);
+    let included = elements(&uncommented).into_iter().filter(|element| element.name.eq_ignore_ascii_case("Compile")).filter_map(|element| attribute(element.attributes, "Include"));
+    let written: Vec<String> = included.flat_map(|list| list.split(';').map(|part| in_folders(part.trim(), folder, folder)).collect::<Vec<_>>()).collect();
+    written
+        .into_iter()
+        .filter(|path| !path.is_empty() && !is_computed(path))
+        .filter_map(|path| {
+            let fixed: PathBuf = Path::new(&path).components().take_while(|part| !part.as_os_str().to_string_lossy().contains('*')).collect();
+            let source = paths::normalize(&folder.join(fixed));
+            let outside = !source.starts_with(paths::normalize(folder));
+            outside.then(|| source.strip_prefix(paths::normalize(root)).ok().map(|path| path.to_string_lossy().replace('\\', "/"))).flatten()
+        })
+        .collect()
+}
+
+/// `path`, as written in a file of `at` that builds the project of `folder`, with the folders it names.
+fn in_folders(path: &str, at: &Path, folder: &Path) -> String {
+    path.replace("$(MSBuildThisFileDirectory)", &format!("{}/", at.display())).replace("$(MSBuildProjectDirectory)", &folder.display().to_string()).replace('\\', "/")
 }
 
 /// The settings of the projects of `folder`, none when it has none. Two projects of one folder that
 /// build the same files with other frameworks or another `LangVersion` give both.
 fn folder_settings(root: &Path, folder: &Path) -> Option<ProjectSettings> {
-    let files = project_files(folder);
-    if files.is_empty() {
-        return None;
-    }
-    let around = surroundings(folder);
-    let directory = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
-    let mut all = files.iter().filter_map(|file| fs::read_to_string(file).ok()).map(|text| around.build_of(&directory, &text, folder));
+    let texts = project_files(folder).into_iter().filter_map(|file| fs::read_to_string(file).ok());
+    let mut all = texts.filter_map(|text| project_build(root, folder, &text));
     let first = all.next()?;
     Some(all.fold(first, together))
 }
 
-/// The target frameworks and the `LangVersion` that one MSBuild file writes.
-#[derive(Default)]
-struct Versions {
-    frameworks: Vec<String>,
-    language: Option<String>,
-}
-
-impl Versions {
-    /// What `text` writes; a computed text or `UNKNOWN` stays, so that it wins over an outer value.
-    fn written_in(text: &str) -> Self {
-        let uncommented = uncommented(text);
-        let elements = elements(&uncommented);
-        Self { frameworks: written_frameworks(&elements), language: version_property(&elements, "LangVersion") }
+/// What the project `text` of `folder` is built for, reading what MSBuild reads in its order: the
+/// nearest `Directory.Build.props`, the project, then the nearest `Directory.Build.targets`, each
+/// with what it imports where it imports it. The last value written wins.
+fn project_build(root: &Path, folder: &Path, text: &str) -> Option<ProjectSettings> {
+    let mut evaluation = Evaluation { folder, found: Properties::default() };
+    let around = |name: &str| nearest(folder, name).and_then(|file| Some((fs::read_to_string(&file).ok()?, file.parent()?.to_path_buf())));
+    if let Some((props, at)) = around(PROPS_FILE) {
+        evaluation.read(&props, Place { at: &at, conditional: false, depth: 0 });
     }
-
-    /// These over `outer`, which gives what these do not write.
-    fn over(self, outer: Self) -> Self {
-        Self { frameworks: if self.frameworks.is_empty() { outer.frameworks } else { self.frameworks }, language: self.language.or(outer.language) }
+    evaluation.read(text, Place { at: folder, conditional: false, depth: 0 });
+    if let Some((targets, at)) = around(TARGETS_FILE) {
+        evaluation.read(&targets, Place { at: &at, conditional: false, depth: 0 });
     }
-}
-
-/// What the files named in `files`, nearest first, write together.
-fn together_of(files: &[(PathBuf, String)]) -> Versions {
-    files.iter().rev().fold(Versions::default(), |outer, (_, text)| Versions::written_in(text).over(outer))
+    let directory = folder.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
+    Some(ProjectSettings { directory, target_frameworks: evaluation.found.frameworks(), lang_version: evaluation.found.language(), ..ProjectSettings::default() })
 }
 
 /// The settings of a folder whose projects are `first` and `other`.
@@ -165,113 +209,147 @@ fn project_files(folder: &Path) -> Vec<PathBuf> {
 const PROPS_FILE: &str = "Directory.Build.props";
 const TARGETS_FILE: &str = "Directory.Build.targets";
 
-/// What the files that MSBuild imports around a project say.
-struct Surroundings {
-    /// What the `Directory.Build.props` files above the project give its defaults.
-    inherited: Versions,
-    /// The props and targets files, each with its folder.
-    texts: Vec<(PathBuf, String)>,
-    /// What the `Directory.Build.targets` files, which are read after the project, write.
-    targets: Versions,
-}
-
-/// What surrounds the project of `folder`: the nearest `Directory.Build.props` above it, and those
-/// further up that it imports, then the nearest `Directory.Build.targets`.
-fn surroundings(folder: &Path) -> Surroundings {
-    let props = above(folder, PROPS_FILE);
-    let targets = above(folder, TARGETS_FILE);
-    Surroundings { inherited: together_of(&props), targets: together_of(&targets), texts: props.into_iter().chain(targets).collect() }
-}
-
-impl Surroundings {
-    /// What the project `text` of `folder` is built for: what it writes or inherits, what
-    /// `Directory.Build.targets` overrides, and unknown where an import may set what it does not write.
-    fn build_of(&self, directory: &str, text: &str, folder: &Path) -> ProjectSettings {
-        let own = Versions::written_in(text);
-        let doubt = self.texts.iter().map(|(at, text)| imported(text, at, folder, 0)).fold(imported(text, folder, folder, 0), Doubt::or);
-        let writes_frameworks = !own.frameworks.is_empty();
-        let writes_language = own.language.is_some();
-        let mut frameworks = if writes_frameworks { own.frameworks } else { self.inherited.frameworks.clone() };
-        let mut language = own.language.or_else(|| self.inherited.language.clone());
-        if !self.targets.frameworks.is_empty() {
-            frameworks.clone_from(&self.targets.frameworks);
-        }
-        if self.targets.language.is_some() {
-            language.clone_from(&self.targets.language);
-        }
-        if doubt.frameworks && !writes_frameworks {
-            frameworks = Vec::new();
-        }
-        if doubt.language && !writes_language {
-            language = Some(UNKNOWN.to_owned());
-        }
-        ProjectSettings { directory: directory.to_owned(), target_frameworks: known_frameworks(frameworks), lang_version: language, ..ProjectSettings::default() }
-    }
-}
-
-/// The files named `name` in `folder` and above it that MSBuild reads, nearest first, each with its
-/// folder: the nearest one, and one further up only when the one before imports it. The search ends
-/// at the folder of a repository.
-fn above(folder: &Path, name: &str) -> Vec<(PathBuf, String)> {
-    let mut found = Vec::new();
+/// The file named `name` in `folder` or in the nearest folder above it; the search ends at the
+/// folder of a repository.
+fn nearest(folder: &Path, name: &str) -> Option<PathBuf> {
     for at in folder.ancestors() {
-        if let Ok(text) = fs::read_to_string(at.join(name)) {
-            let goes_on = imports(&text).iter().any(|import| import.project.contains(name));
-            found.push((at.to_path_buf(), text));
-            if !goes_on {
-                break;
-            }
+        let file = at.join(name);
+        if file.is_file() {
+            return Some(file);
         }
         if at.join(".git").exists() {
             break;
         }
     }
-    found
+    None
+}
+
+/// What stands for a value that an import Ward does not read may have set; a later value of the
+/// project replaces it.
+const IMPORTED: &str = "$(imported)";
+
+/// The properties that say what a project is built for, as far as they are read.
+#[derive(Default)]
+struct Properties {
+    one: Option<String>,
+    several: Option<String>,
+    language: Option<String>,
+}
+
+impl Properties {
+    /// The target frameworks; none when they cannot be told, also when both properties are set.
+    fn frameworks(&self) -> Vec<String> {
+        let written = match (&self.one, &self.several) {
+            (Some(one), None) => one,
+            (None, Some(several)) => several,
+            _ => return Vec::new(),
+        };
+        known_frameworks(written.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect())
+    }
+
+    fn language(&self) -> Option<String> {
+        self.language.as_ref().map(|written| if written == IMPORTED { UNKNOWN.to_owned() } else { written.clone() })
+    }
+
+    /// Takes the property `element`, which a condition around the file decides when `conditional`.
+    fn take(&mut self, element: &Element<'_>, conditional: bool) {
+        let certain = !conditional && element.condition == Condition::Always;
+        let decided = |value: &str| {
+            if !certain {
+                return Some(UNKNOWN.to_owned());
+            }
+            (!value.is_empty()).then(|| value.to_owned())
+        };
+        if element.name.eq_ignore_ascii_case("TargetFramework") {
+            self.one = decided(element.value);
+            self.several.take_if(|several| several == IMPORTED);
+        } else if element.name.eq_ignore_ascii_case("LangVersion") {
+            self.language = decided(element.value);
+        } else if element.name.eq_ignore_ascii_case("TargetFrameworks") {
+            let chosen = conditional || element.condition == Condition::Chosen;
+            self.several = match element.value.strip_prefix(OWN_FRAMEWORKS) {
+                Some(_) if !chosen => self.added(element.value),
+                Some(_) => Some(UNKNOWN.to_owned()),
+                None => decided(element.value),
+            };
+            self.one.take_if(|one| one == IMPORTED);
+        }
+    }
+
+    /// `TargetFrameworks` after a value that adds literal targets to those written before it; with
+    /// or without the addition the project has no target outside this list.
+    fn added(&self, value: &str) -> Option<String> {
+        let before = self.several.as_deref().filter(|before| !is_computed(before));
+        match (before, addition(value)) {
+            (Some(before), Some(more)) => Some(format!("{before}{more}")),
+            _ => Some(UNKNOWN.to_owned()),
+        }
+    }
+
+    /// What an import that Ward does not read may leave behind.
+    fn unknown(&mut self) {
+        let imported = || Some(IMPORTED.to_owned());
+        (self.one, self.several, self.language) = (imported(), imported(), imported());
+    }
 }
 
 /// An `<Import>` element.
 struct Import {
     project: String,
-    /// The `Sdk` it takes the file from, which makes it one of the toolset.
-    sdk: bool,
-    /// Its `Condition` asks whether the file exists, so a missing one is left out.
-    optional: bool,
+    /// Its `Condition`, empty for none.
+    condition: String,
 }
 
-fn imports(text: &str) -> Vec<Import> {
-    static TAGS: OnceLock<StdBuiltin> = OnceLock::new();
-    let tags = TAGS.get_or_init(|| StdBuiltin::new(r#"<Import(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s*/?>"#));
-    let attribute = attributes();
-    let uncommented = uncommented(text);
-    tags.captures_iter(&uncommented)
-        .map(|tag| {
-            let mut found = Import { project: String::new(), sdk: false, optional: false };
-            for part in attribute.captures_iter(&tag[0]) {
-                let value = part.name("double").or_else(|| part.name("single")).map_or("", |value| value.as_str());
-                match &part["name"] {
-                    "Project" => found.project = value.to_owned(),
-                    "Sdk" => found.sdk = true,
-                    "Condition" => found.optional = value.trim_start().starts_with("Exists("),
-                    _ => {}
-                }
+/// Where the text being read stands.
+#[derive(Clone, Copy)]
+struct Place<'p> {
+    /// The folder of its file.
+    at: &'p Path,
+    /// Whether a condition decides that it is read at all.
+    conditional: bool,
+    depth: usize,
+}
+
+/// The reading of the files that build the project of `folder`, in order.
+struct Evaluation<'p> {
+    folder: &'p Path,
+    found: Properties,
+}
+
+impl Evaluation<'_> {
+    fn read(&mut self, text: &str, place: Place<'_>) {
+        let uncommented = uncommented(text);
+        for element in elements(&uncommented) {
+            if element.name.eq_ignore_ascii_case("Import") {
+                self.import(&element, place);
+            } else {
+                self.found.take(&element, place.conditional);
             }
-            found
-        })
-        .collect()
-}
+        }
+    }
 
-/// What an import may set that Ward does not take a value from.
-#[derive(Clone, Copy, Default)]
-struct Doubt {
-    frameworks: bool,
-    language: bool,
-}
-
-impl Doubt {
-    const ALL: Self = Self { frameworks: true, language: true };
-
-    const fn or(self, other: Self) -> Self {
-        Self { frameworks: self.frameworks || other.frameworks, language: self.language || other.language }
+    /// Reads what an `<Import>` takes in: nothing for the toolset, the next file above for one of
+    /// the `Directory.Build` files, else the file it names. What cannot be followed may set anything.
+    fn import(&mut self, element: &Element<'_>, place: Place<'_>) {
+        let import = Import { project: attribute(element.attributes, "Project").unwrap_or_default().to_owned(), condition: attribute(element.attributes, "Condition").unwrap_or_default().trim().to_owned() };
+        if attribute(element.attributes, "Sdk").is_some() || TOOLSET.iter().any(|prefix| import.project.contains(prefix)) {
+            return;
+        }
+        let only_if_there = import.condition.strip_prefix("Exists('").and_then(|rest| rest.strip_suffix("')")).is_some_and(|path| !path.contains('\''));
+        let conditional = place.conditional || element.inside != Condition::Always || !import.condition.is_empty() && !only_if_there;
+        let surrounding = [PROPS_FILE, TARGETS_FILE].into_iter().find(|name| import.project.contains(name) && is_computed(&import.project));
+        let written = match surrounding {
+            Some(name) => place.at.parent().and_then(|above| nearest(above, name)),
+            None => Some(place.at.join(in_folders(&import.project, place.at, self.folder))),
+        };
+        let Some(file) = written else { return };
+        let followed = !is_computed(&file.to_string_lossy()) && !file.to_string_lossy().contains('*') && place.depth < IMPORT_DEPTH;
+        match fs::read_to_string(&file).ok().filter(|_| followed) {
+            Some(text) => self.read(&text, Place { at: file.parent().unwrap_or(place.at), conditional, depth: place.depth + 1 }),
+            // A build goes on without an optional file that is not there.
+            None if followed && only_if_there && !file.exists() => {}
+            None => self.found.unknown(),
+        }
     }
 }
 
@@ -281,31 +359,9 @@ const TOOLSET: [&str; 5] = ["$(MSBuildToolsPath)", "$(MSBuildBinPath)", "$(MSBui
 /// How many imports deep a file is read.
 const IMPORT_DEPTH: usize = 4;
 
-/// What the imports of `text`, which is in `at`, may set for the project of `folder`: nothing for
-/// the toolset and the `Directory.Build` files that are read anyway, the properties an imported
-/// file writes, and everything for an import that cannot be followed.
-fn imported(text: &str, at: &Path, folder: &Path, depth: usize) -> Doubt {
-    imports(text).into_iter().fold(Doubt::default(), |doubt, import| doubt.or(one_import(&import, at, folder, depth)))
-}
-
-fn one_import(import: &Import, at: &Path, folder: &Path, depth: usize) -> Doubt {
-    let toolset = import.sdk || TOOLSET.iter().any(|prefix| import.project.contains(prefix));
-    let surrounding = [PROPS_FILE, TARGETS_FILE].iter().any(|name| import.project.contains(name));
-    if toolset || surrounding {
-        return Doubt::default();
-    }
-    let written = import.project.replace("$(MSBuildThisFileDirectory)", &format!("{}/", at.display())).replace("$(MSBuildProjectDirectory)", &folder.display().to_string()).replace('\\', "/");
-    if is_computed(&written) || written.contains('*') || depth >= IMPORT_DEPTH {
-        return Doubt::ALL;
-    }
-    let file = at.join(&written);
-    let Ok(text) = fs::read_to_string(&file) else {
-        // A build goes on without an optional file that is not there; any other one Ward cannot read may set anything.
-        return if import.optional && !file.exists() { Doubt::default() } else { Doubt::ALL };
-    };
-    let found = Versions::written_in(&text);
-    let own = Doubt { frameworks: !found.frameworks.is_empty(), language: found.language.is_some() };
-    own.or(imported(&text, file.parent().unwrap_or(at), folder, depth + 1))
+/// The value of the attribute `name` among those of an element.
+fn attribute<'t>(written: &'t str, name: &str) -> Option<&'t str> {
+    attributes().captures_iter(written).find(|found| &found["name"] == name).and_then(|found| found.name("double").or_else(|| found.name("single"))).map(|value| value.as_str())
 }
 
 /// The namespace MSBuild derives from a project file name: anything that is no part of an identifier becomes `_`.
@@ -358,6 +414,10 @@ enum Condition {
 struct Element<'t> {
     name: &'t str,
     condition: Condition,
+    /// What the elements around it make decide it.
+    inside: Condition,
+    /// Its attributes, as written.
+    attributes: &'t str,
     /// The text up to the next tag, trimmed.
     value: &'t str,
 }
@@ -377,8 +437,9 @@ fn elements(text: &str) -> Vec<Element<'_>> {
             continue;
         }
         let name = part("name");
-        let own = has_condition(part("attributes"));
-        found.push(Element { name, condition: condition_of(&open, own), value: part("value").trim() });
+        let written = tag.name("attributes").map_or("", |matched| matched.as_str());
+        let own = has_condition(written);
+        found.push(Element { name, condition: condition_of(&open, own), inside: condition_of(&open, false), attributes: written, value: part("value").trim() });
         if part("empty").is_empty() {
             open.push(frame(name, own));
         }
@@ -401,7 +462,7 @@ fn condition_of(open: &[Condition], own: bool) -> Condition {
 fn frame(name: &str, own: bool) -> Condition {
     match name {
         "Choose" | "When" | "Otherwise" => Condition::Chosen,
-        "PropertyGroup" if own => Condition::Stated,
+        "PropertyGroup" | "ImportGroup" if own => Condition::Stated,
         _ => Condition::Always,
     }
 }
@@ -795,18 +856,58 @@ mod tests {
     }
 
     #[test]
-    fn an_import_leaves_unknown_what_it_may_set_and_the_project_does_not_write() {
+    fn an_import_is_read_where_it_stands_and_one_that_cannot_be_read_leaves_what_it_may_set_unknown() {
         let app = |import: &str| format!("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>{import}</Project>");
         let common = props("<LangVersion>9</LangVersion>");
         let harmless = props("<NoWarn>1</NoWarn>");
         let read = |name: &str, import: &str, shared: &str| read_tree(name, &[("build/Common.props", shared), ("src/App/App.csproj", &app(import))]);
         let literal = "<Import Project=\"..\\..\\build\\Common.props\" />";
-        assert_eq!(read("sets", literal, &common), known(&["net8.0"], Some(UNKNOWN)));
+        assert_eq!(read("sets", literal, &common), known(&["net8.0"], Some("9")));
         assert_eq!(read("harmless", literal, &harmless), known(&["net8.0"], None));
         assert_eq!(read("relative", "<Import Project=\"$(MSBuildThisFileDirectory)../../build/Common.props\" />", &harmless), known(&["net8.0"], None));
-        assert_eq!(read("computed", "<Import Project=\"$(RepoRoot)Common.props\" />", &harmless), known(&["net8.0"], Some(UNKNOWN)));
+        assert_eq!(read("computed", "<Import Project=\"$(RepoRoot)Common.props\" />", &harmless), known(&[], Some(UNKNOWN)));
         assert_eq!(read("toolset", "<Import Project=\"$(MSBuildToolsPath)/Microsoft.CSharp.targets\" />", &harmless), known(&["net8.0"], None));
         assert_eq!(read("optional", "<Import Project=\"Local.props\" Condition=\"Exists('Local.props')\" />", &harmless), known(&["net8.0"], None));
+    }
+
+    fn project(body: &str) -> String {
+        format!("<Project Sdk=\"Microsoft.NET.Sdk\">{body}</Project>")
+    }
+
+    fn property(properties: &str) -> String {
+        format!("<PropertyGroup>{properties}</PropertyGroup>")
+    }
+
+    #[test]
+    fn the_last_value_wins_and_an_import_overrides_what_stands_before_it_alone() {
+        let twice = project(&property("<TargetFramework>net8.0</TargetFramework><TargetFramework>net48</TargetFramework><LangVersion>12</LangVersion><langversion>9</langversion>"));
+        assert_eq!(read_tree("twice", &[("src/App/App.csproj", &twice)]), known(&["net48"], Some("9")));
+        let shared = props("<TargetFramework>net48</TargetFramework><LangVersion>9</LangVersion>");
+        let import = "<Import Project=\"../../build/Common.props\" />";
+        let written = property("<TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion>");
+        let after = project(&format!("{written}{import}"));
+        assert_eq!(read_tree("after", &[("build/Common.props", &shared), ("src/App/App.csproj", &after)]), known(&["net48"], Some("9")));
+        let before = project(&format!("{import}{written}"));
+        assert_eq!(read_tree("before", &[("build/Common.props", &shared), ("src/App/App.csproj", &before)]), known(&["net8.0"], Some("12")));
+        let unread = project(&format!("<Import Project=\"$(Root)Common.props\" />{}", property("<TargetFramework>net8.0</TargetFramework>")));
+        assert_eq!(read_tree("unread-before", &[("src/App/App.csproj", &unread)]), known(&["net8.0"], Some(UNKNOWN)));
+    }
+
+    #[test]
+    fn a_project_that_sets_both_framework_properties_has_no_known_target() {
+        let both = project(&property("<TargetFramework>net8.0</TargetFramework><TargetFrameworks>net8.0;net48</TargetFrameworks>"));
+        assert_eq!(read_tree("both", &[("src/App/App.csproj", &both)]), known(&[], None));
+    }
+
+    #[test]
+    fn a_source_that_another_project_links_is_built_for_the_targets_of_both() {
+        let of = |moniker: &str, items: &str| project(&format!("{}<ItemGroup>{items}</ItemGroup>", property(&format!("<TargetFramework>{moniker}</TargetFramework>"))));
+        let files = [("src/App/App.csproj", of("net8.0", "")), ("src/Old/Old.csproj", of("net48", "<Compile Include=\"..\\App\\Shared\\*.cs\" />"))];
+        let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+        let root = tree("linked", &files);
+        let found: Vec<(String, Vec<String>)> = build_settings(&root).into_iter().map(|project| (project.directory, project.target_frameworks)).collect();
+        fs::remove_dir_all(&root).expect("clean up");
+        assert!(found.contains(&("src/App/Shared".to_owned(), vec!["net48".to_owned(), "net8.0".to_owned()])), "{found:?}");
     }
 
     #[test]

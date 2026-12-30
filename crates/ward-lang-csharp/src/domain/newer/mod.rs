@@ -4,9 +4,11 @@
 //! known they report nothing.
 
 mod code;
+mod declared;
 mod form;
 mod lines;
 mod target;
+mod whole;
 
 pub use code::{ConditionalCode, Directive, DirectiveKind};
 pub use form::Form;
@@ -19,6 +21,17 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, BuildTargets, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+/// The lowest C# version that compiles a project built as `build`, by its major number; none when
+/// the project does not tell it: a computed or conditional `LangVersion`, or targets it does not
+/// name where it writes no number.
+#[must_use]
+pub fn lowest_language(build: &BuildTargets) -> Option<u32> {
+    if let Some(written) = build.lang_version.as_deref().and_then(major) {
+        return Some(written);
+    }
+    Build::of(build)?.languages.into_iter().collect::<Option<Vec<_>>>()?.into_iter().min()
+}
 
 /// The check `shapes` of a rule, limited to where the project can use `form`.
 pub struct NewerForm {
@@ -56,9 +69,14 @@ fn language(written: Option<&str>, target: Target, targets: &[Target]) -> Option
     match written.as_str() {
         "default" => Some(target.default_language()),
         "latest" | "latestmajor" | "preview" => targets.iter().map(|target| target.default_language()).max(),
-        number if !number.contains("$(") => number.split('.').next()?.parse().ok(),
-        _ => None,
+        number => major(number),
     }
+}
+
+/// The major version that `written` names as a number, such as 12 for `12.0`; none for anything
+/// else, a computed value among it.
+fn major(written: &str) -> Option<u32> {
+    written.trim().split('.').next()?.parse().ok()
 }
 
 impl NewerForm {
@@ -70,24 +88,51 @@ impl NewerForm {
 
     fn held(&self, unit: &SourceUnit, build: &Build, compiled: &Compiled, found: &RuleMatch) -> bool {
         let Some(range) = found.span.and_then(|span| span.byte_range(unit.text())) else { return false };
-        build.has(self.form, compiled.at(range.start), unit.text().get(range).unwrap_or_default())
+        let reported = unit.text().get(range.clone()).unwrap_or_default();
+        compiled.at(range.start).is_some_and(|compiling| build.has(self.form, compiling, reported))
     }
 
-    /// The matches in the branches that the parse left out and a target with the form compiles.
-    fn in_branches(&self, unit: &SourceUnit, build: &Build, compiled: &Compiled, seen: &[RuleMatch]) -> Vec<RuleMatch> {
-        let builds: BTreeSet<Vec<String>> = build.targets.iter().map(|target| target.symbols()).collect();
-        let mut known: BTreeSet<usize> = seen.iter().filter_map(|found| found.span.map(|span| span.start_offset())).collect();
-        let mut added = Vec::new();
-        for symbols in builds {
-            let Some(tree) = self.code.tree(unit.text(), &symbols) else { continue };
-            for found in self.shapes.matches(&tree, unit) {
-                if self.held(unit, build, compiled, &found) && found.span.is_some_and(|span| known.insert(span.start_offset())) {
-                    added.push(found);
-                }
-            }
+    /// The matches of the whole file, in order: those of the parsed lines and those in the branches
+    /// that the parse left out and some target compiles.
+    fn everywhere(&self, root: &SyntaxNode, unit: &SourceUnit, build: &Build) -> Vec<RuleMatch> {
+        let mut found = self.written(root, unit);
+        if !unit.text().contains("#if") {
+            return found;
         }
-        added
+        let builds: BTreeSet<Vec<String>> = build.targets.iter().map(|target| target.symbols()).collect();
+        let mut known: BTreeSet<usize> = found.iter().filter_map(start).collect();
+        for tree in self.code.branches(unit.text(), &builds.into_iter().collect::<Vec<_>>()).iter() {
+            found.extend(self.written(tree, unit).into_iter().filter(|found| start(found).is_some_and(|at| known.insert(at))));
+        }
+        found.sort_by_key(start);
+        found
     }
+
+    /// The matches in `tree` whose code the newer form takes.
+    fn written(&self, tree: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.shapes.matches(tree, unit).into_iter().filter(|found| self.takes(tree, unit, found)).collect()
+    }
+
+    fn takes(&self, tree: &SyntaxNode, unit: &SourceUnit, found: &RuleMatch) -> bool {
+        let Some(range) = found.span.and_then(|span| span.byte_range(unit.text())) else { return false };
+        let reported = unit.text().get(range.clone()).unwrap_or_default();
+        // The value is the last thing written in the call.
+        self.form.fits(reported, &|value, written| reported.rfind(value).is_some_and(|at| declared::has_type(tree, unit, range.start + at, written)))
+    }
+
+    /// Whether the form can be written where the rule found it: a file-scoped namespace only for
+    /// the one namespace that holds all of its file.
+    fn placed(&self, unit: &SourceUnit, found: &[RuleMatch]) -> bool {
+        if self.form != Form::FileScopedNamespace {
+            return true;
+        }
+        let [only] = found else { return false };
+        only.span.and_then(|span| span.byte_range(unit.text())).is_some_and(|range| whole::holds_the_file(unit.text(), &range))
+    }
+}
+
+fn start(found: &RuleMatch) -> Option<usize> {
+    found.span.map(|span| span.start_offset())
 }
 
 impl RuleCheck for NewerForm {
@@ -105,15 +150,12 @@ impl RuleCheck for NewerForm {
 
     fn matches_typed(&self, root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
         let Some(build) = types.build().and_then(Build::of) else { return Vec::new() };
-        let conditional = unit.text().contains("#if");
-        let directives = if conditional { self.code.directives(unit.text()) } else { Vec::new() };
-        let compiled = Compiled::new(self.code.as_ref(), &directives, &build.targets);
-        let all = self.shapes.matches(root, unit);
-        let mut found: Vec<RuleMatch> = all.iter().filter(|found| self.held(unit, &build, &compiled, found)).cloned().collect();
-        if conditional {
-            found.extend(self.in_branches(unit, &build, &compiled, &all));
-            found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
+        let found = self.everywhere(root, unit, &build);
+        if !self.placed(unit, &found) {
+            return Vec::new();
         }
-        found
+        let directives = if unit.text().contains("#if") { self.code.directives(unit.text()) } else { Vec::new() };
+        let compiled = Compiled::new(self.code.as_ref(), &directives, &build.targets);
+        found.into_iter().filter(|found| self.held(unit, &build, &compiled, found)).collect()
     }
 }
