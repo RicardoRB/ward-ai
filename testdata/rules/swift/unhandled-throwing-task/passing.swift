@@ -23,3 +23,25 @@ func start(_ xs: [Int]?, ids: [Int]) {
     let kept = ids.compactMap { id in Task(priority: .low) { try await load(id) } }
     let flat = ids.flatMap({ id in Task { try await load(id) } })
 }
+
+func make() -> Task<Int, Error> {
+    Task { try await load() }
+}
+
+struct Loader {
+    var task: Task<Int, Error> {
+        Task { try await load() }
+    }
+}
+
+func caught() {
+    Task { return Result { try parse() } }
+    Task { _ = Result(catching: { try parse() }) }
+    Task { try! await load() }
+    Task<Void, Never> { await refresh() }
+    handle = Task { try await load() }
+}
+
+func returns() -> Task<Int, Error> {
+    return Task { try await load() }
+}

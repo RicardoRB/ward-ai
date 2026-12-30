@@ -16,6 +16,64 @@ pub fn discarded_observer(root: &SyntaxNode) -> Vec<Span> {
         .collect()
 }
 
+/// `swift-unhandled-throwing-task`: a `Task` that stands as a statement and whose body can throw,
+/// so the error is lost with the task.
+#[must_use]
+pub fn unhandled_task(root: &SyntaxNode) -> Vec<Span> {
+    let returned = implicit_returns(root);
+    let own_result = declares_result(root);
+    descendants(root, "statement")
+        .into_iter()
+        .filter(|statement| expression(statement).is_some_and(starts_task))
+        .filter(|statement| !returned.contains(&statement.span.start_offset()))
+        .filter(|statement| throws(statement, own_result) && descendants(statement, "do_statement").is_empty())
+        .map(|statement| statement.span)
+        .collect()
+}
+
+/// `Task { }` or `Task(…) { }`.
+fn starts_task(call: &SyntaxNode) -> bool {
+    let [callee, closure] = call.children.iter().as_slice() else { return false };
+    let named = match callee.children.iter().as_slice() {
+        [name, clause] if clause.kind == "function_call_argument_clause" => name,
+        _ => callee,
+    };
+    closure.kind == "trailing_closure" && compact(named) == "Task"
+}
+
+/// Whether a `try` below `node` can end the task: one inside a `Result` closure is caught there.
+fn throws(node: &SyntaxNode, own_result: bool) -> bool {
+    if node.kind == "try_operator" {
+        return node.children.len() == 1;
+    }
+    if !own_result && node.kind == "postfix_expression" && catches(node) {
+        return false;
+    }
+    node.children.iter().any(|part| throws(part, own_result))
+}
+
+/// Whether the call is `Result { }` or `Result(catching:)`.
+fn catches(call: &SyntaxNode) -> bool {
+    let [callee, argument] = call.children.iter().as_slice() else { return false };
+    let name = compact(callee);
+    let name = name.strip_prefix("Swift.").unwrap_or(&name);
+    if name != "Result" && !name.starts_with("Result<") {
+        return false;
+    }
+    match argument.kind.as_str() {
+        "trailing_closure" => true,
+        "function_call_argument_clause" => descendants(argument, "label_identifier").first().is_some_and(|label| compact(label) == "catching"),
+        _ => false,
+    }
+}
+
+/// Whether the file declares a `Result` of its own.
+fn declares_result(root: &SyntaxNode) -> bool {
+    ["class_name", "struct_name", "enum_name", "typealias_name"]
+        .iter()
+        .any(|kind| descendants(root, kind).into_iter().any(|name| compact(name) == "Result"))
+}
+
 fn adds_observer(mut call: &SyntaxNode) -> bool {
     if child(call, "trailing_closure").is_some() {
         match call.children.first() {
@@ -129,11 +187,18 @@ fn returned_block(block: &SyntaxNode, found: &mut HashSet<usize>) {
     let mut node = only;
     while let [inner] = node.children.iter().as_slice() {
         if matches!(inner.kind.as_str(), "if_statement" | "switch_statement") {
-            branches(inner, found);
+            if inner.kind == "switch_statement" || ends_in_else(inner) {
+                branches(inner, found);
+            }
             return;
         }
         node = inner;
     }
+}
+
+/// Whether an `if` chain has a plain `else`, without which it has no value.
+fn ends_in_else(node: &SyntaxNode) -> bool {
+    child(node, "else_clause").is_some_and(|clause| child(clause, "code_block").is_some() || child(clause, "if_statement").is_some_and(ends_in_else))
 }
 
 fn branches(node: &SyntaxNode, found: &mut HashSet<usize>) {

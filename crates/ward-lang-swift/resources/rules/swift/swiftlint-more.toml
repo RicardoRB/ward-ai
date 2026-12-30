@@ -160,21 +160,7 @@ severity = "warning"
 category = "correctness"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(& (statement (postfix_expression #Task trailing_closure)) (^ (try_operator 'try')))",
-  "(& (statement (postfix_expression (postfix_expression #Task function_call_argument_clause) trailing_closure)) (^ (try_operator 'try')))",
-]
-not-shape = [
-  "(^ do_statement)",
-]
-# the only statement of a `map` closure is its value, so the task is returned and not dropped
-every-ancestor-kinds = ["postfix_expression"]
-every-ancestor-not-shape = [
-  "(postfix_expression (& (postfix_expression .. '.' #map|compactMap|flatMap) (! (^ #Task))) (trailing_closure (closure_expression '{' .. (statements (statements_impl (& (| (statement (postfix_expression #Task trailing_closure)) (statement (postfix_expression (postfix_expression #Task function_call_argument_clause) trailing_closure))) (! (^ (closure_expression .. (^ #Task) ..)))))) '}')))",
-  "(postfix_expression (& (postfix_expression .. '.' #map|compactMap|flatMap) (! (^ #Task))) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument (closure_expression '{' .. (statements (statements_impl (& (| (statement (postfix_expression #Task trailing_closure)) (statement (postfix_expression (postfix_expression #Task function_call_argument_clause) trailing_closure))) (! (^ (closure_expression .. (^ #Task) ..)))))) '}'))) ')'))",
-]
+check = "swift-unhandled-throwing-task"
 message = "the task is dropped, so an error thrown in it is lost; catch the error inside the task"
 '''
 
