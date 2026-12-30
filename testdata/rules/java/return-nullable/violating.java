@@ -51,3 +51,30 @@ final class Check {
     return null;
   }
 }
+
+@NullMarked
+class Compat {
+  String echo(@org.checkerframework.checker.nullness.compatqual.NullableDecl String value) {
+    return value;
+  }
+}
+
+@NullMarked
+class Kept {
+  @org.jetbrains.annotations.Contract("!null -> !null")
+  static @Nullable String trim(@Nullable String value) {
+    return value;
+  }
+
+  String passed(@Nullable String value) {
+    return trim(value); // hit
+  }
+
+  String literal() {
+    return trim(null); // hit
+  }
+
+  String nested(@Nullable String value) {
+    return trim(trim(value)); // hit
+  }
+}

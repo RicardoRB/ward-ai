@@ -25,7 +25,7 @@ pub(super) fn values(notes: &Notes<'_>, name: &str) -> Vec<String> {
     out
 }
 
-fn strings(annotation: &SyntaxNode) -> Vec<String> {
+pub(super) fn strings(annotation: &SyntaxNode) -> Vec<String> {
     leaves(annotation)
         .into_iter()
         .map(leaf_text)

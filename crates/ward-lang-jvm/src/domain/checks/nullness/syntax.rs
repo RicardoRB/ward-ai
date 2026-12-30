@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
+pub(super) use super::super::annotation_bugs::NULLABLE;
 pub(super) use super::super::null_flow::syntax::{annotations, first, simple_name};
 
 /// The kinds of type declaration the checks read.
@@ -42,7 +43,7 @@ impl<'a> Notes<'a> {
 
     /// Whether an annotation says the declaration may be null.
     pub fn nullable(&self) -> bool {
-        self.has("Nullable") || self.has("CheckForNull")
+        NULLABLE.iter().any(|name| self.has(name))
     }
 
     /// Whether an annotation says the declaration is never null.

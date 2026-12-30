@@ -12,6 +12,7 @@ mod library;
 mod members;
 mod misc;
 mod model;
+mod null_kept;
 mod optional_receivers;
 mod private_guards;
 mod regex_group;

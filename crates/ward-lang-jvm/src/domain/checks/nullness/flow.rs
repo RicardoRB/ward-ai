@@ -2,7 +2,7 @@
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
 use super::model::{Method, Param, Type};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -194,6 +194,11 @@ pub(super) struct Known {
     pub calls: BTreeSet<String>,
     /// What the method compares with null or assigns, as written: `parent()` after `parent() == null`.
     checked: BTreeSet<String>,
+    /// The names that may be null before a `@Contract` call counts as their check.
+    unchecked: BTreeSet<String>,
+    /// The nullable methods that a `@Contract` says give a value for arguments that are not null,
+    /// by name and number of parameters, with the positions of those arguments.
+    kept: BTreeMap<(String, usize), Vec<usize>>,
 }
 
 impl Known {
@@ -208,24 +213,44 @@ impl Known {
         });
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
+        let unchecked = nullable_names(ty, method);
         Self {
-            names: &nullable_names(ty, method) - &contracts,
+            names: &unchecked - &contracts,
             calls: nullable_calls(ty),
             checked,
+            unchecked,
+            kept: super::null_kept::kept(ty),
         }
     }
 
     /// Whether `expression` is a name in the names or a call of a nullable method.
     pub fn nullable(&self, expression: &SyntaxNode) -> bool {
+        self.nullable_among(expression, &self.names)
+    }
+
+    fn nullable_among(&self, expression: &SyntaxNode, names: &BTreeSet<String>) -> bool {
         let written = syntax::name(expression);
         if is_name(&written) {
-            return self.names.contains(&written);
+            return names.contains(&written);
         }
         call(expression).is_some_and(|found| {
             (found.receiver.is_empty() || found.receiver == "this")
                 && self.calls.contains(&found.name)
                 && !self.checked.contains(&written)
+                && !self.gives_a_value(&found)
         })
+    }
+
+    /// Whether the call passes no null where its `@Contract` needs none to give a value.
+    fn gives_a_value(&self, found: &Call<'_>) -> bool {
+        self.kept
+            .get(&(found.name.clone(), found.args.len()))
+            .is_some_and(|positions| {
+                positions.iter().all(|&at| {
+                    let argument = found.args[at];
+                    !syntax::is_null(argument) && !self.nullable_among(argument, &self.unchecked)
+                })
+            })
     }
 
     /// Whether `expression` is the literal null or [`Known::nullable`] says it may be.

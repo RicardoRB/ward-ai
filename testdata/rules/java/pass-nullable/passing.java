@@ -29,3 +29,27 @@ class Remote {
     Library.send("/x", null);
   }
 }
+
+@NullMarked
+class Compat {
+  void take(@org.checkerframework.checker.nullness.compatqual.NullableDecl String value) {}
+
+  void run() {
+    take(null);
+  }
+}
+
+@NullMarked
+class Kept {
+  @org.jetbrains.annotations.Contract("!null -> !null")
+  static @Nullable String trim(@Nullable String value) {
+    return value;
+  }
+
+  void take(String value) {}
+
+  void run(String value) {
+    take(trim("a"));
+    take(trim(value));
+  }
+}
