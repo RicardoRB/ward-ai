@@ -353,6 +353,37 @@ fn collect_throws<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     }
 }
 
+/// The `throw new ...` of `throws` that do not pass on the exception that `clause` caught, itself
+/// or as its cause.
+fn dropping<'a>(
+    root: &SyntaxNode,
+    clause: &SyntaxNode,
+    caught: &str,
+    throws: Vec<&'a SyntaxNode>,
+) -> impl Iterator<Item = &'a SyntaxNode> {
+    let causes = passed_causes(root, clause, caught);
+    let caught = caught.to_owned();
+    throws.into_iter().filter(move |throwing| {
+        let preserves = all_descendants(throwing)
+            .into_iter()
+            .filter(|n| n.kind == "arguments")
+            .flat_map(argument_texts)
+            .any(|argument| argument == caught)
+            || thrown_arguments(throwing).iter().any(|argument| causes.contains(argument));
+        !preserves
+    })
+}
+
+/// Whether the catch block throws a new exception without the caught one.
+pub(super) fn drops_the_caught(root: &SyntaxNode, clause: &SyntaxNode) -> bool {
+    let caught = kids(clause, "identifier").first().map(|n| text(n)).unwrap_or_default();
+    let mut throws = Vec::new();
+    for child in &clause.children {
+        collect_throws(child, &mut throws);
+    }
+    dropping(root, clause, &caught, throws).next().is_some()
+}
+
 fn argument_texts(arguments: &SyntaxNode) -> Vec<String> {
     let mut texts = Vec::new();
     for child in &arguments.children {
@@ -421,22 +452,11 @@ pub fn preserve_stack_trace() -> FindBoxed {
                 .first()
                 .map(|n| text(n))
                 .unwrap_or_default();
-            let causes = passed_causes(root, visit.node, &caught);
             let mut throws = Vec::new();
             for child in &visit.node.children {
                 collect_throws(child, &mut throws);
             }
-            for throwing in throws {
-                let preserves = all_descendants(throwing)
-                    .into_iter()
-                    .filter(|n| n.kind == "arguments")
-                    .flat_map(argument_texts)
-                    .any(|argument| argument == caught)
-                    || thrown_arguments(throwing).iter().any(|argument| causes.contains(argument));
-                if !preserves {
-                    hits.push(Hit::at(throwing.span));
-                }
-            }
+            hits.extend(dropping(root, visit.node, &caught, throws).map(|throwing| Hit::at(throwing.span)));
         }
         hits
     })

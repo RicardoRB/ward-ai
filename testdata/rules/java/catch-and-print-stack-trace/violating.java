@@ -86,3 +86,27 @@ class SometimesRethrows {
     }
   }
 }
+
+class Replaced {
+  void rethrown() {
+    try {
+      go();
+    } catch (Exception e) {
+      e.printStackTrace();
+      throw new IllegalStateException("failed");
+    }
+  }
+
+  void conditional(boolean debug) {
+    try {
+      go();
+    } catch (Exception e) {
+      if (debug) {
+        e.printStackTrace();
+      }
+      throw new IllegalStateException(e.getMessage());
+    }
+  }
+
+  void go() throws Exception {}
+}

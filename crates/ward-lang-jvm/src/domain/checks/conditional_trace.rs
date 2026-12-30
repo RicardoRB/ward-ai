@@ -1,6 +1,7 @@
 //! A `printStackTrace` in a catch block that handles the error itself: it rethrows on every way out,
 //! or the call is behind a condition and the block handles the error whatever the condition says.
 //! The trace is extra output, not what becomes of the error.
+use super::branches::drops_the_caught;
 use super::jnodes::kid;
 use super::jsyntax::is_assignment;
 use super::support::all_descendants;
@@ -20,6 +21,10 @@ pub fn conditional_trace(visit: &Visit) -> bool {
         return false;
     };
     let inside = &visit.ancestors[at + 1..];
+    // A new exception without the caught one is no way to pass the error on.
+    if visit.ancestors.first().is_some_and(|root| drops_the_caught(root, visit.ancestors[at])) {
+        return false;
+    }
     if !inside.iter().any(|node| node.kind == "lambdaExpression") && rethrows(visit.ancestors[at]) {
         return true;
     }
