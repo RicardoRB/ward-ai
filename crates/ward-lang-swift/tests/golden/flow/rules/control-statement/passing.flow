@@ -23,3 +23,36 @@ B3 [case_label@9, expression@9] -> B2
 B4 [default_label@10, expression@10] -> B2
   r:right
   s:call print(1)
+== closures(2)
+graph closures(2)
+B0 [condition@31] -> B4:true B3:false
+  p:values p:total r:values
+  s:param values @#parameter(0)
+  s:param total @#parameter(0)
+  s:call contains@values:Int(1)
+B1 [exit]
+B2 [condition@32] -> B7:true B6:false
+  r:values
+  s:call filter@values:Int(1)
+  s:member isEmpty@values.filter()(1)
+B3 [empty] -> B2
+B4 [empty] -> B2
+B5 [condition@33] -> B10:true B9:false
+  r:total
+  s:call make(0)
+B6 [empty] -> B5
+B7 [empty] -> B5
+B8 [empty] -> B11
+B9 [empty] -> B8
+B10 [empty] -> B8
+B11 [condition@34] -> B13:true B12:false
+  r:total
+  s:call make(0)
+B12 [condition@35] -> B15:true B14:false
+B13 [empty] -> B11
+B14 [return_statement@35] -> B1
+B15 [expression@36] -> B17:true
+  r:values
+  s:call map@values:Int(1)
+B16 [empty] -> B1
+B17 [default_label@37, break_statement@37] -> B16

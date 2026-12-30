@@ -37,14 +37,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["if_statement", "while_statement", "guard_statement", "switch_statement"]
-shape = [
-  "(if_statement 'if' parenthesized_expression code_block ..)",
-  "(while_statement 'while' parenthesized_expression code_block)",
-  "(guard_statement 'guard' parenthesized_expression 'else' code_block)",
-  "(switch_statement 'switch' parenthesized_expression '{' ..)",
-]
+check = "swift-control-statement"
 message = "condition should not be wrapped in parentheses"
 '''
 

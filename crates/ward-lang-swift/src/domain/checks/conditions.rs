@@ -5,6 +5,58 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// Nodes that bracket what they hold, so a closure inside them is not read as the statement's body.
+const BRACKETS: &[&str] = &[
+    "function_call_argument_clause",
+    "parenthesized_expression",
+    "tuple_expression",
+    "array_literal",
+    "dictionary_literal",
+    "string_literal",
+    "code_block",
+];
+
+/// `swift-control-statement`: the condition or subject of an `if`, `while`, `guard` or `switch`
+/// statement wrapped in parentheses that the parser does not need.
+#[must_use]
+pub fn control_statement(root: &SyntaxNode) -> Vec<Span> {
+    ["if_statement", "while_statement", "guard_statement", "switch_statement"]
+        .iter()
+        .flat_map(|kind| descendants(root, kind))
+        .filter(|statement| statement.children.get(1).is_some_and(removable_parentheses))
+        .map(|statement| statement.span)
+        .collect()
+}
+
+/// `swift-unnecessary-parentheses`: a condition wrapped in parentheses that the parser does not need.
+#[must_use]
+pub fn unnecessary_parentheses(root: &SyntaxNode) -> Vec<Span> {
+    descendants(root, "condition")
+        .into_iter()
+        .filter(|condition| removable_parentheses(condition))
+        .map(|condition| condition.span)
+        .collect()
+}
+
+/// Whether `node` is only a parenthesized expression whose parentheses can go. Those around a
+/// closure that no other bracket holds stay: without them its brace starts the statement's body.
+fn removable_parentheses(node: &SyntaxNode) -> bool {
+    let mut inner = node;
+    while inner.kind != "parenthesized_expression" {
+        match inner.children.iter().as_slice() {
+            [only] => inner = only,
+            _ => return false,
+        }
+    }
+    !exposes_closure(inner)
+}
+
+fn exposes_closure(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|child| {
+        child.kind == "closure_expression" || (!BRACKETS.contains(&child.kind.as_str()) && exposes_closure(child))
+    })
+}
+
 /// `swift-duplicate-conditions`: links of one `if`/`else if` chain with the same set of
 /// conditions, and switch case items with the same pattern and `where` clause.
 #[must_use]

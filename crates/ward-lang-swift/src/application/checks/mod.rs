@@ -38,6 +38,8 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),
     ("swift-duplicate-imports", declarations::duplicate_imports),
+    ("swift-control-statement", conditions::control_statement),
+    ("swift-unnecessary-parentheses", conditions::unnecessary_parentheses),
     (
         "swift-duplicate-enum-cases",
         declarations::duplicate_enum_cases,

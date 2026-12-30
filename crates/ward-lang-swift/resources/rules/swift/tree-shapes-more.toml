@@ -31,11 +31,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["condition"]
-shape = [
-  "(condition parenthesized_expression)",
-]
+check = "swift-unnecessary-parentheses"
 message = "remove the parentheses around the condition"
 '''
 
