@@ -72,7 +72,9 @@ fn is_base(types: &UnitTypeFacts, value: &SyntaxNode) -> bool {
         |methods: &[CallTarget]| methods.iter().any(|method| method.name == TO_STRING);
     type_of(types, value).is_some_and(|ty| value_kind(ty) == ValueKind::Object)
         && types.members_of(&value.span).is_some_and(|members| {
-            !has_to_string(&members.methods) && !has_to_string(&members.inherited_methods)
+            // a property that holds a function is a `toString` of its own as a method is
+            let property = members.fields.iter().chain(&members.inherited_fields).any(|field| field.name == TO_STRING);
+            !has_to_string(&members.methods) && !has_to_string(&members.inherited_methods) && !property
         })
 }
 
