@@ -133,3 +133,13 @@ class NotEqualToLiteral {
     }
   }
 }
+
+class OwnAssert {
+  fun require(condition: Boolean) {}
+
+  fun open(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    require(n == "a")
+    File("/data/own" + n)
+  }
+}

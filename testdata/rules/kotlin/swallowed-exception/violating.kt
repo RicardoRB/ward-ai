@@ -15,3 +15,11 @@ fun qualified(path: String) {
         println("missing")
     }
 }
+
+fun own(path: String) {
+    try {
+        read(path)
+    } catch (e: com.example.ParseException) {
+        println("own")
+    }
+}

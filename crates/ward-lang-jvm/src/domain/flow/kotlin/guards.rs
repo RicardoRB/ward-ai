@@ -46,6 +46,9 @@ impl AllowListGuards {
 
     /// The value a `require` or `check` statement asserts is listed or equal to a literal.
     pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<String> {
+        if self.file.own_asserts {
+            return None;
+        }
         self.listed(statement).or_else(|| fixed(asserted(statement)?, true))
     }
 

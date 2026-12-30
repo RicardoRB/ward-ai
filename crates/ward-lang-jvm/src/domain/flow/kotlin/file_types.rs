@@ -97,6 +97,8 @@ pub(super) struct FileTypes {
     /// The extension functions, as `name/arity` with the receiver counted.
     pub(super) extensions: HashSet<String>,
     pub(super) allow_lists: HashSet<String>,
+    /// Whether the file declares a `require` or `check` of its own, which asserts nothing known.
+    pub(super) own_asserts: bool,
 }
 
 struct NameTypes {
@@ -160,8 +162,15 @@ impl FileTypes {
             returns: collector.returns.resolved(),
             extensions: collector.extensions,
             allow_lists: collector.allow_lists,
+            own_asserts: declares_assert(tree),
         }
     }
+}
+
+fn declares_assert(node: &SyntaxNode) -> bool {
+    let own = node.kind == "functionDeclaration"
+        && node.children.iter().any(|c| matches!(text(c).as_str(), "require" | "check"));
+    own || node.children.iter().any(declares_assert)
 }
 
 /// The value after the `=` of a `val` without a written type.
