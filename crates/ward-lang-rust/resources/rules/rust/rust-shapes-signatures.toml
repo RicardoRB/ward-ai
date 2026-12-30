@@ -159,7 +159,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-wrong-self-convention"
 kinds = ["function_"]
 shape = [
   "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^from_[a-z0-9_]*$/ '(' (functionParameters (selfParam ..) ..) ..)",

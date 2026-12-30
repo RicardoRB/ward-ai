@@ -29,6 +29,7 @@ mod ranges;
 mod recursion;
 mod recursion_params;
 mod redundant_comparisons;
+mod self_convention;
 mod shadowing;
 mod similar_names;
 mod single_call;
@@ -98,6 +99,7 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
+pub use self_convention::without_copy_conversions;
 pub use sql_format::without_constant_text;
 
 /// A `#[test]` attribute in a documentation example that rustdoc runs.

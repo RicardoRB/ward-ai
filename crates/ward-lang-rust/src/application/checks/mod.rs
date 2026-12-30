@@ -33,6 +33,14 @@ fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape of a receiver that a method name does not promise, kept off the `to_` methods of `Copy` types.
+fn self_convention() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(lints::without_copy_conversions(Box::new(inner))))
+    })
+}
+
 /// A `forbidden-node` shape of a query handed a `format!`, kept where the text has a run-time value.
 fn runtime_sql() -> CheckFactory {
     CheckFactory::with_modifiers(|body: &RuleBody, table| {
@@ -172,6 +180,7 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-needless-update".to_owned(), message_only(lints::needless_update)),
         ("rust-missing-fields-in-debug".to_owned(), message_only(lints::missing_fields_in_debug)),
         ("rust-manual-noop-waker".to_owned(), message_only(lints::manual_noop_waker)),
+        ("rust-wrong-self-convention".to_owned(), self_convention()),
         ("rust-unnecessary-trailing-comma".to_owned(), message_only(lints::unnecessary_trailing_comma)),
     ]
 }

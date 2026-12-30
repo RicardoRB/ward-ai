@@ -119,6 +119,21 @@ pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
+/// The `to_` methods that take `self` of a type that the scope shows to be `Copy`: the conversion reads a copy.
+pub(super) fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Found> {
+    run(root, |facts| {
+        facts
+            .inherent
+            .iter()
+            .filter(|(on, _)| facts.has(on, "Copy"))
+            .flat_map(|(_, block)| children(block, "associatedItem"))
+            .filter_map(function)
+            .filter(|f| child(f, "identifier").is_some_and(|name| text(name).starts_with("to_")))
+            .map(|f| Found::sure(f.span))
+            .collect()
+    })
+}
+
 pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
