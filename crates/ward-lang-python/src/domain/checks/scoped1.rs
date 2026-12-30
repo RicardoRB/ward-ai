@@ -1,6 +1,7 @@
 //! Checks over the scopes of a unit: unused imports and annotations, star imports, exports and
 //! names that hide an outer one.
 use crate::domain::syntax::BINARY_PARTS;
+use super::file_comments::comments;
 use super::extents::{Extent, extent, type_checking_blocks, within};
 use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
@@ -191,6 +192,18 @@ fn read_outside(unit: &SourceUnit, name: &str) -> bool {
     }
 }
 
+/// The names that the `# type:` comments write.
+fn type_comment_words(root: &SyntaxNode, unit: &SourceUnit) -> HashSet<String> {
+    comments(root, unit)
+        .iter()
+        .filter_map(|comment| comment.body().strip_prefix("type:").map(str::trim))
+        .filter(|written| !written.starts_with("ignore"))
+        .flat_map(|written| {
+            written.split(|c: char| !c.is_alphanumeric() && c != '_').map(str::to_owned).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 /// Python imports whose bound name the file never uses. A `noqa` for F401 is a project suppression
 /// the gate lists and `honor-suppressions` turns off, not a part of this rule.
 pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
@@ -199,6 +212,7 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
     let (probes, checking) = (import_probes(root), type_checking_blocks(root));
     let mut quoted = HashSet::new();
     words_in_strings(root, &mut quoted);
+    let typed = type_comment_words(root, unit);
     let mut found = Vec::new();
     for scope in scopes.scopes() {
         for binding in &scope.bindings {
@@ -208,6 +222,7 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
                 && !within(&binding.declaration, &probes)
                 && !(within(&binding.declaration, &checking) && quoted.contains(&binding.name))
                 && !kept.contains(&binding.name)
+                && !typed.contains(&binding.name)
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
             if unused && !submodule_follows(binding, scope) && !plain_import_follows(binding, scope) {

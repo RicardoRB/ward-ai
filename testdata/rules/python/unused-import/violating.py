@@ -28,3 +28,5 @@ from pkg.defaults import Used, Unused
 
 def beside[T = Used](value: T) -> T:
     return value
+import ignored
+value = 1  # type: ignore
