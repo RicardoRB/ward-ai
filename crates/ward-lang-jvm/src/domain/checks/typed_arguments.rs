@@ -40,8 +40,10 @@ pub fn null_optional() -> TypedFind {
                 continue;
             }
             let Some(target) = types.call_target(&visit.node.span) else { continue };
-            for (argument, parameter) in arguments.iter().zip(&target.parameters) {
-                if is_null_literal(argument) && parameter.array_depth == 0 && OPTIONALS.contains(&parameter.name.as_str()) {
+            for (at, (argument, parameter)) in arguments.iter().zip(&target.parameters).enumerate() {
+                // A parameter declared `@Nullable` accepts the `null`.
+                let nullable = target.parameter_annotations.get(at).is_some_and(|all| all.iter().any(|a| a.ends_with("Nullable")));
+                if !nullable && is_null_literal(argument) && parameter.array_depth == 0 && OPTIONALS.contains(&parameter.name.as_str()) {
                     found.push(argument.span);
                 }
             }
