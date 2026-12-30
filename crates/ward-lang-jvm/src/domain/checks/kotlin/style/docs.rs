@@ -31,8 +31,9 @@ pub fn missing_kdoc_type(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -
     let docs = KotlinDocs::new(root);
     visits(root, &|k| TYPES.contains(&k))
         .into_iter()
+        .filter(|visit| is_public(visit.node) && !is_local(visit) && encloses_public(visit))
         .map(|visit| visit.node)
-        .filter(|node| is_public(node) && docs.documenting(node).is_none())
+        .filter(|node| docs.documenting(node).is_none())
         .map(|node| RuleMatch::at(node.span, message))
         .collect()
 }
@@ -152,8 +153,38 @@ pub fn undocumented_function(
     undocumented(root, unit, message, FUNCTION)
 }
 
+/// The kinds whose declarations nothing outside can name: bodies of functions, accessors,
+/// initializers and lambdas, and anonymous objects.
+const LOCAL_SCOPES: [&str; 8] = [
+    "functionBody",
+    "block",
+    "functionLiteral",
+    "anonymousInitializer",
+    "getter",
+    "setter",
+    "secondaryConstructor",
+    "objectLiteral",
+];
+
+fn is_local(visit: &Visit) -> bool {
+    visit
+        .ancestors
+        .iter()
+        .any(|ancestor| LOCAL_SCOPES.contains(&ancestor.kind.as_str()))
+}
+
+/// Whether each type around the declaration is public.
+fn encloses_public(visit: &Visit) -> bool {
+    visit
+        .ancestors
+        .iter()
+        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()) || ancestor.kind == "companionObject")
+        .all(|ancestor| is_public(ancestor))
+}
+
 /// Each public declaration of `kind` of a file or of a type that has no KDoc comment: a member or
-/// top-level declaration that is not `override` and whose enclosing types are public too.
+/// top-level declaration that is not `override`, is not local and whose enclosing types are public
+/// too.
 fn undocumented(root: &SyntaxNode, unit: &SourceUnit, message: &str, kind: &str) -> Vec<RuleMatch> {
     if is_test_source(unit.path()) {
         return Vec::new();
@@ -188,11 +219,8 @@ fn is_public_member(visit: &Visit) -> bool {
         .is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str()))
         && is_public(visit.node)
         && has_no_modifier(visit.node, &["override", "actual"])
-        && visit
-        .ancestors
-        .iter()
-        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()) || ancestor.kind == "companionObject")
-        .all(|ancestor| is_public(ancestor))
+        && !is_local(visit)
+        && encloses_public(visit)
 }
 
 #[cfg(test)]

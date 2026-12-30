@@ -33,6 +33,8 @@ pub struct PrecedingCommentCheck {
     /// The annotations (`@` then one of these names among the modifiers, or a qualified name that
     /// ends in one) that exempt a declaration.
     pub exempt_annotations: BTreeSet<String>,
+    /// The kinds of the scopes whose declarations are local: a declaration inside one is not checked.
+    pub local_scopes: BTreeSet<String>,
     /// The message.
     pub message: String,
 }
@@ -63,6 +65,10 @@ impl PrecedingCommentCheck {
         })
     }
 
+    fn local(&self, visit: &Visit) -> bool {
+        visit.ancestors.iter().any(|ancestor| self.local_scopes.contains(ancestor.kind.as_str()))
+    }
+
     /// Whether an enclosing declaration lacks the required modifier, so this one is hidden too.
     fn enclosed_by_hidden(&self, visit: &Visit) -> bool {
         let Some(required) = &self.required else {
@@ -84,6 +90,7 @@ impl RuleCheck for PrecedingCommentCheck {
                 let own = modifiers(visit, &self.modifier_kinds);
                 self.admits(&self.effective(visit))
                     && !self.exempt(&own)
+                    && !self.local(visit)
                     && !self.enclosed_by_hidden(visit)
                     && !previous_sibling(visit, &self.modifier_kinds).is_some_and(|sibling| sibling.kind == COMMENT_KIND)
             })

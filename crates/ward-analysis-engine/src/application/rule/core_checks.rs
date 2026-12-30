@@ -186,6 +186,7 @@ fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChe
         required: body.string("required")?,
         excluded: body.string("excluded")?,
         exempt_annotations: body.optional_strings("exempt-annotations")?.into_iter().chain(body.string("exempt-annotation")?).collect(),
+        local_scopes: body.optional_strings("local-scopes")?.into_iter().collect(),
         message: body.required("message")?,
     }))
 }

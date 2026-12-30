@@ -33,3 +33,14 @@ public class Qualified {
   @org.junit.jupiter.api.Test
   public void readsNothing() {}
 }
+
+/** Keeps its helpers local. */
+public class Locals {
+  /** Runs. */
+  public void run() {
+    Object o =
+        new Object() {
+          public void helper() {}
+        };
+  }
+}

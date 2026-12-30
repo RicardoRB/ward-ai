@@ -13,3 +13,8 @@ private class Hidden {
 
 object Shared {
 }
+
+/** Holds types. */
+class Holder {
+    class Nested
+}
