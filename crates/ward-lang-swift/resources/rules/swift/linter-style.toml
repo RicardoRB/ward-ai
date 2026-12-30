@@ -119,6 +119,8 @@ shape = [
 ]
 not-shape = [
   "(variable_declaration (variable_declaration_head (| (attribute '@' _ ..) (attributes (attribute '@' _ ..) ..)) ..) ..)",
+  # a lazy property needs an initializer
+  "(variable_declaration (variable_declaration_head (^ (declaration_modifier 'lazy')) ..) ..)",
 ]
 message = "omit the nil initializer of an optional variable"
 '''

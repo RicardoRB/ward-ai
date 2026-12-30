@@ -1,4 +1,8 @@
 module
   variable name @1:5
+  class Store @2:7
+  class @2:1
+    variable lazy @3:9
 references
   1:5 name write -> module variable name @1:5
+  3:9 lazy write -> class variable lazy @3:9
