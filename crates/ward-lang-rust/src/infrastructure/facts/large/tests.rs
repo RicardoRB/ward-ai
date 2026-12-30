@@ -417,3 +417,23 @@ fn a_crossing_beside_a_name_that_the_body_spells_without_meaning_it_leaves_no_st
     warm_equals_cold(&crossing_with_a_namesake(CHECK, LIGHT), &heavy);
     warm_equals_cold(&heavy, &crossing_with_a_namesake(CHECK, LIGHT));
 }
+
+/// The loader of the analyzer drops the returns of `\r\n`, so the offsets of its text would not be
+/// those of the file, and facts and bodies would be looked for in the wrong place.
+#[test]
+fn a_file_with_windows_line_ends_has_the_facts_of_the_same_file_without_them() {
+    if !available() {
+        return;
+    }
+    let text = format!("{CHECK}{}{}", function("pub fn heavy() -> bool", "", HEAVY), function("pub fn light(given: &Vec<u8>) -> bool", "    let size = given.len();\n    drop(size);\n", LIGHT));
+    let unix: Files = vec![("src/lib.rs", text)];
+    let windows: Files = unix.iter().map(|(path, text)| (*path, text.replace('\n', "\r\n"))).collect();
+    let found = left_out_lines(&unix, "src/lib.rs");
+    assert_eq!(found.len(), 1, "only the heavy body");
+    assert_eq!(left_out_lines(&windows, "src/lib.rs"), found);
+    let light = 1 + unix[0].1[..unix[0].1.find("pub fn light").expect("light")].matches('\n').count();
+    let of = |files: &Files| lines_of(&facts(&project(files, None), "src/lib.rs", Part::Typed), |line| line >= light);
+    let expected = of(&unix);
+    assert!(!expected.is_empty());
+    assert_eq!(of(&windows).values().collect::<Vec<_>>(), expected.values().collect::<Vec<_>>());
+}

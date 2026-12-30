@@ -135,6 +135,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   six seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves
   that function without types. The rules that need them report nothing in it, the rest of the file keeps its types, and
   what the function names counts as used. `--verbose` names each one (`event=rust_facts_body_left_out`) (#1406).
+- The Rust rules that need types no longer miss findings in a file with Windows line ends. Ward looked its types up at
+  the wrong places there (#1406).
 - `ward:rust/log-forging` no longer reports a value that a log macro writes only with `{:?}` or with tracing's `?`,
   which escape its line breaks, nor the headers of a request, which cannot hold one. An error, a report and a type
   with a hand-written `Debug` are still reported (#1375).
