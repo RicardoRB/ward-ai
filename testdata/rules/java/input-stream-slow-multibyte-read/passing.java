@@ -32,3 +32,8 @@ class Reader2 extends java.io.Reader {
 
   public void close() {}
 }
+
+abstract class Delegating extends InputStream {
+  @Override
+  public abstract int read();
+}

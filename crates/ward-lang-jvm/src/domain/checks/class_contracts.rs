@@ -27,7 +27,12 @@ pub fn input_stream_slow_multibyte_read() -> FindBoxed {
             .into_iter()
             .filter(|v| superclass(v.node).as_deref() == Some("InputStream"))
             .filter_map(|v| {
-                let reads: Vec<usize> = method_named(v.node, "read").iter().map(|m| parameter_types(m).len()).collect();
+                // An abstract `read()` reads nothing byte by byte: the subclass decides how it reads.
+                let reads: Vec<usize> = method_named(v.node, "read")
+                    .iter()
+                    .filter(|m| kid(m, "methodBody").is_some_and(|body| kid(body, "block").is_some()))
+                    .map(|m| parameter_types(m).len())
+                    .collect();
                 let slow = reads.contains(&0) && !reads.contains(&3);
                 let place = kid(v.node, "identifier")?.span;
                 slow.then(|| if certain { Hit::at(place) } else { Hit::at(place).low() })
