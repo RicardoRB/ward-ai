@@ -6,3 +6,33 @@ default = lambda value=1: process(value)
 empty = lambda: process()
 # handler = lambda value: process(value)
 _text = "lambda value: process(value)"
+
+
+def late(handlers, first):
+    handler = first
+    callback = lambda value: handler(value)
+    handler = handlers[0]
+    return callback
+
+
+def dropped(first):
+    handler = first
+    callback = lambda value: handler(value)
+    del handler
+    return callback
+
+
+def looped(handlers):
+    found = []
+    for handler in handlers:
+        found.append(lambda value: handler(value))
+    return found
+
+
+def defined(other):
+    def handler(value):
+        return value
+
+    callback = lambda value: handler(value)
+    handler = other
+    return callback
