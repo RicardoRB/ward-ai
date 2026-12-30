@@ -120,8 +120,17 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+# The shapes that bind no name sort after the others: the first that matches binds it.
 shape = [
-  "(expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+  "(expression $c:IDENTIFIER '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+  "(expression (expression _ '.' $c:IDENTIFIER) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+  "(| (expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall $c:#equals (arguments '(' STRING_LITERAL ')'))))",
+]
+# A constant with a literal value is never null.
+every-ancestor-kinds = ["classBody", "interfaceBody"]
+every-ancestor-not-shape = [
+  "(classBody .. (& (classBodyDeclaration .. (memberDeclaration (fieldDeclaration _ (variableDeclarators .. (variableDeclarator (variableDeclaratorId $c) '=' (variableInitializer (expression (primary (literal STRING_LITERAL))))) ..) ';'))) (^ 'static') (^ 'final')) ..)",
+  "(interfaceBody .. (^ (constantDeclarator $c '=' (variableInitializer (expression (primary (literal STRING_LITERAL)))))) ..)",
 ]
 message = "compare with the literal as the receiver: \"literal\".equals(value)"
 '''
