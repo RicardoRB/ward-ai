@@ -73,7 +73,7 @@ fn declared_constant(visit: &Visit, name: &str) -> bool {
                 .iter()
                 .any(|id| text(id) == name)
                 && kids(parameter, "variableModifier")
-                    .iter()
-                    .any(|modifier| text(modifier).ends_with("CompileTimeConstant"))
+                .iter()
+                .any(|modifier| text(modifier).ends_with("CompileTimeConstant"))
         })
 }

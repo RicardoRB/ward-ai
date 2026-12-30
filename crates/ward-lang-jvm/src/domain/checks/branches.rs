@@ -121,9 +121,9 @@ fn breaks_out(node: &SyntaxNode, outside_loops: bool, labels: &BTreeSet<String>)
     }
     let takes_break = node.kind == "switchExpression"
         || node.kind == STATEMENT
-            && node.children.first().is_some_and(|c| {
-                matches!(c.kind.as_str(), "'while'" | "'do'" | "'for'" | "'switch'")
-            });
+        && node.children.first().is_some_and(|c| {
+            matches!(c.kind.as_str(), "'while'" | "'do'" | "'for'" | "'switch'")
+        });
     node.children
         .iter()
         .any(|child| breaks_out(child, outside_loops && !takes_break, labels))
