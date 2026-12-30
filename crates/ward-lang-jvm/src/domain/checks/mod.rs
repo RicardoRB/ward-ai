@@ -185,6 +185,7 @@ pub mod non_serializable;
 pub mod non_terminating_loop;
 pub mod npath;
 pub mod null_flow;
+pub mod non_negative;
 pub mod nullness;
 pub mod nullness_markers;
 pub mod numbers;

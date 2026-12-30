@@ -172,7 +172,8 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "non-negative-operand"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '%' DECIMAL_LITERAL/^2$/) '==' DECIMAL_LITERAL/^1$/)",

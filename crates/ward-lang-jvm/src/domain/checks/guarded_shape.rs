@@ -4,6 +4,7 @@ use super::clone_refusal::refuses_to_clone;
 use super::closed_type::cannot_be_subclassed;
 use super::privileged_block::privileged;
 use super::corrected_remainder::corrected;
+use super::non_negative::non_negative_operand;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
@@ -19,6 +20,8 @@ pub enum Guard {
     Privileged,
     /// The sign of the remainder is corrected.
     CorrectedRemainder,
+    /// The tested operand cannot be negative.
+    NonNegativeOperand,
 }
 
 impl Guard {
@@ -30,6 +33,7 @@ impl Guard {
             "refused-clone" => Some(Self::RefusedClone),
             "privileged" => Some(Self::Privileged),
             "corrected-remainder" => Some(Self::CorrectedRemainder),
+            "non-negative-operand" => Some(Self::NonNegativeOperand),
             _ => None,
         }
     }
@@ -40,6 +44,7 @@ impl Guard {
             Self::RefusedClone => refuses_to_clone(visit.node),
             Self::Privileged => privileged(root, visit),
             Self::CorrectedRemainder => corrected(visit),
+            Self::NonNegativeOperand => non_negative_operand(visit),
         }
     }
 }
