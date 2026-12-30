@@ -212,10 +212,16 @@ body = '''
 check = "forbidden-node"
 kinds = ["if_stmt", "while_stmt"]
 shape = [
-  "(if_stmt 'if' (atom_expr #len (trailer '(' _ ')')) ':' ..)",
-  "(if_stmt 'if' (not_test 'not' (atom_expr #len (trailer '(' _ ')'))) ':' ..)",
-  "(while_stmt 'while' (atom_expr #len (trailer '(' _ ')')) ':' ..)",
-  "(while_stmt 'while' (not_test 'not' (atom_expr #len (trailer '(' _ ')'))) ':' ..)",
+  "(if_stmt 'if' (atom_expr #len (trailer '(' $n:_ ')')) ':' ..)",
+  "(if_stmt 'if' (not_test 'not' (atom_expr #len (trailer '(' $n:_ ')'))) ':' ..)",
+  "(while_stmt 'while' (atom_expr #len (trailer '(' $n:_ ')')) ':' ..)",
+  "(while_stmt 'while' (not_test 'not' (atom_expr #len (trailer '(' $n:_ ')'))) ':' ..)",
+]
+# a generator has no len(), and its truth value is always true
+every-ancestor-kinds = ["file_input", "funcdef"]
+every-ancestor-not-shape = [
+  "(file_input .. (& (^ (expr_stmt $n '=' (atom '(' (testlist_comp _ comp_for) ')'))) (! (^ (funcdef ..)))) ..)",
+  "(funcdef .. (^ (expr_stmt $n '=' (atom '(' (testlist_comp _ comp_for) ')'))))",
 ]
 message = "len() used as a condition; test the sequence's truth value instead"
 '''
