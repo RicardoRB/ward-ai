@@ -24,3 +24,13 @@ class Launchers {
         return "static int main(String[] args)";
     }
 }
+
+class Modern {
+    static void main(String[] args) {
+    }
+}
+
+class Instance {
+    public void main(String[] args) {
+    }
+}

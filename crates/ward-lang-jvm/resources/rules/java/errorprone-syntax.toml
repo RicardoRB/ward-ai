@@ -510,9 +510,11 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
+options.java-release = { type = "integer", min = 0 }
 body = '''
 check = "incorrect-main-method"
-message = "this main method is not one the launcher runs: it must return void, and before Java 25 it must also be public and static"
+java-release = 0
+message = "this main method is not one the launcher runs: it must return void and not be private, and before Java 25 it must also be public and static"
 '''
 
 [[rules]]
