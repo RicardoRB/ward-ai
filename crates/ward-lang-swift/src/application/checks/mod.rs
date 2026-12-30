@@ -50,6 +50,7 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-missing-docs", docs::missing_docs),
     ("swift-doc-summary", documentation::doc_summary),
     ("swift-empty-atclause", documentation::empty_atclause),
+    ("swift-redundant-internal", members::redundant_internal),
     ("swift-unneeded-override", redundant::unneeded_override),
     ("swift-unneeded-synthesized-initializer", redundant::unneeded_synthesized_initializer),
     ("swift-generic-type-name", declarations::generic_type_name),

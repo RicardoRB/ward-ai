@@ -239,13 +239,6 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["access_level_modifier"]
-shape = [
-  "(access_level_modifier 'internal')",
-]
-not-parent-shape = [
-  "import_declaration",
-]
+check = "swift-redundant-internal"
 message = "internal is the default access level; remove the modifier"
 '''
