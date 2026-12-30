@@ -266,6 +266,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
   (#1406).
 - A long Rust file with many calls of standard macros such as `println!` or `assert_eq!` is read much faster (#1406).
+- A long JavaScript or TypeScript file with many top-level constants that hold objects is read much faster (#1406).
 - `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
   `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
