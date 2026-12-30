@@ -5,6 +5,7 @@ use super::model::{Method, Type};
 use super::syntax::{self, Notes};
 use super::values::shadowed;
 use super::{Unit, hit};
+use super::super::scope::library_type;
 use crate::domain::checks::support::Hit;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -119,12 +120,12 @@ fn establishes(unit: &Unit<'_>, ty: &Type<'_>, method: &Method<'_>, field: &str)
                 .iter()
                 .take_while(|holder| !syntax::returns(holder))
                 .filter_map(|holder| syntax::first(holder, "statement"))
-                .any(|statement| rules_out_null(ty, statement, field))
+                .any(|statement| rules_out_null(unit.root, ty, statement, field))
         })
 }
 
 /// Whether execution continues after the statement only when the field is not null.
-fn rules_out_null(ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
+fn rules_out_null(root: &SyntaxNode, ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
     let parts = &statement.children;
     if syntax::starts(statement, "if") {
         return parts.len() > THEN
@@ -135,9 +136,26 @@ fn rules_out_null(ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
         .and_then(call)
         .is_some_and(|found| {
             let required = found.name == "requireNonNull"
+                && of_objects(root, &found.receiver)
                 && found.args.first().is_some_and(|arg| syntax::name(arg) == field);
             required || ensured_by(ty, &found, field)
         })
+}
+
+/// Whether the call with this receiver is `java.util.Objects.requireNonNull`: a method of the
+/// same name of another type may let null pass.
+fn of_objects(root: &SyntaxNode, receiver: &str) -> bool {
+    match receiver {
+        "java.util.Objects" => true,
+        "Objects" => library_type(root, "Objects", "java.util.Objects"),
+        "" => visits(root, &|k| k == "importDeclaration").iter().any(|v| {
+            matches!(
+                text(v.node).as_str(),
+                "importstaticjava.util.Objects.requireNonNull;" | "importstaticjava.util.Objects.*;"
+            )
+        }),
+        _ => false,
+    }
 }
 
 fn compares_to_null(condition: &SyntaxNode, field: &str, operator: &str) -> bool {
@@ -182,13 +200,13 @@ pub(super) fn precondition_not_satisfied(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for ty in &unit.types {
         for caller in ty.methods.iter().filter(|method| method.body.is_some()) {
-            check_calls(ty, caller, &mut hits);
+            check_calls(unit.root, ty, caller, &mut hits);
         }
     }
     hits
 }
 
-fn check_calls(ty: &Type<'_>, caller: &Method<'_>, hits: &mut Vec<Hit>) {
+fn check_calls(unit_root: &SyntaxNode, ty: &Type<'_>, caller: &Method<'_>, hits: &mut Vec<Hit>) {
     let guarded = flow::guarded(caller);
     let nullable = field_names(ty, true);
     let held = values(&caller.notes, REQUIRES);
@@ -206,7 +224,7 @@ fn check_calls(ty: &Type<'_>, caller: &Method<'_>, hits: &mut Vec<Hit>) {
                     .into_iter()
                     .filter(|field| nullable.contains(field) && !guarded.contains(field))
                     .filter(|field| !held.contains(field))
-                    .filter(|field| !established_before(ty, &chain, field))
+                    .filter(|field| !established_before(unit_root, ty, &chain, field))
                     .map(|field| hit(visit.node, field)),
             );
         }
@@ -216,7 +234,7 @@ fn check_calls(ty: &Type<'_>, caller: &Method<'_>, hits: &mut Vec<Hit>) {
 /// Whether, on every way to the last node of `chain`, a call has ensured the field: a statement
 /// before it that calls a method with `@EnsuresNonNull`, or a condition that calls one with
 /// `@EnsuresNonNullIf`.
-fn established_before(ty: &Type<'_>, chain: &[&SyntaxNode], field: &str) -> bool {
+fn established_before(root: &SyntaxNode, ty: &Type<'_>, chain: &[&SyntaxNode], field: &str) -> bool {
     chain.windows(2).any(|pair| {
         let (outer, inner) = (pair[0], pair[1]);
         let index = outer
@@ -228,7 +246,7 @@ fn established_before(ty: &Type<'_>, chain: &[&SyntaxNode], field: &str) -> bool
                 .iter()
                 .filter_map(|holder| syntax::first(holder, "statement"))
                 .any(|statement| {
-                    rules_out_null(ty, statement, field) || leaves_unless(ty, statement, field)
+                    rules_out_null(root, ty, statement, field) || leaves_unless(ty, statement, field)
                 }),
             Some(index) if syntax::starts(outer, "if") && index >= THEN => {
                 tests(ty, &outer.children[CONDITION], field, index == THEN)

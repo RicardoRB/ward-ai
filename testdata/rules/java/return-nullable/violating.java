@@ -78,3 +78,25 @@ class Kept {
     return trim(trim(value)); // hit
   }
 }
+
+@NullMarked
+class Branches {
+  @org.jetbrains.annotations.Contract("!null -> !null")
+  static @Nullable String keep(@Nullable String value) {
+    return value;
+  }
+
+  void take(String value) {}
+
+  String either(boolean flag) {
+    return keep(flag ? null : "a"); // hit
+  }
+
+  String casted() {
+    return keep((String) null); // hit
+  }
+
+  String grouped(boolean flag, @Nullable String maybe) {
+    return keep((flag ? "a" : maybe)); // hit
+  }
+}

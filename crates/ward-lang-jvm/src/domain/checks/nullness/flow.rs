@@ -250,9 +250,27 @@ impl Known {
             .is_some_and(|positions| {
                 positions.iter().all(|&at| {
                     let argument = found.args[at];
-                    !syntax::is_null(argument) && !self.nullable_among(argument, &self.unchecked)
+                    !self.may_be_null(argument)
                 })
             })
+    }
+
+    /// Whether a part that gives the value of the expression is null or may be: through
+    /// parentheses, a cast, either side of `?:` and an assignment.
+    fn may_be_null(&self, expression: &SyntaxNode) -> bool {
+        if syntax::is_null(expression) || self.nullable_among(expression, &self.unchecked) {
+            return true;
+        }
+        let part = |at: &SyntaxNode| self.may_be_null(at);
+        match expression.children.as_slice() {
+            [primary] if primary.kind == "primary" => {
+                matches!(primary.children.as_slice(), [_, inner, _] if part(inner))
+            }
+            [open, _, _, value] if open.kind == "'('" => part(value),
+            [_, question, yes, _, no] if question.kind == "'?'" => part(yes) || part(no),
+            [_, assigns, value] if assigns.kind == "'='" => part(value),
+            _ => false,
+        }
     }
 
     /// Whether `expression` is the literal null or [`Known::nullable`] says it may be.

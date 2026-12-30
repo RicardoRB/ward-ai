@@ -90,3 +90,36 @@ class Sometimes {
     name = value;
   }
 }
+
+@interface Autowired {}
+
+@interface Inject {}
+
+@NullMarked
+class OwnMarkers {
+  private String sink;
+
+  OwnMarkers() { // hit
+  }
+
+  @Autowired
+  void setSink(String value) {
+    sink = value;
+  }
+
+  @Inject
+  void other(String value) {
+    sink = value;
+  }
+}
+
+@NullMarked
+class Sometimes {
+  private String sink;
+
+  Sometimes(boolean fail) { // hit
+    if (fail) {
+      throw new IllegalStateException();
+    }
+  }
+}

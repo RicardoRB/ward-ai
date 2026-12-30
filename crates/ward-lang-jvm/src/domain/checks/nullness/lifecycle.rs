@@ -3,11 +3,19 @@
 use super::Unit;
 use super::model::{Method, Type};
 use super::super::jnodes::{imported, resolves};
+use super::super::scope::library_annotation;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// The annotations of a method that a container calls once the object is built.
-const INJECTED: [&str; 3] = ["PostConstruct", "Autowired", "Inject"];
+const INJECTED: [&str; 6] = [
+    "javax.annotation.PostConstruct",
+    "jakarta.annotation.PostConstruct",
+    "org.springframework.beans.factory.annotation.Autowired",
+    "javax.inject.Inject",
+    "jakarta.inject.Inject",
+    "com.google.inject.Inject",
+];
 const FRAGMENT: [&str; 4] = ["onAttach", "onCreate", "onCreateView", "onViewCreated"];
 
 /// A framework type and the methods that the framework calls on each of its objects first.
@@ -39,7 +47,7 @@ pub(super) fn called_after_construction<'t, 'a>(
     ty.methods
         .iter()
         .filter(|method| !method.constructor)
-        .filter(|method| framework.contains(&method.name.as_str()) || injected(method))
+        .filter(|method| framework.contains(&method.name.as_str()) || injected(unit.root, method))
         .collect()
 }
 
@@ -78,9 +86,11 @@ fn written_supertypes(node: &SyntaxNode) -> Vec<String> {
 
 /// Whether a container calls the method as part of building the object: an optional injection,
 /// `required = false`, may not.
-fn injected(method: &Method<'_>) -> bool {
+fn injected(root: &SyntaxNode, method: &Method<'_>) -> bool {
     method.notes.nodes.iter().any(|note| {
-        INJECTED.contains(&super::syntax::simple_name(note).as_str())
+        let name = super::syntax::simple_name(note);
+        INJECTED.iter().any(|known| known.rsplit('.').next() == Some(name.as_str()))
+            && library_annotation(root, note, &INJECTED)
             && !text(note).contains("required=false")
     })
 }

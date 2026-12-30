@@ -40,3 +40,23 @@ class Exits {
 
   void log() {}
 }
+
+class Lookalike {
+  private String name;
+
+  @EnsuresNonNull("name")
+  void own() { // hit
+    requireNonNull(name);
+  }
+
+  private static void requireNonNull(Object value) {}
+
+  static class Objects {
+    static void requireNonNull(Object value) {}
+  }
+
+  @EnsuresNonNull("name")
+  void shadowed() { // hit
+    Objects.requireNonNull(name);
+  }
+}
