@@ -568,21 +568,13 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
 kinds = ["classDeclaration"]
 shape = [
-  "(classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}'))",
+  "(& (classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}')) (! (^ 'static')) (! (classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))))",
 ]
-not-shape = [
-  "(^ 'static')",
-  # A framework calls an injected constructor, and Lombok builds through an annotated one.
-  "(classDeclaration .. (classBody .. (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:Autowired|Inject|Builder|SuperBuilder)$/) ..))) .. (memberDeclaration (constructorDeclaration ..))) ..))",
-  "(classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))",
-]
-not-parent-shape = [
-  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)$/) ..)) ..)",
-]
-parent = ["typeDeclaration"]
+# A framework calls an injected constructor, and Lombok builds through an annotated one.
+unless = "framework-built"
 message = "class has only private constructors and no static member, so it can never be used"
 '''
 

@@ -259,6 +259,48 @@ pub fn declares_type(root: &SyntaxNode, name: &str) -> bool {
         .any(|v| kid(v.node, "identifier").is_some_and(|id| text(id) == name))
 }
 
+/// The annotations by which a check takes a framework or a generator to set, build or use what
+/// they mark, by simple name. A project may declare its own annotation of one of these names,
+/// which does none of that.
+const FRAMEWORK: [(&str, &[&str]); 4] = [
+    ("Inject", &["javax.inject.Inject", "jakarta.inject.Inject", "com.google.inject.Inject"]),
+    ("Autowired", &["org.springframework.beans.factory.annotation.Autowired"]),
+    ("Builder", &["lombok.Builder"]),
+    ("SuperBuilder", &["lombok.experimental.SuperBuilder"]),
+];
+
+/// Whether `written`, an annotation as text, has the simple name of a framework annotation of
+/// [`FRAMEWORK`] and is not that one: neither written in full nor imported as it.
+#[must_use]
+pub fn foreign_annotation(root: &SyntaxNode, written: &str) -> bool {
+    let written = written.trim_start_matches('@').split('(').next().unwrap_or_default();
+    let simple = written.rsplit('.').next().unwrap_or_default();
+    FRAMEWORK
+        .iter()
+        .find(|(name, _)| *name == simple)
+        .is_some_and(|(_, known)| !imported_annotation(root, written, known))
+}
+
+/// Whether `written`, an annotation name, is one of the `known` qualified ones: written so, or
+/// written simply where the file imports it, by name or with its package, and does not declare
+/// the name itself.
+fn imported_annotation(root: &SyntaxNode, written: &str, known: &[&str]) -> bool {
+    if written.contains('.') {
+        return known.contains(&written);
+    }
+    if declares_type(root, written) {
+        return false;
+    }
+    let imports = imported(root);
+    match imports.iter().find(|import| import.rsplit('.').next() == Some(written)) {
+        Some(import) => known.contains(&import.as_str()),
+        None => known.iter().any(|name| {
+            name.rsplit_once('.')
+                .is_some_and(|(package, simple)| simple == written && imports.contains(&format!("{package}.*")))
+        }),
+    }
+}
+
 /// Whether the annotation `note` can be the one of `known` qualified names that has its simple
 /// name: written so, or written simply where the file neither declares that name nor imports it
 /// from another place.

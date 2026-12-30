@@ -3,7 +3,7 @@
 use super::Unit;
 use super::model::{Method, Type};
 use super::super::jnodes::{imported, resolves};
-use super::super::scope::library_annotation;
+use super::super::scope::{foreign_annotation, library_annotation};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -84,13 +84,17 @@ fn written_supertypes(node: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-/// Whether a container calls the method as part of building the object: an optional injection,
-/// `required = false`, may not.
+/// Whether a container calls the method as part of building the object.
 fn injected(root: &SyntaxNode, method: &Method<'_>) -> bool {
-    method.notes.nodes.iter().any(|note| {
-        let name = super::syntax::simple_name(note);
-        INJECTED.iter().any(|known| known.rsplit('.').next() == Some(name.as_str()))
-            && library_annotation(root, note, &INJECTED)
-            && !text(note).contains("required=false")
-    })
+    method.notes.nodes.iter().any(|note| injects(root, note, &INJECTED))
+}
+
+/// Whether `note` is one of the `known` annotations of a container and guarantees the call or the
+/// value: an optional injection, `required = false`, may leave either out.
+pub(super) fn injects(root: &SyntaxNode, note: &SyntaxNode, known: &[&str]) -> bool {
+    let written = text(note);
+    let name = super::syntax::simple_name(note);
+    known.iter().any(|known| known.rsplit('.').next() == Some(name.as_str()))
+        && library_annotation(root, note, known)
+        && !foreign_annotation(root, &written) && !written.contains("required=false")
 }

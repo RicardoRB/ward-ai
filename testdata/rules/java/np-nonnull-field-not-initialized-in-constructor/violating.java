@@ -82,3 +82,19 @@ final class OwnInject {
 
   OwnInject() {}
 }
+
+final class Optional {
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  @javax.annotation.Nonnull
+  private String name;
+
+  Optional() {}
+}
+
+final class OwnAutowired {
+  @Autowired
+  @javax.annotation.Nonnull
+  private String name;
+
+  OwnAutowired() {}
+}

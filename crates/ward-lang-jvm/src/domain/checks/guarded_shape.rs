@@ -9,6 +9,7 @@ use super::one_time_guard::filled_once;
 use super::jnodes::modifiers;
 use super::support::{FindBoxed, Hit};
 use super::synchronized_elsewhere::synchronized_elsewhere;
+use super::framework_built::framework_built;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Shape, Visit, selects, visits};
 
@@ -29,6 +30,8 @@ pub enum Guard {
     FilledOnce,
     /// Another member of the class takes the object's monitor.
     SynchronizedElsewhere,
+    /// The class is nested, or a framework or a generator builds it by an annotation.
+    FrameworkBuilt,
 }
 
 impl Guard {
@@ -43,6 +46,7 @@ impl Guard {
             "non-negative-operand" => Some(Self::NonNegativeOperand),
             "filled-once" => Some(Self::FilledOnce),
             "synchronized-elsewhere" => Some(Self::SynchronizedElsewhere),
+            "framework-built" => Some(Self::FrameworkBuilt),
             _ => None,
         }
     }
@@ -56,6 +60,7 @@ impl Guard {
             Self::NonNegativeOperand => non_negative_operand(visit),
             Self::FilledOnce => filled_once(visit),
             Self::SynchronizedElsewhere => synchronized_elsewhere(visit),
+            Self::FrameworkBuilt => framework_built(root, visit),
         }
     }
 }

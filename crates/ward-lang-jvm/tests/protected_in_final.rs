@@ -1,5 +1,6 @@
 //! A protected method of a final class that may override one of a superclass from another file is
-//! not proven to need a weaker access, so it is reported with low certainty.
+//! not proven to need a weaker access, so it is reported with low certainty, and not at all when
+//! `@Override` says that it does override.
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
@@ -25,7 +26,7 @@ fn a_method_of_a_final_class_without_a_superclass_is_high() {
 }
 
 #[test]
-fn an_override_annotation_under_a_superclass_of_another_file_is_low() {
+fn an_override_annotation_under_a_superclass_of_another_file_is_not_reported() {
     let text = "final class Leaf extends Elsewhere {\n  @Override\n  protected void run() {}\n}\n";
-    assert_eq!(found(text), [(2, true)]);
+    assert_eq!(found(text), []);
 }

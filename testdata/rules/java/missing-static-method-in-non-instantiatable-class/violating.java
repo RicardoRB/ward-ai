@@ -14,3 +14,21 @@ class Marked { // hit
     return "marked";
   }
 }
+
+class OwnBuilder { // hit
+  @Builder
+  private OwnBuilder(String name) {}
+
+  String name() {
+    return "own";
+  }
+}
+
+class OwnInject { // hit
+  @org.example.Inject
+  private OwnInject() {}
+
+  String name() {
+    return "own";
+  }
+}

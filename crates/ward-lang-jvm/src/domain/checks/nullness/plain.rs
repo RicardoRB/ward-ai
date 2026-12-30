@@ -6,7 +6,6 @@ use super::tokens::{self, Use};
 use crate::domain::checks::closed_type::cannot_be_subclassed;
 use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::members;
-use crate::domain::checks::shadowing::redefines;
 use crate::domain::checks::support::{Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -15,6 +14,13 @@ use ward_analysis_engine::domain::check::{Visit, text, visits};
 const TYPE_USE_IMPORTS: [&str; 2] = [
     "org.jspecify.annotations.Nullable;",
     "org.checkerframework.checker.nullness.qual.Nullable;",
+];
+/// The annotations with which an injector sets a field.
+const INJECTORS: [&str; 4] = [
+    "javax.inject.Inject",
+    "jakarta.inject.Inject",
+    "com.google.inject.Inject",
+    "org.springframework.beans.factory.annotation.Autowired",
 ];
 const NON_NULL: [&str; 3] = ["Nonnull", "NonNull", "NotNull"];
 const MODIFIER_KINDS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "annotation"];
@@ -475,22 +481,6 @@ fn unset_fields(root: &SyntaxNode, entries: &[&SyntaxNode]) -> BTreeSet<String> 
         .collect()
 }
 
-/// Whether the annotation is that of an injector, written in full or imported from it.
-fn is_injection(root: &SyntaxNode, written: &str, name: &str) -> bool {
-    let packages: &[&str] = match name {
-        "Inject" => &["javax.inject", "jakarta.inject", "com.google.inject"],
-        "Autowired" => &["org.springframework.beans.factory.annotation"],
-        _ => return false,
-    };
-    packages.iter().any(|package| {
-        written.starts_with(&format!("@{package}.{name}"))
-            || all_descendants(root).iter().any(|node| {
-                let import = text(node);
-                node.kind == "importDeclaration" && (import == format!("import{package}.{name};") || import == format!("import{package}.*;"))
-            }) && !redefines(root, name, packages)
-    })
-}
-
 fn collect(
     root: &SyntaxNode,
     entry: &SyntaxNode,
@@ -506,7 +496,7 @@ fn collect(
     // An injector sets the field before anything can read it.
     let injected = syntax::annotations(entry)
         .iter()
-        .any(|note| is_injection(root, &text(note), &simple_name(note)));
+        .any(|note| super::lifecycle::injects(root, note, &INJECTORS));
     if !non_null || primitive || injected || modifiers.contains("static") || modifiers.contains("final") {
         return;
     }

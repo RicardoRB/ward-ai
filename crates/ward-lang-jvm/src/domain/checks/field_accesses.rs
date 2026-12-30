@@ -5,6 +5,7 @@
 //! before its target is written, and a compound assignment or an increment reads before it writes.
 use super::jnodes::kid;
 use super::jsyntax::is_assignment;
+use super::scope::foreign_annotation;
 use super::members::{self, FIELD};
 use super::support::{all_descendants, descendants};
 use std::collections::BTreeSet;
@@ -505,8 +506,10 @@ pub fn lombok_annotations(visit: &Visit<'_>) -> BTreeSet<String> {
     } else {
         wrapper
     };
+    let root = up.first().copied().unwrap_or(visit.node);
     annotation_nodes(holder)
         .into_iter()
+        .filter(|note| !foreign_annotation(root, &text(note)))
         .map(annotation_name)
         .collect()
 }
