@@ -71,8 +71,7 @@ impl UnusedMemberCheck {
 
 impl FactsCheck for UnusedMemberCheck {
     fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let paths: BTreeSet<String> = facts.keys().cloned().collect();
-        let resolver = ModuleResolver::of_project(paths.clone(), files);
+        let resolver = ModuleResolver::of_project(facts.keys().cloned().collect(), files);
         let public = public_files(facts, &resolver, project_entries(facts, files, &resolver));
         let importers = importers_of(facts, &resolver);
         let passed = passed_on_from(facts, &resolver);

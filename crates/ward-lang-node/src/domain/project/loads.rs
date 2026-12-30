@@ -23,6 +23,23 @@ const META_URL: [&str; 5] = ["import", ".", "meta", ".", "url"];
 /// The tokens of `path . join ( __dirname`.
 const JOIN_DIRNAME: [&str; 5] = ["path", ".", "join", "(", "__dirname"];
 
+/// How many tokens `createRequire ( import . meta . url )` takes.
+const CREATE_REQUIRE_CALL: isize = 8;
+/// Where the argument of `new URL(` and `require.resolve(` stands, and where the string of
+/// `new URL` ends, from the first of their tokens.
+const URL_ARGUMENT: isize = 3;
+const URL_COMMA: isize = 4;
+const URL_BASE: isize = 5;
+/// The same in `import.meta.resolve(`.
+const META_RESOLVE_ARGUMENT: isize = 6;
+/// The argument of `.resolve(` from the `.`, and of `x.register(` and `x.resolve(` from `x`.
+const AFTER_DOT: isize = 3;
+const AFTER_MEMBER: isize = 4;
+/// How far before the script the `new` of `new Worker(script)` stands.
+const BEFORE_WORKER: isize = 3;
+/// How far before the script the `spawn` of `spawn(program, [script])` stands.
+const BEFORE_LIST: isize = 5;
+
 /// The names the file binds to the loaders.
 #[derive(Default)]
 struct Loaders {
@@ -94,17 +111,17 @@ fn relative(path: String) -> String {
 
 /// `new URL('file', import.meta.url)`.
 fn url(tokens: &Tokens<'_>, i: isize) -> Option<String> {
-    let found = spells(tokens, i, &["new", "URL", "("]) && tokens.text(i + 4) == "," && spells(tokens, i + 5, &META_URL);
-    found.then(|| argument(tokens, i + 3)).flatten().map(relative)
+    let found = spells(tokens, i, &["new", "URL", "("]) && tokens.text(i + URL_COMMA) == "," && spells(tokens, i + URL_BASE, &META_URL);
+    found.then(|| argument(tokens, i + URL_ARGUMENT)).flatten().map(relative)
 }
 
 /// `require.resolve('file')` and `import.meta.resolve('file')`.
 fn resolved(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> Option<String> {
     if tokens.is_keyword(i, "require") || loaders.requires.contains(tokens.text(i)) {
-        return spells(tokens, i + 1, &[".", RESOLVE, "("]).then(|| argument(tokens, i + 4)).flatten();
+        return spells(tokens, i + 1, &[".", RESOLVE, "("]).then(|| argument(tokens, i + AFTER_MEMBER)).flatten();
     }
     let meta = tokens.is_keyword(i, "import") && spells(tokens, i + 1, &[".", "meta", ".", RESOLVE, "("]);
-    meta.then(|| argument(tokens, i + 6)).flatten()
+    meta.then(|| argument(tokens, i + META_RESOLVE_ARGUMENT)).flatten()
 }
 
 /// `createRequire(import.meta.url)('file')`, its `.resolve`, and a call of the `require` it built.
@@ -115,12 +132,11 @@ fn required(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> Option<String> 
     if !loaders.creates(tokens, i) {
         return None;
     }
-    // past `createRequire ( import . meta . url )`
-    let after = i + 8;
+    let after = i + CREATE_REQUIRE_CALL;
     if tokens.text(after) == "(" {
         return argument(tokens, after + 1);
     }
-    spells(tokens, after, &[".", RESOLVE, "("]).then(|| argument(tokens, after + 3)).flatten()
+    spells(tokens, after, &[".", RESOLVE, "("]).then(|| argument(tokens, after + AFTER_DOT)).flatten()
 }
 
 /// `module.register('file')` of `node:module`.
@@ -129,7 +145,7 @@ fn registered(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> Option<String
         return argument(tokens, i + 2);
     }
     let member = loaders.modules.contains(tokens.text(i)) && spells(tokens, i + 1, &[".", REGISTER, "("]);
-    member.then(|| argument(tokens, i + 4)).flatten()
+    member.then(|| argument(tokens, i + AFTER_MEMBER)).flatten()
 }
 
 /// The script of `new Worker(path.join(__dirname, ..))` and of a child process started with such a
@@ -139,7 +155,7 @@ fn joined(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> Option<String> {
         return None;
     }
     let mut parts = vec![".".to_owned()];
-    let mut at = i + 5;
+    let mut at = i + signed(JOIN_DIRNAME.len());
     while tokens.text(at) == "," && tokens.kind(at + 1) == STRING {
         parts.push(unquote(tokens.text(at + 1)));
         at += 2;
@@ -151,9 +167,9 @@ fn joined(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> Option<String> {
 fn is_started(tokens: &Tokens<'_>, i: isize, loaders: &Loaders) -> bool {
     let starter = |at: isize| loaders.starts_processes && STARTERS.contains(&tokens.text(at));
     match tokens.text(i - 1) {
-        "(" => starter(i - 2) || (tokens.text(i - 2) == WORKER && tokens.text(i - 3) == "new"),
+        "(" => starter(i - 2) || (tokens.text(i - 2) == WORKER && tokens.text(i - BEFORE_WORKER) == "new"),
         // `spawn(program, [path.join(..)])`
-        "[" => tokens.text(i - 2) == "," && tokens.text(i - 4) == "(" && starter(i - 5),
+        "[" => tokens.text(i - 2) == "," && tokens.text(i - AFTER_MEMBER) == "(" && starter(i - BEFORE_LIST),
         _ => false,
     }
 }

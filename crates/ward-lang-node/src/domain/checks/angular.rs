@@ -230,10 +230,14 @@ fn in_context_callback(ancestors: &[&SyntaxNode]) -> bool {
     let holder = ancestors[position - 2];
     match holder.kind.as_str() {
         "propertyAssignment" => holder.children.first().is_some_and(|name| matches!(text(name).as_str(), "useFactory" | "factory")),
-        "argument" => position >= 5 && is_context_runner(ancestors[position - 5]),
+        "argument" => position >= CALL_ABOVE && is_context_runner(ancestors[position - CALL_ABOVE]),
         _ => false,
     }
 }
+
+/// How far above a function argument its call stands: its expression, argument, list and
+/// arguments lie between.
+const CALL_ABOVE: usize = 5;
 
 /// Whether `call` is `runInInjectionContext(..)`.
 fn is_context_runner(call: &SyntaxNode) -> bool {
