@@ -12,3 +12,16 @@ public func plain(_ block: () -> Void) {}
 
 // @MainActor public struct Late {}
 let note = "@MainActor public struct Late {}"
+struct Inner {
+    public func run(_ body: @Sendable () -> Void) {}
+}
+private struct Hidden {
+    public func run(_ body: @Sendable () -> Void) {}
+}
+internal extension Inner {
+    public func walk(_ body: @Sendable () -> Void) {}
+}
+@DatabaseActor public struct Store {}
+public func same<T: Equatable>(_ a: T, _ b: T) -> Bool { a == b }
+@preconcurrency @MainActor public protocol Screen {}
+@preconcurrency public func run(_ body: @Sendable () -> Void) {}

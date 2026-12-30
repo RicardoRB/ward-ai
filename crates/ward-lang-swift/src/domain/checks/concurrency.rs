@@ -14,7 +14,32 @@ const HEADS: &[&str] = &["function_head", "initializer_head", "variable_declarat
 /// `@preconcurrency`.
 #[must_use]
 pub fn incompatible_concurrency_annotation(root: &SyntaxNode) -> Vec<Span> {
-    DECLARATIONS.iter().flat_map(|kind| descendants(root, kind)).filter(|d| public(d) && !attributes(d).contains(&"preconcurrency") && uses_concurrency(d)).map(|d| d.span).collect()
+    let mut found = Vec::new();
+    visible_declarations(root, &mut found);
+    found.retain(|d| !attributes(d).contains(&"preconcurrency") && uses_concurrency(d));
+    found.sort_by_key(|d| d.span.start_offset());
+    found.into_iter().map(|d| d.span).collect()
+}
+
+/// The public declarations that no enclosing type, extension or body hides from other modules.
+fn visible_declarations<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if DECLARATIONS.contains(&node.kind.as_str()) && public(node) {
+        found.push(node);
+    }
+    if !hides_members(node) {
+        node.children.iter().for_each(|child| visible_declarations(child, found));
+    }
+}
+
+/// Whether nothing declared in `node` is visible outside the module. An extension with no access
+/// level may extend a public type, so it hides nothing.
+fn hides_members(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "class_declaration" | "struct_declaration" | "enum_declaration" | "actor_declaration" | "protocol_declaration" => !public(node),
+        "extension_declaration" => !public(node) && !access_modifiers(node).is_empty(),
+        "function_body" | "initializer_body" | "closure_expression" => true,
+        _ => false,
+    }
 }
 
 fn public(declaration: &SyntaxNode) -> bool {
