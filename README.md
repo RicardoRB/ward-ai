@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="website/public/favicon.svg" alt="Ward logo" width="96" height="96">
-
 # Ward
 
 **The quality gate for AI coding agents.**
