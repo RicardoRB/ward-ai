@@ -18,3 +18,14 @@ B0 [expression@7, expression@8, expression@9] -> B1
   s:member statusName@Player:Player(1)
   s:call addObserver@player(4)
 B1 [exit]
+== rebind(1)
+graph rebind(1)
+B0 [entry] -> B2
+  p:names
+  s:param names @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@13] -> B2
+  r:names w:field
+B4 [expression@14] -> B1
+  s:call addObserver@defaults(4)

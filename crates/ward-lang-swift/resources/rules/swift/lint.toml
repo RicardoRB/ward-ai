@@ -377,7 +377,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression (postfix_expression Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' (| string_literal (function_call_argument_list string_literal ..)) ')')) trailing_closure)",
+  "(postfix_expression (postfix_expression $n:Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' .. ')')) trailing_closure)",
+]
+# the first argument is the description, which has no label
+not-shape = [
+  "(postfix_expression (postfix_expression _ (function_call_argument_clause '(' (| (function_call_argument _ ':' ..) (function_call_argument_list (function_call_argument _ ':' ..) ..)) ..)) ..)",
+]
+# a function of the file with that name is not Quick's
+not-root-shape = [
+  "(^ (function_declaration .. (function_name $n:_) ..))",
 ]
 message = "non-focused tests will not run while this test is focused"
 '''

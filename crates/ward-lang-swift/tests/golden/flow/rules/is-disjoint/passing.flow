@@ -9,3 +9,14 @@ B0 [declaration@8, return_statement@9] -> B1
   s:call intersection@region:CGRect(1)
   s:member isEmpty@region.intersection()(1)
 B1 [exit]
+== overlap(2)
+graph overlap(2)
+B0 [return_statement@14] -> B1
+  p:window p:other r:window r:other
+  s:param window @#parameter(0)
+  s:param other @#parameter(0)
+  s:call intersection@window:CGRect(1)
+  s:member isEmpty@window.intersection()(1)
+  s:call intersection@other:CGRect(1)
+  s:member isEmpty@other.intersection()(1)
+B1 [exit]

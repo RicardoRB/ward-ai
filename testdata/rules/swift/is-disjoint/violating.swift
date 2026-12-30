@@ -1,2 +1,7 @@
 let overlap = left.intersection(right).isEmpty
 let shared = Set(names).intersection(others).isEmpty
+
+func shapes(region: CGRect) {}
+func members(region: Set<Int>, other: Set<Int>) -> Bool {
+    region.intersection(other).isEmpty
+}

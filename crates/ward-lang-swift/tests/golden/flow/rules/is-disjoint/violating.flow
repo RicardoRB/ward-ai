@@ -1,0 +1,15 @@
+== shapes(1)
+graph shapes(1)
+B0 [entry] -> B1
+  p:region
+  s:param region @#parameter(0)
+B1 [exit]
+== members(2)
+graph members(2)
+B0 [expression@6] -> B1
+  p:region p:other r:region r:other
+  s:param region @#parameter(0)
+  s:param other @#parameter(0)
+  s:call intersection@region:Set(1)
+  s:member isEmpty@region.intersection()(1)
+B1 [exit]

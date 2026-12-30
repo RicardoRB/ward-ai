@@ -8,3 +8,8 @@ func observe() {
     player.addObserver(self, forKeyPath: statusPath, options: [], context: nil)
     player.addObserver(self, forKeyPath: Player.statusName, options: [], context: nil)
 }
+
+func rebind(names: [String]) {
+    for field in names {}
+    defaults.addObserver(self, forKeyPath: field, options: [], context: nil)
+}

@@ -9,3 +9,7 @@ func covers(area: CGRect) -> Bool {
     return area.intersection(target).isEmpty || region.intersection(target).isEmpty
 }
 let common = left.intersection(right)
+
+func overlap(window: CGRect?, other: CGRect) -> Bool {
+    return window.intersection(unknown).isEmpty || other.intersection(unknown).isEmpty
+}

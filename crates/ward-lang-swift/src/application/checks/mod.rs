@@ -11,6 +11,8 @@ use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_booleans, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::array_init::ArrayInit;
+use crate::domain::checks::disjoint::IsDisjoint;
+use crate::domain::checks::key_paths::BlockBasedKvo;
 use crate::domain::checks::collection_literals::EmptyCollectionLiteral;
 use crate::domain::checks::notification_center::NotificationCenterDetachment;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
@@ -356,6 +358,20 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 
 /// The checks that read what the file declares the receiver of a call or a comparison to be.
 fn register_receiver_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-is-disjoint".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(IsDisjoint { message })))
+        }),
+    );
+    checks.insert(
+        "swift-block-based-kvo".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(BlockBasedKvo { message })))
+        }),
+    );
     checks.insert(
         "swift-array-init".to_owned(),
         CheckFactory::new(|body| {

@@ -10,17 +10,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression", "function_declaration"]
-shape = [
-  "(postfix_expression (postfix_expression @chain '.' #addObserver) (function_call_argument_clause '(' (^ (function_call_argument #forKeyPath ':' $k:_)) ..))",
-  "(function_declaration .. #observeValue (function_signature (parameter_clause '(' (| (parameter $k:#forKeyPath ..) (parameter_list (parameter $k:#forKeyPath ..) ..)) ..) ..) ..)",
-]
-# a key that is a parameter or a loop variable is a run-time string, for which there is no key path
-not-root-shape = [
-  "(^ (| (parameter .. $k:local_parameter_name type_annotation) (for_in_statement 'for' .. (pattern $k:_) 'in' ..)))",
-]
-
+check = "swift-block-based-kvo"
 message = "use the block based KVO API with a key path instead of forKeyPath"
 '''
 
@@ -149,15 +139,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(^ (postfix_expression (postfix_expression (postfix_expression (& (! (| #frame|bounds (postfix_expression _ '.' #frame|bounds) (postfix_expression #CGRect|NSRect function_call_argument_clause))) $r:_) '.' #intersection) (function_call_argument_clause '(' (! (function_call_argument (| #frame|bounds (postfix_expression _ '.' #frame|bounds) (postfix_expression #CGRect|NSRect function_call_argument_clause)))) ')')) '.' #isEmpty))",
-]
-# a rectangle has no `isDisjoint(with:)`; what is written as a `CGRect` is one
-not-root-shape = [
-  "(^ (| (pattern $r:_ (type_annotation ':' (type_identifier #CGRect|NSRect))) (parameter .. $r:local_parameter_name (type_annotation ':' (type_identifier #CGRect|NSRect)) ..)))",
-]
+check = "swift-is-disjoint"
 message = "use isDisjoint(with:) instead of intersection(_:).isEmpty"
 '''
 

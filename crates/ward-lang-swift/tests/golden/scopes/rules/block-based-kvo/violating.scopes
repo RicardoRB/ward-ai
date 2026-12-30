@@ -2,6 +2,7 @@ module
   class Watcher @1:7
   constant statusPath @5:5
   function observe @6:6
+  function rebind @12:6
   class @1:1
     function start @2:10
     function observeValue @3:19
@@ -12,6 +13,12 @@ module
       block @3:61
   function @6:1
     block @6:16
+  function @12:1
+    parameter names @12:13
+    block @12:30
+      block @13:5
+        variable field @13:9
+        block @13:24
 references
   5:5 statusPath write -> module constant statusPath @5:5
   7:5 player read -> unresolved
@@ -20,3 +27,7 @@ references
   8:42 statusPath read -> module constant statusPath @5:5
   9:5 player read -> unresolved
   9:42 Player read -> unresolved
+  13:9 field write -> block variable field @13:9
+  13:18 names read -> function parameter names @12:13
+  14:5 defaults read -> unresolved
+  14:44 field read -> unresolved

@@ -2,8 +2,11 @@ module
   lambda @1:14 open
   lambda @2:27 open
   lambda @3:34 open
+  lambda @5:22 open
 references
   1:1 fit read -> unresolved
   2:1 fcontext read -> unresolved
   2:10 index read -> unresolved
   3:1 fdescribe read -> unresolved
+  5:1 fit read -> unresolved
+  5:5 longDescription read -> unresolved

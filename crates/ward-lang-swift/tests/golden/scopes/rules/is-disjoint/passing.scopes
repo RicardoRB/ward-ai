@@ -6,10 +6,15 @@ module
   constant against @6:5
   function covers @7:6
   constant common @11:5
+  function overlap @13:6
   function @7:1
     parameter area @7:13
     block @7:35
       constant region @8:9
+  function @13:1
+    parameter window @13:14
+    parameter other @13:31
+    block @13:54
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
@@ -33,3 +38,7 @@ references
   11:5 common write -> module constant common @11:5
   11:14 left read -> unresolved
   11:32 right read -> unresolved
+  14:12 window read -> function parameter window @13:14
+  14:32 unknown read -> unresolved
+  14:52 other read -> function parameter other @13:31
+  14:71 unknown read -> unresolved

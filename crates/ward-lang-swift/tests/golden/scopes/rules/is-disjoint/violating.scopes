@@ -1,6 +1,15 @@
 module
   constant overlap @1:5
   constant shared @2:5
+  function shapes @4:6
+  function members @5:6
+  function @4:1
+    parameter region @4:13
+    block @4:29
+  function @5:1
+    parameter region @5:14
+    parameter other @5:32
+    block @5:57
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
@@ -9,3 +18,5 @@ references
   2:14 Set read -> unresolved
   2:18 names read -> unresolved
   2:38 others read -> unresolved
+  6:5 region read -> function parameter region @5:14
+  6:25 other read -> function parameter other @5:32
