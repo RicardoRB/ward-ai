@@ -9,6 +9,7 @@ func refuse(_ version: tls_protocol_version_t) throws {
   if version == .TLSv10 { throw VersionError.old }
   guard version != .TLSv11 else { throw VersionError.old }
   switch version {
+  case .TLSv10: break
   case .TLSv12: break
   default: break
   }

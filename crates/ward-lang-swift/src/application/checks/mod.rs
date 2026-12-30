@@ -15,6 +15,7 @@ use crate::domain::checks::disjoint::IsDisjoint;
 use crate::domain::checks::key_paths::BlockBasedKvo;
 use crate::domain::checks::collection_literals::EmptyCollectionLiteral;
 use crate::domain::checks::notification_center::NotificationCenterDetachment;
+use crate::domain::checks::secured;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
@@ -44,6 +45,9 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-quick-discouraged-call", quick::quick_discouraged_call),
     ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),
+    ("swift-cookie-missing-secure", secured::cookie_missing_secure),
+    ("swift-untrusted-deserialization", secured::untrusted_deserialization),
+    ("swift-tls-verification-disabled", secured::unverified_tls),
     ("swift-duplicate-imports", declarations::duplicate_imports),
     ("swift-control-statement", conditions::control_statement),
     ("swift-redundant-discardable-let", discardable::redundant_discardable_let),

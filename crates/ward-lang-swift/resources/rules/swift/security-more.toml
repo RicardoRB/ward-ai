@@ -118,16 +118,7 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression #URLCredential (function_call_argument_clause '(' (function_call_argument #trust ':' _) ')'))",
-  "(postfix_expression #DisabledTrustEvaluator (function_call_argument_clause '(' ')'))",
-]
-every-ancestor-kinds = ["function_declaration"]
-every-ancestor-not-shape = [
-  "(^ #SecTrustEvaluateWithError|SecTrustEvaluate|SecTrustEvaluateAsyncWithError|SecTrustEvaluateAsync|evaluate)",
-]
+check = "swift-tls-verification-disabled"
 message = "the server certificate is accepted without evaluating the trust, so anyone on the network can pose as the server; call SecTrustEvaluateWithError first"
 '''
 
@@ -172,12 +163,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(& (postfix_expression #HTTPCookie (function_call_argument_clause '(' (function_call_argument #properties ':' dictionary_literal) ')')) (! (^ #secure)))",
-  "(& (postfix_expression (postfix_expression #HTTPCookies '.' #Value) function_call_argument_clause) (! (^ #isSecure)))",
-]
+check = "swift-cookie-missing-secure"
 message = "the cookie is not marked secure, so it is also sent over plain http; set the secure property"
 '''
 
@@ -262,6 +248,11 @@ shape = [
   "(implicit_member_expression '.' #nodeLoadExternalEntitiesAlways)",
   "(postfix_expression _ '.' #nodeLoadExternalEntitiesAlways)",
 ]
+# removing, testing or subtracting the option does not switch it on
+every-ancestor-kinds = ["postfix_expression"]
+every-ancestor-not-shape = [
+  "(postfix_expression (postfix_expression @chain '.' #remove|contains|subtracting) (function_call_argument_clause '(' (| (implicit_member_expression '.' #nodeLoadExternalEntitiesAlways) (postfix_expression _ '.' #nodeLoadExternalEntitiesAlways)) ')'))",
+]
 message = "the parser loads external entities, so a document can read local files or call servers; leave external entities off"
 '''
 
@@ -273,12 +264,7 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression _ '.' #unarchiveObject|unarchiveTopLevelObjectWithData)",
-  "(postfix_expression #NSKeyedUnarchiver (function_call_argument_clause '(' (function_call_argument #forReadingWith ':' _) ')'))",
-]
+check = "swift-untrusted-deserialization"
 message = "this unarchiving call creates objects of any class named in the data; use unarchivedObject(ofClass:from:), which requires secure coding"
 '''
 

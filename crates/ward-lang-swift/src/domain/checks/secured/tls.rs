@@ -1,0 +1,194 @@
+//! `swift-tls-verification-disabled`: a server trust accepted without an evaluation in the same
+//! function, a guard that pins the leaf certificate, or a guard that calls a helper of the file that
+//! evaluates it.
+
+use super::{call, mentions, statements, walk};
+use crate::domain::checks::trees::{child, compact, leaves, token};
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+const EVALUATIONS: [&str; 5] = [
+    "SecTrustEvaluateWithError",
+    "SecTrustEvaluate",
+    "SecTrustEvaluateAsyncWithError",
+    "SecTrustEvaluateAsync",
+    "evaluate",
+];
+
+/// The calls that accept any certificate.
+pub fn unverified_tls(root: &SyntaxNode) -> Vec<Span> {
+    let mut found = Vec::new();
+    walk(root, &mut Vec::new(), &mut |node, path| {
+        let Some(built) = call(node) else { return };
+        let trust = match (built.callee.as_str(), built.arguments.as_slice()) {
+            ("URLCredential", [(label, value)]) if label == "trust" => Some(compact(value)),
+            ("DisabledTrustEvaluator", []) => None,
+            _ => return,
+        };
+        let evaluated = path.iter().filter(|n| n.kind == "function_declaration").any(|function| {
+            leaves(function).iter().any(|leaf| token(leaf).is_some_and(|t| EVALUATIONS.contains(&t)))
+        });
+        if !evaluated && !trust.is_some_and(|trust| checked(root, path, &trust)) {
+            found.push(node.span);
+        }
+    });
+    found
+}
+
+/// The function a call is in, and the file, for the facts a proof needs.
+struct Site<'a> {
+    root: &'a SyntaxNode,
+    function: &'a SyntaxNode,
+    path: &'a [&'a SyntaxNode],
+    trust: &'a str,
+}
+
+/// Whether every way to the call passes a condition that proves the server.
+fn checked(root: &SyntaxNode, path: &[&SyntaxNode], trust: &str) -> bool {
+    let Some(at) = path.iter().position(|n| n.kind == "function_declaration") else { return false };
+    let site = Site { root, function: path[at], path, trust };
+    if !bound_once(site.function, trust, None) {
+        return false;
+    }
+    path.windows(2).skip(at).any(|pair| match pair[0].kind.as_str() {
+        "statements" => statements(pair[0])
+            .iter()
+            .take_while(|s| !path.iter().any(|n| std::ptr::eq(*n, **s)))
+            .filter_map(|s| child(s, "branch_statement").and_then(|b| child(b, "guard_statement")))
+            .any(|guard| proves(&site, guard)),
+        "if_statement" => {
+            child(pair[0], "code_block").is_some_and(|then| std::ptr::eq(then, pair[1])) && proves(&site, pair[0])
+        }
+        _ => false,
+    })
+}
+
+/// Whether `name` has one binding in the function, a `let` of `value` when given, and no assignment.
+fn bound_once(function: &SyntaxNode, name: &str, value: Option<&str>) -> bool {
+    let mut bindings = Vec::new();
+    let mut assigned = false;
+    walk(function, &mut Vec::new(), &mut |node, path| match node.kind.as_str() {
+        "optional_binding_condition" | "pattern_initializer"
+            if child(node, "pattern").is_some_and(|p| compact(p) == name) =>
+        {
+            let holder = if node.kind == "pattern_initializer" { path.iter().rev().nth(1).copied() } else { Some(node) };
+            let constant = holder.is_some_and(|h| leaves(h).first().and_then(|l| token(l)) == Some("let"));
+            let initial = child(node, "initializer").map(compact).unwrap_or_default();
+            bindings.push(constant && value.is_none_or(|v| initial == format!("={v}")));
+        }
+        "parameter" if child(node, "local_parameter_name").is_some_and(|p| compact(p) == name) => {
+            bindings.push(value.is_none());
+        }
+        "expression" => {
+            assigned |= compact(node).strip_prefix(name).is_some_and(|r| r.starts_with('=') && !r.starts_with("=="));
+        }
+        _ => {}
+    });
+    !assigned && bindings == [true]
+}
+
+fn proves(site: &Site<'_>, branch: &SyntaxNode) -> bool {
+    let Some(conditions) = child(branch, "condition_list") else { return false };
+    conditions.children.iter().filter_map(|c| child(c, "expression")).any(|condition| {
+        let text = compact(condition);
+        pins(site, &text) || calls_evaluator(site, &text)
+    })
+}
+
+/// `SecCertificateCopyData(leaf) as Data == constant`, the leaf taken from this trust.
+fn pins(site: &Site<'_>, condition: &str) -> bool {
+    let Some((leaf, reference)) = condition
+        .strip_prefix("SecCertificateCopyData(")
+        .and_then(|rest| rest.split_once(")asData=="))
+    else {
+        return false;
+    };
+    let name = reference.strip_prefix("Self.").or_else(|| reference.strip_prefix("self.")).unwrap_or(reference);
+    let first = format!("SecTrustGetCertificateAtIndex({},0)", site.trust);
+    !name.is_empty()
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+        && bound_once(site.function, leaf, Some(&first))
+        && constant_of_the_file(site, name)
+}
+
+/// Whether `name` is a `let` of the file outside the function, and nothing else of that name is
+/// declared.
+fn constant_of_the_file(site: &Site<'_>, name: &str) -> bool {
+    let mut constants = 0;
+    let mut other = false;
+    walk(site.root, &mut Vec::new(), &mut |node, path| {
+        let declares = matches!(node.kind.as_str(), "identifier_pattern" | "variable_name" | "local_parameter_name")
+            && compact(node) == name;
+        if declares {
+            let constant = path.iter().rev().any(|n| n.kind == "constant_declaration")
+                && !path.iter().any(|n| std::ptr::eq(*n, site.function));
+            constants += usize::from(constant);
+            other |= !constant;
+        }
+    });
+    constants == 1 && !other
+}
+
+/// A call, with the trust, of the one function of that name in the file, which returns true only
+/// after an evaluation.
+fn calls_evaluator(site: &Site<'_>, condition: &str) -> bool {
+    let Some(name) = condition.strip_suffix(&format!("({})", site.trust)).or_else(|| {
+        condition.strip_suffix(&format!(":{})", site.trust)).and_then(|c| c.rsplit_once('(')).map(|(n, _)| n)
+    }) else {
+        return false;
+    };
+    let name = name.strip_prefix("self.").unwrap_or(name);
+    let mut helpers = Vec::new();
+    walk(site.root, &mut Vec::new(), &mut |node, path| {
+        if node.kind == "function_declaration" && child(node, "function_name").is_some_and(|n| compact(n) == name) {
+            let owner = type_of(path);
+            let visible = owner.is_none_or(|o| type_of(site.path).is_some_and(|c| std::ptr::eq(o, c)));
+            helpers.push(visible && evaluates(node));
+        }
+    });
+    helpers == [true]
+}
+
+fn type_of<'a>(path: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
+    path.iter().rev().find(|n| n.kind.ends_with("_body") && n.kind != "function_body").copied()
+}
+
+/// Whether a `Bool` function of one parameter returns true only when the evaluation of it did.
+fn evaluates(function: &SyntaxNode) -> bool {
+    let mut parameters = Vec::new();
+    walk(function, &mut Vec::new(), &mut |node, _| {
+        if node.kind == "parameter" {
+            parameters.push(node);
+        }
+    });
+    let [parameter] = parameters.as_slice() else { return false };
+    let Some(local) = child(parameter, "local_parameter_name") else { return false };
+    let returns_bool = child(function, "function_signature")
+        .and_then(|s| child(s, "function_result"))
+        .is_some_and(|r| compact(r) == "->Bool");
+    let body = child(function, "function_body")
+        .and_then(|b| child(b, "code_block"))
+        .and_then(|b| child(b, "statements"));
+    let unshadowed = bound_once(function, &compact(local), None);
+    let Some(body) = body.filter(|_| returns_bool && unshadowed) else { return false };
+    let evaluation = format!("SecTrustEvaluateWithError({},", compact(local));
+    let lines = statements(body);
+    for (index, statement) in lines.iter().enumerate() {
+        if mentions(statement, "SecTrustSetExceptions") > 0 {
+            return false;
+        }
+        let text = compact(statement);
+        if let Some(rest) = text.strip_prefix("guard").and_then(|t| t.strip_prefix(&evaluation)) {
+            return rest.split_once(')').is_some_and(|(_, after)| after == "else{returnfalse}");
+        }
+        let returned = text.strip_prefix("return").or_else(|| (lines.len() == 1 && index == 0).then_some(&*text));
+        if let Some(rest) = returned.and_then(|r| r.strip_prefix(&evaluation)) {
+            return rest.split_once(')').is_some_and(|(_, after)| {
+                after.is_empty() || (after.starts_with("&&") && !after.contains("||") && !after.contains('?'))
+            });
+        }
+        if mentions(statement, "return") > 0 {
+            return false;
+        }
+    }
+    false
+}

@@ -57,6 +57,7 @@ pub mod repeated_block;
 pub mod shadowing;
 pub mod shorthand;
 pub mod scoped;
+pub mod secured;
 pub mod self_references;
 pub mod sequences;
 pub mod setter_requirements;
