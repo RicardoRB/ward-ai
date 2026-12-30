@@ -28,3 +28,10 @@ func onlyOneBranchColored(_ link: URL, in webView: WKWebView) {
     webView.loadHTMLString("<p class='\(color)'>x</p>", baseURL: nil)
   }
 }
+
+func escapedThenRestored(_ url: URL, view: WKWebView) {
+  let title = url.query ?? ""
+  let safe = CFXMLCreateStringByEscapingEntities(nil, title as CFString, nil) as String
+  let restored = CFXMLCreateStringByUnescapingEntities(nil, safe as CFString, nil) as String
+  view.loadHTMLString("<h1>\(restored)</h1>", baseURL: nil)
+}

@@ -73,3 +73,11 @@ B0 [declaration@42, expression@43] -> B1
   s:member query@url:URL(1)
   s:call executeQuery@database:FMDatabase(2)
 B1 [exit]
+== appendedConstantOrder(2)
+graph appendedConstantOrder(2)
+B0 [declaration@47, expression@48, expression@49] -> B1
+  p:database p:flag w:query r:query r:flag w:query r:database r:query
+  s:param database @#parameter(0)
+  s:param flag @#parameter(0)
+  s:call executeQuery@database:FMDatabase(2)
+B1 [exit]

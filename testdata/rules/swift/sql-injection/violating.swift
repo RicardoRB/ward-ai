@@ -34,3 +34,9 @@ func eitherOrTheQuery(_ url: URL, database: FMDatabase) throws {
   let table = url.query == "a" ? "users" : url.query!
   _ = try database.executeQuery("SELECT * FROM " + table, values: nil)
 }
+
+func appendedOrder(_ url: URL, database: FMDatabase, flag: Bool) throws {
+  var query = "SELECT * FROM " + (url.query ?? "")
+  query += flag ? " ASC" : " DESC"
+  _ = try database.executeQuery(query, values: nil)
+}

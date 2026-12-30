@@ -180,3 +180,13 @@ struct Runner {
 extension Runner {
   var knownTools: [String] { [URL(string: "x:?y")?.query ?? ""] }
 }
+
+enum LooseMode: StringLike {
+  case long
+}
+
+func looseRawValue(_ url: URL) throws {
+  let mode = LooseMode(rawValue: url.query ?? "")!
+  let task = Process()
+  task.arguments = [mode.rawValue]
+}

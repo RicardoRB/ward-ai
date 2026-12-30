@@ -86,3 +86,47 @@ B2 [return_statement@40] -> B1
   s:call contents@FileManager.default:FileManager(1)
 B3 [empty] -> B2
 B4 [return_statement@39] -> B1
+== joinedThroughLet(2)
+graph joinedThroughLet(2)
+B0 [declaration@44, condition@45] -> B3:true B2:false
+  p:url p:base r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:param base @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@45] -> B1
+B3 [condition@45] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [declaration@46, declaration@47, declaration@48, return_statement@49] -> B1
+  w:folder r:raw w:joined r:base r:joined w:file r:file r:raw
+  s:call appendingPathComponent@base:URL(1)
+  s:member default@FileManager:FileManager(1)
+  s:member path@file(1)
+  s:call contents@FileManager.default:FileManager(1)
+  s:member default@FileManager:FileManager(1)
+  s:call URL(fileURLWithPath:)(1)
+  s:member path@URL():URL(1)
+  s:call contents@FileManager.default:FileManager(1)
+== twoProved(2)
+graph twoProved(2)
+B0 [declaration@53, declaration@54, condition@55] -> B3:true B2:false
+  p:url p:other r:url w:raw r:other w:kind r:raw
+  s:param url @#parameter(0)
+  s:param other @#parameter(0)
+  s:member query@url:URL(1)
+  s:member query@other:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@55] -> B1
+B3 [condition@55] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [condition@55] -> B5:true B2:false
+  r:kind
+  s:call contains@["a","b"](1)
+B5 [return_statement@56] -> B1
+  r:kind r:raw
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)

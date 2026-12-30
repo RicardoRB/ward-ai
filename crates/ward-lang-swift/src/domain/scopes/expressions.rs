@@ -77,6 +77,12 @@ pub(crate) fn interpolated_words(literal: &str) -> Vec<String> {
         .collect()
 }
 
+/// The code of each `\(...)` of a string literal.
+pub(crate) fn interpolation_codes(literal: &str) -> Vec<String> {
+    let chars: Vec<char> = literal.chars().collect();
+    interpolations(&chars).iter().map(|code| code.iter().collect()).collect()
+}
+
 /// Every run of operator characters inside each `\(...)` of a string literal.
 pub(crate) fn interpolated_operators(literal: &str) -> Vec<String> {
     let chars: Vec<char> = literal.chars().collect();

@@ -7,13 +7,15 @@
 
 mod conditions;
 mod file;
+mod keeps;
 mod values;
 
 use super::syntax::{OTHER_BODIES, child, statements};
 use crate::domain::checks::trees::{leaves, token};
 use conditions::{DIGITS, FIXED, Facts, NAME, WORD, implied};
+use keeps::Kept;
 pub(super) use file::File;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 /// The proven sites of one body, in the order of their starts.
@@ -37,7 +39,13 @@ impl Proofs {
         let mut found = Found::default();
         found.walk(block, file);
         let mut sites = found.values;
-        sites.extend(reads(&found.regions, body, file));
+        if found.regions.is_empty() && sites.is_empty() {
+            return Self::default();
+        }
+        let kept = Kept::of(block, body, file, sites.iter().map(|site| site.span));
+        // a constant of the code is no one's input, whatever becomes of it
+        sites.retain(|site| site.name.as_str() == "swift:fixed" || kept.keeps(site.span));
+        sites.extend(reads(&found.regions, body, file, &kept));
         sites.sort_by_key(|site| site.span.start_offset());
         Self { sites }
     }
@@ -177,13 +185,14 @@ fn exits(block: &SyntaxNode) -> bool {
     })
 }
 
-/// A site for each read of a proved name; a text that interpolates several names is proved only as
-/// far as each of them.
-fn reads(regions: &[Region], body: Span, file: &File) -> Vec<FlowSite> {
+/// A site for each read of a proved name. A text with interpolations is proved only when each of
+/// them is a proved name or a literal, and only as far as each of them.
+fn reads(regions: &[Region], body: Span, file: &File, kept: &Kept) -> Vec<FlowSite> {
     if regions.is_empty() {
         return Vec::new();
     }
     let mut found: BTreeMap<(usize, usize), (u8, Span)> = BTreeMap::new();
+    let mut names: BTreeMap<(usize, usize), BTreeSet<usize>> = BTreeMap::new();
     for (span, declaration) in file.reads_in(body) {
         if declaration.start_offset() < body.start_offset() || declaration.end_offset() > body.end_offset() {
             continue;
@@ -195,8 +204,29 @@ fn reads(regions: &[Region], body: Span, file: &File) -> Vec<FlowSite> {
             .fold(0, |bits, r| bits | r.bits);
         let entry = found.entry((span.start_offset(), span.end_offset())).or_insert((u8::MAX, *span));
         entry.0 &= implied(proved);
+        names.entry((span.start_offset(), span.end_offset())).or_default().insert(name);
     }
-    found.into_values().filter_map(|(bits, span)| proof(bits).map(|name| site(name, vec![span], span))).collect()
+    found
+        .into_iter()
+        .filter(|(place, _)| kept.texts.get(place).is_none_or(|codes| interpolates_only(codes, names[place].len())))
+        .filter(|(_, (bits, span))| bits & FIXED != 0 || kept.keeps(*span))
+        .filter_map(|(_, (bits, span))| proof(bits).map(|name| site(name, vec![span], span)))
+        .collect()
+}
+
+/// Whether the interpolations are literals and `names` names, so none is a value of its own.
+fn interpolates_only(codes: &[String], names: usize) -> bool {
+    let mut identifiers = BTreeSet::new();
+    let each = codes.iter().map(|code| code.trim()).all(|code| {
+        let number = !code.is_empty() && code.chars().all(|c| c.is_ascii_digit());
+        let literal = number || code.len() > 1 && code.starts_with('"') && code.ends_with('"') && !code.contains('\\');
+        let name = code.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && code.chars().all(|c| c.is_alphanumeric() || c == '_');
+        if name {
+            identifiers.insert(code);
+        }
+        literal || name
+    });
+    each && identifiers.len() == names
 }
 
 /// The name of the strongest proof that `bits` hold.

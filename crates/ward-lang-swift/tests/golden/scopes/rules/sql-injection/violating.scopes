@@ -7,6 +7,7 @@ module
   function search @22:6
   function wordsNameTables @27:6
   function eitherOrTheQuery @33:6
+  function appendedOrder @38:6
   function @4:1
     parameter url @4:13
     parameter db @4:23
@@ -42,6 +43,12 @@ module
     parameter database @33:35
     block @33:64
       constant table @34:7
+  function @38:1
+    parameter url @38:22
+    parameter database @38:32
+    parameter flag @38:54
+    block @38:73
+      variable query @39:7
 references
   5:7 name write -> block constant name @5:7
   5:14 URLComponents read -> unresolved
@@ -83,3 +90,11 @@ references
   35:3 _ write -> unresolved
   35:11 database read -> function parameter database @33:35
   35:52 table read -> block constant table @34:7
+  39:7 query write -> block variable query @39:7
+  39:35 url read -> function parameter url @38:22
+  40:3 query read -> block variable query @39:7
+  40:3 query write -> block variable query @39:7
+  40:12 flag read -> function parameter flag @38:54
+  41:3 _ write -> unresolved
+  41:11 database read -> function parameter database @38:32
+  41:33 query read -> block variable query @39:7

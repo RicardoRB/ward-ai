@@ -270,3 +270,14 @@ B3 [declaration@175, expression@176] -> B1
   w:process r:process r:raw
   s:call Process(0)
   s:write arguments@process:Process(1)
+== looseRawValue(1)
+graph looseRawValue(1)
+B0 [declaration@189, declaration@190, expression@191] -> B1
+  p:url r:url w:mode w:task r:task r:mode
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call LooseMode(rawValue:)(1)
+  s:call Process(0)
+  s:member rawValue@mode(1)
+  s:write arguments@task:Process(1)
+B1 [exit]

@@ -60,3 +60,24 @@ final class Careless: NSObject {
         return true
     }
 }
+
+final class Shadowed {
+    func closureTrust(trust: SecTrust, others: [SecTrust], done: (URLCredential) -> Void) {
+        guard isTrusted(trust) else { return }
+        others.forEach { trust in done(URLCredential(trust: trust)) }
+    }
+
+    func loopTrust(trust: SecTrust, others: [SecTrust], done: (URLCredential) -> Void) {
+        guard isTrusted(trust) else { return }
+        for trust in others { done(URLCredential(trust: trust)) }
+    }
+
+    func shadowedHelper(trust: SecTrust, done: (URLCredential) -> Void, isTrusted: (SecTrust) -> Bool) {
+        guard isTrusted(trust) else { return }
+        done(URLCredential(trust: trust))
+    }
+
+    private func isTrusted(_ trust: SecTrust) -> Bool {
+        return SecTrustEvaluateWithError(trust, nil)
+    }
+}

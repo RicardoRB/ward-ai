@@ -8,6 +8,7 @@ module
   function findSorted @29:6
   function findNumbered @35:6
   function findEither @41:6
+  function appendedConstantOrder @46:6
   function @4:1
     parameter url @4:18
     parameter db @4:28
@@ -49,6 +50,11 @@ module
     parameter database @41:29
     block @41:58
       constant table @42:7
+  function @46:1
+    parameter database @46:28
+    parameter flag @46:50
+    block @46:69
+      variable query @47:7
 references
   5:7 name write -> block constant name @5:7
   5:14 URLComponents read -> unresolved
@@ -96,3 +102,10 @@ references
   43:3 _ write -> unresolved
   43:11 database read -> function parameter database @41:29
   43:52 table read -> block constant table @42:7
+  47:7 query write -> block variable query @47:7
+  48:3 query read -> block variable query @47:7
+  48:3 query write -> block variable query @47:7
+  48:12 flag read -> function parameter flag @46:50
+  49:3 _ write -> unresolved
+  49:11 database read -> function parameter database @46:28
+  49:33 query read -> block variable query @47:7

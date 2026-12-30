@@ -22,6 +22,8 @@ module
   function closureAccumulator @153:6
   function mutableList @162:6
   class Runner @171:8
+  class LooseMode @184:6
+  function looseRawValue @188:6
   function @3:1
     parameter url @3:17
     block @3:34
@@ -165,6 +167,13 @@ module
   class @180:1 open
     variable knownTools @181:7
     block @181:28
+  class @184:1 open
+    constant long @185:8
+  function @188:1
+    parameter url @188:22
+    block @188:39
+      constant mode @189:7
+      constant task @190:7
 references
   4:7 components write -> block constant components @4:7
   4:20 URLComponents read -> unresolved
@@ -350,3 +359,10 @@ references
   176:5 process read -> block constant process @175:9
   176:26 raw read -> block constant raw @173:9
   181:31 URL read -> unresolved open
+  189:7 mode write -> block constant mode @189:7
+  189:14 LooseMode read -> module class LooseMode @184:6
+  189:34 url read -> function parameter url @188:22
+  190:7 task write -> block constant task @190:7
+  190:14 Process read -> unresolved
+  191:3 task read -> block constant task @190:7
+  191:21 mode read -> block constant mode @189:7

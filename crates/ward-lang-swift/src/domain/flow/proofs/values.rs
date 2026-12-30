@@ -2,6 +2,7 @@
 
 use super::conditions::{DIGITS, MethodCall, NAME, WORD, characters, is_literal, literal_text};
 use super::file::plain_name;
+use super::keeps::assigns;
 use super::{File, proof, site};
 use crate::domain::checks::trees::{child, children, compact};
 use crate::domain::flow::syntax::between;
@@ -104,10 +105,6 @@ fn flatten<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
             _ => {}
         }
     }
-}
-
-fn assigns(part: &SyntaxNode) -> bool {
-    child(part, "binary_operator").is_none() && child(part, "conditional_operator").is_none()
 }
 
 fn literal_branches(part: &SyntaxNode) -> bool {

@@ -42,3 +42,9 @@ func findEither(_ url: URL, database: FMDatabase) throws {
   let table = url.query == "a" ? "users" : "notes"
   _ = try database.executeQuery("SELECT * FROM " + table, values: nil)
 }
+
+func appendedConstantOrder(database: FMDatabase, flag: Bool) throws {
+  var query = "SELECT * FROM notes"
+  query += flag ? " ASC" : " DESC"
+  _ = try database.executeQuery(query, values: nil)
+}

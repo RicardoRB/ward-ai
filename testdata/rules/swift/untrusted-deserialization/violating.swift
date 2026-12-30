@@ -26,3 +26,9 @@ func unrestricted(data: Data, flag: Bool, classes: [AnyClass]) {
     let h = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data)
     let i = MyUnarchiver.unarchiveObject(with: data)
 }
+
+func qualifiedRoot(data: Data) {
+    let e = NSKeyedUnarchiver(forReadingWith: data)
+    e.requiresSecureCoding = true
+    _ = e.decodeObject(of: Foundation.NSObject.self, forKey: "root")
+}

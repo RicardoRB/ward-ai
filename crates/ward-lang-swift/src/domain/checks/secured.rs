@@ -209,7 +209,7 @@ fn decodes_named_classes(call: &Call<'_>, name: &str) -> bool {
         return false;
     }
     let named = |class: &str| {
-        class.strip_suffix(".self").is_some_and(|c| !matches!(c, "NSObject" | "AnyObject"))
+        class.strip_suffix(".self").is_some_and(|c| !matches!(c.rsplit('.').next(), Some("NSObject" | "AnyObject")))
     };
     match method {
         "finishDecoding" | "containsValue" | "decodeBool" | "decodeInteger" | "decodeInt32" | "decodeInt64"

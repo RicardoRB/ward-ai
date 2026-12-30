@@ -164,8 +164,11 @@ impl File {
         let name = node.children.iter().find(|c| matches!(c.kind.as_str(), "enum_name" | "type_identifier" | "struct_name" | "class_name"));
         let Some(name) = name.map(text) else { return };
         *found.own_values.entry(name.clone()).or_default() |= own;
+        // the raw type is the first of the inherited ones, and `StringLike` is not `String`
+        let raw = child(node, "type_inheritance_clause").map(compact).unwrap_or_default();
+        let raw = raw.trim_start_matches(':').split(',').next().unwrap_or_default();
         if matches!(node.kind.as_str(), "raw_value_style_enum" | "union_style_enum")
-            && child(node, "type_inheritance_clause").is_some_and(|c| compact(c).starts_with(":String"))
+            && matches!(raw, "String" | "Swift.String")
         {
             self.enums.insert(name);
         }
@@ -205,7 +208,7 @@ fn value_typed(pattern: &SyntaxNode) -> bool {
 }
 
 /// The start of the name a pattern initializer binds, when it binds one name.
-fn bound(node: &SyntaxNode) -> Option<usize> {
+pub(super) fn bound(node: &SyntaxNode) -> Option<usize> {
     let identifier = child(child(node, "pattern")?, "identifier_pattern")?;
     children(identifier, "declaration_identifier").next().map(|n| n.span.start_offset())
 }

@@ -39,3 +39,19 @@ func readPlain(_ url: URL) -> Data? {
   if name.contains("/") || name.contains("..") { return nil }
   return FileManager.default.contents(atPath: "/var/data/" + name)
 }
+
+func joinedThroughLet(_ url: URL, base: URL) -> Data? {
+  let raw = url.query ?? ""
+  guard !raw.contains("/"), !raw.contains("..") else { return nil }
+  let folder = "/var/data"
+  let joined = "\(raw).json"
+  let file = base.appendingPathComponent(joined)
+  return FileManager.default.contents(atPath: file.path) ?? FileManager.default.contents(atPath: URL(fileURLWithPath: "/var/data/\(raw)").path)
+}
+
+func twoProved(_ url: URL, other: URL) -> Data? {
+  let raw = url.query ?? ""
+  let kind = other.query ?? ""
+  guard !raw.contains("/"), !raw.contains(".."), ["a", "b"].contains(kind) else { return nil }
+  return FileManager.default.contents(atPath: "/var/data/\(kind)/\(raw)")
+}

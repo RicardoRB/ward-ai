@@ -83,7 +83,32 @@ fn bound_once(function: &SyntaxNode, name: &str, value: Option<&str>) -> bool {
         }
         _ => {}
     });
-    !assigned && bindings == [true]
+    !assigned && bindings == [true] && !rebound_by_pattern(function, name)
+}
+
+/// Whether a closure parameter, a loop or a `case` inside the function gives `name` another value.
+fn rebound_by_pattern(function: &SyntaxNode, name: &str) -> bool {
+    let holds = |node: &SyntaxNode| leaves(node).iter().any(|leaf| token(leaf) == Some(name));
+    let binds = |node: &SyntaxNode| leaves(node).iter().any(|leaf| matches!(token(leaf), Some("let" | "var")));
+    let mut rebound = false;
+    walk(function, &mut Vec::new(), &mut |node, _| {
+        rebound |= match node.kind.as_str() {
+            "closure_signature" => holds(node),
+            "for_in_statement" => child(node, "pattern").is_some_and(holds),
+            "case_condition" | "case_label" => binds(node) && holds(node),
+            _ => false,
+        };
+    });
+    rebound
+}
+
+/// Whether the function itself gives `name` a value, which a bare call of the name would mean.
+fn binds_locally(function: &SyntaxNode, name: &str) -> bool {
+    let mut bound = false;
+    walk(function, &mut Vec::new(), &mut |node, _| {
+        bound |= matches!(node.kind.as_str(), "local_parameter_name" | "identifier_pattern") && compact(node) == name;
+    });
+    bound || rebound_by_pattern(function, name)
 }
 
 fn proves(site: &Site<'_>, branch: &SyntaxNode) -> bool {
@@ -136,7 +161,11 @@ fn calls_evaluator(site: &Site<'_>, condition: &str) -> bool {
     }) else {
         return false;
     };
-    let name = name.strip_prefix("self.").unwrap_or(name);
+    let name = match name.strip_prefix("self.") {
+        Some(member) => member,
+        None if binds_locally(site.function, name) => return false,
+        None => name,
+    };
     let mut helpers = Vec::new();
     walk(site.root, &mut Vec::new(), &mut |node, path| {
         if node.kind == "function_declaration" && child(node, "function_name").is_some_and(|n| compact(n) == name) {

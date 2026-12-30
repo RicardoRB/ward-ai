@@ -100,3 +100,72 @@ B3 [return_statement@46] -> B1
   r:name
   s:member default@FileManager:FileManager(1)
   s:call contents@FileManager.default:FileManager(1)
+== decodedAfterTest(1)
+graph decodedAfterTest(1)
+B0 [declaration@50, condition@51] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@51] -> B1
+B3 [condition@51] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [return_statement@52] -> B1
+  r:raw
+  s:member default@FileManager:FileManager(1)
+  s:member removingPercentEncoding@raw(1)
+  s:call contents@FileManager.default:FileManager(1)
+== decodedThroughLet(1)
+graph decodedThroughLet(1)
+B0 [declaration@56, condition@57] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@57] -> B1
+B3 [condition@57] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [declaration@58, declaration@59, return_statement@60] -> B1
+  r:raw w:joined r:joined w:decoded r:decoded
+  s:member removingPercentEncoding@joined(1)
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
+== parsedAsAddress(1)
+graph parsedAsAddress(1)
+B0 [declaration@64, condition@65] -> B3:true B2:false
+  p:url r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@65] -> B1
+B3 [condition@65] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [declaration@66, return_statement@67] -> B1
+  r:raw w:file r:file
+  s:call URL(string:)(1)
+  s:member default@FileManager:FileManager(1)
+  s:member path@file(1)
+  s:call contents@FileManager.default:FileManager(1)
+== besideAnother(2)
+graph besideAnother(2)
+B0 [declaration@71, condition@72] -> B3:true B2:false
+  p:url p:link r:url w:raw r:raw
+  s:param url @#parameter(0)
+  s:param link @#parameter(0)
+  s:member query@url:URL(1)
+  s:call contains@raw(1)
+B1 [exit]
+B2 [return_statement@72] -> B1
+B3 [condition@72] -> B4:true B2:false
+  r:raw
+  s:call contains@raw(1)
+B4 [return_statement@73] -> B1
+  r:raw r:link
+  s:member default@FileManager:FileManager(1)
+  s:call contents@FileManager.default:FileManager(1)
