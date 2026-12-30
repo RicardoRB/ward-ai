@@ -233,6 +233,10 @@ ancestor-shape = [
 shape = [
   "(expression (expression IDENTIFIER) '.' (methodCall #expect (arguments ..)))",
 ]
+every-ancestor-kinds = ["block"]
+every-ancestor-not-shape = [
+  "(block '{' .. (blockStatement (statement (expression _ '.' (methodCall #expect (arguments ..))) ';')) (blockStatement (statement (expression _ '.' (methodCall #expect|expectMessage|expectCause (arguments ..))) ';'))* (blockStatement _) '}')",
+]
 message = "ExpectedException ends the test at the first call that throws, so every statement after it is skipped; use assertThrows around that call"
 '''
 
