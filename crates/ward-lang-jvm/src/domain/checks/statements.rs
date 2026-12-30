@@ -3,6 +3,7 @@ use crate::domain::tree_shapes::PARENTHESIZED_PARTS;
 use super::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid, kids};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
+use super::operand_types::Operands;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -621,15 +622,24 @@ fn under_lock(ancestors: &[&SyntaxNode]) -> bool {
 const LOGICAL: [&str; 5] = ["'&&'", "'||'", "'&'", "'|'", "'^'"];
 const SCOPES: [&str; 2] = ["lambdaExpression", "classBody"];
 
-fn operators(node: &SyntaxNode) -> usize {
+const BITWISE: [&str; 3] = ["'&'", "'|'", "'^'"];
+
+/// The logical operators of an expression. An `&`, `|` or `^` over integers is not one.
+fn operators(node: &SyntaxNode, operands: &Operands, argument: bool, bits: bool) -> usize {
+    let bitwise = node.children.iter().any(|c| BITWISE.contains(&c.kind.as_str()));
+    let grouping = node.kind == "primary" || kid(node, "primary").is_some();
+    // A bit operator in the argument of a call is counted only when an operand is a boolean.
+    let mask = bitwise && (bits || operands.integer(node) || (argument && !operands.boolean(node)));
+    let bits = mask || (bits && grouping);
+    let argument = argument || node.kind == "methodCall";
     node.children
         .iter()
         .map(|c| {
-            usize::from(LOGICAL.contains(&c.kind.as_str()))
+            usize::from(LOGICAL.contains(&c.kind.as_str()) && !(mask && BITWISE.contains(&c.kind.as_str())))
                 + if SCOPES.contains(&c.kind.as_str()) {
                     0
                 } else {
-                    operators(c)
+                    operators(c, operands, argument, bits)
                 }
         })
         .sum()
@@ -643,17 +653,18 @@ fn is_chain(node: &SyntaxNode) -> bool {
             .any(|c| LOGICAL.contains(&c.kind.as_str()))
 }
 
-fn chains(node: &SyntaxNode, in_chain: bool, max: usize, found: &mut Vec<Hit>) {
+fn chains(node: &SyntaxNode, operands: &Operands, in_chain: bool, argument: bool, max: usize, found: &mut Vec<Hit>) {
     let chain = is_chain(node);
     if chain && !in_chain {
-        let count = operators(node);
+        let count = operators(node, operands, argument, false);
         if count > max {
             found.push(Hit::with(node.span, count.to_string()));
         }
     }
     let below = chain || (in_chain && !SCOPES.contains(&node.kind.as_str()));
     for child in &node.children {
-        chains(child, below, max, found);
+        let passed = node.kind == "methodCall" || (argument && !SCOPES.contains(&node.kind.as_str()));
+        chains(child, operands, below, passed, max, found);
     }
 }
 
@@ -661,7 +672,7 @@ fn chains(node: &SyntaxNode, in_chain: bool, max: usize, found: &mut Vec<Hit>) {
 pub fn boolean_operators(max: usize) -> FindBoxed {
     Box::new(move |root, _| {
         let mut found = Vec::new();
-        chains(root, false, max, &mut found);
+        chains(root, &Operands::of(root), false, false, max, &mut found);
         found
     })
 }

@@ -119,6 +119,7 @@ pub mod javadoc_configured;
 pub mod javadoc_inline;
 pub mod covariant_store;
 pub mod loop_calls;
+pub mod operand_types;
 pub mod override_checks;
 pub mod require_this;
 pub mod descendant_token;
