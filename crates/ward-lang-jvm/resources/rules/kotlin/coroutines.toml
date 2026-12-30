@@ -63,6 +63,10 @@ kinds = ["postfixUnaryExpression"]
 shape = [
   "(postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' ..))",
 ]
+# Reading the context of the scope starts nothing.
+not-shape = [
+  "(postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' (postfixUnaryExpression #coroutineContext|isActive ..)) ..)",
+]
 message = "GlobalScope starts a coroutine that nothing cancels; use a structured scope"
 '''
 
