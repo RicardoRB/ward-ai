@@ -1,11 +1,36 @@
 module
   function compute @1:6
   function run @2:6
+  class Panel @5:8
   function @1:1
     block @1:23
   function @2:1
     block @2:12
       constant _ @3:9
+  class @5:1
+    function refresh @6:21
+    function body @9:10
+    function scene @13:10
+    function @6:5
+      block @6:31
+        constant _ @7:13
+    function @9:5
+      parameter text @9:15
+      block @9:42
+        constant _ @10:13
+    function @13:5
+      parameter content @13:16
+      block @13:47
+        constant _ @14:13
 references
   3:9 _ write -> block constant _ @3:9
   3:13 compute read -> module function compute @1:6
+  7:13 _ write -> block constant _ @7:13
+  7:17 compute read -> module function compute @1:6
+  10:13 _ write -> block constant _ @10:13
+  10:17 compute read -> module function compute @1:6
+  11:16 Text read -> unresolved
+  11:21 text read -> function parameter text @9:15
+  14:13 _ write -> block constant _ @14:13
+  14:17 compute read -> module function compute @1:6
+  15:16 content read -> function parameter content @13:16

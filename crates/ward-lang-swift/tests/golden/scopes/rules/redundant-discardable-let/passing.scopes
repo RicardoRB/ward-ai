@@ -4,6 +4,9 @@ module
   constant ward1032_0 @6:5
   function content @7:6
   class Content @13:8
+  class Panel @19:8
+  function others @48:6
+  function later @54:6
   function @1:1
     block @1:23
   function @2:1
@@ -17,6 +20,47 @@ module
     variable body @14:9
     block @14:25
       constant _ @15:13
+  class @19:1
+    function badge @21:10
+    function scenes @25:35
+    function page @30:10
+    function body @34:10
+    function makeBody @38:10
+    function @20:5
+      block @21:31
+        constant _ @22:13
+    function @25:5
+      block @25:58
+        constant _ @26:13
+    function @29:5
+      block @30:25
+        constant _ @31:13
+    function @34:5
+      parameter content @34:15
+      block @34:46
+        constant _ @35:13
+    function @38:5
+      parameter configuration @38:19
+      block @38:62
+        constant _ @39:13
+    function @42:5
+      parameter row @43:15
+      block @43:38
+        constant _ @44:13
+  function @48:1
+    block @48:15
+      constant _ @50:15
+      constant _ @52:9
+      block @49:5
+        constant _ @49:12
+        block @49:26
+      block @50:34
+      block @51:5
+        constant _ @51:15
+        block @51:29
+  function @54:1
+    block @54:20
+      constant _ @55:15
 references
   3:5 _ write -> unresolved
   3:9 compute read -> module function compute @1:6
@@ -29,3 +73,31 @@ references
   15:13 _ write -> block constant _ @15:13
   15:17 tick read -> unresolved open
   16:9 Text read -> unresolved open
+  22:13 _ write -> block constant _ @22:13
+  22:17 tick read -> unresolved
+  23:9 Text read -> unresolved
+  26:13 _ write -> block constant _ @26:13
+  26:17 tick read -> unresolved
+  27:9 Window read -> unresolved
+  31:13 _ write -> block constant _ @31:13
+  31:17 tick read -> unresolved
+  32:9 Heading read -> unresolved
+  35:13 _ write -> block constant _ @35:13
+  35:17 tick read -> unresolved
+  36:9 content read -> function parameter content @34:15
+  39:13 _ write -> block constant _ @39:13
+  39:17 tick read -> unresolved
+  40:9 configuration read -> function parameter configuration @38:19
+  44:13 _ write -> block constant _ @44:13
+  44:17 tick read -> unresolved
+  45:9 Text read -> unresolved
+  49:12 _ write -> block constant _ @49:12
+  49:16 compute read -> module function compute @1:6
+  50:15 _ write -> block constant _ @50:15
+  50:19 compute read -> module function compute @1:6
+  51:15 _ write -> block constant _ @51:15
+  51:19 compute read -> module function compute @1:6
+  52:9 _ write -> block constant _ @52:9
+  52:18 compute read -> module function compute @1:6
+  55:15 _ write -> block constant _ @55:15
+  55:19 compute read -> module function compute @1:6
