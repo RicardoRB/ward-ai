@@ -227,12 +227,17 @@ pub fn truthy_attribute<'t>(
     wanted: &str,
     source: &str,
 ) -> Option<&'t SyntaxNode> {
+    let attribute = kept_attribute(element, wanted)?;
+    value(attribute).is_none_or(|found| !falsy(raw(found, source))).then_some(attribute)
+}
+
+/// The attribute named `wanted` when no spread after it may replace it.
+#[must_use]
+pub fn kept_attribute<'t>(element: &'t SyntaxNode, wanted: &str) -> Option<&'t SyntaxNode> {
     let all = attributes(element);
     let index = all.iter().position(|attribute| name(attribute) == wanted)?;
-    let attribute = all[index];
-    let truthy = value(attribute).is_none_or(|found| !falsy(raw(found, source)));
     let overridden = all[index + 1..].iter().any(|later| is_spread(later));
-    (truthy && !overridden).then_some(attribute)
+    (!overridden).then(|| all[index])
 }
 
 fn falsy(raw: &str) -> bool {

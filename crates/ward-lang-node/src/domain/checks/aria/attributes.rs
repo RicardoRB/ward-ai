@@ -463,13 +463,13 @@ pub struct JsxHandlerPairCheck {
 }
 
 impl RuleCheck for JsxHandlerPairCheck {
-    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let nodes = jsx::tag_nodes(root)
             .into_iter()
             .filter(|element| jsx::is_dom_element(element))
             .filter(|element| !selected_by(&self.exempt, element))
             .filter(|element| {
-                !(self.skip_hidden && surely_hidden(element, unit.text()))
+                !(self.skip_hidden && surely_hidden(element))
             })
             .filter(|element| {
                 let given = Given::by(element);
@@ -493,8 +493,8 @@ fn empty_value(attribute: &SyntaxNode) -> bool {
 
 /// Whether the element is written as hidden: `aria-hidden` alone or with `true`. A value that is
 /// computed may be false.
-fn surely_hidden(element: &SyntaxNode, source: &str) -> bool {
-    jsx::truthy_attribute(element, "aria-hidden", source).is_some_and(|attribute| {
+fn surely_hidden(element: &SyntaxNode) -> bool {
+    jsx::kept_attribute(element, "aria-hidden").is_some_and(|attribute| {
         jsx::value(attribute).is_none_or(|value| {
             text(value).trim_matches(['{', '}', ' ', '"', '\'']) == "true"
         })
