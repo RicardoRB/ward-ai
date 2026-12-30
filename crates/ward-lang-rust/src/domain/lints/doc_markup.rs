@@ -26,11 +26,16 @@ static HTTP_LINK: LazyLock<StdBuiltin> =
 static REFERENCE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^\s*\[[^\]]+\]:"));
 
 /// Names that look like items and are written in plain text, and the words of the Markdown a camel-case word is.
-const PLAIN_NAMES: [&str; 39] = [
-    "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "MHz", "GHz", "THz", "DevOps", "DirectX", "ECMAScript", "GitHub",
-    "GitLab", "IPv4", "IPv6", "JavaScript", "TypeScript", "WebAssembly", "NaN", "NaNs", "OAuth", "GraphQL", "OCaml",
-    "OpenGL", "OpenSSH", "OpenSSL", "OpenType", "WebGL", "WebSocket", "TrueType", "iOS", "macOS", "FreeBSD", "NetBSD",
-    "OpenBSD", "LaTeX", "BibTeX", "CamelCase",
+const PLAIN_NAMES: [&str; 81] = [
+    "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "MHz", "GHz", "THz", "AccessKit", "CoAP", "CoreFoundation",
+    "CoreGraphics", "CoreText", "DevOps", "Direct2D", "Direct3D", "DirectWrite", "DirectX", "ECMAScript", "GPLv2",
+    "GPLv3", "GitHub", "GitLab", "IPv4", "IPv6", "InfiniBand", "RoCE", "ClojureScript", "CoffeeScript", "JavaScript",
+    "PostScript", "PureScript", "TypeScript", "PowerPC", "PowerShell", "WebAssembly", "NaN", "NaNs", "OAuth",
+    "GraphQL", "SQLite", "MySQL", "PostgreSQL", "MariaDB", "MongoDB", "OCaml", "OpenAL", "OpenDNS", "OpenGL",
+    "OpenMP", "OpenSSH", "OpenSSL", "OpenStreetMap", "OpenTelemetry", "OpenType", "WebAuthn", "WebGL", "WebGL2",
+    "WebGPU", "WebRTC", "WebSocket", "WebTransport", "WebP", "OpenExr", "YCbCr", "sRGB", "TensorFlow", "TrueType",
+    "iOS", "macOS", "FreeBSD", "NetBSD", "OpenBSD", "NixOS", "TeX", "LaTeX", "BibTeX", "BibLaTeX", "MinGW",
+    "CamelCase",
 ];
 
 /// One line of a doc comment: where it is and what it says after the marker and the space that follows it.

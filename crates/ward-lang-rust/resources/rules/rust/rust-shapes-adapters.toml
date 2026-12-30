@@ -3,6 +3,7 @@
 
 [[rules]]
 id = "ward:rust/manual-try-fold"
+min-target-version = "1.27"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -20,6 +21,7 @@ message = "fold starts from a Some or Ok value, so the first failure cannot stop
 
 [[rules]]
 id = "ward:rust/manual-option-zip"
+min-target-version = "1.46"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -43,7 +45,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-inspect"
 kinds = ["expression"]
 shape = [
   "(expression _ '.' #map|map_err '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression (blockExpression '{' (statements (+ (statement ..)) (expression $x)) '}'))))) ')')",
@@ -60,6 +62,7 @@ message = "the closure runs statements and hands its argument back unchanged; ca
 
 [[rules]]
 id = "ward:rust/manual-is-variant-and"
+min-target-version = "1.70"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

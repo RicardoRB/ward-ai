@@ -2,7 +2,7 @@
 //! trait contradicts, and the inherent constructors that a missing `Default` impl leaves bare.
 use super::Found;
 use crate::domain::trees::{child, children, find, leaves, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// What one scope says about its types.
 struct Facts<'a> {
@@ -108,7 +108,13 @@ pub(super) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
 
 pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
-        let canonical = |b: &str| b.starts_with("{Some(self.cmp(") && b.ends_with("))}");
+        // Exactly the comparison of `Ord`: anything done with its result, such as `reverse`, disagrees with it.
+        let plain = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_');
+        let canonical = |b: &str| {
+            let some = b.strip_prefix("{Some(self.cmp(").and_then(|rest| rest.strip_suffix("))}"));
+            let into = b.strip_prefix("{self.cmp(").and_then(|rest| rest.strip_suffix(").into()}"));
+            some.or(into).is_some_and(plain)
+        };
         facts
             .traits
             .iter()
@@ -117,6 +123,23 @@ pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
             .map(|t| Found::sure(t.item.span))
             .collect()
     })
+}
+
+/// The `to_` methods that take `self` of a type that the scope shows to be `Copy`: the conversion reads a copy.
+pub fn conversions_of_copy_types(root: &SyntaxNode) -> Vec<Span> {
+    let found = run(root, |facts| {
+        facts
+            .inherent
+            .iter()
+            // A type written with a path is not the type of the same name in this scope.
+            .filter(|(on, block)| facts.has(on, "Copy") && child(block, "type_").is_some_and(|t| !text(t).contains("::")))
+            .flat_map(|(_, block)| children(block, "associatedItem"))
+            .filter_map(function)
+            .filter(|f| child(f, "identifier").is_some_and(|name| text(name).starts_with("to_")))
+            .map(|f| Found::sure(f.span))
+            .collect()
+    });
+    found.into_iter().map(|one| one.span).collect()
 }
 
 pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {

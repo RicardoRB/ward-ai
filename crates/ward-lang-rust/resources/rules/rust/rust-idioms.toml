@@ -3,6 +3,7 @@
 
 [[rules]]
 id = "ward:rust/manual-clamp"
+min-target-version = "1.50"
 language = "rust"
 capability = "TYPES"
 severity = "warning"
@@ -154,6 +155,7 @@ message = "a negated equality test has a direct form; write != or =="
 
 [[rules]]
 id = "ward:rust/manual-div-ceil"
+min-target-version = "1.73"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -172,6 +174,7 @@ message = "adding the divisor minus one before dividing rounds up; call div_ceil
 
 [[rules]]
 id = "ward:rust/manual-abs-diff"
+min-target-version = "1.60"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -190,6 +193,7 @@ message = "the if subtracts the smaller value from the larger; call abs_diff"
 
 [[rules]]
 id = "ward:rust/manual-isolate-lowest-one"
+min-target-version = "1.97"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -323,6 +327,7 @@ message = "the continue is the last statement of the loop body; the loop goes on
 
 [[rules]]
 id = "ward:rust/match-like-matches-macro"
+min-target-version = "1.42"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

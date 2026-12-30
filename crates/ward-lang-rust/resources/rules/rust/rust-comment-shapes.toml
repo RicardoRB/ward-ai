@@ -93,12 +93,7 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["comment"]
-shape = [
-  "comment/^\\/\\/[\\/!][ \\t]*#\\[test\\]/",
-]
-certainty = "low"
+check = "rust-test-attr-in-doctest"
 message = "a test attribute in a documentation example makes the example compile as a test that never runs"
 '''
 

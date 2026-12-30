@@ -100,6 +100,7 @@ message = "this Debug impl leaves out a field of the struct; write the field, or
 
 [[rules]]
 id = "ward:rust/manual-noop-waker"
+min-target-version = "1.85"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

@@ -99,6 +99,9 @@ kinds = ["expression"]
 shape = [
   "(expression _ '.' #filter_map '(' (callParams (expression (closureExpression '|' (closureParameters ..) '|' (expression _ '.' #then|then_some '(' (callParams ..) ')')))) ')')",
 ]
+not-shape = [
+  "(expression _ '.' #filter_map '(' (callParams (expression (closureExpression '|' (closureParameters ..) '|' (expression _ '.' #then_some '(' (callParams (^ (| (& (expression (expression ..) '(' ..) (! (expression (expression (pathExpression #Some|Ok|Err)) '(' ..))) (expression _ '.' !#clone|to_owned|to_string '(' ..) macroInvocation (expression _ '?') (expression _ '[' _ ']')))) ')')))) ')')",
+]
 certainty = "low"
 message = "the closure turns a condition into an Option only for filter_map to drop it; call filter and then map"
 '''

@@ -3,3 +3,9 @@ pub mod reader {
 
     pub fn read_reader() {}
 }
+
+pub mod shape {
+    pub struct IsShape;
+
+    pub fn draw_to_shape() {}
+}

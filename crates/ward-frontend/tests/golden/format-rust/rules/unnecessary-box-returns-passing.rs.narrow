@@ -44,3 +44,20 @@ fn text() -> &'static str {
   // fn build() -> Box<Config>
   "fn build() -> Box<Config>"
 }
+
+struct Page {
+  bytes: [u8; 4096],
+}
+
+struct Wide {
+  first: [u64; 16],
+  last: u8,
+}
+
+fn page() -> Box<Page> {
+  make()
+}
+
+fn wide() -> Box<Wide> {
+  make()
+}

@@ -135,7 +135,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-into-iter-without-iter"
 kinds = ["traitImpl"]
 shape = [
   "(traitImpl 'impl' .. (| (typePathSegment #IntoIterator) (typePath .. (typePathSegment #IntoIterator))) 'for' (referenceType '&' .. (typePathSegment $t@chain ..)) '{' ..)",
