@@ -9,3 +9,18 @@ final class Sample {
     }
   }
 }
+
+final class Eager {
+  private Object instance;
+
+  Object get() {
+    if (instance == null) {
+      synchronized (this) {
+        if (instance == null) {
+          instance = new Object();
+        }
+      }
+    }
+    return instance;
+  }
+}
