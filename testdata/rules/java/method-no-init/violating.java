@@ -67,3 +67,26 @@ class Lists {
     }
   }
 }
+
+@NullMarked
+class Sometimes {
+  private String name;
+
+  Sometimes(boolean flag) {
+    if (flag) {
+      throw new UnsupportedOperationException();
+    }
+  }
+
+  Sometimes(int flag) {
+    if (flag > 0) {
+      return;
+    }
+    throw new UnsupportedOperationException();
+  }
+
+  @javax.inject.Inject
+  Sometimes(String value) {
+    name = value;
+  }
+}

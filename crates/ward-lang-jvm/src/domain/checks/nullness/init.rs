@@ -3,6 +3,7 @@ use super::flow::{Call, assigns, call, non_null};
 use super::model::{Field, Method, Type};
 use super::syntax;
 use super::values::shadowed;
+use super::lifecycle::called_after_construction;
 use super::set_up::always_set_up;
 use super::{Unit, hit};
 use crate::domain::checks::support::Hit;
@@ -12,8 +13,6 @@ use ward_analysis_engine::domain::check::{leaf_text, leaves, text};
 
 const NULLNESS: [&str; 3] = ["NonNull", "Nonnull", "NotNull"];
 const INITIALIZERS: [&str; 5] = ["Initializer", "BeforeEach", "BeforeAll", "Before", "BeforeClass"];
-/// The annotation of a method that the container calls once the object is built.
-const POST_CONSTRUCT: &str = "PostConstruct";
 const JPA_TYPES: [&str; 3] = ["Entity", "Embeddable", "MappedSuperclass"];
 const CONSTRUCTORS: [&str; 7] = [
     "AllArgsConstructor",
@@ -37,7 +36,7 @@ pub(super) fn field_no_init(unit: &Unit<'_>) -> Vec<Hit> {
         hits.extend(
             unset(&unit.types, ty)
                 .iter()
-                .filter(|field| !set_by_container(&unit.types, ty, &field.name) && !always_set_up(unit, ty, &field.name))
+                .filter(|field| !set_by_container(unit, ty, &field.name) && !always_set_up(unit, ty, &field.name))
                 .map(|field| hit(field.node, field.name.clone())),
         );
     }
@@ -50,11 +49,11 @@ pub(super) fn method_no_init(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for ty in &unit.types {
         for method in ty.methods.iter().filter(|m| m.constructor && m.body.is_some()) {
-            if delegates(method) || jpa_constructor(ty, method) {
+            if delegates(method) || jpa_constructor(ty, method) || always_throws(method) {
                 continue;
             }
             let mut missing = missing(&unit.types, ty, method);
-            missing.retain(|name| !set_by_container(&unit.types, ty, name));
+            missing.retain(|name| !set_by_container(unit, ty, name));
             if !missing.is_empty() {
                 hits.push(hit(method.node, missing.join(", ")));
             }
@@ -84,12 +83,31 @@ pub(super) fn read_before_init(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 /// Whether a method that the container calls once the object is built sets the field.
-fn set_by_container(types: &[Type<'_>], ty: &Type<'_>, name: &str) -> bool {
-    let setter = Setter { types, name };
-    ty.methods
-        .iter()
-        .filter(|method| method.notes.has(POST_CONSTRUCT))
+fn set_by_container(unit: &Unit<'_>, ty: &Type<'_>, name: &str) -> bool {
+    let setter = Setter { types: &unit.types, name };
+    called_after_construction(unit, ty)
+        .into_iter()
         .any(|method| setter.sets(ty, method.body, &shadowed(method)))
+}
+
+/// Whether the constructor cannot complete, so that no object is built: its body throws outside
+/// of any condition and never returns.
+fn always_throws(constructor: &Method<'_>) -> bool {
+    let Some(block) = constructor.body else {
+        return false;
+    };
+    let starts = |statement: &SyntaxNode, word: &str| {
+        statement.children.first().is_some_and(|first| text(first) == word)
+    };
+    let throws = block
+        .children
+        .iter()
+        .filter_map(|holder| super::syntax::first(holder, "statement"))
+        .any(|statement| starts(statement, "throw"));
+    throws
+        && !syntax::scan(Some(block), &["statement"])
+            .into_iter()
+            .any(|statement| starts(statement, "return"))
 }
 
 /// The fields that no initializer block or initializer method sets.
