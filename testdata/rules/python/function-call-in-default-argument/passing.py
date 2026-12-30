@@ -76,3 +76,22 @@ def fixed_ids(a: str = str(uuid.UUID("0" * 32)), b: str = str(uuid.uuid5(uuid.NA
 
 def formatted(a: str = time.ctime(0), b: str = time.strftime("%Y", time.gmtime(0))):
     return a, b
+
+
+from os.path import abspath, dirname
+
+
+def anchored_file(a: str = os.path.abspath(__file__), b: str = os.path.realpath(__file__), c: str = dirname(abspath(__file__))):
+    return a, b, c
+
+
+def project(a: str = Settings().stat(), b: bool = registry.exists("x"), c: str = loader.resolve()):
+    return a, b, c
+
+
+def next(value):
+    return value
+
+
+def declared(a: int = next(1), b: str = fetch()):
+    return a, b

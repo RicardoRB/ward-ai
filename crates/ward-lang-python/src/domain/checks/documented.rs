@@ -2,11 +2,11 @@
 //! keeps the name of the base, an immutable default is safe to share, an enum member outlives
 //! its cache.
 use super::bodies::own_scope;
+use super::changing::changing;
 use super::django_settings::shapes;
 use super::helpers::{decorator_names, decorator_names_near, of_kinds, unwrap_any};
 use super::scope_names::{FileNames, base_names};
 use super::support::{FindBoxed, Hit};
-use crate::domain::syntax::words;
 use std::cell::OnceCell;
 use std::sync::LazyLock;
 use std::collections::BTreeSet;
@@ -32,54 +32,6 @@ const IMMUTABLE_IMPORTS: [&str; 7] = [
     "pathlib.Path",
     "pathlib.PurePath",
 ];
-/// Modules every call of which gives another value each time.
-const RANDOM_MODULES: [&str; 2] = ["random", "secrets"];
-/// Calls that give another value at another time, in another process or in another directory.
-const CHANGING_CALLS: [&str; 38] = [
-    "time.time",
-    "time.time_ns",
-    "time.monotonic",
-    "time.monotonic_ns",
-    "time.perf_counter",
-    "time.perf_counter_ns",
-    "time.process_time",
-    "time.process_time_ns",
-    "time.thread_time",
-    "time.thread_time_ns",
-    "datetime.datetime.now",
-    "datetime.datetime.utcnow",
-    "datetime.datetime.today",
-    "datetime.date.today",
-    "uuid.uuid1",
-    "uuid.uuid4",
-    "uuid.uuid6",
-    "uuid.uuid7",
-    "uuid.uuid8",
-    "os.getcwd",
-    "os.getcwdb",
-    "os.getpid",
-    "os.getppid",
-    "os.urandom",
-    "os.getenv",
-    "os.environ.get",
-    "os.listdir",
-    "os.path.abspath",
-    "os.path.realpath",
-    "os.path.expanduser",
-    "pathlib.Path.cwd",
-    "pathlib.Path.home",
-    "tempfile.mkdtemp",
-    "tempfile.mkstemp",
-    "socket.gethostname",
-    "getpass.getuser",
-    "time.clock_gettime",
-    "time.clock_gettime_ns",
-];
-/// Calls of `time` that read the clock when no time is given.
-const CLOCK_WHEN_OMITTED: [&str; 4] = ["time.localtime", "time.gmtime", "time.ctime", "time.asctime"];
-/// Methods of a path that read the current or the home directory, or follow links.
-const PATH_LOOKUPS: [&str; 3] = [".resolve", ".absolute", ".expanduser"];
-
 const OVERRIDE: [&str; 2] = ["typing.override", "typing_extensions.override"];
 const OVERLOAD: [&str; 2] = ["typing.overload", "typing_extensions.overload"];
 
@@ -230,35 +182,6 @@ impl<'t> Shared<'t> {
         !meant.is_empty() && meant.iter().all(|name| IMMUTABLE_IMPORTS.contains(&name.as_str())) && arguments_hold()
     }
 
-    /// Whether the value makes, itself or in its arguments, a call whose answer changes.
-    fn changing(&self, value: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
-        let inside = of_kinds(value, &["atom_expr"]).into_iter().map(|visit| visit.node);
-        std::iter::once(value).chain(inside).any(|call| self.changing_call(call, ancestors))
-    }
-
-    fn changing_call(&self, call: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
-        let parts: Vec<String> = call.children.iter().map(text).collect();
-        let Some(at) = parts.iter().position(|part| part.starts_with('(')) else { return false };
-        let meant = self.file.meanings(ancestors, &parts[..at].concat());
-        let looks_up = parts.windows(2).enumerate().any(|(at, pair)| {
-            PATH_LOOKUPS.contains(&pair[0].as_str())
-                && pair[1].starts_with('(')
-                && !call.children[..at].iter().any(|part| self.built_from_file(part, ancestors))
-        });
-        looks_up || meant.iter().any(|name| is_changing(name, &parts[at]))
-    }
-
-    /// Whether the expression is built from `__file__`: it names it, or a name whose only
-    /// assignment does.
-    fn built_from_file(&self, part: &'t SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
-        words(part).iter().any(|word| {
-            word == "__file__"
-                || self.file.lookup(ancestors, word).is_some_and(|(_, names)| {
-                    matches!(names.bound.values[..], [value] if words(value).iter().any(|one| one == "__file__"))
-                })
-        })
-    }
-
     /// Whether the call of `name` makes a frozen dataclass of the file, or a `NewType` of an
     /// immutable built-in type.
     fn immutable_instance(&self, value: &SyntaxNode, ancestors: &[&'t SyntaxNode]) -> bool {
@@ -287,16 +210,6 @@ impl<'t> Shared<'t> {
                 .and_then(|a| a.split(',').nth(1))
                 .is_some_and(|base| self.immutable_type(base, ancestors))
     }
-}
-
-/// Whether the call of `name` with the arguments as written gives a changing answer.
-fn is_changing(name: &str, arguments: &str) -> bool {
-    let inside = arguments.strip_prefix('(').and_then(|rest| rest.strip_suffix(')')).unwrap_or_default();
-    let given = listed(inside.trim(), ',').len();
-    name.split('.').next().is_some_and(|module| RANDOM_MODULES.contains(&module))
-        || CHANGING_CALLS.contains(&name)
-        || CLOCK_WHEN_OMITTED.contains(&name) && given == 0
-        || name == "time.strftime" && given < 2
 }
 
 fn frozen_classes<'t>(file: &FileNames<'t>) -> Vec<&'t SyntaxNode> {
@@ -395,7 +308,7 @@ impl<'t> Shared<'t> {
         }
         let tuple_of = unwrap_any(value).children.first().is_some_and(|head| matches!(text(head).as_str(), "tuple" | "frozenset"));
         let fixed = tuple_of || parameter.children.get(2).is_some_and(|a| self.immutable(a, ancestors));
-        !fixed || self.changing(unwrap_any(value), ancestors)
+        !fixed || changing(&self.file, unwrap_any(value), ancestors)
     }
 }
 

@@ -162,3 +162,42 @@ def temporary(path: str = tempfile.mkdtemp()):
 
 def hosted(host: str = socket.gethostname(), user: str = getpass.getuser()):
     return host, user
+
+
+import glob, subprocess, shutil, platform, threading, numpy as np
+from django.utils import timezone
+
+
+def modules(a: float = np.random.rand(), b: str = subprocess.check_output("x"), c: str = glob.glob("x")):
+    return a, b, c
+
+
+def reads(a: bool = os.path.exists("x"), b: int = os.stat("x").st_size, c: str = environ.pop("A")):
+    return a, b, c
+
+
+def zoned(at: str = str(timezone.now())):
+    return at
+
+
+def builtins_read(a: str = input(), b: str = open("x").read(), c: int = next(counter)):
+    return a, b, c
+
+
+def host(a: str = shutil.which("x"), b: str = platform.node(), c: int = threading.get_ident()):
+    return a, b, c
+
+
+HERE = pathlib.Path(__file__).parent
+
+
+def read_file(a: str = (HERE / "x").read_text(), b: bool = pathlib.Path("x").exists()):
+    return a, b
+
+
+def own_file(a: str = str(HERE.stat())):
+    return a
+
+
+def named_path(a: bool = HERE.exists()):
+    return a
