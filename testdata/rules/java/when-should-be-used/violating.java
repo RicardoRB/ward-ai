@@ -11,3 +11,18 @@ class Sample {
     }
   }
 }
+
+class Unchanged {
+  private int total;
+
+  void run(Object value, int limit) {
+    switch (value) {
+      case Integer number -> {
+        if (number > total + limit) {
+          total = limit;
+        }
+      }
+      default -> { }
+    }
+  }
+}
