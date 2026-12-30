@@ -387,7 +387,8 @@ fn enhanced_loops(root: &SyntaxNode) -> Vec<Hit> {
         .collect()
 }
 
-/// A local variable that is never reassigned and not declared `final`.
+/// A local variable that is never reassigned and not declared `final`. The unnamed variable `_` has
+/// no name to reassign, so `final` says nothing about it.
 pub fn final_local_variable() -> FindBoxed {
     Box::new(|root, _| {
         let mut found: Vec<Hit> = visits(root, &|k| k == BLOCK)
@@ -395,6 +396,7 @@ pub fn final_local_variable() -> FindBoxed {
             .flat_map(|v| block_locals(v.node))
             .collect();
         found.extend(enhanced_loops(root));
+        found.retain(|hit| hit.value != "_");
         found
     })
 }
