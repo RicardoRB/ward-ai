@@ -146,6 +146,8 @@ body = '''
 check = "literal"
 kinds = ["Static_string_literal"]
 ignore = ['""']
+# an attribute argument has to be a literal
+ignore-contexts = ["attribute"]
 max-repeats = 3
 min-length = 3
 message = "string literal {value} is repeated {count} times; declare it as a constant"

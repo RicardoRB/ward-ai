@@ -9,3 +9,12 @@ B0 [entry] -> B1
   p:keyPath
   s:param keyPath @#parameter(0)
 B1 [exit]
+== observe(0)
+graph observe(0)
+B0 [expression@7, expression@8, expression@9] -> B1
+  s:member rate@Player:Player(1)
+  s:call addObserver@player(4)
+  s:call addObserver@player(4)
+  s:member statusName@Player:Player(1)
+  s:call addObserver@player(4)
+B1 [exit]

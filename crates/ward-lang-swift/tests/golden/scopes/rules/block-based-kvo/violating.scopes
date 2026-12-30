@@ -1,5 +1,7 @@
 module
   class Watcher @1:7
+  constant statusPath @5:5
+  function observe @6:6
   class @1:1
     function start @2:10
     function observeValue @3:19
@@ -8,4 +10,13 @@ module
     function @3:5
       parameter keyPath @3:43
       block @3:61
+  function @6:1
+    block @6:16
 references
+  5:5 statusPath write -> module constant statusPath @5:5
+  7:5 player read -> unresolved
+  7:51 Player read -> unresolved
+  8:5 player read -> unresolved
+  8:42 statusPath read -> module constant statusPath @5:5
+  9:5 player read -> unresolved
+  9:42 Player read -> unresolved

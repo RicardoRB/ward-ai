@@ -1,0 +1,11 @@
+== covers(1)
+graph covers(1)
+B0 [declaration@8, return_statement@9] -> B1
+  p:area w:region r:area r:region
+  s:param area @#parameter(0)
+  s:call make(0)
+  s:call intersection@area:CGRect(1)
+  s:member isEmpty@area.intersection()(1)
+  s:call intersection@region:CGRect(1)
+  s:member isEmpty@region.intersection()(1)
+B1 [exit]

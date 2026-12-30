@@ -1,6 +1,11 @@
 module
   constant overlap @1:5
+  constant shared @2:5
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
   1:33 right read -> unresolved
+  2:5 shared write -> module constant shared @2:5
+  2:14 Set read -> unresolved
+  2:18 names read -> unresolved
+  2:38 others read -> unresolved

@@ -203,6 +203,8 @@ shape = [
 ]
 not-shape = [
   "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' (| string_literal (function_call_argument_list string_literal ..)) ..))",
+  # literals joined by `+` are a static key too
+  "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' (| (expression (prefix_expression Static_string_literal) (binary_expressions (+ (binary_expression (binary_operator '+') (prefix_expression Static_string_literal))))) (function_call_argument_list (function_call_argument (expression (prefix_expression Static_string_literal) (binary_expressions (+ (binary_expression (binary_operator '+') (prefix_expression Static_string_literal)))))) ..)) ..))",
 ]
 message = "NSLocalizedString should use a static string as its key"
 '''
@@ -375,7 +377,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression (postfix_expression Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' .. ')')) trailing_closure)",
+  "(postfix_expression (postfix_expression Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' (| string_literal (function_call_argument_list string_literal ..)) ')')) trailing_closure)",
 ]
 message = "non-focused tests will not run while this test is focused"
 '''

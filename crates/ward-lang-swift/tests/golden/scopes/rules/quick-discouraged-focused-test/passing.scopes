@@ -1,6 +1,22 @@
 module
   constant ward1032_0 @3:5
+  function fit @4:6
   lambda @1:13 open
+  function @4:1
+    parameter data @4:12
+    parameter completion @4:25
+    block @4:52
+  lambda @5:11
+    parameter step @5:13
+  lambda @6:21 open
 references
   1:1 it read -> unresolved
   3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  5:1 fit read -> module function fit @4:6
+  5:5 data read -> unresolved
+  5:21 print read -> unresolved
+  5:27 step read -> lambda parameter step @5:13
+  6:1 fit read -> module function fit @4:6
+  6:5 data read -> unresolved
+  6:23 print read -> unresolved open
+  6:29 $0 read -> unresolved open

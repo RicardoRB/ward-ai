@@ -1,10 +1,27 @@
 module
   class Watcher @1:7
   constant ward1032_0 @5:5
+  function watch @6:6
   class @1:1
     function start @2:10
     function @2:5
       block @2:18
+  function @6:1
+    parameter keys @6:12
+    parameter key @6:28
+    block @6:41
+      block @8:5
+        variable name @8:9
+        block @8:22
 references
   2:20 observe read -> unresolved
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  7:5 defaults read -> unresolved
+  7:44 key read -> function parameter key @6:28
+  8:9 name write -> block variable name @8:9
+  8:17 keys read -> function parameter keys @6:12
+  9:9 defaults read -> unresolved
+  9:48 name read -> block variable name @8:9
+  12:1 NotificationCenter read -> unresolved
+  12:66 changed read -> unresolved
+  12:82 note read -> unresolved
