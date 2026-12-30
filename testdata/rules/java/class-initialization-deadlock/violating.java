@@ -9,3 +9,15 @@ class Late {
 
   static final Child SHARED = new Child();
 }
+
+class Shared {
+  public static final Shared INSTANCE = new Impl();
+
+  private static class Impl extends Shared {}
+
+  static class Factory {
+    Shared make() {
+      return new Impl();
+    }
+  }
+}

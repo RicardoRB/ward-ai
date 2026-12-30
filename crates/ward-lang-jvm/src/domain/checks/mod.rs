@@ -257,6 +257,7 @@ pub mod expression_style;
 mod style_nodes;
 mod switch_assignment;
 mod switch_completion;
+pub mod subclass_initialization;
 pub mod switch_style;
 pub mod test_assertions;
 pub mod return_contracts;
