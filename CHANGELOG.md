@@ -132,6 +132,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- The Swift rules no longer report many of the cases that the documentation of their counterparts calls correct, and a
+  value counts as proven safe for a security rule in fewer places (#1415).
+- Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
+  in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors and a byte order mark (#1415).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer

@@ -4,7 +4,7 @@
 mod recent_syntax;
 
 use recent_syntax::{Language, check, findings};
-use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SyntaxNode};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 
@@ -84,4 +84,25 @@ fn a_property_may_have_an_init_accessor() {
         ],
     );
     rejected(&["struct A {\n  var x: Int {\n    init(1) {}\n    get { y }\n  }\n}\n"]);
+}
+
+/// The line and column of every node, in order.
+fn places(node: &SyntaxNode, found: &mut Vec<(String, usize, usize)>) {
+    found.push((node.kind.as_str().to_owned(), node.span.start_line(), node.span.start_column()));
+    node.children.iter().for_each(|child| places(child, found));
+}
+
+#[test]
+fn a_byte_order_mark_moves_no_line_or_column() {
+    let plain = "import Foundation\nfunc f() {}\n";
+    let marked = format!("\u{feff}{plain}");
+    check(&SWIFT, &[&marked]);
+    let of = |text: &str| {
+        let mut found = Vec::new();
+        places(&SwiftFrontend::tree(text).expect("parses"), &mut found);
+        found
+    };
+    assert_eq!(of(&marked), of(plain));
+    // a mark anywhere else is no space
+    rejected(&["let a = 1\n\u{feff}\u{feff}let = \n"]);
 }

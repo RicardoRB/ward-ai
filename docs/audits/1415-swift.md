@@ -1035,11 +1035,12 @@ Where a fix is now silent and could be wrong:
 
 These are not exceptions of a rule. They are listed for the owner and need their own issues.
 
-- The Swift parser gives a `syntax` error, which every rule reports, on code that looks valid (not compiled here): an
-  attribute after a modifier (`public @objc func`), `#warning` or `#error` inside a type body,
-  `case (let f as () -> T)?`, value generics `<let n: Int>`, parameter packs `<each T>`, `init` accessors, a
-  function name in backticks that holds spaces, a file that starts with a byte order mark, and an immediately applied
-  closure after a line that ends in `;`.
+- Fixed in this branch: the Swift parser gave a `syntax` error, which every rule reports, for an attribute after a
+  modifier (`public @objc func`), a `#warning` or `#error` inside a type body, `case (let f as () -> T)?`, a value
+  generic `<let n: Int>`, an `init` accessor and a file that starts with a byte order mark (not compiled here).
+  Two more forms stay reported and are **not verified** as valid Swift: a function name in backticks that holds spaces,
+  and an immediately applied closure after a line that ends in `;`. A number as a generic argument (`Buffer<4>`) was not
+  looked at.
 - Missed findings: `explicit-enum-raw-value` never reports an enum in which no case has a value; `mark` misses
   `//MARK:` without a space; `raw-value-for-camel-cased-codable-enum` misses a `String` enum with no raw value;
   `insecure-cookie` and `cookie-missing-secure` miss some spellings of an insecure cookie.
