@@ -166,8 +166,8 @@ ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
 ]
 shape = [
-  "(expression (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
-  "(expression (expression #Preconditions|Verify) '.' (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
+  "(expression (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| IDENTIFIER/^(?![A-Z][A-Z0-9_]*$).*$/ (methodCall ..)))) ..) ')')))",
+  "(expression (expression #Preconditions|Verify) '.' (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| IDENTIFIER/^(?![A-Z][A-Z0-9_]*$).*$/ (methodCall ..)))) ..) ')')))",
 ]
 message = "the message is built with + even when the check passes; pass a format string with %s placeholders and the values as arguments"
 '''
