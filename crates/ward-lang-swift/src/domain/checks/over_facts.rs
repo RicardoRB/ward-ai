@@ -11,7 +11,7 @@ use ward_analysis_engine::domain::rule::ProjectMatch;
 
 /// The number of this form of the text of every check; another one is read as no facts. Raise it
 /// when what a check keeps of a file, or how it is written, changes.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// What a project check reads of each file, and how it joins the files.
 pub trait FactsCheck: Send + Sync {

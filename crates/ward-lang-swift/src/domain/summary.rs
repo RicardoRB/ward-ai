@@ -3,7 +3,7 @@
 //! declared types, plain functions and stored properties, public declarations, and the names the
 //! file reads and assigns. A name read in an inheritance clause counts as `conformance:<name>`.
 use crate::domain::checks::trees::{compact, descendants, text_of, utf8_offset};
-use crate::domain::scopes::expressions::{assignment, interpolated_words, plain_name};
+use crate::domain::scopes::expressions::{assignment, interpolated_operators, interpolated_words, plain_name};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
@@ -386,7 +386,12 @@ fn collect_uses(node: &SyntaxNode, excluded: &HashSet<Span>, used: &mut BTreeSet
         used.insert("~=".to_owned());
     }
     if node.kind == "string_literal" {
-        used.extend(interpolated_words(&text_of(node)));
+        let literal = text_of(node);
+        used.extend(interpolated_words(&literal));
+        for operator in interpolated_operators(&literal) {
+            used.extend(implied_operator(&operator).map(str::to_owned));
+            used.insert(operator);
+        }
     }
     if node.kind == IDENTIFIER
         && let Some(name) = node.fields.get("text")

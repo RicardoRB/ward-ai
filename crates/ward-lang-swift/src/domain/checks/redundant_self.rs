@@ -17,24 +17,41 @@ pub fn redundant_self(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for function in descendants(root, "function_declaration") {
         // After `guard let self` in an Optional extension, `self` is the unwrapped value.
-        if rebinds_self(function) {
-            continue;
-        }
+        let mut rebound = Vec::new();
+        rebindings(function, function.span.end_offset(), &mut rebound);
         let mut bare = BTreeSet::new();
         bare_names(function, &mut bare);
-        explicit_members(function, &bare, &mut found);
+        let mut explicit = Vec::new();
+        explicit_members(function, &bare, &mut explicit);
+        explicit.retain(|owner| !rebound.iter().any(|(from, to)| (*from..*to).contains(&owner.start_offset())));
+        found.append(&mut explicit);
     }
     found.sort_by_key(Span::start_offset);
     found.dedup();
     found
 }
 
-/// Whether a binding in the function, outside closures, names `self`.
-fn rebinds_self(node: &SyntaxNode) -> bool {
+/// The parts of a function where `self` names what a binding gave it: the block of an `if` or
+/// `while` that binds it, and what follows a `guard` in the block around it.
+fn rebindings(node: &SyntaxNode, block_end: usize, found: &mut Vec<(usize, usize)>) {
+    let block_end = if node.kind == "code_block" { node.span.end_offset() } else { block_end };
     match node.kind.as_str() {
-        CLOSURE => false,
+        CLOSURE => return,
+        "if_statement" | "while_statement" if binds_self(node) => {
+            found.extend(child(node, "code_block").map(|block| (block.span.start_offset(), block.span.end_offset())));
+        }
+        "guard_statement" if binds_self(node) => found.push((node.span.end_offset(), block_end)),
+        _ => {}
+    }
+    node.children.iter().for_each(|part| rebindings(part, block_end, found));
+}
+
+/// Whether the conditions of a statement bind `self`.
+fn binds_self(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        CLOSURE | "code_block" | "else_clause" => false,
         "optional_binding_condition" => child(node, "pattern").is_some_and(|pattern| leaves(pattern).iter().any(|leaf| token(leaf) == Some("self"))),
-        _ => node.children.iter().any(rebinds_self),
+        _ => node.children.iter().any(binds_self),
     }
 }
 

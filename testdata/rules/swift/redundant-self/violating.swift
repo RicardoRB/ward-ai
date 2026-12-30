@@ -18,3 +18,18 @@ struct Counter {
         self.total = 1
     }
 }
+
+struct Holder {
+    var value = 0
+    func after(other: Holder?) {
+        if let self = other {
+            print(self.value)
+        }
+        print(self.value)
+    }
+    func before(other: Holder?) {
+        print(self.value)
+        guard let self = other else { return }
+        print(self.value)
+    }
+}

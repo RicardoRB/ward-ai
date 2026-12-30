@@ -2,6 +2,7 @@ module
   class ParserTests @1:7
   class LoaderTests @4:7
   class FeedSpec @10:7
+  class LoginTests @14:7
   class @1:1 open
     function testParses @2:10
     function @2:5
@@ -18,4 +19,8 @@ module
     function testFeed @11:10
     function @11:5
       block @11:21
+  class @14:1 open
+    function testNothing @15:10
+    function @15:5
+      block @15:24
 references

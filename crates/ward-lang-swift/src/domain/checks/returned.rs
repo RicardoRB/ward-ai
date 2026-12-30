@@ -119,8 +119,10 @@ fn visit(node: &SyntaxNode, parent: Option<&SyntaxNode>, found: &mut HashSet<usi
                 returned_block(block, found);
             }
         }
-        "variable_declaration" | "subscript_declaration" | "getter_clause" => {
-            children(node, "code_block").for_each(|block| returned_block(block, found));
+        "variable_declaration" | "subscript_declaration" if !returns_nothing(node) => {
+            children(node, "code_block")
+                .chain(node.children.iter().flat_map(|part| children(part, "getter_clause")).flat_map(|getter| children(getter, "code_block")))
+                .for_each(|block| returned_block(block, found));
         }
         "postfix_expression" => mapped_closure(node).into_iter().for_each(|closure| returned_block(closure, found)),
         "closure_expression" if gives_value(child(node, "closure_signature")) => returned_block(node, found),
@@ -136,7 +138,19 @@ fn gives_value(signature: Option<&SyntaxNode>) -> bool {
     signature
         .and_then(|s| child(s, "function_result"))
         .and_then(|result| child(result, "type_"))
-        .is_some_and(|type_| !["Void", "Swift.Void", "()", "Never"].contains(&compact(type_).as_str()))
+        .is_some_and(|type_| !is_no_value(&compact(type_)))
+}
+
+/// Whether a property or subscript is declared to hold no value.
+fn returns_nothing(declaration: &SyntaxNode) -> bool {
+    ["type_annotation", "subscript_result"]
+        .iter()
+        .filter_map(|kind| child(declaration, kind))
+        .any(|written| is_no_value(compact(written).trim_start_matches(':').trim_start_matches("->")))
+}
+
+fn is_no_value(type_: &str) -> bool {
+    ["Void", "Swift.Void", "()", "Never"].contains(&type_)
 }
 
 /// The closure a `map`, `compactMap` or `flatMap` call is given.

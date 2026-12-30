@@ -52,3 +52,16 @@ struct Point {
         }
     }
 }
+
+struct Rebound {
+    var value = 0
+    func inside(other: Rebound?) {
+        if let self = other {
+            print(self.value)
+        }
+    }
+    func following(other: Rebound?) {
+        guard let self = other else { return }
+        print(self.value)
+    }
+}

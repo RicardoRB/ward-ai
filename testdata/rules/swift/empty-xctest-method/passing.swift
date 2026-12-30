@@ -20,3 +20,7 @@ class SetUpTests: XCTestCase {
     func testValue(_ value: Int) {}
     static func testShared() { print(1) }
 }
+
+class LoginScreen: UITestBase {
+    func testNothing() {}
+}

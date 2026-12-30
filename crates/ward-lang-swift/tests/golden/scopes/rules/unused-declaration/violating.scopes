@@ -6,6 +6,8 @@ module
   class Plain @13:8
   class Weight @18:8
   class OuterBuilder @23:8
+  function <+> @31:6
+  constant text @32:5
   function @1:1
     block @1:22
   function @4:1
@@ -44,6 +46,10 @@ module
       function @26:9
         parameter parts @26:34
         block @26:56
+  function @31:1
+    parameter left @31:11
+    parameter right @31:22
+    block @31:41
 references
   7:5 value write -> module constant value @7:5
   7:13 used read -> module function used @4:6
@@ -53,3 +59,7 @@ references
   19:62 left read -> function parameter left @19:21
   24:54 parts read -> function parameter parts @24:30
   26:58 parts read -> function parameter parts @26:34
+  31:43 left read -> function parameter left @31:11
+  32:5 text write -> module constant text @32:5
+  33:1 print read -> unresolved
+  33:7 text read -> module constant text @32:5

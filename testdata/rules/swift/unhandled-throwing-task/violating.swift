@@ -37,3 +37,10 @@ func both() {
         try await load(parsed)
     }
 }
+
+struct Queue {
+    var pending: Void { Task { try await work() } }
+    var empty: () {
+        get { Task { try await work() } }
+    }
+}

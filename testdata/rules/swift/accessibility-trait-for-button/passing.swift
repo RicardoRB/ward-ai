@@ -14,10 +14,7 @@ struct Older: View {
         Text("b").accessibilityAddTraits(.isButton).onTapGesture { run() }
         Text("c").accessibility(addTraits: .isButton).padding().onTapGesture { run() }
         Text("d").accessibilityHidden(true).onTapGesture(count: 2) { run() }
-        VStack {
-            Text("e").onTapGesture { run() }
-        }
-        .accessibility(removeTraits: .isImage)
+        Text("e").accessibilityAddTraits(active ? [.isButton, .isSelected] : .isLink).onTapGesture { run() }
     }
 }
 

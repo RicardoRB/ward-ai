@@ -2,15 +2,10 @@
 use super::trees::{child, compact, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
-/// Modifiers that give a view its traits, or take it out of the accessibility tree.
-const TRAIT_MODIFIERS: &[&str] = &[
-    "accessibilityAddTraits",
-    "accessibilityRemoveTraits",
-    "accessibilityElement",
-    "accessibilityHidden",
-];
-/// The labels of the older `accessibility(_:)` modifier that do the same.
-const TRAIT_LABELS: &[&str] = &["addTraits", "removeTraits", "hidden"];
+/// Modifiers that take a view, or a view it holds, out of the accessibility tree or group it.
+const TREE_MODIFIERS: &[&str] = &["accessibilityElement", "accessibilityHidden"];
+/// The traits that say a view can be tapped.
+const TAPPABLE: &[&str] = &["isButton", "isLink"];
 
 /// The tap gestures with no trait modifier before them in their chain, nor on the view or a view
 /// that holds it after them.
@@ -53,22 +48,38 @@ fn chain_has_trait(tap: &SyntaxNode) -> bool {
     false
 }
 
+/// Whether the call says the view is a button or a link, or takes it out of the accessibility tree.
 fn is_trait_call(node: &SyntaxNode) -> bool {
+    let argument = first_argument(node);
+    let label = argument.and_then(|argument| child(argument, "label_identifier")).map(compact);
+    let gives = || argument.and_then(|argument| argument.children.last()).is_some_and(|value| gives_tappable(&compact(value)));
     match node.children.first().and_then(member) {
-        Some("accessibility") => first_label(node).is_some_and(|label| TRAIT_LABELS.contains(&label.as_str())),
-        Some(name) => TRAIT_MODIFIERS.contains(&name),
+        Some("accessibilityAddTraits") => gives(),
+        Some("accessibility") => match label.as_deref() {
+            Some("addTraits") => gives(),
+            label => label == Some("hidden"),
+        },
+        Some(name) => TREE_MODIFIERS.contains(&name),
         None => false,
     }
 }
 
-fn first_label(call: &SyntaxNode) -> Option<String> {
+/// Whether a written set of traits holds a button or a link trait, on both sides of a ternary.
+fn gives_tappable(traits: &str) -> bool {
+    if let Some((_, branches)) = traits.split_once('?') {
+        return branches.split_once(':').is_some_and(|(then, otherwise)| gives_tappable(then) && gives_tappable(otherwise));
+    }
+    traits
+        .trim_matches(['[', ']'])
+        .split(',')
+        .any(|one| one.rsplit_once('.').is_some_and(|(_, name)| TAPPABLE.contains(&name)))
+}
+
+fn first_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
     let clause = child(call, "function_call_argument_clause")?;
-    let argument = descendants(clause, "function_call_argument").into_iter().next()?;
-    child(argument, "label_identifier").map(compact)
+    descendants(clause, "function_call_argument").into_iter().next()
 }
 
 fn mentions_trait(node: &SyntaxNode) -> bool {
-    leaves(node).into_iter().filter_map(token).any(|name| TRAIT_MODIFIERS.contains(&name))
-        || is_trait_call(node)
-        || descendants(node, "postfix_expression").into_iter().any(is_trait_call)
+    is_trait_call(node) || descendants(node, "postfix_expression").into_iter().any(is_trait_call)
 }

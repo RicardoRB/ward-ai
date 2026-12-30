@@ -77,3 +77,8 @@ let outcome = scaled(one: Scale(), two: Scale())(1)
 struct QualifiedBuilder {
     static func buildBlock(_ parts: Int...) -> Int { parts.count }
 }
+
+infix operator <~>
+func <~> (left: Int, right: Int) -> Int { left }
+let shown = "\(1 <~> 2)"
+print(shown)

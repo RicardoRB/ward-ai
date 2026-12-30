@@ -14,3 +14,11 @@ struct Older: View {
         Text("c").padding().onTapGesture { run() }.accessibility(identifier: "c")
     }
 }
+
+struct Other: View {
+    var body: some View {
+        Text("a").accessibilityAddTraits(.isHeader).onTapGesture { run() }
+        Text("b").accessibility(removeTraits: .isImage).onTapGesture { run() }
+        Text("c").accessibilityAddTraits(active ? .isButton : .isHeader).onTapGesture { run() }
+    }
+}

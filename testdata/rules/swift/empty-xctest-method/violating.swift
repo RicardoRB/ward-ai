@@ -10,3 +10,7 @@ extension ParserTests {
 class FeedSpec: QuickSpec {
     func testFeed() {}
 }
+
+class LoginTests: UITestBase {
+    func testNothing() {}
+}

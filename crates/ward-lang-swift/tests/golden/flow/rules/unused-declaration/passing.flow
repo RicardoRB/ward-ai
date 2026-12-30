@@ -143,3 +143,10 @@ B0 [expression@78] -> B1
   s:param parts @#parameter(0)
   s:member count@parts:Int(1)
 B1 [exit]
+== <~>(2)
+graph <~>(2)
+B0 [expression@82] -> B1
+  p:left p:right r:left
+  s:param left @#parameter(0)
+  s:param right @#parameter(0)
+B1 [exit]

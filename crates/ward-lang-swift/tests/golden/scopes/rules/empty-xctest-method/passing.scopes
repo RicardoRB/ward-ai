@@ -5,6 +5,7 @@ module
   class Device @14:8
   function testNothing @17:6
   class SetUpTests @18:7
+  class LoginScreen @24:7
   class @1:1 open
     function testParses @2:10
     function @2:5
@@ -34,6 +35,10 @@ module
       block @20:34
     function @21:5
       block @21:30
+  class @24:1 open
+    function testNothing @25:10
+    function @25:5
+      block @25:24
 references
   3:9 XCTAssertTrue read -> unresolved open
   7:5 ward1032_0 write -> module constant ward1032_0 @7:5

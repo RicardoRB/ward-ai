@@ -45,3 +45,10 @@ func caught() {
 func returns() -> Task<Int, Error> {
     return Task { try await load() }
 }
+
+struct Returned {
+    var pending: Task<Void, Error> { Task { try await work() } }
+    var other: Task<Void, Error> {
+        get { Task { try await work() } }
+    }
+}

@@ -26,3 +26,8 @@ struct OuterBuilder {
         static func buildBlock(_ parts: Int...) -> Int { parts.count }
     }
 }
+
+infix operator <+>
+func <+> (left: Int, right: Int) -> Int { left }
+let text = "a <+> b"
+print(text)
