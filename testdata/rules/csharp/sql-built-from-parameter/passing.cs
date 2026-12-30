@@ -20,3 +20,15 @@ public class Orders
         return "new SqlCommand(SELECT + column)";
     }
 }
+
+public class Fixed
+{
+    private const string Table = "orders";
+
+    public void Run(SqlCommand command)
+    {
+        const string column = "id";
+        command.CommandText = "DELETE FROM " + Table;
+        command.CommandText = "SELECT " + column + " FROM " + Table + " WHERE 1 = 1";
+    }
+}

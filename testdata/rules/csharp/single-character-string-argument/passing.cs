@@ -18,3 +18,11 @@ public class Chars
     // sb.Append("a");
     private string text = "sb.Append(\"a\");";
 }
+
+public class Translated
+{
+    public void Find(System.Linq.IQueryable<string> names)
+    {
+        var at = names.Where(n => n.IndexOf("a") > 0);
+    }
+}

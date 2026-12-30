@@ -23,3 +23,15 @@ public class Ciphers
         aes.Mode = CipherMode.CFB;
     }
 }
+
+public class Passes
+{
+    public void Use(Aes aes, bool legacy)
+    {
+        var mode = CipherMode.ECB; // stays
+        Set(aes, CipherMode.OFB); // stays
+        aes.Mode = legacy == true ? CipherMode.CFB : CipherMode.CBC; // stays
+    }
+
+    private void Set(Aes aes, CipherMode mode) => aes.Mode = mode;
+}

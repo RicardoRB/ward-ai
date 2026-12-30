@@ -13,3 +13,16 @@ public class Orders
         command.CommandText = "DELETE FROM " + table;
     }
 }
+
+public class Changing
+{
+    private static readonly string Table = "orders";
+    private const string Prefix = "DELETE FROM ";
+
+    public void Run(SqlCommand command, string column)
+    {
+        command.CommandText = "DELETE FROM " + Table; // stays
+        var table = column;
+        command.CommandText = "DELETE FROM " + table; // stays
+    }
+}

@@ -82,6 +82,9 @@ pub struct ProjectProperties {
     /// The assembly attributes (by simple name) the assembly lacks, given only to the one file that
     /// carries the finding about the whole assembly; empty for every other file and where unknown.
     pub assembly_gaps: Vec<String>,
+    /// Whether some file of the project adds an antiforgery validation filter to the filters of the
+    /// whole application.
+    pub antiforgery_filter: bool,
 }
 
 /// Who can see a member, as C# declares it.

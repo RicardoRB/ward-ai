@@ -28,6 +28,8 @@ pub(super) struct FileDeclarations {
     pub usage: Usage,
     /// The names of the assembly attributes the file writes.
     pub attributes: Vec<String>,
+    /// Whether the file adds an antiforgery validation filter to the whole application.
+    pub antiforgery_filter: bool,
 }
 
 /// One type declaration of a file.
@@ -60,7 +62,7 @@ impl Declared {
     /// namespaces its project imports without a `using`. Gives back the assembly attributes the
     /// file writes.
     pub fn add(&mut self, path: &str, file: FileDeclarations, implicit: &[String]) -> Vec<String> {
-        let FileDeclarations { types, namespaces, global_usings, usage, attributes } = file;
+        let FileDeclarations { types, namespaces, global_usings, usage, attributes, .. } = file;
         self.usage.merge(usage);
         self.namespaces.extend(namespaces);
         self.global_usings.extend(global_usings);
@@ -95,7 +97,7 @@ fn with_implicit(levels: &Arc<[Level]>, implicit: &[String]) -> Arc<[Level]> {
 impl FileDeclarations {
     /// Reads the compilation unit of a file that holds `text`.
     pub fn read(tree: &SyntaxNode, text: &str) -> Self {
-        let mut found = Self { attributes: assembly::written(tree, text), ..Self::default() };
+        let mut found = Self { attributes: assembly::written(tree, text), antiforgery_filter: super::filters::adds_antiforgery(tree), ..Self::default() };
         found.usage.read_file(tree);
         if let Some(unit) = child(tree, "compilation_unit") {
             let mut levels = Arc::from([Level::default()]);

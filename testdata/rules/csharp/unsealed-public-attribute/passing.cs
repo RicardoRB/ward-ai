@@ -21,3 +21,11 @@ public static class Text
 {
     public const string Value = "public class FakeAttribute : Attribute { }";
 }
+
+public class FamilyAttribute : Attribute
+{
+}
+
+public sealed class MemberAttribute : FamilyAttribute
+{
+}

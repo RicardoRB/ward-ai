@@ -23,3 +23,18 @@ internal sealed class Closed
     {
     }
 }
+
+public class Host
+{
+    protected struct Pair
+    {
+    }
+
+    protected internal class Shared
+    {
+    }
+
+    public sealed class Builder
+    {
+    }
+}
