@@ -144,6 +144,7 @@ shape = [
 not-shape = [
   "(^ 'null')",
   "(^ 'instanceof')",
+  "(^ (methodCall #isNull|nonNull (arguments ..)))",
 ]
 message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
 '''
