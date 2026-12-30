@@ -58,3 +58,20 @@ mod tests {
         1
     }
 }
+
+#[must_use]
+pub struct Token;
+
+pub fn token() -> Token {
+    Token
+}
+
+impl Token {
+    pub fn copy(&self) -> Token {
+        Token
+    }
+}
+
+pub fn drain<'a>(values: &'a mut Vec<u8>) -> usize {
+    values.len()
+}

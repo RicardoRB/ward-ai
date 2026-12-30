@@ -197,7 +197,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-must-use-candidate"
 kinds = ["item", "associatedItem"]
 shape = [
   "(item .. (visItem (visibility 'pub') (function_ _ 'fn' _ '(' .. ')' (functionReturnType ..) ..)))",
@@ -298,12 +298,20 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-arithmetic-side-effects"
 kinds = ["expression"]
 shape = [
   "(expression _ '+'|'-'|'*'|'/'|'%'|'<<'|'>>'|'+='|'-='|'*='|'/='|'%='|'<<='|'>>=' _)",
 ]
 not-shape = [
+  # These cannot overflow or panic: a division by a literal other than zero, adding zero, multiplying by one.
+  "(expression _ '/'|'%'|'/='|'%=' (expression (literalExpression INTEGER_LITERAL/^(?!0+(_|[ui]|$))/)))",
+  "(expression _ '+'|'-'|'+='|'-=' (expression (literalExpression INTEGER_LITERAL/^0$/)))",
+  "(expression (expression (literalExpression INTEGER_LITERAL/^0$/)) '+' _)",
+  "(expression _ '*'|'*=' (expression (literalExpression INTEGER_LITERAL/^1$/)))",
+  "(expression (expression (literalExpression INTEGER_LITERAL/^1$/)) '*' _)",
+  "(expression _ _ (expression (literalExpression FLOAT_LITERAL)))",
+  "(expression (expression (literalExpression FLOAT_LITERAL)) _ _)",
   "(expression INTEGER_LITERAL '+'|'-'|'*'|'/'|'%'|'<<'|'>>' INTEGER_LITERAL)",
 ]
 certainty = "low"

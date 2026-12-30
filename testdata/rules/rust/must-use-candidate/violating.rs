@@ -15,3 +15,9 @@ impl Counter {
         self.value.checked_mul(2)
     }
 }
+
+pub struct Plain;
+
+pub fn plain() -> Plain {
+    Plain
+}

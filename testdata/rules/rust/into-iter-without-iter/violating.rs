@@ -1,4 +1,4 @@
-struct Bag {
+pub struct Bag {
     items: Vec<u8>,
 }
 
