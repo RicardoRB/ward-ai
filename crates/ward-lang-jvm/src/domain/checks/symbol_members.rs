@@ -150,12 +150,33 @@ fn overrides_in_file(
     hits
 }
 
+/// Whether the body is one `synchronized (this)` block, or one call of the overridden method,
+/// which holds the lock itself.
+fn delegates_under_lock(method: &Method<'_>) -> bool {
+    let block = method.body.map(|body| kid(body, "block").unwrap_or(body));
+    let statements = block.map(|b| kids(b, "blockStatement")).unwrap_or_default();
+    let [only] = statements.as_slice() else {
+        return false;
+    };
+    let Some(statement) = kid(only, "statement") else {
+        return false;
+    };
+    let locks = statement.children.first().is_some_and(|c| c.kind == "'synchronized'");
+    if locks {
+        return kid(statement, "expression").is_some_and(|lock| text(lock) == "this");
+    }
+    kid(statement, "expression").is_some_and(|call| {
+        kid(call, "expression").is_some_and(|receiver| text(receiver) == "super")
+            && kid(call, "methodCall").and_then(|c| kid(c, "identifier")).is_some_and(|n| text(n) == method.name)
+    })
+}
+
 /// A method that overrides a synchronized method of a class of this file without being synchronized.
 pub fn unsynchronized_overrides_synchronized() -> FindBoxed {
     Box::new(|root, _| {
         overrides_in_file(
             root,
-            |m| !m.has("synchronized") && !m.has("static"),
+            |m| !m.has("synchronized") && !m.has("static") && !delegates_under_lock(m),
             |s, method| s.has("synchronized") && !s.has("private") && same_signature(s, method),
         )
     })
