@@ -32,8 +32,12 @@ pub(super) const READONLY_WRITE_LOCK: &str = "usage:readonly-write-lock";
 pub(super) const REDUNDANT_ITER_CLONED: &str = "usage:redundant-iter-cloned";
 pub(super) const UNUSED_TRAIT_NAME: &str = "usage:unused-trait-name";
 
+/// What the file itself does not show: whether another file spells a name, and the bodies of the file
+/// that the database does not hold.
+type Unseen<'a> = (&'a dyn Fn(&str) -> bool, Option<&'a LeftFile>);
+
 /// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, (elsewhere, left_out): (&'a dyn Fn(&str) -> bool, Option<&'a LeftFile>)) -> BTreeMap<String, Vec<String>> {
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, (elsewhere, left_out): Unseen<'a>) -> BTreeMap<String, Vec<String>> {
     let mut usage = Usage { sema, db, lines, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere, left_out };
     for node in root.descendants() {
         if let Some(function) = ast::Fn::cast(node.clone()) {

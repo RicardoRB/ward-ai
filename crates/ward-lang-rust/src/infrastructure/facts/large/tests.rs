@@ -1,13 +1,10 @@
+use super::super::tests::kept::Kept;
 use super::super::{Part, Project, eviction, workspace};
-use kept::Kept;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, ProjectContext, WorkLimit};
 use ward_analysis_api::domain::types::{Resolved, SpanFacts};
-
-#[path = "../../../../tests/support/kept.rs"]
-mod kept;
 
 struct NoFrontend;
 

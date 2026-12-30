@@ -70,7 +70,7 @@ pub(super) fn define(name: String, trees: &[SyntaxNode], found: &mut Found<'_>) 
         [only] => only.children().filter(|child| child.kind() == SyntaxKind::TOKEN_TREE).collect(),
         _ => trees.to_vec(),
     };
-    let arms: Vec<Piece> = pairs.chunks_exact(2).map(|pair| arm(&pair[0], &pair[1], found.texts)).collect();
+    let arms: Vec<Piece> = pairs.as_chunks::<2>().0.iter().map(|[matcher, transcriber]| arm(matcher, transcriber, found.texts)).collect();
     found.texts.macros.entry(name).or_default().extend(arms);
 }
 

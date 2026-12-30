@@ -397,10 +397,22 @@ that a macro expands to thousands of literals can pass it. The value of a `const
 
 Inside such a function the rules above report nothing. Its signature is left out too, since nothing says how the
 parameters are used. The other rules read it as usual, the functions and items declared inside it and the rest of the
-file keep their types, and whatever it names counts as used, so no import or item is reported as unused because of it.
+file keep their types.
+
+Findings in other places can be lost too:
+
+- Every name written in the function counts as used, also the name of a local variable, a field or a method. An unused
+  item or import that shares a name with one of them, such as `count` or `len`, is not reported, in any file.
+- For the same reason `ward:rust/needless-pass-by-value` and `ward:rust/needless-pass-by-ref-mut` do not check the
+  parameters of a function whose name is written there, in any file.
+- When a `const` or a `const fn` that is left out gives the length of an array, the size and the type of that array are
+  unknown. The rules that read them, such as `ward:rust/clone-on-copy` and `ward:rust/large-enum-variant`, report nothing
+  about it in any file.
+
 The decision depends only on the source, so every machine and every run, cached or not, gives the same findings.
-`ward check --verbose` names each such function with the event `rust_facts_body_left_out`. To have it checked, split it
-or give its literals a type suffix.
+`ward check --verbose` names each such function with the event `rust_facts_body_left_out` when the run works the types
+out; a run that takes its results from the cache does not name them. To have such a function checked, split it or give
+its literals a type suffix.
 
 ## Cache
 
