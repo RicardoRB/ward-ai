@@ -3,6 +3,7 @@ use super::typed::{Plain, built, plain, with_limit};
 use crate::domain::checks::arrays;
 use crate::domain::checks::scoped_shape;
 use crate::domain::checks::branches;
+use crate::domain::checks::keyset_lookup;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::curly;
@@ -148,7 +149,7 @@ const PLAIN_FIRST: [Plain; 41] = [
     ("loop-condition", lazy_loops::loop_condition),
 ];
 
-const PLAIN_SECOND: [Plain; 42] = [
+const PLAIN_SECOND: [Plain; 43] = [
     ("private-lambda-field", lazy_loops::private_lambda_field),
     (
         "transient-field-not-restored",
@@ -160,6 +161,7 @@ const PLAIN_SECOND: [Plain; 42] = [
     ),
     ("chaining-constructor", lifecycle::chaining_constructor),
     ("useless-void-method", branches::useless_void_method),
+    ("keyset-lookup", keyset_lookup::keyset_lookup),
     ("preserve-stack-trace", branches::preserve_stack_trace),
     ("array-last-parameter", find::array_last_parameter),
     ("applet-constructor", find::applet_constructor),
