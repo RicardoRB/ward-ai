@@ -352,6 +352,26 @@ fn argument_texts(arguments: &SyntaxNode) -> Vec<String> {
     texts
 }
 
+/// The calls that give the exception that the caught one only wraps. Only the reflective and
+/// privileged wrappers have one, and every type of the clause must be one of them.
+fn passed_causes(clause: &SyntaxNode, caught: &str) -> Vec<String> {
+    let types = kid(clause, "catchType").map(text).unwrap_or_default();
+    let getters = |name: &str| match name.rsplit('.').next().unwrap_or(name) {
+        "InvocationTargetException" => &["getCause", "getTargetException"][..],
+        "PrivilegedActionException" => &["getCause", "getException"][..],
+        _ => &[][..],
+    };
+    let names: Vec<&str> = types.split('|').collect();
+    let [first, others @ ..] = names.as_slice() else {
+        return Vec::new();
+    };
+    getters(first)
+        .iter()
+        .filter(|getter| others.iter().all(|other| getters(other).contains(*getter)))
+        .map(|getter| format!("{caught}.{getter}()"))
+        .collect()
+}
+
 /// A `throw new ...` in a `catch` clause that does not pass the caught exception on.
 pub fn preserve_stack_trace() -> FindBoxed {
     Box::new(|root, _| {
@@ -361,6 +381,7 @@ pub fn preserve_stack_trace() -> FindBoxed {
                 .first()
                 .map(|n| text(n))
                 .unwrap_or_default();
+            let causes = passed_causes(visit.node, &caught);
             let mut throws = Vec::new();
             for child in &visit.node.children {
                 collect_throws(child, &mut throws);
@@ -370,7 +391,7 @@ pub fn preserve_stack_trace() -> FindBoxed {
                     .into_iter()
                     .filter(|n| n.kind == "arguments")
                     .flat_map(argument_texts)
-                    .any(|argument| argument == caught);
+                    .any(|argument| argument == caught || causes.contains(&argument));
                 if !preserves {
                     hits.push(Hit::at(throwing.span));
                 }
