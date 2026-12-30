@@ -203,6 +203,31 @@ fn in_method_body(ancestors: &[&SyntaxNode]) -> bool {
         .is_some_and(|member| child(member, "callSignature").is_some() && child(member, "functionBody").is_some())
 }
 
+/// Whether the innermost function around the call is one that Angular runs in an injection context:
+/// the callback of `runInInjectionContext`, a `useFactory`, or the `factory` of a token. A function
+/// that is `async` leaves the context at its first `await`, so it does not count.
+fn in_context_callback(ancestors: &[&SyntaxNode]) -> bool {
+    let Some(position) = ancestors.iter().rposition(|part| matches!(part.kind.as_str(), "anonymousFunction" | "functionDeclaration")) else {
+        return false;
+    };
+    let function = ancestors[position];
+    if leaves(function).first().is_some_and(|token| leaf_text(token) == "async") || position < 2 {
+        return false;
+    }
+    // `anonymousFunction` sits in a `singleExpression`, which is an argument or a property value
+    let holder = ancestors[position - 2];
+    match holder.kind.as_str() {
+        "propertyAssignment" => holder.children.first().is_some_and(|name| matches!(text(name).as_str(), "useFactory" | "factory")),
+        "argument" => position >= 5 && is_context_runner(ancestors[position - 5]),
+        _ => false,
+    }
+}
+
+/// Whether `call` is `runInInjectionContext(..)`.
+fn is_context_runner(call: &SyntaxNode) -> bool {
+    call.children.first().is_some_and(|callee| text(callee) == "runInInjectionContext")
+}
+
 /// A call `takeUntilDestroyed()` without a destroy reference inside a method of a class.
 #[must_use]
 pub fn implicit_take_until_destroyed(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
@@ -211,7 +236,10 @@ pub fn implicit_take_until_destroyed(root: &SyntaxNode, _unit: &SourceUnit) -> V
     }
     visits(root, &|kind| kind == SINGLE)
         .into_iter()
-        .filter(|visit| is_bare_call(visit.node) && in_method_body(&visit.chain()))
+        .filter(|visit| {
+            let chain = visit.chain();
+            is_bare_call(visit.node) && in_method_body(&chain) && !in_context_callback(&chain)
+        })
         .map(|visit| visit.node.span)
         .collect()
 }

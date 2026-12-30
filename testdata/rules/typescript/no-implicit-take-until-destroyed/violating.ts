@@ -8,3 +8,15 @@ export class TimerComponent implements OnInit {
     interval(1000).pipe(takeUntilDestroyed()).subscribe();
   }
 }
+
+export class Lost {
+  run(injector: Injector) {
+    runInInjectionContext(injector, () => {
+      setTimeout(() => source.pipe(takeUntilDestroyed()));
+    });
+    runInInjectionContext(injector, async () => {
+      await ready;
+      source.pipe(takeUntilDestroyed());
+    });
+  }
+}
