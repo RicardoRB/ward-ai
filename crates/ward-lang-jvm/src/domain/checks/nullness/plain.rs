@@ -3,7 +3,8 @@
 //! leaves unset.
 use super::syntax::{self, first, simple_name};
 use super::tokens::{self, Use};
-use crate::domain::checks::jnodes::field_names;
+use crate::domain::checks::closed_type::cannot_be_subclassed;
+use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::support::{Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -331,11 +332,16 @@ fn from_call(
 pub fn nonnull_field_init(root: &SyntaxNode) -> Vec<Hit> {
     visits(root, &|kind| kind == "classDeclaration")
         .iter()
-        .flat_map(|visit| in_class(visit.node))
+        .flat_map(|visit| {
+            let mut around = visit.ancestors.clone();
+            around.push(visit.node);
+            around.extend(visit.node.children.iter().filter(|child| child.kind == "classBody"));
+            in_class(visit.node, cannot_be_subclassed(&around))
+        })
         .collect()
 }
 
-fn in_class(class: &SyntaxNode) -> Vec<Hit> {
+fn in_class(class: &SyntaxNode, closed: bool) -> Vec<Hit> {
     let entries = entries(class);
     let unset = unset_fields(&entries);
     if unset.is_empty() {
@@ -348,12 +354,13 @@ fn in_class(class: &SyntaxNode) -> Vec<Hit> {
         .flat_map(|member| member.children.iter())
         .filter(|child| child.kind == "constructorDeclaration")
         .collect();
+    let helpers = helpers(&entries, closed);
     let mut found = Vec::new();
     if constructors.is_empty() {
         found.push(hit(class, ""));
     }
     for constructor in constructors {
-        if !delegates(constructor) && !assigns_all(constructor, &unset) {
+        if !delegates(constructor) && !assigns_all(constructor, &unset, &helpers) {
             found.push(hit(constructor, ""));
         }
     }
@@ -374,17 +381,59 @@ fn delegates(constructor: &SyntaxNode) -> bool {
     first(constructor, "block").is_some_and(|block| text(block).starts_with("{this("))
 }
 
-fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>) -> bool {
-    let shadowed: BTreeSet<String> = all_descendants(constructor)
+/// The methods of the class that no subclass can replace, by name: private or final ones, or any
+/// of a final class.
+fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<(String, &'a SyntaxNode)> {
+    entries
+        .iter()
+        .filter(|entry| {
+            let words = holder_modifiers(entry);
+            closed || words.iter().any(|w| w == "private" || w == "final")
+        })
+        .filter_map(|entry| {
+            let method = first(entry, "memberDeclaration").and_then(|member| first(member, "methodDeclaration"))?;
+            Some((first(method, "identifier").map(text)?, method))
+        })
+        .collect()
+}
+
+fn parameter_names(method: &SyntaxNode) -> BTreeSet<String> {
+    all_descendants(method)
         .into_iter()
         .filter(|node| node.kind == "formalParameter")
         .filter_map(|param| first(param, "variableDeclaratorId"))
         .map(text)
-        .collect();
-    let body = first(constructor, "block");
+        .collect()
+}
+
+/// The names of the helpers that the body calls on the object itself.
+fn called_on_self(body: Option<&SyntaxNode>) -> Vec<String> {
+    super::syntax::expressions(body)
+        .into_iter()
+        .filter_map(super::flow::call)
+        .filter(|call| call.receiver.is_empty() || call.receiver == "this")
+        .map(|call| call.name)
+        .collect()
+}
+
+/// Whether the constructor, or a helper it calls on the way, assigns each name.
+fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[(String, &SyntaxNode)]) -> bool {
+    let mut bodies = vec![(first(constructor, "block"), parameter_names(constructor))];
+    let mut pending = called_on_self(first(constructor, "block"));
+    let mut seen = BTreeSet::new();
+    while let Some(called) = pending.pop() {
+        if !seen.insert(called.clone()) {
+            continue;
+        }
+        for (_, method) in helpers.iter().filter(|(name, _)| *name == called) {
+            let body = first(method, "methodBody").and_then(|body| first(body, "block"));
+            bodies.push((body, parameter_names(method)));
+            pending.extend(called_on_self(body));
+        }
+    }
     names
         .iter()
-        .all(|name| super::flow::assigns(body, name, &shadowed))
+        .all(|name| bodies.iter().any(|(body, shadowed)| super::flow::assigns(*body, name, shadowed)))
 }
 
 /// The names of the never-null instance fields that no initializer or block sets.
@@ -426,7 +475,11 @@ fn collect(
         .iter()
         .any(|note| NON_NULL.contains(&simple_name(note).as_str()));
     let primitive = first(field, "typeType").is_some_and(syntax::is_primitive);
-    if !non_null || primitive || modifiers.contains("static") || modifiers.contains("final") {
+    // An injector sets the field before anything can read it.
+    let injected = syntax::annotations(entry)
+        .iter()
+        .any(|note| matches!(simple_name(note).as_str(), "Inject" | "Autowired"));
+    if !non_null || primitive || injected || modifiers.contains("static") || modifiers.contains("final") {
         return;
     }
     for declarator in all_descendants(field)
