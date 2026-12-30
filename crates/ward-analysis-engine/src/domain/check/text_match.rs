@@ -50,6 +50,9 @@ pub struct TextRule {
     /// The kinds of node whose inner lines are data, not code: the `lines` target leaves out the
     /// lines between the first and the last line of such a node.
     pub skip_inside: BTreeSet<String>,
+    /// The kinds of node that end the header of a file: the `comments` targets leave out the
+    /// comments before the first of them, such as a licence.
+    pub header_before: BTreeSet<String>,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -124,8 +127,10 @@ impl TextMatchCheck {
         } else {
             self.filter.plain_kinds()
         };
+        let body_start = self.body_start(root);
         visits(root, &|kind| kinds.contains(kind))
             .into_iter()
+            .filter(|visit| visit.node.span.start_offset() >= body_start)
             .map(|visit| Item {
                 text: visit
                     .node
@@ -136,6 +141,16 @@ impl TextMatchCheck {
                 span: visit.node.span,
             })
             .collect()
+    }
+
+    /// Where the header of the file ends: at the first node of the `header_before` kinds, or at the
+    /// start of a file that has none.
+    fn body_start(&self, root: &SyntaxNode) -> usize {
+        visits(root, &|kind| self.rule.header_before.contains(kind))
+            .into_iter()
+            .map(|visit| visit.node.span.start_offset())
+            .min()
+            .unwrap_or_default()
     }
 
     fn header(&self, source: &str) -> Item {

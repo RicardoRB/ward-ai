@@ -1,3 +1,5 @@
+package x;
+
 class Violating {
   /*
    * one
