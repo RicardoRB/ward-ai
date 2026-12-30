@@ -106,8 +106,25 @@ fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
             }
         }
     }
+    let setters = property_setters(class);
+    for method in &mut facts.methods {
+        method.defining |= setters.contains(&method.name);
+    }
     facts.open = facts.methods.iter().any(|m| m.name == "__setattr__");
     facts
+}
+
+/// The methods that `property(get, set)` or `property(fset=set)` makes setters.
+fn property_setters(class: &SyntaxNode) -> BTreeSet<String> {
+    of_kinds(class, &["atom_expr"])
+        .into_iter()
+        .filter_map(|visit| {
+            let source = text(visit.node);
+            let arguments = source.strip_prefix("property(")?.strip_suffix(')')?.to_owned();
+            let named = arguments.split(',').find_map(|one| one.strip_prefix("fset="));
+            named.or_else(|| arguments.split(',').nth(1)).map(str::to_owned)
+        })
+        .collect()
 }
 
 fn add_member<'t>(facts: &mut ClassFacts<'t>, visit: &Visit<'t>) {

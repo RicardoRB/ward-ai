@@ -165,11 +165,30 @@ pub fn slots_declare(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     })
 }
 
+/// Whether the class has a `__setattr__` that does more than hand the write on under its own name,
+/// so it decides where a write goes.
+fn redirects_writes(body: &SyntaxNode) -> bool {
+    of_kinds(body, &["funcdef"])
+        .into_iter()
+        .filter(|visit| definition_name(visit.node).as_deref() == Some("__setattr__"))
+        .any(|visit| !forwards_write(visit.node))
+}
+
+fn forwards_write(method: &SyntaxNode) -> bool {
+    let parameters: Vec<String> = of_kinds(method, &["tfpdef"]).iter().map(|v| text(v.node)).collect();
+    let [receiver, name, value] = parameters.as_slice() else {
+        return false;
+    };
+    let body = method.children.last().map(text).unwrap_or_default();
+    body.trim() == format!("super().__setattr__({name},{value})")
+        || body.trim() == format!("object.__setattr__({receiver},{name},{value})")
+}
+
 /// A `self.x = ...` in a method where `x` is not a slot.
 #[must_use]
 pub fn slots_assign(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     each_class(root, |class, slots| {
-        if slots.names.contains("__dict__") || has_bases(class) {
+        if slots.names.contains("__dict__") || has_bases(class) || redirects_writes(slots.body) {
             return Vec::new();
         }
         visits(slots.body, &|k| k == "expr_stmt")
