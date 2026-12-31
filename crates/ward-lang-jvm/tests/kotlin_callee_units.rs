@@ -231,7 +231,8 @@ fn the_constructor_of_a_class_of_the_file_stands_under_a_parent_that_is_not_read
     let silent = "package shop\nopen class Base\n";
     assert_eq!(beside(&arguments(), &unresolved, silent), [5]);
     let shadowed = "package shop\nopen class Base {\n    fun Near(a: Any, b: Any, c: Any, d: Any) {}\n}\n";
-    assert_eq!(beside(&arguments(), &unresolved, shadowed), Vec::<usize>::new());
+    // The member of the parent is what the call reaches then, and its parameters have names too.
+    assert_eq!(beside(&arguments(), &unresolved, shadowed), [5]);
     let declared = format!("{unresolved}fun Near(a: Int, b: Int, c: Int, d: Int) {{}}\n");
     assert_eq!(beside(&arguments(), &declared, silent), [5]);
     let spread = "package shop\nclass Many(vararg val parts: Any)\nclass InBase : Base() {\n    fun many() = Many(1, 2, 3, 4)\n}\n";
@@ -312,4 +313,32 @@ fn a_project_class_of_another_file_whose_parents_are_all_read_prints_on_the_stan
     ] {
         assert_eq!(beside(&output(), FORMAT_EXTENSION, other), Vec::<usize>::new(), "{other}");
     }
+}
+
+const PARTS: &str = "package shop\nclass Box(val a: Any, val b: Any, val c: Any, val d: Any) {\n    fun put(a: Any, b: Any, c: Any, d: Any) {}\n}\nclass Many(vararg val parts: Any)\nclass Sack {\n    fun add(vararg all: Any) {}\n}\nfun pour(a: Any, b: Any, c: Any, d: Any) {}\nfun spread(a: Any, vararg rest: Any) {}\n";
+
+#[test]
+fn a_call_into_another_file_counts_the_parameters_that_can_be_named() {
+    let inside = "package shop\nclass U {\n    fun use(box: Box, sack: Sack, v: Any) {\n        box.put(v, v, v, v)\n        Box(v, v, v, v)\n        Many(v, v, v, v)\n        sack.add(v, v, v, v)\n        pour(v, v, v, v)\n        spread(v, v, v, v)\n    }\n}\n";
+    assert_eq!(beside(&arguments(), inside, PARTS), [4, 5, 8]);
+    let top = "package shop\nfun use(v: Any) {\n    pour(v, v, v, v)\n    spread(v, v, v, v)\n}\n";
+    assert_eq!(beside(&arguments(), top, PARTS), [3]);
+    let built = "package shop\nfun use(v: Any) {\n    Box(v, v, v, v)\n    Many(v, v, v, v)\n}\n";
+    assert_eq!(beside(&arguments(), built, PARTS), [3]);
+    let imported = "package other\nimport shop.pour\nfun use(v: Any) = pour(v, v, v, v)\n";
+    assert_eq!(beside(&arguments(), imported, PARTS), [3]);
+    let all = "package other\nimport shop.*\nfun use(v: Any) = pour(v, v, v, v)\n";
+    assert_eq!(beside(&arguments(), all, PARTS), [3]);
+    let unseen = "package other\nfun use(v: Any) = pour(v, v, v, v)\n";
+    assert_eq!(beside(&arguments(), unseen, PARTS), Vec::<usize>::new());
+    let hidden = "package shop\nfun use(v: Any) = pour(v, v, v, v)\n";
+    assert_eq!(beside(&arguments(), hidden, "package shop\nprivate fun pour(a: Any, b: Any, c: Any, d: Any) {}\n"), Vec::<usize>::new());
+}
+
+#[test]
+fn a_lambda_of_a_call_into_another_file_is_reported_when_it_is_the_last_parameter() {
+    let other = "package shop\nfun check(a: Any, block: () -> Unit) {}\nfun spread(vararg all: () -> Unit) {}\nclass Box {\n    fun last(a: Any, block: () -> Unit) {}\n}\n";
+    let inside = "package shop\nclass U {\n    fun use(box: Box, v: Any) {\n        check(v, { })\n        box.last(v, { })\n        spread({ })\n    }\n}\n";
+    // The type facts name no member that takes a function type, so only the top-level call is known.
+    assert_eq!(beside(&braces(), inside, other), [4]);
 }

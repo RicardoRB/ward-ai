@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext};
+use ward_analysis_api::domain::types::ProjectCallables;
 
 /// Which of the two languages of the index a file is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +64,7 @@ struct Source {
 pub struct ProjectIndex {
     pub(super) classes: Classes,
     pub(super) packages: Packages,
+    pub(super) callables: Arc<ProjectCallables>,
     pub(super) opaque: BTreeSet<String>,
     sources: BTreeMap<String, Source>,
 }
@@ -125,17 +127,17 @@ impl ProjectIndex {
         let read: Vec<(Dialect, &str, FileEntry)> =
             all.into_iter().zip(names).map(|((dialect, path, tree), names)| (dialect, path, entry::read(dialect, path, tree, names, &exists))).collect();
         let files: Vec<(&str, Dialect, &FileEntry)> = read.iter().map(|(dialect, path, entry)| (*path, *dialect, entry)).collect();
-        let (classes, packages, opaque) = assemble::project(library, &files);
+        let (classes, packages, opaque, callables) = assemble::project(library, &files);
         let sources = trees.into_iter().map(|(path, tree)| (path, Source { dialect: own, text: None, tree: Mutex::new(Some(tree)) })).collect();
-        Self { classes, packages, opaque, sources }
+        Self { classes, packages, callables: Arc::new(callables), opaque, sources }
     }
 
     /// The index of the files `read`, Java before Kotlin and each in path order.
     fn assemble(library: &Arc<dyn JvmLibrary>, read: Vec<(String, Source, FileEntry)>) -> Self {
         let files: Vec<(&str, Dialect, &FileEntry)> = read.iter().map(|(path, source, entry)| (path.as_str(), source.dialect, entry)).collect();
-        let (classes, packages, opaque) = assemble::project(library, &files);
+        let (classes, packages, opaque, callables) = assemble::project(library, &files);
         let sources = read.into_iter().map(|(path, source, _)| (path, source)).collect();
-        Self { classes, packages, opaque, sources }
+        Self { classes, packages, callables: Arc::new(callables), opaque, sources }
     }
 
     /// The digest of the project classes, as the facts of both languages give it.

@@ -467,3 +467,43 @@ class LockedByReadWrite {
     }
   }
 }
+
+class OwnedByOneCaller {
+  private final Map<String, Integer> counts = new HashMap<>();
+
+  void add(String word) {
+    counts.merge(word, 1, Integer::sum);
+  }
+
+  void expire() {
+    counts.values().removeIf(count -> count < 1);
+    counts.keySet().clear();
+  }
+}
+
+@Entity
+class Record {
+  private Map<String, String> parts = new HashMap<>();
+
+  void fill(Map<String, String> source) {
+    source.forEach(parts::put);
+  }
+}
+
+class Starter {
+  private final Map<String, Runnable> children = new HashMap<>();
+  private boolean started;
+
+  void add(String key, Runnable child) {
+    synchronized (this) {
+      if (started) {
+        throw new IllegalStateException("started");
+      }
+      children.put(key, child);
+    }
+  }
+
+  int count() {
+    return children.size();
+  }
+}

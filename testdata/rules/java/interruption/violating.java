@@ -33,10 +33,16 @@ class Cancels {
 
     void unknown() {
         start().cancel(true);
-        Other.pending().cancel(true);
     }
 
     Future<?> start() {
         return CompletableFuture.completedFuture("may be replaced by a subclass");
+    }
+}
+
+class Starters {
+    void invoke(Runnable work) {
+        Future<?> running = Pools.submit(work);
+        running.cancel(true);
     }
 }

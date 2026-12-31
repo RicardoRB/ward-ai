@@ -6,16 +6,17 @@ use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::opaque::Declaration;
 use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
-use ward_analysis_api::domain::types::ConstantValue;
+use ward_analysis_api::domain::types::{ConstantValue, DeclaredCallable, DeclaredParameter};
 
 /// The body of `entry`.
 pub(super) fn body(entry: &FileEntry) -> String {
-    let FileEntry { names, classes, declarations, package, asked } = entry;
+    let FileEntry { names, classes, declarations, package, callables, asked } = entry;
     let mut writer = Writer::default();
     writer.strings_of(names);
     writer.list(classes, Writer::stored);
     writer.list(declarations, declaration);
     writer.option(package.as_ref(), Writer::package);
+    writer.list(callables, Writer::callable);
     writer.list(asked, |writer, (name, answer)| {
         writer.string(name);
         writer.flag(*answer);
@@ -30,6 +31,18 @@ struct Writer {
 
 // The values an entry is made of.
 impl Writer {
+    fn callable(&mut self, callable: &DeclaredCallable) {
+        let DeclaredCallable { holder, name, extension, parameters } = callable;
+        self.string(holder);
+        self.string(name);
+        self.flag(*extension);
+        self.list(parameters, |writer, DeclaredParameter { name, vararg, default }| {
+            writer.string(name);
+            writer.flag(*vararg);
+            writer.flag(*default);
+        });
+    }
+
     fn wide(&mut self, value: u64) {
         number_to(&mut self.data, value);
     }

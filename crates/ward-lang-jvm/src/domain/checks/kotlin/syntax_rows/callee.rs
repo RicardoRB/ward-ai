@@ -1,8 +1,10 @@
 //! The declarations of a file that a call can name: the parameters of functions and constructors,
 //! and the arguments of a call as they map to them.
-use super::{child, has_modifier, has_token, operand};
+use super::{child, has_token, operand};
+use crate::domain::types::kotlin::signatures::{parameter, value_parameters};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaf_text, leaves, text};
+use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
+use ward_analysis_engine::domain::check::text;
 
 /// The declarations that hold names; any other node with one child only wraps it.
 const DECLARATIONS: [&str; 6] = [
@@ -14,18 +16,10 @@ const DECLARATIONS: [&str; 6] = [
     "secondaryConstructor",
 ];
 
-/// One parameter of a declaration.
-#[derive(Debug)]
-pub(super) struct Param {
-    name: String,
-    vararg: bool,
-    default: bool,
-}
-
 /// The parameters of a function or constructor that a call can name.
 #[derive(Debug)]
 pub(super) struct Signature {
-    params: Vec<Param>,
+    params: Vec<DeclaredParameter>,
 }
 
 /// The arguments of one call.
@@ -68,6 +62,11 @@ pub(super) fn values(suffix: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
 }
 
 impl Signature {
+    /// The signature of a function or constructor that another file declares.
+    pub(super) fn of(callable: &DeclaredCallable) -> Self {
+        Self { params: callable.parameters.clone() }
+    }
+
     /// Whether a call with `args` can be a call of this declaration.
     pub(super) fn accepts(&self, args: &Args) -> bool {
         if args.named.iter().any(|name| !self.params.iter().any(|p| p.name == *name)) {
@@ -115,37 +114,6 @@ pub(super) fn name_of(declaration: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
-fn is_vararg(parameter: &SyntaxNode) -> bool {
-    has_modifier(parameter, "vararg")
-        || parameter
-            .children
-            .iter()
-            .filter(|c| c.kind == "parameterModifier")
-            .flat_map(leaves)
-            .any(|leaf| leaf_text(leaf) == "vararg")
-}
-
-/// The parameter written by `holder`, whose name is in `named`.
-fn param(holder: &SyntaxNode, named: &SyntaxNode) -> Param {
-    Param {
-        name: child(named, "simpleIdentifier").map(text).unwrap_or_default(),
-        vararg: is_vararg(holder),
-        default: has_token(holder, "="),
-    }
-}
-
-/// The parameters of a `functionValueParameters` list.
-fn value_parameters(list: &SyntaxNode) -> Vec<Param> {
-    list.children
-        .iter()
-        .filter_map(|part| match part.kind.as_str() {
-            "functionValueParameter" => Some(param(part, child(part, "parameter").unwrap_or(part))),
-            "parameter" => Some(param(part, part)),
-            _ => None,
-        })
-        .collect()
-}
-
 /// The signature of a function declaration.
 pub(super) fn function_signature(function: &SyntaxNode) -> Signature {
     Signature { params: child(function, "functionValueParameters").map(value_parameters).unwrap_or_default() }
@@ -175,7 +143,7 @@ pub(super) fn constructors(class: &SyntaxNode) -> Vec<Signature> {
         .collect();
     let primary = class_parameters(class);
     let has_primary = !primary.is_empty() || child(class, "primaryConstructor").is_some() || secondary.is_empty();
-    let primary = has_primary.then(|| Signature { params: primary.into_iter().map(|p| param(p, p)).collect() });
+    let primary = has_primary.then(|| Signature { params: primary.into_iter().map(|p| parameter(p, p)).collect() });
     primary.into_iter().chain(secondary).collect()
 }
 

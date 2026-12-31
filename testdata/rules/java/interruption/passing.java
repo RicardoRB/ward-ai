@@ -203,3 +203,11 @@ class Owns {
         };
     }
 }
+
+class Factories {
+    void constant(String value) {
+        Future<String> ready = Futures.constantFuture(value);
+        ready.cancel(true);
+        com.acme.Futures.failed().cancel(true);
+    }
+}
