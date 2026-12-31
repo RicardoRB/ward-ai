@@ -1,6 +1,7 @@
 //! Valid C# that tree-sitter-c-sharp 0.24 rejects or reads wrongly, as the two lists of the shared
 //! repair loop ([`crate::infrastructure::repair`]): the C# 13 `allows ref struct` anti-constraint,
-//! C# 15 unions, arrays of tuple types and the contextual keywords used as names. A file is read
+//! C# 15 unions, arrays of tuple types, the empty interpolated string and the contextual keywords
+//! used as names. A file is read
 //! from the text that the preprocessor left.
 
 use super::lexer::Tokens as Lexed;
@@ -31,7 +32,7 @@ const REWRITES: [Repair<View>; 3] = [
 ];
 
 /// What tree-sitter-c-sharp rejects.
-const REPAIRS: [Repair<View>; 8] = [
+const REPAIRS: [Repair<View>; 9] = [
     Repair {
         name: "allows-ref-struct",
         example: "class Ref<T> where T : allows ref struct { }",
@@ -46,6 +47,11 @@ const REPAIRS: [Repair<View>; 8] = [
         name: "tuple-array",
         example: "class Tuples { bool F(object o) => o is (int, string)[]; }",
         edits: tuple_array,
+    },
+    Repair {
+        name: "empty-interpolated-string",
+        example: "class Empties { string M() => $\"\"; }",
+        edits: empty_interpolated_string,
     },
     Repair {
         name: "statement-name",
@@ -227,6 +233,16 @@ fn union(view: &View, i: usize) -> Vec<Edit> {
 
 fn tuple_array(view: &View, i: usize) -> Vec<Edit> {
     tuple_array_as_name(&view.tokens, i)
+}
+
+/// The empty interpolated string `$""` at token `i`, written as an empty string behind a space.
+/// The builder reads the `$` in the source and builds the interpolated string.
+fn empty_interpolated_string(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens.at(i) != "$\"\"" {
+        return Vec::new();
+    }
+    let (start, end) = view.tokens.span(i);
+    vec![Edit { range: start..end, replacement: " \"\"".to_owned() }]
 }
 
 /// Token `i` written as a name, when it is one of `words` and stands as one. Only that place:

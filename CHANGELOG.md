@@ -175,6 +175,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- A C# file with an empty interpolated string (`$""`) is analysed; it was reported as a syntax error and no rule read it.
 - The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
   so code written in one of those ways is no longer reported. The injection rules are unchanged.
 - `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).
