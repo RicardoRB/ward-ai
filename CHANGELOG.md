@@ -17,6 +17,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
+  map, `ward:java/interruption` no longer the future of a static factory of another type, and
+  `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
