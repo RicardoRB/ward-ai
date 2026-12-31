@@ -20,6 +20,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The check of a file with many classes or methods is much faster, with the same findings, for
   `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
   `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
+- `ward:kotlin/named-arguments` and `ward:kotlin/unnecessary-braces-around-trailing-lambda` read the parameters of the
+  functions and constructors that other files of the project declare, so they report calls into them again, with high
+  certainty. A top-level function of another file is read by the package or import that names it. The first run after
+  the update reads the Kotlin declarations of the project again (#1414).
 - Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
   map, `ward:java/interruption` no longer the future of a static factory of another type, and
   `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).

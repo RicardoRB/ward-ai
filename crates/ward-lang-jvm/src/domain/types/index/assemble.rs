@@ -9,6 +9,7 @@ use crate::domain::types::source;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 use std::sync::Arc;
+use ward_analysis_api::domain::types::{DeclaredCallable, ProjectCallables};
 
 /// The annotations of the `package-info` units, by source root and package name: javac compiles
 /// the `src/test/java` classes of a package with the `package-info` of that source set, not with
@@ -70,7 +71,7 @@ struct Winner {
 /// name, the class of the file 0.12.x's `ProjectJvmSources` would have read wins:
 /// `<root>/<package>/<TopLevel>.java`, then the `.kt` in the same root, roots in path order; then the
 /// first other file by path.
-fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages) -> Classes {
+fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages, callables: &[DeclaredCallable]) -> Classes {
     let mut found: BTreeMap<String, Winner> = BTreeMap::new();
     for (path, dialect, entry) in files {
         for stored in &entry.classes {
@@ -84,7 +85,7 @@ fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &File
             }
         }
     }
-    let digest = digest(library.digest(), &found);
+    let digest = digest(library.digest(), &found, callables);
     let classes = found.into_iter().map(|(name, winner)| (name, winner.class)).collect();
     Classes::new(Arc::clone(library), classes, digest)
 }
@@ -103,18 +104,21 @@ fn winner(rank: SourceRank, stored: &StoredClass, annotations: &[String]) -> Win
 
 /// The classes of the project's files `files`, Java before Kotlin and each in path order, and the
 /// annotations of their packages.
-pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages) {
+pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages, ProjectCallables) {
     let packages = package_scopes(files);
-    (project_classes(library, files, &packages), packages)
+    let callables: Vec<DeclaredCallable> = files.iter().flat_map(|(_, _, entry)| entry.callables.iter().cloned()).collect();
+    let classes = project_classes(library, files, &packages, &callables);
+    (classes, packages, ProjectCallables::new(callables))
 }
 
 /// The digest of the project classes, from the digests of the classes as their files read them and
-/// what their packages add to them, and of what the library is read from.
-fn digest(library: u64, found: &BTreeMap<String, Winner>) -> String {
+/// what their packages add to them, what the files declare for calls, and of what the library is read from.
+fn digest(library: u64, found: &BTreeMap<String, Winner>, callables: &[DeclaredCallable]) -> String {
     let mut text = format!("{library}\n");
     for (name, winner) in found {
         // Writing to a String cannot fail.
         let _ = writeln!(text, "{name:?} {} {:?}", winner.digest, winner.added);
     }
+    let _ = writeln!(text, "{callables:?}");
     sha256(&text)
 }

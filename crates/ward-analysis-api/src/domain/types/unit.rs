@@ -1,5 +1,6 @@
 //! The type facts of one file, looked up by span.
 
+use super::callables::{DeclaredCallable, ProjectCallables};
 use super::asked::{AskedSpans, OwnSpans};
 use super::facts::{CallTarget, ConstantValue, FieldRef, More, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
@@ -24,13 +25,14 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
+    callables: Option<Arc<ProjectCallables>>,
     /// The spans these facts are restricted to, when they were asked for several rules at once.
     own: Option<OwnSpans>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.visible().eq(other.visible()) && self.project == other.project
+        self.visible().eq(other.visible()) && self.project == other.project && self.callables == other.callables
     }
 }
 
@@ -39,7 +41,20 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None, own: None }
+        Self { facts: Arc::new(facts), project: None, callables: None, own: None }
+    }
+
+    /// These facts, knowing what the files of the project declare.
+    #[must_use]
+    pub fn with_callables(mut self, callables: Arc<ProjectCallables>) -> Self {
+        self.callables = Some(callables);
+        self
+    }
+
+    /// The callables `name` of the files of the project that `holder` declares.
+    #[must_use]
+    pub fn callables(&self, holder: &str, name: &str) -> &[DeclaredCallable] {
+        self.callables.as_ref().map_or(&[], |callables| callables.named(holder, name))
     }
 
     /// These facts, knowing how the project that builds the file is built.

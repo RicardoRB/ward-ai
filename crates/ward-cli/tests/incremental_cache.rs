@@ -27,6 +27,8 @@ mod flow_entries;
 mod free_function_sequences;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
+#[path = "support/kotlin_callables.rs"]
+mod kotlin_callables;
 #[path = "support/kotlin_parent_edits.rs"]
 mod kotlin_parent_edits;
 #[path = "support/method_edits.rs"]

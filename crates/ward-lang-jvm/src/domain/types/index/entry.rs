@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::DeclaredCallable;
 
 /// The entry of one file.
 #[derive(Debug, Clone)]
@@ -24,6 +25,8 @@ pub(super) struct FileEntry {
     pub classes: Vec<StoredClass>,
     /// The package of a `package-info.java` and its annotations.
     pub package: Option<PackageInfo>,
+    /// The functions and constructors of a Kotlin file that other files can call.
+    pub callables: Vec<DeclaredCallable>,
     /// The distinct questions reading the classes asked, with their answers, in the order first asked.
     pub asked: Vec<(String, bool)>,
 }
@@ -73,7 +76,8 @@ pub(super) fn read(dialect: Dialect, path: &str, tree: &SyntaxNode, names: Vec<S
     let classes = declared_classes(dialect, tree, &recording);
     let package = package_info(dialect, path, tree);
     let asked = asked.into_inner().1;
-    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), package, asked }
+    let callables = if dialect == Dialect::Kotlin { kotlin::signatures::declared_callables(tree) } else { Vec::new() };
+    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), package, callables, asked }
 }
 
 fn declared_classes(dialect: Dialect, tree: &SyntaxNode, exists: Exists<'_>) -> BTreeMap<String, Arc<JvmClass>> {

@@ -12,6 +12,7 @@ mod shadowing;
 mod chains;
 mod classes;
 mod collections;
+mod elsewhere;
 mod coupling;
 mod expressions;
 mod finally_returns;

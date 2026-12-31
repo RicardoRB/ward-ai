@@ -5,7 +5,7 @@ use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use std::sync::Arc;
-use ward_analysis_api::domain::types::ConstantValue;
+use ward_analysis_api::domain::types::{ConstantValue, DeclaredCallable, DeclaredParameter};
 
 /// The entry in `body`, which holds nothing else.
 pub(super) fn entry(body: &str) -> Decoded<FileEntry> {
@@ -13,8 +13,9 @@ pub(super) fn entry(body: &str) -> Decoded<FileEntry> {
     let names = reader.strings_of()?;
     let classes = reader.list(Reader::stored)?;
     let package = reader.option(Reader::package)?;
+    let callables = reader.list(Reader::callable)?;
     let asked = reader.list(|reader| Ok((reader.string()?, reader.cursor.flag()?)))?;
-    reader.cursor.at_end().then_some(FileEntry { names, classes, package, asked }).ok_or(NotAnEntry)
+    reader.cursor.at_end().then_some(FileEntry { names, classes, package, callables, asked }).ok_or(NotAnEntry)
 }
 
 struct Reader<'a> {
@@ -23,6 +24,14 @@ struct Reader<'a> {
 
 // The values an entry is made of.
 impl Reader<'_> {
+    fn callable(&mut self) -> Decoded<DeclaredCallable> {
+        let holder = self.string()?;
+        let name = self.string()?;
+        let extension = self.cursor.flag()?;
+        let parameters = self.list(|reader| Ok(DeclaredParameter { name: reader.string()?, vararg: reader.cursor.flag()?, default: reader.cursor.flag()? }))?;
+        Ok(DeclaredCallable { holder, name, extension, parameters })
+    }
+
     fn string(&mut self) -> Decoded<String> {
         self.cursor.text().map(str::to_owned)
     }
