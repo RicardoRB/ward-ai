@@ -87,3 +87,21 @@ def fresh_each_pass(groups):
             result.append(record.id)
         result = tuple(result)
         yield result
+
+
+def bound_again_by_a_with(records):
+    result = []
+    for record in records:
+        result.append(record.id)
+    with open_record(result) as record:
+        record.write()
+    return record
+
+
+def bound_again_in_a_with(records):
+    result = []
+    for record in records:
+        result.append(record.id)
+    with open_report() as report:
+        record = report.write(result)
+    return record

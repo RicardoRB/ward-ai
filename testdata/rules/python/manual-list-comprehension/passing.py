@@ -110,3 +110,28 @@ def member_of_pair(records):
     for bucket in make_buckets():
         for record in records:
             bucket.append(record.id)
+
+
+def read_by_the_item_of_a_with(records):
+    result = []
+    for record in records:
+        result.append(record.id)
+    with open_report(record) as report:
+        report.write(result)
+
+
+def read_in_the_body_of_a_with(records):
+    result = []
+    for record in records:
+        result.append(record.id)
+    with open_report() as report:
+        report.write(result, record)
+
+
+def read_after_a_with(records):
+    result = []
+    for record in records:
+        result.append(record.id)
+    with open_report() as report:
+        report.write(result)
+    return record
