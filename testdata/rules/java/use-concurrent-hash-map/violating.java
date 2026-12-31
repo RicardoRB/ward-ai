@@ -6,7 +6,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.StampedLock;
 
-class Written {
+@Component class Written {
   private Map<String, Integer> counts = new HashMap<>();
 
   void run(String word) {
@@ -75,7 +75,7 @@ class TwoLocks {
   }
 }
 
-class ThroughViews {
+@Component class ThroughViews {
   private final Map<String, Long> open = new HashMap<>();
   private final Map<String, Long> done = new HashMap<>();
 
@@ -106,7 +106,7 @@ class Listener {
   }
 }
 
-class Referenced {
+@Component class Referenced {
   private final Map<String, String> entries = new HashMap<>();
 
   void copy(Map<String, String> source) {
@@ -114,7 +114,7 @@ class Referenced {
   }
 }
 
-class Subscribed {
+@Component class Subscribed {
   private final Map<String, String> entries = new HashMap<>();
 
   Subscribed(EventBus bus) {
@@ -126,7 +126,7 @@ class Subscribed {
   }
 }
 
-class Callbacks {
+@Component class Callbacks {
   private final Map<String, String> events = new HashMap<>();
   private final Map<String, String> pairs = new HashMap<>();
   private static final Map<String, String> WARM = new HashMap<>();
@@ -246,7 +246,7 @@ class Stranger {
   }
 }
 
-class HandedOver {
+@Component class HandedOver {
   private static final Map<String, Integer> COUNTS = new HashMap<>();
   private final Map<String, Integer> nested = new HashMap<>();
 
@@ -588,7 +588,7 @@ class ParameterLock {
   }
 }
 
-class LockFromACall {
+@Component class LockFromACall {
   private final Map<String, Integer> entries = new HashMap<>();
 
   void add(String key) {
@@ -849,4 +849,477 @@ class ReadSideGivenInTheConstructor {
       read.unlock();
     }
   }
+}
+
+class CheckedArgument {
+  private final Map<String, Long> seen = new HashMap<>();
+
+  synchronized void add(String key) {
+    if (key == null) {
+      throw new IllegalArgumentException("key");
+    }
+    seen.put(key, 1L);
+  }
+
+  Long get(String key) {
+    return seen.get(key);
+  }
+}
+
+class AsyncStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        java.util.concurrent.CompletableFuture.runAsync(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class PoolStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        pool.submit(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class VirtualStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        Thread.startVirtualThread(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class BuilderStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        Thread.ofVirtual().start(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Forked {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.ForkJoinPool pool;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Pooled {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.ThreadPoolExecutor pool;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+@RestControllerAdvice
+class Advised {
+    private final Map<String, String> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Timed {
+    private final Map<String, String> held = new HashMap<>();
+
+    @Scheduled(fixedDelay = 1000)
+    void tick() { }
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Deferred {
+    private final Map<String, String> held = new HashMap<>();
+
+    @Async
+    void later() { }
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counted {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.atomic.AtomicInteger other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Queued {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.LinkedBlockingQueue<String> other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Latched {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.CountDownLatch other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Permits {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.Semaphore other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Parallel {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void count(java.util.List<String> keys) {
+        keys.parallelStream().forEach(key -> held.put(key, 1));
+    }
+}
+
+class Outer {
+    private java.util.concurrent.ExecutorService pool;
+
+    void start(Inner in) {
+        pool.submit(() -> in.put("a"));
+    }
+
+    static class Inner {
+        private final Map<String, String> held = new HashMap<>();
+
+        void put(String key) {
+            held.put(key, key);
+        }
+
+        String get(String key) {
+            return held.get(key);
+        }
+    }
+}
+
+class Bounded {
+    private final Map<String, String> held = new HashMap<>();
+
+
+    synchronized void put(String key) {
+        if (held.size() > 100) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Contained {
+    private final Map<String, String> held = new HashMap<>();
+
+
+    synchronized void put(String key) {
+        if (held.containsKey("a")) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class NotRunning {
+    private final Map<String, String> held = new HashMap<>();
+    private volatile boolean running;
+
+    synchronized void put(String key) {
+        if (!running) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Closed {
+    private final Map<String, String> held = new HashMap<>();
+    private boolean closed;
+
+    synchronized void put(String key) {
+        if (closed) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Present {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    synchronized void put(String key) {
+        Integer old = held.get(key);
+        if (old != null) {
+            throw new IllegalStateException();
+        }
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Beside {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final Map<String, String> other = new java.util.concurrent.ConcurrentHashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Typed {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.concurrent.ConcurrentMap<String, String> other = make();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Keys {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Set<String> other = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Queued {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Queue<String> other = new java.util.concurrent.LinkedBlockingQueue<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Copied {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.List<String> other = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Eager {
+    private static final Eager INSTANCE = new Eager();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    static Eager getInstance() {
+        return INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Lazy {
+    private static Lazy instance;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Lazy() {
+    }
+
+    static Lazy getInstance() {
+        if (instance == null) {
+            instance = new Lazy();
+        }
+        return instance;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+enum Only {
+    INSTANCE;
+
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Held {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private static class Holder {
+        static final Held INSTANCE = new Held();
+    }
+
+    static Held getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Checked {
+    private static volatile Checked only;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Checked() {
+    }
+
+    static Checked of() {
+        if (only == null) {
+            synchronized (Checked.class) {
+                if (only == null) {
+                    only = new Checked();
+                }
+            }
+        }
+        return only;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Quiet {
+    private static final Quiet ONE = new Quiet();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Quiet() {
+    }
+
+    static Quiet one() {
+        return ONE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
 }

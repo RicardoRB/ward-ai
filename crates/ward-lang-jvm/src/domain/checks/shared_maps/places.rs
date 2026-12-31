@@ -3,7 +3,7 @@
 use super::super::jnodes::{holder_modifiers, kid, name};
 use super::super::style_nodes::{TYPE_KINDS, call_name};
 use super::names::{MEMBER, MethodKey, called_method, method_owner};
-use super::{Scan, Subject};
+use super::{Access, Scan, Subject};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -105,10 +105,25 @@ fn safe_when(safe: bool) -> Place {
     if safe { Place::Safe } else { Place::Unsafe }
 }
 
-/// The private methods of the file that only safe places call, directly or through each other. A
-/// method with no call here may be called in a way that is not seen, so it is not one.
-pub(super) fn safe_methods(scan: &Scan<'_>, subject: &Subject<'_>) -> BTreeSet<MethodKey> {
-    let sites = call_sites(scan, subject);
+/// The private methods of the file that only safe places call, directly or through each other, of
+/// those that the accesses depend on. A method with no call here may be called in a way that is not
+/// seen, so it is not one.
+pub(super) fn safe_methods(scan: &Scan<'_>, subject: &Subject<'_>, accesses: &[Access<'_>]) -> BTreeSet<MethodKey> {
+    let mut wanted: Vec<MethodKey> = accesses.iter().filter_map(|access| called_from(&access.place)).collect();
+    if wanted.is_empty() {
+        return BTreeSet::new();
+    }
+    let calls = call_sites(scan);
+    let mut sites: BTreeMap<MethodKey, Vec<Place>> = BTreeMap::new();
+    while let Some(method) = wanted.pop() {
+        if sites.contains_key(&method) {
+            continue;
+        }
+        let Some(found) = calls.get(&method) else { continue };
+        let places: Vec<Place> = found.iter().map(|site| place(site.visit(scan), subject)).collect();
+        wanted.extend(places.iter().filter_map(called_from));
+        sites.insert(method, places);
+    }
     let mut safe: BTreeSet<MethodKey> = sites.keys().cloned().collect();
     loop {
         let before = safe.len();
@@ -122,23 +137,49 @@ pub(super) fn safe_methods(scan: &Scan<'_>, subject: &Subject<'_>) -> BTreeSet<M
     }
 }
 
-/// Where each method of the file is called, or referred to as a function.
-fn call_sites(scan: &Scan<'_>, subject: &Subject<'_>) -> BTreeMap<MethodKey, Vec<Place>> {
-    let mut sites: BTreeMap<MethodKey, Vec<Place>> = BTreeMap::new();
-    for call in &scan.calls {
-        if let Some((body, method)) = called_method(call) {
-            sites.entry((body.span.start_offset(), method)).or_default().push(place(call, subject));
+fn called_from(place: &Place) -> Option<MethodKey> {
+    match place {
+        Place::Method(method) => Some(method.clone()),
+        Place::Safe | Place::Unsafe => None,
+    }
+}
+
+/// A call, or a reference to a method, by where it is in the scan.
+#[derive(Clone, Copy)]
+pub(super) enum Site {
+    Call(usize),
+    Reference(usize),
+}
+
+impl Site {
+    fn visit<'s, 'a>(self, scan: &'s Scan<'a>) -> &'s Visit<'a> {
+        match self {
+            Self::Call(at) => &scan.calls[at],
+            Self::Reference(at) => &scan.expressions[at],
         }
     }
-    for reference in &scan.expressions {
-        if let [receiver, colons, method] = reference.node.children.as_slice()
-            && colons.kind == "'::'"
-            && let Some(body) = method_owner(&reference.ancestors, Some(&text(receiver)), &text(method))
-        {
-            sites.entry((body.span.start_offset(), text(method))).or_default().push(place(reference, subject));
+}
+
+/// Where each method of the file is called, or referred to as a function: read once for the file,
+/// when a field first asks.
+fn call_sites<'s>(scan: &'s Scan<'_>) -> &'s BTreeMap<MethodKey, Vec<Site>> {
+    scan.sites.get_or_init(|| {
+        let mut sites: BTreeMap<MethodKey, Vec<Site>> = BTreeMap::new();
+        for (at, call) in scan.calls.iter().enumerate() {
+            if let Some((body, method)) = called_method(call) {
+                sites.entry((body.span.start_offset(), method)).or_default().push(Site::Call(at));
+            }
         }
-    }
-    sites
+        for (at, reference) in scan.expressions.iter().enumerate() {
+            if let [receiver, colons, method] = reference.node.children.as_slice()
+                && colons.kind == "'::'"
+                && let Some(body) = method_owner(&reference.ancestors, Some(&text(receiver)), &text(method))
+            {
+                sites.entry((body.span.start_offset(), text(method))).or_default().push(Site::Reference(at));
+            }
+        }
+        sites
+    })
 }
 
 fn only_safe(sites: &[Place], safe: &BTreeSet<MethodKey>) -> bool {

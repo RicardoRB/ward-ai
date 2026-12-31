@@ -56,7 +56,39 @@ fn cancels_interrupting(call: &SyntaxNode) -> bool {
 
 fn has_no_thread(names: &Names, call: &Visit<'_>) -> bool {
     let receiver = call.parent().and_then(call_on).map(|(receiver, _)| receiver);
-    receiver.is_some_and(|receiver| completable(names, call, receiver, DEPTH)) || own_types::no_future(call)
+    receiver.is_some_and(|receiver| completable(names, call, receiver, DEPTH) || from_factory(call, receiver)) || own_types::no_future(call)
+}
+
+fn takes_a_task(call: &SyntaxNode) -> bool {
+    call_arguments(call).iter().any(|argument| argument.children.iter().any(|c| c.kind == "lambdaExpression" || c.kind == "'::'"))
+}
+
+/// How the name of a factory of a future that is already done starts, such as `immediateFuture`.
+const ALREADY_DONE: [&str; 6] = ["immediate", "completed", "failed", "constant", "successful", "cancelled"];
+
+/// Whether the future is what a static factory of another type returns, straight or through a local
+/// that keeps it, and the factory says that it is already done: it has no task to interrupt. Any
+/// other factory, also one of the project, may have started one.
+fn from_factory(at: &Visit<'_>, expression: &SyntaxNode) -> bool {
+    let expression = unwrapped(expression);
+    if let Some(written) = plain_name(expression) {
+        return match resolve(at, &written) {
+            Some(Binding::Local { value: Some(value), scope }) if !reassigned(scope, &written) => factory_call(at, value),
+            _ => false,
+        };
+    }
+    factory_call(at, expression)
+}
+
+fn factory_call(at: &Visit<'_>, expression: &SyntaxNode) -> bool {
+    let [receiver, dot, call] = unwrapped(expression).children.as_slice() else { return false };
+    if dot.kind != "'.'" || call.kind != "methodCall" || !ALREADY_DONE.iter().any(|start| call_name(call).starts_with(start)) || takes_a_task(call) {
+        return false;
+    }
+    let written = text(receiver);
+    let simple = written.rsplit('.').next().unwrap_or_default();
+    let type_name = simple.starts_with(|c: char| c.is_ascii_uppercase()) && simple.contains(|c: char| c.is_ascii_lowercase());
+    type_name && !written.contains('(') && resolve(at, &written).is_none()
 }
 
 fn is_completable_name(names: &Names, written: &str) -> bool {

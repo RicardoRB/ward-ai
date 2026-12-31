@@ -1,7 +1,8 @@
 //! The type facts of one file, looked up by span.
 
+use super::callables::AskableCallables;
 use super::asked::{AskedSpans, OwnSpans};
-use super::facts::{Lambdas, CallTarget, ConstantValue, FieldRef, More, BuildTargets, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{CallTarget, ConstantValue, FieldRef, More, BuildTargets, Lambdas, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -24,6 +25,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
+    pub(super) callables: Option<AskableCallables>,
     build: Option<Arc<BuildTargets>>,
     /// The spans these facts are restricted to, when they were asked for several rules at once.
     own: Option<OwnSpans>,
@@ -31,7 +33,7 @@ pub struct UnitTypeFacts {
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.visible().eq(other.visible()) && self.project == other.project && self.build == other.build
+        self.visible().eq(other.visible()) && self.project == other.project && self.build == other.build && self.callables == other.callables
     }
 }
 
@@ -40,7 +42,7 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None, build: None, own: None }
+        Self { facts: Arc::new(facts), project: None, build: None, callables: None, own: None }
     }
 
     /// These facts, knowing how the project that builds the file is built.

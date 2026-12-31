@@ -42,6 +42,11 @@ impl Imports {
         Self { package, single, on_demand, ..Self::default() }
     }
 
+    /// The packages and types that imports on demand name, static ones left out.
+    pub(super) fn on_demand(&self) -> &[String] {
+        &self.on_demand
+    }
+
     /// The full name a single-type import gives to a simple name.
     pub(super) fn single_import(&self, simple: &str) -> Option<String> {
         self.single.get(simple).cloned()

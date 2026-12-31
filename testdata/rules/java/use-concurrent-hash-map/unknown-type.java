@@ -6,7 +6,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.StampedLock;
 
-class Written {
+@Component class Written {
   private Map<String, Integer> counts = new HashMap<>();
 
   void run(String word) {
@@ -75,7 +75,7 @@ class TwoLocks {
   }
 }
 
-class ThroughViews {
+@Component class ThroughViews {
   private final Map<String, Long> open = new HashMap<>();
   private final Map<String, Long> done = new HashMap<>();
 
@@ -106,7 +106,7 @@ class Listener {
   }
 }
 
-class Referenced {
+@Component class Referenced {
   private final Map<String, String> entries = new HashMap<>();
 
   void copy(Map<String, String> source) {
@@ -114,7 +114,7 @@ class Referenced {
   }
 }
 
-class Subscribed {
+@Component class Subscribed {
   private final Map<String, String> entries = new HashMap<>();
 
   Subscribed(EventBus bus) {
@@ -126,7 +126,7 @@ class Subscribed {
   }
 }
 
-class Callbacks {
+@Component class Callbacks {
   private final Map<String, String> events = new HashMap<>();
   private final Map<String, String> pairs = new HashMap<>();
   private static final Map<String, String> WARM = new HashMap<>();
@@ -246,7 +246,7 @@ class Stranger {
   }
 }
 
-class HandedOver {
+@Component class HandedOver {
   private static final Map<String, Integer> COUNTS = new HashMap<>();
   private final Map<String, Integer> nested = new HashMap<>();
 
@@ -588,7 +588,7 @@ class ParameterLock {
   }
 }
 
-class LockFromACall {
+@Component class LockFromACall {
   private final Map<String, Integer> entries = new HashMap<>();
 
   void add(String key) {
@@ -848,5 +848,20 @@ class ReadSideGivenInTheConstructor {
     } finally {
       read.unlock();
     }
+  }
+}
+
+class CheckedArgument {
+  private final Map<String, Long> seen = new HashMap<>();
+
+  synchronized void add(String key) {
+    if (key == null) {
+      throw new IllegalArgumentException("key");
+    }
+    seen.put(key, 1L);
+  }
+
+  Long get(String key) {
+    return seen.get(key);
   }
 }

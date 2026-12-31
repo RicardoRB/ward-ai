@@ -35,12 +35,14 @@ pub fn nullable_constructor() -> FindBoxed {
 
 /// Annotations that apply to the declaration only: on an array they say that the array may be
 /// `null`, which is what a primitive array can be.
-const DECLARATION_ONLY: [&str; 5] = [
+const DECLARATION_ONLY: [&str; 7] = [
     "javax.annotation.Nullable",
     "jakarta.annotation.Nullable",
     "androidx.annotation.Nullable",
     "android.support.annotation.Nullable",
     "edu.umd.cs.findbugs.annotations.Nullable",
+    "org.springframework.lang.Nullable",
+    "reactor.util.annotation.Nullable",
 ];
 
 fn declaration_only(imports: &BTreeSet<String>, annotation: &SyntaxNode) -> bool {

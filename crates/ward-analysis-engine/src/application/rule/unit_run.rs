@@ -71,7 +71,7 @@ impl<'a> Running<'a> {
         let Some(root) = self.parse(unit, frontend, &mut tree, &mut collector) else {
             return (collector, false);
         };
-        let views = || self.views(unit, self.build(unit, root, frontend));
+        let views = || self.views(unit, self.build(unit, root, frontend), frontend);
         let facts = UnitFacts::new(frontend.type_facts(), rules.iter().copied());
         let read = self.run((unit, root, frontend), (&rules, &facts), &views, &mut collector);
         (collector, read)
@@ -138,7 +138,7 @@ impl<'a> Running<'a> {
     fn group(self, unit: &SourceUnit, ready: &Ready<'a>, group: &[&'a PreparedRule]) -> (RuleRunCollector, bool) {
         let mut collector = RuleRunCollector::default();
         let (Some(frontend), Some(root)) = (ready.frontend, ready.root.as_ref()) else { return (collector, false) };
-        let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone()));
+        let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone(), frontend));
         let read = self.run((unit, root, frontend), (group, &ready.facts), &views, &mut collector);
         (collector, read)
     }
@@ -184,11 +184,12 @@ impl<'a> Running<'a> {
     }
 
     /// Views over `built`, with no related tree read and no work shared yet.
-    fn views(self, unit: &SourceUnit, built: Built) -> UnitViews {
+    fn views(self, unit: &SourceUnit, built: Built, frontend: &FrontendSupport) -> UnitViews {
         UnitViews {
             scopes: built.scopes.map(|(scopes, analysis)| ScopeView::new(scopes, analysis)),
             flow: built.flow.map(|(graphs, related, taint)| FlowView { graphs, related, files: self.related.files_of(unit.path()), taint }),
             work: SharedWork::default(),
+            types: frontend.shared_type_facts(),
         }
     }
 }

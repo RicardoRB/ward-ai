@@ -10,4 +10,8 @@ class Buffers {
 
 class Declared {
   @javax.annotation.Nullable byte[] data;
+
+  public @org.springframework.lang.Nullable byte[] serialize(@reactor.util.annotation.Nullable byte[] header) {
+    return header;
+  }
 }

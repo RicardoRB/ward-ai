@@ -4,6 +4,7 @@ use super::digest::sha256;
 use super::codec::{decode, encode};
 use super::entry::{self, FileEntry};
 use super::{Dialect, Frontends, Source};
+use crate::domain::types::opaque;
 use crate::domain::types::classes::JvmLibrary;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -12,7 +13,7 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, ProjectContext};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "10";
+const FORMAT: &str = "13";
 
 /// A Java or Kotlin file of the project and the digest of its text.
 pub(super) struct File<'a> {
@@ -99,7 +100,10 @@ impl<'a> Loader<'a> {
     /// Reads the classes of `file` from its tree and stores the entry of a file with no diagnostics.
     fn classes(&self, file: &File<'_>, parsed: &Parsed, names: &[String], known: &HashSet<&str>) -> FileEntry {
         let exists = |name: &str| known.contains(name) || self.library.exists(name);
-        let entry = entry::read(file.dialect, file.unit.path(), &parsed.tree, names.to_vec(), &exists);
+        let mut entry = entry::read(file.dialect, file.unit.path(), &parsed.tree, names.to_vec(), &exists);
+        if !parsed.clean {
+            opaque::distrust(&mut entry.declarations, file.unit.text());
+        }
         if let Some(cache) = self.cache.filter(|_| parsed.clean) {
             cache.write(&stored_key(self.release, file), &encode(&entry));
         }
@@ -148,6 +152,6 @@ fn joined(file: &File<'_>, seen: Seen, settled: Option<(FileEntry, Option<Syntax
         (Seen::Stored(_), Some((entry, tree))) => (entry, tree),
         (Seen::Parsed(..), None) => return None,
     };
-    let source = Source { dialect: file.dialect, text: Some(file.text.clone()), tree: Mutex::new(tree) };
+    let source = Source { dialect: file.dialect, text: Some(file.text.clone()), tree: Mutex::new(tree), written: Arc::new(entry.written.iter().cloned().collect()) };
     Some((file.unit.path().to_owned(), source, entry))
 }

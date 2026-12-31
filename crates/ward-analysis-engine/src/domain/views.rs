@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
+use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::scope::UnitScopes;
 
 /// The scopes of a unit and the analysis that built them.
@@ -223,6 +223,9 @@ pub struct UnitViews {
     pub flow: Option<FlowView>,
     /// What the checks of the unit share.
     pub work: SharedWork,
+    /// The type facts of the unit's language, for a check that asks them about a few places only;
+    /// those a check reads of many it declares in its `needs`.
+    pub types: Option<Arc<dyn TypeFacts>>,
 }
 
 #[cfg(test)]
