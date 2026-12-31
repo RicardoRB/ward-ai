@@ -14,3 +14,8 @@ for (i, x) in queue.enumerated() {}
 for pair in queue.enumerated() {}
 for (i, (a, b)) in queue.enumerated() {}
 let marks = queue.enumerated().map { $0.offset }
+for (_, x) in queue.enumerated().filter({ $0.0 % 2 == 0 }) {}
+for (_, x) in queue.enumerated().sorted(by: { a, b in a.0 > b.0 }) {}
+for (_, x) in queue.enumerated().filter({ $0 % 2 == 0 && $1 != nil }) {}
+for (_, x) in queue.enumerated().filter({ pair in keep(pair) }) {}
+for (i, _) in queue.enumerated().filter({ $0.1.ok }) {}

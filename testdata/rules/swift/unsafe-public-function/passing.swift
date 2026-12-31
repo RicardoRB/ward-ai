@@ -41,3 +41,8 @@ public func watchByName(_ box: Box) {
   let callback: @convention(c) (UnsafeMutableRawPointer?) -> Void = changed
   install(callback)
 }
+
+public func written(_ box: Box) {
+  let cb: @convention(c) (UnsafeRawPointer) -> Void = { q in _ = Unmanaged<Box>.fromOpaque(q) }
+  install(cb)
+}

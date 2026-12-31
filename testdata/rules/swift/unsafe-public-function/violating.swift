@@ -59,3 +59,33 @@ public func nestedButCalledHere(_ raw: UnsafeRawPointer) -> AnyObject {
   }
   return read(raw)
 }
+
+public func swiftCallbackType(_ p: Int) {
+  let cb: URLSessionCallback = { q in _ = unsafeBitCast(q, to: Int.self) }
+  cb(p)
+}
+
+public func calledConstant(_ raw: UnsafeRawPointer) {
+  let observe: CFRunLoopObserverCallBack = { _, _, info in
+    _ = Unmanaged<AnyObject>.fromOpaque(info!).takeUnretainedValue()
+  }
+  observe(nil, .entry, raw)
+}
+
+public func calledNested(_ raw: UnsafeRawPointer) {
+  func read(_ info: UnsafeRawPointer) {
+    _ = Unmanaged<AnyObject>.fromOpaque(info).takeUnretainedValue()
+  }
+  let callback: @convention(c) (UnsafeRawPointer) -> Void = read
+  install(callback)
+  read(raw)
+}
+
+public func calledMember(_ raw: UnsafeMutableRawPointer) {
+  var context = CFRunLoopSourceContext(version: 0, release: { Unmanaged<AnyObject>.fromOpaque($0!).release() })
+  context.release?(raw)
+}
+
+public func projectContext(_ raw: UnsafeRawPointer) {
+  register(StoreContext(version: 2, copyDescription: { _ = Unmanaged<AnyObject>.fromOpaque(raw) }))
+}

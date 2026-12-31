@@ -26,6 +26,42 @@ const UNSAFE: [&str; 16] = [
     "withUnsafeMutableBufferPointer",
 ];
 
+/// The callback types of the C frameworks of Apple.
+const C_CALLBACK_TYPES: [&str; 16] = [
+    "SCNetworkReachabilityCallBack",
+    "SCDynamicStoreCallBack",
+    "SCPreferencesCallBack",
+    "CFMachPortCallBack",
+    "CFMachPortInvalidationCallBack",
+    "CFSocketCallBack",
+    "CFRunLoopObserverCallBack",
+    "CFRunLoopTimerCallBack",
+    "CFNotificationCallback",
+    "CFFileDescriptorCallBack",
+    "CFMessagePortCallBack",
+    "CFReadStreamClientCallBack",
+    "CFWriteStreamClientCallBack",
+    "FSEventStreamCallback",
+    "CGEventTapCallBack",
+    "CVDisplayLinkOutputCallback",
+];
+
+/// The context structures of those frameworks, whose callbacks C calls.
+const C_CONTEXTS: [&str; 12] = [
+    "SCNetworkReachabilityContext",
+    "SCDynamicStoreContext",
+    "SCPreferencesContext",
+    "CFRunLoopSourceContext",
+    "CFRunLoopObserverContext",
+    "CFRunLoopTimerContext",
+    "CFSocketContext",
+    "CFMachPortContext",
+    "CFMessagePortContext",
+    "CFFileDescriptorContext",
+    "CFStreamClientContext",
+    "FSEventStreamContext",
+];
+
 /// The members of a Core Foundation style context that C calls.
 const CONTEXT_CALLBACKS: [&str; 3] = ["retain", "release", "copyDescription"];
 
@@ -83,14 +119,13 @@ impl Declared {
         Self { types, c_functions }
     }
 
-    /// Whether a written type is a C function: by its convention, or by the name a C framework
-    /// gives a callback type, `CFRunLoopObserverCallBack`, which the file does not declare.
-    fn is_c_function(&self, written: &str) -> bool {
-        let name = written.trim_end_matches(['?', '!']);
-        let framework = name.chars().take(2).filter(char::is_ascii_uppercase).count() == 2;
-        written.contains("@convention(c)")
+    /// Whether a written type is a C function: by its convention, by an alias of the file that has
+    /// it, or by the name a C framework gives a callback type that the file does not declare.
+    fn is_c_function(&self, annotation: &str) -> bool {
+        let name = annotation.trim_start_matches(':').trim_end_matches(['?', '!']);
+        annotation.contains("@convention(c)")
             || self.c_functions.contains(name)
-            || framework && !self.types.contains(name) && ["CallBack", "Callback"].iter().any(|end| name.ends_with(end))
+            || C_CALLBACK_TYPES.contains(&name) && !self.types.contains(name)
     }
 
     /// The values that `node` hands to C as a callback: what a constant of a C function type
@@ -99,16 +134,17 @@ impl Declared {
         match node.kind.as_str() {
             "pattern_initializer" => {
                 let typed = child(node, "pattern")
-                    .is_some_and(|pattern| descendants(pattern, "type_annotation").iter().any(|a| child(a, "type_").is_some_and(|t| self.is_c_function(&compact(t)))));
+                    .is_some_and(|pattern| descendants(pattern, "type_annotation").iter().any(|a| self.is_c_function(&compact(a))));
                 child(node, "initializer").filter(|_| typed).and_then(|i| child(i, "expression")).into_iter().collect()
             }
-            "postfix_expression" => context_callbacks(node),
+            "postfix_expression" => self.context_callbacks(node),
             _ => Vec::new(),
         }
     }
 
     /// The parts of `body` that only C calls: the closures it hands over, and the nested functions
-    /// it hands over by name.
+    /// it hands over by name. None when the body also calls or keeps one of them, since an argument
+    /// of the public function can then reach it.
     fn called_by_c<'a>(&self, body: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
         let mut found = Vec::new();
         let mut handed = HashSet::new();
@@ -116,6 +152,25 @@ impl Declared {
         found.extend(descendants(body, "function_declaration").into_iter().filter(|nested| {
             child(nested, "function_name").is_some_and(|name| handed.contains(&compact(name)))
         }));
+        let mut names = handed;
+        let mut contexts = Vec::new();
+        for binding in descendants(body, "pattern_initializer") {
+            let Some(value) = child(binding, "initializer").and_then(|i| child(i, "expression")) else { continue };
+            let Some(name) = child(binding, "pattern").and_then(|p| leaves(p).first().copied()).and_then(token) else { continue };
+            if !self.callback_value(binding).is_empty() {
+                names.insert(name.to_owned());
+            }
+            if C_CONTEXTS.iter().any(|context| compact(value).starts_with(&format!("{context}("))) {
+                contexts.push(name.to_owned());
+            }
+        }
+        let written = compact(body);
+        let calls_a_member = contexts.iter().any(|context| {
+            CONTEXT_CALLBACKS.iter().any(|member| written.contains(&format!("{context}.{member}")))
+        });
+        if calls_a_member || used_otherwise(body, &found, &names, self) {
+            return Vec::new();
+        }
         found
     }
 
@@ -130,6 +185,42 @@ impl Declared {
         }
         node.children.iter().for_each(|child| self.collect_handed(child, closures, names));
     }
+
+    /// The `retain:`, `release:` and `copyDescription:` of a context of a C framework.
+    fn context_callbacks<'a>(&self, call: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
+        let [callee, arguments] = call.children.as_slice() else { return Vec::new() };
+        let context = compact(callee);
+        if arguments.kind != "function_call_argument_clause" || !C_CONTEXTS.contains(&context.as_str()) || self.types.contains(&context) {
+            return Vec::new();
+        }
+        descendants(arguments, "function_call_argument")
+            .into_iter()
+            .filter(|argument| {
+                leaves(argument).first().copied().and_then(token).is_some_and(|label| CONTEXT_CALLBACKS.contains(&label))
+            })
+            .filter_map(|argument| argument.children.last())
+            .collect()
+    }
+}
+
+/// Whether `node` writes one of `names` other than to declare it, to hand it over as an argument,
+/// or to start a C constant with it; the parts that C calls are left aside.
+fn used_otherwise(node: &SyntaxNode, skipped: &[&SyntaxNode], names: &HashSet<String>, declared: &Declared) -> bool {
+    if skipped.iter().any(|part| std::ptr::eq(*part, node)) {
+        return false;
+    }
+    let handed_over = match node.kind.as_str() {
+        "function_call_argument" => node.children.last().is_some_and(|value| names.contains(&compact(value))),
+        "pattern" | "function_name" => true,
+        "pattern_initializer" => {
+            declared.callback_value(node).first().is_some_and(|value| names.contains(&compact(value)))
+        }
+        _ => false,
+    };
+    if handed_over {
+        return false;
+    }
+    token(node).is_some_and(|text| names.contains(text)) || node.children.iter().any(|child| used_otherwise(child, skipped, names, declared))
 }
 
 /// Whether `node` uses unchecked memory outside the parts in `skipped`.
@@ -138,22 +229,4 @@ fn uses_unchecked(node: &SyntaxNode, skipped: &[&SyntaxNode]) -> bool {
         return false;
     }
     token(node).is_some_and(|text| UNSAFE.contains(&text)) || node.children.iter().any(|child| uses_unchecked(child, skipped))
-}
-
-/// The `retain:`, `release:` and `copyDescription:` of a `…Context(version:…)` of a C framework.
-fn context_callbacks(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let [callee, arguments] = call.children.as_slice() else { return Vec::new() };
-    if arguments.kind != "function_call_argument_clause" || !compact(callee).ends_with("Context") {
-        return Vec::new();
-    }
-    let arguments = descendants(arguments, "function_call_argument");
-    let label = |argument: &SyntaxNode| leaves(argument).first().copied().and_then(token).map(str::to_owned);
-    if !arguments.first().is_some_and(|first| label(first).as_deref() == Some("version")) {
-        return Vec::new();
-    }
-    arguments
-        .into_iter()
-        .filter(|argument| label(argument).is_some_and(|label| CONTEXT_CALLBACKS.contains(&label.as_str())))
-        .filter_map(|argument| argument.children.last())
-        .collect()
 }

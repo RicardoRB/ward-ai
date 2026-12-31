@@ -62,6 +62,7 @@ pub mod self_references;
 pub mod sequences;
 pub mod setter_requirements;
 pub mod sources;
+pub mod enumerated;
 pub mod unsafe_public;
 pub mod xct_matchers;
 pub mod support;

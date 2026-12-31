@@ -19,3 +19,9 @@ func countedInside(xs: [Int]) {
 func orderedByElement(xs: [Int]) {
     for (_, x) in xs.enumerated().sorted(by: { $0.element < $1.element }) { print(x) }
 }
+
+func readsElementsOnly(xs: [Int]) {
+    for (_, x) in xs.enumerated().sorted(by: { a, b in a.element < b.element }) { print(x) }
+    for (_, x) in xs.enumerated().filter({ $0.element.digits.contains(where: { $0 > 1 }) }) { print(x) }
+    for (_, x) in xs.enumerated().filter({ (pair: (offset: Int, element: Int)) -> Bool in pair.1 > 0 }) { print(x) }
+}

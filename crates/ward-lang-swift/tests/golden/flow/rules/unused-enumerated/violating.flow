@@ -43,3 +43,36 @@ B3 [for_header@20, expression@20] -> B2
   s:call sorted@xs.enumerated()(1)
   s:call print(1)
 B4 [empty] -> B1
+== readsElementsOnly(1)
+graph readsElementsOnly(1)
+B0 [entry] -> B2
+  p:xs
+  s:param xs @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@24, expression@24] -> B2
+  r:xs r:a r:b w:_ w:x r:x
+  s:call enumerated@xs:Int(0)
+  s:member element@a(1)
+  s:member element@b(1)
+  s:call sorted@xs.enumerated()(1)
+  s:call print(1)
+B4 [empty] -> B5
+B5 [empty] -> B6:true B7:false
+B6 [for_header@25, expression@25] -> B5
+  r:xs w:_ w:x r:x
+  s:call enumerated@xs:Int(0)
+  s:member element@$0(1)
+  s:member digits@$0.element(1)
+  s:call contains@$0.element.digits(1)
+  s:call filter@xs.enumerated()(1)
+  s:call print(1)
+B7 [empty] -> B8
+B8 [empty] -> B9:true B10:false
+B9 [for_header@26, expression@26] -> B8
+  r:xs r:pair w:_ w:x r:x
+  s:call enumerated@xs:Int(0)
+  s:member 1@pair(1)
+  s:call filter@xs.enumerated()(1)
+  s:call print(1)
+B10 [empty] -> B1

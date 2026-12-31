@@ -1,6 +1,7 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
 pub mod taint;
 
+use crate::domain::checks::enumerated::UnusedEnumerated;
 use crate::domain::checks::unsafe_public::UnsafePublicFunction;
 use crate::domain::checks::discardable;
 use crate::domain::checks::distance;
@@ -342,6 +343,13 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let message = body.required("message")?;
             Ok(BuiltCheck::Unit(Box::new(UnsafePublicFunction { message })))
+        }),
+    );
+    checks.insert(
+        "swift-unused-enumerated".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnusedEnumerated { message })))
         }),
     );
     checks.insert(
