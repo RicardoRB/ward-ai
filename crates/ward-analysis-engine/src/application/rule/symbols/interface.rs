@@ -8,12 +8,13 @@ use ward_analysis_api::domain::ir::{FileSummary, Symbol};
 /// A public declaration that only its module spells: its file, its module and itself.
 pub(super) type Candidate<'a> = (&'a str, String, &'a Symbol);
 
-/// The requirements of the common protocols of the standard library, as its sources declare them;
-/// those with none could make no member a witness. Any other protocol or class from outside the
+/// The requirements of the common protocols of the standard library, SwiftUI, Combine and
+/// Foundation, as their sources or reference pages declare them; those with none could make no member a witness. Any other protocol or class from outside the
 /// project may require every member.
-const STANDARD: [(&str, &[&str]); 14] = [
+const STANDARD: [(&str, &[&str]); 20] = [
     ("Any", &[]),
     ("AnyObject", &[]),
+    ("CaseIterable", &["AllCases", "allCases"]),
     ("Codable", &["encode", "init"]),
     ("Comparable", &["==", "<", "<=", ">", ">="]),
     ("Copyable", &[]),
@@ -25,7 +26,12 @@ const STANDARD: [(&str, &[&str]); 14] = [
     ("Error", &[]),
     ("Hashable", &["==", "hash", "hashValue"]),
     ("Identifiable", &["ID", "id"]),
+    ("LocalizedError", &["errorDescription", "failureReason", "helpAnchor", "recoverySuggestion"]),
+    ("ObservableObject", &["ObjectWillChangePublisher", "objectWillChange"]),
+    ("RawRepresentable", &["RawValue", "init", "rawValue"]),
     ("Sendable", &[]),
+    ("View", &["Body", "body"]),
+    ("ViewModifier", &["Body", "Content", "body"]),
 ];
 
 fn standard_requirements(name: &str) -> Option<&'static [&'static str]> {
@@ -47,6 +53,8 @@ pub(super) struct Interface<'a> {
     overrides: BTreeSet<(&'a str, &'a str)>,
     owners: BTreeMap<(&'a str, &'a str), &'a str>,
     conforms: BTreeMap<&'a str, BTreeSet<&'a str>>,
+    /// The public protocols and what each requires.
+    protocols: BTreeSet<&'a str>,
     requirements: BTreeSet<(&'a str, &'a str)>,
     members: BTreeMap<&'a str, BTreeSet<&'a str>>,
     classes: BTreeSet<&'a str>,
@@ -77,22 +85,25 @@ impl<'a> Interface<'a> {
         let pair = rest.split_once(':');
         match (kind, pair) {
             ("api", Some((kind, rest))) => {
-                if let Some((chain, name)) = rest.split_once(':') {
-                    let chain = chain.split(',').filter(|place| !place.is_empty()).map(|place| (path, place)).collect();
-                    self.exposed.push(Exposed { kind, chain, name });
+                if let Some((chain, names)) = rest.split_once(':') {
+                    let chain: Vec<_> = chain.split(',').filter(|place| !place.is_empty()).map(|place| (path, place)).collect();
+                    self.exposed.extend(names.split(',').map(|name| Exposed { kind, chain: chain.clone(), name }));
                 }
             }
-            ("owner", Some((place, owner))) => {
-                self.owners.insert((path, place), owner);
+            ("owner", Some((owner, places))) => {
+                self.owners.extend(places.split(',').map(|place| ((path, place), owner)));
             }
-            ("conforms", Some((owner, name))) => {
-                self.conforms.entry(owner).or_default().insert(name);
+            ("conforms", Some((owner, names))) => {
+                self.conforms.entry(owner).or_default().extend(names.split(','));
             }
-            ("requires", Some(requirement)) => {
-                self.requirements.insert(requirement);
+            ("requires", Some((protocol, names))) => {
+                self.requirements.extend(names.split(',').map(|name| (protocol, name)));
             }
-            ("member", Some((owner, name))) => {
-                self.members.entry(owner).or_default().insert(name);
+            ("member", Some((owner, names))) => {
+                self.members.entry(owner).or_default().extend(names.split(','));
+            }
+            ("protocol", None) => {
+                self.protocols.insert(rest);
             }
             ("pinned", None) => {
                 self.pinned.insert((path, rest));
@@ -150,10 +161,9 @@ impl<'a> Interface<'a> {
         }
     }
 
-    /// Whether another module uses a public member of an extension of the protocol `name`.
+    /// Whether another module uses a public member of an extension of the public protocol `name`.
     fn used_through(&self, path: &str, name: &str, outside: &dyn Fn(&str, &str) -> bool) -> bool {
-        self.members.get(name).into_iter().flatten().any(|member| outside(path, member))
-            && self.requirements.iter().any(|(protocol, _)| *protocol == name)
+        self.protocols.contains(name) && self.members.get(name).into_iter().flatten().any(|member| outside(path, member))
     }
 
     /// Whether the member `symbol` may be a witness or an override, which must be as visible as
@@ -166,7 +176,8 @@ impl<'a> Interface<'a> {
         let name = last_component(&symbol.name);
         let overrides = self.overrides.contains(&(path, at.as_str()));
         self.ancestors(owner).into_iter().any(|ancestor| {
-            !self.types.contains(ancestor) && standard_requirements(ancestor).is_none_or(|names| names.contains(&name))
+            // an extension of a type from outside the project owes it nothing
+            ancestor != *owner && !self.types.contains(ancestor) && standard_requirements(ancestor).is_none_or(|names| names.contains(&name))
                 || self.requirements.contains(&(ancestor, name)) && !pending.contains(ancestor)
                 || overrides && ancestor != *owner && self.members.get(ancestor).is_some_and(|members| members.contains(name))
         })

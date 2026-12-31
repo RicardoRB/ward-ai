@@ -4,7 +4,7 @@
 //! among the used names of the summary, each with a prefix that no identifier has.
 use super::{IDENTIFIER, TYPE_NAMES, last_component};
 use crate::domain::checks::trees::text_of;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A type name a public signature writes: `api:type:<chain>:<name>`.
@@ -90,7 +90,27 @@ struct Head {
 pub(super) fn facts(root: &SyntaxNode) -> BTreeSet<String> {
     let mut facts = BTreeSet::new();
     walk(root, &Around::default(), &mut facts);
-    facts
+    shared(facts)
+}
+
+/// The kinds of fact that end in a name after what several of them share.
+const LISTS: [&str; 7] = ["api:type:", "api:value:", "api:super:", "conforms:", "member:", "owner:", "requires:"];
+
+/// Joins the facts that differ only in their last name, `kind:shared:one,two`, so that what they
+/// share is held once.
+fn shared(facts: BTreeSet<String>) -> BTreeSet<String> {
+    let mut lists: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut joined = BTreeSet::new();
+    for fact in &facts {
+        match fact.rsplit_once(':').filter(|_| LISTS.iter().any(|kind| fact.starts_with(kind))) {
+            Some((shared, name)) => lists.entry(shared).or_default().push(name),
+            None => {
+                joined.insert(fact.clone());
+            }
+        }
+    }
+    joined.extend(lists.into_iter().map(|(shared, names)| format!("{shared}:{}", names.join(","))));
+    joined
 }
 
 fn walk(node: &SyntaxNode, around: &Around, facts: &mut BTreeSet<String>) {
@@ -117,7 +137,7 @@ fn declaration(node: &SyntaxNode, around: &Around, facts: &mut BTreeSet<String>)
     let is_type = matches!(node.kind.as_str(), "class_declaration" | "struct_declaration" | "enum_declaration" | "protocol_declaration" | "actor_declaration");
     let extension = node.kind == "extension_declaration";
     let name = if extension { extended_name(node) } else { declared_name(node) };
-    type_facts(node, name.as_deref(), facts);
+    type_facts(node, name.as_deref(), access == Access::Public, facts);
     let mut chain = around.chain.clone();
     if let Some(place) = name_node(node).filter(|_| access == Access::Public && !extension) {
         let place = format!("{}.{}", place.span.start_line(), place.span.start_column());
@@ -152,10 +172,11 @@ fn declaration(node: &SyntaxNode, around: &Around, facts: &mut BTreeSet<String>)
     }
 }
 
-/// What an inheritance clause and a declaration of a protocol or class say of `name`.
-fn type_facts(node: &SyntaxNode, name: Option<&str>, facts: &mut BTreeSet<String>) {
+/// What an inheritance clause and a declaration of a protocol or class say of `name`. Only a public
+/// protocol makes its witnesses public.
+fn type_facts(node: &SyntaxNode, name: Option<&str>, public: bool, facts: &mut BTreeSet<String>) {
     conformances(node, name, facts);
-    if node.kind == "protocol_declaration" {
+    if node.kind == "protocol_declaration" && public {
         requirements(node, name.unwrap_or_default(), facts);
     }
     if node.kind == "class_declaration" {
@@ -173,7 +194,7 @@ fn declared_facts(place: &str, head: &Head, owner: &str, facts: &mut BTreeSet<St
         facts.insert(format!("override:{place}"));
     }
     if !owner.is_empty() {
-        facts.insert(format!("owner:{place}:{owner}"));
+        facts.insert(format!("owner:{owner}:{place}"));
     }
 }
 
@@ -246,13 +267,28 @@ fn signature(node: &SyntaxNode, chain: &[String], facts: &mut BTreeSet<String>) 
     // superclass is told apart by the engine, which knows the classes of the project
     for child in &node.children {
         match child.kind.as_str() {
-            "type_inheritance_clause" if node.kind == "class_declaration" => names(child, &mut |name| add(facts, "api:super", chain, name)),
+            "type_inheritance_clause" if node.kind == "class_declaration" => superclass(child, chain, facts),
             "type_inheritance_clause" if container => {}
             kind if TYPE_BODIES.contains(&kind) || ENUM_STYLES.contains(&kind) || TYPE_NAMES.contains(&kind) => {}
             _ if property => property_types(child, chain, facts),
             _ => signature_part(child, chain, facts),
         }
     }
+}
+
+/// The names of the inheritance clause of a class: the superclass is among the listed types, and
+/// their generic arguments are types the class exposes.
+fn superclass(node: &SyntaxNode, chain: &[String], facts: &mut BTreeSet<String>) {
+    if node.kind == "generic_argument_clause" {
+        names(node, &mut |name| add(facts, TYPE_FACT, chain, name));
+        return;
+    }
+    if node.kind == IDENTIFIER
+        && let Some(name) = node.fields.get("text")
+    {
+        add(facts, "api:super", chain, name);
+    }
+    node.children.iter().for_each(|child| superclass(child, chain, facts));
 }
 
 fn signature_part(node: &SyntaxNode, chain: &[String], facts: &mut BTreeSet<String>) {
@@ -263,7 +299,12 @@ fn signature_part(node: &SyntaxNode, chain: &[String], facts: &mut BTreeSet<Stri
         names(node, &mut |name| add(facts, VALUE_FACT, chain, name));
         return;
     }
-    if matches!(node.kind.as_str(), "external_parameter_name" | "local_parameter_name" | "attributes" | "function_name") {
+    // a result builder or property wrapper of a parameter is part of the signature
+    if node.kind == "attributes" {
+        all_identifiers(node, &mut |name| add(facts, TYPE_FACT, chain, name));
+        return;
+    }
+    if matches!(node.kind.as_str(), "external_parameter_name" | "local_parameter_name" | "function_name") {
         return;
     }
     if node.kind == IDENTIFIER

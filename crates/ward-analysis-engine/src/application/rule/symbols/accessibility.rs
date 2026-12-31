@@ -32,6 +32,8 @@ pub(super) fn findings(
             .used_names
             .iter()
             .map(|name| name.strip_prefix(CONFORMANCE_PREFIX).unwrap_or(name))
+            // the facts of the interface are no spelled names
+            .filter(|name| !name.contains(':'))
             .collect();
         for name in spelled {
             users.entry(name.to_owned()).or_default().push(&summary.path);

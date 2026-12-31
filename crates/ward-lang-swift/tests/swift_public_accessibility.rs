@@ -116,3 +116,43 @@ fn what_inlinable_code_default_values_and_the_runtime_use_stays_public() {
     let app = "import Kit\nouter()\nshown()\n_ = (Bridge.self, Model.self)\n";
     assert!(reported("", kit, spelled, app).is_empty());
 }
+
+#[test]
+fn members_that_owe_nothing_to_a_type_from_outside_or_an_internal_protocol_are_reported() {
+    let kit = "extension String { public func trimmedTwice() {} }\n\
+        protocol Loading { func load() }\n\
+        public struct Loader: Loading { public func load() {} }\n";
+    let spelled = "\"\".trimmedTwice()\nLoader().load()";
+    let app = "import Kit\n_ = Loader.self\n";
+    assert_eq!(reported("", kit, spelled, app), ["load", "trimmedTwice"]);
+}
+
+#[test]
+fn a_witness_of_a_common_protocol_stays_public_and_its_other_members_are_reported() {
+    let kit = "public struct Card: View { public var body: Int { 0 }\n public func flip() {} }\n\
+        public struct Dim: ViewModifier { public func body(content: Content) -> Int { 0 }\n public func dim() {} }\n\
+        public class Store: ObservableObject { public var objectWillChange = 0\n public func save() {} }\n\
+        public enum Kind: CaseIterable { case one\n public static var allCases: [Kind] { [] }\n public func label() {} }\n\
+        public struct Code: RawRepresentable { public var rawValue: Int\n public init(rawValue: Int) { self.rawValue = rawValue }\n public func hex() {} }\n\
+        public struct Failure: LocalizedError { public var errorDescription: String? { nil }\n public func retry() {} }\n";
+    let spelled = "_ = (Card().body, Dim().body, Store().objectWillChange, Kind.allCases, Code(rawValue: 1).rawValue, Failure().errorDescription)\n\
+        Card().flip(); Dim().dim(); Store().save(); Kind.one.label(); Code(rawValue: 1).hex(); Failure().retry()";
+    let app = "import Kit\n_ = (Card.self, Dim.self, Store.self, Kind.self, Code.self, Failure.self)\n";
+    assert_eq!(reported("", kit, spelled, app), ["dim", "flip", "hex", "label", "retry", "save"]);
+}
+
+#[test]
+fn builders_of_parameters_and_generic_arguments_of_a_superclass_stay_public() {
+    let kit = "@resultBuilder public struct Rows { public static func buildBlock() -> Int { 0 } }\n\
+        public struct Table { public init(@Rows content: () -> Int) {} }\n\
+        public struct Root {}\npublic class Host: UIHostingController<Root> {}\n";
+    let spelled = "_ = (Rows.self, Root.self, Rows.buildBlock())";
+    let app = "import Kit\n_ = (Table.self, Host.self)\n";
+    assert!(reported("", kit, spelled, app).is_empty());
+}
+
+#[test]
+fn a_public_protocol_without_requirements_that_another_module_uses_stays_public() {
+    let kit = "public protocol Marked {}\nextension Marked { public func mark() {} }\nextension Int: Marked {}\n";
+    assert!(reported("", kit, "let x: Marked? = nil", "import Kit\n1.mark()\n").is_empty());
+}
