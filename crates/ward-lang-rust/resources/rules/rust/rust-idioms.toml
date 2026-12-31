@@ -353,7 +353,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-needless-range-loop"
 kinds = ["iteratorLoopExpression"]
 shape = [
   "(iteratorLoopExpression 'for' $i@chain 'in' (expression INTEGER_LITERAL/^0$/ '..' (expression $v@chain '.' #len '(' ')')) (^ (expression $v '[' $i ']')))",

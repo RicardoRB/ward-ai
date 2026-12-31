@@ -11,3 +11,7 @@ fn run() -> u32 {
   // _helper() + Holder::_inner()
   helper() + note.len() as u32
 }
+
+fn limits() -> i64 {
+  unsafe { libc::sysconf(libc::_SC_HOST_NAME_MAX) }
+}

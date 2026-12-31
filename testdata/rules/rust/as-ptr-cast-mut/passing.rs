@@ -7,3 +7,13 @@ fn writable(buffer: &mut [u8], shared: &[u8]) -> (*mut u8, *const u8) {
     let _ = (text, c);
     (a, b)
 }
+
+struct Boxed<F> {
+    boxed: NonNull<F>,
+}
+
+impl<F> Boxed<F> {
+    fn overwrite(&mut self, local: NonNull<u8>) -> (*mut F, *mut u8) {
+        (self.boxed.as_ptr() as *mut F, local.as_ptr() as *mut u8)
+    }
+}

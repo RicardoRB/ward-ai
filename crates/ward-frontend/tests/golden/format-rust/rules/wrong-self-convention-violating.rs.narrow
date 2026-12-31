@@ -46,11 +46,38 @@ mod other {
   }
 }
 
-#[derive(Clone, Copy)]
-struct Stamp(u8);
+struct Owned(String);
 
-impl other::Stamp {
-  fn to_bytes(self) -> u8 {
+impl Owned {
+  fn is_blank(self) -> bool {
+    self.0.is_empty()
+  }
+}
+
+mod nested {
+  pub struct Buffer(Vec<u8>);
+}
+
+impl nested::Buffer {
+  fn to_bytes(self) -> Vec<u8> {
     self.0
   }
 }
+
+mod from_below {
+  use super::Label;
+
+  impl Label {
+    fn is_blank(self) -> bool {
+      self.0.is_empty()
+    }
+  }
+
+  impl super::Label {
+    fn to_owned_text(self) -> String {
+      self.0
+    }
+  }
+}
+
+struct Label(String);

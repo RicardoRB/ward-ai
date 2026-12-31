@@ -65,3 +65,27 @@ impl Seconds {
     self.0 / 60
   }
 }
+
+#[derive(Clone, Copy)]
+struct Flags(u8);
+
+impl Flags {
+  fn is_empty(self) -> bool {
+    self.0 == 0
+  }
+
+  fn to_bits(self) -> u8 {
+    self.0
+  }
+}
+
+// Another file declares the type, so it may be `Copy`.
+impl Elsewhere {
+  fn is_ready(self) -> bool {
+    true
+  }
+
+  fn to_raw(self) -> u8 {
+    0
+  }
+}

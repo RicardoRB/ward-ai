@@ -61,3 +61,24 @@ fn page() -> Box<Page> {
 fn wide() -> Box<Wide> {
     make()
 }
+
+// A field of a type that another file declares leaves the size unknown.
+struct Core {
+    driver: Driver,
+}
+
+struct Holds<T> {
+    value: T,
+}
+
+fn core() -> Box<Core> {
+    make()
+}
+
+fn imported() -> Box<Elsewhere> {
+    make()
+}
+
+fn large_argument() -> Box<Holds<[u8; 512]>> {
+    make()
+}
