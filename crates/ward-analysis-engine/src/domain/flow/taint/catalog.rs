@@ -118,8 +118,13 @@ impl GraphCatalog {
     /// The facts of `graphs`.
     #[must_use]
     pub fn of(graphs: &[ControlFlowGraph]) -> Self {
+        Self::of_all(graphs)
+    }
+
+    /// Like `of` for graphs that are not held in one list, which are read where they are.
+    pub fn of_all<'g>(graphs: impl IntoIterator<Item = &'g ControlFlowGraph>) -> Self {
         let mut held = Held::default();
-        let mut facts: Vec<_> = graphs.iter().map(|graph| (identity(graph), GraphFacts::of(graph, &mut held))).collect();
+        let mut facts: Vec<_> = graphs.into_iter().map(|graph| (identity(graph), GraphFacts::of(graph, &mut held))).collect();
         facts.sort_unstable_by_key(|(identity, _)| *identity);
         facts.dedup_by_key(|(identity, _)| *identity);
         log::debug!("event=taint-graph-catalog graphs={}", facts.len());

@@ -418,7 +418,7 @@ pub(super) struct ProjectAnalysis {
     pub(super) bodies: Arc<HashMap<String, MethodBody>>,
     pub(super) summaries: BTreeMap<String, MethodSummary>,
     /// The entries that the summaries give.
-    pub(super) derived: DerivedBase,
+    pub(super) derived: Arc<DerivedBase>,
     pub(super) fields: Fields,
     /// The names of the methods that read a field that is tainted in their class.
     pub(super) readers: BTreeSet<String>,
@@ -464,7 +464,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
         let own: Vec<&ControlFlowGraph> = own.iter().collect();
         callers = callers::of(own.iter().map(|graph| Cow::Borrowed(*graph)), &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
     }
-    let derived = derived_base(&methods, &summaries);
+    let derived = Arc::new(derived_base(&methods, &summaries));
     ProjectAnalysis { bodies: MethodBody::of_all(&methods), summaries, derived, fields, readers, callers, ambiguous }
 }
 

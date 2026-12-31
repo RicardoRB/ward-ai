@@ -14,6 +14,7 @@ mod text;
 
 pub use condition::{AncestorFilter, Condition, ScopeFilter};
 pub use position::{Implicit, Position};
+pub(super) use position::AncestorTexts;
 
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
@@ -92,8 +93,9 @@ impl RuleCheck for ForbiddenNodeCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let root_clear = self.condition.root_clear_for_file(root);
         let nodes = scope::ScopeNodes::default();
+        let texts = AncestorTexts::default();
         self.filter
-            .select_where(root, unit.path(), &|visit| self.condition.holds(visit, root_clear, &nodes) && self.condition.source_ok(visit.node, unit.text()))
+            .select_where(root, unit.path(), &|visit| self.condition.holds(visit, root_clear, &nodes, &texts) && self.condition.source_ok(visit.node, unit.text()))
             .into_iter()
             .map(|visit| {
                 RuleMatch::at(

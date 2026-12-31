@@ -205,6 +205,11 @@ impl TaintSpec {
         candidates.map(move |index| &list[index]).filter(move |entry| entry.matches(site))
     }
 
+    /// Every source entry that `matching` can give for some site, listed and derived.
+    pub(super) fn all_sources(&self) -> impl Iterator<Item = &TaintEntry> {
+        self.sources.iter().chain(self.overlay.iter().flat_map(Overlay::sources))
+    }
+
     /// Whether an entry of some list matches `site`.
     pub(super) fn matches_any(&self, site: &FlowSite) -> bool {
         [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]

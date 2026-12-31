@@ -75,6 +75,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   unresolved one at a time (#1406).
 - The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
   of the file's length (#1406).
+- The check of a very long C# file is faster, with the same findings: the time of `ward:csharp/identifier-underscore` and
+  `ward:csharp/span-instead-of-readonly-span` grew with the square of the file's length (#1406).
 - `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
   installations still get the install script (#1405).
 - The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
@@ -140,6 +142,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   (#1406).
 - A check after an edit takes what each taint rule found about the project's methods from the last full check and
   analyses only the methods that the edit can change, with the same findings (#1406).
+- After an edit, each taint rule reads only the methods that can hold one of its sources, not every method of the
+  project, so the check is faster in a large project, with the same findings (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).

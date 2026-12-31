@@ -5,21 +5,26 @@
 //! method whose summary differed in the round before.
 
 use super::callers::{self, Callers};
-use super::entry::TaintEntry;
 use super::fields::{self, Fields};
 use super::file::{Marker, ProjectAnalysis};
 use super::local::LocalMethod;
 use super::member_lookups::Lookups;
+use super::overlay::{DerivedBase, Overlay};
 use super::project_shared::{GraphParts, Place, Places, ProjectShared};
 use super::shared::Reused;
 use super::stored_rounds::Pass;
 use super::spec::{TaintSpec, baseline};
-use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived, derived_base};
+use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived_base};
 use super::unfollowed::{self, Unfollowed};
 use super::{bound_getters, validating};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind};
+
+mod candidates;
+
+use candidates::Candidates;
 
 /// What a specification changes of graphs marked for no rule, by their place in `Places`.
 #[derive(Default)]
@@ -30,12 +35,13 @@ struct Touched {
     marked: BTreeMap<usize, ControlFlowGraph>,
 }
 
-/// What `spec` changes of the graphs of `places`, whose marked graph `shared_at` gives and whose
-/// graph as it was is the one of `shared` at `position`.
-fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places: &Places, shared_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, position: impl Fn(usize) -> usize) -> Touched {
+/// What `spec` changes of the graphs of `places`, whose marked graph `shared_at` gives, whose
+/// graph as it was is the one of `shared` at `position` and whose sites `read_at` gives as the
+/// marked graph has them for a match.
+fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places: &Places, shared_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, read_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, position: impl Fn(usize) -> usize) -> Touched {
     let mut found = Touched::default();
     let mut followed: BTreeMap<usize, Vec<Place>> = BTreeMap::new();
-    for place in matched(spec, places, &shared_at) {
+    for place in matched(spec, places, &read_at) {
         found.units.insert(place.unit);
         if place.unfollowed {
             followed.entry(place.unit).or_default().push(place);
@@ -77,9 +83,9 @@ pub(super) fn marking<T>(shared: &GraphParts, spec: &TaintSpec, flows: bool, rea
 fn matched<'g>(spec: &TaintSpec, places: &Places, graph_at: &impl Fn(usize) -> Cow<'g, ControlFlowGraph>) -> Vec<Place> {
     let own = spec.has_plain_parameter_sources().then(|| spec.without_parameter_sources()).flatten();
     let spec = own.as_ref().unwrap_or(spec);
-    let mut candidates: Candidates<'_> = BTreeMap::new();
+    let mut candidates = Candidates::new();
     let lists = [&spec.sources, &spec.sinks, &spec.sanitizers, &spec.propagators];
-    lists.into_iter().flatten().for_each(|entry| add_candidates(entry, places, &mut candidates));
+    lists.into_iter().flatten().for_each(|entry| candidates::add(entry, places, &mut candidates));
     // a graph is marked once, however many of its sites are candidates
     let mut read: BTreeMap<usize, Cow<'g, ControlFlowGraph>> = BTreeMap::new();
     let mut matches = |place: &&Place| {
@@ -88,31 +94,6 @@ fn matched<'g>(spec: &TaintSpec, places: &Places, graph_at: &impl Fn(usize) -> C
         site.is_some_and(|site| spec.matches_any(site))
     };
     candidates.into_values().flatten().filter(|place| matches(place)).copied().collect()
-}
-
-/// The places that may hold a site that an entry matches, each list of them once: by the kind and
-/// name of the list, `None` for the annotations.
-type Candidates<'p> = BTreeMap<(Option<FlowSiteKind>, &'p str), &'p [Place]>;
-
-fn add_candidates<'p>(entry: &TaintEntry, places: &'p Places, candidates: &mut Candidates<'p>) {
-    if entry.kind == FlowSiteKind::Parameter {
-        if let Some((annotation, found)) = places.annotated.get_key_value(&entry.name) {
-            candidates.insert((None, annotation), found);
-        }
-        return;
-    }
-    let Some(names) = places.named.get(&entry.kind) else { return };
-    let mut add = |(name, found): (&'p String, &'p Vec<Place>)| {
-        candidates.insert((Some(entry.kind), name), found);
-    };
-    if entry.matches_by_name() {
-        names.get_key_value(&entry.name).into_iter().for_each(add);
-    } else if matches!(entry.kind, FlowSiteKind::StringBuild | FlowSiteKind::Literal) {
-        names.iter().for_each(add);
-    } else {
-        let prefix = entry.name.trim_end_matches('*');
-        names.range(prefix.to_owned()..).take_while(|(name, _)| name.starts_with(prefix)).for_each(&mut add);
-    }
 }
 
 /// `graph` without the marks that say that the calls at `calls` are not followed.
@@ -139,6 +120,8 @@ struct Summarized<'a> {
     fields: Fields,
     readers: BTreeSet<String>,
     callers: Callers,
+    /// The entries that `summaries` give, when the pass has built them.
+    derived: Option<Arc<DerivedBase>>,
 }
 
 /// The project-wide pass of `declared` over the graphs of `shared`; with `flows`, also the fields
@@ -146,7 +129,8 @@ struct Summarized<'a> {
 pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool, pass: Option<Pass<'_, '_>>) -> ProjectAnalysis {
     let spec = &bound_getters::extended(declared, || shared.parts().bound());
     let methods = shared.methods();
-    let found = touched(shared, spec, flows, &methods.places, |unit| Cow::Borrowed(&methods.graphs[unit]), |unit| methods.positions[unit]);
+    let held = |unit: usize| Cow::Borrowed(&methods.graphs[unit]);
+    let found = touched(shared, spec, flows, &methods.places, held, held, |unit| methods.positions[unit]);
     let changed: BTreeMap<usize, LocalMethod> = methods
         .methods
         .values()
@@ -169,12 +153,12 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
     if let Some(pass) = writing {
         pass.write(shared, spec, flows, &changed, &history);
     }
-    let mut result = Summarized { spec, summaries, fields: Fields::new(), readers: BTreeSet::new(), callers: Callers::new() };
+    let mut result = Summarized { spec, summaries, fields: Fields::new(), readers: BTreeSet::new(), callers: Callers::new(), derived: None };
     if flows {
         follow(shared, &rounds, &changed, &history, &mut result);
     }
-    let derived = derived_base(&methods.methods, &result.summaries);
-    let Summarized { summaries, fields, readers, callers, .. } = result;
+    let Summarized { summaries, fields, readers, callers, derived, .. } = result;
+    let derived = derived.unwrap_or_else(|| Arc::new(derived_base(&methods.methods, &summaries)));
     ProjectAnalysis { bodies: shared.parts().bodies(), summaries, derived, fields, readers, callers, ambiguous: shared.parts().ambiguous() }
 }
 
@@ -183,34 +167,59 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
 fn follow(shared: &ProjectShared, rounds: &Rounds<'_>, changed: &BTreeMap<usize, LocalMethod>, history: &History, result: &mut Summarized<'_>) {
     marking(shared.parts(), &baseline(false), true, |marker| {
         let (methods, every, graphs) = (shared.methods(), shared.every(), shared.parts().graphs());
-        let mark = |at: usize| Cow::Owned(marker.mark(&graphs[at]));
-        let rest = touched(shared, result.spec, true, &every.places, |unit| mark(every.rest[unit]), |unit| every.rest[unit]);
+        // a graph that the marks leave as it is is not marked again
+        let mark = |at: usize| if every.is_unmarked(at) { Cow::Borrowed(&graphs[at]) } else { Cow::Owned(marker.mark(&graphs[at])) };
+        let read = |at: usize| if every.matches_as_marked(at) { Cow::Borrowed(&graphs[at]) } else { mark(at) };
+        let rest = touched(shared, result.spec, true, &every.places, |unit| mark(every.rest[unit]), |unit| read(every.rest[unit]), |unit| every.rest[unit]);
         // the graphs of the rule that are held; every other one is marked where it is read
         let mut held: HashMap<usize, &ControlFlowGraph> = methods.positions.iter().copied().zip(&methods.graphs).collect();
         held.extend(rest.marked.iter().map(|(unit, graph)| (every.rest[*unit], graph)));
         held.extend(changed.iter().map(|(at, method)| (methods.positions[*at], &method.graph)));
         let own = |at: usize| held.get(&at).map_or_else(|| mark(at), |graph| Cow::Borrowed(*graph));
-        follow_over(shared, own, rounds, changed, history, result);
+        // the graphs that the rule marks otherwise: the places of their sites are not those of `shared`
+        let marked_here = rest.marked.keys().map(|unit| every.rest[*unit]);
+        let marked_here: BTreeSet<usize> = marked_here.chain(changed.keys().map(|at| methods.positions[*at])).collect();
+        follow_over(shared, own, &marked_here, rounds, changed, history, result);
     });
 }
 
-/// `follow` over the graphs of the rule, which `own` gives by their place.
-fn follow_over<'g>(shared: &ProjectShared, own: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, rounds: &Rounds<'_>, changed: &BTreeMap<usize, LocalMethod>, history: &History, result: &mut Summarized<'_>) {
+/// `follow` over the graphs of the rule, which `own` gives by their place; those at `marked_here`
+/// are marked otherwise than for no rule.
+fn follow_over<'g>(shared: &ProjectShared, own: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, marked_here: &BTreeSet<usize>, rounds: &Rounds<'_>, changed: &BTreeMap<usize, LocalMethod>, history: &History, result: &mut Summarized<'_>) {
     let methods = shared.methods();
     let spec = result.spec;
-    let seeded = |summaries: &BTreeMap<String, MethodSummary>, known: Fields| shared.writers().seeded(&own, &derived(spec, &methods.methods, summaries), known);
-    let mut fields = seeded(&result.summaries, Fields::new());
+    // the entries of the summaries, built once for each set of them
+    let entries_of = |summaries: &BTreeMap<String, MethodSummary>| {
+        let base = Arc::new(derived_base(&methods.methods, summaries));
+        (spec.with_overlay(Overlay::whole(Arc::clone(&base))), base)
+    };
+    let seeded = |effective: &TaintSpec, known: Fields| {
+        let writers = shared.writers();
+        let sourced = candidates::with_source(shared, effective, marked_here);
+        #[cfg(any(test, feature = "verify-shared"))]
+        candidates::verify(&own, writers.places(), &sourced, effective, &Fields::new());
+        writers.seeded(&own, |at| sourced.contains(&at), effective, known)
+    };
+    let (mut effective, mut base) = entries_of(&result.summaries);
+    let mut fields = seeded(&effective, Fields::new());
     let reads = |method: &LocalMethod, fields: &Fields| fields::method_reads_tainted(method, fields);
     if methods.methods.values().any(|method| reads(method, &fields)) {
         result.summaries = computed_after(spec, rounds, &methods.users, &fields, history);
-        fields = seeded(&result.summaries, fields);
+        (effective, base) = entries_of(&result.summaries);
+        fields = seeded(&effective, fields);
     }
     result.readers = methods.methods.values().filter(|method| reads(method, &fields)).map(|method| method.name.clone()).collect();
-    let effective = derived(spec, &methods.methods, &result.summaries);
+    result.derived = Some(base);
     let run_spec = if fields.is_empty() { effective } else { fields::with_statics(&effective, &fields) };
     let by_key: BTreeMap<&str, &LocalMethod> = changed.values().filter_map(|method| methods.methods.get_key_value(&method.key()).map(|(key, _)| (key.as_str(), method))).collect();
-    let every = (0..shared.parts().graphs().len()).map(&own);
-    result.callers = callers::of(every, &methods.methods, &by_key, &result.summaries, &run_spec, &fields);
+    // worked out only when some method has a sink to be called for
+    let sourced = std::iter::once_with(|| {
+        let sourced = candidates::with_source(shared, &fields::of_every_class(&run_spec, &fields), marked_here);
+        #[cfg(any(test, feature = "verify-shared"))]
+        candidates::verify(&own, 0..shared.parts().graphs().len(), &sourced, &run_spec, &fields);
+        sourced
+    });
+    result.callers = callers::of(sourced.flatten().map(&own), &methods.methods, &by_key, &result.summaries, &run_spec, &fields);
     result.fields = fields;
 }
 

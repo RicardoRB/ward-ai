@@ -27,7 +27,7 @@ pub(super) type Fields = BTreeMap<String, BTreeSet<String>>;
 /// again only when the fields of its class grew; a method with no write of a field, or with no
 /// source and no read of a tainted field, stores nothing.
 pub(super) fn seeded(graphs: &[ControlFlowGraph], spec: &TaintSpec, known: Fields, statics: bool) -> Fields {
-    Writers::of(graphs, statics).seeded(|at| Cow::Borrowed(&graphs[at]), spec, known)
+    Writers::of(graphs, statics).seeded(|at| Cow::Borrowed(&graphs[at]), |_| true, spec, known)
 }
 
 /// What `seeded` reads of graphs that no specification changes: the graphs that write a field of
@@ -39,6 +39,12 @@ pub(super) struct Writers {
 }
 
 impl Writers {
+    /// The places of the graphs that write a field.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn places(&self) -> impl Iterator<Item = usize> {
+        self.writing.iter().map(|(at, _)| *at)
+    }
+
     pub(super) fn of(graphs: &[ControlFlowGraph], statics: bool) -> Self {
         let writing = graphs
             .iter()
@@ -49,10 +55,12 @@ impl Writers {
         Self { owners: Owners::of(graphs, statics), writing }
     }
 
-    /// `seeded` over the graphs that these are the writers of, read through `graph_at`.
-    pub(super) fn seeded<'g>(&self, graph_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, spec: &TaintSpec, known: Fields) -> Fields {
+    /// `seeded` over the graphs that these are the writers of, read through `graph_at`. A graph
+    /// that `may_have_source` rejects has no source of `spec`, so it is read only for the tainted
+    /// fields of its class.
+    pub(super) fn seeded<'g>(&self, graph_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, may_have_source: impl Fn(usize) -> bool, spec: &TaintSpec, known: Fields) -> Fields {
         let mut fields = known;
-        let sourced: Vec<bool> = self.writing.iter().map(|(at, _)| has_source(&graph_at(*at), spec)).collect();
+        let sourced: Vec<bool> = self.writing.iter().map(|(at, _)| may_have_source(*at) && has_source(&graph_at(*at), spec)).collect();
         let mut read_at: Vec<Option<usize>> = vec![None; self.writing.len()];
         for _ in 0..MAX_ROUNDS {
             let mut grown = false;
@@ -62,6 +70,10 @@ impl Writers {
                     continue;
                 }
                 read_at[writer] = Some(tainted);
+                // without a source and with no tainted field to read, nothing can be stored
+                if !sourced[writer] && tainted == 0 {
+                    continue;
+                }
                 let graph = graph_at(*at);
                 if sourced[writer] || reads_tainted(&graph, &fields) {
                     grown |= add_stored(&graph, owner, spec, &mut fields, &self.owners);
@@ -180,6 +192,12 @@ pub(super) fn spec_for<'s>(graph: &ControlFlowGraph, spec: &'s TaintSpec, fields
         return Cow::Borrowed(spec);
     };
     Cow::Owned(spec.with_sources_after(tainted.iter().map(|field| entry(field))))
+}
+
+/// `spec` with every tainted field as a source wherever `this` reads it: every entry that
+/// `spec_for` adds for some graph is among its sources.
+pub(super) fn of_every_class(spec: &TaintSpec, fields: &Fields) -> TaintSpec {
+    spec.with_sources_after(fields.values().flatten().map(|field| entry(field)))
 }
 
 /// Whether `graph` reads a field that is tainted in its class.
