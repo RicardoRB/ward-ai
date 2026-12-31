@@ -5,6 +5,7 @@
 mod compared;
 mod declaration;
 
+use self::declaration::SqlTexts;
 use super::query::{path_to, translated};
 use super::scopes::CSharpScopes;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -79,7 +80,7 @@ impl Exempted {
             return found;
         }
         // Resolving the names of a file is done once for all its matches.
-        let constants = (self.exemption == Exemption::ConstantText).then(|| declaration::constants(&CSharpScopes::of(root)));
+        let texts = (self.exemption == Exemption::ConstantText).then(|| SqlTexts::of(root, &CSharpScopes::of(root)));
         found.retain(|one| {
             let Some(span) = one.span else { return true };
             // A match of a text pattern is read from where it starts: its end may lie past the node.
@@ -90,7 +91,7 @@ impl Exempted {
                 Exemption::ComparedOnlyOfTheLine => compared::every_one_of_the_line(root, &span, unit.text().lines().nth(span.start_line() - 1).unwrap_or_default()),
                 Exemption::BaseDisposeInHelper => declaration::base_disposed_in_helper(&path),
                 Exemption::RunsOnce => declaration::runs_once(&path),
-                Exemption::ConstantText => constants.as_ref().is_some_and(|constants| declaration::constant_text(&path, constants)),
+                Exemption::ConstantText => texts.as_ref().is_some_and(|texts| declaration::constant_text(&path, texts)),
                 Exemption::DerivedAttribute => declaration::derived(&path, types),
                 Exemption::AttributeProperty => declaration::in_attribute_class(&path, types),
                 Exemption::Translated => translated(&path, types),

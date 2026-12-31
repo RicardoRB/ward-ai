@@ -180,8 +180,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
     outside any condition.
   - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
-  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the method appends
-    nothing else to a `CommandText`.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the file gives no
+    `CommandText` anything else.
   - `exception-standard-constructors-missing`: the three constructors exist with another access level.
   - `visible-nested-type`: `protected` types and nested classes named `Builder`.
   - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
@@ -190,6 +190,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   - `single-character-string-argument` and `case-conversion-before-comparison`: lambdas and queries that are
     translated, on an `IQueryable` or `DbSet`, or declared as `Expression<...>`.
   - `constant-array-argument`: static initializers and static constructors, which run once.
+- `ward:rust/insecure-random` leaves out a generated character that only names a file which the same function creates
+  with `create_new`; the path may also be returned with that file and named in the error of that call, and any other
+  use of the name or the path is still reported (#1414).
 - 26 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
   guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it

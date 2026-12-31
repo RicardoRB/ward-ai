@@ -37,3 +37,15 @@ fn typed_by_their_source(v: &[u32], s: &str, a: u64) {
   let larger = a.max(3);
   check(larger % 4 == 0, a);
 }
+
+fn closures_over_known_items(v: &[u32], n: u32, text: &str) {
+  let _ = v.iter().filter(|x| *x % 2 == 0);
+  let _ = (1..n).filter(|d| d % 3 == 0);
+  let _ = v.iter().all(|x| x % 4 == 0);
+  let _ = v.iter().any(|&&x| x % 5 == 0);
+  for (i, x) in v.iter().enumerate().skip(1) {
+    check(i % 2 == 0, x);
+  }
+  let _ = v.iter().enumerate().filter(|(i, _)| i % 2 == 0);
+  text.chars().enumerate().for_each(|(at, c)| check(at % 3 == 0, c));
+}

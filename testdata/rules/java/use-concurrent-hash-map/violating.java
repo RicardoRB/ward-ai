@@ -1137,3 +1137,189 @@ class Present {
         return held.get(key);
     }
 }
+
+class Beside {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final Map<String, String> other = new java.util.concurrent.ConcurrentHashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Typed {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.concurrent.ConcurrentMap<String, String> other = make();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Keys {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Set<String> other = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Queued {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Queue<String> other = new java.util.concurrent.LinkedBlockingQueue<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Copied {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.List<String> other = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Eager {
+    private static final Eager INSTANCE = new Eager();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    static Eager getInstance() {
+        return INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Lazy {
+    private static Lazy instance;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Lazy() {
+    }
+
+    static Lazy getInstance() {
+        if (instance == null) {
+            instance = new Lazy();
+        }
+        return instance;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+enum Only {
+    INSTANCE;
+
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Held {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private static class Holder {
+        static final Held INSTANCE = new Held();
+    }
+
+    static Held getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Checked {
+    private static volatile Checked only;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Checked() {
+    }
+
+    static Checked of() {
+        if (only == null) {
+            synchronized (Checked.class) {
+                if (only == null) {
+                    only = new Checked();
+                }
+            }
+        }
+        return only;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Quiet {
+    private static final Quiet ONE = new Quiet();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Quiet() {
+    }
+
+    static Quiet one() {
+        return ONE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

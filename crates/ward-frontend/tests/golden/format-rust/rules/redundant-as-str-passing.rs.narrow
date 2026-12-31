@@ -24,3 +24,19 @@ fn headers(map: &HeaderMap, out: &mut Vec<u8>) {
 fn newtype(id: &Identifier) -> usize {
   id.as_str().len()
 }
+
+fn not_strings(value: Custom, letter: char) {
+  let swapped = value.replace('a', "b");
+  let _ = swapped.as_str().len();
+  let joined = value.join(", ");
+  let _ = joined.as_str().len();
+  let lower = letter.to_lowercase();
+  let _ = lower.as_str().len();
+}
+
+fn another_string_type(name: &SmolStr) {
+  let lower = name.to_lowercase();
+  let _ = lower.as_str().len();
+  let upper = name.to_uppercase();
+  let _ = upper.as_str().len();
+}
