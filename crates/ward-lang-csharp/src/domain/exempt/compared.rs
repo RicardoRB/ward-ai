@@ -80,7 +80,7 @@ fn subjects(path: &[&SyntaxNode], at: usize) -> Vec<String> {
 
 fn names(node: &SyntaxNode, found: &mut Vec<String>) {
     let written = text(node);
-    let constant = ["CipherMode.", "SslProtocols.", "SecurityProtocolType."].iter().any(|kind| written.contains(&format!("{kind}")));
+    let constant = ["CipherMode.", "SslProtocols.", "SecurityProtocolType."].iter().any(|kind| written.contains(kind));
     let plain = written.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && written.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'));
     if plain && !constant {
         found.push(written);

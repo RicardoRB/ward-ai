@@ -144,9 +144,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 ### Fixed
 
 - `ward:csharp/missing-frame-protection` no longer reports a web application whose every page is a view of a
-  controller that carries an attribute of the project which sends `X-Frame-Options` or `frame-ancestors` with it
-  (#1415). Any other page, a controller without the attribute or a filter that sends it only sometimes keeps the
-  finding.
+  controller that carries an `ActionFilterAttribute` of the project whose `OnResultExecuting` writes
+  `X-Frame-Options` or `frame-ancestors` for each view (#1415). Any other page, a controller without the attribute
+  or any other form of the filter keeps the finding.
 - C# rules no longer report places where the reported form is not a fault (#1415):
   - `ward:csharp/dispose-without-base-call`: a method of the class that the override calls calls `base.Dispose`.
   - `weak-cipher` and `weak-tls-protocol`: the mode or protocol is only compared, tested as a flag or removed.

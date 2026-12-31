@@ -5,8 +5,7 @@ public class SecurityHeadersAttribute : ActionFilterAttribute
 {
     public override void OnResultExecuting(ResultExecutingContext context)
     {
-        var result = context.Result;
-        if (result is ViewResult && context.HttpContext.Request.IsHttps)
+        if (context.Result is ViewResult && context.HttpContext.Request.IsHttps)
         {
             if (!context.HttpContext.Response.Headers.ContainsKey("X-Content-Type-Options"))
             {

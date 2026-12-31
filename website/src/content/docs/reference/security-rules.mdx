@@ -368,8 +368,10 @@ implementor is followed into it.
 
 `missing-frame-protection` reports the startup code of a web application that shows pages and sends neither
 `X-Frame-Options` nor a `frame-ancestors` policy. It reports nothing when every page is a view of a controller
-that carries an attribute of the project whose `OnResultExecuting` sets the header on each `ViewResult`; a
-header that another file sends some other way makes the finding low-confidence.
+that carries an `ActionFilterAttribute` of the project whose only override, `OnResultExecuting`, writes the
+header to the response: directly, or under `context.Result is ViewResult` or a test that the same header is not
+set. Any other form, a second write of the header, code that removes headers or gives another view as the result
+keeps the finding, at low confidence where a file names the header.
 
 All of these run in `standard` and `strict`, except `hard-coded-security-protocol`, `hard-coded-ssl-protocols`,
 `platform-invoke-search-paths-missing` and `platform-invoke-string-marshaling`, which run in `strict` only.

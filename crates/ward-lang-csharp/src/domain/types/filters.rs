@@ -28,10 +28,8 @@ pub struct Filters {
     pub adds: bool,
     /// It takes filters away.
     pub removes: bool,
-    /// It starts an application.
-    pub hosts: bool,
-    /// It starts more than one.
-    pub several: bool,
+    /// How many applications it starts, two standing for any more.
+    pub hosts: usize,
 }
 
 impl Filters {
@@ -42,7 +40,7 @@ impl Filters {
         let written = text(tree);
         let hosts: usize = HOSTS.iter().map(|host| written.matches(host).count()).sum();
         let removes = ["Filters.Clear(", "Filters.Remove", "filters.Clear(", "filters.Remove"].iter().any(|taken| written.contains(taken));
-        Self { adds: adds(tree), removes, hosts: hosts > 0, several: hosts > 1 }
+        Self { adds: adds(tree), removes, hosts: hosts.min(2) }
     }
 }
 

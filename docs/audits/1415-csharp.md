@@ -29,9 +29,11 @@ Excluding symbols or types by `.editorconfig` is configuration and is left out.
 variants that are still reported (the antiforgery filter in
 `crates/ward-cli/tests/support/csharp_project_exemptions.rs`, the others in the rule fixtures). Where the exception needs more than the code shows, these limits apply:
 
-- An antiforgery filter counts only when added outside any condition, loop or `try`, in a project with a
-  project file. A filter in another project does not count.
-- `sql-built-from-parameter` is silent only for string literals and `const` names declared in the file.
+- An antiforgery filter counts only as a direct statement of the options of `AddControllersWithViews`,
+  `AddMvc`, `AddControllers` or `Configure<MvcOptions>`, or of `RegisterGlobalFilters`, in a project with a
+  project file and one host where no code takes filters away. A filter in another project does not count.
+- `sql-built-from-parameter` is silent only where the whole command text is a sum of string literals and
+  `const` names declared in the file.
 - A translated lambda is one passed to a call on a value whose written type is `IQueryable` or `DbSet`, one in a
   query expression over such a value, or one declared as `Expression<...>`.
 - What the project adds (its filters) is read only for a project Ward knows: one the

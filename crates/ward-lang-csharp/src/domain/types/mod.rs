@@ -79,8 +79,7 @@ fn is_test(path: &str) -> bool {
 struct Shared {
     adds_filter: bool,
     removes_filters: bool,
-    starts: bool,
-    starts_several: bool,
+    hosts: usize,
 }
 
 impl Shared {
@@ -88,8 +87,7 @@ impl Shared {
         let said = file.antiforgery;
         self.adds_filter |= said.adds;
         self.removes_filters |= said.removes;
-        self.starts_several |= said.several || said.hosts && self.starts;
-        self.starts |= said.hosts;
+        self.hosts += said.hosts;
     }
 }
 
@@ -149,10 +147,8 @@ impl CSharpTypeFacts {
                 let owner = settings::owner(&settings, unit.path());
                 frameworks.push(owner.map(ProjectSettings::framework));
                 let implicit = owner.map(ProjectSettings::implicit).unwrap_or_default();
-                if let Some(owner) = owner {
-                    if !is_test(unit.path()) {
-                        shared.entry(owner.directory.clone()).or_default().add(&found);
-                    }
+                if let Some(owner) = owner.filter(|_| !is_test(unit.path())) {
+                    shared.entry(owner.directory.clone()).or_default().add(&found);
                 }
                 let attributes = declared.add(unit.path(), found, &implicit);
                 sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
@@ -268,7 +264,7 @@ impl TypeFacts for CSharpTypeFacts {
         let mut properties = settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)?;
         properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
         if let Some(shared) = self.shared.get(&properties.directory) {
-            properties.antiforgery_filter = shared.adds_filter && !shared.removes_filters && !shared.starts_several;
+            properties.antiforgery_filter = shared.adds_filter && !shared.removes_filters && shared.hosts <= 1;
         }
         Some(properties)
     }

@@ -15,6 +15,7 @@ mod declared;
 mod development;
 mod evidence;
 mod guard;
+mod header;
 mod objects;
 mod pipeline;
 mod project;
@@ -92,6 +93,9 @@ fn guarded(projects: &Projects, closure: &Closure, project: &ProjectFiles, files
     !guards.is_empty()
         && !closure.doubt
         && !members.iter().any(|file| file.other_page || file.doubted || file.header && file.guards.is_empty())
+        && !members.iter().any(|file| file.writes.weak || file.writes.strips || file.writes.replaces)
+        && members.iter().map(|file| file.writes.frame_options).sum::<usize>() <= 1
+        && members.iter().map(|file| file.writes.policy).sum::<usize>() <= 1
         && all_covered(members, &guards)
         && !has_unresolved(members, tables::NO_PROJECT_PAGE_CALLS)
         && sources::pages_are_views(projects, closure, project)
@@ -102,9 +106,10 @@ fn guarded(projects: &Projects, closure: &Closure, project: &ProjectFiles, files
 /// among them that does.
 fn all_covered(members: &[&Summary], guards: &BTreeSet<&String>) -> bool {
     let controllers: Vec<&guard::Controller> = members.iter().flat_map(|file| &file.controllers).collect();
+    let global_usings: BTreeSet<String> = members.iter().flat_map(|file| file.global_usings.iter().cloned()).collect();
     let mut covered: BTreeSet<&str> = BTreeSet::new();
     let carries = |one: &guard::Controller, covered: &BTreeSet<&str>| {
-        one.attributes.iter().any(|a| guards.contains(a)) || one.bases.iter().any(|base| covered.contains(base.as_str()))
+        guards.iter().any(|full| one.carries(full, &global_usings)) || one.bases.iter().any(|base| covered.contains(base.as_str()))
     };
     loop {
         // A name is covered only when every class of that name is.
@@ -173,6 +178,7 @@ fn read(root: &SyntaxNode) -> Summary {
     let mut found = Summary { startup: startup.then_some(root.span), header, types: values.types.clone(), ..Summary::default() };
     declared::collect(root, &mut found);
     guard::collect(root, &mut found);
+    found.writes = header::Writes::of(root);
     evidence::read(root, &Objects::of(root, startup), &values, found)
 }
 

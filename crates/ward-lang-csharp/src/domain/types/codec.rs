@@ -55,7 +55,7 @@ pub(super) fn encode(file: &FileDeclarations) -> Option<String> {
     out.list(global_usings, write_using);
     write_usage(&mut out, usage);
     out.strings(attributes);
-    for said in [antiforgery.adds, antiforgery.removes, antiforgery.hosts, antiforgery.several] {
+    for said in [antiforgery.adds, antiforgery.removes, antiforgery.hosts > 0, antiforgery.hosts > 1] {
         out.flag(said);
     }
     out.finish()
@@ -70,7 +70,7 @@ pub(super) fn decode(body: &str) -> Option<FileDeclarations> {
     let global_usings = input.list(read_using)?;
     let usage = read_usage(&mut input)?;
     let attributes = input.list(Reader::string)?;
-    let antiforgery = Filters { adds: input.flag()?, removes: input.flag()?, hosts: input.flag()?, several: input.flag()? };
+    let antiforgery = Filters { adds: input.flag()?, removes: input.flag()?, hosts: usize::from(input.flag()?) + usize::from(input.flag()?) };
     input.is_done().then_some(FileDeclarations { types, namespaces, global_usings, usage, attributes, antiforgery })
 }
 
@@ -417,7 +417,7 @@ mod tests {
             global_usings: usings,
             usage: Usage { constructed: strings(&["A"]), open_new: true, mentioned: strings(&["B"]), internals_visible: true },
             attributes: strings(&["ComVisible"]),
-            antiforgery: Filters { adds: true, hosts: true, ..Filters::default() },
+            antiforgery: Filters { adds: true, hosts: 1, ..Filters::default() },
         }
     }
 
