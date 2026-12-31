@@ -2,7 +2,7 @@
 //! for the trailing comma of a multi-line list. Each function lists the spans to report.
 
 use crate::domain::syntax::{child, children, has_token, name_text, text};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// How open each access is, from the most open.
@@ -105,23 +105,67 @@ pub(super) fn member_access_order(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     let interfaces = interface_members(root);
     for mut members in bodies(root) {
-        let public = |member: &&mut Member| counts_as_public(member) || interfaces.contains(&member.span);
+        let public = |member: &&mut Member| counts_as_public(member) || interfaces.contains(&start(member.span));
         members.iter_mut().filter(public).for_each(|member| member.access = ACCESS_PUBLIC);
-        for (at, later) in members.iter().enumerate() {
-            let misplaced = (0..at).any(|earlier| {
-                let other = &members[earlier];
-                same_kind(other, later) && later.access < other.access && !needs(&members[earlier..at], later)
-            });
-            if misplaced {
-                found.push(later.span);
-            }
-        }
+        found.extend(less_open_before(&members));
     }
     found
 }
 
+/// The members of one body that follow a less open member of their kind that they do not need.
+fn less_open_before(members: &[Member]) -> Vec<Span> {
+    let names: Vec<FieldNames> = members.iter().map(field_names).collect();
+    // for each kind, the least open access of the members so far
+    let mut least: BTreeMap<&str, u8> = BTreeMap::new();
+    let mut found = Vec::new();
+    for (at, later) in members.iter().enumerate() {
+        let before = least.get(later.kind.as_str()).copied().unwrap_or(ACCESS_PUBLIC);
+        if later.access < before && misplaced(members, &names, at) {
+            found.push(later.span);
+        }
+        least.insert(later.kind.as_str(), before.max(later.access));
+    }
+    found
+}
+
+/// Whether a less open member of the kind before `members[at]` is one that its initializer does not
+/// need, itself or through the fields between them: one walk back collects the needed names.
+fn misplaced(members: &[Member], names: &[FieldNames], at: usize) -> bool {
+    let later = &members[at];
+    let mut wanted: BTreeSet<&str> = names[at].used.iter().map(String::as_str).collect();
+    for (earlier, field) in members[..at].iter().zip(names).rev() {
+        let needed = field.declared.iter().any(|name| wanted.contains(name.as_str()));
+        if needed {
+            wanted.extend(field.used.iter().map(String::as_str));
+        } else if same_kind(earlier, later) && later.access < earlier.access {
+            return true;
+        }
+    }
+    false
+}
+
+/// What a field declares and what its initializers name; nothing for another member.
+#[derive(Default)]
+struct FieldNames {
+    declared: Vec<String>,
+    used: BTreeSet<String>,
+}
+
+fn field_names(member: &Member) -> FieldNames {
+    if member.kind != "field_declaration" {
+        return FieldNames::default();
+    }
+    let mut used = BTreeSet::new();
+    initializer_names(member.core, false, &mut used);
+    FieldNames { declared: declared_names(member.core), used }
+}
+
+fn start(span: Span) -> (usize, usize) {
+    (span.start_line(), span.start_column())
+}
+
 /// Where the members of interfaces that name no access start: they are public.
-fn interface_members(root: &SyntaxNode) -> Vec<Span> {
+fn interface_members(root: &SyntaxNode) -> BTreeSet<(usize, usize)> {
     let unmarked = |wrapper: &&SyntaxNode| {
         !children(wrapper, "modifier").map(text).any(|word| matches!(word.as_str(), "private" | "protected" | "internal"))
     };
@@ -129,7 +173,7 @@ fn interface_members(root: &SyntaxNode) -> Vec<Span> {
         .into_iter()
         .filter_map(|interface| child(interface, "class_body"))
         .flat_map(|body| children(body, "member_declaration").filter(unmarked))
-        .map(|wrapper| wrapper.span)
+        .map(|wrapper| start(wrapper.span))
         .collect()
 }
 
@@ -142,25 +186,6 @@ fn counts_as_public(member: &Member) -> bool {
         "indexer_declaration" => has_token(core, "."),
         _ => false,
     }
-}
-
-/// Whether the initializer of the field `later` needs the first of `before`, itself or through the
-/// fields between them, so that it cannot be declared ahead of it.
-fn needs(before: &[Member], later: &Member) -> bool {
-    let Some((first, between)) = before.split_first() else {
-        return false;
-    };
-    if later.kind != "field_declaration" {
-        return false;
-    }
-    let mut wanted = BTreeSet::new();
-    initializer_names(later.core, false, &mut wanted);
-    for member in between.iter().rev().filter(|member| member.kind == "field_declaration") {
-        if declared_names(member.core).iter().any(|name| wanted.contains(name)) {
-            initializer_names(member.core, false, &mut wanted);
-        }
-    }
-    first.kind == "field_declaration" && declared_names(first.core).iter().any(|name| wanted.contains(name))
 }
 
 fn declared_names(field: &SyntaxNode) -> Vec<String> {
