@@ -496,7 +496,7 @@ page documents no exception the code could show, or the row names no page).
 | `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | handled | attribute arguments, default values and `const` fields |
 | `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | false positive, fixed | `case` labels, constant patterns and `const` locals |
 | `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | covered | `""u8` and an interpolated string with content |
-| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | covered | `$""` converted to `FormattableString` (Ward does not parse `$""` at all) |
+| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | covered | `$""` converted to `FormattableString` |
 | `nullable-shorthand` | [SA1125](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1125.md) | covered | nullable reference annotations and `typeof(Nullable<>)` |
 | `nullable-shorthand` | [SA1125](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1125.md) | false positive, for #1421 | the target of a `using` alias before C# 12 |
 | `default-value-type-constructor` | [SA1129](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1129.md) | none | the page documents no exception |
@@ -645,7 +645,6 @@ page documents no exception the code could show, or the row names no page).
 - `one-class-per-file` counts the parts of one partial type, and `file` types, as several types.
 - `partial-element-documentation-required` reports a part whose documented part is in another file.
 - `file-name-first-type` reports a type name written with a Unicode escape.
-- The C# frontend does not parse an empty interpolated string `$""`: the file is not analysed (a grammar repair row).
 
 ### What the fixes change
 
