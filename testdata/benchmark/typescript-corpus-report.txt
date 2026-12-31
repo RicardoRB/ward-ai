@@ -3,7 +3,7 @@
 # zod v4.6.7, archive sha-256 61ab877cbc2a76a568011a13847e2c0a81b029d54c84bcbbc8c1c4ad58181752.
 hono | files 415 | not analysed 0
 zod | files 515 | not analysed 0
-rules 715 | findings 42257
+rules 715 | findings 42251
 ward:typescript/abbreviation-as-word-in-name | findings 103 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/abstract-class-name | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/accessor-pairs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -187,7 +187,7 @@ ward:typescript/no-attribute-decorator | findings 0 | labelled 0 | tp 0 | fp 0 |
 ward:typescript/no-autofocus | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-banned-types | findings 57 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-barrel-file | findings 183 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:typescript/no-base-to-string | findings 3 | labelled 3 | tp 1 | fp 2 | un 0 | precision 33 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-base-to-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-before-interactive-script-outside-document | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-bitwise | findings 56 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:typescript/no-blank-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -244,7 +244,7 @@ ward:typescript/no-dynamic-namespace-import-access | findings 5 | labelled 5 | t
 ward:typescript/no-else-return | findings 64 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-empty-character-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-empty-function | findings 214 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:typescript/no-empty-interface | findings 4 | labelled 4 | tp 1 | fp 3 | un 0 | precision 25 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-empty-interface | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-empty-lifecycle-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-empty-object-type | findings 294 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-empty-pattern | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

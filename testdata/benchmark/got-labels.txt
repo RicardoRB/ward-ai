@@ -816,7 +816,6 @@ ward:typescript/no-await-in-loop | benchmark/index.ts:90 | tp | await run() insi
 ward:typescript/no-await-in-loop | source/as-promise/index.ts:139 | tp | await of trackStateMutations inside the for-of over afterResponse hooks
 ward:typescript/no-await-in-loop | source/core/index.ts:1356 | fp | cookies are stored one by one on purpose: the comment says wire order keeps an asynchronous store from restoring a replaced cookie
 ward:typescript/no-await-in-loop | source/core/index.ts:1489 | tp | await of each beforeRedirect hook in a for-of loop
-ward:typescript/no-await-in-loop | source/core/index.ts:1887 | fp | each read pulls the next chunk of one stream and the loop ends on done, so the reads cannot be collected and awaited together
 ward:typescript/no-await-in-loop | source/core/index.ts:1968 | tp | await _asyncWrite in the body of a for-await loop over body chunks
 ward:typescript/no-await-in-loop | source/core/index.ts:2290 | tp | await of a write Promise inside the for-of over body chunks
 ward:typescript/no-await-in-loop | source/core/index.ts:2672 | tp | await of each beforeRequest hook in a for-of loop
