@@ -1,6 +1,8 @@
 //! The one excuse of `insecure-random`: a generated character that only names a file which the same function then
-//! creates anew. Another process that guesses the name can make the call fail, not reach the file. Everything that
-//! the function does with the name or the path beyond that is reported, and so is any doubt.
+//! creates anew. Another process that guesses the name can make the call fail, not reach the file. The path may
+//! also be returned with the file it opened and named in the error of that open. Everything else that the function
+//! does with the name or the path is reported, and so is any doubt.
+use super::opened::{opened_anew, returned_with_the_file, named_in_its_error};
 use super::{Place, at_places, place};
 use crate::domain::trees::{leaves, text};
 use std::collections::{BTreeSet, HashMap};
@@ -27,33 +29,50 @@ pub fn insecure_random(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet
     excused
 }
 
-/// The tokens of one function, with where each starts and ends.
-struct Body {
+/// The tokens of one function, with where each starts and ends, and where its closures and async blocks stand.
+pub(super) struct Body {
     at: Vec<Place>,
     tokens: Vec<String>,
+    inner: Vec<Place>,
 }
 
 impl Body {
     fn of(function: &SyntaxNode) -> Self {
         let mut found = Vec::new();
         leaves(function, &mut found);
-        Self { at: found.iter().map(|one| place(one)).collect(), tokens: found.into_iter().map(text).collect() }
+        let inner = ["closureExpression", "asyncBlockExpression"]
+            .into_iter()
+            .flat_map(|kind| every(function, kind))
+            .map(place)
+            .collect();
+        Self { at: found.iter().map(|one| place(one)).collect(), tokens: found.into_iter().map(text).collect(), inner }
     }
 
-    fn token(&self, index: usize) -> &str {
+    /// Whether a closure or an async block of the function holds the token, so that leaving it is not leaving the
+    /// function.
+    pub(super) fn is_inside_a_closure(&self, index: usize) -> bool {
+        let at = self.at.get(index).map_or(0, |one| one.0);
+        self.inner.iter().any(|(from, to)| *from <= at && at < *to)
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.tokens.len()
+    }
+
+    pub(super) fn token(&self, index: usize) -> &str {
         self.tokens.get(index).map_or("", String::as_str)
     }
 
-    fn is(&self, index: usize, wanted: &[&str]) -> bool {
+    pub(super) fn is(&self, index: usize, wanted: &[&str]) -> bool {
         wanted.iter().enumerate().all(|(ahead, one)| self.token(index + ahead) == *one)
     }
 
-    fn before(&self, index: usize, back: usize) -> &str {
+    pub(super) fn before(&self, index: usize, back: usize) -> &str {
         index.checked_sub(back).map_or("", |at| self.token(at))
     }
 
     /// Whether the tokens that end before `index` are `wanted`.
-    fn preceded(&self, index: usize, wanted: &[&str]) -> bool {
+    pub(super) fn preceded(&self, index: usize, wanted: &[&str]) -> bool {
         index.checked_sub(wanted.len()).is_some_and(|start| self.is(start, wanted))
     }
 }
@@ -87,13 +106,25 @@ fn path_of<'a>(body: &'a Body, name: &str) -> Option<&'a str> {
     path.filter(|_| declared == 1)
 }
 
-/// Where the function writes `name`; none when the name is secret or a string literal captures it.
-fn uses(body: &Body, name: &str) -> Option<Vec<usize>> {
+/// Where the function writes `name`, not inside a string literal; none when the name is secret.
+fn written(body: &Body, name: &str) -> Option<Vec<usize>> {
     let lower = name.to_ascii_lowercase();
     let secret = SECRET_NAMES.iter().any(|word| lower.contains(word));
-    let captured = [format!("{{{name}}}"), format!("{{{name}:")];
-    let in_literal = body.tokens.iter().any(|one| captured.iter().any(|form| one.contains(form.as_str())));
-    (!secret && !in_literal).then(|| (0..body.tokens.len()).filter(|at| body.token(*at) == name).collect())
+    let captured = captures(name);
+    let found = (0..body.len()).filter(|at| {
+        body.token(*at) == name || captured.iter().any(|form| body.token(*at).contains(form.as_str()))
+    });
+    (!secret).then(|| found.collect())
+}
+
+/// How a format string writes the value of `name` itself.
+fn captures(name: &str) -> [String; 2] {
+    [format!("{{{name}}}"), format!("{{{name}:")]
+}
+
+/// The places of a name that only its own text writes: a capture in a string literal shows the value.
+fn uses(body: &Body, name: &str) -> Option<Vec<usize>> {
+    written(body, name).filter(|all_of| all_of.iter().all(|at| body.token(*at) == name))
 }
 
 fn declares_a_string(body: &Body, index: usize) -> bool {
@@ -122,59 +153,25 @@ fn joined(body: &Body, index: usize) -> Option<&str> {
     (body.token(statement) == "let" && body.token(statement + 2) == "=" && plain(path)).then_some(path)
 }
 
-/// Whether the path is written twice: where it is made, and where it is opened as a new file.
+/// Whether the path is made once, opened as a new file once, and otherwise only returned with that file or named in
+/// the error of that open.
 fn only_opened_anew(body: &Body, path: &str) -> bool {
-    let Some(uses) = uses(body, path) else { return false };
-    let [made, opened] = uses.as_slice() else { return false };
-    body.before(*made, 1) == "let" && opens_anew(body, *opened)
+    let Some(written) = written(body, path) else { return false };
+    let [made, after @ ..] = written.as_slice() else { return false };
+    let mut opens = after.iter().filter_map(|at| opened_anew(body, *at).map(|open| (*at, open)));
+    let (Some((opened, open)), None) = (opens.next(), opens.next()) else { return false };
+    body.before(*made, 1) == "let"
+        && after.iter().all(|at| {
+            *at == opened || returned_with_the_file(body, &open, *at) || named_in_its_error(body, &open, *at)
+        })
 }
 
-/// `File::create_new(&path)` or `OpenOptions::new()..create_new(true)..open(&path)`.
-fn opens_anew(body: &Body, index: usize) -> bool {
-    let back = if body.before(index, 1) == "&" { 2 } else { 1 };
-    if body.before(index, back) != "(" || body.token(index + 1) != ")" {
-        return false;
+fn every<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    let mut found: Vec<&SyntaxNode> = node.children.iter().flat_map(|below| every(below, kind)).collect();
+    if node.kind == kind {
+        found.push(node);
     }
-    let call = body.before(index, back + 1);
-    match body.before(index, back + 2) {
-        "::" => body.preceded(index.saturating_sub(back), &["File", "::", "create_new"]),
-        "." => call == "open" && options_create_new(body, index.saturating_sub(back + 2)),
-        _ => false,
-    }
-}
-
-/// Walks the chain that ends before the `.` at `dot` back to `OpenOptions::new()`, which must say
-/// `create_new(true)` once.
-fn options_create_new(body: &Body, mut dot: usize) -> bool {
-    let mut anew = Vec::new();
-    loop {
-        let Some(open) = opening(body, dot) else { return false };
-        let method = body.before(open, 1);
-        if method == "create_new" {
-            anew.push(body.is(open + 1, &["true", ")"]));
-        }
-        match body.before(open, 2) {
-            "." => dot = open.saturating_sub(2),
-            "::" => return body.preceded(open, &["OpenOptions", "::", "new"]) && anew == [true],
-            _ => return false,
-        }
-    }
-}
-
-/// The `(` of the `)` just before `index`.
-fn opening(body: &Body, index: usize) -> Option<usize> {
-    let mut depth = 0_usize;
-    if body.before(index, 1) != ")" {
-        return None;
-    }
-    (0..index).rev().find(|at| {
-        match body.token(*at) {
-            ")" => depth += 1,
-            "(" => depth -= 1,
-            _ => {}
-        }
-        depth == 0
-    })
+    found
 }
 
 /// A variable, not a keyword position or a pattern.

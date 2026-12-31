@@ -357,11 +357,16 @@ Other rules cover these weaknesses:
 
 `ward:rust/insecure-random` leaves out one case, a generated character that only names a new file. One function
 must show all of it: the character is pushed to a `String` that the function declares, that string is used once, in
-`let path = dir.join(name);`, and the path is used once, to create the file with `File::create_new` or with an
-`OpenOptions` chain that says `create_new(true)`. Any other use of the name or the path (returned, stored, logged,
-formatted, compared or passed to a function) is reported, as are `create(true)`, `File::create`, a `create_new` that
-is not the literal `true`, and a variable whose name holds `token`, `secret`, `password`, `key`, `session` or
-`nonce`.
+`let path = dir.join(name);`, and the path creates the file, once, with `File::create_new` or with an `OpenOptions`
+chain that says `create_new(true)`. After that the path may only be used in two ways:
+
+- returned together with the file that this call opened, such as `Ok((file, path))`;
+- named in the error of this same call, in a `format!`, `anyhow!` or `bail!` that becomes that error.
+
+Any other use of the name or the path is reported: the path returned alone or before the file is open, the name
+returned or shown, a value logged, stored, compared or passed to a function. So are `create(true)`, `File::create`,
+a `create_new` that is not the literal `true`, and a variable whose name holds `token`, `secret`, `password`, `key`,
+`session` or `nonce`.
 
 ## C#
 

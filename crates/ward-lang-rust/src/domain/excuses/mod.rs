@@ -8,6 +8,7 @@ mod items;
 mod iterators;
 mod loops;
 mod multiple_of;
+mod opened;
 mod processes;
 mod randomness;
 mod receivers;

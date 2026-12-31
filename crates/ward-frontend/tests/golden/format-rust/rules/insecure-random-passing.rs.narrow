@@ -29,3 +29,63 @@ fn marker_file(dir: &Path) {
   let marker = dir.join(&stem);
   let _ = std::fs::File::create_new(&marker);
 }
+
+fn returned_with_its_file(dir: &Path) -> anyhow::Result<(File, PathBuf)> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  match OpenOptions::new().write(true).create_new(true).open(&path) {
+    Ok(file) => Ok((file, path)),
+    Err(e) => Err(e).with_context(|| format!("could not create file: {}", path.display())),
+  }
+}
+
+fn returned_from_a_loop(dir: &Path) -> anyhow::Result<(File, PathBuf)> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  loop {
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+      Ok(file) => break Ok((file, path)),
+      Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+      Err(e) => {
+        break Err(e).with_context(|| format!("could not create file: {}", path.display()));
+      }
+    }
+  }
+}
+
+fn returned_after_the_question_mark(dir: &Path) -> std::io::Result<(File, PathBuf)> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+  Ok((file, path))
+}
+
+fn named_in_the_error_of_the_call(dir: &Path) -> anyhow::Result<(PathBuf, File)> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  let file = OpenOptions::new().write(true).create_new(true).open(&path)
+    .with_context(|| format!("could not create {path:?}"))?;
+  return Ok((path, file));
+}
+
+fn mapped_to_a_message(dir: &Path) -> Result<File, String> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  let file = File::create_new(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+  Ok(file)
+}
+
+fn bailed_with_the_path(dir: &Path) -> anyhow::Result<()> {
+  let mut name = String::new();
+  name.push(fastrand::alphanumeric());
+  let path = dir.join(name);
+  match OpenOptions::new().write(true).create_new(true).open(&path) {
+    Ok(_) => Ok(()),
+    Err(e) => bail!("{}: {e}", path.display()),
+  }
+}

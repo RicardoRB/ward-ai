@@ -56,14 +56,6 @@ fn joined_twice(dir: &Path) {
     OpenOptions::new().write(true).create_new(true).open(&path);
 }
 
-fn path_returned(dir: &Path) -> std::io::Result<(File, PathBuf)> {
-    let mut name = String::new();
-    name.push(fastrand::alphanumeric());
-    let path = dir.join(name);
-    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
-    Ok((file, path))
-}
-
 fn name_returned(dir: &Path) -> std::io::Result<String> {
     let mut name = String::new();
     name.push(fastrand::alphanumeric());
@@ -189,4 +181,142 @@ fn wrapped_join(dir: &Path) {
     name.push(fastrand::alphanumeric());
     let path = remember(dir.join(name));
     File::create_new(&path);
+}
+
+fn the_path_alone(dir: &Path) -> std::io::Result<PathBuf> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok(path)
+}
+
+fn returned_before_the_open(dir: &Path, early: File) -> std::io::Result<(File, PathBuf)> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    if ready() {
+        return Ok((early, path));
+    }
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok((file, path))
+}
+
+fn returned_when_the_open_failed(dir: &Path, spare: File) -> (File, PathBuf) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(file) => (file, path),
+        Err(_) => (spare, path),
+    }
+}
+
+fn returned_with_the_result(dir: &Path) -> (std::io::Result<File>, PathBuf) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let file = OpenOptions::new().write(true).create_new(true).open(&path);
+    (file, path)
+}
+
+fn returned_with_another_file(dir: &Path, other: File) -> std::io::Result<(File, PathBuf)> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok((other, path))
+}
+
+fn the_pair_given_away(dir: &Path, cache: &mut Cache) -> std::io::Result<()> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    cache.insert((file, path));
+    Ok(())
+}
+
+fn a_copy_of_the_path(dir: &Path) -> std::io::Result<(File, PathBuf)> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok((file, path.clone()))
+}
+
+fn logged_in_the_error_arm(dir: &Path) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(_) => {}
+        Err(_) => log::warn!("{}", path.display()),
+    }
+}
+
+fn given_away_in_the_error_arm(dir: &Path) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(_) => {}
+        Err(_) => report(&path),
+    }
+}
+
+fn a_message_that_is_logged(dir: &Path) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(_) => {}
+        Err(_) => {
+            let message = format!("{}", path.display());
+            log::warn!("{message}");
+        }
+    }
+}
+
+fn the_error_of_another_call(dir: &Path) -> anyhow::Result<File> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    flush().with_context(|| format!("{}", path.display()))?;
+    Ok(file)
+}
+
+fn another_call_in_the_error_arm(dir: &Path) -> anyhow::Result<()> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(_) => Ok(()),
+        Err(_) => flush().with_context(|| format!("{}", path.display())),
+    }
+}
+
+fn an_error_that_is_kept(dir: &Path, errors: &mut Vec<String>) {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(_) => {}
+        Err(_) => errors.push(format!("{}", path.display())),
+    }
+}
+
+fn changed_by_its_message(dir: &Path) -> anyhow::Result<File> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    OpenOptions::new().write(true).create_new(true).open(&path).with_context(|| format!("{}", remember(&path)))
+}
+
+fn given_to_a_function_inside_the_message(dir: &Path) -> anyhow::Result<File> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    OpenOptions::new().write(true).create_new(true).open(&path).with_context(|| format!("{}", remember(dir, path)))
 }
