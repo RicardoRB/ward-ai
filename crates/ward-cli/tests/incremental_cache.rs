@@ -17,6 +17,8 @@ mod csharp_declarations;
 mod csharp_flag_summaries;
 #[path = "support/csharp_frame_summaries.rs"]
 mod csharp_frame_summaries;
+#[path = "support/csharp_project_exemptions.rs"]
+mod csharp_project_exemptions;
 #[path = "support/csharp_target_forms.rs"]
 mod csharp_target_forms;
 #[path = "support/edited_project.rs"]
@@ -27,8 +29,12 @@ mod demeter_cache;
 mod flow_entries;
 #[path = "support/free_function_sequences.rs"]
 mod free_function_sequences;
+#[path = "support/java_object_text.rs"]
+mod java_object_text;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
+#[path = "support/kotlin_callables.rs"]
+mod kotlin_callables;
 #[path = "support/kotlin_parent_edits.rs"]
 mod kotlin_parent_edits;
 #[path = "support/method_edits.rs"]

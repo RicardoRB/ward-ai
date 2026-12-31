@@ -355,6 +355,21 @@ Other rules cover these weaknesses:
 | Parsers and hidden text | `xml-external-entities`, `text-direction-codepoint-in-literal`, `text-direction-codepoint-in-comment` |
 | In no preset, select them by name | `hard-coded-password`, `hard-coded-secret`, `insecure-random`, `log-forging`, `unauthenticated-cbc` |
 
+`ward:rust/insecure-random` leaves out one case, a generated character that only names a new file. One function
+must show all of it: the character is pushed to a `String` that the function declares, that string is used once, in
+`let path = dir.join(name);`, and the path creates the file, once, with `File::create_new` or with an `OpenOptions`
+chain that says `create_new(true)`. After that the path may only be used in two ways:
+
+- returned together with the file that this call opened, such as `Ok((file, path))`;
+- named in the error of this same call, in a `format!`, `anyhow!` or `bail!` that becomes that error.
+
+Any other use of the name or the path is reported: the path returned alone or before the file is open, the name
+returned or shown, a value logged, stored, compared or passed to a function. So are `create(true)`, `File::create`,
+a `create_new` that is not the literal `true`, and a variable whose name holds `token`, `secret`, `passw`, `pwd`,
+`passphrase`, `credential`, `key`, `session`, `nonce`, `otp`, `auth`, `jwt`, `csrf` or `cookie`, or has `pin`, `salt`
+or `iv` as one of its words. Between the open and the returned pair, the file is only called (`file.sync_all()`) or
+lent to a function (`&file`); any other use of its name is reported.
+
 ## C#
 
 The injection rules are taint rules. Their sources are the parts of an ASP.NET Core `HttpRequest`: the query
@@ -365,6 +380,14 @@ A value is followed into methods of other files, through fields, properties, pri
 inherited members and `base.` calls, extension methods, `using static` types, type aliases, the other parts of a
 `partial` class, and receivers that a factory returns. A call through an interface or a base class with one
 implementor is followed into it.
+
+`missing-frame-protection` reports the startup code of a web application that shows pages and sends neither
+`X-Frame-Options` nor a `frame-ancestors` policy. It reports nothing when every page is a view of a controller
+that carries an `ActionFilterAttribute` of the project whose only override, `OnResultExecuting`, writes the
+header to the response: directly, or under `context.Result is ViewResult` or a test that the same header is not
+set. The result may be tested through a local copy of it, and a policy may come from a local or `const` that
+is declared with string literals and only used as a header value. Any other form, a second write of the header, code that removes headers or gives another view as the result
+keeps the finding, at low confidence where a file names the header.
 
 All of these run in `standard` and `strict`, except `hard-coded-security-protocol`, `hard-coded-ssl-protocols`,
 `platform-invoke-search-paths-missing` and `platform-invoke-string-marshaling`, which run in `strict` only.

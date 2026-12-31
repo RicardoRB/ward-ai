@@ -11,6 +11,7 @@ mod body;
 mod codec;
 mod declarations;
 mod expr;
+mod filters;
 mod consts;
 mod conversions;
 mod literal;
@@ -29,7 +30,7 @@ pub use declarations::DeclarationEntries;
 pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 use declarations::{Store, Totals};
-use read::Declared;
+use read::{Declared, FileDeclarations};
 use recent::Recent;
 use resolve::Index;
 pub use resolve::IndexCounts;
@@ -62,8 +63,32 @@ pub struct CSharpTypeFacts {
     project: Option<Project>,
     /// The assembly attributes each project lacks, by the path of the file that reports them.
     assembly: BTreeMap<String, Vec<String>>,
+    /// What every file of a project has in common, by the folder of the project.
+    shared: BTreeMap<String, Shared>,
     /// How what a file declares is kept in the cache of a run; none keeps nothing.
     entries: Option<Arc<dyn DeclarationEntries>>,
+}
+
+/// Whether the path names a test: a folder or a file whose name ends in `Test` or `Tests`.
+fn is_test(path: &str) -> bool {
+    path.split('/').map(|part| part.strip_suffix(".cs").unwrap_or(part)).any(|part| ["Test", "Tests", "test", "tests"].iter().any(|end| part.ends_with(end)))
+}
+
+/// What every file of one project has in common.
+#[derive(Debug, Default)]
+struct Shared {
+    adds_filter: bool,
+    removes_filters: bool,
+    hosts: usize,
+}
+
+impl Shared {
+    fn add(&mut self, file: &FileDeclarations) {
+        let said = file.antiforgery;
+        self.adds_filter |= said.adds;
+        self.removes_filters |= said.removes;
+        self.hosts += said.hosts;
+    }
 }
 
 impl CSharpTypeFacts {
@@ -114,13 +139,18 @@ impl CSharpTypeFacts {
         let mut declared = Declared::default();
         let mut frameworks = Vec::new();
         let mut sources = Vec::new();
+        let mut shared = BTreeMap::<String, Shared>::new();
         let files: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp).collect();
         let mut totals = Totals::default();
         for group in files.chunks(LOADED_AT_ONCE) {
             for (unit, found) in group.iter().zip(declarations::load(group, frontend.as_ref(), limit, store, &mut totals)) {
                 let owner = settings::owner(&settings, unit.path());
                 frameworks.push(owner.map(ProjectSettings::framework));
-                let attributes = declared.add(unit.path(), found, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+                let implicit = owner.map(ProjectSettings::implicit).unwrap_or_default();
+                if let Some(owner) = owner.filter(|_| !is_test(unit.path())) {
+                    shared.entry(owner.directory.clone()).or_default().add(&found);
+                }
+                let attributes = declared.add(unit.path(), found, &implicit);
                 sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
             }
         }
@@ -128,7 +158,7 @@ impl CSharpTypeFacts {
         declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);
-        Self { settings, builds: None, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly, entries: None }
+        Self { settings, builds: None, project: Some(Project { index, frontend, tables: Mutex::new(Recent::default()) }), assembly, shared, entries: None }
     }
 
     /// Logs what the index holds. Counting the references resolves each of them, which takes long
@@ -227,12 +257,15 @@ impl TypeFacts for CSharpTypeFacts {
 
     fn project_digest(&self) -> String {
         // What a rule reads of the project file is part of what a result depends on.
-        self.project.as_ref().map(|project| format!("{}|{:?}|{:?}|{:?}", project.index.digest(), self.settings, self.builds, self.assembly)).unwrap_or_default()
+        self.project.as_ref().map(|project| format!("{}|{:?}|{:?}|{:?}|{:?}", project.index.digest(), self.settings, self.builds, self.assembly, self.shared)).unwrap_or_default()
     }
 
     fn project_properties(&self, unit: &SourceUnit) -> Option<ProjectProperties> {
         let mut properties = settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)?;
         properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
+        if let Some(shared) = self.shared.get(&properties.directory) {
+            properties.antiforgery_filter = shared.adds_filter && !shared.removes_filters && shared.hosts <= 1;
+        }
         Some(properties)
     }
 

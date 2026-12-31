@@ -13,9 +13,8 @@ public class NoInner : Exception
 
 public class Bare : Exception { }
 
-public class PrivateParts : Exception
+public class Static : Exception
 {
-    public PrivateParts() { }
-    public PrivateParts(string message) : base(message) { }
-    private PrivateParts(string message, Exception inner) : base(message, inner) { }
+    static Static() { }
+    public Static() { }
 }

@@ -17,6 +17,19 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The check of a file with many classes or methods is much faster, with the same findings, for
+  `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
+  `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
+- `ward:kotlin/named-arguments` and `ward:kotlin/unnecessary-braces-around-trailing-lambda` read the parameters of the
+  functions and constructors that other files of the project declare, so they report calls into them again, with high
+  certainty. A top-level function of another file is read by the package or import that names it. The first run after
+  the update reads the Kotlin declarations of the project again (#1414).
+- Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
+  map, `ward:java/interruption` no longer the future of a static factory of another type, and
+  `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
+- `ward:java/log-forging` reports nothing for a logged object that is proven to write only its class name and hash: a
+  class of the project where neither it, a superclass nor a subclass declares `toString()` or carries an annotation that
+  may generate one. A field, a getter, a concatenation or an object Ward cannot prove is reported as before (#1414).
 - The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
   older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
   be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
@@ -157,6 +170,31 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
   in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors, `;` after an enum or protocol member and a
   byte order mark (#1415).
+- `ward:csharp/missing-frame-protection` no longer reports a web application whose every page is a view of a
+  controller that carries an `ActionFilterAttribute` of the project whose `OnResultExecuting` writes
+  `X-Frame-Options` or `frame-ancestors` for each view (#1415). Any other page, a controller without the attribute
+  or any other form of the filter keeps the finding.
+- C# rules no longer report places where the reported form is not a fault (#1415):
+  - `ward:csharp/dispose-without-base-call`: a method of the class that the override calls calls `base.Dispose`.
+  - `weak-cipher` and `weak-tls-protocol`: the mode or protocol is only compared, tested as a flag or removed.
+  - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
+    outside any condition.
+  - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the file gives no
+    `CommandText` anything else.
+  - `exception-standard-constructors-missing`: the three constructors exist with another access level.
+  - `visible-nested-type`: `protected` types and nested classes named `Builder`.
+  - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
+  - `unsealed-public-attribute`: another class of the project derives from the attribute.
+  - `array-property`: properties of attribute classes.
+  - `single-character-string-argument` and `case-conversion-before-comparison`: lambdas and queries that are
+    translated, on an `IQueryable` or `DbSet`, or declared as `Expression<...>`.
+  - `constant-array-argument`: static initializers and static constructors, which run once.
+- `ward:rust/insecure-random` leaves out a generated character that only names a file which the same function creates
+  with `create_new`; the path may also be returned with that file and named in the error of that call, and any other
+  use of the name or the path is still reported (#1414).
+- 26 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
+  guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer

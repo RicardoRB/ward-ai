@@ -5,6 +5,7 @@ pub mod declared;
 pub mod dependency;
 pub mod design;
 pub mod documentation;
+pub mod exempt;
 mod flag_callers;
 pub use flag_callers::FlagParameterCheck;
 mod frame_protection;
