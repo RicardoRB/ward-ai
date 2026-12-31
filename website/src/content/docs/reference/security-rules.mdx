@@ -355,6 +355,14 @@ Other rules cover these weaknesses:
 | Parsers and hidden text | `xml-external-entities`, `text-direction-codepoint-in-literal`, `text-direction-codepoint-in-comment` |
 | In no preset, select them by name | `hard-coded-password`, `hard-coded-secret`, `insecure-random`, `log-forging`, `unauthenticated-cbc` |
 
+`ward:rust/insecure-random` leaves out one case, a generated character that only names a new file. One function
+must show all of it: the character is pushed to a `String` that the function declares, that string is used once, in
+`let path = dir.join(name);`, and the path is used once, to create the file with `File::create_new` or with an
+`OpenOptions` chain that says `create_new(true)`. Any other use of the name or the path (returned, stored, logged,
+formatted, compared or passed to a function) is reported, as are `create(true)`, `File::create`, a `create_new` that
+is not the literal `true`, and a variable whose name holds `token`, `secret`, `password`, `key`, `session` or
+`nonce`.
+
 ## C#
 
 The injection rules are taint rules. Their sources are the parts of an ASP.NET Core `HttpRequest`: the query

@@ -47,3 +47,120 @@ fn joined_twice(dir: &Path) {
 	send(url);
 	OpenOptions::new().write(true).create_new(true).open(&path);
 }
+fn path_returned(dir: &Path) -> std::io::Result<(File, PathBuf)> {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+	Ok((file, path))
+}
+fn name_returned(dir: &Path) -> std::io::Result<String> {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(&name);
+	File::create_new(&path)?;
+	Ok(name)
+}
+fn name_stored(&mut self, dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(&name);
+	File::create_new(&path);
+	self.last = name;
+}
+fn path_stored(&mut self, dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	File::create_new(&path);
+	self.last = path;
+}
+fn logged(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	File::create_new(&path);
+	log::info!("created {}", path.display());
+}
+fn sent(dir: &Path, peer: &Peer) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	peer.send(&name);
+	let path = dir.join(name);
+	File::create_new(&path);
+}
+fn compared(dir: &Path, given: &str) -> bool {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let same = name == given;
+	let path = dir.join(name);
+	File::create_new(&path);
+	same
+}
+fn truncated(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	File::create(&path);
+}
+fn not_anew(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	OpenOptions::new().write(true).create_new(false).open(&path);
+}
+fn anew_by_a_variable(dir: &Path, anew: bool) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	OpenOptions::new().write(true).create_new(anew).open(&path);
+}
+fn switched_off_again(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	OpenOptions::new().create_new(true).create_new(false).open(&path);
+}
+fn opened_elsewhere(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	claim(path);
+}
+fn opened_twice(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	File::create_new(&path);
+	File::create(&path);
+}
+fn a_secret_name(dir: &Path) {
+	let mut session_id = String::new();
+	session_id.push(fastrand::alphanumeric());
+	let path = dir.join(session_id);
+	File::create_new(&path);
+}
+fn a_secret_path(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let key_file = dir.join(name);
+	File::create_new(&key_file);
+}
+fn used_again(dir: &Path, seen: &mut Vec<String>) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(&name);
+	File::create_new(&path);
+	seen.push(name.clone());
+}
+fn not_declared_here(dir: &Path, name: &mut String) {
+	name.push(fastrand::alphanumeric());
+	let path = dir.join(name);
+	File::create_new(&path);
+}
+fn wrapped_join(dir: &Path) {
+	let mut name = String::new();
+	name.push(fastrand::alphanumeric());
+	let path = remember(dir.join(name));
+	File::create_new(&path);
+}
