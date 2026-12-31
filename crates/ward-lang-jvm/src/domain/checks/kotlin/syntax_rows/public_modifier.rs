@@ -3,6 +3,7 @@
 use super::callee::{class_body, declarations, name_of};
 use super::scopes::{CLASS_LIKE, declarations_of_file, declares_under};
 use super::{Options, child, has_modifier, has_token};
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -21,9 +22,10 @@ pub fn redundant_public(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> 
     if declarations_of_file(root).all(states_visibility) {
         return Vec::new();
     }
+    let classes = Classes::of(root);
     visits(root, &|kind| kind == "visibilityModifier")
         .into_iter()
-        .filter(|visit| text(visit.node) == "public" && !widens(root, visit))
+        .filter(|visit| text(visit.node) == "public" && !widens(&classes, visit))
         .map(|visit| RuleMatch::at(visit.node.span, options.say("")))
         .collect()
 }
@@ -40,7 +42,7 @@ fn states_visibility(declaration: &SyntaxNode) -> bool {
 
 /// Whether the declaration that the modifier belongs to is an override that no look at the types of
 /// the file shows to override public members only.
-fn widens(root: &SyntaxNode, visit: &Visit) -> bool {
+fn widens(classes: &Classes<'_>, visit: &Visit) -> bool {
     let Some(at) = visit
         .ancestors
         .iter()
@@ -56,7 +58,7 @@ fn widens(root: &SyntaxNode, visit: &Visit) -> bool {
     let Some(class) = visit.ancestors[..at].iter().rfind(|node| CLASS_LIKE.contains(&node.kind.as_str())) else {
         return true;
     };
-    !OF_ANY.contains(&name.as_str()) && !public_above(root, class, &name, DEPTH)
+    !OF_ANY.contains(&name.as_str()) && !public_above(classes, class, &name, DEPTH)
 }
 
 fn member_name(declaration: &SyntaxNode) -> String {
@@ -72,20 +74,20 @@ fn member_name(declaration: &SyntaxNode) -> String {
 
 /// Whether every member `name` that the supertypes of `class` give it is public. A class of another
 /// file may declare a protected one; an interface cannot.
-fn public_above(root: &SyntaxNode, class: &SyntaxNode, name: &str, depth: usize) -> bool {
+fn public_above(classes: &Classes<'_>, class: &SyntaxNode, name: &str, depth: usize) -> bool {
     let Some(depth) = depth.checked_sub(1) else {
         return false;
     };
     // Without a primary constructor the superclass is written like an interface.
-    let constructed_below = !visits(class, &|kind| kind == "secondaryConstructor").is_empty()
+    let constructed_below = classes.constructing.contains(&class.span.start_offset())
         && child(class, "primaryConstructor").is_none();
     specifiers(class).into_iter().all(|specifier| {
         let call = !visits(specifier, &|kind| kind == "constructorInvocation").is_empty();
-        match declared_class(root, &type_name(specifier)) {
+        match classes.named(&type_name(specifier)) {
             Some(above) => match own_visibility(above, name) {
                 Own::Public => true,
                 Own::Narrower => false,
-                Own::Inherited => public_above(root, above, name, depth),
+                Own::Inherited => public_above(classes, above, name, depth),
             },
             None => !call && !constructed_below,
         }
@@ -112,12 +114,32 @@ fn type_name(specifier: &SyntaxNode) -> String {
     head.rsplit('.').next().unwrap_or_default().to_owned()
 }
 
-/// The one class or interface of that name that the file declares.
-fn declared_class<'a>(root: &'a SyntaxNode, name: &str) -> Option<&'a SyntaxNode> {
-    let found = visits(root, &|kind| kind == "classDeclaration");
-    let mut named = found.into_iter().filter(|visit| name_of(visit.node) == name);
-    let first = named.next()?;
-    named.next().is_none().then_some(first.node)
+/// The classes and interfaces of a file, read in one walk for all its members.
+struct Classes<'a> {
+    /// By name, with none for a name that more than one has.
+    by_name: HashMap<String, Option<&'a SyntaxNode>>,
+    /// Where the classes start that hold a secondary constructor.
+    constructing: HashSet<usize>,
+}
+
+impl<'a> Classes<'a> {
+    fn of(root: &'a SyntaxNode) -> Self {
+        let mut classes = Self { by_name: HashMap::new(), constructing: HashSet::new() };
+        for visit in visits(root, &|kind| matches!(kind, "classDeclaration" | "secondaryConstructor")) {
+            if visit.node.kind == "classDeclaration" {
+                let node = visit.node;
+                classes.by_name.entry(name_of(node)).and_modify(|found| *found = None).or_insert(Some(node));
+            } else {
+                classes.constructing.extend(visit.ancestors.iter().map(|above| above.span.start_offset()));
+            }
+        }
+        classes
+    }
+
+    /// The one class or interface of that name that the file declares.
+    fn named(&self, name: &str) -> Option<&'a SyntaxNode> {
+        self.by_name.get(name).copied().flatten()
+    }
 }
 
 /// What a class itself says of the visibility of its member `name`.
