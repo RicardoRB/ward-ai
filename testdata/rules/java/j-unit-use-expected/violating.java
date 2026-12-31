@@ -29,3 +29,33 @@ final class TypeOnly {
     }
   }
 }
+
+final class Reads {
+  void message() {
+    try {
+      parse("");
+      fail();
+    } catch (IllegalArgumentException e) {
+      assertEquals("x", e.getMessage());
+    }
+  }
+
+  void cause() {
+    try {
+      parse("");
+      fail();
+    } catch (RuntimeException e) {
+      assertInstanceOf(IOException.class, e.getCause());
+    }
+  }
+
+  void identity(RuntimeException thrown) {
+    try {
+      parse("");
+      fail();
+    } catch (RuntimeException e) {
+      assertSame(thrown, e);
+    }
+    assertTrue(closed());
+  }
+}

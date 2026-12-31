@@ -421,12 +421,7 @@ kinds = ["statement"]
 shape = [
   "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
 ]
-# a catch that reads what it caught checks more than the type, which `expected` cannot; asserting
-# only the type of what it caught is what `expected` does
-not-shape = [
-  "(statement 'try' _ (catchClause 'catch' '(' .. (identifier $e:IDENTIFIER) ')' (block .. (blockStatement (& (^ (primary (identifier $e:IDENTIFIER))) (! (^ (methodCall #assertInstanceOf (arguments '(' (expressionList _ ',' (primary (identifier $e:IDENTIFIER))) ')')))))) ..)) ..)",
-]
-message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
+message = "test expects an exception with try and fail(); use assertThrows, or in JUnit 4 @Test(expected = ...)"
 '''
 
 [[rules]]

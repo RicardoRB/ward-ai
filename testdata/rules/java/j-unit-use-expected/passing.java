@@ -23,32 +23,34 @@ final class Depth {
   // try { run(); fail(); } catch (Exception e) {}
 }
 
-final class Reads {
-  void message() {
-    try {
-      parse("");
-      fail();
-    } catch (IllegalArgumentException e) {
-      assertEquals("x", e.getMessage());
-    }
-  }
-
-  void noneExpected() {
+final class NoneExpected {
+  void parses() {
     try {
       parse("");
     } catch (IllegalArgumentException e) {
       fail();
     }
   }
-}
 
-final class Cause {
-  void wraps() {
+  void parsesOrSaysWhy() {
     try {
       parse("");
-      fail();
-    } catch (RuntimeException e) {
-      assertInstanceOf(IOException.class, e.getCause());
+    } catch (IllegalArgumentException e) {
+      if (strict()) {
+        assertInstanceOf(IOException.class, e.getCause());
+      } else {
+        fail("no exception expected");
+      }
+    }
+  }
+
+  void finishes() throws Exception {
+    try {
+      submit();
+    } finally {
+      if (!pool.awaitTermination(1, SECONDS)) {
+        fail("did not finish");
+      }
     }
   }
 }
