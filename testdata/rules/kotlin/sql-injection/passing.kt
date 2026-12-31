@@ -48,12 +48,6 @@ class EqualToLiteral {
       db.executeQuery("select " + n)
     }
   }
-
-  fun leaves(request: HttpServletRequest, db: Statement) {
-    val n = request.getParameter("n")
-    check(n == "a")
-    db.executeQuery("select " + n)
-  }
 }
 
 class EqualInLambda {

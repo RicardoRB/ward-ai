@@ -3,24 +3,20 @@
 //! read them.
 
 mod accesses;
-mod asserting;
 mod calls;
 mod constructs;
 mod equality;
 mod file_types;
 mod guards;
 mod lowering;
-mod project;
 mod sites;
 mod syntax;
 mod this_reads;
 mod view;
 
-use self::asserting::Asserting;
 use self::calls::receiver_of;
 use self::file_types::{FileTypes, type_names};
 use self::lowering::Lowering;
-use self::project::KotlinProjectFlow;
 use self::sites::Sites;
 use self::syntax::{between, child, parts, text, token_text};
 use self::view::View;
@@ -34,7 +30,7 @@ use ward_analysis_api::domain::ir::{
     AccessKind, AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
     VariableAccess,
 };
-use ward_analysis_api::domain::port::{BuiltinNames, ControlFlowLowering, ControlFlowResult, ProjectContext, ScopeAnalysis};
+use ward_analysis_api::domain::port::{BuiltinNames, ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
 use ward_analysis_api::domain::scope::UnitScopes;
 
 const TYPES: [&str; 3] = ["classDeclaration", "objectDeclaration", "companionObject"];
@@ -64,35 +60,26 @@ impl BuiltinNames for NoBuiltins {
 
 impl ControlFlowLowering for KotlinControlFlow {
     fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
-        lower_file(unit, tree, &Asserting::default())
+        let scopes = KotlinScopes::new(Arc::new(NoBuiltins)).analyze(unit, tree);
+        let mut write_ends = HashMap::new();
+        accesses::write_ends(tree, &mut write_ends);
+        let types = Rc::new(type_names(tree));
+        let file_types = Rc::new(FileTypes::of(tree, &types));
+        let mut collector = Collector {
+            unit,
+            scopes,
+            types,
+            write_ends: Rc::new(write_ends),
+            functions: this_reads::functions(tree),
+            file_types,
+            result: ControlFlowResult {
+                graphs: Vec::new(),
+                failures: Vec::new(),
+            },
+        };
+        collector.visit(tree, "", false);
+        collector.result
     }
-
-    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
-        Some(Arc::new(KotlinProjectFlow::of(project)))
-    }
-}
-
-/// The graphs of `unit`; `asserting` is what the other files of the project declare.
-fn lower_file(unit: &SourceUnit, tree: &SyntaxNode, asserting: &Asserting) -> ControlFlowResult {
-    let scopes = KotlinScopes::new(Arc::new(NoBuiltins)).analyze(unit, tree);
-    let mut write_ends = HashMap::new();
-    accesses::write_ends(tree, &mut write_ends);
-    let types = Rc::new(type_names(tree));
-    let file_types = Rc::new(FileTypes::of(tree, &types, asserting));
-    let mut collector = Collector {
-        unit,
-        scopes,
-        types,
-        write_ends: Rc::new(write_ends),
-        functions: this_reads::functions(tree),
-        file_types,
-        result: ControlFlowResult {
-            graphs: Vec::new(),
-            failures: Vec::new(),
-        },
-    };
-    collector.visit(tree, "", false);
-    collector.result
 }
 
 struct Collector<'a> {

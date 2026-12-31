@@ -80,3 +80,17 @@ class Subject {
     with("fixed") { Runtime.getRuntime().exec(trim()) }
   }
 }
+
+class ListedInTry {
+  private val ok = setOf("a", "b")
+
+  fun requiredThenUsed(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w in ok)
+      Runtime.getRuntime().exec(w)
+    } catch (e: IllegalArgumentException) {
+      println()
+    }
+  }
+}

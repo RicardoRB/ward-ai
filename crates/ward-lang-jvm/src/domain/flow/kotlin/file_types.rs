@@ -4,11 +4,10 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::super::types::TypeNames;
 use super::calls::{created_type, erased_nullability, receiver_of};
-use super::asserting::{ASSERTS, Asserting};
 use super::syntax::{child, children, has_token, parts, text, token_text};
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::SyntaxNode;
 
 static ALLOW_LIST: LazyLock<Builtin> =
     LazyLock::new(|| regex(r"^(?:setOf|listOf|persistentSetOf|persistentListOf)(?:<[^()]*>)?\("));
@@ -98,18 +97,6 @@ pub(super) struct FileTypes {
     /// The extension functions, as `name/arity` with the receiver counted.
     pub(super) extensions: HashSet<String>,
     pub(super) allow_lists: HashSet<String>,
-    /// Whether the file declares or imports a `require` or `check` of its own, which asserts
-    /// nothing known.
-    pub(super) own_asserts: bool,
-    /// Whether the file imports all of a package that can declare a `require` or `check`.
-    pub(super) foreign_wildcard: bool,
-    /// The types with supertypes, whose members can be a `require` or `check`.
-    pub(super) inheriting: Vec<Span>,
-    /// Where a `require` or `check` of the project may stand in front of the standard one
-    /// through an implicit receiver.
-    pub(super) receiving: Vec<Span>,
-    /// The `try` expressions, whose `catch` or `finally` runs when an assertion fails.
-    pub(super) tries: Vec<Span>,
 }
 
 struct NameTypes {
@@ -157,7 +144,7 @@ struct Collector<'a> {
 
 impl FileTypes {
     /// What `tree` says about its names.
-    pub(super) fn of(tree: &SyntaxNode, names: &TypeNames, asserting: &Asserting) -> Self {
+    pub(super) fn of(tree: &SyntaxNode, names: &TypeNames) -> Self {
         let mut collector = Collector {
             names,
             declared: NameTypes::new(),
@@ -173,46 +160,8 @@ impl FileTypes {
             returns: collector.returns.resolved(),
             extensions: collector.extensions,
             allow_lists: collector.allow_lists,
-            own_asserts: declares_assert(tree)
-                || names.imports_assert(&ASSERTS)
-                || asserting.packages.iter().any(|package| names.sees(package)),
-            receiving: if asserting.members { spans_of(tree, &has_receiver) } else { Vec::new() },
-            foreign_wildcard: names.wildcard_outside(&LIBRARY_PACKAGES),
-            inheriting: spans_of(tree, &|node| child(node, "delegationSpecifiers").is_some()),
-            tries: spans_of(tree, &|node| node.kind == "tryExpression"),
         }
     }
-}
-
-/// The libraries that declare no other `require` or `check` than the standard ones; a wildcard
-/// import of any other package may bring one of the project.
-const LIBRARY_PACKAGES: [&str; 9] =
-    ["java", "javax", "jakarta", "kotlin", "kotlinx", "android", "androidx", "org.springframework", "io.ktor"];
-/// The declarations that bind a name which a call of it would reach.
-const BINDING: [&str; 4] = ["functionDeclaration", "variableDeclaration", "parameter", "classParameter"];
-
-/// Whether the node gives its body an implicit receiver: a lambda or an extension.
-fn has_receiver(node: &SyntaxNode) -> bool {
-    node.kind == "functionLiteral" || (node.kind == "functionDeclaration" && node.children.iter().any(|c| c.children.is_empty() && token_text(c) == "."))
-}
-
-fn declares_assert(node: &SyntaxNode) -> bool {
-    let own = BINDING.contains(&node.kind.as_str())
-        && node.children.iter().any(|c| ASSERTS.contains(&text(c).as_str()));
-    own || node.children.iter().any(declares_assert)
-}
-
-fn spans_of(node: &SyntaxNode, wanted: &dyn Fn(&SyntaxNode) -> bool) -> Vec<Span> {
-    let mut found = Vec::new();
-    collect_spans(node, wanted, &mut found);
-    found
-}
-
-fn collect_spans(node: &SyntaxNode, wanted: &dyn Fn(&SyntaxNode) -> bool, found: &mut Vec<Span>) {
-    if wanted(node) {
-        found.push(node.span);
-    }
-    node.children.iter().for_each(|child| collect_spans(child, wanted, found));
 }
 
 /// The value after the `=` of a `val` without a written type.

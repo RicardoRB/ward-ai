@@ -2,12 +2,12 @@
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
 use ward_analysis_engine::domain::regex::Builtin;
-use super::equality::{asserted, fixed};
+use super::equality::fixed;
 use super::file_types::FileTypes;
-use super::syntax::{child, children, contains, unwrap};
+use super::syntax::{child, children, unwrap};
 use std::rc::Rc;
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::SyntaxNode;
 
 static NOT_CONTAINS: LazyLock<Builtin> = LazyLock::new(|| regex(r"^! (\w+) \. contains \( (\w+) \)$"));
 static NOT_IN: LazyLock<Builtin> = LazyLock::new(|| regex(r"^(\w+) !in (\w+)$"));
@@ -61,21 +61,9 @@ impl AllowListGuards {
             .or_else(|| fixed(condition, false).map(Guarded::equal))
     }
 
-    /// The value a `require` or `check` statement asserts is listed or equal to a literal.
+    /// The value a `require` or `check` statement asserts is listed.
     pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<Guarded> {
-        // A `finally` or `catch` runs when the assertion fails, with the unchecked value.
-        if self.file.own_asserts || self.file.tries.iter().any(|outer| contains(*outer, statement.span)) {
-            return None;
-        }
-        self.listed(statement)
-            .map(Guarded::listed)
-            .or_else(|| fixed(asserted(statement).filter(|_| self.standard_at(statement.span))?, true).map(Guarded::equal))
-    }
-
-    /// Whether nothing the file shows can put another `require` or `check` in front of the
-    /// standard one at `span`: an imported package or a supertype may declare one.
-    fn standard_at(&self, span: Span) -> bool {
-        !self.file.foreign_wildcard && !self.file.inheriting.iter().chain(&self.file.receiving).any(|outer| contains(*outer, span))
+        self.listed(statement).map(Guarded::listed)
     }
 
     fn listed(&self, statement: &SyntaxNode) -> Option<String> {

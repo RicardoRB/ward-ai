@@ -22,10 +22,4 @@ class EqualToLiteral {
       db.println(n)
     }
   }
-
-  fun leaves(request: HttpServletRequest, db: PrintWriter) {
-    val n = request.getParameter("n")
-    check(n == "a")
-    db.println(n)
-  }
 }

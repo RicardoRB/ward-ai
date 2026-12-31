@@ -33,3 +33,11 @@ class NotEqualToLiteral {
     }
   }
 }
+
+class CheckedLiteral {
+  fun leaves(request: HttpServletRequest, db: PrintWriter) {
+    val n = request.getParameter("n")
+    check(n == "a")
+    db.println(n)
+  }
+}

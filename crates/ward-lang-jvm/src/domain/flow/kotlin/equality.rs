@@ -30,18 +30,6 @@ pub(super) fn of_when_entry(subject: Option<&SyntaxNode>, conditions: &[&SyntaxN
     names.all(|name| name.as_ref() == Some(&first)).then_some(first)
 }
 
-/// The argument of a `require(..)` or `check(..)` statement.
-pub(super) fn asserted(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let call = peel(statement);
-    let [callee, operation] = parts(call)[..] else {
-        return None;
-    };
-    if !matches!(text(callee).as_str(), "require" | "check") {
-        return None;
-    }
-    arguments(operation)?.first().copied()
-}
-
 fn negated(node: &SyntaxNode, when: bool) -> Option<String> {
     let [operator, operand] = parts(node)[..] else {
         return None;

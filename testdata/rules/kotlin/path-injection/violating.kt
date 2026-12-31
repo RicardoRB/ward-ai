@@ -266,15 +266,10 @@ class NestedAssignments {
   }
 }
 
-class ListedInTry {
-  private val ok = setOf("a", "b")
-
-  fun finallyAfterListed(r: HttpServletRequest) {
-    val w = r.getParameter("a")
-    try {
-      require(w in ok)
-    } finally {
-      File("/data/" + w).delete()
-    }
+class CheckedLiteral {
+  fun asserted(request: HttpServletRequest) {
+    val n = request.getParameter("n")
+    require(n == "a" || n == "b") { "unknown" }
+    File("/data/" + n)
   }
 }

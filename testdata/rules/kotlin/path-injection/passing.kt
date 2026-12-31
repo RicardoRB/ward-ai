@@ -74,11 +74,6 @@ class EqualToLiteral {
     File("/data/" + n)
   }
 
-  fun asserted(request: HttpServletRequest) {
-    val n = request.getParameter("n")
-    require(n == "a" || n == "b") { "unknown" }
-    File("/data/" + n)
-  }
 
   fun chosen(request: HttpServletRequest) {
     val n = request.getParameter("n")
@@ -87,6 +82,20 @@ class EqualToLiteral {
     }
     when {
       n == "c" -> File("/data/" + n)
+    }
+  }
+}
+
+class ListedInTry {
+  private val ok = setOf("a", "b")
+
+  fun requiredThenUsed(r: HttpServletRequest) {
+    val w = r.getParameter("a")
+    try {
+      require(w in ok)
+      File("/data/" + w).delete()
+    } catch (e: IllegalArgumentException) {
+      println()
     }
   }
 }
