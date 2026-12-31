@@ -46,3 +46,14 @@ public func written(_ box: Box) {
   let cb: @convention(c) (UnsafeRawPointer) -> Void = { q in _ = Unmanaged<Box>.fromOpaque(q) }
   install(cb)
 }
+
+public final class Monitor {
+  public func start() {
+    var context = SCNetworkReachabilityContext(
+      version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
+    let changed: SCNetworkReachabilityCallBack = { _, _, info in
+      _ = Unmanaged<Monitor>.fromOpaque(info!).takeUnretainedValue()
+    }
+    SCNetworkReachabilitySetCallback(reachability, changed, &context)
+  }
+}

@@ -1,6 +1,7 @@
 //! `swift-unsafe-public-function`: a public function that uses unchecked memory. What only a C
 //! callback does is left out: C calls it with the context it was given, so no argument of the
-//! public function reaches it.
+//! public function reaches it. A function that takes a pointer can pass it to C as that context,
+//! so nothing of such a function is left out.
 use super::trees::{child, compact, descendants, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
@@ -81,7 +82,10 @@ impl RuleCheck for UnsafePublicFunction {
         public
             .into_iter()
             .filter(|function| {
-                child(function, "function_body").is_some_and(|body| uses_unchecked(body, &declared.called_by_c(body)))
+                child(function, "function_body").is_some_and(|body| {
+                    let left_out = if declared.takes_a_pointer(function) { Vec::new() } else { declared.called_by_c(body) };
+                    uses_unchecked(body, &left_out)
+                })
             })
             .map(|function| RuleMatch::at(function.span, self.message.clone()).with_certainty(Certainty::Low))
             .collect()
@@ -100,6 +104,8 @@ struct Declared {
     types: HashSet<String>,
     /// The type aliases of the file that are C function types.
     c_functions: HashSet<String>,
+    /// The type aliases of the file that hold a pointer.
+    pointers: HashSet<String>,
 }
 
 impl Declared {
@@ -116,7 +122,17 @@ impl Declared {
             }
             types.insert(name);
         }
-        Self { types, c_functions }
+        Self { types, c_functions, pointers: pointer_aliases(root) }
+    }
+
+    /// Whether the written type of a parameter of `function` holds a pointer.
+    fn takes_a_pointer(&self, function: &SyntaxNode) -> bool {
+        function
+            .children
+            .iter()
+            .filter(|part| part.kind != "function_body")
+            .flat_map(|part| descendants(part, "parameter"))
+            .any(|parameter| holds_pointer(parameter, &self.pointers))
     }
 
     /// Whether a written type is a C function: by its convention, by an alias of the file that has
@@ -200,6 +216,33 @@ impl Declared {
             })
             .filter_map(|argument| argument.children.last())
             .collect()
+    }
+}
+
+/// Whether a token of `node` names a pointer type, or one of the aliases that hold one.
+fn holds_pointer(node: &SyntaxNode, aliases: &HashSet<String>) -> bool {
+    leaves(node).into_iter().filter_map(token).any(|name| {
+        name.contains("Unsafe") && name.ends_with("Pointer")
+            || matches!(name, "OpaquePointer" | "Unmanaged" | "CVaListPointer")
+            || aliases.contains(name)
+    })
+}
+
+/// The names of the file's type aliases that hold a pointer, also through another alias.
+fn pointer_aliases(root: &SyntaxNode) -> HashSet<String> {
+    let declarations = descendants(root, "typealias_declaration");
+    let mut found = HashSet::new();
+    loop {
+        let more: Vec<String> = declarations
+            .iter()
+            .filter(|alias| holds_pointer(alias, &found))
+            .filter_map(|alias| child(alias, "typealias_name").map(compact))
+            .filter(|name| !found.contains(name))
+            .collect();
+        if more.is_empty() {
+            return found;
+        }
+        found.extend(more);
     }
 }
 

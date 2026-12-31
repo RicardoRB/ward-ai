@@ -89,3 +89,25 @@ public func calledMember(_ raw: UnsafeMutableRawPointer) {
 public func projectContext(_ raw: UnsafeRawPointer) {
   register(StoreContext(version: 2, copyDescription: { _ = Unmanaged<AnyObject>.fromOpaque(raw) }))
 }
+
+public func asInfo(_ p: UnsafeMutableRawPointer) {
+  var context = CFRunLoopObserverContext(
+    version: 0, info: p, retain: nil,
+    release: { info in Unmanaged<AnyObject>.fromOpaque(info!).release() }, copyDescription: nil)
+  install(&context)
+}
+
+public func toAnObserver(_ center: CFNotificationCenter, _ p: UnsafeMutableRawPointer?) {
+  let cb: CFNotificationCallback = { _, observer, _, _, _ in
+    _ = Unmanaged<AnyObject>.fromOpaque(observer!).takeUnretainedValue()
+  }
+  CFNotificationCenterAddObserver(center, p, cb, nil, nil, .deliverImmediately)
+}
+
+typealias Raw = UnsafeMutableRawPointer
+typealias Infos = [Raw?]
+
+public func handedWithIt(_ p: Infos) {
+  let cb: @convention(c) (UnsafeMutableRawPointer?) -> Void = { q in _ = Unmanaged<AnyObject>.fromOpaque(q!) }
+  run(cb, p)
+}
