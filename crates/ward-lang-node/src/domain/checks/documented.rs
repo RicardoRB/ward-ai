@@ -3,6 +3,7 @@
 
 use super::eslint::returns::{has_void, is_promise_of_void};
 use super::union_types::union_members;
+use crate::domain::syntax::{leaf_text, leaves};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
@@ -37,6 +38,8 @@ pub enum Documented {
     LoopHead,
     /// A member marked `override`, whose name the class it extends chose; its body is not excepted.
     Override,
+    /// An exported interface, which another file may add members to by module augmentation.
+    ExportedInterface,
 }
 
 /// The findings of another check, without those at a documented form.
@@ -63,9 +66,10 @@ impl<C> DocumentedCheck<C> {
             Documented::WindowMember => window_members(root, &mut spans),
             Documented::LoopHead => loop_heads(root, &mut spans),
             Documented::Override => overrides(root, &mut spans),
+            Documented::ExportedInterface => exported_interfaces(root, &mut spans),
         }
         // a member, its name or a `return` is excepted as written, not what stands inside it
-        let inside = !matches!(self.form, Documented::Override | Documented::TypedReturn);
+        let inside = !matches!(self.form, Documented::Override | Documented::TypedReturn | Documented::ExportedInterface);
         found.retain(|matched| {
             matched.span.is_none_or(|span| {
                 let found = (span.start_offset(), span.end_offset());
@@ -215,6 +219,53 @@ fn loop_heads(node: &SyntaxNode, spans: &mut Spans) {
         spans.push(span_of(list));
     }
     node.children.iter().for_each(|child| loop_heads(child, spans));
+}
+
+/// The interfaces that the file exports: declared with `export`, or declared at the top of the file
+/// and named by an export of its own.
+fn exported_interfaces(root: &SyntaxNode, spans: &mut Spans) {
+    declared_exported(root, spans);
+    let mut names = BTreeSet::new();
+    exported_names(root, &mut names);
+    let elements = child(root, "sourceElements").into_iter().flat_map(|elements| &elements.children);
+    let top = elements.filter_map(|element| child(element, "statement").and_then(|statement| child(statement, "interfaceDeclaration")));
+    spans.extend(
+        top.filter(|interface| child(interface, "identifier").is_some_and(|name| names.contains(&written(name))))
+            .map(span_of),
+    );
+}
+
+fn declared_exported(node: &SyntaxNode, spans: &mut Spans) {
+    if child(node, "'export'").is_some() {
+        let statement = child(node, "statement").unwrap_or(node);
+        let holder = child(statement, "exportStatement").unwrap_or(statement);
+        spans.extend(child(holder, "interfaceDeclaration").map(span_of));
+    }
+    node.children.iter().for_each(|child| declared_exported(child, spans));
+}
+
+fn written(node: &SyntaxNode) -> String {
+    leaves(node).into_iter().map(leaf_text).collect()
+}
+
+/// The local names of `export { X }`, `export { X as Y }`, `export default X` and `export = X`.
+fn exported_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
+    if node.kind == "exportStatement" {
+        let words: Vec<&str> = leaves(node).into_iter().map(leaf_text).collect();
+        if let Some(block) = child(node, "exportFromBlock") {
+            // `export { X } from './other'` names what the other module declares
+            if !leaves(block).into_iter().any(|leaf| leaf_text(leaf) == "from") {
+                let items = child(block, "exportModuleItems").into_iter().flat_map(|items| &items.children);
+                names.extend(items.filter_map(|item| child(item, "moduleExportName").map(written)));
+            }
+        } else if let [_, keyword, name, ..] = words.as_slice()
+            && matches!(*keyword, "default" | "=")
+        {
+            names.insert((*name).to_owned());
+        }
+        return;
+    }
+    node.children.iter().for_each(|child| exported_names(child, names));
 }
 
 fn overrides(node: &SyntaxNode, spans: &mut Spans) {

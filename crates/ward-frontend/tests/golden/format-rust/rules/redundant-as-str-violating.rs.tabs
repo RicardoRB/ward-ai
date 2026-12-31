@@ -25,3 +25,19 @@ fn made_by_methods(name: &str, parts: Vec<String>) {
 	let joined = parts.join(", ");
 	let _ = joined.as_str().len();
 }
+fn static_str(name: &'static str) {
+	let lower = name.to_lowercase();
+	let _ = lower.as_str().len();
+}
+fn borrowed_str<'a>(name: &'a str) {
+	let upper = name.to_uppercase();
+	let _ = upper.as_str().len();
+}
+fn cow_str(name: Cow<str>) {
+	let lower = name.to_lowercase();
+	let _ = lower.as_str().len();
+}
+fn cow_with_a_lifetime(name: &Cow<'_, str>) {
+	let lower = name.to_lowercase();
+	let _ = lower.as_str().len();
+}

@@ -98,6 +98,7 @@ impl CheckProvider for NodeCheckProvider {
         all.insert("node-untyped-return".to_owned(), documented(Documented::TypedReturn));
         all.insert("node-declaration-count".to_owned(), CheckFactory::new(declaration_count));
         all.insert("node-inherited-name".to_owned(), documented(Documented::Override));
+        all.insert("node-empty-interface".to_owned(), documented(Documented::ExportedInterface));
         all
     }
 }

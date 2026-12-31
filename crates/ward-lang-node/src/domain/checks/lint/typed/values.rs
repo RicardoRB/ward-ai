@@ -83,6 +83,23 @@ fn is_base(types: &UnitTypeFacts, value: &SyntaxNode) -> bool {
         })
 }
 
+/// The placeholders of the tagged templates whose tag receives the values as they are. `String.raw`
+/// converts them as a plain template does.
+fn tagged_placeholders(root: &SyntaxNode) -> BTreeSet<Span> {
+    nodes_of(root, EXPRESSION)
+        .into_iter()
+        .filter_map(|node| match node.children.as_slice() {
+            [tag, template] if template.kind == "templateStringLiteral" && !is_string_raw(tag) => Some(template),
+            _ => None,
+        })
+        .flat_map(|template| template.children.iter().filter_map(|atom| infix(atom).map(|(_, value, _)| value.span)))
+        .collect()
+}
+
+fn is_string_raw(tag: &SyntaxNode) -> bool {
+    matches!(tag.children.as_slice(), [object, _, member, ..] if text_of(object) == "String" && text_of(member) == "raw")
+}
+
 impl TypedFind for BaseToStringCheck {
     fn kinds(&self) -> Vec<FactKind> {
         vec![FactKind::Type, FactKind::Members]
@@ -93,10 +110,12 @@ impl TypedFind for BaseToStringCheck {
             let (open, value, _) = infix(atom)?;
             is_token(Some(open), "${").then_some(value)
         });
+        let kept: BTreeSet<Span> = tagged_placeholders(root);
         let conversions = nodes_of(root, EXPRESSION)
             .into_iter()
             .filter_map(Self::converted);
         placeholders
+            .filter(|value| !kept.contains(&value.span))
             .chain(conversions)
             .filter(|value| is_base(types, value))
             .map(|value| RuleMatch::at(value.span, self.message.clone()))
