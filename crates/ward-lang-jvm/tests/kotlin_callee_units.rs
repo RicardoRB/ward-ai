@@ -342,3 +342,18 @@ fn a_lambda_of_a_call_into_another_file_is_reported_when_it_is_the_last_paramete
     // The type facts name no member that takes a function type, so only the top-level call is known.
     assert_eq!(beside(&braces(), inside, other), [4]);
 }
+
+/// A call without a receiver does not reach an extension of another file, whether it is named like
+/// a function of the standard library, imported with a star, or would hide the right function.
+#[test]
+fn an_extension_of_another_file_is_not_what_a_call_without_a_receiver_reaches() {
+    let extension = "package shop\nfun Grid.listOf(a: Int, b: Int, c: Int, d: Int) {}\nfun <T> List<T>.verify(a: Int, block: () -> Unit) {}\n";
+    let plain = "package shop\nclass Shop {\n    val all = listOf(1, 2, 3, 4)\n    fun open() {\n        verify(1, { })\n    }\n}\n";
+    assert_eq!(beside(&arguments(), plain, extension), Vec::<usize>::new());
+    assert_eq!(beside(&braces(), plain, extension), Vec::<usize>::new());
+    let starred = "package other\nimport shop.*\nclass Shop {\n    val all = listOf(1, 2, 3, 4)\n}\n";
+    assert_eq!(beside(&arguments(), starred, extension), Vec::<usize>::new());
+    let both = "package lib\nfun pour(n: Int, a: Any, b: Any, c: Any) {}\nfun Sheet.pour(n: Int, vararg rest: Any) {}\n";
+    let caller = "package shop\nimport lib.*\nclass Shop {\n    fun open() {\n        pour(1, 2, 3, 4)\n    }\n}\n";
+    assert_eq!(beside(&arguments(), caller, both), [5]);
+}

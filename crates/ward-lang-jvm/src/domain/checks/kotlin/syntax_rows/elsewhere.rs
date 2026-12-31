@@ -1,6 +1,5 @@
 //! What a call reaches that another file of the project declares.
 use super::callee::{Args, Signature};
-use super::scopes::wildcard_imports;
 use super::visibility::File;
 
 impl File<'_> {
@@ -23,13 +22,16 @@ impl File<'_> {
         if !own.is_empty() {
             return own;
         }
-        wildcard_imports(self.root).iter().flat_map(|package| self.named_in(package, name, args)).collect()
+        self.stars.iter().flat_map(|package| self.named_in(package, name, args)).collect()
     }
 
-    /// The functions `name` of `package` and the constructors of its class `name`.
+    /// The functions `name` of `package` and the constructors of its class `name`. An extension is
+    /// left out: a call without a receiver does not reach it unless one is implicit, whose type is
+    /// not read here.
     fn named_in(&self, package: &str, name: &str, args: &Args) -> Vec<Signature> {
         let class = if package.is_empty() { name.to_owned() } else { format!("{package}.{name}") };
-        let mut found = self.members_elsewhere(package, name, args);
+        let functions = self.types.callables(package, name).iter().filter(|callable| !callable.extension);
+        let mut found: Vec<Signature> = functions.map(Signature::of).filter(|signature| signature.accepts(args)).collect();
         found.extend(self.members_elsewhere(&class, "<init>", args));
         found
     }
