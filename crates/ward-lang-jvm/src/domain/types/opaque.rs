@@ -4,11 +4,11 @@
 //!
 //! The classes of the index do not show a local or an anonymous class, so each file also gives a
 //! [`Declaration`] for every class it declares anywhere.
-use super::classes::Classes;
 use super::model::{JvmClass, Kind};
 use super::scope::{Imports, qualified};
 use super::syntax::{child, children, find, has_token, text, token};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const OBJECT: &str = "java.lang.Object";
@@ -56,10 +56,6 @@ pub(super) struct Declaration {
 }
 
 impl Declaration {
-    /// Whether the digest of the project must tell of it: the classes of the index do not.
-    pub(super) fn is_news(&self) -> bool {
-        self.textual || !self.unshadowed.is_empty() || (self.binary.is_empty() && !self.name.is_empty())
-    }
 }
 
 /// The declarations of the Java unit `tree`.
@@ -214,79 +210,114 @@ fn identifiers(node: &SyntaxNode) -> Vec<String> {
     node.children.iter().filter(|c| !has_token(c, "import")).flat_map(identifiers).collect()
 }
 
-/// The declarations of every file of a project.
+/// The declarations of every file of a project, by the class and by what they extend.
 #[derive(Default)]
-pub(super) struct Declarations {
-    by_binary: HashMap<String, Vec<Declaration>>,
-    by_parent: HashMap<String, Vec<Declaration>>,
+struct Declarations<'a> {
+    by_binary: HashMap<&'a str, Vec<&'a Declaration>>,
+    by_parent: HashMap<&'a str, Vec<&'a Declaration>>,
     /// The simple names of the types the project declares.
-    types: HashSet<String>,
+    types: HashSet<&'a str>,
 }
 
-impl Declarations {
-    /// Those of the files' `declarations`, in a project that declares the classes `binaries`.
-    pub(super) fn new<'a>(declarations: impl Iterator<Item = &'a Declaration>, binaries: impl Iterator<Item = &'a str>) -> Self {
-        let mut found = Self { types: binaries.map(|name| simple(name).to_owned()).collect(), ..Self::default() };
+/// The classes `classes` of a project, whose files give `declarations`, that write nothing of
+/// their content: every object that a place of such a class can hold shows its identity alone.
+/// The proof reads no more than this, so the digest of the project holds it and not the
+/// declarations, and an edit that proves or disproves no class keeps the cached files.
+pub(super) fn proven<'a>(classes: &'a HashMap<String, Arc<JvmClass>>, declarations: &[&'a Declaration]) -> BTreeSet<String> {
+    let declared = Declarations::new(declarations, classes.keys().map(String::as_str));
+    let textual_below = declared.textual_below();
+    let mut silent = HashMap::new();
+    let mut found = BTreeSet::new();
+    for name in declared.by_binary.keys() {
+        let open = |class: &Arc<JvmClass>| !class.is_final() && textual_below.contains(simple(name));
+        if declared.ancestry_is_silent(classes, name, &mut silent) && !classes.get(*name).is_none_or(open) {
+            found.insert((*name).to_owned());
+        }
+    }
+    found
+}
+
+impl<'a> Declarations<'a> {
+    fn new(declarations: &[&'a Declaration], binaries: impl Iterator<Item = &'a str>) -> Self {
+        let mut found = Self { types: binaries.map(simple).collect(), ..Self::default() };
         for declaration in declarations {
             if !declaration.binary.is_empty() {
-                found.by_binary.entry(declaration.binary.clone()).or_default().push(declaration.clone());
+                found.by_binary.entry(&declaration.binary).or_default().push(declaration);
             }
             if !declaration.parent.is_empty() {
-                found.by_parent.entry(declaration.parent.clone()).or_default().push(declaration.clone());
+                found.by_parent.entry(&declaration.parent).or_default().push(declaration);
             }
         }
         found
     }
 
-    /// Whether the text of every object that a place of the class `name` can hold shows nothing of
-    /// its content.
-    pub(super) fn opaque(&self, classes: &Classes, name: &str) -> bool {
-        let closed = classes.find(name).is_some_and(|class| class.is_final());
-        self.ancestry_is_silent(classes, name) && (closed || self.heirs_are_silent(simple(name)))
-    }
-
     /// Whether the class and every superclass up to `Object` are Java classes of the project that
-    /// write no text.
-    fn ancestry_is_silent(&self, classes: &Classes, name: &str) -> bool {
-        let mut seen = HashSet::new();
-        let mut current = name.to_owned();
-        while current != OBJECT {
-            let Some(class) = classes.find(&current).filter(|class| class.kind == Kind::Class) else { return false };
-            if !seen.insert(current.clone()) || !self.is_silent(&current) || !silent_interfaces(classes, &class) {
-                return false;
+    /// write no text. `known` keeps the answer for every class on the way.
+    fn ancestry_is_silent(&self, classes: &'a HashMap<String, Arc<JvmClass>>, name: &'a str, known: &mut HashMap<&'a str, bool>) -> bool {
+        let mut path = Vec::new();
+        let mut current = name;
+        let answer = loop {
+            if current == OBJECT {
+                break !path.is_empty();
             }
-            let Some(parent) = &class.superclass else { return false };
-            parent.erased_name().clone_into(&mut current);
+            if let Some(known) = known.get(current) {
+                break *known;
+            }
+            // A class on the way counts as not silent until the walk ends, which ends a cycle.
+            known.insert(current, false);
+            path.push(current);
+            match self.silent_parent(classes, current) {
+                Some(parent) => current = parent,
+                None => break false,
+            }
+        };
+        for class in path {
+            known.insert(class, answer);
         }
-        !seen.is_empty()
+        answer
     }
 
-    /// Whether a file of the project declares the class, and no declaration of its name may write
-    /// its content.
+    /// The superclass of the class `name`, when the class itself writes no text.
+    fn silent_parent(&self, classes: &'a HashMap<String, Arc<JvmClass>>, name: &str) -> Option<&'a str> {
+        let class = classes.get(name).filter(|class| class.kind == Kind::Class)?;
+        if !self.is_silent(name) || !silent_interfaces(classes, class) {
+            return None;
+        }
+        class.superclass.as_ref().map(|parent| parent.erased_name())
+    }
+
+    /// Whether one file of the project declares the class, and that declaration may not write its
+    /// content. Two declarations of one name may not agree on what they extend.
     fn is_silent(&self, binary: &str) -> bool {
-        self.by_binary.get(binary).is_some_and(|all| all.iter().all(|declaration| self.writes_nothing(declaration)))
+        matches!(self.by_binary.get(binary).map(Vec::as_slice), Some([only]) if self.writes_nothing(only))
     }
 
     fn writes_nothing(&self, declaration: &Declaration) -> bool {
-        !declaration.textual && declaration.unshadowed.iter().all(|name| !self.types.contains(name))
+        !declaration.textual && declaration.unshadowed.iter().all(|name| !self.types.contains(name.as_str()))
     }
 
-    /// Whether no class that extends the class of the simple name `name`, directly or not, writes
-    /// its content. Names are matched alone, so classes of the same name count together.
-    fn heirs_are_silent(&self, name: &str) -> bool {
-        let mut seen = HashSet::from([name]);
-        let mut pending = vec![name];
-        while let Some(parent) = pending.pop() {
-            for heir in self.by_parent.get(parent).map_or(&[] as &[Declaration], Vec::as_slice) {
-                if !self.writes_nothing(heir) {
-                    return false;
-                }
-                if !heir.name.is_empty() && seen.insert(&heir.name) {
-                    pending.push(&heir.name);
+    /// The simple names that a class extends, directly or not, which may write its content. Names
+    /// are matched alone, so classes of the same name count together.
+    fn textual_below(&self) -> HashSet<&'a str> {
+        let mut parents_of: HashMap<&str, Vec<&'a str>> = HashMap::new();
+        let mut pending = Vec::new();
+        for (parent, heirs) in &self.by_parent {
+            for heir in heirs {
+                if !heir.name.is_empty() {
+                    parents_of.entry(&heir.name).or_default().push(parent);
                 }
             }
+            if !heirs.iter().all(|heir| self.writes_nothing(heir)) {
+                pending.push(*parent);
+            }
         }
-        true
+        let mut found = HashSet::new();
+        while let Some(name) = pending.pop() {
+            if found.insert(name) {
+                pending.extend(parents_of.get(name).into_iter().flatten().copied());
+            }
+        }
+        found
     }
 }
 
@@ -297,17 +328,17 @@ fn simple(binary: &str) -> &str {
 
 /// Whether the class is one the sources declare whole, and every interface it has, directly or
 /// not, changes nothing in how it is written.
-fn silent_interfaces(classes: &Classes, class: &JvmClass) -> bool {
-    let mut pending: Vec<String> = class.interfaces.iter().map(|ty| ty.erased_name().to_owned()).collect();
+fn silent_interfaces(classes: &HashMap<String, Arc<JvmClass>>, class: &JvmClass) -> bool {
+    let mut pending: Vec<&str> = class.interfaces.iter().map(|ty| ty.erased_name()).collect();
     let mut seen = HashSet::new();
     let mut whole = !class.unresolved_supertype;
     while let Some(name) = pending.pop() {
-        if SILENT_INTERFACES.contains(&name.as_str()) || !seen.insert(name.clone()) {
+        if SILENT_INTERFACES.contains(&name) || !seen.insert(name) {
             continue;
         }
-        let found = classes.find(&name).filter(|found| classes.declares(&name) && !found.unresolved_supertype);
+        let found = classes.get(name).filter(|found| !found.unresolved_supertype);
         whole &= found.is_some();
-        pending.extend(found.iter().flat_map(|found| found.interfaces.iter().map(|ty| ty.erased_name().to_owned())));
+        pending.extend(found.iter().flat_map(|found| found.interfaces.iter().map(|ty| ty.erased_name())));
     }
     whole
 }
