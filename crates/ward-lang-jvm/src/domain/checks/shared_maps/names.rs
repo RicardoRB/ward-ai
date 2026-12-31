@@ -38,17 +38,6 @@ fn member_type<'a>(declaration: &'a SyntaxNode, wanted: &str) -> Option<&'a Synt
         .find(|d| TYPE_KINDS.contains(&d.kind.as_str()) && name(d) == wanted)
 }
 
-/// Whether `receiver` selects the object or the class whose body is `body`: `this` inside it, the
-/// name of its class, or `Class.this`.
-pub(super) fn names_holder(visit: &Visit<'_>, receiver: &str, body: &SyntaxNode) -> bool {
-    if receiver == "this" {
-        let nearest = visit.ancestors.iter().rev().find(|a| BODIES.contains(&a.kind.as_str()));
-        return nearest.is_some_and(|nearest| std::ptr::eq(*nearest, body));
-    }
-    let class = receiver.strip_suffix(".this").unwrap_or(receiver);
-    type_named(&visit.ancestors, class).is_some_and(|declaration| declaration.children.iter().any(|child| std::ptr::eq(child, body)))
-}
-
 /// A method of a class of the file, by where its class body starts and its name.
 pub(super) type MethodKey = (usize, String);
 

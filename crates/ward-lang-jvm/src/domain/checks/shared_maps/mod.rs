@@ -14,8 +14,10 @@ use super::jnodes::{holder_modifiers, kid, kids, name};
 use super::style_nodes::{call_arguments, call_name, type_name};
 use super::support::{FindBoxed, Hit, descendants};
 pub(super) use names::type_named;
-use names::{BODIES, MEMBER, called_method, declaring_body, methods_named, names_holder};
-use places::{Place, place, safe_methods};
+use names::{BODIES, MEMBER, MethodKey, body_of, called_method, declaring_body, methods_named, type_named as named};
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use places::{Place, Site, place, safe_methods};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
@@ -49,8 +51,35 @@ struct Access<'a> {
 
 /// The expressions and calls of a file, gathered once for all its fields.
 struct Scan<'a> {
+    /// In the order of the file.
     expressions: Vec<Visit<'a>>,
     calls: Vec<Visit<'a>>,
+    /// Where each method is called, by index into the above; read when a field first asks.
+    sites: OnceCell<BTreeMap<MethodKey, Vec<Site>>>,
+    /// The expressions that stand for a field of a subject, by the start of the class body that
+    /// declares it and its name, so that each field reads only its own.
+    fields: HashMap<(usize, String), Vec<usize>>,
+}
+
+impl<'a> Scan<'a> {
+    fn of(root: &'a SyntaxNode, subjects: &[Subject<'a>]) -> Self {
+        let names: BTreeSet<&str> = subjects.iter().flat_map(|subject| &subject.names).map(String::as_str).collect();
+        let expressions = visits(root, &|k| k == EXPRESSION);
+        let mut fields: HashMap<(usize, String), Vec<usize>> = HashMap::new();
+        for (at, visit) in expressions.iter().enumerate() {
+            if let Some(field) = denoted(visit, &names) {
+                fields.entry(field).or_default().push(at);
+            }
+        }
+        Self { expressions, calls: visits(root, &|k| k == "methodCall"), sites: OnceCell::new(), fields }
+    }
+
+    /// The expressions that start inside `node`.
+    fn inside(&self, node: &SyntaxNode) -> &[Visit<'a>] {
+        let first = self.expressions.partition_point(|visit| visit.node.span.start_offset() < node.span.start_offset());
+        let count = self.expressions[first..].partition_point(|visit| visit.node.span.start_offset() <= node.span.end_offset());
+        &self.expressions[first..first + count]
+    }
 }
 
 /// A field declared with the `Map` interface, given a new map that is not a concurrent one, and
@@ -63,10 +92,7 @@ pub fn use_concurrent_hash_map() -> FindBoxed {
         if subjects.is_empty() {
             return Vec::new();
         }
-        let scan = Scan {
-            expressions: visits(root, &|k| k == EXPRESSION),
-            calls: visits(root, &|k| k == "methodCall"),
-        };
+        let scan = Scan::of(root, &subjects);
         subjects
             .iter()
             .filter(|subject| subject.names.iter().any(|field| changes_unguarded(&scan, subject, field)))
@@ -108,7 +134,7 @@ fn creates_plain_map(value: &SyntaxNode) -> bool {
 /// Whether the field is written outside the safe places and its uses there share no lock.
 fn changes_unguarded(scan: &Scan<'_>, subject: &Subject<'_>, field: &str) -> bool {
     let accesses = accesses(scan, subject, field);
-    let safe = safe_methods(scan, subject);
+    let safe = safe_methods(scan, subject, &accesses);
     let outside: Vec<&Access<'_>> = accesses
         .iter()
         .filter(|access| match &access.place {
@@ -121,9 +147,11 @@ fn changes_unguarded(scan: &Scan<'_>, subject: &Subject<'_>, field: &str) -> boo
 }
 
 fn accesses<'a>(scan: &Scan<'a>, subject: &Subject<'a>, field: &str) -> Vec<Access<'a>> {
-    scan.expressions
-        .iter()
-        .filter(|visit| denotes(visit, visit.node, subject, field))
+    let found = scan.fields.get(&(subject.body.span.start_offset(), field.to_owned()));
+    found
+        .into_iter()
+        .flatten()
+        .map(|at| &scan.expressions[*at])
         .map(|visit| Access {
             write: writes(visit) || handed_to_writer(scan, visit, HELPER_DEPTH),
             place: place(visit, subject),
@@ -132,35 +160,51 @@ fn accesses<'a>(scan: &Scan<'a>, subject: &Subject<'a>, field: &str) -> Vec<Acce
         .collect()
 }
 
-/// Whether `expression`, read at the place of `visit`, is the field: by name, qualified by `this` or
+/// The field of `names` that the expression of `visit` stands for: by name, qualified by `this` or
 /// its class, or through a local that was given it.
-fn denotes<'a>(visit: &Visit<'a>, expression: &SyntaxNode, subject: &Subject<'a>, field: &str) -> bool {
-    let Some(written) = plain_name(expression) else {
-        return selects_field(visit, expression, subject, field);
+fn denoted(visit: &Visit<'_>, names: &BTreeSet<&str>) -> Option<(usize, String)> {
+    let Some(written) = plain_name(visit.node) else {
+        return selected_field(visit, visit.node, names);
     };
     match resolve(visit, &written) {
-        Some(Binding::Local { value: Some(value), scope }) => !reassigned(scope, &written) && aliases(visit, value, subject, field),
-        Some(Binding::Local { .. } | Binding::Parameter) => false,
-        _ => written == field && is_declared_here(visit, subject, field),
+        // The value is looked at first: whether the local is reassigned reads its whole scope.
+        Some(Binding::Local { value: Some(value), scope }) => {
+            given_field(visit, value, names).filter(|_| !reassigned(scope, &written))
+        }
+        Some(Binding::Local { .. } | Binding::Parameter) => None,
+        _ => declared_field_of(visit, written, names),
     }
 }
 
-/// Whether the value given to a local is the field spelled out, so a local given another local
-/// never loops.
-fn aliases<'a>(visit: &Visit<'a>, value: &SyntaxNode, subject: &Subject<'a>, field: &str) -> bool {
+/// The field that the value given to a local is, spelled out, so a local given another local never
+/// loops.
+fn given_field(visit: &Visit<'_>, value: &SyntaxNode, names: &BTreeSet<&str>) -> Option<(usize, String)> {
     match plain_name(value) {
-        Some(written) => written == field && is_declared_here(visit, subject, field),
-        None => selects_field(visit, value, subject, field),
+        Some(written) => declared_field_of(visit, written, names),
+        None => selected_field(visit, value, names),
     }
 }
 
-fn selects_field(visit: &Visit<'_>, expression: &SyntaxNode, subject: &Subject<'_>, field: &str) -> bool {
-    let [receiver, dot, selected] = expression.children.as_slice() else { return false };
-    dot.kind == "'.'" && selected.kind == "identifier" && text(selected) == field && names_holder(visit, &text(receiver), subject.body)
+fn declared_field_of(visit: &Visit<'_>, field: String, names: &BTreeSet<&str>) -> Option<(usize, String)> {
+    let body = names.contains(field.as_str()).then(|| declaring_body(visit, &field)).flatten()?;
+    Some((body.span.start_offset(), field))
 }
 
-fn is_declared_here(visit: &Visit<'_>, subject: &Subject<'_>, field: &str) -> bool {
-    declaring_body(visit, field).is_some_and(|body| std::ptr::eq(body, subject.body))
+/// The field of `receiver.field` where the receiver selects an object or a class of the file: `this`,
+/// the name of a class, or `Class.this`.
+fn selected_field(visit: &Visit<'_>, expression: &SyntaxNode, names: &BTreeSet<&str>) -> Option<(usize, String)> {
+    let [receiver, dot, selected] = expression.children.as_slice() else { return None };
+    let field = (dot.kind == "'.'" && selected.kind == "identifier").then(|| text(selected))?;
+    if !names.contains(field.as_str()) {
+        return None;
+    }
+    let receiver = text(receiver);
+    let body = if receiver == "this" {
+        visit.ancestors.iter().rev().copied().find(|a| BODIES.contains(&a.kind.as_str()))
+    } else {
+        body_of(named(&visit.ancestors, receiver.strip_suffix(".this").unwrap_or(&receiver))?)
+    };
+    Some((body?.span.start_offset(), field))
 }
 
 /// Whether the expression of `visit` changes the map: a mutating call on it or on one of its views,
@@ -215,7 +259,7 @@ fn parameter_at(method: &SyntaxNode, position: usize, count: usize) -> Option<St
 }
 
 fn changes_parameter(scan: &Scan<'_>, method: &SyntaxNode, parameter: &str, depth: usize) -> bool {
-    scan.expressions
+    scan.inside(method)
         .iter()
         .filter(|visit| visit.ancestors.iter().any(|a| std::ptr::eq(*a, method)))
         .filter(|visit| is_parameter(visit, visit.node, parameter))
