@@ -8,7 +8,7 @@ use super::classes::Classes;
 use super::model::{JvmClass, Kind};
 use super::scope::{Imports, qualified};
 use super::syntax::{child, children, find, has_token, text, token};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const OBJECT: &str = "java.lang.Object";
@@ -89,7 +89,7 @@ impl JavaReader<'_> {
         if matches!(node.kind.as_str(), "creator" | "innerCreator") {
             self.anonymous(node);
         }
-        let own: Vec<&SyntaxNode> = node.children.iter().filter(|c| matches!(c.kind.as_str(), "modifier" | "classOrInterfaceModifier" | "variableModifier")).collect();
+        let own = modifiers_of_parts(node, modifiers);
         for part in node.children.iter() {
             self.walk(part, &own, inner.as_deref());
         }
@@ -129,6 +129,25 @@ impl JavaReader<'_> {
         }
         given
     }
+}
+
+/// The modifiers that the parts of `node` have: the ones written in it, and for the node between a
+/// member and its modifiers those of its holder.
+fn modifiers_of_parts<'a>(node: &'a SyntaxNode, holder: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
+    if matches!(node.kind.as_str(), "memberDeclaration" | "interfaceMemberDeclaration" | "annotationTypeElementRest") {
+        return holder.to_vec();
+    }
+    node.children.iter().filter(|c| matches!(c.kind.as_str(), "modifier" | "classOrInterfaceModifier" | "variableModifier")).collect()
+}
+
+/// Takes nothing on trust from the `declarations` of a file of the text `text` that has a syntax
+/// error: none of them is silent, and any name in it may be that of a class it extends.
+pub(super) fn distrust(declarations: &mut Vec<Declaration>, text: &str) {
+    for declaration in declarations.iter_mut() {
+        declaration.textual = true;
+    }
+    let names: BTreeSet<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).filter(|word| !word.is_empty()).collect();
+    declarations.extend(names.into_iter().map(|name| Declaration { binary: String::new(), parent: name.to_owned(), name: String::new(), textual: true, unshadowed: Vec::new() }));
 }
 
 /// Whether the annotation of the qualified name `name` is listed as writing no `toString`.
@@ -220,7 +239,8 @@ impl Declarations {
     /// Whether the text of every object that a place of the class `name` can hold shows nothing of
     /// its content.
     pub(super) fn opaque(&self, classes: &Classes, name: &str) -> bool {
-        self.ancestry_is_silent(classes, name) && self.heirs_are_silent(simple(name))
+        let closed = classes.find(name).is_some_and(|class| class.is_final());
+        self.ancestry_is_silent(classes, name) && (closed || self.heirs_are_silent(simple(name)))
     }
 
     /// Whether the class and every superclass up to `Object` are Java classes of the project that

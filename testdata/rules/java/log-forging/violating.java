@@ -277,3 +277,72 @@ class Objects {
     log.info("{}", String.valueOf(body));
   }
 }
+
+// Annotations of a member class, in each kind of holder.
+class Holder {
+  @Data
+  public static class Generated {
+    String name;
+  }
+
+  public static class Parent {
+    String name;
+  }
+
+  @Data
+  static class Child extends Parent {}
+}
+
+record Carrier(String id) {
+  @ToString
+  static class Generated {
+    String name;
+  }
+
+  static class Parent {}
+
+  @Value
+  static class Child extends Parent {}
+}
+
+enum Shelf {
+  ONE;
+
+  @Value
+  static class Generated {
+    String name;
+  }
+
+  static class Parent {}
+
+  @Data
+  static class Child extends Parent {}
+}
+
+interface Contract {
+  @Printed
+  class Generated {
+    String name;
+  }
+
+  class Parent {}
+
+  @ToString
+  class Child extends Parent {}
+}
+
+class Nested {
+  void members(@RequestBody Holder.Generated a, @RequestBody Carrier.Generated b, @RequestBody Shelf.Generated c, @RequestBody Contract.Generated d, Logger log) {
+    log.info("{}", a);
+    log.info("{}", b);
+    log.info("{}", c);
+    log.info("{}", d);
+  }
+
+  void heirs(@RequestBody Holder.Parent a, @RequestBody Carrier.Parent b, @RequestBody Shelf.Parent c, @RequestBody Contract.Parent d, Logger log) {
+    log.info("{}", a);
+    log.info("{}", b);
+    log.info("{}", c);
+    log.info("{}", d);
+  }
+}

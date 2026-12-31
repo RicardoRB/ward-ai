@@ -143,3 +143,14 @@ class Entities {
     log.info(plain);
   }
 }
+
+class Box {
+  @Entity
+  public static class Stored {
+    String name;
+  }
+
+  void member(@RequestBody Box.Stored body, Logger log) {
+    log.info("{}", body);
+  }
+}
