@@ -1,2 +1,4 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails the corpus test unless it is listed here.
 ward:typescript/strict-boolean-expressions | source/core/utils/dns-cache.ts:172 | the optional boolean is narrowed to boolean by the enclosing !== undefined check; the rule reads the declared type, not the narrowed one | #1218
+ward:typescript/no-await-in-loop | source/core/index.ts:648 | the beforeRetry hooks run in their configured order and share the tracked options state, so running them together would change behaviour | #1421
+ward:typescript/no-await-in-loop | source/core/index.ts:1356 | cookies are stored one by one on purpose: the comment says wire order keeps an asynchronous store from restoring a replaced cookie | #1421

@@ -1133,8 +1133,6 @@ ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:27 | t
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:42 | tp | the locales index lists one export-from line per locale, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:43 | tp | the locales index lists one export-from line per locale, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/mini/external.ts:6 | tp | the mini external file only re-exports from sibling and core modules, a barrel
-ward:typescript/no-base-to-string | hono/src/jsx/signal/index.test.tsx:768 | fp | the signal is a value handed to a template tag, which renders it itself; the assertion shows its content, not [object Object]
-ward:typescript/no-base-to-string | hono/src/jsx/signal/index.test.tsx:769 | fp | the signal is a value handed to the html tag, which renders it itself; the assertion shows its content, not [object Object]
 ward:typescript/no-base-to-string | zod/packages/zod/src/v4/classic/tests/error.test.ts:979 | tp | calling toString on an empty object literal prints [object Object]; the test asserts that on purpose but the rule's claim holds
 ward:typescript/no-bitwise | hono/src/middleware/ip-restriction/index.ts:111 | tp | bitwise operator written on purpose: bigint shifts build the CIDR mask for the IP restriction; the rule reports every bitwise operator.
 ward:typescript/no-bitwise | hono/src/utils/buffer.ts:33 | tp | bitwise operator written on purpose: XOR of the two string lengths seeds a constant-time comparison accumulator; the rule reports every bitwise operator.
@@ -1415,10 +1413,6 @@ ward:typescript/no-empty-function | hono/src/types.test.ts:1327 | tp | an empty 
 ward:typescript/no-empty-function | zod/packages/zod/src/v3/tests/language-server.test.ts:9 | tp | an empty test callback; the rule wants behavior or a comment in the body.
 ward:typescript/no-empty-function | zod/packages/zod/src/v3/tests/promise.test.ts:54 | tp | an empty then arrow on a fake thenable in a test; the rule wants behavior or a comment in the body.
 ward:typescript/no-empty-function | zod/packages/zod/src/v4/mini/schemas.ts:1922 | tp | an empty constructor with rest parameters on an abstract class; the rule wants behavior or a comment in the body.
-ward:typescript/no-empty-interface | hono/src/context.ts:103 | fp | ContextRenderer is left empty for users to extend by module augmentation: it cannot be removed or given members, and once merged it is not {}
-ward:typescript/no-empty-interface | hono/src/context.ts:98 | fp | ContextVariableMap is left empty for users to extend by module augmentation: it cannot be removed or given members, and once merged it is not {}
-ward:typescript/no-empty-interface | hono/src/helper/websocket/index.ts:111 | tp | an exported interface with no members and no extends, referenced nowhere else in the repo
-ward:typescript/no-empty-interface | hono/src/types.ts:105 | fp | NotFoundResponse is left empty for users to extend by module augmentation: it cannot be removed or given members, and once merged it is not {}
 ward:typescript/no-empty-object-type | hono/src/helper/factory/index.test.ts:71 | tp | {} is a type argument of MiddlewareHandler in a type test
 ward:typescript/no-empty-object-type | hono/src/helper/factory/index.ts:280 | tp | the type parameter I defaults to the empty object type {}
 ward:typescript/no-empty-object-type | hono/src/helper/factory/index.ts:43 | tp | the type parameter I defaults to the empty object type {}

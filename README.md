@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="website/public/favicon.svg" alt="Ward logo" width="96" height="96">
-
 # Ward
 
 **The quality gate for AI coding agents.**
@@ -125,7 +123,21 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
-Or use [Homebrew, Scoop, a `.deb` or an `.rpm`](https://ricardorb.github.io/ward-ai/getting-started/installation/#package-managers).
+Or with a [package manager](https://ricardorb.github.io/ward-ai/getting-started/installation/#package-managers).
+Homebrew, on macOS or Linux:
+
+```bash
+brew install ward-ai-hq/tap/ward
+```
+
+Scoop, on Windows:
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+Debian, Ubuntu, Fedora and RHEL have a signed [`apt` or `dnf` repository](https://ricardorb.github.io/ward-ai/getting-started/installation/#debian-and-ubuntu-apt).
 
 **2. Set up your project.** The wizard asks for a preset, the checks, your coding agent, and the Git
 hooks:
