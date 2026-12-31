@@ -12,3 +12,9 @@ class Handler(Base):
     @override
     def handle(self, requestBody):
         return requestBody
+
+
+class A[T: int](Base):
+    @override
+    def handle(self, requestBody):
+        return requestBody

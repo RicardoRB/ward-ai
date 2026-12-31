@@ -9,7 +9,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{leaf_text, text};
 
 /// The statements that bind or unbind a name besides those of [`BINDERS`].
 const OTHER_BINDERS: [&str; 5] = ["del_stmt", "funcdef", "classdef", "import_name", "import_from"];
@@ -301,7 +301,9 @@ fn bare_targets(node: &SyntaxNode, found: &mut Vec<String>) {
 /// The bases of a class as written, keywords such as `metaclass=` left out.
 pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
     let parts = &class.children;
-    let Some(open) = parts.iter().position(|part| text(part) == "(") else {
+    // only the head is searched, token by token: the text of the body would be built at every call
+    let mut head = parts.iter().take_while(|part| leaf_text(part) != ":");
+    let Some(open) = head.position(|part| leaf_text(part) == "(") else {
         return Vec::new();
     };
     let Some(inside) = parts.get(open + 1).filter(|part| text(part) != ")") else {
@@ -309,4 +311,83 @@ pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
     };
     let listed = if inside.kind == "arglist" { inside.children.iter().collect() } else { vec![inside] };
     listed.into_iter().map(text).filter(|base| base != "," && !base.contains('=')).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::base_names;
+    use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+    fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        node.children = children.into();
+        node
+    }
+
+    fn token(kind: &str, text: &str) -> SyntaxNode {
+        let mut node = node(kind, Vec::new());
+        node.fields.insert("text", text.to_owned());
+        node
+    }
+
+    fn mark(text: &str) -> SyntaxNode {
+        token(&format!("'{text}'"), text)
+    }
+
+    fn name(text: &str) -> SyntaxNode {
+        node("name", vec![token("NAME", text)])
+    }
+
+    /// `[T: int]`, whose ":" is not a part of the class.
+    fn type_parameters() -> SyntaxNode {
+        let parameter = node("typeparam", vec![name("T"), mark(":"), name("int")]);
+        node("typeparams", vec![mark("["), parameter, mark("]")])
+    }
+
+    /// The `(...)` of a head: an `arglist` of the arguments, or nothing between the brackets.
+    fn listed(arguments: &[&str]) -> Vec<SyntaxNode> {
+        let mut inside = Vec::new();
+        for argument in arguments {
+            if !inside.is_empty() {
+                inside.push(mark(","));
+            }
+            inside.push(node("argument", argument.split(' ').map(|part| token("NAME", part)).collect()));
+        }
+        let arglist = (!inside.is_empty()).then(|| node("arglist", inside));
+        std::iter::once(mark("(")).chain(arglist).chain([mark(")")]).collect()
+    }
+
+    /// `class A` with the parts of its head, as the Python frontend gives them.
+    fn class(head: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut parts = vec![mark("class"), name("A")];
+        parts.extend(head);
+        parts.extend([mark(":"), node("block", vec![name("pass")])]);
+        node("classdef", parts)
+    }
+
+    #[test]
+    fn a_head_without_bases_names_none() {
+        assert!(base_names(&class(Vec::new())).is_empty());
+        assert!(base_names(&class(listed(&[]))).is_empty());
+        assert!(base_names(&class(vec![type_parameters()])).is_empty());
+    }
+
+    #[test]
+    fn the_bases_of_a_head_are_named_without_its_keywords() {
+        assert_eq!(base_names(&class(listed(&["Base"]))), ["Base"]);
+        assert_eq!(base_names(&class(listed(&["Base", "mod . Other", "metaclass = Meta"]))), ["Base", "mod.Other"]);
+        let mut generic = vec![type_parameters()];
+        generic.extend(listed(&["Base"]));
+        assert_eq!(base_names(&class(generic)), ["Base"]);
+    }
+
+    #[test]
+    fn nothing_after_the_colon_of_the_head_is_read() {
+        // the parts of a head with bases, put where the body stands, would be read by a search that goes on
+        let mut class = class(Vec::new());
+        for part in listed(&["Base"]) {
+            class.children.push(part);
+        }
+        assert!(base_names(&class).is_empty());
+    }
 }
