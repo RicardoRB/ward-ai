@@ -55,10 +55,10 @@ impl Match<'_> {
     }
 
     fn written_indexable(&self, at: usize) -> bool {
-        let by_length = !self.reported.contains(".Count");
+        let by_length = !counts(self.reported);
         match self.declarations.written_type(at).map(|written| written.trim_end_matches('?')) {
             None => by_length,
-            Some("var") => by_length || self.declarations.initializer(at).is_some_and(builds_a_list),
+            Some("var") => by_length || self.declarations.initializer(at).is_some_and(|value| builds_a_list(&value)),
             Some(written) => by_length || written.ends_with(']') || INDEXABLE.contains(&simple(written.split('<').next().unwrap_or_default())),
         }
     }
@@ -74,9 +74,33 @@ impl Match<'_> {
     }
 }
 
-/// Whether the value is `….ToList()` or `new List<…>…`.
+/// Whether the index of `….[x.Count - 1]` is read from a count, not a length.
+fn counts(reported: &str) -> bool {
+    reported.rsplit_once('-').is_some_and(|(before, _)| {
+        let before = before.trim_end();
+        before.ends_with(".Count") || before.ends_with(".Count()")
+    })
+}
+
+/// Whether the value, without spaces, is `….ToList()`, `await ….ToListAsync(…)` or `new List<…>…`.
 fn builds_a_list(value: &str) -> bool {
-    value.ends_with(".ToList()") || value.strip_prefix("new ").is_some_and(|created| created.trim_start().starts_with("List<"))
+    value.ends_with(".ToList()")
+        || value.starts_with("await") && value.rsplit_once(".ToListAsync(").is_some_and(|(_, rest)| closes_the_call(rest))
+        || value.strip_prefix("new").is_some_and(|created| created.starts_with("List<"))
+}
+
+/// Whether the last `)` of `rest` is the first that closes nothing opened in it.
+fn closes_the_call(rest: &str) -> bool {
+    let mut open = 0_usize;
+    for (at, c) in rest.char_indices() {
+        match c {
+            '(' => open += 1,
+            ')' if open == 0 => return at + 1 == rest.len(),
+            ')' => open -= 1,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn simple(name: &str) -> &str {

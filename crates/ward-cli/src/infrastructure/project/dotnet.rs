@@ -794,4 +794,14 @@ mod tests {
         let found = built("separators", &[("Old/Old.csproj", &old), ("App/App.csproj", &targeting("net8.0", "")), ("App/Forms.cs", "")]);
         assert_eq!(found["App/Forms.cs"], ["net48", "net8.0"]);
     }
+
+    #[test]
+    fn a_step_up_in_the_known_end_of_an_include_is_resolved() {
+        let includes = ["$(SolutionDir)..\\App\\Forms.cs", "$(SolutionDir)\\..\\App\\Forms.cs", "$(SolutionDir)..\\App\\*.cs", "$(X)\\Y\\..\\Forms.cs"];
+        for (at, include) in includes.iter().enumerate() {
+            let old = targeting("net48", &compiles(include));
+            let found = built(&format!("step-{at}"), &[("Old/Old.csproj", &old), ("App/App.csproj", &targeting("net8.0", "")), ("App/Forms.cs", "")]);
+            assert!(found["App/Forms.cs"].is_empty(), "{include}: {found:?}");
+        }
+    }
 }
