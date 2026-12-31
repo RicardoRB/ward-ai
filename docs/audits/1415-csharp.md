@@ -33,7 +33,8 @@ variants that are still reported (the antiforgery filter in
   `AddMvc`, `AddControllers` or `Configure<MvcOptions>`, or of `RegisterGlobalFilters`, in a project with a
   project file and one host where no code takes filters away. A filter in another project does not count.
 - `sql-built-from-parameter` is silent only where the whole command text is a sum of string literals and
-  `const` names declared in the file.
+  `const` names declared in the file, and the file gives every `CommandText` constant text only. A command
+  handed to a method that appends to it is not followed.
 - A translated lambda is one passed to a call on a value whose written type is `IQueryable` or `DbSet`, one in a
   query expression over such a value, or one declared as `Expression<...>`.
 - What the project adds (its filters) is read only for a project Ward knows: one the

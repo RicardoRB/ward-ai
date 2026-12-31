@@ -84,36 +84,49 @@ fn disposes_base(node: &SyntaxNode) -> bool {
     (node.kind == "base_access" && node.children.iter().any(|child| text(child) == "Dispose")) || node.children.iter().any(disposes_base)
 }
 
-/// Where each use of a constant of the file starts.
-pub(super) fn constants(scopes: &UnitScopes) -> HashSet<usize> {
-    scopes.references().iter().filter(|one| one.resolved.as_ref().is_some_and(|binding| binding.kind == BindingKind::Constant)).map(|one| one.span.start_offset()).collect()
+/// What a file says of the SQL texts it builds, read once for all matches of the file.
+pub(super) struct SqlTexts {
+    /// Where each use of a constant of the file starts.
+    constants: HashSet<usize>,
+    /// Whether some `CommandText` of the file is given a value that is not constant. That command
+    /// may be the one that a match builds, through a field or a local.
+    varied: bool,
 }
 
-/// Whether the SQL text that the match builds is all a sum of string literals and constants.
-pub(super) fn constant_text(path: &[&SyntaxNode], constants: &HashSet<usize>) -> bool {
+impl SqlTexts {
+    pub(super) fn of(root: &SyntaxNode, scopes: &UnitScopes) -> Self {
+        let constants = scopes.references().iter().filter(|one| one.resolved.as_ref().is_some_and(|binding| binding.kind == BindingKind::Constant)).map(|one| one.span.start_offset()).collect();
+        let varied = gives_variable(root, &constants);
+        Self { constants, varied }
+    }
+}
+
+/// Whether the SQL text that the match builds is all a sum of string literals and constants, in a
+/// file that gives every `CommandText` constant text only.
+pub(super) fn constant_text(path: &[&SyntaxNode], texts: &SqlTexts) -> bool {
     let Some(mut sum) = path.iter().rev().find_map(|node| sql_text(node)) else { return false };
     while let [only] = sum.children.as_slice() {
         sum = only;
     }
-    is_sum(sum) && all_constant(sum, constants) && !member(path).is_some_and(|(_, member)| appends_variable(member, constants))
+    !texts.varied && is_sum(sum) && operands(sum).into_iter().all(|operand| is_constant(operand, &texts.constants))
 }
 
-/// Whether each operand of a text is a string literal or a constant.
-fn all_constant(value: &SyntaxNode, constants: &HashSet<usize>) -> bool {
-    operands(value).into_iter().all(|operand| operand.kind.ends_with("String_Literal") || operand.kind == "Simple_Identifier" && constants.contains(&operand.span.start_offset()))
+fn is_constant(operand: &SyntaxNode, constants: &HashSet<usize>) -> bool {
+    operand.kind.ends_with("String_Literal") || operand.kind == "Simple_Identifier" && constants.contains(&operand.span.start_offset())
 }
 
-/// Whether `node` adds something else than constant text to a command that already has a text:
-/// `command.CommandText += id` or `command.CommandText = command.CommandText + id`.
-fn appends_variable(node: &SyntaxNode, constants: &HashSet<usize>) -> bool {
-    let appended = is_assignment(node) && appended_text(node).is_some_and(|value| !all_constant(value, constants));
-    appended || node.children.iter().any(|child| appends_variable(child, constants))
+/// Whether an assignment under `node` gives a `CommandText` something else than constant text and
+/// the text it already has.
+fn gives_variable(node: &SyntaxNode, constants: &HashSet<usize>) -> bool {
+    let given = is_assignment(node) && node.children.first().is_some_and(names_command_text);
+    let varies = |value| operands(value).into_iter().any(|operand| !is_constant(operand, constants) && !names_command_text(operand));
+    given && node.children.last().is_some_and(varies) || node.children.iter().any(|child| gives_variable(child, constants))
 }
 
-fn appended_text(assignment: &SyntaxNode) -> Option<&SyntaxNode> {
-    let (target, value) = (assignment.children.first()?, assignment.children.last()?);
-    let grows = assignment.children.get(1).is_some_and(|operator| text(operator) == "+=") || text(value).contains("CommandText");
-    (grows && text(target).ends_with("CommandText")).then_some(value)
+/// `CommandText`, `command.CommandText` or `this.command.CommandText`, and nothing around it.
+fn names_command_text(node: &SyntaxNode) -> bool {
+    let written = text(node);
+    written.strip_suffix("CommandText").is_some_and(|before| before.is_empty() || before.ends_with('.') && before.chars().all(|c| c.is_alphanumeric() || "_.".contains(c)))
 }
 
 /// The text of the command: the first argument of `new …Command(…)`, or what `CommandText` is given.

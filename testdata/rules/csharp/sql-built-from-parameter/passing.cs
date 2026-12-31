@@ -44,6 +44,7 @@ public class Sorted
         {
             command.CommandText += " order by id desc";
         }
+        command.CommandText = command.CommandText + " limit 1";
     }
 
     public void Other(string id)
