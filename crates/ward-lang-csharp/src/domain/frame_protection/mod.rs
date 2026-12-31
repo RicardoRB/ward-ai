@@ -16,6 +16,7 @@ mod development;
 mod evidence;
 mod guard;
 mod header;
+mod literal;
 mod objects;
 mod pipeline;
 mod project;
@@ -177,8 +178,9 @@ fn read(root: &SyntaxNode) -> Summary {
     let values = Values::of(root);
     let mut found = Summary { startup: startup.then_some(root.span), header, types: values.types.clone(), ..Summary::default() };
     declared::collect(root, &mut found);
-    guard::collect(root, &mut found);
-    found.writes = header::Writes::of(root);
+    let literals = literal::Literals::of(root);
+    guard::collect(root, &literals, &mut found);
+    found.writes = header::Writes::of(root, &literals);
     evidence::read(root, &Objects::of(root, startup), &values, found)
 }
 

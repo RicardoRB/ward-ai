@@ -1,8 +1,9 @@
 //! The writes of `X-Frame-Options` and `Content-Security-Policy` that one file holds, and whatever
 //! else of it could undo a header or answer past the filter that writes it.
 
+use super::literal::Literals;
 use crate::domain::syntax::{descendants_of, is_assignment, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// One of the two headers that stop other sites framing a page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,14 +49,16 @@ pub struct Writes {
 
 /// The header that `written`, what follows `.Headers` in a statement, sets and what value it takes,
 /// with its quotes, in lower case.
-fn set(written: &str) -> Option<(Header, String)> {
+fn set(written: &str, literals: &Literals, at: &Span) -> Option<(Header, String)> {
     let written = written.to_ascii_lowercase();
     let written = written.strip_suffix(';').unwrap_or(&written);
     NAMES.iter().find_map(|(header, name)| {
         let value = [".append(", ".add("].iter().find_map(|call| written.strip_prefix(call)?.strip_prefix(name)?.strip_prefix(',')?.strip_suffix(')'));
         let value = value.or_else(|| written.strip_prefix('[')?.strip_prefix(name)?.strip_prefix("]="));
         let value = value.or_else(|| written.strip_prefix(header.property()));
-        value.map(|value| (*header, value.to_owned()))
+        // only a policy is read from a name
+        let named = |value| literals.text(value, at).filter(|_| *header == Header::Policy).unwrap_or(value);
+        value.map(|value| (*header, named(value).to_owned()))
     })
 }
 
@@ -79,12 +82,12 @@ fn ancestors(policy: &str) -> Option<&str> {
 }
 
 /// The header that `written` sets to a value that stops other sites.
-pub(super) fn protects(written: &str) -> Option<Header> {
-    set(written).filter(|(header, value)| stops_framing(*header, value)).map(|(header, _)| header)
+pub(super) fn protects(written: &str, literals: &Literals, at: &Span) -> Option<Header> {
+    set(written, literals, at).filter(|(header, value)| stops_framing(*header, value)).map(|(header, _)| header)
 }
 
 impl Writes {
-    pub(super) fn of(root: &SyntaxNode) -> Self {
+    pub(super) fn of(root: &SyntaxNode, literals: &Literals) -> Self {
         let written = text(root);
         let lower = written.to_ascii_lowercase();
         let count = |header: Header| {
@@ -99,7 +102,7 @@ impl Writes {
         // takes nothing from the other header.
         let read = descendants_of(root, "expression_statement")
             .into_iter()
-            .filter_map(|statement| set(text(statement).split_once(".Headers")?.1))
+            .filter_map(|statement| set(text(statement).split_once(".Headers")?.1, literals, &statement.span))
             .filter(|(header, value)| stops_framing(*header, value) || *header == Header::Policy && literal(value).is_some_and(|value| ancestors(value).is_none()))
             .count();
         let strips = ["Headers.Remove(", "Headers.Clear(", "Response.Clear("].iter().any(|taken| written.contains(taken));

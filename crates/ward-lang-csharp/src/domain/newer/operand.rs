@@ -91,22 +91,39 @@ fn builds_a_list(value: &str) -> bool {
         || value.strip_prefix("newList<").is_some_and(ends_with_the_creation)
 }
 
-/// Whether nothing is read from the list created: `rest`, what follows `new List<`, holds no `.`
-/// outside brackets after the type argument ends.
+/// Whether `rest`, what follows `new List<`, ends with the type argument, the call and the
+/// initializer: nothing is done with the list created.
 fn ends_with_the_creation(rest: &str) -> bool {
     let mut angles = 1_usize;
-    let mut open = 0_usize;
-    for c in rest.chars() {
-        match c {
-            '<' if angles > 0 => angles += 1,
-            '>' if angles > 0 => angles -= 1,
-            '(' | '[' | '{' if angles == 0 => open += 1,
-            ')' | ']' | '}' if angles == 0 => open = open.saturating_sub(1),
-            '.' if angles == 0 && open == 0 => return false,
-            _ => {}
+    let after = rest.char_indices().find_map(|(at, c)| {
+        angles = match c {
+            '<' => angles + 1,
+            '>' => angles - 1,
+            _ => angles,
+        };
+        (angles == 0).then(|| &rest[at + 1..])
+    });
+    after.and_then(|after| past_the_group(after, '(', ')')).and_then(|after| past_the_group(after, '{', '}')).is_some_and(str::is_empty)
+}
+
+/// `text` without the bracketed group it starts with, if it starts with one; none when the group
+/// does not close.
+fn past_the_group(text: &str, open: char, close: char) -> Option<&str> {
+    if !text.starts_with(open) {
+        return Some(text);
+    }
+    let mut depth = 0_usize;
+    for (at, c) in text.char_indices() {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(&text[at + 1..]);
+            }
         }
     }
-    true
+    None
 }
 
 /// Whether the last `)` of `rest` is the first that closes nothing opened in it.

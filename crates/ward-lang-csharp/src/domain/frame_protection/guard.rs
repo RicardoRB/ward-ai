@@ -3,8 +3,9 @@
 //! closed: whatever it does not list is not proven. This reads what one file says about it.
 
 use super::header::Header;
+use super::literal::Literals;
 use super::summary::Summary;
-use crate::domain::syntax::{attribute_names, child, children, descendants_of, has_token, text};
+use crate::domain::syntax::{attribute_names, child, children, descendants_of, has_token, is_assignment, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -49,15 +50,15 @@ impl Controller {
 }
 
 /// What the names of one file are written under.
-#[derive(Default)]
-struct Scope {
+struct Scope<'a> {
     namespace: String,
     usings: BTreeSet<String>,
+    literals: &'a Literals,
 }
 
 /// Adds to `found` the guards, the classes that render views and the global usings of the file.
-pub fn collect(root: &SyntaxNode, found: &mut Summary) {
-    let mut scope = Scope::default();
+pub fn collect(root: &SyntaxNode, literals: &Literals, found: &mut Summary) {
+    let mut scope = Scope { namespace: String::new(), usings: BTreeSet::new(), literals };
     for using in descendants_of(root, "using_directive") {
         let Some(name) = child(using, "namespace_or_type_name").map(text) else { continue };
         let alias = child(using, "identifier").map(|alias| format!("={}", text(alias)));
@@ -74,7 +75,7 @@ fn visit(node: &SyntaxNode, scope: &Scope, found: &mut Summary) {
     if node.kind == "namespace_declaration" {
         let name = child(node, "qualified_identifier").map(text).unwrap_or_default();
         let namespace = if scope.namespace.is_empty() { name } else { format!("{}.{name}", scope.namespace) };
-        let inner = Scope { namespace, usings: scope.usings.clone() };
+        let inner = Scope { namespace, usings: scope.usings.clone(), literals: scope.literals };
         node.children.iter().for_each(|part| visit(part, &inner, found));
         return;
     }
@@ -87,7 +88,7 @@ fn visit(node: &SyntaxNode, scope: &Scope, found: &mut Summary) {
 fn declared(declaration: &SyntaxNode, class: &SyntaxNode, scope: &Scope, found: &mut Summary) {
     let name = child(class, "identifier").map(text).unwrap_or_default();
     let bases: BTreeSet<String> = child(class, "class_base").map(|list| list.children.iter().filter_map(super::chain::type_name).collect()).unwrap_or_default();
-    if is_guard(declaration, class, &bases) {
+    if is_guard(declaration, class, &bases, scope.literals) {
         let short = name.strip_suffix("Attribute").unwrap_or(&name);
         let full = if scope.namespace.is_empty() { short.to_owned() } else { format!("{}.{short}", scope.namespace) };
         found.guards.insert(full);
@@ -120,7 +121,7 @@ fn calls_a_view(node: &SyntaxNode) -> bool {
 
 /// Whether the class is an `ActionFilterAttribute`, inherited, whose one override is an
 /// `OnResultExecuting` that writes the header with each view.
-fn is_guard(declaration: &SyntaxNode, class: &SyntaxNode, bases: &BTreeSet<String>) -> bool {
+fn is_guard(declaration: &SyntaxNode, class: &SyntaxNode, bases: &BTreeSet<String>, literals: &Literals) -> bool {
     let head = text(declaration);
     if !bases.contains("ActionFilterAttribute") || has_token(declaration, "partial") || head.contains("Inherited=false") || head.contains("OnResultExecutionAsync") {
         return false;
@@ -135,7 +136,28 @@ fn is_guard(declaration: &SyntaxNode, class: &SyntaxNode, bases: &BTreeSet<Strin
     }
     let parameter = descendants_of(method, "parameter").into_iter().next().and_then(|one| child(one, "identifier")).map(text);
     let block = child(method, "method_body").and_then(|body| child(body, "block"));
-    parameter.zip(block).is_some_and(|(context, block)| Writer { context }.writes(block, &Under::default()))
+    parameter.zip(block).is_some_and(|(context, block)| {
+        let copies = copies_of_the_result(block, &context);
+        Writer { context, copies, literals }.writes(block, &Under::default())
+    })
+}
+
+/// The locals of the block declared from `context.Result` and mentioned once more, in a test, in a
+/// method that never assigns `context.Result`.
+fn copies_of_the_result(block: &SyntaxNode, context: &str) -> BTreeSet<String> {
+    let result = format!("{context}.Result");
+    let replaced = descendants_of(block, "expression").into_iter().any(|node| is_assignment(node) && node.children.first().is_some_and(|to| text(to) == result));
+    if replaced {
+        return BTreeSet::new();
+    }
+    let mentions = |name: &str| descendants_of(block, "identifier").into_iter().filter(|one| text(one) == name).count();
+    let statements = child(block, "statement_list").into_iter().flat_map(|list| &list.children);
+    statements
+        .flat_map(|statement| descendants_of(statement, "local_variable_declarator"))
+        .filter(|one| matches!(one.children.as_slice(), [_, _, value] if text(value) == result))
+        .filter_map(|one| one.children.first().map(text))
+        .filter(|name| mentions(name) == 2)
+        .collect()
 }
 
 /// The tests that a write stands under.
@@ -145,17 +167,20 @@ struct Under {
     unset: Option<Header>,
 }
 
-struct Writer {
+struct Writer<'a> {
     /// The name of the parameter of `OnResultExecuting`.
     context: String,
+    /// Locals that hold its result.
+    copies: BTreeSet<String>,
+    literals: &'a Literals,
 }
 
-impl Writer {
+impl Writer<'_> {
     /// Whether every run of `node` that renders a view writes a header.
     fn writes(&self, node: &SyntaxNode, under: &Under) -> bool {
         match node.kind.as_str() {
             "if_statement" => self.tested(node, *under),
-            "expression_statement" => self.wrote(&text(node)).is_some_and(|header| under.unset.is_none_or(|tested| tested == header)),
+            "expression_statement" => self.wrote(node).is_some_and(|header| under.unset.is_none_or(|tested| tested == header)),
             "statement_list" => self.in_order(node, under),
             "block" | "statement" | "embedded_statement" | "selection_statement" => node.children.iter().any(|part| self.writes(part, under)),
             _ => false,
@@ -179,7 +204,8 @@ impl Writer {
         let condition = child(node, "boolean_expression").map(text).unwrap_or_default();
         let mut branches = children(node, "embedded_statement");
         let (Some(then), None) = (branches.next(), branches.next()) else { return false };
-        if condition == format!("{}.ResultisViewResult", self.context) && !under.view {
+        let of_a_view = condition == format!("{}.ResultisViewResult", self.context) || condition.strip_suffix("isViewResult").is_some_and(|tested| self.copies.contains(tested));
+        if of_a_view && !under.view {
             under.view = true;
         } else if let Some(header) = self.unset(&condition).filter(|_| under.unset.is_none()) {
             under.unset = Some(header);
@@ -200,9 +226,9 @@ impl Writer {
     }
 
     /// The header a statement writes to the response with a value that stops other sites.
-    fn wrote(&self, statement: &str) -> Option<Header> {
-        let written = statement.strip_prefix(&self.headers())?;
-        super::header::protects(written)
+    fn wrote(&self, statement: &SyntaxNode) -> Option<Header> {
+        let written = text(statement);
+        super::header::protects(written.strip_prefix(&self.headers())?, self.literals, &statement.span)
     }
 }
 

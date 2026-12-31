@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::Span;
 
 /// The number of this form of the text; another one is read as no summary.
-const FORMAT: u32 = 3;
+const FORMAT: u32 = 4;
 
 type Names = BTreeSet<String>;
 /// The six numbers of a span.
@@ -136,7 +136,7 @@ mod tests {
         assert_eq!(Summary::decode(&summary.encode()), Some(summary.clone()));
         let text = summary.encode();
         assert_eq!(Summary::decode(&text[..text.len() - 1]), None);
-        assert_eq!(Summary::decode(&text.replacen("[3,", "[2,", 1)), None);
+        assert_eq!(Summary::decode(&text.replacen("[4,", "[3,", 1)), None);
         assert_eq!(Summary::decode("[]"), None);
     }
 }

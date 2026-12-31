@@ -12,7 +12,8 @@ public class Ends
     public int Keyed(System.Collections.Generic.IEnumerable<int> seen)
     {
         var byValue = new List<int>(seen).ToDictionary(x => x);
-        return byValue[byValue.Count - 1];
+        var first = new List<System.Collections.Generic.Dictionary<int, int>>(Make())[0];
+        return byValue[byValue.Count - 1] + first[first.Count - 1];
     }
 
     // var a = items[items.Length - 1];

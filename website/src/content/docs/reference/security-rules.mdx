@@ -370,7 +370,8 @@ implementor is followed into it.
 `X-Frame-Options` nor a `frame-ancestors` policy. It reports nothing when every page is a view of a controller
 that carries an `ActionFilterAttribute` of the project whose only override, `OnResultExecuting`, writes the
 header to the response: directly, or under `context.Result is ViewResult` or a test that the same header is not
-set. Any other form, a second write of the header, code that removes headers or gives another view as the result
+set. The result may be tested through a local copy of it, and a policy may come from a local or `const` that
+is declared with string literals and only used as a header value. Any other form, a second write of the header, code that removes headers or gives another view as the result
 keeps the finding, at low confidence where a file names the header.
 
 All of these run in `standard` and `strict`, except `hard-coded-security-protocol`, `hard-coded-ssl-protocols`,
