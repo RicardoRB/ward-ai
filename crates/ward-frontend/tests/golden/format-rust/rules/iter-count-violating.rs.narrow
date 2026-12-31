@@ -31,3 +31,10 @@ impl Matcher for RegexSet {
 fn rows(v: &Vec<Vec<u8>>) -> usize {
   v[0].iter().count()
 }
+
+fn sets() -> usize {
+  let seen = HashSet::new();
+  let ordered = BTreeSet::new();
+  fill(&seen, &ordered);
+  seen.iter().count() + ordered.iter().count()
+}

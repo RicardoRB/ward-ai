@@ -44,7 +44,7 @@ impl Typer {
             })
         });
         let ty = self.declared.type_of(expression, names)?;
-        Some(self.declared.aliased(ty))
+        Some(aliased(&self.declared, ty))
     }
 }
 
@@ -105,11 +105,6 @@ impl Declared {
         node.children.iter().for_each(|below| self.collect(below));
     }
 
-    /// The type that a `type` alias of the file stands for, else the type as it is.
-    fn aliased(&self, ty: String) -> String {
-        self.aliases.get(head(&ty)).cloned().flatten().unwrap_or(ty)
-    }
-
     fn structure(&mut self, node: &SyntaxNode, fields: impl Iterator<Item = (String, Option<String>)>) {
         let Some(id) = child(node, "identifier") else { return };
         let names = self.structs.entry(name(id)).or_default();
@@ -130,20 +125,29 @@ impl Declared {
 
     /// Adds the names that the parameters and patterns below `node` bind.
     pub(super) fn bind(&self, node: &SyntaxNode, names: &mut Names) {
+        self.bind_below(node, names, &mut Offered::new());
+    }
+
+    fn bind_below(&self, node: &SyntaxNode, names: &mut Names, offered: &mut Offered) {
         let handled = match node.kind.as_str() {
             "letStatement" => self.let_statement(node, names),
             "functionParamPattern" | "closureParam" => {
                 let ty = child(node, "type_");
-                bind_pattern(child(node, "pattern"), ty, ty.map(text), names)
+                let known = ty.map(text).or_else(|| offered.remove(&place(node)));
+                bind_pattern(child(node, "pattern").or_else(|| child(node, "patternNoTopAlt")), ty, known, names)
             }
             "iteratorLoopExpression" => for_loop(self, node, names),
             "identifierPattern" => bind_pattern(Some(node), None, None, names),
+            "expression" => {
+                offer_items(self, node, names, offered);
+                None
+            }
             _ => None,
         };
         node.children
             .iter()
             .filter(|below| handled.is_none_or(|pattern| !std::ptr::eq(*below, pattern)))
-            .for_each(|below| self.bind(below, names));
+            .for_each(|below| self.bind_below(below, names, offered));
     }
 
     fn let_statement<'a>(&self, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
@@ -207,6 +211,12 @@ impl Declared {
         let ty = match method.as_str() {
             "len" | "capacity" | "count" => "usize",
             "to_string" => "String",
+            "to_lowercase" | "to_uppercase"
+                if self.type_of(receiver, locals).is_none_or(|ty| head(&ty) != "char") => "String",
+            "replace" | "replacen" if self.type_of(receiver, locals).is_some_and(|ty| matches!(head(&ty), "str" | "String")) => {
+                "String"
+            }
+            "join" if self.type_of(receiver, locals).is_some_and(|ty| matches!(head(&ty), "[" | "Vec")) => "String",
             "as_bytes" => "&[u8]",
             "to_owned" => {
                 let ty = self.type_of(receiver, locals)?;
@@ -236,19 +246,38 @@ impl Declared {
 fn for_loop<'a>(declared: &Declared, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
     let pattern = child(node, "pattern")?;
     let source = child(node, "expression")?;
-    if let Some(counted) = enumerated(source)
-        && let Some(tuple) = find(pattern, "tuplePatternItems")
-    {
-        let types = [Some("usize".to_owned()), item_of(declared, counted, names)];
-        for (part, ty) in children(tuple, "pattern").zip(types) {
-            bind_pattern(Some(part), None, ty, names);
-        }
-        return Some(pattern);
-    }
     bind_pattern(Some(pattern), None, item_of(declared, source, names), names)
 }
 
+/// The types of the items that closures take, by the place of the parameter.
+type Offered = HashMap<Place, String>;
+
+/// The adapters that hand each item of their receiver to a closure of one parameter.
+const PER_ITEM: [&str; 16] = [
+    "map", "filter", "filter_map", "all", "any", "find", "find_map", "position", "for_each", "flat_map", "take_while",
+    "skip_while", "map_while", "inspect", "max_by_key", "min_by_key",
+];
+
+/// Notes for `receiver.adapter(|item| ..)` what the parameter of the closure holds.
+fn offer_items(declared: &Declared, node: &SyntaxNode, names: &Names, offered: &mut Offered) {
+    let [receiver, dot, segment, _, arguments, ..] = node.children.as_slice() else { return };
+    let adapter = text(dot) == "."
+        && find(segment, "identifier").is_some_and(|one| PER_ITEM.contains(&name(one).as_str()));
+    let Some(parameter) = find(arguments, "closureExpression").and_then(|one| find(one, "closureParam")) else {
+        return;
+    };
+    if adapter && let Some(item) = item_of(declared, receiver, names) {
+        offered.insert(place(parameter), item);
+    }
+}
+
 fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<String> {
+    if let [open, inner, close] = source.children.as_slice()
+        && text(open) == "("
+        && text(close) == ")"
+    {
+        return item_of(declared, inner, locals);
+    }
     if source.children.iter().any(|one| matches!(text(one).as_str(), ".." | "..=")) {
         let bound = children(source, "expression").find_map(|bound| {
             declared.type_of(bound, locals).filter(|ty| ty != INTEGER)
@@ -261,8 +290,11 @@ fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<S
     {
         return match find(segment, "identifier").map(name)?.as_str() {
             "iter" | "iter_mut" | "into_iter" => element(&declared.type_of(receiver, locals)?),
-            "copied" | "cloned" | "rev" | "skip" | "take" | "peekable" | "step_by" | "filter" => {
-                item_of(declared, receiver, locals)
+            "copied" | "cloned" | "rev" | "skip" | "take" | "peekable" | "step_by" | "filter" | "skip_while"
+            | "take_while" | "inspect" => item_of(declared, receiver, locals),
+            "enumerate" => {
+                let item = item_of(declared, receiver, locals);
+                Some(format!("(usize,{})", item.as_deref().unwrap_or("_")))
             }
             "chars" => Some("char".to_owned()),
             "bytes" => Some("u8".to_owned()),
@@ -295,15 +327,13 @@ fn operand(declared: &Declared, rest: &[SyntaxNode], locals: &Names) -> Option<S
     rest.iter().find(|one| one.kind == "expression").and_then(|one| declared.type_of(one, locals))
 }
 
+/// The type that a `type` alias of the file stands for, else the type as it is.
+fn aliased(declared: &Declared, ty: String) -> String {
+    declared.aliases.get(head(&ty)).cloned().flatten().unwrap_or(ty)
+}
+
 /// The type of an integer literal without a suffix.
 pub(super) const INTEGER: &str = "{integer}";
-
-/// The receiver of the `enumerate` that a loop runs over.
-fn enumerated(source: &SyntaxNode) -> Option<&SyntaxNode> {
-    let [receiver, dot, segment, ..] = source.children.as_slice() else { return None };
-    let called = text(dot) == "." && find(segment, "identifier").is_some_and(|one| name(one) == "enumerate");
-    called.then_some(receiver)
-}
 
 /// The element of a sequence or set of a written type.
 fn element(ty: &str) -> Option<String> {
@@ -338,7 +368,7 @@ fn created(callee: &str) -> Option<String> {
 }
 
 fn is_collection(name: &str) -> bool {
-    matches!(name, "Vec" | "VecDeque" | "HashMap" | "BTreeMap" | "IndexMap" | "String")
+    matches!(name, "Vec" | "VecDeque" | "HashMap" | "HashSet" | "BTreeMap" | "BTreeSet" | "IndexMap" | "String")
 }
 
 /// The type a literal states: by its suffix, or by its form.
@@ -379,8 +409,12 @@ fn bind_pattern<'a>(
     if let Some(tuple) = find(pattern, "tuplePattern") {
         let parts = child(tuple, "tuplePatternItems").map(|items| children(items, "pattern").collect::<Vec<_>>());
         let types = written.and_then(|ty| find(ty, "tupleType")).map(|ty| children(ty, "type_").collect::<Vec<_>>());
+        let counted = ty.as_deref().and_then(|one| one.strip_prefix("(usize,")?.strip_suffix(')'));
+        let counted = counted.map(|item| [Some("usize"), (item != "_").then_some(item)]);
         for (index, part) in parts.unwrap_or_default().into_iter().enumerate() {
-            let ty = types.as_ref().and_then(|all| all.get(index)).map(|one| text(one));
+            let ty = types.as_ref().and_then(|all| all.get(index)).map(|one| text(one)).or_else(|| {
+                counted.and_then(|all| all.get(index).copied().flatten()).map(str::to_owned)
+            });
             bind_pattern(Some(part), None, ty, names);
         }
     } else if let Some(bound) = find(pattern, "identifier") {
