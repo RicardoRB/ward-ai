@@ -177,7 +177,7 @@ impl Related {
         let mut imports = imports_of(&found, &language);
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         let facts = names.iter().map(|name| facts_of(language.get(name.as_str()).copied(), summaries.get(name), texts.get(name.as_str()))).collect();
-        let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
+        let catalog = Arc::new(GraphCatalog::of_all(graphs.iter().flatten()));
         let sites = Arc::new(SitePostings::of(&graphs));
         let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {

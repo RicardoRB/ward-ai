@@ -32,15 +32,17 @@ pub(super) fn edges(index: &JvmSourceIndex, summary: &FileSummary) -> Vec<Depend
     };
     resolution.read_imports();
     let mut found = Vec::new();
+    // a file names the same type many times, and its specifier resolves the same each time
+    let mut resolved: HashMap<&str, BTreeSet<String>> = HashMap::new();
     for reference in &summary.imports {
-        for target in resolution.targets(&reference.specifier) {
-            if target != summary.path {
-                found.push(DependencyEdge {
-                    from: summary.path.clone(),
-                    to: target,
-                    reference: reference.clone(),
-                });
-            }
+        let specifier = reference.specifier.as_str();
+        let targets = resolved.entry(specifier).or_insert_with(|| resolution.targets(specifier));
+        for target in targets.iter().filter(|target| **target != summary.path) {
+            found.push(DependencyEdge {
+                from: summary.path.clone(),
+                to: target.clone(),
+                reference: reference.clone(),
+            });
         }
     }
     found
