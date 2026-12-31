@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the Ward native binary or build it from source.
+description: Install Ward with a package manager, a script or by hand, or build it from source.
 ---
 
 Ward is one native executable, `ward` (`ward.exe` on Windows). It needs no JVM, Node.js, or Python
@@ -24,6 +24,81 @@ of an installed JDK: the one `JAVA_HOME` names, else the `java` on `PATH`, else 
   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
   allowfullscreen
 ></iframe>
+
+## Package managers
+
+Homebrew, Scoop and the Linux packages install the same binaries as the
+[GitHub release](https://github.com/RicardoRB/ward-ai/releases).
+
+If you installed Ward with a script before, [remove that copy](#remove-a-script-installation) first,
+so that only one `ward` is on your `PATH`.
+
+:::caution[Updating from 0.14.0]
+The update notice of Ward 0.14.0 and its `ward doctor` always recommend the install script, which
+would leave a second copy. If you installed Ward in one of the ways below, update it the same way.
+:::
+
+### Homebrew (macOS and Linux)
+
+| | Command |
+|---|---|
+| Install | `brew install ward-ai-hq/tap/ward` |
+| Update | `brew update && brew upgrade ward-ai-hq/tap/ward` |
+| Remove | `brew uninstall ward-ai-hq/tap/ward` |
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add ward https://github.com/ward-ai-hq/scoop-bucket
+scoop install ward
+```
+
+| | Command |
+|---|---|
+| Update | `scoop update ward` |
+| Remove | `scoop uninstall ward`, then `scoop bucket rm ward` |
+
+Scoop installs the native binary on x86_64 and ARM64.
+
+### Debian and Ubuntu (`apt`)
+
+Add the signed Ward repository once, then install Ward with `apt`:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/ward.asc https://packages.ward-ai.dev/ward.asc
+sudo curl -fsSL -o /etc/apt/sources.list.d/ward.sources https://packages.ward-ai.dev/ward.sources
+sudo apt update
+sudo apt install ward
+```
+
+To update, run `sudo apt update && sudo apt install --only-upgrade ward`. To remove Ward, run
+`sudo apt remove ward`.
+
+### Fedora and RHEL (`dnf`)
+
+Add the signed Ward repository once, then install Ward with `dnf`:
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/ward.repo https://packages.ward-ai.dev/ward.repo
+sudo dnf install ward
+```
+
+The first time, `dnf` asks you to accept the signing key. Its fingerprint must be
+`4D768A05B5E9232DE06BCCBE1DF3AAF6150B9061`.
+
+To update, run `sudo dnf upgrade ward`. To remove Ward, run `sudo dnf remove ward`.
+
+### Linux packages without the repository
+
+Each release also has the packages as files, for x86_64 and ARM64 (`aarch64`): `ward-linux-<arch>.deb` and
+`ward-linux-<arch>.rpm`, each with a `.sha256` file. Download one from the
+[latest release](https://github.com/RicardoRB/ward-ai/releases/latest) and install it with
+`sudo apt install ./ward-linux-x86_64.deb` or `sudo dnf install ./ward-linux-x86_64.rpm`. Without the
+repository, `apt` and `dnf` do not find new releases.
+
+The packages install `/usr/bin/ward` and put `LICENSE`, `NOTICE`, and `THIRD-PARTY-LICENSES` in
+`/usr/share/doc/ward`. Removing the package removes every file it installed.
 
 ## Install script (Linux and macOS)
 
@@ -87,6 +162,17 @@ variables; `WARD_DOC_DIR` defaults to the install directory's parent:
 $env:WARD_VERSION = 'v0.14.0'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ```
 
+### Remove a script installation
+
+On Linux and macOS, delete the binary and its license files. With the default directories:
+
+```bash
+rm ~/.local/bin/ward
+rm -r ~/.local/share/doc/ward
+```
+
+On Windows, delete `%LOCALAPPDATA%\Programs\ward` and take its `bin` directory out of your user `PATH`.
+
 ## Manual download
 
 Each [GitHub release](https://github.com/RicardoRB/ward-ai/releases) publishes a native archive
@@ -101,6 +187,9 @@ per platform with a `.sha256` checksum file. Each archive contains the binary, `
 | macOS Intel (from 0.13.0) | `ward-macos-x86_64.tar.gz` |
 | Windows x86_64 | `ward-windows-x86_64.zip` |
 | Windows ARM64 (from 0.13.0) | `ward-windows-aarch64.zip` |
+
+From 0.14.0, each release also has the `.deb` and `.rpm` [packages](#package-managers), with their own
+`.sha256` files.
 
 `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (the full license texts of every shipped dependency), and
 `sbom.json` (a CycloneDX software bill of materials) are also attached to each release. Both are
