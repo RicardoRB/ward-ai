@@ -14,6 +14,15 @@ pub const PAGE_CALLS: &[&str] = &[
 /// Controller and page helpers that render a view; only a call with no receiver is one.
 pub const VIEW_HELPERS: &[&str] = &["View", "PartialView", "ViewComponent"];
 
+/// The page calls that show nothing but the views of controllers. A partial view or a view component
+/// given as a result is none: it is no `ViewResult`.
+pub const OF_VIEWS: &[&str] = &["AddControllersWithViews", "AddMvc", "AddViews", "AddRazorViewEngine", "View"];
+
+/// Calls on an application object that no list knows and that add no page of the project: what a
+/// guard covers is the pages the project writes. `IdentityServer` answers with its own documents,
+/// which other sites are meant to frame or which send their user on.
+pub const NO_PROJECT_PAGE_CALLS: &[&str] = &["UseIdentityServer"];
+
 /// Calls that send files, which show a page only when the project has one.
 pub const STATIC_CALLS: &[&str] = &["UseStaticFiles", "UseFileServer", "MapStaticAssets", "UseDefaultFiles", "UseSpaStaticFiles"];
 

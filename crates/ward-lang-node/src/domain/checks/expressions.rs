@@ -1,6 +1,6 @@
 //! The checks of expressions and class members that read only the syntax tree.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -210,6 +210,115 @@ impl RuleCheck for OverloadGroupingCheck {
     }
 }
 
+const CLASS_TAIL: &str = "classTail";
+const MAX_BASES: usize = 20;
+
+/// The `typeReference` that a class extends.
+fn extends(class: &SyntaxNode) -> Option<&SyntaxNode> {
+    let heritage = class.children.iter().find(|child| child.kind == "classHeritage")?;
+    let clause = heritage.children.iter().find(|child| child.kind == "classExtendsClause")?;
+    clause.children.iter().find(|child| child.kind == "typeReference")
+}
+
+/// The classes of one body, or of the file outside every body, by name.
+type Declared<'t> = BTreeMap<String, Vec<&'t SyntaxNode>>;
+
+/// The classes that are visible at a place of the file: those of the file and of each body around
+/// it that declares one, the innermost last.
+struct Classes<'t>(Vec<Declared<'t>>);
+
+fn holds_statements(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "functionBody" | "arrowFunctionBody" | "block" | "classTail" | "namespaceDeclaration")
+}
+
+/// Adds the classes declared under `node` and outside every body below it.
+fn declare<'t>(node: &'t SyntaxNode, found: &mut Declared<'t>) {
+    if node.kind == "classDeclaration"
+        && let Some(name) = node.children.iter().find(|child| child.kind == "identifier")
+    {
+        found.entry(text(name)).or_default().push(node);
+    }
+    for child in node.children.iter().filter(|child| !holds_statements(child)) {
+        declare(child, found);
+    }
+}
+
+impl<'t> Classes<'t> {
+    fn of(root: &'t SyntaxNode) -> Self {
+        let mut file = Declared::new();
+        declare(root, &mut file);
+        Self(vec![file])
+    }
+
+    /// Makes the classes that the body `node` declares visible; tells whether it declares any.
+    fn enter(&mut self, node: &'t SyntaxNode) -> bool {
+        if !holds_statements(node) {
+            return false;
+        }
+        let mut own = Declared::new();
+        node.children.iter().for_each(|child| declare(child, &mut own));
+        let any = !own.is_empty();
+        if any {
+            self.0.push(own);
+        }
+        any
+    }
+
+    fn leave(&mut self) {
+        self.0.pop();
+    }
+
+    /// Whether the constructor that a class extending `base` inherits is known to be `protected`,
+    /// so a subclass constructor without a modifier makes it public.
+    fn is_protected(&self, base: Option<&SyntaxNode>, depth: usize) -> bool {
+        let Some(class) = self.named(base) else {
+            return false;
+        };
+        let constructors = constructors(class);
+        if constructors.is_empty() {
+            return depth < MAX_BASES && self.is_protected(extends(class), depth + 1);
+        }
+        constructors.iter().any(|constructor| {
+            constructor.children.iter().any(|child| child.kind == "accessibilityModifier" && text(child) == "protected")
+        })
+    }
+
+    /// The one class of the file that `base` names.
+    fn named(&self, base: Option<&SyntaxNode>) -> Option<&'t SyntaxNode> {
+        let name = text(base?.children.iter().find(|child| child.kind == "typeName")?);
+        match self.0.iter().rev().find_map(|declared| declared.get(&name)).map(Vec::as_slice) {
+            Some([class]) => Some(*class),
+            _ => None,
+        }
+    }
+
+    /// Whether the class that `base` names is one of the file whose constructor anyone may call.
+    fn is_public(&self, base: Option<&SyntaxNode>, depth: usize) -> bool {
+        let Some(class) = self.named(base) else {
+            return false;
+        };
+        let constructors = constructors(class);
+        if constructors.is_empty() {
+            return extends(class).is_none_or(|next| depth < MAX_BASES && self.is_public(Some(next), depth + 1));
+        }
+        constructors.iter().all(|constructor| {
+            constructor.children.iter().filter(|child| child.kind == "accessibilityModifier").all(|modifier| text(modifier) == "public")
+        })
+    }
+}
+
+/// The constructors that `class` declares.
+fn constructors(class: &SyntaxNode) -> Vec<&SyntaxNode> {
+    class
+        .children
+        .iter()
+        .filter(|child| child.kind == CLASS_TAIL)
+        .flat_map(|tail| &tail.children)
+        .flat_map(|element| &element.children)
+        .filter(|child| child.kind == "constructorDeclaration")
+        .collect()
+}
+
 /// Reports a constructor whose body only calls `super` with its own parameters, or is empty.
 #[derive(Debug, Clone)]
 pub struct UselessConstructorCheck {
@@ -232,12 +341,18 @@ impl UselessConstructorCheck {
         Self { message }
     }
 
-    fn collect(&self, node: &SyntaxNode, found: &mut Vec<RuleMatch>) {
-        if Self::is_constructor(node) && Self::useless(node) {
+    fn collect<'t>(&self, node: &'t SyntaxNode, classes: &mut Classes<'t>, base: Option<&'t SyntaxNode>, found: &mut Vec<RuleMatch>) {
+        if Self::is_constructor(node) && Self::useless(node, classes, base) {
             found.push(RuleMatch::at(node.span, self.message.clone()));
         }
+        // a class gives its members its own base, or none
+        let base = if node.children.iter().any(|child| child.kind == CLASS_TAIL) { extends(node) } else { base };
+        let entered = classes.enter(node);
         for child in &node.children {
-            self.collect(child, found);
+            self.collect(child, classes, base, found);
+        }
+        if entered {
+            classes.leave();
         }
     }
 
@@ -250,7 +365,7 @@ impl UselessConstructorCheck {
             }
     }
 
-    fn useless(constructor: &SyntaxNode) -> bool {
+    fn useless(constructor: &SyntaxNode, classes: &Classes, base: Option<&SyntaxNode>) -> bool {
         let parts = code(constructor);
         let has_body = parts
             .iter()
@@ -265,6 +380,12 @@ impl UselessConstructorCheck {
             return false;
         };
         let body = Self::body_text(&parts);
+        // A written `public` over a `super` call opens a protected or private constructor of the base,
+        // so it is useless only when the base is known to have a public one.
+        let written_public = parts.iter().any(|part| part.kind == "accessibilityModifier");
+        if written_public && !body.is_empty() && !classes.is_public(base, 0) || !body.is_empty() && classes.is_protected(base, 0) {
+            return false;
+        }
         if arguments.is_empty() {
             return body.is_empty() || body == "super()" || body == "super();";
         }
@@ -318,7 +439,7 @@ impl UselessConstructorCheck {
 impl RuleCheck for UselessConstructorCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut found = Vec::new();
-        self.collect(root, &mut found);
+        self.collect(root, &mut Classes::of(root), None, &mut found);
         found
     }
 }

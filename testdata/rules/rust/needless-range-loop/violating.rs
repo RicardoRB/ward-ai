@@ -5,3 +5,12 @@ pub fn total(v: &[u32]) -> u32 {
     }
     sum
 }
+
+fn remove(entries: &mut Vec<u32>, wanted: u32, other: &[u32]) {
+    for i in 0..entries.len() {
+        if entries[i] == wanted && other[i + 1] == wanted {
+            entries.swap_remove(i);
+            return;
+        }
+    }
+}

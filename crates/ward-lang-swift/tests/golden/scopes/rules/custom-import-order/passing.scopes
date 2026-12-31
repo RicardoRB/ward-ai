@@ -4,4 +4,11 @@ module
   import Cocoa @4:8 from Cocoa
   import UIKit @6:8 from UIKit
   import AppKit @8:8 from AppKit
+  import Alpha @10:8 from Alpha
+  import Thing @11:20 from Beta.Thing
+  import Gamma @12:8 from Gamma
+  import Widget @13:19 from Zeta.Widget
+  import Core @14:18 from Core
+  import Zulu @15:10 from Zulu
+  import helper @17:18 from Zulu.helper
 references

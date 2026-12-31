@@ -25,3 +25,12 @@ pub fn generic(v: Vec<i32>) -> Vec<String> {
 fn show(x: impl std::fmt::Display) -> String {
   x.to_string()
 }
+
+#[track_caller]
+fn located(x: i32) -> i32 {
+  x
+}
+
+pub fn keeps_its_location(v: Vec<i32>) -> Vec<i32> {
+  v.into_iter().map(|x| located(x)).collect()
+}

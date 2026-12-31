@@ -75,27 +75,41 @@ fn excluded(class: &SyntaxNode) -> BTreeSet<String> {
     names
 }
 
+/// The names a file declares or imports, which a capitalized call surely instantiates.
+struct Known {
+    declared: BTreeSet<String>,
+    imported: BTreeSet<String>,
+}
+
+impl Known {
+    fn of(root: &SyntaxNode) -> Self {
+        Self {
+            declared: declared(root, &TYPES).into_iter().collect(),
+            imported: imported(root).iter().filter_map(|p| p.rsplit('.').next().map(str::to_owned)).collect(),
+        }
+    }
+}
+
 /// The types of a class that exceed `max`, as `(certain, all)`: the names written as types, and
 /// those plus the capitalized calls.
-fn counts(root: &SyntaxNode, class: &SyntaxNode, calls_count: bool) -> (usize, usize) {
+fn counts(known: &Known, class: &SyntaxNode, calls_count: bool) -> (usize, usize) {
     let mut found = Reach::default();
     reach(class, &mut found, !calls_count);
     let out = excluded(class);
     let types: BTreeSet<&String> = found.types.iter().filter(|n| !out.contains(*n)).collect();
-    let known = declared(root, &TYPES);
-    let imports: BTreeSet<String> = imported(root).iter().filter_map(|p| p.rsplit('.').next().map(str::to_owned)).collect();
     let calls: BTreeSet<&String> = found.calls.iter().filter(|n| !out.contains(*n)).collect();
-    let certain_calls = calls.iter().filter(|n| known.contains(**n) || found.types.contains(**n) || imports.contains(**n)).count();
+    let certain_calls = calls.iter().filter(|n| known.declared.contains(**n) || found.types.contains(**n) || known.imported.contains(**n)).count();
     let certain = types.len() + certain_calls;
     let all: BTreeSet<&String> = types.iter().chain(calls.iter()).copied().collect();
     (certain, all.len())
 }
 
 fn classes(root: &SyntaxNode, options: &Options, calls_count: bool) -> Vec<RuleMatch> {
+    let known = Known::of(root);
     visits(root, &|kind| matches!(kind, "classDeclaration" | "objectDeclaration"))
         .into_iter()
         .filter_map(|visit| {
-            let (certain, all) = counts(root, visit.node, calls_count);
+            let (certain, all) = counts(&known, visit.node, calls_count);
             let (value, certainty) = if certain > options.max {
                 (certain, Certainty::High)
             } else if all > options.max {

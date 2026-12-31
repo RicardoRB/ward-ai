@@ -9,3 +9,9 @@ B0 [expression@2, expression@3, expression@4, declaration@5, declaration@6, decl
   s:member width@view:View(1)
   s:call make(1)
 B1 [exit]
+== check(1)
+graph check(1)
+B0 [expression@17] -> B1
+  p:code r:code
+  s:param code @#parameter(0)
+B1 [exit]

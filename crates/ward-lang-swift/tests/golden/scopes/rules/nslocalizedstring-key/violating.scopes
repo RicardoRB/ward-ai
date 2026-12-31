@@ -1,6 +1,14 @@
 module
   constant title @1:5
+  constant mixed @2:5
+  constant reversed @3:5
 references
   1:5 title write -> module constant title @1:5
   1:13 NSLocalizedString read -> unresolved
   1:31 key read -> unresolved
+  2:5 mixed write -> module constant mixed @2:5
+  2:13 NSLocalizedString read -> unresolved
+  2:37 name read -> unresolved
+  3:5 reversed write -> module constant reversed @3:5
+  3:16 NSLocalizedString read -> unresolved
+  3:34 name read -> unresolved

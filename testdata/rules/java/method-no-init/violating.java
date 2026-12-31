@@ -67,3 +67,74 @@ class Lists {
     }
   }
 }
+
+@NullMarked
+class Sometimes {
+  private String name;
+
+  Sometimes(boolean flag) {
+    if (flag) {
+      throw new UnsupportedOperationException();
+    }
+  }
+
+  Sometimes(int flag) {
+    if (flag > 0) {
+      return;
+    }
+    throw new UnsupportedOperationException();
+  }
+
+  @javax.inject.Inject
+  Sometimes(String value) {
+    name = value;
+  }
+}
+
+@interface Autowired {}
+
+@interface Inject {}
+
+@NullMarked
+class OwnMarkers {
+  private String sink;
+
+  OwnMarkers() { // hit
+  }
+
+  @Autowired
+  void setSink(String value) {
+    sink = value;
+  }
+
+  @Inject
+  void other(String value) {
+    sink = value;
+  }
+}
+
+@NullMarked
+class Sometimes {
+  private String sink;
+
+  Sometimes(boolean fail) { // hit
+    if (fail) {
+      throw new IllegalStateException();
+    }
+  }
+}
+
+@NullMarked
+class SetInOneBranch {
+  private String name;
+
+  SetInOneBranch() {
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void wire(java.util.Map<String, String> values) {
+    if (values.containsKey("name")) {
+      name = values.get("name");
+    }
+  }
+}

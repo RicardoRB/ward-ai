@@ -8,3 +8,8 @@ class Screen: UIViewController {
     let text = "super.loadView()"
     // super.loadView()
 }
+class Sheet: UIViewController {
+    override func loadView(animated: Bool) {
+        super.loadView(animated: animated)
+    }
+}

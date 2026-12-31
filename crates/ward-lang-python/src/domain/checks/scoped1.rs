@@ -1,6 +1,8 @@
 //! Checks over the scopes of a unit: unused imports and annotations, star imports, exports and
 //! names that hide an outer one.
 use crate::domain::syntax::BINARY_PARTS;
+use super::file_comments::comments;
+use super::type_comment::is_type_comment;
 use super::extents::{Extent, extent, type_checking_blocks, within};
 use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
@@ -60,8 +62,10 @@ fn annotation_words(node: &SyntaxNode, words: &mut HashSet<String>) {
     match node.kind.as_str() {
         "tfpdef" | "typeparam" => words_in_strings(node, words),
         "annassign" => {
+            // the value of a type alias is a type, so a name quoted there is read too
+            let alias = node.children.get(1).is_some_and(|a| text(a).rsplit('.').next() == Some("TypeAlias"));
             for part in &node.children {
-                if text(part) == "=" {
+                if text(part) == "=" && !alias {
                     break;
                 }
                 words_in_strings(part, words);
@@ -191,6 +195,20 @@ fn read_outside(unit: &SourceUnit, name: &str) -> bool {
     }
 }
 
+/// The names that the `# type:` comments write, with the line of each.
+fn type_comment_words(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, String)> {
+    comments(root, unit)
+        .iter()
+        .filter_map(|comment| Some((comment.line, comment.body().strip_prefix("type:")?.trim())))
+        .map(|(line, written)| (line, written.split('#').next().unwrap_or_default().trim()))
+        // prose after `type:` names nothing
+        .filter(|(_, written)| !written.starts_with("ignore") && is_type_comment(written))
+        .flat_map(|(line, written)| {
+            written.split(|c: char| !c.is_alphanumeric() && c != '_').map(move |word| (line, word.to_owned()))
+        })
+        .collect()
+}
+
 /// Python imports whose bound name the file never uses. A `noqa` for F401 is a project suppression
 /// the gate lists and `honor-suppressions` turns off, not a part of this rule.
 pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
@@ -199,6 +217,7 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
     let (probes, checking) = (import_probes(root), type_checking_blocks(root));
     let mut quoted = HashSet::new();
     words_in_strings(root, &mut quoted);
+    let typed = type_comment_words(root, unit);
     let mut found = Vec::new();
     for scope in scopes.scopes() {
         for binding in &scope.bindings {
@@ -208,6 +227,9 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
                 && !within(&binding.declaration, &probes)
                 && !(within(&binding.declaration, &checking) && quoted.contains(&binding.name))
                 && !kept.contains(&binding.name)
+                && !typed.iter().any(|(line, word)| {
+                    *word == binding.name && (scope.span.start_line()..=scope.span.end_line()).contains(line)
+                })
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
             if unused && !submodule_follows(binding, scope) && !plain_import_follows(binding, scope) {

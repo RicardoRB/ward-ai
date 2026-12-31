@@ -1,7 +1,12 @@
 module
   function load @1:6
+  function hide @4:6
   function @1:1
     block @1:13
       variable Total @2:9
+  function @4:1
+    block @4:13
+      variable _count @5:9
 references
   2:9 Total write -> block variable Total @2:9
+  5:9 _count write -> block variable _count @5:9

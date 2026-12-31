@@ -62,5 +62,21 @@
       "name": ".5",
       "primitive": false
     }
+  },
+  "39:12-39:12": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number | bigint",
+      "primitive": false
+    }
+  },
+  "6:15-6:19": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number | string",
+      "primitive": false
+    }
   }
 }

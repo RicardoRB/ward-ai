@@ -91,6 +91,7 @@ shape = [
 ]
 not-shape = [
   "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (singleExpression literal)) ']'))",
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (singleExpression '-' DecimalLiteral)) ']'))",
 ]
 message = "delete a property by its name, not by a computed key"
 '''
@@ -141,16 +142,12 @@ message = "the type follows from the value; leave the annotation out"
 [[rules]]
 id = "ward:typescript/no-non-null-asserted-nullish-coalescing"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (singleExpression _ '!') '??' _)",
-]
+check = "node-no-asserted-nullish-coalescing"
 message = "a value that is checked for null or undefined cannot be asserted non-null first"
 '''
 

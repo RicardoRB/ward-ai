@@ -8,3 +8,8 @@ pub struct Owned<T: Clone> {
 pub fn described() -> &'static str {
 	"struct View<'a, T: 'a>"
 }
+pub struct Core<'s, M: 's, S> {
+	config: &'s Config,
+	matcher: M,
+	sink: S,
+}

@@ -55,13 +55,13 @@ message = "an interpolation already calls ToString; drop the explicit call"
 [[rules]]
 id = "ward:csharp/utf8-string-literal"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "utf8-literal"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
@@ -309,13 +309,13 @@ message = "both branches return a value; return one conditional expression"
 [[rules]]
 id = "ward:csharp/index-from-end"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "index-from-end"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression $a '[' (argument_list (shift_expression (primary_expression $a '.' #Length|Count) '-' Integer_Literal)) ']')",

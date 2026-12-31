@@ -1,7 +1,7 @@
 //! Reading JSX elements and their attributes, shared by the checks of this family. A spread
 //! attribute is not an attribute here: it is a separate node the checks do not read.
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{Visit, text, visits};
+use ward_analysis_engine::domain::check::{Visit, leaf_text, text, visits};
 
 /// The kind of an opening element, which carries the attributes of an element with children.
 pub const OPENING: &str = "jsxOpeningElement";
@@ -86,6 +86,37 @@ pub fn has_spread(element: &SyntaxNode) -> bool {
     attributes(element).into_iter().any(is_spread)
 }
 
+/// The expression that a spread attribute spreads.
+#[must_use]
+pub fn spread_value(attribute: &SyntaxNode) -> Option<&SyntaxNode> {
+    child(attribute, SPREAD)?.children.iter().find(|part| part.kind == "singleExpression")
+}
+
+/// The properties of an object literal that writes each key, each with whether its value is null or
+/// undefined; none for any other expression or an object with a spread, a method or a computed key.
+#[must_use]
+pub fn written_properties(value: &SyntaxNode) -> Option<Vec<(String, bool)>> {
+    let [object] = value.children.as_slice() else {
+        return None;
+    };
+    if object.kind != "objectLiteral" {
+        return None;
+    }
+    let parts = object.children.iter().filter(|part| !matches!(part.kind.as_str(), "'{'" | "'}'" | "','"));
+    parts.map(written_property).collect()
+}
+
+fn written_property(property: &SyntaxNode) -> Option<(String, bool)> {
+    let (key, value) = match property.children.as_slice() {
+        [shorthand] if shorthand.kind == "identifierOrKeyWord" => (shorthand, None),
+        [key, colon, value] if key.kind == "propertyName" && colon.kind == "':'" => (key, Some(value)),
+        _ => return None,
+    };
+    let name = text(key).trim_matches(['"', '\'']).to_owned();
+    let null = value.is_some_and(|value| matches!(text(value).as_str(), "null" | "undefined"));
+    Some((name, null))
+}
+
 fn is_spread(attribute: &SyntaxNode) -> bool {
     attribute.children.iter().any(|child| child.kind == SPREAD)
 }
@@ -149,7 +180,16 @@ pub fn literal(attribute: &SyntaxNode) -> Option<String> {
 
 /// The raw source text of a node, quotes or braces included.
 #[must_use]
-pub fn raw<'s>(node: &SyntaxNode, source: &'s str) -> &'s str {
+pub fn raw<'s>(node: &'s SyntaxNode, source: &'s str) -> &'s str {
+    // a single token, such as a string value, is its own source text; finding it in the source
+    // counts the characters from the start of the file
+    let mut token = node;
+    while let [only] = token.children.as_slice() {
+        token = only;
+    }
+    if token.children.is_empty() && token.span == node.span {
+        return leaf_text(token);
+    }
     node.span
         .byte_range(source)
         .map_or("", |range| &source[range])
@@ -187,12 +227,17 @@ pub fn truthy_attribute<'t>(
     wanted: &str,
     source: &str,
 ) -> Option<&'t SyntaxNode> {
+    let attribute = kept_attribute(element, wanted)?;
+    value(attribute).is_none_or(|found| !falsy(raw(found, source))).then_some(attribute)
+}
+
+/// The attribute named `wanted` when no spread after it may replace it.
+#[must_use]
+pub fn kept_attribute<'t>(element: &'t SyntaxNode, wanted: &str) -> Option<&'t SyntaxNode> {
     let all = attributes(element);
     let index = all.iter().position(|attribute| name(attribute) == wanted)?;
-    let attribute = all[index];
-    let truthy = value(attribute).is_none_or(|found| !falsy(raw(found, source)));
     let overridden = all[index + 1..].iter().any(|later| is_spread(later));
-    (truthy && !overridden).then_some(attribute)
+    (!overridden).then(|| all[index])
 }
 
 fn falsy(raw: &str) -> bool {

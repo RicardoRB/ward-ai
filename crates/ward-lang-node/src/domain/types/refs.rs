@@ -259,11 +259,26 @@ fn own(members: &[Member], owner: &str) -> Own {
     for member in members {
         if member.is_method() {
             methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
-        } else {
-            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations: Vec::new(), accessibility: None });
+        }
+        // a method that reads no receiver is also a value that can be handed on, as a field is
+        if !member.is_method() || member.has(Member::THIS_VOID) {
+            let annotations = if holds_no_function(&member.ty, 0) { vec![NO_FUNCTION.to_owned()] } else { Vec::new() };
+            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations, accessibility: None });
         }
     }
     Own { methods, fields }
+}
+
+/// The mark of a field whose value is surely no function; no decorator is spelled so.
+pub const NO_FUNCTION: &str = "#no-function";
+
+/// Whether every value of `ty` is a primitive, a literal or a list.
+fn holds_no_function(ty: &TsType, depth: usize) -> bool {
+    match settle(ty, depth).as_ref().unwrap_or(ty) {
+        TsType::Arr(_) | TsType::Tuple(_) => true,
+        TsType::Union(parts) => depth <= MAX_DEPTH && parts.iter().all(|part| holds_no_function(part, depth + 1)),
+        other => other.is_primitive() || constant(other).is_some(),
+    }
 }
 
 fn type_bases(ty: &TsType) -> Vec<TsType> {

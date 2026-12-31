@@ -14,3 +14,16 @@ final class Maps {
   String wardText113 = "new ArrayList<>() {{ add(1); }}";
   // new ArrayList<>() {{ add(1); }};
 }
+
+final class Trimming {
+  java.util.List<String> names = new java.util.ArrayList<>() {
+    {
+      add("a");
+    }
+
+    @Override
+    public boolean add(String name) {
+      return super.add(name.trim());
+    }
+  };
+}

@@ -12,6 +12,7 @@ pub mod members;
 pub mod ns_exports;
 pub mod over_facts;
 pub mod peers;
+mod references;
 pub(in crate::domain::checks) mod symbols;
 pub mod tagged_imports;
 pub mod tagged_uses;

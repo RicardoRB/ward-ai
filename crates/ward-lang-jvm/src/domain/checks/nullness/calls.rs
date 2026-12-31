@@ -146,7 +146,7 @@ fn non_null_reference(target: &CallTarget, index: usize) -> bool {
     let nullable = target.parameter_annotations[index]
         .iter()
         // A name that a star import of an absent library gives stays without its package.
-        .any(|note| matches!(note.rsplit('.').next(), Some("Nullable" | "CheckForNull")));
+        .any(|note| note.rsplit('.').next().is_some_and(|name| syntax::NULLABLE.contains(&name)));
     !nullable && !PRIMITIVES.contains(&target.parameters[index].name.as_str())
 }
 

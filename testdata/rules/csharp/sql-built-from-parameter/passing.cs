@@ -20,3 +20,36 @@ public class Orders
         return "new SqlCommand(SELECT + column)";
     }
 }
+
+public class Fixed
+{
+    private const string Table = "orders";
+
+    public void Run(SqlCommand command)
+    {
+        const string column = "id";
+        command.CommandText = "DELETE FROM " + Table;
+        command.CommandText = "SELECT " + column + " FROM " + Table + " WHERE 1 = 1";
+    }
+}
+
+public class Sorted
+{
+    private const string Table = "orders";
+
+    public void Run(SqlConnection c, bool newest)
+    {
+        var command = new SqlCommand("select * from " + Table, c);
+        if (newest)
+        {
+            command.CommandText += " order by id desc";
+        }
+        command.CommandText = command.CommandText + " limit 1";
+    }
+
+    public void Other(string id)
+    {
+        var label = "row ";
+        label += id;
+    }
+}

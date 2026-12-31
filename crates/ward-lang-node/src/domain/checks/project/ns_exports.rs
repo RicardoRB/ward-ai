@@ -16,7 +16,7 @@ use super::over_facts::{FactsCheck, OverFacts};
 use super::members::public_files;
 use super::reported;
 use super::symbols::Project;
-use crate::domain::project::entries::entry_paths;
+use super::references::project_entries;
 use crate::domain::project::imports::ImportedName;
 use crate::domain::project::modules::STAR_EXPORT;
 use crate::domain::dependency::ModuleResolver;
@@ -80,6 +80,7 @@ impl NamespaceExportCheck {
             .filter(|export| export.name != DEFAULT && !export.name.starts_with(STAR_EXPORT))
             .filter(|export| is_type(facts.kind_of(&export.name)) == self.types)
             .filter(|export| !read.contains(&export.name) && !facts.common_js.contains(&export.name))
+            .filter(|export| !file.public.contains(&export.name))
             .filter(|export| !(self.types && file.identifiers.get(&export.name).copied().unwrap_or(0) > 1))
             .map(|export| reported(path, export.span, &self.message, &export.name))
             .collect()
@@ -89,8 +90,8 @@ impl NamespaceExportCheck {
 impl FactsCheck for NamespaceExportCheck {
     fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let project = Project::new(facts, files);
-        let paths: BTreeSet<String> = facts.keys().cloned().collect();
-        let public = public_files(facts, &ModuleResolver::of_project(paths.clone(), files), entry_paths(files, &paths));
+        let resolver = ModuleResolver::of_project(facts.keys().cloned().collect(), files);
+        let public = public_files(facts, &resolver, project_entries(facts, files, &resolver));
         let readers = readers_of(&project);
         facts.keys().filter(|path| !public.contains(*path)).flat_map(|path| self.unused_in(path, &project, &readers)).collect()
     }

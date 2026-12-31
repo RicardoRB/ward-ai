@@ -5,7 +5,7 @@
 use super::accesses::{Accesses, SharedAccesses, declarations};
 use super::calls::{Split, is_construct, splits};
 use super::file_types::FileTypes;
-use super::guards::AllowListGuards;
+use super::guards::{AllowListGuards, Guarded};
 use super::sites::{SharedSites, Sites};
 use super::syntax::{child, children, contains, label_of, may_throw, node, parts, start_of, token_text, unwrap};
 use super::this_reads::{RECEIVER_FUNCTIONS, THIS};
@@ -237,11 +237,20 @@ impl Lowering {
             "jumpExpression" => self.jump(construct),
             _ => {
                 self.construct(construct, label.as_deref(), result);
-                if let Some(name) = self.guards.of_check(construct) {
-                    let clean = self.accesses.clean(&name, construct.span, after(construct.span));
-                    self.record_guard(clean, &name, construct.span);
+                if let Some(guard) = self.guards.of_check(construct) {
+                    let clean = self.guarded_clean(&guard, construct.span, after(construct.span));
+                    self.record_guard(clean, &guard.name, construct.span);
                 }
             }
+        }
+    }
+
+    /// The clean write of what `guard` lets past.
+    pub(super) fn guarded_clean(&self, guard: &Guarded, within: Span, at: Span) -> Vec<VariableAccess> {
+        if guard.equality {
+            self.accesses.fixed_clean(&guard.name, within, at)
+        } else {
+            self.accesses.clean(&guard.name, within, at)
         }
     }
 

@@ -7,6 +7,8 @@ module
   import Core @9:24 from Core
   function gated @11:6
   variable value @13:5
+  constant example @17:5
+  function scope @20:6
   function @1:1
     block @2:14
   function @4:1
@@ -15,4 +17,9 @@ module
     block @6:18
   function @10:1
     block @11:14
+  function @20:1
+    block @20:14
+      variable local @21:21
 references
+  17:5 example write -> module constant example @17:5
+  21:21 local write -> block variable local @21:21

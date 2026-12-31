@@ -7,3 +7,25 @@ struct Tile: View {
         Text("Text(\"go\").onTapGesture { run() }")
     }
 }
+
+struct Older: View {
+    var body: some View {
+        Text("a").onTapGesture { run() }.accessibility(addTraits: .isButton)
+        Text("b").accessibilityAddTraits(.isButton).onTapGesture { run() }
+        Text("c").accessibility(addTraits: .isButton).padding().onTapGesture { run() }
+        Text("d").accessibilityHidden(true).onTapGesture(count: 2) { run() }
+        Text("e").accessibilityAddTraits(active ? [.isButton, .isSelected] : .isLink).onTapGesture { run() }
+    }
+}
+
+struct Linked: View {
+    var body: some View {
+        Text("a").onTapGesture { run() }.accessibilityAddTraits([.isLink, .isButton])
+        HStack {
+            Text("b")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .onTapGesture { run() }
+    }
+}

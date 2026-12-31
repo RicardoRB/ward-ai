@@ -156,8 +156,10 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["lambdaExpression"]
+check = "scoped-shape"
+kind = "lambdaExpression"
+# A method reference reads its receiver once, the lambda at each call.
+unless = "reassigned-receiver"
 shape = [
   "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (| (expression (methodCall IDENTIFIER (arguments '(' ')'))) (expression @chain '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
   "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",

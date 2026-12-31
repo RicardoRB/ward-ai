@@ -9,3 +9,13 @@ final class Names {
     return length(null);
   }
 }
+
+final class Choices {
+  int pick(@Nullable Optional<String> first, Optional<String> second) {
+    return 0;
+  }
+
+  int run() {
+    return pick(null, null);
+  }
+}

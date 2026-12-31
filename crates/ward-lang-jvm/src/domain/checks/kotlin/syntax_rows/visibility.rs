@@ -3,7 +3,7 @@
 use super::callee::{Args, Signature, constructors, function_signature, name_of};
 use super::scopes::{
     CLASS_LIKE, Extension, declarations_of_file, declares_under, enclosing_class, extension_receiver, holds_statics, imports_of,
-    members, package_of,
+    members, package_of, wildcard_imports,
 };
 use super::variables::{Variable, variable};
 use super::{declared, operand};
@@ -52,6 +52,9 @@ pub(super) struct File<'a> {
     pub(super) own: BTreeSet<String>,
     /// The simple name and the path of each explicit import.
     pub(super) imports: Vec<(String, String)>,
+    /// The packages and objects that the file imports all of, read once: a call that nothing in the
+    /// file declares asks for them.
+    pub(super) stars: Vec<String>,
 }
 
 /// The call that is looked up.
@@ -78,7 +81,7 @@ impl<'a> File<'a> {
             .collect();
         let aliases = declared(root, &["typeAlias"]);
         let functions = declared(root, &["functionDeclaration"]);
-        Self { root, types, package, classes, holders, functions, aliases, own, imports: imports_of(root) }
+        Self { root, types, package, classes, holders, functions, aliases, own, imports: imports_of(root), stars: wildcard_imports(root) }
     }
 
     /// The signatures of the file that accept `args` among the members `name` of the classes

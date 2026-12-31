@@ -8,3 +8,13 @@ class Holder {
      */
     val limit = 1
 }
+
+/** @return top level */
+val top = 1
+
+class Holder {
+    companion object {
+        /** @return in the companion */
+        val inner = 1
+    }
+}

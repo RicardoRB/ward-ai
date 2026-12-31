@@ -60,7 +60,7 @@ fn collect<'a>(node: &'a SyntaxNode, ancestors: &mut Vec<&'a SyntaxNode>, asked:
     ancestors.pop();
 }
 
-fn is_token(node: &SyntaxNode) -> bool {
+pub(super) fn is_token(node: &SyntaxNode) -> bool {
     node.children.is_empty() && node.fields.contains_key("text") && node.kind != COMMENT_KIND
 }
 

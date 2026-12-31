@@ -43,3 +43,21 @@ final class CommentBeforeFinal {
     return letter;
   }
 }
+
+final class Unnamed {
+  void run(java.util.List<String> xs) throws Exception {
+    int _ = xs.size();
+    for (String _ : xs) {
+      use("");
+    }
+    try (var _ = open()) {
+      use("");
+    }
+  }
+
+  AutoCloseable open() {
+    return null;
+  }
+
+  void use(String value) {}
+}

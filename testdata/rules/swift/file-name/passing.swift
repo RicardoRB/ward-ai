@@ -8,3 +8,7 @@ extension Panel {}
 
 let kText = "struct Other {}"
 // struct Commented {}
+
+extension Panel {
+    struct Inner {}
+}

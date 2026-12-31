@@ -26,3 +26,20 @@ fun untrimmed(): String {
     val other = "b"
     return other.trimIndent() + kept
 }
+
+val constant = """
+    select 1
+"""
+
+@Deprecated("old")
+val old = """
+    select 2
+"""
+
+annotation class Holder {
+    companion object {
+        val text = """
+            held
+        """
+    }
+}

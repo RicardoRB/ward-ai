@@ -209,7 +209,7 @@ severity = "WARNING"
 category = "naming"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-inherited-name"
 kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "interfaceDeclaration", "enumDeclaration", "propertyMemberDeclaration"]
 shape = [
   '(variableDeclaration (identifierOrKeyWord (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
@@ -230,7 +230,7 @@ severity = "WARNING"
 category = "naming"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-inherited-name"
 kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "fieldDefinition", "methodDefinition"]
 shape = [
   '(variableDeclaration (assignable (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',

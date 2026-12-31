@@ -6,6 +6,9 @@ module
   function unwrap @16:6
   function handle @22:6
   class Fine @27:8
+  class Sub @31:7
+  constant id @36:5
+  constant URL @37:5
   class @2:1
     function < @3:17
     function total @4:10
@@ -49,6 +52,15 @@ module
     function @28:5
       parameter data @28:10
       block @28:21
+  class @31:1 open
+    variable i @32:18
+    function IsOperator @33:19
+    function go @34:26
+    block @32:25
+    function @33:5
+      block @33:32
+    function @34:5
+      block @34:31
 references
   1:5 width write -> module constant width @1:5
   4:55 amount read -> function parameter amount @4:27
@@ -70,3 +82,5 @@ references
   25:54 index read -> block variable index @25:10
   25:62 element read -> block variable element @25:17
   29:16 appGoToLogin write -> class constant appGoToLogin @29:16
+  36:5 id write -> module constant id @36:5
+  37:5 URL write -> module constant URL @37:5

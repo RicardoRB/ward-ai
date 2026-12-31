@@ -1,12 +1,21 @@
 //! The Kotlin control constructs: `if`, `when`, `try`, the loops and the short-circuit operators.
 
 use super::accesses::catch_parameter;
+use super::equality::{fixed, of_when_entry};
 use super::lowering::Lowering;
 use super::syntax::{between, child, children, has_token, may_throw, node, parts, token_text};
 use super::view::Carried;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
 /// Conditional constructs.
+/// The subject of a `when`. A subject that declares a variable lets no branch fix a name.
+#[derive(Clone, Copy)]
+enum WhenSubject<'n> {
+    Declared,
+    Absent,
+    Value(&'n SyntaxNode),
+}
+
 impl Lowering {
     pub(super) fn construct(&mut self, construct: &SyntaxNode, label: Option<&str>, result: Option<&Carried>) {
         match construct.kind.as_str() {
@@ -49,24 +58,40 @@ impl Lowering {
         self.condition(condition);
         self.flow.branch(then_block, else_block);
         self.flow.move_to(then_block);
+        self.record_fixed(condition, condition.and_then(|c| fixed(c, true)));
         self.run(then_body, result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         if has_else {
             self.flow.move_to(else_block);
+            self.record_fixed(condition, condition.and_then(|c| fixed(c, false)));
             self.run(else_body, result);
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         }
         self.flow.move_to(after);
         if let (false, Some(then_body), Some(condition)) = (has_else, then_body, condition)
-            && let Some(name) = self.guards.of_if(condition, then_body)
+            && let Some(guard) = self.guards.of_if(condition, then_body)
         {
-            let clean = self.accesses.clean(&name, condition.span, node.span);
-            self.record_guard(clean, &name, node.span);
+            let clean = self.guarded_clean(&guard, condition.span, node.span);
+            self.record_guard(clean, &guard.name, node.span);
+        }
+    }
+
+    /// Writes `name` clean at the start of a branch that `condition` leads to only when the name
+    /// equals a literal.
+    fn record_fixed(&mut self, condition: Option<&SyntaxNode>, name: Option<String>) {
+        if let (Some(condition), Some(name)) = (condition, name) {
+            let clean = self.accesses.fixed_clean(&name, condition.span, condition.span);
+            self.flow.record(clean, Vec::new());
         }
     }
 
     fn when_statement(&mut self, node: &SyntaxNode, result: Option<&Carried>) {
         self.condition(child(node, "expression"));
+        let subject = match child(node, "expression") {
+            Some(subject) => WhenSubject::Value(subject),
+            None if has_token(node, "(") => WhenSubject::Declared,
+            None => WhenSubject::Absent,
+        };
         let after = self.flow.new_block();
         let mut closed = false;
         for entry in children(node, "whenEntry") {
@@ -79,7 +104,7 @@ impl Lowering {
                 closed = true;
                 break;
             }
-            self.when_entry(entry, after, result);
+            self.when_entry(subject, entry, after, result);
         }
         if !closed {
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -87,7 +112,7 @@ impl Lowering {
         self.flow.move_to(after);
     }
 
-    fn when_entry(&mut self, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
+    fn when_entry(&mut self, subject: WhenSubject<'_>, entry: &SyntaxNode, after: usize, result: Option<&Carried>) {
         for test in parts(entry) {
             if test.kind == "whenCondition" || test.kind == "whenGuard" {
                 self.expression(test, may_throw(test));
@@ -97,6 +122,14 @@ impl Lowering {
         let next = self.flow.new_block();
         self.flow.branch(then, next);
         self.flow.move_to(then);
+        let conditions = children(entry, "whenCondition");
+        // The name the branch fixes, and the node that reads it: the subject, or else a condition.
+        let (name, read) = match subject {
+            WhenSubject::Declared => (None, None),
+            WhenSubject::Absent => (of_when_entry(None, &conditions), conditions.first().copied()),
+            WhenSubject::Value(value) => (of_when_entry(Some(value), &conditions), Some(value)),
+        };
+        self.record_fixed(read, name);
         self.run(child(entry, "controlStructureBody"), result);
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         self.flow.move_to(next);

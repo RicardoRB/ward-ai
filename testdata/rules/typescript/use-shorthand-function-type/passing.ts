@@ -12,3 +12,6 @@ declare global {
     (code: number): void;
   }
 }
+interface Bound extends Root {
+  (): void;
+}

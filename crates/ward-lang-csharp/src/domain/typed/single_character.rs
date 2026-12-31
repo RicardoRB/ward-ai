@@ -9,6 +9,7 @@
 
 use super::library::{MemberCall, conditional_calls, core, is_type, member_calls, type_of};
 use super::project::core3_or_later;
+use crate::domain::query::{path_to, translated};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -24,6 +25,8 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
         .into_iter()
         .chain(conditional_calls(root))
         .filter(|call| one_argument_of_one_character(call) && takes_a_char(call, types))
+        // A provider translates `string.Contains`, and may not know the `char` overload.
+        .filter(|call| !translated(&path_to(root, &call.node.span), types))
         .map(|call| call.node.span)
         .collect()
 }

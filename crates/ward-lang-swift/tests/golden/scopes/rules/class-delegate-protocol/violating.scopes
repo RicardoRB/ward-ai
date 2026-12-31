@@ -1,6 +1,12 @@
 module
   class FooDelegate @1:10
   class BarDelegate @2:10
+  class TabDelegate @3:10
+  class TreeDelegate @4:10
+  class ItemDelegate @5:10
   class @1:1 open
   class @2:1 open
+  class @3:1 open
+  class @4:1 open
+  class @5:1 open
 references

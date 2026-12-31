@@ -58,7 +58,7 @@ where
         let text = check.summarize(tree);
         assert_eq!(decode::<C::Facts>(&text), Some(check.0.read(tree)), "{path}: {text}");
         assert!(check.is_readable(&text));
-        assert!(!check.is_readable(&text.replacen("[1,", "[2,", 1)), "another format is read");
+        assert!(!check.is_readable(&text.replacen("[2,", "[1,", 1)), "another format is read");
         assert!(!check.is_readable(&text[..text.len() - 1]), "a cut text is read");
         summaries.insert(path.clone(), text);
     }

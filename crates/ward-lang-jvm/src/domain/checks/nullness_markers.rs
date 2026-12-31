@@ -5,6 +5,7 @@ use super::annotation_bugs::{NULLABLE, NULLNESS, PRIMITIVES, constructors, decla
 use super::jnodes::{imported, kid, members_of, resolves};
 use super::nullness::{after_failure, holds};
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -32,6 +33,24 @@ pub fn nullable_constructor() -> FindBoxed {
     })
 }
 
+/// Annotations that apply to the declaration only: on an array they say that the array may be
+/// `null`, which is what a primitive array can be.
+const DECLARATION_ONLY: [&str; 5] = [
+    "javax.annotation.Nullable",
+    "jakarta.annotation.Nullable",
+    "androidx.annotation.Nullable",
+    "android.support.annotation.Nullable",
+    "edu.umd.cs.findbugs.annotations.Nullable",
+];
+
+fn declaration_only(imports: &BTreeSet<String>, annotation: &SyntaxNode) -> bool {
+    let written = text(annotation);
+    let name = written.trim_start_matches('@').split('(').next().unwrap_or_default();
+    DECLARATION_ONLY
+        .iter()
+        .any(|full| name == *full || (imports.contains(*full) && full.ends_with(&format!(".{name}"))))
+}
+
 fn primitive_array(written: &str) -> bool {
     let element = written.trim_end_matches("[]");
     element.len() < written.len() && PRIMITIVES.contains(&element)
@@ -48,6 +67,7 @@ pub fn nullable_primitive_array() -> FindBoxed {
             .into_iter()
             .filter(|d| primitive_array(&text(d.ty)))
             .flat_map(|d| d.annotations.into_iter().filter(|a| NULLABLE.contains(&simple_name(a).as_str())))
+            .filter(|a| !declaration_only(&imports, a))
             .map(|a| if type_use { Hit::at(a.span) } else { Hit::at(a.span).low() })
             .collect()
     })

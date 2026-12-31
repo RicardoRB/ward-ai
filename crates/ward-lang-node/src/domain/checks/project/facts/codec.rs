@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::Span;
 
 /// The number of this form of the text; a text of another one is no summary.
-const FORMAT: usize = 2;
+const FORMAT: usize = 3;
 
 /// A value with a text form.
 pub(in crate::domain::checks) trait Field: Sized {
@@ -211,7 +211,7 @@ fields!(Words { texts, digests });
 fields!(NameUses { others, references });
 fields!(NameReference { span, member });
 fields!(Flag { name, span, index, exports, method, here });
-fields!(Passed { named, stars });
+fields!(Passed { named, stars, namespaces });
 fields!(Callee { receiver, class, method });
 
 impl Field for ModuleSpecifier {
@@ -248,7 +248,7 @@ impl Field for ModuleFacts {
 
 fields!(FileFacts {
     modules, imports, shadowed, identifiers, words, opaque, aliases, tags, env_reads, generated, started, templates, usage,
-    members, uses, flags, passed, calls
+    members, uses, flags, passed, calls, loads, public
 });
 
 impl FileFacts {

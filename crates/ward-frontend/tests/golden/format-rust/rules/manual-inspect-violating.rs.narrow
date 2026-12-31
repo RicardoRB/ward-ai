@@ -10,3 +10,10 @@ fn report(result: Result<u32, String>) -> Result<u32, String> {
     e
   })
 }
+
+fn each(items: &[u32]) -> Vec<u32> {
+  items.iter().copied().map(|item| {
+    record(item);
+    item
+  }).collect()
+}

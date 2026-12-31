@@ -70,3 +70,16 @@ extension Renamed where Self: Titled {
         set {}
     }
 }
+class Gauge: Meter {
+    override var level: Int {
+        get { 1 }
+        set {}
+    }
+    @available(*, unavailable) override public var mark: Int {
+        get {
+            var total = 0
+            return total
+        }
+        set {}
+    }
+}

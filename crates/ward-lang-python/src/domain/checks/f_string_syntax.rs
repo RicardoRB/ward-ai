@@ -40,8 +40,18 @@ fn field_roots(body: &str) -> Option<Vec<String>> {
     (!roots.is_empty()).then_some(roots)
 }
 
+/// Whether the `!` of a field, if it has one before its format specifier, is a conversion that
+/// Python knows.
+fn converts(field: &str) -> bool {
+    let reference = field.split(':').next().unwrap_or_default();
+    reference.split_once('!').is_none_or(|(_, conversion)| matches!(conversion, "r" | "s" | "a"))
+}
+
 /// The leading name of a field such as `user.name!r:>10`, when the field is a plain reference.
 fn root_of(field: &str) -> Option<String> {
+    if !converts(field) {
+        return None;
+    }
     let reference = field.split(['!', ':']).next()?;
     let mut name = String::new();
     let mut rest = "";

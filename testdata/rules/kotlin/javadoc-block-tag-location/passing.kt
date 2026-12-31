@@ -12,3 +12,9 @@ fun add(left: Int, right: Int): Int = left + right
 
 // sum @param left and @param right
 val note = "sum @param left and @param right"
+
+/**
+ * Adds <!-- as the @return tag says --> numbers, <!-- on
+ * two lines @param too --> at once.
+ */
+fun hidden() {}

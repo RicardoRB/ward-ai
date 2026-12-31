@@ -211,7 +211,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-count"
 kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #iter|iter_mut|into_iter '(' ')') '.' #count '(' ')')",

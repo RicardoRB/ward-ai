@@ -13,3 +13,12 @@ class $HTMLDATAReader {
 }
 interface __HTMLDATAShape {}
 enum __BUILDLABELkinds {}
+class Server extends Base {
+  closeHTTPSConnection() {}
+}
+class Reader extends Base {
+  override read() {
+    const parseHTMLDOC = 1;
+    return parseHTMLDOC;
+  }
+}

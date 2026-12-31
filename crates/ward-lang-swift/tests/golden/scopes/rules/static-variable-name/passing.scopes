@@ -1,10 +1,27 @@
 module
   class Cache @1:7
   class Hidden @4:7
+  class Theme @7:7
+  constant note @14:5
+  constant block @15:5
+  class Sized @18:10
   class @1:1
     variable count @2:16
   class @4:1
     variable _internalKey @5:16
+  class @7:1 open
+    variable URL @8:24
+    variable Default @9:32
+    constant Fixed @10:16
+    variable `default` @11:16
+    block @8:36
+    block @9:45
+  class @18:1 open
 references
   2:16 count write -> class variable count @2:16
   5:16 _internalKey write -> class variable _internalKey @5:16
+  10:16 Fixed write -> class constant Fixed @10:16
+  11:16 `default` write -> class variable `default` @11:16
+  11:28 Theme read -> module class Theme @7:7
+  14:5 note write -> module constant note @14:5
+  15:5 block write -> module constant block @15:5

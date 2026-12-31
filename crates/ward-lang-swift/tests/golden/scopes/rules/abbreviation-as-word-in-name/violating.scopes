@@ -1,4 +1,12 @@
 module
   constant XMLHTTPValue @1:5
+  class Panel @2:7
+  class @2:1 open
+    function draw @3:19
+    function reloadCONTENTSNOW @4:10
+    function @3:5
+      block @3:26
+    function @4:5
+      block @4:30
 references
   1:5 XMLHTTPValue write -> module constant XMLHTTPValue @1:5

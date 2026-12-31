@@ -195,6 +195,8 @@ impl Member {
     pub const ABSTRACT: u32 = 4;
     pub const READONLY: u32 = 8;
     pub const HIDDEN: u32 = 16;
+    /// A method written with `this: void`, which reads no receiver.
+    pub const THIS_VOID: u32 = 32;
 
     pub fn new(name: impl Into<String>, ty: TsType, sigs: Vec<Sig>, flags: u32, decorators: Vec<String>) -> Self {
         Self { name: name.into(), ty, sigs, flags, decorators }

@@ -79,3 +79,27 @@ struct Options {
     @Option(completion: .custom(Options.suggest))
     var second: String
 }
+func pull() async {
+    async let value = make()
+}
+func branch(flag: Bool) async {
+    do {
+        async let value = make()
+    }
+}
+actor Store {
+    init() async { await load() }
+}
+func outer() async {
+    func inner() async { await step() }
+    await inner()
+}
+func drain(items: AsyncStream<Int>) async {
+    for await item in items { print(item) }
+}
+func poll() async {
+    while let item = await next() { print(item) }
+}
+class Child: Base {
+    override func refresh() async {}
+}

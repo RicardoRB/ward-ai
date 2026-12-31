@@ -37,3 +37,29 @@ class Clock(private val start: Long) {
     @JvmOverloads
     fun elapsed(now: Long = 0L): Long = now - start
 }
+
+/** Documents the holder. */
+class Holder {
+    /** Documents the companion. */
+    companion object
+
+    /** Documents the data. */
+    class Data(val x: Int)
+}
+
+/** Documents the owner. */
+class Owner {
+    companion object
+
+    /** Documents the function after a companion without a body. */
+    fun run() = Unit
+}
+
+/** Documents the named one. */
+class Named {
+    /** Documents the named companion. */
+    companion object Factory {
+        /** Documents the value. */
+        val value = 1
+    }
+}

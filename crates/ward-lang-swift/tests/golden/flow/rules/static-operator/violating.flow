@@ -31,3 +31,46 @@ B0 [expression@5] -> B1
   s:param lhs @#parameter(0)
   s:param rhs @#parameter(0)
 B1 [exit]
+== +(2)
+graph +(2)
+B0 [expression@6] -> B1
+  p:a p:b r:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+== ~=(2)
+graph ~=(2)
+B0 [expression@7] -> B1
+  p:matcher p:value r:matcher r:value
+  s:param matcher @#parameter(0)
+  s:param value @#parameter(0)
+  s:call matcher(1)
+B1 [exit]
+== <+>(2)
+graph <+>(2)
+B0 [expression@8] -> B1
+  p:a p:b r:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+== <->(2)
+graph <->(2)
+B0 [expression@9] -> B1
+  p:a p:b r:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+== <*>(2)
+graph <*>(2)
+B0 [expression@10] -> B1
+  p:a p:b r:a
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]
+== ?!(2)
+graph ?!(2)
+B0 [expression@11] -> B1
+  p:a p:b r:a r:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+B1 [exit]

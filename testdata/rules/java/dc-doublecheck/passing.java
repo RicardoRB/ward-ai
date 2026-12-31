@@ -9,3 +9,18 @@ final class Sample {
   String wardText67 = "if (a == null) { synchronized (this) { if (a == null) { a = 1; } } }";
   // if (a == null) { synchronized (this) { if (a == null) { a = 1; } } }
 }
+
+final class Lazy {
+  private volatile Object instance;
+
+  Object get() {
+    if (instance == null) {
+      synchronized (this) {
+        if (instance == null) {
+          instance = new Object();
+        }
+      }
+    }
+    return instance;
+  }
+}

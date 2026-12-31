@@ -7,6 +7,7 @@ use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use ward_lang_csharp::domain::types::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 const SOLUTIONS: [&str; 2] = [".sln", ".slnx"];
@@ -67,7 +68,7 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
 /// props value; any other computed value counts as not written. A condition that only adds targets
 /// is the exception (see `several_frameworks`). The folders are relative to `root`.
 pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
-    let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
+    let inherited = fs::read_to_string(root.join(PROPS_FILE)).map(|text| read_settings(&text)).unwrap_or_default();
     let mut folders = declared_projects(root);
     folders.push(root.to_path_buf());
     folders.sort();
@@ -79,10 +80,44 @@ pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
 
 /// The name without the extension and the text of the first `.csproj` of `folder`.
 fn project_file(folder: &Path) -> Option<(String, String)> {
-    let mut names: Vec<PathBuf> = fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|extension| extension == "csproj")).collect();
-    names.sort();
-    let first = names.first()?;
+    let files = project_files(folder);
+    let first = files.first()?;
     Some((first.file_stem()?.to_string_lossy().into_owned(), fs::read_to_string(first).ok()?))
+}
+
+mod build;
+
+pub use build::{build_settings, owning_build};
+
+/// The `.csproj` files of `folder`, sorted.
+fn project_files(folder: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(folder) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|extension| extension == "csproj")).collect();
+    files.sort();
+    files
+}
+
+const PROPS_FILE: &str = "Directory.Build.props";
+const TARGETS_FILE: &str = "Directory.Build.targets";
+
+/// The file named `name` in `folder` or in the nearest folder above it; the search ends at the
+/// folder of a repository.
+fn nearest(folder: &Path, name: &str) -> Option<PathBuf> {
+    for at in folder.ancestors() {
+        let file = at.join(name);
+        if file.is_file() {
+            return Some(file);
+        }
+        if at.join(".git").exists() {
+            break;
+        }
+    }
+    None
+}
+
+/// The value of the attribute `name` among those of an element.
+fn attribute<'t>(written: &'t str, name: &str) -> Option<&'t str> {
+    attributes().captures_iter(written).find(|found| &found["name"] == name).and_then(|found| found.name("double").or_else(|| found.name("single"))).map(|value| value.as_str())
 }
 
 /// The namespace MSBuild derives from a project file name: anything that is no part of an identifier becomes `_`.
@@ -135,6 +170,19 @@ enum Condition {
 struct Element<'t> {
     name: &'t str,
     condition: Condition,
+    /// What the elements around it make decide it.
+    inside: Condition,
+    /// Its attributes, as written.
+    attributes: &'t str,
+    /// Whether it stands in a `PropertyGroup` outside every `Target`, so that it sets a property.
+    property: bool,
+    /// Whether it stands in a `Target`, which a build runs only when asked for it.
+    in_target: bool,
+    /// The conditions on it and on the elements around it, outermost first, each with the byte of
+    /// its element.
+    conditions: Vec<(usize, &'t str)>,
+    /// The text up to the next tag, as written.
+    raw: &'t str,
     /// The text up to the next tag, trimmed.
     value: &'t str,
 }
@@ -142,9 +190,10 @@ struct Element<'t> {
 /// The elements of `text`, which holds no comments.
 fn elements(text: &str) -> Vec<Element<'_>> {
     // A quoted attribute value may hold `>`, and the attributes may stand on several lines.
-    let tags = StdBuiltin::new(r#"<(?P<end>/?)(?P<name>[A-Za-z_][\w.:-]*)(?P<attributes>(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(?P<empty>/?)>(?P<value>[^<]*)"#);
-    // For each open element, what it makes decide whether its content applies.
-    let mut open: Vec<Condition> = Vec::new();
+    static TAGS: OnceLock<StdBuiltin> = OnceLock::new();
+    let tags = TAGS.get_or_init(|| StdBuiltin::new(r#"<(?P<end>/?)(?P<name>[A-Za-z_][\w.:-]*)(?P<attributes>(?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(?P<empty>/?)>(?P<value>[^<]*)"#));
+    // For each open element: what it makes decide whether its content applies, its name and its condition.
+    let mut open: Vec<Open<'_>> = Vec::new();
     let mut found = Vec::new();
     for tag in tags.captures_iter(text) {
         let part = |group: &str| tag.name(group).map_or("", |matched| matched.as_str());
@@ -153,20 +202,39 @@ fn elements(text: &str) -> Vec<Element<'_>> {
             continue;
         }
         let name = part("name");
-        let own = has_condition(part("attributes"));
-        found.push(Element { name, condition: condition_of(&open, own), value: part("value").trim() });
+        let written = tag.name("attributes").map_or("", |matched| matched.as_str());
+        let own = attribute(written, "Condition").filter(|condition| !condition.is_empty()).map(|condition| (tag.get(0).map_or(0, |all| all.start()), condition));
+        found.push(Element {
+            name,
+            condition: condition_of(&open, own.is_some()),
+            inside: condition_of(&open, false),
+            attributes: written,
+            property: open.last().is_some_and(|parent| parent.name == "PropertyGroup") && !open.iter().any(|around| around.name == "Target"),
+            in_target: open.iter().any(|around| around.name == "Target"),
+            conditions: open.iter().filter_map(|around| around.condition).chain(own).collect(),
+            raw: part("value"),
+            value: part("value").trim(),
+        });
         if part("empty").is_empty() {
-            open.push(frame(name, own));
+            open.push(Open { decides: frame(name, own.is_some()), name, condition: own });
         }
     }
     found
 }
 
+/// An element that is not closed yet.
+struct Open<'t> {
+    decides: Condition,
+    name: &'t str,
+    condition: Option<(usize, &'t str)>,
+}
+
 /// What decides an element inside the elements `open`, which has a condition of its own when `own`.
-fn condition_of(open: &[Condition], own: bool) -> Condition {
-    if open.contains(&Condition::Chosen) {
+fn condition_of(open: &[Open<'_>], own: bool) -> Condition {
+    let around = |decides| open.iter().any(|element| element.decides == decides);
+    if around(Condition::Chosen) {
         Condition::Chosen
-    } else if own || open.contains(&Condition::Stated) {
+    } else if own || around(Condition::Stated) {
         Condition::Stated
     } else {
         Condition::Always
@@ -177,15 +245,21 @@ fn condition_of(open: &[Condition], own: bool) -> Condition {
 fn frame(name: &str, own: bool) -> Condition {
     match name {
         "Choose" | "When" | "Otherwise" => Condition::Chosen,
-        "PropertyGroup" if own => Condition::Stated,
+        "PropertyGroup" | "ImportGroup" if own => Condition::Stated,
         _ => Condition::Always,
     }
 }
 
-/// Whether the attributes hold a `Condition` that is not empty; an empty one always holds.
-fn has_condition(attributes: &str) -> bool {
-    let attribute = StdBuiltin::new(r#"(?P<name>[\w.:-]+)\s*=\s*(?:"(?P<double>[^"]*)"|'(?P<single>[^']*)')"#);
-    attribute.captures_iter(attributes).any(|found| &found["name"] == "Condition" && found.name("double").or_else(|| found.name("single")).is_some_and(|value| !value.as_str().is_empty()))
+/// One attribute of an element: its name and its value in either quotes.
+fn attributes() -> &'static StdBuiltin {
+    static ATTRIBUTE: OnceLock<StdBuiltin> = OnceLock::new();
+    ATTRIBUTE.get_or_init(|| StdBuiltin::new(r#"(?P<name>[\w.:-]+)\s*=\s*(?:"(?P<double>[^"]*)"|'(?P<single>[^']*)')"#))
+}
+
+/// `text` without its comments.
+fn uncommented(text: &str) -> String {
+    static COMMENT: OnceLock<StdBuiltin> = OnceLock::new();
+    COMMENT.get_or_init(|| StdBuiltin::new(r"(?s)<!--.*?-->")).replace_all(text, "").into_owned()
 }
 
 /// The value of the framework or `LangVersion` property `name`: unknown when a condition decides any
@@ -305,7 +379,7 @@ fn read_settings(text: &str) -> ProjectSettings {
         let pattern = StdBuiltin::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
         pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
     };
-    let uncommented = StdBuiltin::new(r"(?s)<!--.*?-->").replace_all(text, "");
+    let uncommented = uncommented(text);
     let versions = elements(&uncommented);
     ProjectSettings {
         target_frameworks: written_frameworks(&versions),
@@ -327,6 +401,7 @@ fn read_settings(text: &str) -> ProjectSettings {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use super::*;
 
     #[test]
@@ -511,5 +586,222 @@ mod tests {
         assert_eq!(classic.generate_assembly_info, Some(false));
         let unknown = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project></Project>");
         assert_eq!(unknown.generate_assembly_info, None);
+    }
+
+    const SDK: &str = "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>";
+
+    /// A tree of `files` in a folder of its own, under a repository boundary.
+    fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("ward-dotnet-{name}-{}", std::process::id()));
+        fs::create_dir_all(root.join(".git")).expect("root");
+        for (path, text) in files {
+            let file = root.join(path);
+            fs::create_dir_all(file.parent().expect("parent")).expect("folder");
+            fs::write(file, text).expect("write");
+        }
+        root
+    }
+
+    /// The frameworks and the `LangVersion` the project in `src/App` of a tree of `files` is built for.
+    fn read_tree(name: &str, files: &[(&str, &str)]) -> (Vec<String>, Option<String>) {
+        let root = tree(name, files);
+        let found = build_settings(&root).into_iter().find(|project| project.directory == "src/App").expect("the project");
+        fs::remove_dir_all(&root).expect("clean up");
+        (found.target_frameworks, found.lang_version)
+    }
+
+    fn props(properties: &str) -> String {
+        format!("<Project><PropertyGroup>{properties}</PropertyGroup></Project>")
+    }
+
+    #[test]
+    fn the_nearest_props_file_above_a_project_gives_its_defaults_and_the_outer_one_only_when_imported() {
+        let outer = props("<TargetFramework>net48</TargetFramework><LangVersion>9</LangVersion>");
+        let near = props("<TargetFramework>net8.0</TargetFramework>");
+        let files = [("Directory.Build.props", outer.as_str()), ("src/Directory.Build.props", near.as_str()), ("src/App/App.csproj", SDK)];
+        assert_eq!(read_tree("nearest", &files), known(&["net8.0"], None));
+        let importing = "<Project><Import Project=\"$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))\" /><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>";
+        let files = [("Directory.Build.props", outer.as_str()), ("src/Directory.Build.props", importing), ("src/App/App.csproj", SDK)];
+        assert_eq!(read_tree("imported", &files), known(&["net8.0"], Some("9")));
+    }
+
+    #[test]
+    fn a_targets_file_overrides_the_project() {
+        let app = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion></PropertyGroup></Project>";
+        let targets = props("<LangVersion>9</LangVersion>");
+        assert_eq!(read_tree("targets", &[("Directory.Build.targets", &targets), ("src/App/App.csproj", app)]), known(&["net8.0"], Some("9")));
+        let conditional = "<Project><PropertyGroup Condition=\"$(A)\"><TargetFramework>net48</TargetFramework></PropertyGroup></Project>";
+        assert_eq!(read_tree("targets-condition", &[("Directory.Build.targets", conditional), ("src/App/App.csproj", app)]), known(&[], Some("12")));
+    }
+
+    #[test]
+    fn an_import_is_read_where_it_stands_and_one_that_cannot_be_read_leaves_what_it_may_set_unknown() {
+        let app = |import: &str| format!("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>{import}</Project>");
+        let common = props("<LangVersion>9</LangVersion>");
+        let harmless = props("<NoWarn>1</NoWarn>");
+        let read = |name: &str, import: &str, shared: &str| read_tree(name, &[("build/Common.props", shared), ("src/App/App.csproj", &app(import))]);
+        let literal = "<Import Project=\"..\\..\\build\\Common.props\" />";
+        assert_eq!(read("sets", literal, &common), known(&["net8.0"], Some("9")));
+        assert_eq!(read("harmless", literal, &harmless), known(&["net8.0"], None));
+        assert_eq!(read("relative", "<Import Project=\"$(MSBuildThisFileDirectory)../../build/Common.props\" />", &harmless), known(&["net8.0"], None));
+        assert_eq!(read("computed", "<Import Project=\"$(RepoRoot)Common.props\" />", &harmless), known(&[], Some(UNKNOWN)));
+        assert_eq!(read("toolset", "<Import Project=\"$(MSBuildToolsPath)/Microsoft.CSharp.targets\" />", &harmless), known(&["net8.0"], None));
+        assert_eq!(read("optional", "<Import Project=\"Local.props\" Condition=\"Exists('Local.props')\" />", &harmless), known(&["net8.0"], None));
+    }
+
+    fn project(body: &str) -> String {
+        format!("<Project Sdk=\"Microsoft.NET.Sdk\">{body}</Project>")
+    }
+
+    fn property(properties: &str) -> String {
+        format!("<PropertyGroup>{properties}</PropertyGroup>")
+    }
+
+    #[test]
+    fn the_last_value_wins_and_an_import_overrides_what_stands_before_it_alone() {
+        let twice = project(&property("<TargetFramework>net8.0</TargetFramework><TargetFramework>net48</TargetFramework><LangVersion>12</LangVersion><langversion>9</langversion>"));
+        assert_eq!(read_tree("twice", &[("src/App/App.csproj", &twice)]), known(&["net48"], Some("9")));
+        let shared = props("<TargetFramework>net48</TargetFramework><LangVersion>9</LangVersion>");
+        let import = "<Import Project=\"../../build/Common.props\" />";
+        let written = property("<TargetFramework>net8.0</TargetFramework><LangVersion>12</LangVersion>");
+        let after = project(&format!("{written}{import}"));
+        assert_eq!(read_tree("after", &[("build/Common.props", &shared), ("src/App/App.csproj", &after)]), known(&["net48"], Some("9")));
+        let before = project(&format!("{import}{written}"));
+        assert_eq!(read_tree("before", &[("build/Common.props", &shared), ("src/App/App.csproj", &before)]), known(&["net8.0"], Some("12")));
+        let unread = project(&format!("<Import Project=\"$(Root)Common.props\" />{}", property("<TargetFramework>net8.0</TargetFramework>")));
+        assert_eq!(read_tree("unread-before", &[("src/App/App.csproj", &unread)]), known(&["net8.0"], Some(UNKNOWN)));
+    }
+
+    #[test]
+    fn a_project_that_sets_both_framework_properties_has_no_known_target() {
+        let both = project(&property("<TargetFramework>net8.0</TargetFramework><TargetFrameworks>net8.0;net48</TargetFrameworks>"));
+        assert_eq!(read_tree("both", &[("src/App/App.csproj", &both)]), known(&[], None));
+    }
+
+    #[test]
+    fn a_source_that_another_project_links_is_built_for_the_targets_of_both() {
+        let of = |moniker: &str, items: &str| project(&format!("{}<ItemGroup>{items}</ItemGroup>", property(&format!("<TargetFramework>{moniker}</TargetFramework>"))));
+        let files = [("src/App/App.csproj", of("net8.0", "")), ("src/Old/Old.csproj", of("net48", "<Compile Include=\"..\\App\\Shared\\*.cs\" />"))];
+        let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+        let root = tree("linked", &files);
+        let found: Vec<(String, Vec<String>)> = build_settings(&root).into_iter().map(|project| (project.directory, project.target_frameworks)).collect();
+        fs::remove_dir_all(&root).expect("clean up");
+        assert!(found.contains(&("src/App/Shared".to_owned(), vec!["net48".to_owned(), "net8.0".to_owned()])), "{found:?}");
+    }
+
+    #[test]
+    fn two_projects_in_a_folder_build_for_both_their_targets() {
+        let of = |moniker: &str| format!("<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>{moniker}</TargetFramework></PropertyGroup></Project>");
+        let (old, new) = (of("net48"), of("net8.0"));
+        assert_eq!(read_tree("two", &[("src/App/A.csproj", &new), ("src/App/B.csproj", &old)]), known(&["net48", "net8.0"], None));
+    }
+
+    #[test]
+    fn a_project_that_no_solution_lists_gives_its_targets_and_leaves_the_settings_as_they_were() {
+        let listed = "<Solution><Project Path=\"src/Other/Other.csproj\" /></Solution>";
+        let app = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Project>";
+        let files = [("All.slnx", listed), ("src/Other/Other.csproj", SDK), ("src/App/App.csproj", app)];
+        assert_eq!(read_tree("unlisted", &files), known(&["net48"], None));
+        let root = tree("unlisted-settings", &files);
+        let settings: Vec<String> = project_settings(&root).into_iter().map(|project| project.directory).collect();
+        fs::remove_dir_all(&root).expect("clean up");
+        assert_eq!(settings, ["src/Other"]);
+    }
+
+    /// The frameworks of each entry of a tree of `files`, by directory.
+    fn built(name: &str, files: &[(&str, &str)]) -> BTreeMap<String, Vec<String>> {
+        let root = tree(name, files);
+        let found = build_settings(&root).into_iter().map(|project| (project.directory, project.target_frameworks)).collect();
+        fs::remove_dir_all(&root).expect("clean up");
+        found
+    }
+
+    fn targeting(moniker: &str, more: &str) -> String {
+        project(&format!("{}{more}", property(&format!("<TargetFramework>{moniker}</TargetFramework>"))))
+    }
+
+    fn compiles(include: &str) -> String {
+        format!("<ItemGroup><Compile Include=\"{include}\" /></ItemGroup>")
+    }
+
+    #[test]
+    fn a_default_for_an_empty_property_applies_only_where_nothing_set_it() {
+        let guarded = "<Project><PropertyGroup><TargetFramework Condition=\"'$(TargetFramework)' == ''\">net8.0</TargetFramework></PropertyGroup><PropertyGroup Condition=\"'$(LangVersion)' == ''\"><LangVersion>12</LangVersion></PropertyGroup></Project>";
+        assert_eq!(read_tree("default", &[("Directory.Build.props", guarded), ("src/App/App.csproj", SDK)]), known(&["net8.0"], Some("12")));
+        let after = targeting("net48", "<PropertyGroup><TargetFramework Condition=\"'$(TargetFramework)' == ''\">net8.0</TargetFramework></PropertyGroup>");
+        assert_eq!(read_tree("set-before", &[("src/App/App.csproj", &after)]), known(&["net48"], None));
+        let other = targeting("net48", "<PropertyGroup Condition=\"'$(Configuration)' == ''\"><TargetFramework>net8.0</TargetFramework></PropertyGroup>");
+        assert_eq!(read_tree("other-condition", &[("src/App/App.csproj", &other)]), known(&[], None));
+    }
+
+    #[test]
+    fn a_target_is_read_from_a_plain_property_and_only_from_a_property() {
+        let named = props("<Modern>net8.0</Modern><Latest>12</Latest>");
+        let app = project(&property("<TargetFrameworks>$(Modern);net9.0</TargetFrameworks><LangVersion>$(Latest)</LangVersion>"));
+        assert_eq!(read_tree("named", &[("Directory.Build.props", &named), ("src/App/App.csproj", &app)]), known(&["net8.0", "net9.0"], Some("12")));
+        let inside = targeting("net8.0", "<ItemGroup><ProjectReference Include=\"../B/B.csproj\"><TargetFramework>net48</TargetFramework></ProjectReference></ItemGroup><Target Name=\"T\"><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Target>");
+        assert_eq!(read_tree("metadata", &[("src/App/App.csproj", &inside)]), known(&["net8.0"], None));
+        assert_eq!(read_tree("spaces", &[("src/App/App.csproj", &targeting(" net8.0 ", ""))]), known(&[], None));
+    }
+
+    #[test]
+    fn a_project_is_found_at_any_depth_and_in_a_folder_named_build() {
+        let old = targeting("net48", "");
+        let new = targeting("net8.0", "");
+        let found = built("deep", &[("App.csproj", &new), ("a/b/c/d/e/Old.csproj", &old), ("build/Tool/Tool.csproj", &old)]);
+        assert_eq!(found["a/b/c/d/e"], ["net48"]);
+        assert_eq!(found["build/Tool"], ["net48"]);
+    }
+
+    #[test]
+    fn a_link_from_a_shared_file_a_pattern_or_a_computed_path_reaches_the_sources() {
+        let app = targeting("net8.0", "");
+        let from_props = format!("<Project>{}</Project>", compiles("$(MSBuildThisFileDirectory)Common.cs"));
+        let old = targeting("net48", "");
+        let found = built("from-props", &[("old/Directory.Build.props", &from_props), ("old/Old.csproj", &old), ("App/App.csproj", &app)]);
+        assert!(found.values().all(|targets| !targets.is_empty()), "{found:?}");
+        let pattern = targeting("net48", &compiles("..\\**\\*.cs"));
+        let found = built("pattern", &[("Old/Old.csproj", &pattern), ("App/App.csproj", &app)]);
+        assert_eq!(found["App"], ["net48", "net8.0"]);
+        let computed = targeting("net48", &compiles("$(Elsewhere)/Forms.cs"));
+        let found = built("computed", &[("Old/Old.csproj", &computed), ("App/App.csproj", &app), ("App/Ui/Forms.cs", "")]);
+        assert_eq!(found["App/Ui/Forms.cs"], Vec::<String>::new());
+        assert_eq!(found["App"], ["net8.0"]);
+    }
+
+    #[test]
+    fn an_include_that_cannot_be_computed_reaches_only_what_its_known_end_names() {
+        let app = targeting("net8.0", "");
+        let files = |include: &str| {
+            let old = targeting("net48", &compiles(include));
+            [("Old/Old.csproj".to_owned(), old), ("App/App.csproj".to_owned(), app.clone()), ("App/Gen/A.cs".to_owned(), String::new()), ("App/B.cs".to_owned(), String::new())]
+        };
+        let unknown = |name: &str, include: &str| {
+            let files = files(include);
+            let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+            built(name, &files).into_iter().filter(|(_, targets)| targets.is_empty()).map(|(path, _)| path).collect::<Vec<_>>()
+        };
+        assert_eq!(unknown("generated", "$(IntermediateOutputPath)Gen\\*.cs"), ["App/Gen/A.cs"]);
+        assert_eq!(unknown("everything", "$(Shared)\\**\\*.cs"), Vec::<String>::new());
+        let inside = targeting("net48", "<Target Name=\"T\"><ItemGroup><Compile Include=\"$(Out)B.cs\" /></ItemGroup></Target>");
+        let found = built("in-target", &[("Old/Old.csproj", &inside), ("App/App.csproj", &app), ("App/B.cs", "")]);
+        assert!(found.values().all(|targets| !targets.is_empty()), "{found:?}");
+    }
+
+    #[test]
+    fn a_link_through_a_property_with_the_separators_of_windows_is_followed() {
+        let old = targeting("net48", &format!("{}{}", property("<Src>..\\</Src>"), compiles("$(Src)App\\Forms.cs")));
+        let found = built("separators", &[("Old/Old.csproj", &old), ("App/App.csproj", &targeting("net8.0", "")), ("App/Forms.cs", "")]);
+        assert_eq!(found["App/Forms.cs"], ["net48", "net8.0"]);
+    }
+
+    #[test]
+    fn a_step_up_in_the_known_end_of_an_include_is_resolved() {
+        let includes = ["$(SolutionDir)..\\App\\Forms.cs", "$(SolutionDir)\\..\\App\\Forms.cs", "$(SolutionDir)..\\App\\*.cs", "$(X)\\Y\\..\\Forms.cs"];
+        for (at, include) in includes.iter().enumerate() {
+            let old = targeting("net48", &compiles(include));
+            let found = built(&format!("step-{at}"), &[("Old/Old.csproj", &old), ("App/App.csproj", &targeting("net8.0", "")), ("App/Forms.cs", "")]);
+            assert!(found["App/Forms.cs"].is_empty(), "{include}: {found:?}");
+        }
     }
 }

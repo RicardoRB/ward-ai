@@ -69,3 +69,30 @@ public struct Help {
         self.abstract = abstract
     }
 }
+
+struct Registry {
+    static var shared = 0
+    static let limit = 10
+
+    func read(limit: Int) -> Int {
+        let shared = limit
+        return shared
+    }
+
+    var capacity = 0
+    static func make(capacity: Int) -> Registry {
+        struct Probe {
+            var seed = 0
+            func run() { print(seed) }
+        }
+        return Registry(capacity: capacity)
+    }
+}
+
+protocol Sink {
+    func accept(count: Int)
+}
+struct Tally {
+    var count = 0
+    let handler: (_ count: Int) -> Void
+}

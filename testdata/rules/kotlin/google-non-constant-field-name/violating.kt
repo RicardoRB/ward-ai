@@ -11,3 +11,7 @@ class A {
 fun holder() = object {
     val Y = 1
 }
+
+val gradle_9 = 1
+
+val gradle9_x = 1

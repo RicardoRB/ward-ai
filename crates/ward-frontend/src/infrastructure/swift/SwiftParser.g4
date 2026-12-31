@@ -285,6 +285,10 @@ catch_clause
 
 // GRAMMAR OF A COMPILER CONTROL STATEMENT
 
+member_macro
+    : '#' declaration_identifier generic_argument_clause? function_call_argument_clause? trailing_closure?
+    ;
+
 compiler_control_statement
     : conditional_compilation_block
     | line_control_statement
@@ -428,7 +432,8 @@ generic_parameter_list
     ;
 
 generic_parameter
-    : type_name
+    : 'let' type_name ':' type_identifier
+    | type_name
     | contextual_keyword type_name
     | type_name ':' type_identifier
     | type_name ':' '~' type_identifier
@@ -605,11 +610,16 @@ accessor_clause
     : getter_clause
     | setter_clause
     | coroutine_accessor_clause
+    | init_accessor_clause
     ;
 
 coroutine_accessor_clause
     : attributes? mutation_modifier? {_input.LT(1).getText().equals("_read")}? Identifier code_block
     | attributes? mutation_modifier? {_input.LT(1).getText().equals("_modify")}? Identifier code_block
+    ;
+
+init_accessor_clause
+    : attributes? 'init' ('(' declaration_identifier ')')? code_block
     ;
 
 getter_clause
@@ -653,7 +663,7 @@ didSet_clause
 // GRAMMAR OF A TYPE ALIAS DECLARATION
 
 typealias_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
     ;
 
 typealias_name
@@ -719,8 +729,8 @@ default_argument_clause
 // GRAMMAR OF AN ENUMERATION DECLARATION
 
 enum_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? union_style_enum
-    | attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? raw_value_style_enum
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? union_style_enum
+    | attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? raw_value_style_enum
     ;
 
 union_style_enum
@@ -732,9 +742,10 @@ union_style_enum_members
     ;
 
 union_style_enum_member
-    : declaration
+    : declaration ';'?
     | union_style_enum_case_clause ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 union_style_enum_case_clause
@@ -767,9 +778,10 @@ raw_value_style_enum_members
     ;
 
 raw_value_style_enum_member
-    : declaration
-    | raw_value_style_enum_case_clause
+    : declaration ';'?
+    | raw_value_style_enum_case_clause ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 raw_value_style_enum_case_clause
@@ -798,7 +810,7 @@ raw_value_literal
 // GRAMMAR OF A STRUCTURE DECLARATION TODO did not update
 
 struct_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'struct' struct_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? struct_body
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? 'struct' struct_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? struct_body
     ;
 
 struct_name
@@ -812,6 +824,7 @@ struct_body
 struct_member
     : declaration ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 // GRAMMAR OF A MACRO DECLARATION
@@ -834,7 +847,7 @@ contextual_macro
 // GRAMMAR OF A CLASS DECLARATION
 
 class_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? ('final' (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)?)? ('class' | 'actor') class_name generic_parameter_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? ('final' attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)?)? ('class' | 'actor') class_name generic_parameter_clause?
         type_inheritance_clause? generic_where_clause? class_body
     ;
 
@@ -849,12 +862,13 @@ class_body
 class_member
     : declaration ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 // GRAMMAR OF A PROTOCOL DECLARATION
 
 protocol_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'protocol' protocol_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? protocol_body
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? 'protocol' protocol_name generic_parameter_clause? type_inheritance_clause? generic_where_clause? protocol_body
     ;
 
 protocol_name
@@ -866,8 +880,9 @@ protocol_body
     ;
 
 protocol_member
-    : protocol_member_declaration
+    : protocol_member_declaration ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 protocol_member_declaration
@@ -936,7 +951,7 @@ deinitializer_declaration
 // GRAMMAR OF AN EXTENSION DECLARATION
 
 extension_declaration
-    : attributes? (nonisolated_modifier access_level_modifier? | access_level_modifier nonisolated_modifier?)? 'extension' (type_identifier | array_type | dictionary_type) '?'? type_inheritance_clause? generic_where_clause?
+    : attributes? (nonisolated_modifier access_level_modifier? attributes? | access_level_modifier nonisolated_modifier? attributes?)? 'extension' (type_identifier | array_type | dictionary_type) '?'? type_inheritance_clause? generic_where_clause?
         extension_body
     ;
 
@@ -947,6 +962,7 @@ extension_body
 extension_member
     : declaration ';'?
     | compiler_control_statement
+    | member_macro
     ;
 
 // GRAMMAR OF A SUBSCRIPT DECLARATION
@@ -1059,7 +1075,8 @@ declaration_modifier
     ;
 
 declaration_modifiers
-    : declaration_modifier+
+    // an attribute may also follow a modifier, as in `public @objc func`
+    : declaration_modifier (declaration_modifier | attribute)*
     ;
 
 access_level_modifier
@@ -1161,7 +1178,7 @@ enum_case_pattern
 
 // GRAMMAR OF AN OPTIONAL PATTERN
 optional_pattern
-    : (identifier_pattern | enum_case_pattern) '?'
+    : (identifier_pattern | enum_case_pattern | tuple_pattern) '?'
     ;
 
 // GRAMMAR OF A TYPE CASTING PATTERN

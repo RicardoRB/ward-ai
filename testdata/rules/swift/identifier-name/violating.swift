@@ -9,3 +9,7 @@ struct Box {
     func grab(_ a: Int) {}
     static let app_goToLogin = "a"
 }
+class Root {
+    var i: Int { 0 }
+    func IsOperator() {}
+}

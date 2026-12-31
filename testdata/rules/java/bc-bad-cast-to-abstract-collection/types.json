@@ -3,5 +3,60 @@
     "type": {
       "name": "java.util.Collection"
     }
+  },
+  "17:30-17:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "19:60-19:64": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "26:28-26:32": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "13:30-13:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "16:30-16:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "19:30-19:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "27:30-27:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "36:30-36:35": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "52:30-52:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "38:30-38:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
+  },
+  "42:30-42:34": {
+    "type": {
+      "name": "java.util.Collection"
+    }
   }
 }

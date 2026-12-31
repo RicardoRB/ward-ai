@@ -8,3 +8,13 @@ final class T {
     return new Object().hashCode();
   }
 }
+
+final class Checked {
+  @NoAllocation
+  int half(int value) {
+    if (value < 0) {
+      throw new IllegalArgumentException(new StringBuilder("negative: ").append(value).toString());
+    }
+    return value / 2;
+  }
+}

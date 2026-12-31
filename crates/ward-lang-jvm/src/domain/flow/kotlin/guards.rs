@@ -2,6 +2,7 @@
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
 use ward_analysis_engine::domain::regex::Builtin;
+use super::equality::fixed;
 use super::file_types::FileTypes;
 use super::syntax::{child, children, unwrap};
 use std::rc::Rc;
@@ -20,6 +21,22 @@ fn regex(source: &str) -> Builtin {
     Builtin::new(source)
 }
 
+/// A name that a guard lets through: listed in a collection, or equal to a literal.
+pub(super) struct Guarded {
+    pub(super) name: String,
+    pub(super) equality: bool,
+}
+
+impl Guarded {
+    fn listed(name: String) -> Self {
+        Self { name, equality: false }
+    }
+
+    fn equal(name: String) -> Self {
+        Self { name, equality: true }
+    }
+}
+
 /// The guards over the allow-list collections of a file.
 pub(super) struct AllowListGuards {
     file: Rc<FileTypes>,
@@ -30,8 +47,9 @@ impl AllowListGuards {
         Self { file }
     }
 
-    /// The value an `if` without `else` lets past, when its body leaves unless the value is listed.
-    pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<String> {
+    /// The value an `if` without `else` lets past, when its body leaves unless the value is listed or
+    /// equal to a literal.
+    pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<Guarded> {
         if !exits(then) {
             return None;
         }
@@ -39,10 +57,16 @@ impl AllowListGuards {
         self.matched(&NOT_CONTAINS, &text, true)
             .or_else(|| self.matched(&NOT_IN, &text, false))
             .or_else(|| self.matched(&NEGATED_IN, &text, false))
+            .map(Guarded::listed)
+            .or_else(|| fixed(condition, false).map(Guarded::equal))
     }
 
     /// The value a `require` or `check` statement asserts is listed.
-    pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<String> {
+    pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<Guarded> {
+        self.listed(statement).map(Guarded::listed)
+    }
+
+    fn listed(&self, statement: &SyntaxNode) -> Option<String> {
         let call = REQUIRE.whole_captures(&tokens(statement).join(" "))?;
         let condition = call.text(1);
         self.matched(&CONTAINS, condition, true)

@@ -1,4 +1,6 @@
 module
   import Foundation @1:8 from Foundation
   import Combine @2:8 from Combine
+  import Thing @3:21 from Omega.Thing
+  import Widget @4:20 from Kappa.Widget
 references

@@ -40,3 +40,21 @@ class SafeAccounts(private val jdbc: JdbcTemplate) {
 }
 
 fun String.queryAccounts(accounts: SafeAccounts) = accounts.byName(this)
+
+class EqualToLiteral {
+  fun branch(request: HttpServletRequest, db: Statement) {
+    val n = request.getParameter("n")
+    if ("a".equals(n) || n == "b") {
+      db.executeQuery("select " + n)
+    }
+  }
+}
+
+class EqualInLambda {
+  fun kept(request: HttpServletRequest, db: Statement, pool: Runner) {
+    val n = request.getParameter("n")
+    if (n == "a") {
+      pool.submit { db.executeQuery("select " + n) }
+    }
+  }
+}

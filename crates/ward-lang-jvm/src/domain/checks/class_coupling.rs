@@ -6,7 +6,7 @@
 //! With [`Counting::Declarations`] it counts instead the distinct types of the fields, local
 //! variables, parameters, loop variables, resources and return types of the class; a
 //! parameterized type counts as written, and primitives and `java.lang` types do not count.
-use super::jnodes::name;
+use super::jnodes::{kid, name};
 use super::jsyntax::TYPE_KINDS;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -131,8 +131,10 @@ pub fn class_coupling(coupling: Coupling) -> FindBoxed {
 }
 
 fn collect(node: &SyntaxNode, coupling: &Coupling, types: &mut BTreeSet<String>) {
+    // An array creator makes no instance of its element type.
+    let makes_array = kid(node, "arrayCreatorRest").is_some();
     for child in &node.children {
-        if coupling.type_kinds.contains(child.kind.as_str()) {
+        if coupling.type_kinds.contains(child.kind.as_str()) && !(makes_array && child.kind == "createdName") {
             add_name(&text(child), &coupling.excluded, types);
         }
         if !TYPE_KINDS.contains(&child.kind.as_str()) && child.kind != TYPE_ARGUMENTS {

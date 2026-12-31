@@ -9,6 +9,11 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        // Takes the body for its `certainty`: a callee may be known to be immutable elsewhere.
+        ("call-in-dataclass-default".to_owned(), with_body(call_in_dataclass_default)),
+        ("function-name".to_owned(), with_body(function_name)),
+        ("declared-name".to_owned(), with_body(declared_name)),
+        ("parameter-name".to_owned(), with_body(parameter_name)),
         ("local-variable-name".to_owned(), with_body(local_variable_name)),
         ("aliased-text".to_owned(), with_body(aliased_text)),
         ("loop-variable".to_owned(), with_body(loop_variable)),
@@ -82,6 +87,26 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             with_limit("max-public-methods", c::too_many_public_methods),
         ),
     ])
+}
+
+fn call_in_dataclass_default(_: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(Box::new(c::call_in_dataclass_default))
+}
+
+fn name_pattern(body: &RuleBody) -> Result<JavaRegex, BodyError> {
+    JavaRegex::new(&body.required("pattern")?).map_err(|e| BodyError::Invalid(e.to_string()))
+}
+
+fn function_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::function_name(name_pattern(body)?))
+}
+
+fn declared_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::declared_name(name_pattern(body)?))
+}
+
+fn parameter_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::parameter_name(name_pattern(body)?))
 }
 
 fn statement_list(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {

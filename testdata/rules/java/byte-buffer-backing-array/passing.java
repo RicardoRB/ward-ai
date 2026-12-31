@@ -114,3 +114,18 @@ final class Buffers {
     Shared.release(buffer.array());
   }
 }
+
+final class Local {
+  void local(byte[] content) {
+    ByteBuffer whole = ByteBuffer.wrap(content);
+    use(whole.array());
+    ByteBuffer number = ByteBuffer.allocate(8);
+    number.putLong(1L);
+    use(number.array());
+    var pair = ByteBuffer.allocate(6);
+    pair.putInt(1).putShort((short) 2);
+    byte[] bytes = pair.array();
+  }
+
+  void use(byte[] bytes) {}
+}

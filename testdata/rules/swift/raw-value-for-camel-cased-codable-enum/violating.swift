@@ -4,3 +4,4 @@ enum Kind: String, Codable {
     case baz = "baz"
     case barBaz
 }
+enum Kind: Swift.String, Decodable { case notFine, b = "b" }

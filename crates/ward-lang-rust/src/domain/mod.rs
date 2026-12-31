@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod dependency;
+pub mod excuses;
 pub mod fact_lints;
 pub mod flag_parameter;
 pub mod flow;

@@ -6,3 +6,11 @@ final class Params {
     return text;
   }
 }
+
+final class Unnamed {
+  java.util.function.BiConsumer<String, String> first() {
+    return (String kept, String _) -> use(kept);
+  }
+
+  void use(String value) {}
+}

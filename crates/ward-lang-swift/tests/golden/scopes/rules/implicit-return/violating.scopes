@@ -5,6 +5,7 @@ module
   constant d @8:5
   function e @11:6
   class Box @14:7
+  function one @32:6
   lambda @1:20
     parameter value @1:22
   lambda @4:20 open
@@ -28,6 +29,8 @@ module
     function @28:3
       parameter index @28:13
       block @28:32
+  function @32:1
+    block @32:19
 references
   1:5 a write -> module constant a @1:5
   1:9 values read -> unresolved

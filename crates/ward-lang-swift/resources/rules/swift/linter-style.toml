@@ -37,14 +37,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["if_statement", "while_statement", "guard_statement", "switch_statement"]
-shape = [
-  "(if_statement 'if' parenthesized_expression code_block ..)",
-  "(while_statement 'while' parenthesized_expression code_block)",
-  "(guard_statement 'guard' parenthesized_expression 'else' code_block)",
-  "(switch_statement 'switch' parenthesized_expression '{' ..)",
-]
+check = "swift-control-statement"
 message = "condition should not be wrapped in parentheses"
 '''
 
@@ -126,6 +119,8 @@ shape = [
 ]
 not-shape = [
   "(variable_declaration (variable_declaration_head (| (attribute '@' _ ..) (attributes (attribute '@' _ ..) ..)) ..) ..)",
+  # a lazy property needs an initializer
+  "(variable_declaration (variable_declaration_head (^ (declaration_modifier 'lazy')) ..) ..)",
 ]
 message = "omit the nil initializer of an optional variable"
 '''
@@ -217,13 +212,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["constant_declaration"]
-shape = [
-  "(constant_declaration 'let' (| (pattern_initializer #_ initializer) (pattern_initializer_list (pattern_initializer #_ initializer) ..)) ..)",
-]
-every-ancestor-kinds = ["closure_expression", "variable_declaration"]
-every-ancestor-not-shape = ["_"]
+check = "swift-redundant-discardable-let"
 message = "discard the result with _ = instead of let _ ="
 '''
 
@@ -238,7 +227,17 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression '+'|'-'|'*'|'/' _) ..))",
+  # `a = a op b c` is `a op= b c` only when what follows binds tighter than `op`, or is the same
+  # associative operator
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'+' _) (| (binary_expression '+'|'-'|'*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'-' _) (| (binary_expression '*'|'/'|'%'|'&' _) (binary_expression (binary_operator (operator_ '&' '*')) _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'*' _) (| (binary_expression '*' _) (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression $op:'/' _) (| (binary_expression (binary_operator (operator_ '<' '<')) _) (binary_expression (binary_operator (operator_ '>' '>')) _))*))",
+]
+# in the body of the compound operator itself, the shorthand would call itself
+every-ancestor-kinds = ["function_declaration"]
+every-ancestor-not-shape = [
+  "(function_declaration .. (function_name (operator_ $op:_ '=')) .. (function_signature (parameter_clause '(' (parameter_list (parameter .. (local_parameter_name $a@chain) ..) ..) ..) ..) ..)",
 ]
 message = "use the shorthand operator, for example +="
 '''
@@ -289,6 +288,11 @@ kinds = ["identifier_pattern", "variable_declaration", "function_declaration", "
 not-inside = ["enum_case_pattern"]
 name = "Identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause", "where_clause", "generic_where_clause", "function_body", "code_block"]
+# an override cannot be renamed
+not-shape = [
+  "(function_declaration (function_head .. (^ 'override') ..) ..)",
+  "(variable_declaration (variable_declaration_head .. (^ 'override') ..) ..)",
+]
 pattern = '(?:id|URL|GlobalAPIKey|_|[a-z][A-Za-z0-9]{2,39})'
 message = "name '{value}' must start with a lowercase letter and be 3 to 40 characters long"
 '''

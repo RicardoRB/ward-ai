@@ -25,3 +25,9 @@ func searchBound(_ url: URL, database: FMDatabase) throws {
   let term = url.query ?? ""
   _ = try database.executeQuery("SELECT * FROM notes WHERE body LIKE ?", values: [term])
 }
+
+func appendedConstantOrder(database: FMDatabase, flag: Bool) throws {
+  var query = "SELECT * FROM notes"
+  query += flag ? " ASC" : " DESC"
+  _ = try database.executeQuery(query, values: nil)
+}

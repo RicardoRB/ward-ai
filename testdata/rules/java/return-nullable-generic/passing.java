@@ -11,3 +11,14 @@ class Returns {
     return plain;
   }
 }
+
+@NullMarked
+class Wildcards {
+  List<?> any(List<@Nullable String> maybe) {
+    return maybe;
+  }
+
+  List<? extends @Nullable String> upper(List<@Nullable String> maybe) {
+    return maybe;
+  }
+}

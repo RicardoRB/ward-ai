@@ -18,6 +18,10 @@ pub struct ScopeFilter {
     /// scope shapes repeat (`scope-binding-shape`); with no such ancestor, `not-scope-shape` does
     /// not apply.
     pub binding_shapes: Vec<Shape>,
+    /// Shapes that say where a name is declared (`scope-declaration-shape`). The scope of the scope
+    /// shapes is then the nearest ancestor of `kinds` that has one, and with no such ancestor
+    /// `not-scope-shape` does not apply.
+    pub declaring_shapes: Vec<Shape>,
     /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
     pub shape_for: BTreeSet<String>,
     /// The kinds of node that form the scope of the scope shapes and scope texts; empty means the

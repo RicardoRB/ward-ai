@@ -7,6 +7,9 @@
 
 
 
+import java.io.InputStream;
+import static org.mockito.Mockito.mock;
+import org.mockito.Mockito;
 import java.io.FileInputStream;
 
 class Sample {
@@ -282,5 +285,14 @@ class FileStreams {
   long memory(java.util.List<String> names) {
     java.util.stream.Stream<String> all = names.stream();
     return all.count();
+  }
+}
+
+class Mocks {
+  void use() throws Exception {
+    InputStream in = Mockito.mock(InputStream.class);
+    in.read();
+    InputStream other = mock(InputStream.class);
+    other.read();
   }
 }

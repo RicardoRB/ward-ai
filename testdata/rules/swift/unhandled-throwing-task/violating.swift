@@ -26,3 +26,21 @@ func start(_ ids: [Int]) {
         Task(priority: .high) { try await load(id) }
     })
 }
+
+func dropped() {
+    Task { try await load() }
+}
+
+func both() {
+    Task {
+        let parsed = Result { 1 }
+        try await load(parsed)
+    }
+}
+
+struct Queue {
+    var pending: Void { Task { try await work() } }
+    var empty: () {
+        get { Task { try await work() } }
+    }
+}

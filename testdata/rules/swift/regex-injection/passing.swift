@@ -18,3 +18,5 @@ func literal(_ req: Request, lines: [String]) throws -> [String] {
   let note = "NSRegularExpression(pattern: term)"
   return lines.filter { $0.contains(regex) && !note.isEmpty }
 }
+
+let searchPatterns = ["mail": "^[^@]+@[^@]+$", "digits": "^[0-9]+$"]

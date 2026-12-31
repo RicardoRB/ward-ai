@@ -4,7 +4,7 @@
 use super::builder::{B, is_comment, is_leaf_kind};
 use super::recovery;
 use super::node::{Comment, J, r};
-use super::preprocess::prepare;
+use super::preprocess::{Prepared, prepare, prepare_with};
 use tree_sitter::{Node, Tree};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
@@ -30,10 +30,30 @@ impl CSharpFrontend {
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
     }
 
+    /// The text that a build that defines `symbols` compiles: every directive and every branch it
+    /// leaves out is blank.
+    #[must_use]
+    pub fn compiled_text(text: &str, symbols: &[String]) -> String {
+        prepare_with(text, symbols).text
+    }
+
+    /// [`Self::shape_text`] for a build that defines `symbols`: the branches that `#if` selects
+    /// with them are the ones parsed.
+    ///
+    /// # Errors
+    /// Returns the 1-based line and column of the first token the parser could not accept.
+    pub fn shape_with_symbols(text: &str, symbols: &[String]) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_prepared(text, &prepare_with(text, symbols), u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
+    }
+
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
     /// stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-        let prepared = prepare(text);
+        Self::shape_prepared(text, &prepare(text), max_nodes, counting)
+    }
+
+    fn shape_prepared(text: &str, prepared: &Prepared, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
         let parsed = prepared.text.replace('\0', "\u{1}");
         let tree = parse_tree(parsed).map_err(|at| position_at(text, at))?;

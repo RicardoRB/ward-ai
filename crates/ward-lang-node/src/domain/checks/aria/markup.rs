@@ -321,7 +321,12 @@ impl RuleCheck for MisplacedListElementCheck {
             .into_iter()
             .filter(|visit| jsx::element_name(visit.node) == "li")
             .filter(|visit| {
-                rendered_parent(visit).is_some_and(|name| !LIST_CONTAINERS.contains(&name.as_str()))
+                // a component decides itself what element holds its children
+                rendered_parent(visit).is_some_and(|name| {
+                    !LIST_CONTAINERS.contains(&name.as_str())
+                        && !name.starts_with(char::is_uppercase)
+                        && !name.contains('.')
+                })
             })
             .map(|visit| visit.node)
             .collect();
@@ -356,8 +361,13 @@ enum Step {
 
 fn rendered_step(ancestor: &SyntaxNode) -> Step {
     match ancestor.kind.as_str() {
-        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING)
-            .map_or(Step::Continue, |opening| Step::Rendered(jsx::element_name(opening))),
+        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING).map_or(Step::Continue, |opening| {
+            // a named fragment renders its children in place, as `<>` does
+            match jsx::element_name(opening).as_str() {
+                "Fragment" | "React.Fragment" => Step::Continue,
+                name => Step::Rendered(name.to_owned()),
+            }
+        }),
         jsx::FRAGMENT | jsx::EXPRESSION_CHILD | "singleExpression" => Step::Continue,
         _ => Step::Stop,
     }

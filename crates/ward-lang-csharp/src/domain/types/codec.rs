@@ -3,6 +3,7 @@
 //! written: the join sets it from the path of the unit. Anything that does not decode exactly is
 //! no entry.
 
+use super::filters::Filters;
 use super::body::{Reader, Writer};
 use super::expr::{Head, Segment, TypeExpr};
 use super::model::{Const, Conversion, Level, Member, MemberKind, Param, Part, Using};
@@ -38,7 +39,7 @@ type Places = BTreeMap<*const Level, usize>;
 
 /// The body of the entry of `file`; none when it holds something that would not be read back.
 pub(super) fn encode(file: &FileDeclarations) -> Option<String> {
-    let FileDeclarations { types, namespaces, global_usings, usage, attributes } = file;
+    let FileDeclarations { types, namespaces, global_usings, usage, attributes, antiforgery } = file;
     let mut chains: Vec<&Arc<[Level]>> = Vec::new();
     let mut places = Places::new();
     for found in types {
@@ -54,6 +55,9 @@ pub(super) fn encode(file: &FileDeclarations) -> Option<String> {
     out.list(global_usings, write_using);
     write_usage(&mut out, usage);
     out.strings(attributes);
+    for said in [antiforgery.adds, antiforgery.removes, antiforgery.hosts > 0, antiforgery.hosts > 1] {
+        out.flag(said);
+    }
     out.finish()
 }
 
@@ -66,7 +70,8 @@ pub(super) fn decode(body: &str) -> Option<FileDeclarations> {
     let global_usings = input.list(read_using)?;
     let usage = read_usage(&mut input)?;
     let attributes = input.list(Reader::string)?;
-    input.is_done().then_some(FileDeclarations { types, namespaces, global_usings, usage, attributes })
+    let antiforgery = Filters { adds: input.flag()?, removes: input.flag()?, hosts: usize::from(input.flag()?) + usize::from(input.flag()?) };
+    input.is_done().then_some(FileDeclarations { types, namespaces, global_usings, usage, attributes, antiforgery })
 }
 
 fn write_level(out: &mut Writer, level: &Level) {
@@ -412,6 +417,7 @@ mod tests {
             global_usings: usings,
             usage: Usage { constructed: strings(&["A"]), open_new: true, mentioned: strings(&["B"]), internals_visible: true },
             attributes: strings(&["ComVisible"]),
+            antiforgery: Filters { adds: true, hosts: 1, ..Filters::default() },
         }
     }
 
@@ -440,23 +446,23 @@ mod tests {
 
     /// A body with no type whose only part is one global alias of the type `written`.
     fn alias_of(written: &str) -> String {
-        format!("0;0;0;1;2;1;a1;{written}0;0;0;0;0;")
+        format!("0;0;0;1;2;1;a1;{written}0;0;0;0;0;0;0;0;0;")
     }
 
     #[test]
     fn a_body_that_is_not_exactly_declarations_is_no_entry() {
-        assert!(decode("0;0;0;0;0;0;0;0;0;").is_some());
+        assert!(decode("0;0;0;0;0;0;0;0;0;0;0;0;0;").is_some());
         assert!(decode(&alias_of("0;0;1;0;")).is_some());
         let bad = [
             // A count and a length beyond the text, numbers that are not digits, a length inside a character.
             "99999999999999999;",
             "0;0;1;999999999999;a",
-            "+0;0;0;0;0;0;0;0;0;",
-            ";0;0;0;0;0;0;0;0;",
-            "0;0;1;1;é0;0;0;0;0;0;",
+            "+0;0;0;0;0;0;0;0;0;0;",
+            ";0;0;0;0;0;0;0;0;0;",
+            "0;0;1;1;é0;0;0;0;0;0;0;",
             // A flag that is neither 0 nor 1, an unknown using, a chain that is not there.
-            "0;0;0;0;0;2;0;0;0;",
-            "0;0;0;1;7;0;0;0;0;0;0;",
+            "0;0;0;0;0;2;0;0;0;0;",
+            "0;0;0;1;7;0;0;0;0;0;0;0;",
             "0;1;1;a1;a0;0;0;0;5;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;",
         ];
         for body in bad {

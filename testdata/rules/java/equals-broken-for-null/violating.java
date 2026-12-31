@@ -17,3 +17,39 @@ class Point {
     return x;
   }
 }
+
+class ChecksAnotherValue {
+  private Object id;
+
+  @Override
+  public boolean equals(Object o) { // BAD
+    if (Objects.isNull(this.id)) {
+      return false;
+    }
+    return getClass() == o.getClass();
+  }
+}
+
+class OwnIsNull {
+  @Override
+  public boolean equals(Object o) { // BAD
+    if (Strings.isNull(o)) {
+      return false;
+    }
+    return getClass() == o.getClass();
+  }
+}
+
+class OwnStaticIsNull {
+  static boolean isNull(Object o) {
+    return false;
+  }
+
+  @Override
+  public boolean equals(Object o) { // BAD
+    if (isNull(o)) {
+      return false;
+    }
+    return getClass() == o.getClass();
+  }
+}

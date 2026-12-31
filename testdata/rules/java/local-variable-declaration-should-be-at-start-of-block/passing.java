@@ -10,3 +10,17 @@ class Passing {
   void go() {
   }
 }
+
+class Built extends Passing {
+  Built() {
+    super();
+    int x;
+    x = 1;
+  }
+
+  Built(int ignored) {
+    this();
+    int y;
+    y = 1;
+  }
+}

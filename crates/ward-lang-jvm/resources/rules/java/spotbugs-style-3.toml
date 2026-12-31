@@ -31,7 +31,8 @@ capability = "SYNTAX"
 severity = "error"
 category = "security"
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "privileged"
 kinds = ["expression"]
 shape = [
   "(expression 'new' (creator (| (createdName #URLClassLoader) (createdName #java '.' #net '.' #URLClassLoader)) ..))",

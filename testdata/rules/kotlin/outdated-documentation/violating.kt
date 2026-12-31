@@ -7,3 +7,6 @@ package fixture
  * @param second the second number
  */
 fun add(left: Int, right: Int): Int = left + right
+
+/** @param[wrong] no such one */
+fun bracketed(value: Int) {}

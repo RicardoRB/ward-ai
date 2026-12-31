@@ -228,14 +228,17 @@ fn over_limit(candidates: &[Signature], unnamed: usize, max: usize) -> Option<us
 }
 
 /// How many arguments of the call could be named, by the facts of its callee: a class compiled
-/// from Kotlin carries `kotlin.Metadata`, and only its functions take named arguments. A class of
-/// another file of the project does not say which parameter is a `vararg`, so it is unknown.
+/// from Kotlin carries `kotlin.Metadata`, and only its functions take named arguments.
 fn by_facts(file: &File<'_>, call: &SyntaxNode, callee: &str, args: &Args, max: usize) -> Option<usize> {
     let target = file.target_of(call, callee)?;
     if target.body.declared_by_project {
         let declaring = target.declaring_type.as_ref()?;
-        let own = file.declares_class(&declaring.name);
-        return own.then(|| over_limit(&file.members_of_target(target, args), args.unnamed, max)).flatten();
+        let found = if file.declares_class(&declaring.name) {
+            file.members_of_target(target, args)
+        } else {
+            file.members_elsewhere(&declaring.name, &target.name, args)
+        };
+        return over_limit(&found, args.unnamed, max);
     }
     if !target.declaring_annotations.iter().any(|a| a == "kotlin.Metadata") {
         return None;
@@ -258,18 +261,31 @@ fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], 
     }
     let callee = text(name);
     let qualified = ancestors.last().filter(|parent| parent.kind == OPERATION);
+    // The import of a call that the file does not declare, when it may reach a top-level function
+    // of another file.
+    let mut elsewhere = None;
     let declared = match qualified {
         None => match file.resolve(&callee, &args, ancestors) {
             Callee::Declared(found) => Some(found),
             Callee::Value => return None,
             Callee::Hidden => file.unshadowed(&callee, &args, ancestors),
-            Callee::Imported(_) | Callee::Free => None,
+            Callee::Imported(path) => {
+                elsewhere = Some(Some(path));
+                None
+            }
+            Callee::Free => {
+                elsewhere = Some(None);
+                None
+            }
         },
         Some(_) => file.member_signatures(&callee, &args, ancestors),
     };
     let count = match declared {
         Some(found) => over_limit(&found, args.unnamed, max),
-        None => by_facts(file, postfix, &callee, &args, max),
+        None if file.target_of(postfix, &callee).is_some() => by_facts(file, postfix, &callee, &args, max),
+        None => elsewhere.and_then(|imported: Option<String>| {
+            over_limit(&file.top_level_elsewhere(&callee, imported.as_deref(), &args), args.unnamed, max)
+        }),
     };
     count.map(|count| (at, count))
 }

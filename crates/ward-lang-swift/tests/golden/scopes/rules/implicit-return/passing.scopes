@@ -8,6 +8,9 @@ module
   class Shape @53:10
   class Failable @57:8
   class Initializers @60:8
+  function leave @65:6
+  constant stop @66:5
+  variable nothing @67:5
   lambda @1:20 open
   lambda @2:20 open
   lambda @3:20
@@ -63,6 +66,10 @@ module
   class @60:1
     function @61:5
       block @61:12
+  function @65:1
+    block @65:14
+  lambda @66:12 open
+  block @67:19
 references
   1:5 a write -> module constant a @1:5
   1:9 values read -> unresolved
@@ -86,3 +93,4 @@ references
   49:9 result write -> block constant result @49:9
   49:18 index read -> function parameter index @48:13
   50:12 result read -> block constant result @49:9
+  66:5 stop write -> module constant stop @66:5

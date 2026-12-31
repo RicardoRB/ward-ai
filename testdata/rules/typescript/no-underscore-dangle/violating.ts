@@ -9,3 +9,6 @@ function readLocal(input: string): string {
 function readMember(_input: { _secret: string }): string {
   return _input._secret;
 }
+const [_first] = readPair();
+const { stored: _stored, ..._others } = readRecord();
+function fill({ run = () => { const _inner = 1; return _inner; } }) { return run; }

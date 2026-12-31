@@ -20,3 +20,35 @@ class Remote {
     Helpers.send("/x", null);
   }
 }
+
+@NullMarked
+class Branches {
+  @org.jetbrains.annotations.Contract("!null -> !null")
+  static @Nullable String keep(@Nullable String value) {
+    return value;
+  }
+
+  void take(String value) {}
+
+  void run(boolean flag) {
+    take(keep(flag ? null : "a")); // hit
+    take(keep((String) null)); // hit
+  }
+}
+
+@NullMarked
+class LateFill {
+  private @Nullable String cached;
+
+  @EnsuresNonNull("cached")
+  void fill() {
+    cached = "a";
+  }
+
+  void take(String value) {}
+
+  void run() {
+    take(cached); // hit
+    fill();
+  }
+}

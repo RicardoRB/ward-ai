@@ -31,6 +31,15 @@ pub(super) fn imports_of(root: &SyntaxNode) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The packages that `root` imports all of.
+pub(super) fn wildcard_imports(root: &SyntaxNode) -> Vec<String> {
+    visits(root, &|kind| kind == "importHeader")
+        .into_iter()
+        .filter(|visit| has_token(visit.node, "*"))
+        .filter_map(|visit| child(visit.node, "identifier").or_else(|| child(visit.node, "simpleIdentifier")).map(text))
+        .collect()
+}
+
 /// Whether `node` or a node below it declares a variable or parameter `name`.
 pub(super) fn declares_under(node: &SyntaxNode, name: &str) -> bool {
     let named = |holder: &SyntaxNode| child(holder, "simpleIdentifier").is_some_and(|n| text(n) == name);

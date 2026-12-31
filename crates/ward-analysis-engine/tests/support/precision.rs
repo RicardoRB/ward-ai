@@ -38,6 +38,8 @@ const SEED: u64 = 0x1031;
 /// The minimum precision, in percent, of a rule in `standard`, and of a rule only in `strict`.
 const STANDARD_MINIMUM: u64 = 95;
 const STRICT_MINIMUM: u64 = 90;
+/// The minimum precision, in percent, of the low-certainty findings of a rule, in a preset or not (#1414).
+const LOW_MINIMUM: u64 = 90;
 const VERDICTS: [&str; 3] = ["tp", "fp", "un"];
 const SECURITY: &str = "security";
 
@@ -157,8 +159,8 @@ pub fn rule_line(rule: &RuleDefinition, found: &BTreeSet<Place>, low: &BTreeSet<
 }
 
 /// Every problem of the labels against the findings: a label without a finding, a finding of the
-/// sample without a label, a false positive that `listed` leaves out, and a rule below its minimum
-/// precision. A finding of the sample without a label is the row to write, `rule | file:line | ? | `: replace `?` by tp, fp or un and add the reason. `needs_label` leaves out the findings a human reads in another way.
+/// sample without a label, a false positive that `listed` leaves out, and a rule whose sure or whose
+/// low-certainty findings are below their minimum precision. `listed` changes no precision. A finding of the sample without a label is the row to write, `rule | file:line | ? | `: replace `?` by tp, fp or un and add the reason. `needs_label` leaves out the findings a human reads in another way.
 pub fn label_problems(
     rules: &[RuleDefinition],
     found: &BTreeSet<Place>,
@@ -195,6 +197,12 @@ pub fn label_problems(
             && precision < least
         {
             problems.push(format!("{} has {} (tp {}, fp {}), below the {least} % of its preset", rule.id(), tally.text(), tally.tp, tally.fp));
+        }
+        let guesses = Tally::of(guessed.iter().copied(), labels);
+        if let Some(precision) = guesses.precision()
+            && precision < LOW_MINIMUM
+        {
+            problems.push(format!("{} has low-certainty {} (tp {}, fp {}), below the {LOW_MINIMUM} % of every rule", rule.id(), guesses.text(), guesses.tp, guesses.fp));
         }
     }
     problems

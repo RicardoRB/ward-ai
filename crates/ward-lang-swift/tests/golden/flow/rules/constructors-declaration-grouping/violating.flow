@@ -12,3 +12,13 @@ B1 [exit]
 graph Point#init(0)
 B0 [entry] -> B1
 B1 [exit]
+== Mixed#init(0)
+graph Mixed#init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Mixed#init(1)
+graph Mixed#init(1)
+B0 [entry] -> B1
+  p:two
+  s:param two @#parameter(0)
+B1 [exit]

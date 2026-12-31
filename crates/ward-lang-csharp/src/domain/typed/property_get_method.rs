@@ -3,7 +3,8 @@
 //! is on the property. `GetType` is left out, as every type has it.
 
 use super::tree::{Member, TypeDecl, class_and_struct_declarations};
-use crate::domain::syntax::{child, name_text};
+use crate::domain::syntax::{attribute_names, child, name_text};
+use super::serialized::has_attribute;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, UnitTypeFacts};
 
@@ -36,5 +37,5 @@ fn properties<'a>(decl: &'a TypeDecl<'_>) -> impl Iterator<Item = (String, Span)
 
 fn has_getter_method(decl: &TypeDecl<'_>, inherited: &[&str], property: &str) -> bool {
     let wanted = format!("Get{property}");
-    inherited.contains(&wanted.as_str()) || decl.members.iter().any(|m| m.body.kind == "method_declaration" && visible(m) && child(m.body, "member_name").map(name_text).as_deref() == Some(wanted.as_str()))
+    inherited.contains(&wanted.as_str()) || decl.members.iter().any(|m| m.body.kind == "method_declaration" && visible(m) && !has_attribute(&attribute_names(m.declaration), "Obsolete") && child(m.body, "member_name").map(name_text).as_deref() == Some(wanted.as_str()))
 }

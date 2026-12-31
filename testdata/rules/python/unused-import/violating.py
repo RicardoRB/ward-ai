@@ -28,3 +28,9 @@ from pkg.defaults import Used, Unused
 
 def beside[T = Used](value: T) -> T:
     return value
+import ignored
+value = 1  # type: ignore
+
+from shapes import Outline
+
+size = 1  # type: the Outline of it

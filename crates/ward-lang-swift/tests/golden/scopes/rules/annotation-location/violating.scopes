@@ -3,6 +3,8 @@ module
   function tap @2:22
   function relay @3:27
   function run @4:19
+  constant shown @5:5
+  function real @6:28
   function @1:1
     block @1:36
   function @2:1
@@ -11,4 +13,7 @@ module
     block @3:35
   function @4:1
     block @4:25
+  function @6:1
+    block @6:35
 references
+  5:5 shown write -> module constant shown @5:5

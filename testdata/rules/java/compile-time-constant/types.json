@@ -98,5 +98,159 @@
         "name": "void"
       }
     }
+  },
+  "7:5-7:30": {
+    "call": {
+      "declaring": {
+        "name": "Sql"
+      },
+      "name": "all",
+      "params": [
+        {
+          "name": "java.util.List"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "com.google.errorprone.annotations.CompileTimeConstant"
+        ]
+      ]
+    }
+  },
+  "7:13-7:29": {
+    "call": {
+      "declaring": {
+        "name": "java.util.List"
+      },
+      "name": "of",
+      "params": [],
+      "returns": {
+        "name": "java.util.List"
+      }
+    }
+  },
+  "7:21-7:23": {
+    "constant": "a"
+  },
+  "7:26-7:28": {
+    "constant": "b"
+  },
+  "8:5-8:37": {
+    "call": {
+      "declaring": {
+        "name": "Sql"
+      },
+      "name": "all",
+      "params": [
+        {
+          "name": "java.util.List"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "com.google.errorprone.annotations.CompileTimeConstant"
+        ]
+      ]
+    }
+  },
+  "8:13-8:36": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.collect.ImmutableList"
+      },
+      "name": "of",
+      "params": [],
+      "returns": {
+        "name": "com.google.common.collect.ImmutableList"
+      }
+    }
+  },
+  "8:30-8:30": {
+    "constant": "q"
+  },
+  "8:33-8:35": {
+    "constant": "c"
+  },
+  "10:5-10:32": {
+    "call": {
+      "declaring": {
+        "name": "Sql"
+      },
+      "name": "all",
+      "params": [
+        {
+          "name": "java.util.List"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "com.google.errorprone.annotations.CompileTimeConstant"
+        ]
+      ]
+    }
+  },
+  "10:13-10:31": {
+    "call": {
+      "declaring": {
+        "name": "java.util.List"
+      },
+      "name": "of",
+      "params": [],
+      "returns": {
+        "name": "java.util.List"
+      }
+    }
+  },
+  "10:28-10:30": {
+    "constant": "b"
+  },
+  "11:5-11:26": {
+    "call": {
+      "declaring": {
+        "name": "Sql"
+      },
+      "name": "all",
+      "params": [
+        {
+          "name": "java.util.List"
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "com.google.errorprone.annotations.CompileTimeConstant"
+        ]
+      ]
+    }
+  },
+  "11:13-11:25": {
+    "call": {
+      "declaring": {
+        "name": "p.Lists"
+      },
+      "name": "of",
+      "params": [],
+      "returns": {
+        "name": "p.Lists"
+      }
+    }
+  },
+  "11:22-11:24": {
+    "constant": "a"
   }
 }

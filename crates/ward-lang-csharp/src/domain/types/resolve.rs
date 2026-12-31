@@ -8,7 +8,7 @@ use super::model::{Decl, Level, Library, Member, MemberKind, Part, Using, join, 
 use super::read::Declared;
 use super::usage::Usage;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::sync::{OnceLock, Mutex};
 use ward_analysis_api::domain::types::{TypeInstances, TypeKind, TypeReach, TypeRef};
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
@@ -89,6 +89,8 @@ pub(super) struct Index {
     bases: BTreeSet<String>,
     /// The last names of the bases of project types that no declaration answers.
     unresolved_bases: BTreeSet<String>,
+    /// The names of the members that some project type declares with a query type.
+    pub(super) query_members: OnceLock<BTreeSet<String>>,
 }
 
 impl Index {
@@ -113,6 +115,7 @@ impl Index {
             usage: declared.usage,
             bases: BTreeSet::new(),
             unresolved_bases: BTreeSet::new(),
+            query_members: OnceLock::new(),
         };
         index.extensions = index.types.iter().filter(|(_, decl)| decl.parts.iter().any(|part| part.members.iter().any(|m| m.params.first().is_some_and(|p| p.is_this)))).map(|(k, _)| k.clone()).collect();
         index.constants = index.types.values().flat_map(|decl| decl.parts.iter().flat_map(|part| part.members.iter())).filter(|member| member.mods.contains("const")).map(|member| member.name.clone()).collect();

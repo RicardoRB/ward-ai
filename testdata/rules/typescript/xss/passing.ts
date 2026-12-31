@@ -178,3 +178,11 @@ export function byFrozenTable(req, res) {
   res.send(req.query.a.replace(/[&<>"]/g, (c) => FROZEN[c]));
   res.send(req.query.a.replace(/[&<>"]/g, (c) => FROZEN_CONSTANT[c]));
 }
+
+// Two tables beside each other: a use of one says nothing about the other.
+const HANDED_OVER = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const KEPT = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+KEPT[Object.keys(HANDED_OVER)[0]];
+export function besideAHandedOverTable(req, res) {
+  res.send(req.query.a.replace(/[&<>"]/g, (c: string) => KEPT[c]));
+}

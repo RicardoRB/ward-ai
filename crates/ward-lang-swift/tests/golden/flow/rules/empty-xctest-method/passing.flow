@@ -3,3 +3,38 @@ graph ParserTests#testParses(0)
 B0 [expression@3] -> B1
   s:call XCTAssertTrue(1)
 B1 [exit]
+== Mock#testConnection(0)
+graph Mock#testConnection(0)
+B0 [entry] -> B1
+B1 [exit]
+== Probe#test(0)
+graph Probe#test(0)
+B0 [entry] -> B1
+B1 [exit]
+== Device#testBattery(0)
+graph Device#testBattery(0)
+B0 [entry] -> B1
+B1 [exit]
+== testNothing(0)
+graph testNothing(0)
+B0 [entry] -> B1
+B1 [exit]
+== SetUpTests#setUp(0)
+graph SetUpTests#setUp(0)
+B0 [entry] -> B1
+B1 [exit]
+== SetUpTests#testValue(1)
+graph SetUpTests#testValue(1)
+B0 [entry] -> B1
+  p:value
+  s:param value @#parameter(0)
+B1 [exit]
+== SetUpTests#testShared(0)
+graph SetUpTests#testShared(0)
+B0 [expression@21] -> B1
+  s:call print(1)
+B1 [exit]
+== LoginScreen#testNothing(0)
+graph LoginScreen#testNothing(0)
+B0 [entry] -> B1
+B1 [exit]
