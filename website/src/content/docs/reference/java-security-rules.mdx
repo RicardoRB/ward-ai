@@ -75,6 +75,12 @@ A sanitizer's result is clean, and a read inside its argument is clean too:
   returns one: `String.valueOf(...)`, `String.format(...)`, `String.join(...)`, `Objects.toString(...)`
   or `x.toString()`. A replacement that holds a line break, or a `$` or `\` in `replaceAll`, does not
   count.
+- For `ward:java/log-forging`, an object that is logged as a whole and writes only its class name and hash, such as
+  `log.info("{}", order)`. The declared type must be a class of the project, neither it, a superclass nor a subclass may
+  declare `toString()`, and their annotations must be ones Ward knows to generate none (JPA, Jackson, Spring stereotypes
+  and `@Validated`, and the Lombok ones other than `@Data`, `@Value` and `@ToString`). Interfaces, records, enums,
+  libraries' classes, collections, arrays, concatenation and `String.valueOf` are reported as before, and so is every
+  object when no JDK is available. A JSON log layout that writes the fields of an object is not considered.
 - For `ward:java/server-side-request-forgery`, `URI.create` and `new URI` only parse a string and are not sinks; the sink is the request built from the URI, such as `HttpRequest.newBuilder(uri)`, and `new URL(...)`.
 - For `ward:java/server-side-request-forgery`, a string built from a constant prefix that holds an
   `http` or `https` scheme, a host and a `?` or `#`, followed by values, as in
