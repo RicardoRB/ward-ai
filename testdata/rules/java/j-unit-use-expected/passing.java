@@ -22,3 +22,22 @@ final class Depth {
   String wardText207 = "try { run(); fail(); } catch (Exception e) {}";
   // try { run(); fail(); } catch (Exception e) {}
 }
+
+final class Reads {
+  void message() {
+    try {
+      parse("");
+      fail();
+    } catch (IllegalArgumentException e) {
+      assertEquals("x", e.getMessage());
+    }
+  }
+
+  void noneExpected() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException e) {
+      fail();
+    }
+  }
+}

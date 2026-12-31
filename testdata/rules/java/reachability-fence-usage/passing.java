@@ -8,3 +8,12 @@ final class Fences {
     owner.hashCode();
   }
 }
+
+class Held {
+  void use(Object owner) {
+    try {
+    } finally {
+      java.lang.ref.Reference.reachabilityFence(owner);
+    }
+  }
+}

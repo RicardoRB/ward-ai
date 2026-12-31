@@ -8,3 +8,13 @@ final class ParserTest {
     }
   }
 }
+
+final class Unread {
+  void rejects() {
+    try {
+      parse("");
+      fail();
+    } catch (IllegalArgumentException e) {
+    }
+  }
+}

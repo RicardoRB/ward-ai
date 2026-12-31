@@ -3,3 +3,9 @@ final class T {
     Object x = Thread.ofVirtual().name("worker-%d");
   }
 }
+
+class Padded {
+  void f() {
+    Thread.ofVirtual().name("worker-%03d");
+  }
+}

@@ -5,7 +5,7 @@ class Kinds {
     return tree.getKind() == Tree.Kind.LAMBDA_EXPRESSION;
   }
 
-  boolean notClass(Tree tree) {
-    return tree.getKind() != Tree.Kind.CLASS;
+  boolean notLoop(Tree tree) {
+    return tree.getKind() != Tree.Kind.FOR_LOOP;
   }
 }

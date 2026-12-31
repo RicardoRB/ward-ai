@@ -11,3 +11,9 @@ final class Same {
     return Objects.equals(a, b);
   }
 }
+
+class Chars {
+  boolean same(char a, char b) {
+    return java.util.Objects.equals(a, b);
+  }
+}

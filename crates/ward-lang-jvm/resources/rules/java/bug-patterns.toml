@@ -419,6 +419,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.lang.ref.Reference"]
 names = ["reachabilityFence"]
+exempt = "in-finally"
 message = "a reachability fence is rarely the right tool; tie the lifetime to a try-with-resources or a Cleaner"
 '''
 

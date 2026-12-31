@@ -7,3 +7,8 @@ class Violating {
     return null;
   }
 }
+
+class Unsourced {
+  @Parameters(method = "other")
+  public void takes(int a) {}
+}

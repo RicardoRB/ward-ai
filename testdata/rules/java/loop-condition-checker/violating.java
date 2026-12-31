@@ -11,3 +11,11 @@ class Violating {
   void go() {
   }
 }
+
+class Unfilled {
+  void f() {
+    int[] count = {0};
+    while (count[0] < 1) {
+    }
+  }
+}

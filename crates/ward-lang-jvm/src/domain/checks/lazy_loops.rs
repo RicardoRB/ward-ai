@@ -197,6 +197,12 @@ fn unchanged(parts: &LoopParts<'_>, condition: &SyntaxNode, names: &BTreeSet<Str
     true
 }
 
+/// Whether the condition reads an element of an array and the body calls something, which may
+/// write into the array.
+fn filled_by_a_call(parts: &LoopParts<'_>, condition: &[&SyntaxNode]) -> bool {
+    condition.iter().any(|l| leaf_text(l) == "[") && leaves(parts.body).iter().any(|l| leaf_text(l) == "(")
+}
+
 fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>) -> bool {
     let Some(condition) = parts.condition else {
         return false;
@@ -209,6 +215,7 @@ fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>) -> bool {
         .collect();
     !names.is_empty()
         && names.is_subset(locals)
+        && !filled_by_a_call(parts, &read)
         && !read.iter().any(|l| CALL_TOKENS.contains(&leaf_text(l)))
         && unchanged(parts, condition, &names)
 }

@@ -33,3 +33,12 @@ class Passing {
     }
   }
 }
+
+class Filled {
+  void f() {
+    int[] count = {0};
+    while (count[0] < 1) {
+      fill(count);
+    }
+  }
+}

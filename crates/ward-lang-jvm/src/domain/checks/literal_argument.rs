@@ -164,7 +164,7 @@ fn custom_zone(id: &str) -> bool {
 
 /// `Z`, or an offset such as `+02:00`, optionally after `UTC`, `GMT` or `UT`.
 fn offset_zone(id: &str) -> bool {
-    if id == "Z" {
+    if id == "Z" || id == "UT" {
         return true;
     }
     let bare = ["UTC", "GMT", "UT"]

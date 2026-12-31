@@ -419,7 +419,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 shape = [
-  "(& (statement 'try' ..) (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..)))))",
+  "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
+]
+# a catch that reads what it caught checks more than the type, which `expected` cannot
+not-shape = [
+  "(statement 'try' _ (catchClause 'catch' '(' .. (identifier $e:IDENTIFIER) ')' (block .. (blockStatement (^ (primary (identifier $e:IDENTIFIER)))) ..)) ..)",
 ]
 message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
 '''

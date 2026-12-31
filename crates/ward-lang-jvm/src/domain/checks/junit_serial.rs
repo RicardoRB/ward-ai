@@ -85,7 +85,12 @@ pub fn junit_parameter_method() -> FindBoxed {
                     .into_iter()
                     .filter(|n| n.kind == "annotation")
                 {
-                    let Some(found) = PARAMETERS_METHOD.captures(&text(node)) else {
+                    let written = text(node);
+                    // With `source =`, the method is one of that class.
+                    if written.contains("source=") {
+                        continue;
+                    }
+                    let Some(found) = PARAMETERS_METHOD.captures(&written) else {
                         continue;
                     };
                     let listed = found.get(1).unwrap_or_default().to_owned();
