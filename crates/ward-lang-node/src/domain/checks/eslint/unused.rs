@@ -2,7 +2,7 @@
 
 use crate::domain::flags::Flags;
 use super::tree::{
-    EXPRESSION_STATEMENT, SINGLE, STATEMENT, is_directive, is_parenthesized, is_string_element,
+    EXPRESSION_STATEMENT, SINGLE, STATEMENT, child_of, is_directive, is_parenthesized, is_string_element, is_string_statement,
     leaf_text, prefixed, singles,
 };
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -112,12 +112,27 @@ impl UnusedExpressionsCheck {
             }
             return;
         }
+        // the body of a namespace has a directive prologue as a file and a function have
+        if node.kind == "namespaceDeclaration"
+            && let Some(body) = child_of(node, "statementList")
+        {
+            self.body(body, matches);
+            return;
+        }
         if node.kind == EXPRESSION_STATEMENT {
             self.check_statement(node, prologue, matches);
         }
         let carried = prologue && (node.kind == "sourceElement" || node.kind == STATEMENT);
         for child in &node.children {
             self.collect(child, carried, matches);
+        }
+    }
+
+    fn body(&self, statements: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
+        let mut prologue = true;
+        for statement in &statements.children {
+            prologue = prologue && is_string_statement(statement);
+            self.collect(statement, prologue, matches);
         }
     }
 
@@ -144,6 +159,12 @@ impl UnusedExpressionsCheck {
     /// Whether ESLint reports an expression with no effect.
     fn disallowed(&self, expression: &SyntaxNode) -> bool {
         let children = &expression.children;
+        // `call()<T>` is an instantiation of what the call gives: the call still runs
+        if let [value, arguments] = children.as_slice()
+            && arguments.kind == "typeArguments"
+        {
+            return self.disallowed(value);
+        }
         match children.len() {
             0 => leaf_text(expression) == THIS,
             1 => self.single(&children[0]),

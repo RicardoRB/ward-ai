@@ -14,7 +14,7 @@ use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLang
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with, release};
 use ward_analysis_engine::application::selection::RuleSet;
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleRunResult};
 
 impl AnalysisGate {
     /// What the check runs: the whole check, or after an edit only the edited files (see
@@ -181,7 +181,7 @@ struct Index {
 
 /// Whether a rule of `rules` reads the types of one of `languages`.
 pub(super) fn asks_types(rules: &[RuleDefinition], languages: &[AnalysisLanguage]) -> bool {
-    rules.iter().any(|rule| rule.capability() == RuleCapability::Types && languages.iter().any(|language| rule.languages().contains(language)))
+    rules.iter().any(|rule| rule.reads_types() && languages.iter().any(|language| rule.languages().contains(language)))
 }
 
 /// The type facts of the languages that a rule of `rules` reads types of: the others get none, so

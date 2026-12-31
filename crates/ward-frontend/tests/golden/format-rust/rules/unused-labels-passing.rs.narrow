@@ -10,3 +10,9 @@ pub fn run(cond: bool) {
   // 'unused: loop {}
   let _ = "'unused: loop {}";
 }
+
+pub fn deliberately_unnamed() {
+  '_search: loop {
+    break;
+  }
+}

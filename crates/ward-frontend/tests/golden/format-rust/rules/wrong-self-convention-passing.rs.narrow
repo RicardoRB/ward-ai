@@ -40,3 +40,28 @@ fn text() -> &'static str {
   // fn as_text(self) -> String
   "fn as_text(self) -> String"
 }
+
+#[derive(Clone, Copy)]
+struct Meters(u32);
+
+impl Meters {
+  fn to_feet(self) -> u32 {
+    self.0 * 3
+  }
+}
+
+struct Seconds(u32);
+
+impl Clone for Seconds {
+  fn clone(&self) -> Self {
+    *self
+  }
+}
+
+impl Copy for Seconds {}
+
+impl Seconds {
+  fn to_minutes(self) -> u32 {
+    self.0 / 60
+  }
+}

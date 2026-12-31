@@ -14,7 +14,7 @@ use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::project::imports::ImportedName;
 use crate::domain::project::members::MemberUsage;
-use crate::domain::project::entries::entry_paths;
+use super::references::project_entries;
 use crate::domain::project::modules::STAR_EXPORT;
 use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -71,9 +71,8 @@ impl UnusedMemberCheck {
 
 impl FactsCheck for UnusedMemberCheck {
     fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
-        let paths: BTreeSet<String> = facts.keys().cloned().collect();
-        let resolver = ModuleResolver::of_project(paths.clone(), files);
-        let public = public_files(facts, &resolver, entry_paths(files, &paths));
+        let resolver = ModuleResolver::of_project(facts.keys().cloned().collect(), files);
+        let public = public_files(facts, &resolver, project_entries(facts, files, &resolver));
         let importers = importers_of(facts, &resolver);
         let passed = passed_on_from(facts, &resolver);
         let project = Project { files: facts, public, importers, passed };
@@ -136,7 +135,8 @@ fn importers_of<'t>(facts: &'t BTreeMap<String, FileFacts>, resolver: &ModuleRes
     importers
 }
 
-/// The `entries` and every file that a chain of star re-exports from them reaches.
+/// The `entries` and every file that a chain of star re-exports, named or not, from
+/// them reaches.
 pub(super) fn public_files(
     facts: &BTreeMap<String, FileFacts>,
     resolver: &ModuleResolver,
@@ -154,6 +154,7 @@ pub(super) fn public_files(
                 queue.extend(resolver.resolve(&path, source));
             }
         }
+        queue.extend(file.passed.namespaces.iter().filter_map(|(_, source)| resolver.resolve(&path, source)));
     }
     public
 }

@@ -29,3 +29,13 @@ fn text() -> &'static str {
   // fn grab(cell: &Slot) -> &mut u32
   "fn grab(cell: &Slot) -> &mut u32"
 }
+
+struct Arena {
+  cells: Vec<u32>,
+}
+
+impl Arena {
+  fn leak(&self) -> &mut u32 {
+    Box::leak(Box::new(self.cells.len() as u32))
+  }
+}

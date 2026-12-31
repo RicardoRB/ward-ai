@@ -1,5 +1,6 @@
 //! What the scoped checks share: the wrapper that hands them the scopes, and small tree readers.
 
+use ward_analysis_api::domain::scope::NameReference;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -34,6 +35,30 @@ impl<C: ViewedCheck> RuleCheck for Scoped<C> {
             .scopes
             .as_ref()
             .map_or_else(Vec::new, |view| self.0.scoped(root, unit, view))
+    }
+}
+
+/// The references of a file by where they stand, so that those in a span are found without
+/// reading them all.
+pub struct ReferencesByPlace<'s>(Vec<&'s NameReference>);
+
+impl<'s> ReferencesByPlace<'s> {
+    /// The index of `references`.
+    #[must_use]
+    pub fn new(references: &'s [NameReference]) -> Self {
+        let mut sorted: Vec<&NameReference> = references.iter().collect();
+        sorted.sort_by_key(|reference| reference.span.start_offset());
+        Self(sorted)
+    }
+
+    /// The references inside `span`, in source order.
+    pub fn inside<'a>(&'a self, span: &'a Span) -> impl Iterator<Item = &'s NameReference> + 'a {
+        let first = self.0.partition_point(|reference| reference.span.start_offset() < span.start_offset());
+        self.0[first..]
+            .iter()
+            .copied()
+            .take_while(|reference| reference.span.start_offset() <= span.end_offset())
+            .filter(|reference| covers(span, &reference.span))
     }
 }
 

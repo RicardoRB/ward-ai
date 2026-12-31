@@ -22,3 +22,14 @@ export class TimerComponent implements OnInit {
 export function watch(): void {
   interval(10).pipe(takeUntilDestroyed()).subscribe();
 }
+
+export class Deferred {
+  run(injector: Injector) {
+    runInInjectionContext(injector, () => {
+      source.pipe(takeUntilDestroyed()).subscribe();
+    });
+  }
+  static providers() {
+    return [{ provide: TOKEN, useFactory: () => source.pipe(takeUntilDestroyed()) }];
+  }
+}

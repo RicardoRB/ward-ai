@@ -2,7 +2,9 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import javax.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
-
+import javax.persistence.*;
+import lombok.Getter;
+import org.springframework.web.bind.annotation.RequestBody;
 class Audit {
   void numeric(HttpServletRequest request, Logger log) {
     int attempt = Integer.parseInt(request.getParameter("attempt"));
@@ -90,5 +92,65 @@ class Audit {
 
   void decodedNumber(HttpServletRequest request, Logger log) throws Exception {
     log.info("n {}", Integer.parseInt(URLDecoder.decode(request.getParameter("n"), "UTF-8")));
+  }
+}
+
+// The text of an object of these classes is its class name and hash: nothing the request holds.
+@Entity
+@Table(name = "plain")
+class Plain {
+  String name;
+
+  String getName() {
+    return name;
+  }
+}
+
+@MappedSuperclass
+abstract class PlainBase implements java.io.Serializable {
+  String id;
+}
+
+@Getter
+class PlainChild extends PlainBase implements Comparable<PlainChild>, Marked {
+  public int compareTo(PlainChild other) {
+    return 0;
+  }
+
+  // Another signature is not the method that writes the object.
+  String toString(int width) {
+    return id;
+  }
+}
+
+interface Marked {}
+
+class PlainHeir extends PlainChild {}
+
+class Entities {
+  void entity(@RequestBody Plain plain, Logger log) {
+    log.info("saving {}", plain);
+    log.warn("saving {} and {}", plain, plain);
+  }
+
+  void hierarchy(@RequestBody PlainChild child, @RequestBody PlainBase base, Logger log) {
+    log.info("saving {}", child);
+    log.info("saving {}", base);
+    log.info("saving {}", new PlainHeir() {});
+  }
+
+  void asMessage(@RequestBody Plain plain, org.apache.logging.log4j.Logger log) {
+    log.info(plain);
+  }
+}
+
+class Box {
+  @Entity
+  public static class Stored {
+    String name;
+  }
+
+  void member(@RequestBody Box.Stored body, Logger log) {
+    log.info("{}", body);
   }
 }

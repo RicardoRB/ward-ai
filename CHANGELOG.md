@@ -27,6 +27,13 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
   map, `ward:java/interruption` no longer the future of a static factory of another type, and
   `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
+- `ward:java/log-forging` reports nothing for a logged object that is proven to write only its class name and hash: a
+  class of the project where neither it, a superclass nor a subclass declares `toString()` or carries an annotation that
+  may generate one. A field, a getter, a concatenation or an object Ward cannot prove is reported as before (#1414).
+- The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
+  older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
+  be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
+- Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
@@ -174,6 +181,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 - The Python rules now follow the exceptions that the language and the common style guides document (#1415), so code
   written in one of those ways is no longer reported. For example, `ward:python/function-call-in-default-argument`
   reports a call that gives another value on another run or machine, and no longer one that always gives the same.
+- The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
+  of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
+  `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
 - `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
   no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
   `ward format --check` once.

@@ -8,6 +8,7 @@
 use super::digest::sha256;
 use super::Dialect;
 use crate::domain::types::model::JvmClass;
+use crate::domain::types::opaque::{self, Declaration};
 use crate::domain::types::scope::Exists;
 use crate::domain::types::{kotlin, scope, source};
 use std::cell::RefCell;
@@ -23,6 +24,8 @@ pub(super) struct FileEntry {
     pub names: Vec<String>,
     /// The classes it declares, by name, without what its package adds.
     pub classes: Vec<StoredClass>,
+    /// Every class it declares, also a local or an anonymous one, as far as its text goes.
+    pub declarations: Vec<Declaration>,
     /// The package of a `package-info.java` and its annotations.
     pub package: Option<PackageInfo>,
     /// The functions and constructors of a Kotlin file that other files can call.
@@ -77,7 +80,11 @@ pub(super) fn read(dialect: Dialect, path: &str, tree: &SyntaxNode, names: Vec<S
     let package = package_info(dialect, path, tree);
     let asked = asked.into_inner().1;
     let callables = if dialect == Dialect::Kotlin { kotlin::signatures::declared_callables(tree) } else { Vec::new() };
-    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), package, callables, asked }
+    let declarations = match dialect {
+        Dialect::Java => opaque::java_declarations(tree),
+        Dialect::Kotlin => opaque::kotlin_declarations(tree),
+    };
+    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), declarations, package, callables, asked }
 }
 
 fn declared_classes(dialect: Dialect, tree: &SyntaxNode, exists: Exists<'_>) -> BTreeMap<String, Arc<JvmClass>> {

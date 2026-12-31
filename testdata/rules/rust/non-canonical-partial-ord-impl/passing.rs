@@ -20,3 +20,12 @@ pub fn text() -> &'static str {
     // Some(self.0.cmp(&other.0))
     "Some(self.0.cmp(&other.0))"
 }
+
+#[derive(PartialEq, Eq, Ord)]
+pub struct Level(u8);
+
+impl PartialOrd for Level {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.cmp(other).into()
+    }
+}

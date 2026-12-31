@@ -89,7 +89,9 @@ impl PreserveCaughtErrorCheck {
             }
             return;
         }
-        let next = if FUNCTIONS.contains(&node.kind.as_str()) {
+        // a method of a JavaScript object literal is a property with a function body
+        let body = node.children.iter().any(|child| child.kind == "functionBody");
+        let next = if body || FUNCTIONS.contains(&node.kind.as_str()) {
             None
         } else {
             caught

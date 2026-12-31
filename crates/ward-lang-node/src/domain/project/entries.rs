@@ -20,6 +20,9 @@ static SCRIPT_SOURCE: LazyLock<Builtin> = LazyLock::new(|| {
 pub(super) const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];
 const ROLES: [&str; 3] = ["test", "spec", "config"];
 const INDEX: &str = "index";
+/// The files knip takes as entries by their name at the root and in `src` of a package.
+const PACKAGE_ENTRIES: [&str; 2] = ["main", "cli"];
+const SOURCE_FOLDER: &str = "src";
 
 /// The project files that are entry points: the manifest fields that name a file (main, module,
 /// types, bin, exports), or the source it is built from when it is in a build folder, the source files that a script, a `ward.toml` gate command or a README
@@ -42,10 +45,26 @@ pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<S
     entries.extend(tool_commands::compiled_sources(&commands, files, paths));
     entries.extend(tool_commands::open_inputs(&commands, paths));
     entries.extend(tool_commands::tool_configs(&commands, manifests.values(), paths));
+    entries.extend(package_entries(manifests.keys(), paths));
     for owner in manifests.values() {
         entries.extend(field_entries(owner, files, paths));
     }
     entries
+}
+
+/// `main` and `cli` source files at the root or in `src` of the project or of a package.
+fn package_entries<'d>(packages: impl Iterator<Item = &'d String>, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut folders = BTreeSet::from([String::new(), SOURCE_FOLDER.to_owned()]);
+    for directory in packages {
+        folders.insert(directory.clone());
+        folders.insert(resolve_from(directory, SOURCE_FOLDER));
+    }
+    let named = |path: &&String| {
+        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+        let source = name.rsplit_once('.').is_some_and(|(stem, extension)| PACKAGE_ENTRIES.contains(&stem) && SOURCE_EXTENSIONS.contains(&extension));
+        source && folders.contains(folder)
+    };
+    paths.iter().filter(named).cloned().collect()
 }
 
 /// The scripts that the root `index.html` loads, as Vite's entries: a script whose source is a
@@ -85,7 +104,7 @@ fn field_entries(owner: &Manifest, files: &ProjectFiles, paths: &BTreeSet<String
 }
 
 /// The files of `paths` that `target`, a path or a wildcard, names.
-fn named_by(target: &str, paths: &BTreeSet<String>) -> BTreeSet<String> {
+pub(crate) fn named_by(target: &str, paths: &BTreeSet<String>) -> BTreeSet<String> {
     if target.contains(WILDCARD) {
         paths.iter().filter(|path| wildcard_matches(target, path)).cloned().collect()
     } else {

@@ -45,6 +45,10 @@ pub(crate) fn passed_on(root: &SyntaxNode, imports: &[ImportedName]) -> Passed {
         let items = child(block, "exportModuleItems").into_iter().flat_map(|items| children_of(items, "exportAliasName")).filter_map(alias);
         match &from {
             Some(specifier) if child(block, "importNamespace").is_some_and(|star| words(star) == [NAMESPACE]) => passed.stars.push(specifier.clone()),
+            Some(specifier) if child(block, "importNamespace").is_some() => {
+                let name = child(block, "importNamespace").and_then(|star| words(star).last().map(|word| (*word).to_owned()));
+                passed.namespaces.extend(name.map(|name| (name, specifier.clone())));
+            }
             Some(specifier) => passed.named.extend(items.map(|(member, exported)| (exported, member, specifier.clone()))),
             None => passed.named.extend(items.filter_map(|(local, exported)| {
                 let import = imports.iter().find(|import| import.local == local)?;

@@ -366,6 +366,14 @@ pub trait TypeFacts: Send + Sync {
         String::new()
     }
 
+    /// Whether every value of the expression of exactly `span`, in `unit` whose tree is `tree` when
+    /// the caller has it, is written as its identity alone, such as `Name@hash`: nothing of what
+    /// the object holds. False where the facts cannot prove it, and for every language that does
+    /// not answer.
+    fn text_is_identity(&self, _unit: &SourceUnit, _tree: Option<&SyntaxNode>, _span: Span) -> bool {
+        false
+    }
+
     /// Whether an implicit identity or reference conversion takes a value of type `from` to type
     /// `to`. `Some(false)` only when both types and every supertype on the way are fully known;
     /// none when the facts cannot tell, and for every language that does not answer.

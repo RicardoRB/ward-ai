@@ -6,3 +6,5 @@ export type Stray = A;
 declare module "virtual:more" {
   export { missingInside as run };
 }
+export const member = typeof missingObject.name;
+export const called = typeof missingFactory();

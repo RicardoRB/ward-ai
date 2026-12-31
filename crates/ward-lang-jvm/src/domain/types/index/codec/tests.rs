@@ -4,6 +4,7 @@ use crate::domain::types::index::digest::sha256;
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::index::entry::{FileEntry, PackageInfo, StoredClass};
 use crate::domain::types::jtype::JType;
+use crate::domain::types::opaque::Declaration;
 use crate::domain::types::model::{Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -104,6 +105,10 @@ fn entry() -> FileEntry {
         }],
         names: vec!["a.B".to_owned(), "a.B$C".to_owned()],
         classes,
+        declarations: vec![
+            Declaration { binary: "a.B".to_owned(), parent: "C".to_owned(), name: "B".to_owned(), textual: false, unshadowed: vec!["Entity".to_owned()] },
+            Declaration { binary: String::new(), parent: "B".to_owned(), name: String::new(), textual: true, unshadowed: Vec::new() },
+        ],
         package: Some(PackageInfo { name: "a".to_owned(), annotations: vec!["org.jspecify.annotations.NullMarked".to_owned()] }),
         asked: vec![("java.lang.String".to_owned(), true), ("a.String".to_owned(), false)],
     }
@@ -130,7 +135,7 @@ fn an_entry_comes_back_with_every_field_and_variant() {
 
 #[test]
 fn an_empty_entry_comes_back() {
-    let written = FileEntry { names: Vec::new(), classes: Vec::new(), package: None, callables: Vec::new(), asked: Vec::new() };
+    let written = FileEntry { names: Vec::new(), classes: Vec::new(), declarations: Vec::new(), package: None, callables: Vec::new(), asked: Vec::new() };
 
     assert_eq!(format!("{:?}", decode(&encode(&written))), format!("{:?}", Some(written)));
 }

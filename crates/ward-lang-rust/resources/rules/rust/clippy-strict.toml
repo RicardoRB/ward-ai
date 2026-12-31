@@ -2,6 +2,7 @@
 
 [[rules]]
 id = "ward:rust/allow-attributes"
+min-target-version = "1.81"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -22,6 +23,7 @@ message = "use expect instead of allow, so that a stale attribute is reported"
 
 [[rules]]
 id = "ward:rust/allow-attributes-without-reason"
+min-target-version = "1.81"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -97,6 +99,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+# Code evaluated at compile time cannot pass the error on: a failure stops the build.
+ancestor-kinds = ["function_", "closureExpression", "constantItem", "staticItem", "constBlockExpression"]
+not-ancestor-shape = [
+  "(constantItem ..)",
+  "(staticItem ..)",
+  "(constBlockExpression ..)",
+]
 shape = [
   "(expression _ '.' #expect '(' .. ')')",
 ]
@@ -312,6 +321,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+# Code evaluated at compile time cannot pass the error on: a failure stops the build.
+ancestor-kinds = ["function_", "closureExpression", "constantItem", "staticItem", "constBlockExpression"]
+not-ancestor-shape = [
+  "(constantItem ..)",
+  "(staticItem ..)",
+  "(constBlockExpression ..)",
+]
 shape = [
   "(expression _ '.' #unwrap '('  ')')",
 ]
@@ -330,6 +346,10 @@ check = "forbidden-node"
 kinds = ["useDeclaration"]
 shape = [
   "(useDeclaration 'use' (^ (| (useTree (simplePath .. 'super'|'self'|'crate'|NON_KEYWORD_IDENTIFIER/^(?![A-Z]\\w*$)(?!\\w*prelude\\w*$)/) '::' '*') (useTree '*'))) ';')",
+]
+# A module whose name says prelude is written to be imported whole.
+not-shape = [
+  "(useDeclaration 'use' (useTree (simplePath .. NON_KEYWORD_IDENTIFIER/^prelude$/ ..) '::' '*') ';')",
 ]
 not-parent-shape = [
   "(visItem visibility ..)",

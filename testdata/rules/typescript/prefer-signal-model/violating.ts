@@ -6,3 +6,9 @@ export class CounterComponent {
   @Output() valueChange = new EventEmitter<number>();
   @Input() label = '';
 }
+
+@Component({ selector: 'app-size', template: '' })
+export class SizeComponent {
+  @Input({ required: true }) size = 0;
+  @Output() sizeChange = new EventEmitter<number>();
+}

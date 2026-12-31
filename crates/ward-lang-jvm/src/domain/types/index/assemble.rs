@@ -5,6 +5,7 @@ use super::Dialect;
 use super::entry::{FileEntry, StoredClass};
 use crate::domain::types::classes::{Classes, JvmLibrary};
 use crate::domain::types::model::JvmClass;
+use crate::domain::types::opaque::{Declaration, Declarations};
 use crate::domain::types::source;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
@@ -71,7 +72,7 @@ struct Winner {
 /// name, the class of the file 0.12.x's `ProjectJvmSources` would have read wins:
 /// `<root>/<package>/<TopLevel>.java`, then the `.kt` in the same root, roots in path order; then the
 /// first other file by path.
-fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages, callables: &[DeclaredCallable]) -> Classes {
+fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages, callables: &[DeclaredCallable]) -> (Classes, Declarations) {
     let mut found: BTreeMap<String, Winner> = BTreeMap::new();
     for (path, dialect, entry) in files {
         for stored in &entry.classes {
@@ -85,9 +86,11 @@ fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &File
             }
         }
     }
-    let digest = digest(library.digest(), &found, callables);
+    let declared: Vec<&Declaration> = files.iter().flat_map(|(.., entry)| &entry.declarations).collect();
+    let digest = digest(library.digest(), &found, &declared, callables);
+    let declarations = Declarations::new(declared.into_iter(), found.keys().map(String::as_str));
     let classes = found.into_iter().map(|(name, winner)| (name, winner.class)).collect();
-    Classes::new(Arc::clone(library), classes, digest)
+    (Classes::new(Arc::clone(library), classes, digest), declarations)
 }
 
 /// The winner for the class `stored`, with the annotations `annotations` of its package; only a Java
@@ -102,22 +105,27 @@ fn winner(rank: SourceRank, stored: &StoredClass, annotations: &[String]) -> Win
     Winner { rank, class, digest: stored.digest.clone(), added }
 }
 
-/// The classes of the project's files `files`, Java before Kotlin and each in path order, and the
-/// annotations of their packages.
-pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages, ProjectCallables) {
+/// The classes of the project's files `files`, Java before Kotlin and each in path order, the
+/// annotations of their packages, what their declarations say of the text of objects and what the
+/// files declare for calls.
+pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages, Declarations, ProjectCallables) {
     let packages = package_scopes(files);
     let callables: Vec<DeclaredCallable> = files.iter().flat_map(|(_, _, entry)| entry.callables.iter().cloned()).collect();
-    let classes = project_classes(library, files, &packages, &callables);
-    (classes, packages, ProjectCallables::new(callables))
+    let (classes, declarations) = project_classes(library, files, &packages, &callables);
+    (classes, packages, declarations, ProjectCallables::new(callables))
 }
 
 /// The digest of the project classes, from the digests of the classes as their files read them and
-/// what their packages add to them, what the files declare for calls, and of what the library is read from.
-fn digest(library: u64, found: &BTreeMap<String, Winner>, callables: &[DeclaredCallable]) -> String {
+/// what their packages add to them, of the declarations that the classes do not show, of what the
+/// files declare for calls, and of what the library is read from.
+fn digest(library: u64, found: &BTreeMap<String, Winner>, declared: &[&Declaration], callables: &[DeclaredCallable]) -> String {
     let mut text = format!("{library}\n");
     for (name, winner) in found {
         // Writing to a String cannot fail.
         let _ = writeln!(text, "{name:?} {} {:?}", winner.digest, winner.added);
+    }
+    for declaration in declared.iter().filter(|declaration| declaration.is_news()) {
+        let _ = writeln!(text, "{declaration:?}");
     }
     let _ = writeln!(text, "{callables:?}");
     sha256(&text)

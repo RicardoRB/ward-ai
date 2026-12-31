@@ -3,12 +3,12 @@
 [[rules]]
 id = "ward:typescript/no-nested-promises"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-flattenable-chain"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression _ '.' #then) (arguments .. (^ (singleExpression (singleExpression _ '.' #then) arguments)) ..))",
@@ -19,12 +19,12 @@ message = "a promise callback starts another promise chain; return the inner pro
 [[rules]]
 id = "ward:javascript/no-nested-promises"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-flattenable-chain"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression _ '.' #then) (arguments .. (^ (singleExpression (singleExpression _ '.' #then) arguments)) ..))",

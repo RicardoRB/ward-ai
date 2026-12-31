@@ -84,14 +84,34 @@ fn useless_references(pattern: &[char]) -> Vec<String> {
         .filter(|reference| {
             scan.groups
                 .get(&reference.number)
-                .is_some_and(|group| useless(group, reference))
+                .is_some_and(|group| useless(group, reference, reads_backwards(pattern, group, reference)))
         })
         .map(|reference| reference.text.clone())
         .collect()
 }
 
-fn useless(group: &Group, reference: &Reference) -> bool {
-    group.open > reference.index
+/// Whether the innermost assertion that holds both the group and the reference is a lookbehind,
+/// which matches from right to left, so that a group written after its reference has a value.
+fn reads_backwards(pattern: &[char], group: &Group, reference: &Reference) -> bool {
+    let shared = group.path.iter().zip(&reference.path).take_while(|(left, right)| left.0 == right.0);
+    shared
+        .filter_map(|(level, _)| level.0)
+        .filter_map(|open| assertion_direction(pattern.get(open + 1..)?))
+        .last()
+        .unwrap_or(false)
+}
+
+/// Whether the parenthesis that `after` follows opens a lookbehind (true) or a lookahead (false).
+fn assertion_direction(after: &[char]) -> Option<bool> {
+    match after {
+        ['?', '=' | '!', ..] => Some(false),
+        ['?', '<', '=' | '!', ..] => Some(true),
+        _ => None,
+    }
+}
+
+fn useless(group: &Group, reference: &Reference, backwards: bool) -> bool {
+    !backwards && group.open > reference.index
         || group.close.is_some_and(|close| close > reference.index) && group.open < reference.index
         || divergent(&group.path, &reference.path)
 }

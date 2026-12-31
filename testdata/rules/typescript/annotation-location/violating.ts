@@ -1,5 +1,7 @@
 @Component({ selector: 'app' }) export class First {
-  @Input() name = '';
   @Output()
   changed = 1;
+}
+class Grid {
+  @Input @Hidden name = "";
 }

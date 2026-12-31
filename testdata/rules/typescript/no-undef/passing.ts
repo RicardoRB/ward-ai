@@ -84,3 +84,4 @@ export class Holder2<const Parts extends readonly unknown[]> {
 export function pair<in out A, const B extends A>(left: A, right: B): [A, B] {
   return [left, right];
 }
+export const probed = typeof featureFlag === 'undefined' ? null : 1;

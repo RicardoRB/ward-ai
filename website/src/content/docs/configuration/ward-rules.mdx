@@ -144,10 +144,15 @@ monorepo each use their own:
 | TypeScript, JavaScript | the lower bound of `engines.node` in `package.json` |
 | C# | `LangVersion` of the `.csproj` or `Directory.Build.props`, else the default of its lowest `TargetFramework` (`net8.0` is C# 12) |
 | Swift | `// swift-tools-version` of `Package.swift` |
-| Rust | `rust-version` of `Cargo.toml`, else what its `edition` needs at least (2021 is Rust 1.56) |
+| Rust | `rust-version` of the package in `Cargo.toml`, or of the workspace when the package inherits it |
 
 A rule whose version condition cannot be decided, because no build file declares a version, reports
 nothing, and `RUST_LOG=ward=debug` shows `event=target-version-unknown` with the rule and the file.
+
+Rust is the exception. A Rust rule that advises an API or a syntax of a later release, such as
+`ward:rust/manual-div-ceil` (`div_ceil`, Rust 1.73), reports nothing only when the package states a
+`rust-version` older than that release. A package that states none, or a value that Cargo does not
+accept (`1.x`, `1.*`, a pre-release), is reported; the `edition` is not read as a version.
 
 The top-level `[target-version]` table sets the version of a language for the whole project and
 replaces what the build files say. A language is `java`, `kotlin`, `typescript`, `javascript`,

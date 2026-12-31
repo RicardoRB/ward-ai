@@ -14,6 +14,9 @@ const OPEN: [&str; 10] = ["string", "number", "bigint", "symbol", "object", "any
 /// The generic types whose values are objects.
 const OPEN_GENERICS: [&str; 6] = ["Array<", "ReadonlyArray<", "Record<", "Map<", "Set<", "Promise<"];
 
+/// The most strings a template literal type is read as.
+const MAX_TEMPLATE_VALUES: usize = 64;
+
 /// The values a type holds.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Domain {
@@ -80,9 +83,41 @@ impl Types<'_, '_> {
             "boolean" => Domain::Finite(BTreeSet::from(["b:true".to_owned(), "b:false".to_owned()])),
             "void" => one("undefined"),
             "never" => Domain::Finite(BTreeSet::new()),
+            _ if part.starts_with('`') && part.contains("${") => self.template(part),
             _ if is_open(part) => Domain::Open,
             _ => literal(part).map_or_else(|| self.named(part), |key| one(&key)),
         }
+    }
+
+    /// The strings of a template literal type whose every placeholder has a few literal values;
+    /// open otherwise.
+    fn template(&self, written: &str) -> Domain {
+        let Some(mut rest) = written.strip_prefix('`').and_then(|rest| rest.strip_suffix('`')) else {
+            return Domain::Open;
+        };
+        let mut values = vec![String::new()];
+        while let Some((literal, tail)) = rest.split_once("${") {
+            let Some((held, after)) = tail.split_once('}') else {
+                return Domain::Open;
+            };
+            let Some(choices) = self.choices(&self.context.written().written_out(held)) else {
+                return Domain::Open;
+            };
+            values = values.iter().flat_map(|value| choices.iter().map(move |choice| format!("{value}{literal}{choice}"))).collect();
+            if values.len() > MAX_TEMPLATE_VALUES {
+                return Domain::Open;
+            }
+            rest = after;
+        }
+        Domain::Finite(values.into_iter().map(|value| format!("s:{value}{rest}")).collect())
+    }
+
+    /// The texts that a placeholder of the type `held` can give.
+    fn choices(&self, held: &str) -> Option<Vec<String>> {
+        let Domain::Finite(found) = self.text(held) else {
+            return None;
+        };
+        found.iter().map(|key| key.strip_prefix("s:").or_else(|| key.strip_prefix("n:")).or_else(|| key.strip_prefix("b:")).map(str::to_owned)).collect()
     }
 
     /// An enum, a member of one, a class or an interface.
@@ -109,7 +144,6 @@ fn is_open(part: &str) -> bool {
         || part.starts_with(['{', '['])
         || part.starts_with("readonly ")
         || part.contains("=>")
-        || (part.starts_with('`') && part.contains("${"))
         || OPEN_GENERICS.iter().any(|prefix| part.starts_with(prefix))
         || ["string&", "string &", "(string&", "(string &"].iter().any(|prefix| part.starts_with(prefix))
 }
