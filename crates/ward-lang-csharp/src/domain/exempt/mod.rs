@@ -4,7 +4,6 @@
 
 mod compared;
 mod declaration;
-mod test_method;
 
 use super::query::{path_to, translated};
 use super::scopes::CSharpScopes;
@@ -32,8 +31,6 @@ pub enum Exemption {
     AttributeProperty,
     /// The code is translated by a query provider, not run.
     Translated,
-    /// The name is that of a test method.
-    TestMethodName,
 }
 
 impl Exemption {
@@ -49,7 +46,6 @@ impl Exemption {
             "derived-attribute" => Self::DerivedAttribute,
             "attribute-property" => Self::AttributeProperty,
             "translated" => Self::Translated,
-            "test-method-name" => Self::TestMethodName,
             _ => return None,
         })
     }
@@ -57,7 +53,7 @@ impl Exemption {
     /// The facts the exemption reads, when it reads any.
     fn need(self) -> Option<FactNeed> {
         let (kinds, facts): (&'static [&'static str], &'static [FactKind]) = match self {
-            Self::DerivedAttribute | Self::AttributeProperty | Self::TestMethodName => (&["class_declaration"], &[FactKind::Members]),
+            Self::DerivedAttribute | Self::AttributeProperty => (&["class_declaration"], &[FactKind::Members]),
             Self::Translated => (&["primary_expression", "expression"], &[FactKind::Type]),
             Self::ComparedOnly | Self::ComparedOnlyOfTheLine | Self::BaseDisposeInHelper | Self::RunsOnce | Self::ConstantText => return None,
         };
@@ -98,7 +94,6 @@ impl Exempted {
                 Exemption::DerivedAttribute => declaration::derived(&path, types),
                 Exemption::AttributeProperty => declaration::in_attribute_class(&path, types),
                 Exemption::Translated => translated(&path, types),
-                Exemption::TestMethodName => test_method::names_one(root, &path, types),
             }
         });
         found
