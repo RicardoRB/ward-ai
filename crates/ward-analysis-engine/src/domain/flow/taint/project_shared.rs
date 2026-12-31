@@ -20,7 +20,7 @@ use super::{bound_getters, validating};
 use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowName, FlowSiteKind};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowName, FlowSite, FlowSiteKind};
 
 /// The parts of the project-wide pass over one set of graphs.
 #[derive(Debug)]
@@ -78,6 +78,60 @@ pub(super) struct EveryGraph {
     pub(super) rest: Vec<usize>,
     /// The places of the sites of the marked graphs of `rest`, by their place in it.
     pub(super) places: Places,
+    /// What the marks for no rule change of each graph of the project, by its place.
+    changes: Vec<Change>,
+}
+
+/// What the marks for no rule change of a graph.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Change {
+    /// Nothing: the marked graph is the graph.
+    Nothing,
+    /// Only calls say that they are not followed, which no entry matches them by.
+    Unfollowed,
+    /// Something else.
+    Other,
+}
+
+impl Change {
+    fn of(marked: &ControlFlowGraph, original: &ControlFlowGraph) -> Self {
+        if marked == original {
+            Self::Nothing
+        } else if only_unfollowed(marked, original) {
+            Self::Unfollowed
+        } else {
+            Self::Other
+        }
+    }
+}
+
+impl EveryGraph {
+    /// Whether the marks for no rule leave the graph at `at` of the project as it is.
+    pub(super) fn is_unmarked(&self, at: usize) -> bool {
+        self.changes.get(at) == Some(&Change::Nothing)
+    }
+
+    /// Whether an entry matches the same sites of the graph at `at` of the project as of its marked
+    /// graph.
+    pub(super) fn matches_as_marked(&self, at: usize) -> bool {
+        self.changes.get(at).is_some_and(|change| *change != Change::Other)
+    }
+}
+
+/// Whether `marked` is `original` with nothing but calls marked as not followed.
+fn only_unfollowed(marked: &ControlFlowGraph, original: &ControlFlowGraph) -> bool {
+    let same_site = |marked: &FlowSite, original: &FlowSite| {
+        let FlowSite { kind, name, qualifier, receiver_type, annotations, arguments, span } = marked;
+        (kind, name, qualifier, receiver_type, arguments, span) == (&original.kind, &original.name, &original.qualifier, &original.receiver_type, &original.arguments, &original.span)
+            && annotations.iter().filter(|note| *note != unfollowed::MARK).eq(original.annotations.iter())
+    };
+    let same_block = |(marked, original): (&BasicBlock, &BasicBlock)| {
+        (marked.id, &marked.nodes, &marked.successors, &marked.accesses) == (original.id, &original.nodes, &original.successors, &original.accesses)
+            && marked.sites.len() == original.sites.len()
+            && marked.sites.iter().zip(&original.sites).all(|(marked, original)| same_site(marked, original))
+    };
+    (marked.body(), marked.span(), marked.entry(), marked.exit(), marked.blocks().len()) == (original.body(), original.span(), original.entry(), original.exit(), original.blocks().len())
+        && marked.blocks().iter().zip(original.blocks()).all(same_block)
 }
 
 /// Where a site is: its graph among those of its `Places`, its block and its place in the block.
@@ -244,12 +298,17 @@ impl ProjectShared {
             self.methods().positions.iter().for_each(|at| of_method[*at] = true);
             let rest: Vec<usize> = (0..of_method.len()).filter(|at| !of_method[*at]).collect();
             let mut places = Places::default();
+            let mut changes = vec![Change::Other; parts.graphs.len()];
             marking(parts, &baseline(false), true, |marker| {
                 for (unit, at) in rest.iter().enumerate() {
-                    places.add(unit, &marker.mark(&parts.graphs[*at]), &parts.graphs[*at]);
+                    let marked = marker.mark(&parts.graphs[*at]);
+                    places.add(unit, &marked, &parts.graphs[*at]);
+                    changes[*at] = Change::of(&marked, &parts.graphs[*at]);
                 }
             });
-            EveryGraph { rest, places }
+            let of = |wanted: Change| rest.iter().filter(|at| changes[**at] == wanted).count();
+            log::debug!("event=taint-project-shared rest={} unchanged={} unfollowed={}", rest.len(), of(Change::Nothing), of(Change::Unfollowed));
+            EveryGraph { rest, places, changes }
         })
     }
 

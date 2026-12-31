@@ -33,12 +33,13 @@ struct Touched {
     marked: BTreeMap<usize, ControlFlowGraph>,
 }
 
-/// What `spec` changes of the graphs of `places`, whose marked graph `shared_at` gives and whose
-/// graph as it was is the one of `shared` at `position`.
-fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places: &Places, shared_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, position: impl Fn(usize) -> usize) -> Touched {
+/// What `spec` changes of the graphs of `places`, whose marked graph `shared_at` gives, whose
+/// graph as it was is the one of `shared` at `position` and whose sites `read_at` gives as the
+/// marked graph has them for a match.
+fn touched<'g>(shared: &'g ProjectShared, spec: &TaintSpec, flows: bool, places: &Places, shared_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, read_at: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, position: impl Fn(usize) -> usize) -> Touched {
     let mut found = Touched::default();
     let mut followed: BTreeMap<usize, Vec<Place>> = BTreeMap::new();
-    for place in matched(spec, places, &shared_at) {
+    for place in matched(spec, places, &read_at) {
         found.units.insert(place.unit);
         if place.unfollowed {
             followed.entry(place.unit).or_default().push(place);
@@ -124,7 +125,8 @@ struct Summarized<'a> {
 pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool, pass: Option<Pass<'_, '_>>) -> ProjectAnalysis {
     let spec = &bound_getters::extended(declared, || shared.parts().bound());
     let methods = shared.methods();
-    let found = touched(shared, spec, flows, &methods.places, |unit| Cow::Borrowed(&methods.graphs[unit]), |unit| methods.positions[unit]);
+    let held = |unit: usize| Cow::Borrowed(&methods.graphs[unit]);
+    let found = touched(shared, spec, flows, &methods.places, held, held, |unit| methods.positions[unit]);
     let changed: BTreeMap<usize, LocalMethod> = methods
         .methods
         .values()
@@ -161,8 +163,10 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
 fn follow(shared: &ProjectShared, rounds: &Rounds<'_>, changed: &BTreeMap<usize, LocalMethod>, history: &History, result: &mut Summarized<'_>) {
     marking(shared.parts(), &baseline(false), true, |marker| {
         let (methods, every, graphs) = (shared.methods(), shared.every(), shared.parts().graphs());
-        let mark = |at: usize| Cow::Owned(marker.mark(&graphs[at]));
-        let rest = touched(shared, result.spec, true, &every.places, |unit| mark(every.rest[unit]), |unit| every.rest[unit]);
+        // a graph that the marks leave as it is is not marked again
+        let mark = |at: usize| if every.is_unmarked(at) { Cow::Borrowed(&graphs[at]) } else { Cow::Owned(marker.mark(&graphs[at])) };
+        let read = |at: usize| if every.matches_as_marked(at) { Cow::Borrowed(&graphs[at]) } else { mark(at) };
+        let rest = touched(shared, result.spec, true, &every.places, |unit| mark(every.rest[unit]), |unit| read(every.rest[unit]), |unit| every.rest[unit]);
         // the graphs of the rule that are held; every other one is marked where it is read
         let mut held: HashMap<usize, &ControlFlowGraph> = methods.positions.iter().copied().zip(&methods.graphs).collect();
         held.extend(rest.marked.iter().map(|(unit, graph)| (every.rest[*unit], graph)));

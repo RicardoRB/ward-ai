@@ -717,3 +717,30 @@ fn the_graphs_that_read_a_tainted_field_of_their_class_or_of_another_are_read() 
         reads_the_field_reader(&other, "Holder");
     }
 }
+
+#[test]
+fn only_a_graph_that_the_marks_for_no_rule_change_is_marked_again() {
+    let respond = Body::new("lib#respond(1)")
+        .parameter("r")
+        .state(|statement| {
+            let at = statement.word("type");
+            statement.sites.push(site(FlowSiteKind::ContentType, "text/plain", "r", at));
+        })
+        .graph();
+    let help = Body::new("lib#help(0)").call("log", &[]).graph();
+    // no graph calls these, so they are no reached method's
+    let plain = Body::new("app#plain(0)").call("log", &[]).graph();
+    let calling = Body::new("app#calling(0)").call("other.help", &[]).graph();
+    let typed = Body::new("app#typed(1)").parameter("res").call("lib.respond", &["res"]).graph();
+    let graphs = vec![respond, help, plain, calling, typed, Body::new("top#main(0)").call("lib.respond", &["x"]).call("lib.help", &[]).graph()];
+    let shared = ProjectShared::of(graphs.clone());
+    let every = shared.every();
+    let at = |body: &str| graph_of(&graphs, body).0;
+    assert!(every.is_unmarked(at("app#plain(0)")) && every.matches_as_marked(at("app#plain(0)")));
+    assert!(!every.is_unmarked(at("app#calling(0)")), "its call is marked as not followed");
+    assert!(every.matches_as_marked(at("app#calling(0)")), "which no entry matches it by");
+    assert!(!every.is_unmarked(at("app#typed(1)")) && !every.matches_as_marked(at("app#typed(1)")), "the call of a typing method adds a site");
+    // a rule whose entry matches the added site, the marked call or nothing gives what it gives alone
+    let typing = spec(vec![source("input")], vec![entry(FlowSiteKind::ContentType, "text/plain"), sink("help")]);
+    agree(&graphs, &typing, true);
+}
