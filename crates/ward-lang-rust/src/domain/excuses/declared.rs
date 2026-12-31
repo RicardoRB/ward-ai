@@ -51,7 +51,7 @@ impl Typer {
 /// The type that the `impl` around the node is for.
 fn implemented(above: &[&SyntaxNode]) -> Option<String> {
     let block = above.iter().rev().find(|one| matches!(one.kind.as_str(), "traitImpl" | "inherentImpl"))?;
-    child(block, "type_").map(text)
+    child(block, "type_").map(type_text)
 }
 
 fn state(names: &mut Names, key: String, ty: Option<String>) {
@@ -75,28 +75,28 @@ impl Declared {
             _ => None,
         };
         if let (Some(names), Some(id), Some(ty)) = (target, child(node, "identifier"), child(node, "type_")) {
-            state(names, name(id), Some(text(ty)));
+            state(names, name(id), Some(type_text(ty)));
         }
         match node.kind.as_str() {
             "structStruct" => self.structure(node, all(node, "structField").into_iter().filter_map(|field| {
-                Some((name(child(field, "identifier")?), child(field, "type_").map(text)))
+                Some((name(child(field, "identifier")?), child(field, "type_").map(type_text)))
             })),
             "tupleStruct" => {
                 for (index, field) in all(node, "tupleField").into_iter().enumerate() {
-                    state(&mut self.fields, index.to_string(), child(field, "type_").map(text));
+                    state(&mut self.fields, index.to_string(), child(field, "type_").map(type_text));
                 }
                 self.structure(node, all(node, "tupleField").into_iter().enumerate().map(|(index, field)| {
-                    (index.to_string(), child(field, "type_").map(text))
+                    (index.to_string(), child(field, "type_").map(type_text))
                 }));
             }
             "typeAlias" => {
                 if let (Some(id), Some(ty)) = (child(node, "identifier"), child(node, "type_")) {
-                    state(&mut self.aliases, name(id), Some(text(ty)));
+                    state(&mut self.aliases, name(id), Some(type_text(ty)));
                 }
             }
             "function_" => {
                 if let Some(id) = child(node, "identifier") {
-                    let ty = child(node, "functionReturnType").and_then(|one| child(one, "type_")).map(text);
+                    let ty = child(node, "functionReturnType").and_then(|one| child(one, "type_")).map(type_text);
                     state(&mut self.returns, name(id), ty);
                 }
             }
@@ -133,11 +133,15 @@ impl Declared {
             "letStatement" => self.let_statement(node, names),
             "functionParamPattern" | "closureParam" => {
                 let ty = child(node, "type_");
-                let known = ty.map(text).or_else(|| offered.remove(&place(node)));
+                let known = ty.map(type_text).or_else(|| offered.remove(&place(node)));
                 bind_pattern(child(node, "pattern").or_else(|| child(node, "patternNoTopAlt")), ty, known, names)
             }
             "iteratorLoopExpression" => for_loop(self, node, names),
             "identifierPattern" => bind_pattern(Some(node), None, None, names),
+            "structPatternField" => {
+                shorthand(node, names);
+                None
+            }
             "expression" => {
                 offer_items(self, node, names, offered);
                 None
@@ -153,7 +157,7 @@ impl Declared {
     fn let_statement<'a>(&self, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
         let pattern = child(node, "patternNoTopAlt");
         let written = child(node, "type_");
-        let ty = written.map(text).or_else(|| {
+        let ty = written.map(type_text).or_else(|| {
             let value = child(node, "expression")?;
             self.type_of(value, names)
         });
@@ -176,7 +180,7 @@ impl Declared {
             [base, dot, member] if text(dot) == "." && matches!(member.kind.as_str(), "identifier" | "tupleIndex") => {
                 self.field(base, &name(member), locals)
             }
-            [_, keyword, ty] if text(keyword) == "as" => Some(text(ty)),
+            [_, keyword, ty] if text(keyword) == "as" => Some(type_text(ty)),
             [receiver, dot, segment, ..] if text(dot) == "." && segment.kind == "pathExprSegment" => {
                 self.returned_by(receiver, segment, locals)
             }
@@ -212,8 +216,8 @@ impl Declared {
             "len" | "capacity" | "count" => "usize",
             "to_string" => "String",
             "to_lowercase" | "to_uppercase"
-                if self.type_of(receiver, locals).is_none_or(|ty| head(&ty) != "char") => "String",
-            "replace" | "replacen" if self.type_of(receiver, locals).is_some_and(|ty| matches!(head(&ty), "str" | "String")) => {
+                if self.type_of(receiver, locals).is_none_or(|ty| string_like(&ty)) => "String",
+            "replace" | "replacen" if self.type_of(receiver, locals).is_some_and(|ty| string_like(&ty)) => {
                 "String"
             }
             "join" if self.type_of(receiver, locals).is_some_and(|ty| matches!(head(&ty), "[" | "Vec")) => "String",
@@ -263,12 +267,20 @@ fn offer_items(declared: &Declared, node: &SyntaxNode, names: &Names, offered: &
     let [receiver, dot, segment, _, arguments, ..] = node.children.as_slice() else { return };
     let adapter = text(dot) == "."
         && find(segment, "identifier").is_some_and(|one| PER_ITEM.contains(&name(one).as_str()));
-    let Some(parameter) = find(arguments, "closureExpression").and_then(|one| find(one, "closureParam")) else {
+    let Some(parameter) = argument_closure(arguments).and_then(|one| child(child(one, "closureParameters")?, "closureParam")) else {
         return;
     };
     if adapter && let Some(item) = item_of(declared, receiver, names) {
         offered.insert(place(parameter), item);
     }
+}
+
+/// The closure that is itself an argument of the call, not one inside another call or closure of an argument.
+fn argument_closure(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
+    children(arguments, "expression").find_map(|argument| match argument.children.as_slice() {
+        [only] if only.kind == "closureExpression" => Some(only),
+        _ => None,
+    })
 }
 
 fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<String> {
@@ -397,6 +409,17 @@ fn number(written: &str) -> &str {
     suffix.unwrap_or(if float { "f64" } else { INTEGER })
 }
 
+/// The names that the field patterns below `node` without a `:` bind, such as `x` of `P { x }`, of no known type.
+fn shorthand(node: &SyntaxNode, names: &mut Names) {
+    if node.kind == "structPatternField" && !node.children.iter().any(|one| text(one) == ":") {
+        if let Some(bound) = find(node, "identifier") {
+            state(names, name(bound), None);
+        }
+        return;
+    }
+    node.children.iter().for_each(|below| shorthand(below, names));
+}
+
 /// Binds the names of `pattern` to `ty`, giving each part of a tuple pattern its part of a written tuple type.
 /// Returns the pattern, so that the walk does not bind it again as unknown.
 fn bind_pattern<'a>(
@@ -406,6 +429,7 @@ fn bind_pattern<'a>(
     names: &mut Names,
 ) -> Option<&'a SyntaxNode> {
     let pattern = pattern?;
+    shorthand(pattern, names);
     if let Some(tuple) = find(pattern, "tuplePattern") {
         let parts = child(tuple, "tuplePatternItems").map(|items| children(items, "pattern").collect::<Vec<_>>());
         let types = written.and_then(|ty| find(ty, "tupleType")).map(|ty| children(ty, "type_").collect::<Vec<_>>());
@@ -422,6 +446,24 @@ fn bind_pattern<'a>(
         state(names, name(bound), ty.filter(|_| whole));
     }
     Some(pattern)
+}
+
+/// The text of a written type without its lifetimes, which would otherwise join the name that follows them.
+pub(super) fn type_text(node: &SyntaxNode) -> String {
+    if node.kind == "lifetime" {
+        String::new()
+    } else if node.children.is_empty() {
+        text(node)
+    } else {
+        node.children.iter().map(type_text).collect()
+    }
+}
+
+/// `str`, `String` or a `Cow` of one of them.
+fn string_like(ty: &str) -> bool {
+    let held = referred(ty).split_once("Cow<").filter(|(path, _)| path.is_empty() || path.ends_with("::"));
+    let held = held.and_then(|(_, rest)| rest.strip_suffix('>')).map_or(ty, |rest| rest.trim_start_matches(','));
+    matches!(head(held), "str" | "String")
 }
 
 /// The written type without references, lifetimes and the smart pointers that deref to what they hold.

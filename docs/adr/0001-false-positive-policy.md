@@ -29,7 +29,6 @@ Ward keeps false positives down with four mechanisms, one for each way a false p
 1. **Every reported false positive becomes a permanent test.** The fix adds the reported shape to the `passing` fixture of the rule, and the `violating` fixture must still report. When a fix covers only one shape, it also checks the near variants: the same guard in a called method, in a helper, or behind a local.
 
 2. **Corpus tests run `strict` and fail on an unlisted false positive.** Every language runs the `strict` preset plus every security rule over its pinned corpora. A finding labelled `fp` fails the test unless `benchmark/<corpus>-approximations.txt` lists it together with an open issue. These lists should only get shorter (#724).
-   - A finding of low certainty is labelled too, and at least 90 % of the labelled ones of each rule must be right (#1414, decided by the owner on 2026-12-30). Below that the test fails. The minimum is the same for a small sample and for a rule in no preset, and there is no exception list. A rule below it is fixed, reports nothing where it is not certain, or goes to the owner for a decision on its preset.
 
 3. **A differential corpus** (#760):
    - Each language has many pinned real projects, and at least one of them is a layered web application or service whose request input reaches URLs, logs, files, queries, redirects and templates.

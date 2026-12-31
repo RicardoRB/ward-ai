@@ -19,13 +19,14 @@ fn excused_versioned(excuse: Excuse, need: lints::Need) -> CheckFactory {
 }
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let excuses: [(&str, Excuse); 23] = [
+    let excuses: [(&str, Excuse); 24] = [
         ("rust-as-ptr-cast-mut", excuses::as_ptr_cast_mut),
         ("rust-assign-op-pattern", excuses::assign_op_pattern),
         ("rust-explicit-iter-loop", excuses::explicit_iter_loop),
         ("rust-filter-map-bool-then", excuses::filter_map_bool_then),
         ("rust-explicit-outlives-requirements", excuses::explicit_outlives_requirements),
         ("rust-get-unwrap", excuses::get_unwrap),
+        ("rust-insecure-random", excuses::insecure_random),
         ("rust-iter-count", excuses::iter_count),
         ("rust-macro-metavars-in-unsafe", excuses::macro_metavars_in_unsafe),
         ("rust-manual-bit-width", excuses::manual_bit_width),
