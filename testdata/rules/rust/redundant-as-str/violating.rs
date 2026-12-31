@@ -21,3 +21,12 @@ fn made(value: u32) {
     let label = format!("{value}");
     let _ = label.as_str().is_empty();
 }
+
+fn made_by_methods(name: &str, parts: Vec<String>) {
+    let lower = name.to_lowercase();
+    let _ = lower.as_str().len();
+    let replaced = name.replace('a', "b");
+    let _ = replaced.as_str().len();
+    let joined = parts.join(", ");
+    let _ = joined.as_str().len();
+}

@@ -36,3 +36,8 @@ fn element_of(g: &Vec<Vec<u8>>, s: &str) {
 	}
 	s.as_bytes().get(0).unwrap();
 }
+fn rows_in_a_closure(rows: &Vec<Vec<u8>>) {
+	rows.iter().for_each(|r| {
+		r.get(0).unwrap();
+	});
+}
