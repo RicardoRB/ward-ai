@@ -19,6 +19,13 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
   low certainty. Such a finding needs a Java installation (#1414).
+- `no-base-to-string` no longer reports a value a tagged template receives, which nothing turns into text there;
+  `String.raw` converts it and is still reported (#1415).
+- `no-await-in-loop` no longer reports a read of a stream reader made outside the loop, which takes the chunk
+  after the one before (#1415).
+- `no-empty-interface` no longer reports an exported interface, which another file may add members to by module
+  augmentation; `no-empty-object-type` reports its empty body as before, so a project that selects only
+  `no-empty-interface` no longer hears about exported ones (#1415).
 - The check of a file with many classes or methods is much faster, with the same findings, for
   `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
   `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).

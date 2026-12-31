@@ -174,5 +174,45 @@
       "name": "{ toString: () => string; }",
       "primitive": false
     }
+  },
+  "5:28-5:32": {
+    "members": {
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "name": "number",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ x: number; }",
+      "primitive": false
+    }
+  },
+  "39:22-39:26": {
+    "members": {
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "name": "number",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ x: number; }",
+      "primitive": false
+    }
   }
 }

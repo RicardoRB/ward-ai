@@ -1,6 +1,7 @@
 //! The eslint checks of loops: an await in a loop body and a loop that cannot run twice.
 
 use super::delays::Delays;
+use super::streams::Readers;
 use super::subtests::Subtests;
 use super::tree::{NESTED_BODIES, child_of};
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
@@ -35,7 +36,7 @@ fn repeats(node: &SyntaxNode, index: usize) -> bool {
 /// `await` in a function inside the loop belongs to that function, and the iterated value of a
 /// `for-of` loop is evaluated once. A loop that awaits a delay in what it repeats is sequential on
 /// purpose (rate limit, polling, retry), so its awaits are not reported, and neither is
-/// `await t.test(..)` of `node:test`.
+/// `await t.test(..)` of `node:test` or a read of a stream reader.
 #[derive(Debug, Clone)]
 pub struct AwaitInLoopCheck {
     message: String,
@@ -46,6 +47,7 @@ pub struct AwaitInLoopCheck {
 struct Walk<'t> {
     delays: Delays<'t>,
     subtests: Subtests,
+    readers: Readers,
     /// The test contexts of the functions around the node.
     contexts: Vec<String>,
     pending: Vec<Span>,
@@ -98,7 +100,7 @@ impl<'t> Walk<'t> {
         if !awaiting {
             return false;
         }
-        if !Subtests::awaits(node, &self.contexts) {
+        if !Subtests::awaits(node, &self.contexts) && !self.readers.awaits_read(node) {
             self.pending.push(node.span);
         }
         node.children.get(1).is_some_and(|operand| self.delays.is_delay(operand))
@@ -118,6 +120,7 @@ impl RuleCheck for AwaitInLoopCheck {
         let mut walk = Walk {
             delays: Delays::of(root),
             subtests: Subtests::of(root),
+            readers: Readers::of(root),
             contexts: Vec::new(),
             pending: Vec::new(),
             reported: Vec::new(),

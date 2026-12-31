@@ -15,6 +15,7 @@ pub mod optional_chaining;
 pub mod returns;
 pub mod strict;
 pub mod strings;
+mod streams;
 mod subtests;
 pub mod this_use;
 mod tree;

@@ -212,3 +212,23 @@ test('cases', async (t) => {
     await t.test(`case ${item}`, async () => {});
   }
 });
+async function chunks(body) {
+  const reader = body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return value;
+    }
+  }
+}
+async function lines(sources) {
+  for (const source of sources) {
+    let cursor;
+    cursor = source.getReader();
+    let more = true;
+    while (more) {
+      const { done } = await cursor.read();
+      more = !done;
+    }
+  }
+}
