@@ -42,7 +42,7 @@ pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeS
         .into_iter()
         .filter_map(|one| child(one, "typePath").map(|path| (text(path), child(one, "type_"))))
         .filter(|(path, _)| path.contains("Assign"))
-        .filter_map(|(_, ty)| ty.map(|ty| head(&text(ty)).to_owned()))
+        .filter_map(|(_, ty)| ty.map(|ty| head(&super::declared::type_text(ty)).to_owned()))
         .collect();
     leave_out(root, matched, |node, above| {
         let [left, _, right] = node.children.as_slice() else { return false };
