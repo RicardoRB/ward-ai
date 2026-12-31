@@ -13,3 +13,10 @@ public class Native
     // [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
     private string text = "[DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]";
 }
+
+public class Windows
+{
+    [DllImport("User32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
+    public static extern int First();
+}

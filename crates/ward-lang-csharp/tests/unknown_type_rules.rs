@@ -1,7 +1,9 @@
 //! A rule whose decision depends on a type reports nothing for a type it cannot resolve (#1030),
 //! and never a `high` finding. Every C# rule with capability `Types` runs its first violating
 //! fixture with no type facts and must report exactly the positions of `expected-unknown-type.txt`
-//! in its fixture folder (`line:column:low`), or nothing when it has none.
+//! in its fixture folder (`line:column:low`), or nothing when it has none. The rules of `SYNTACTIC`
+//! decide on what the file says and read a type only to leave a place out, so with no facts they
+//! report what `expected.txt` lists.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,6 +19,13 @@ use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
+
+/// The `Types` rules whose verdict needs no type: the facts only exempt.
+const SYNTACTIC: [&str; 3] = [
+    "ward:csharp/array-property",
+    "ward:csharp/case-conversion-before-comparison",
+    "ward:csharp/unsealed-public-attribute",
+];
 
 fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -86,6 +95,10 @@ fn sorted_keys(result: &RuleRunResult, rule_id: &str) -> Vec<String> {
     keys
 }
 
+fn listed(directory: &Path, name: &str) -> Vec<String> {
+    fs::read_to_string(directory.join(name)).unwrap_or_default().lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect()
+}
+
 #[test]
 fn a_csharp_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
     let rules: Vec<RuleDefinition> = CSHARP_RULE_FILES
@@ -99,13 +112,13 @@ fn a_csharp_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_
     for rule in &rules {
         let directory = repository().join("testdata/rules").join(rule.id().strip_prefix("ward:").expect("ward id"));
         let found = reported(&engine, rule, &directory);
-        let expected: Vec<String> = fs::read_to_string(directory.join("expected-unknown-type.txt"))
-            .unwrap_or_default()
-            .lines()
-            .filter(|line| !line.trim().is_empty())
-            .map(str::to_owned)
-            .collect();
-        if expected.iter().any(|line| !line.ends_with(":low")) || expected != found {
+        let syntactic = SYNTACTIC.contains(&rule.id());
+        let mut expected = listed(&directory, if syntactic { "expected.txt" } else { "expected-unknown-type.txt" });
+        if syntactic {
+            expected = expected.iter().map(|line| if line.ends_with(":low") { line.clone() } else { format!("{line}:high") }).collect();
+            expected.sort();
+        }
+        if (!syntactic && expected.iter().any(|line| !line.ends_with(":low"))) || expected != found {
             failures.push(format!("{}: {found:?} != {expected:?}", rule.id()));
         }
     }

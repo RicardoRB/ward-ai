@@ -3,7 +3,9 @@
 //! projects and files it builds from, serves a page: a call that serves pages, HTML it writes, or a
 //! page file with a call that sends files. It is reported with low certainty when the project may
 //! serve one in a way the check cannot read, or when another file of it names the header, since that
-//! does not show that every response gets it. It is not reported when nothing in it can serve a page.
+//! does not show that every response gets it. It is not reported when nothing in it can serve a page,
+//! or when every page is a view of a controller that carries an attribute of the project which sends
+//! the header with it.
 //!
 //! The check reads a [`Summary`] of each file, which the engine keeps in the cache, and joins them.
 
@@ -12,6 +14,9 @@ mod content;
 mod declared;
 mod development;
 mod evidence;
+mod guard;
+mod header;
+mod literal;
 mod objects;
 mod pipeline;
 mod project;
@@ -71,22 +76,62 @@ fn verdict(projects: &Projects, closure: &Closure, project: &ProjectFiles, files
     let page_files = sources::has_page_file(projects, closure, project);
     // a page file may be a mail template; it is served only where something sends files
     if serving == Serving::Page || page_files && serving == Serving::Files {
+        if guarded(projects, closure, project, files, &members) {
+            return None;
+        }
         // a filter or middleware elsewhere may send the header, though perhaps not on every response
         let named = members.iter().any(|file| file.header);
         return Some(if named { Certainty::Low } else { Certainty::High });
     }
-    let doubt = page_files || closure.doubt || serving >= Serving::Doubt || has_unresolved(&members) || sources::has_unread_source(projects, closure, project, files);
+    let doubt = page_files || closure.doubt || serving >= Serving::Doubt || has_unresolved(&members, &[]) || sources::has_unread_source(projects, closure, project, files);
     doubt.then_some(Certainty::Low)
 }
 
-/// Whether a member does something with the application that no member declares.
-fn has_unresolved(members: &[&Summary]) -> bool {
+/// Whether the header is proven to go with every page: all pages are views, every class that may
+/// render one carries an attribute that sends it, no other file names it and nothing is in doubt.
+fn guarded(projects: &Projects, closure: &Closure, project: &ProjectFiles, files: &BTreeMap<&str, Summary>, members: &[&Summary]) -> bool {
+    let guards: BTreeSet<&String> = members.iter().flat_map(|file| &file.guards).collect();
+    !guards.is_empty()
+        && !closure.doubt
+        && !members.iter().any(|file| file.other_page || file.doubted || file.header && file.guards.is_empty())
+        && !members.iter().any(|file| file.writes.weak || file.writes.strips || file.writes.replaces)
+        && members.iter().map(|file| file.writes.frame_options).sum::<usize>() <= 1
+        && members.iter().map(|file| file.writes.policy).sum::<usize>() <= 1
+        && all_covered(members, &guards)
+        && !has_unresolved(members, tables::NO_PROJECT_PAGE_CALLS)
+        && sources::pages_are_views(projects, closure, project)
+        && !sources::has_unread_source(projects, closure, project, files)
+}
+
+/// Whether there are controllers and each one that is not abstract carries a guard, or has a base
+/// among them that does.
+fn all_covered(members: &[&Summary], guards: &BTreeSet<&String>) -> bool {
+    let controllers: Vec<&guard::Controller> = members.iter().flat_map(|file| &file.controllers).collect();
+    let global_usings: BTreeSet<String> = members.iter().flat_map(|file| file.global_usings.iter().cloned()).collect();
+    let mut covered: BTreeSet<&str> = BTreeSet::new();
+    let carries = |one: &guard::Controller, covered: &BTreeSet<&str>| {
+        guards.iter().any(|full| one.carries(full, &global_usings)) || one.bases.iter().any(|base| covered.contains(base.as_str()))
+    };
+    loop {
+        // A name is covered only when every class of that name is.
+        let next: BTreeSet<&str> = controllers.iter().map(|one| one.name.as_str()).filter(|name| controllers.iter().filter(|one| one.name == *name).all(|one| carries(one, &covered))).collect();
+        if next.len() == covered.len() {
+            break;
+        }
+        covered = next;
+    }
+    !controllers.is_empty() && controllers.iter().all(|one| one.is_abstract || carries(one, &covered))
+}
+
+/// Whether a member does something with the application that no member declares and `known` does
+/// not name.
+fn has_unresolved(members: &[&Summary], known: &[&str]) -> bool {
     let declared = |of: fn(&Summary) -> &BTreeSet<String>| members.iter().flat_map(|file| of(file)).collect::<BTreeSet<_>>();
     let extensions = declared(|file| &file.extensions);
     let takers = declared(|file| &file.takers);
     let types = declared(|file| &file.types);
     members.iter().any(|file| {
-        !file.unknown.iter().all(|name| extensions.contains(name))
+        !file.unknown.iter().all(|name| extensions.contains(name) || known.contains(&name.as_str()))
             || !file.handed.iter().all(|name| takers.contains(name))
             || !file.middleware.iter().all(|name| types.contains(name))
     })
@@ -133,6 +178,9 @@ fn read(root: &SyntaxNode) -> Summary {
     let values = Values::of(root);
     let mut found = Summary { startup: startup.then_some(root.span), header, types: values.types.clone(), ..Summary::default() };
     declared::collect(root, &mut found);
+    let literals = literal::Literals::of(root);
+    guard::collect(root, &literals, &mut found);
+    found.writes = header::Writes::of(root, &literals);
     evidence::read(root, &Objects::of(root, startup), &values, found)
 }
 

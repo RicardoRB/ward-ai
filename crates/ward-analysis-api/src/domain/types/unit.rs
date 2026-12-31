@@ -1,7 +1,7 @@
 //! The type facts of one file, looked up by span.
 
 use super::asked::{AskedSpans, OwnSpans};
-use super::facts::{Lambdas, CallTarget, ConstantValue, FieldRef, More, BuildTargets, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{CallTarget, ConstantValue, FieldRef, More, BuildTargets, Lambdas, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;

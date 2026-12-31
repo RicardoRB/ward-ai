@@ -16,3 +16,11 @@ public class Chars
         return at + dot + (onlyWithAProject ? 1 : other ?? 0);
     }
 }
+
+public class InMemory
+{
+    public void Find(System.Collections.Generic.List<string> names)
+    {
+        var at = names.Where(n => n.IndexOf("a") > 0); // stays
+    }
+}

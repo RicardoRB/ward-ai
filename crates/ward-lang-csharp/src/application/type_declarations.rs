@@ -9,7 +9,7 @@ use ward_analysis_api::application::sha256;
 /// The kind of entry, which keeps its keys apart from those of other entries.
 const KIND: &str = "csharp-declarations";
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "2";
+const FORMAT: &str = "4";
 
 /// The entries of the declarations of files, for one release of the engine.
 #[derive(Debug, Clone)]

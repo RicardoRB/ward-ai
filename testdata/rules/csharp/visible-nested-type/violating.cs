@@ -4,7 +4,11 @@ public class Outer
     {
     }
 
-    protected struct Pair
+    public struct Builder
+    {
+    }
+
+    public class Builders
     {
     }
 }

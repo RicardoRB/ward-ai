@@ -157,6 +157,25 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
   in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors, `;` after an enum or protocol member and a
   byte order mark (#1415).
+- `ward:csharp/missing-frame-protection` no longer reports a web application whose every page is a view of a
+  controller that carries an `ActionFilterAttribute` of the project whose `OnResultExecuting` writes
+  `X-Frame-Options` or `frame-ancestors` for each view (#1415). Any other page, a controller without the attribute
+  or any other form of the filter keeps the finding.
+- C# rules no longer report places where the reported form is not a fault (#1415):
+  - `ward:csharp/dispose-without-base-call`: a method of the class that the override calls calls `base.Dispose`.
+  - `weak-cipher` and `weak-tls-protocol`: the mode or protocol is only compared, tested as a flag or removed.
+  - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
+    outside any condition.
+  - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file.
+  - `exception-standard-constructors-missing`: the three constructors exist with another access level.
+  - `visible-nested-type`: `protected` types and nested classes named `Builder`.
+  - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
+  - `unsealed-public-attribute`: another class of the project derives from the attribute.
+  - `array-property`: properties of attribute classes.
+  - `single-character-string-argument` and `case-conversion-before-comparison`: lambdas and queries that are
+    translated, on an `IQueryable` or `DbSet`, or declared as `Expression<...>`.
+  - `constant-array-argument`: static initializers and static constructors, which run once.
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer
