@@ -2,6 +2,7 @@
 //! depends on what the summaries of other files say (the names that literals give to loaders, the
 //! bases of classes, the instances a module binds, the modules that exist).
 use crate::edited_project::{Edit, Project};
+use crate::ward_run::{parse_report, run_check_with};
 
 /// A step: its name, one edit of a file that holds no finding, and the findings after it, each
 /// as `file rule name`.
@@ -268,4 +269,51 @@ fn a_comment_in_another_file_changes_no_unused_finding() {
             ("a comment that spells the unused names", Edit::Prepend("app/schedule.py", "# \"app.worker.orphan\" sets \"verbose\"\n"), FOUND),
         ],
     );
+}
+
+/// The findings of `--path path` of a warm run of the whole project, which must be those of a cold run.
+fn checked_path(project: &Project, path: &str, step: &str) -> Vec<String> {
+    let report = |project: &Project| {
+        let (stdout, stderr) = run_check_with(&project.0, &[], &["--profile", "default", "--path", path]);
+        let report = parse_report(&stdout, &stderr);
+        let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}"));
+        let mut found: Vec<String> = findings.iter().map(|finding| short(&finding.to_string())).collect();
+        found.sort();
+        found
+    };
+    let warm = report(project);
+    assert_eq!(warm, report(&project.cold()), "{step}: warm and cold differ for --path {path}");
+    warm
+}
+
+#[test]
+fn a_read_or_a_call_of_a_compiled_module_uses_an_attribute_and_a_function_of_a_python_file() {
+    const HELPER: &str = "app/worker.py unused-function helper";
+    const OFFSETS: &str = "app/worker.py unused-attribute _offsets";
+    const BOTH: &[&str] = &[OFFSETS, HELPER];
+    const SILENT: &str = "# parser._offsets and helper()\ncdef int helper = 0\ntext = 'x._offsets'\n\ndef scan(parser):\n    parser._offsets = 1\n    parser._offsets += 1\n";
+    const READS: &str = "from app.worker cimport helper\n\ncdef scan(parser):\n    return parser._offsets[0]\n";
+    let files = [
+        ("app/__init__.py", ""),
+        ("app/worker.py", "class Parser:\n    def __init__(self):\n        self._offsets = []\n\n\ndef helper():\n    return 0\n"),
+        ("app/native.pyx", SILENT),
+    ];
+    let project = started(&files);
+    assert_eq!(checked(&project, "base"), BOTH);
+    let steps: Vec<(&str, Edit, &[&str])> = vec![
+        ("the compiled module reads and imports", Edit::Write("app/native.pyx", READS), &[]),
+        ("the reads are removed", Edit::Write("app/native.pyx", SILENT), BOTH),
+        ("a declaration file is added", Edit::Write("app/native.pxd", "from app.worker cimport helper\n"), &[OFFSETS]),
+        ("it is deleted", Edit::Remove("app/native.pxd"), BOTH),
+        ("a file that reads is added", Edit::Write("app/reader.pyx", READS), &[]),
+        ("it is renamed to another dialect file", Edit::Rename("app/reader.pyx", "app/reader.pxd"), &[]),
+        ("it is renamed out of the dialect", Edit::Rename("app/reader.pxd", "app/reader.bak"), BOTH),
+        ("it is renamed back", Edit::Rename("app/reader.bak", "app/reader.pyx"), &[]),
+        ("an exclude leaves the reader out", Edit::Write("ward-rules.toml", "version = 1\n\n[exclude]\npaths = [\"app/reader.pyx\"]\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.unused-attribute\"]\n"), BOTH),
+    ];
+    for (name, edit, expected) in steps {
+        project.apply(&edit);
+        assert_eq!(checked(&project, name), expected, "{name}");
+        assert_eq!(checked_path(&project, "app/worker.py", name), expected, "{name}");
+    }
 }

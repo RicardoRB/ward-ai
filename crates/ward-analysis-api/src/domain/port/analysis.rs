@@ -194,6 +194,19 @@ pub trait ControlFlowLowering: Send + Sync {
 pub trait FileSummarizer: Send + Sync {
     /// The summary of `unit`, whose tree is `tree`.
     fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
+
+    /// The patterns (`*` and a suffix) of the files of the project that no rule analyses but that
+    /// use names of the language, such as the sources of a compiled dialect. Only the rules that
+    /// ask whether a name is used read them.
+    fn name_only_patterns(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// The names that the file at `path` with `text` uses, when it is one of
+    /// [`Self::name_only_patterns`]; none for any other file.
+    fn names_used<'t>(&self, _path: &str, _text: &'t str) -> Vec<&'t str> {
+        Vec::new()
+    }
 }
 
 /// What the type facts read of files that are not analysed.

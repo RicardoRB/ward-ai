@@ -16,6 +16,9 @@ use ward_analysis_api::domain::port::{DependencySupport, WorkLimit};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::domain::rule::RuleDefinition;
 
+/// The extensions of the files that a project rule reads for names alone.
+const NAMED_EXTENSIONS: [&str; 2] = ["pyx", "pxd"];
+
 /// The frontends told what the files of `units` declare, as a check of a real project gives them.
 pub fn project_supports(supports: &[FrontendSupport], units: &[SourceUnit]) -> Vec<FrontendSupport> {
     let limit = Arc::new(WorkLimit::serial());
@@ -52,6 +55,21 @@ impl ProjectFixtures {
     }
 }
 
+impl ProjectFixtures {
+    /// The files `<stem>_peer.<extension>` beside `file` that no rule analyses, such as the
+    /// sources of a compiled dialect.
+    fn named_peers(&self, file: &Path) -> BTreeMap<String, String> {
+        let stem = file.file_stem().expect("stem").to_string_lossy().into_owned();
+        NAMED_EXTENSIONS
+            .iter()
+            .filter_map(|extension| {
+                let peer = file.with_file_name(format!("{stem}_peer.{extension}"));
+                Some(((self.unit_path)(&peer), fs::read_to_string(&peer).ok()?))
+            })
+            .collect()
+    }
+}
+
 impl CaseRunner for ProjectFixtures {
     fn extensions(&self) -> &[&str] {
         &self.extension
@@ -69,7 +87,7 @@ impl CaseRunner for ProjectFixtures {
         let mut units = vec![SourceUnit::new(&name, self.language, &text).expect("unit")];
         units.extend(self.peers(file));
         let supports = (self.scoped)(&self.engine.1, &units);
-        let found = all_findings(&self.engine.0, &units, &supports, rule, &self.dependencies)?;
+        let found = all_findings(&self.engine.0, &units, &supports, rule, &self.dependencies, &self.named_peers(file))?;
         Ok(found
             .iter()
             .filter(|f| f.file().is_none_or(|path| path == name))
