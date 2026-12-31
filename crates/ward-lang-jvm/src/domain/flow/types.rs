@@ -96,6 +96,15 @@ impl TypeNames {
         names.iter().any(|name| self.imports.get(*name).is_some_and(|full| !full.starts_with("kotlin.")))
     }
 
+    pub(crate) fn package(&self) -> &str {
+        &self.package
+    }
+
+    /// Whether a top-level declaration of `package` is in reach without an import of its name.
+    pub(crate) fn sees(&self, package: &str) -> bool {
+        self.package == package || self.wildcards.iter().any(|wildcard| wildcard == package)
+    }
+
     /// Whether a wildcard import brings a package that is none of `libraries` and inside none.
     pub(crate) fn wildcard_outside(&self, libraries: &[&str]) -> bool {
         let inside = |package: &str, library: &str| {
