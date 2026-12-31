@@ -12,8 +12,9 @@ use crate::infrastructure::repair::{
 };
 use tree_sitter::{Language, Node, Parser, Tree};
 
-/// What tree-sitter-c-sharp reads wrongly without an error.
-const REWRITES: [Repair<View>; 3] = [
+/// What tree-sitter-c-sharp reads wrongly without an error, and what it rejects although its token
+/// can mean nothing else, so that it is written at every place before the first parse.
+const REWRITES: [Repair<View>; 4] = [
     Repair {
         name: "union-of-names",
         example: "public union Pet(Cat, Dog);",
@@ -29,10 +30,15 @@ const REWRITES: [Repair<View>; 3] = [
         example: "class Calls { void M() { F(await); } }",
         edits: enclosed_names,
     },
+    Repair {
+        name: "empty-interpolated-string",
+        example: "class Empties { string M() => $\"\"; }",
+        edits: empty_interpolated_string,
+    },
 ];
 
 /// What tree-sitter-c-sharp rejects.
-const REPAIRS: [Repair<View>; 9] = [
+const REPAIRS: [Repair<View>; 8] = [
     Repair {
         name: "allows-ref-struct",
         example: "class Ref<T> where T : allows ref struct { }",
@@ -47,11 +53,6 @@ const REPAIRS: [Repair<View>; 9] = [
         name: "tuple-array",
         example: "class Tuples { bool F(object o) => o is (int, string)[]; }",
         edits: tuple_array,
-    },
-    Repair {
-        name: "empty-interpolated-string",
-        example: "class Empties { string M() => $\"\"; }",
-        edits: empty_interpolated_string,
     },
     Repair {
         name: "statement-name",
@@ -134,7 +135,7 @@ impl Grammar for CSharp {
     }
 
     fn may_rewrite(&self, text: &str) -> bool {
-        text.contains("union") || declares_after_var(text) || ENCLOSED_NAMES.iter().any(|word| encloses(text, word))
+        text.contains("union") || text.contains("$\"\"") || declares_after_var(text) || ENCLOSED_NAMES.iter().any(|word| encloses(text, word))
     }
 
     /// The first token that is not accepted measures the progress: tree-sitter's `ERROR` starts
@@ -242,6 +243,10 @@ fn empty_interpolated_string(view: &View, i: usize) -> Vec<Edit> {
         return Vec::new();
     }
     let (start, end) = view.tokens.span(i);
+    // `$""u8` is no C#, and ` ""u8` is: it stays an error.
+    if view.tokens.text()[end..].starts_with(['u', 'U']) {
+        return Vec::new();
+    }
     vec![Edit { range: start..end, replacement: " \"\"".to_owned() }]
 }
 

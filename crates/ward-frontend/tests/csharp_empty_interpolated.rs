@@ -78,3 +78,36 @@ fn a_broken_file_still_reports_its_own_error() {
     let after = CSharpFrontend::shape_text(&format!("class A {{ string S = $\"\"; }}\n{broken}")).expect_err("broken");
     assert_eq!(after, (alone.0 + 1, alone.1));
 }
+
+#[test]
+fn many_places_of_every_kind_are_read_together() {
+    let classes = [
+        "public C(string s0) : base($\"\") { lock (o) { s = $\"\"; } throw new E($\"\"); }",
+        "[A($\"\")] public void M(string s = $\"\") { do { s = $\"\"; } while (s != $\"\"); }",
+        "void Q() { string L() => $\"\"; string L2(string s = $\"\") => $\"\"; }",
+    ];
+    for members in classes {
+        let text = format!("class C {{ {members} }}");
+        assert_eq!(strings(&text).len(), text.matches("$\"\"").count(), "{text}");
+    }
+}
+
+#[test]
+fn the_same_characters_in_a_comment_a_literal_or_a_raw_string_are_not_rewritten() {
+    let text = "class A { // $\"\"\n /* $\"\" */ char c = '$'; string v = @\"$\"\"\"; string s = \"$\"; string r = $\"\"\"x\"\"\"; }";
+    assert_eq!(strings(text), Vec::<String>::new());
+}
+
+#[test]
+fn an_empty_interpolated_string_of_utf8_stays_an_error() {
+    CSharpFrontend::shape_text("class A { void M() { var x = $\"\"u8; } }").expect_err("no C#");
+}
+
+#[test]
+fn a_file_with_many_of_them_still_reports_its_own_error() {
+    let methods: String = (0..2000).map(|i| format!("void M{i}() {{ F($\"\"); }}\n")).collect();
+    let text = format!("class A {{\n{methods}void B( }}\n}}\n");
+    let without = text.replace("$\"\"", "\"\" ");
+    let expected = CSharpFrontend::shape_text(&without).expect_err("broken");
+    assert_eq!(CSharpFrontend::shape_text(&text).expect_err("broken"), expected);
+}
