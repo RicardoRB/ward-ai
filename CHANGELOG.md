@@ -22,6 +22,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   `ward:java/j-unit-use-expected` now proposes `assertThrows` (#1415).
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
   low certainty. Such a finding needs a Java installation (#1414).
+- Several C# style, naming, ordering and documentation rules no longer report code their StyleCop documentation allows,
+  such as names in a `NativeMethods` class, `global using` directives or a partial type in `file-name-first-type`;
+  `member-access-order` and `using-static-alphabetical` now also report some members and directives they missed (#1415).
 - `no-base-to-string` no longer reports a value a tagged template receives, which nothing turns into text there;
   `String.raw` converts it and is still reported (#1415).
 - `no-await-in-loop` no longer reports a read of a stream reader made outside the loop, which takes the chunk
@@ -180,6 +183,7 @@ still change behavior. Breaking changes are called out under **Changed**.
   (#1415).
 - The Java `ecb-mode` also reports a call that names a provider, such as `Cipher.getInstance("AES/ECB/PKCS5Padding",
   "BC")` (#1415).
+- A C# file with an empty interpolated string (`$""`) is analysed; it was reported as a syntax error and no rule read it.
 - The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
   so code written in one of those ways is no longer reported. The injection rules are unchanged.
 - `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).

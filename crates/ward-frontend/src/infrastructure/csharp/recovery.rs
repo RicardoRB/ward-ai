@@ -1,6 +1,7 @@
 //! Valid C# that tree-sitter-c-sharp 0.24 rejects or reads wrongly, as the two lists of the shared
 //! repair loop ([`crate::infrastructure::repair`]): the C# 13 `allows ref struct` anti-constraint,
-//! C# 15 unions, arrays of tuple types and the contextual keywords used as names. A file is read
+//! C# 15 unions, arrays of tuple types, the empty interpolated string and the contextual keywords
+//! used as names. A file is read
 //! from the text that the preprocessor left.
 
 use super::lexer::Tokens as Lexed;
@@ -11,8 +12,9 @@ use crate::infrastructure::repair::{
 };
 use tree_sitter::{Language, Node, Parser, Tree};
 
-/// What tree-sitter-c-sharp reads wrongly without an error.
-const REWRITES: [Repair<View>; 3] = [
+/// What tree-sitter-c-sharp reads wrongly without an error, and what it rejects although its token
+/// can mean nothing else, so that it is written at every place before the first parse.
+const REWRITES: [Repair<View>; 4] = [
     Repair {
         name: "union-of-names",
         example: "public union Pet(Cat, Dog);",
@@ -27,6 +29,11 @@ const REWRITES: [Repair<View>; 3] = [
         name: "enclosed-name",
         example: "class Calls { void M() { F(await); } }",
         edits: enclosed_names,
+    },
+    Repair {
+        name: "empty-interpolated-string",
+        example: "class Empties { string M() => $\"\"; }",
+        edits: empty_interpolated_string,
     },
 ];
 
@@ -128,7 +135,7 @@ impl Grammar for CSharp {
     }
 
     fn may_rewrite(&self, text: &str) -> bool {
-        text.contains("union") || declares_after_var(text) || ENCLOSED_NAMES.iter().any(|word| encloses(text, word))
+        text.contains("union") || text.contains("$\"\"") || declares_after_var(text) || ENCLOSED_NAMES.iter().any(|word| encloses(text, word))
     }
 
     /// The first token that is not accepted measures the progress: tree-sitter's `ERROR` starts
@@ -227,6 +234,20 @@ fn union(view: &View, i: usize) -> Vec<Edit> {
 
 fn tuple_array(view: &View, i: usize) -> Vec<Edit> {
     tuple_array_as_name(&view.tokens, i)
+}
+
+/// The empty interpolated string `$""` at token `i`, written as an empty string behind a space.
+/// The builder reads the `$` in the source and builds the interpolated string.
+fn empty_interpolated_string(view: &View, i: usize) -> Vec<Edit> {
+    if view.tokens.at(i) != "$\"\"" {
+        return Vec::new();
+    }
+    let (start, end) = view.tokens.span(i);
+    // `$""u8` is no C#, and ` ""u8` is: it stays an error.
+    if view.tokens.text()[end..].starts_with(['u', 'U']) {
+        return Vec::new();
+    }
+    vec![Edit { range: start..end, replacement: " \"\"".to_owned() }]
 }
 
 /// Token `i` written as a name, when it is one of `words` and stands as one. Only that place:

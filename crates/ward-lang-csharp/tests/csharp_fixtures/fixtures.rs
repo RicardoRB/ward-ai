@@ -139,3 +139,20 @@ pub fn every_csharp_rule_matches_its_fixtures() {
     assert_eq!(ran, 487, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
+
+/// A fixture is named after its case, so the names that hang on the file name are checked here.
+#[test]
+fn a_file_may_carry_the_name_of_its_class_or_of_a_partial_type() {
+    let (engine, supports) = engine();
+    let rules: Vec<_> = rules().into_iter().filter(|rule| rule.id() == "ward:csharp/file-name-first-type").collect();
+    let reported = |name: &str, text: &str| {
+        let unit = SourceUnit::new(name, AnalysisLanguage::CSharp, text).expect("unit");
+        !engine.run(&[unit], &supports, &rules).findings().is_empty()
+    };
+    let class_after_interface = "public interface IFoo { }\npublic class Foo { }\n";
+    let partial_after_enum = "public enum Mode { }\npublic partial class Reader { }\n";
+    assert!(!reported("Foo.cs", class_after_interface));
+    assert!(reported("Bar.cs", class_after_interface));
+    assert!(!reported("Reader.cs", partial_after_enum));
+    assert!(reported("Writer.cs", partial_after_enum));
+}
