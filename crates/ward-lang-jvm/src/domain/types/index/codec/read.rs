@@ -30,9 +30,8 @@ impl Reader<'_> {
     fn callable(&mut self) -> Decoded<DeclaredCallable> {
         let holder = self.string()?;
         let name = self.string()?;
-        let extension = self.cursor.flag()?;
         let parameters = self.list(|reader| Ok(DeclaredParameter { name: reader.string()?, vararg: reader.cursor.flag()?, default: reader.cursor.flag()? }))?;
-        Ok(DeclaredCallable { holder, name, extension, parameters })
+        Ok(DeclaredCallable { holder, name, parameters })
     }
 
     fn string(&mut self) -> Decoded<String> {

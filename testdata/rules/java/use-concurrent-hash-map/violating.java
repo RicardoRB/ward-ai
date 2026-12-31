@@ -1137,3 +1137,68 @@ class Present {
         return held.get(key);
     }
 }
+
+class Beside {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final Map<String, String> other = new java.util.concurrent.ConcurrentHashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Typed {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.concurrent.ConcurrentMap<String, String> other = make();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Keys {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Set<String> other = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Queued {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.Queue<String> other = new java.util.concurrent.LinkedBlockingQueue<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Copied {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final java.util.List<String> other = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

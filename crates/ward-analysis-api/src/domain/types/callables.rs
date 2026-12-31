@@ -20,8 +20,6 @@ pub struct DeclaredCallable {
     pub holder: String,
     /// The name of the function; `<init>` for a constructor.
     pub name: String,
-    /// Whether it is a top-level extension function.
-    pub extension: bool,
     pub parameters: Vec<DeclaredParameter>,
 }
 

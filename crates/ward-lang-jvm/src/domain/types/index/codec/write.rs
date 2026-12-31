@@ -33,10 +33,9 @@ struct Writer {
 // The values an entry is made of.
 impl Writer {
     fn callable(&mut self, callable: &DeclaredCallable) {
-        let DeclaredCallable { holder, name, extension, parameters } = callable;
+        let DeclaredCallable { holder, name, parameters } = callable;
         self.string(holder);
         self.string(name);
-        self.flag(*extension);
         self.list(parameters, |writer, DeclaredParameter { name, vararg, default }| {
             writer.string(name);
             writer.flag(*vararg);

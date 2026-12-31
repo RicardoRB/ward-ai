@@ -534,3 +534,42 @@ class Named {
         held.put(Thread.currentThread().getName(), key);
     }
 }
+
+class Plain {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final Map<String, String> other = new java.util.TreeMap<>();
+    private final String kind = "ConcurrentHashMap";
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counted {
+    private final Map<String, java.util.concurrent.atomic.AtomicInteger> held = new HashMap<String, java.util.concurrent.atomic.AtomicInteger>();
+
+    void put(String key) {
+        held.put(key, new java.util.concurrent.atomic.AtomicInteger());
+    }
+
+    java.util.concurrent.atomic.AtomicInteger get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counting {
+    private static final java.util.concurrent.ConcurrentMap<String, String> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

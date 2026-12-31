@@ -21,9 +21,11 @@ const CONCURRENT: [&str; 13] = [
 
 /// The annotations of a method that a container runs on a thread of its own.
 const SCHEDULED: [&str; 2] = ["Async", "Scheduled"];
-/// The types of a field that code with one thread has no use for; also every `Atomic*` and every
-/// blocking queue.
-const COMPANIONS: [&str; 3] = ["ConcurrentHashMap", "CountDownLatch", "Semaphore"];
+/// The types of a field that code with one thread has no use for; also every `Atomic*`,
+/// `Concurrent*` and `CopyOnWrite*`, and every blocking queue.
+const COMPANIONS: [&str; 6] = ["CountDownLatch", "Semaphore", "CyclicBarrier", "Phaser", "LongAdder", "DoubleAdder"];
+const COMPANION_STARTS: [&str; 3] = ["Atomic", "Concurrent", "CopyOnWrite"];
+const COMPANION_ENDS: [&str; 2] = ["BlockingQueue", "BlockingDeque"];
 
 /// A static map is one for every thread; an instance map is shared when its class is a singleton of
 /// a container, runs on threads, or uses `synchronized`, `volatile` or a concurrent type. The
@@ -48,15 +50,35 @@ fn simple_type(written: &str) -> &str {
     written.split('<').next().unwrap_or_default().rsplit('.').next().unwrap_or_default()
 }
 
+/// Whether a field of the class body has a type of code with several threads, as declared or in
+/// what its initializer creates, because the declared one is often `Map` or `Queue`. A static
+/// field is one for every object, so it does not show that threads share one of them.
 fn has_companion(body: &SyntaxNode) -> bool {
     kids(body, "classBodyDeclaration")
         .into_iter()
+        .filter(|member| !kids(member, "modifier").into_iter().any(|modifier| text(modifier) == "static"))
         .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")))
-        .filter_map(|field| kid(field, "typeType").map(text))
-        .any(|ty| {
-            let ty = simple_type(&ty);
-            COMPANIONS.contains(&ty) || ty.starts_with("Atomic") || ty.ends_with("BlockingQueue") || ty.ends_with("BlockingDeque")
-        })
+        .any(|field| kid(field, "typeType").is_some_and(|ty| is_companion(&text(ty))) || all_descendants(field).into_iter().any(creates_companion))
+}
+
+/// A type argument is left out: a map of `AtomicInteger` is often a counter of one thread.
+fn creates_companion(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "createdName" => is_companion(&text(node)),
+        "expression" => static_receiver(node).is_some_and(|(receiver, _)| is_companion(&receiver)),
+        _ => false,
+    }
+}
+
+fn is_companion(written: &str) -> bool {
+    let ty = simple_type(written);
+    COMPANIONS.contains(&ty) || COMPANION_STARTS.iter().any(|start| ty.starts_with(start)) || COMPANION_ENDS.iter().any(|end| ty.ends_with(end))
+}
+
+/// The text before the dot of a call, and the call.
+fn static_receiver(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
+    let [receiver, dot, call] = node.children.as_slice() else { return None };
+    (dot.kind == "'.'" && call.kind == "methodCall").then(|| (text(receiver), call))
 }
 
 fn annotated_to_run_apart(member: &SyntaxNode) -> bool {
@@ -73,11 +95,7 @@ const STARTS: [&str; 3] = ["startVirtualThread", "ofVirtual", "ofPlatform"];
 /// Whether the expression calls a static method of a concurrent type, such as `Executors`, that
 /// shows a second thread.
 fn calls_concurrent_type(node: &SyntaxNode) -> bool {
-    let [receiver, dot, call] = node.children.as_slice() else { return false };
-    if dot.kind != "'.'" || call.kind != "methodCall" {
-        return false;
-    }
-    let receiver = text(receiver);
+    let Some((receiver, call)) = static_receiver(node) else { return false };
     let receiver = simple_type(&receiver);
     CONCURRENT.contains(&receiver) && (receiver != "Thread" || STARTS.contains(&call_name(call).as_str()))
 }
