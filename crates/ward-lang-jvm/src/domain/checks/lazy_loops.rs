@@ -15,6 +15,8 @@ const CALL_TOKENS: [&str; 2] = [".", "("];
 const STEPS: [&str; 2] = ["++", "--"];
 const SEPARATORS_BEFORE_UPDATE: usize = 2;
 const DECLARATION_AND_ONE_USE: usize = 2;
+/// The leaves that start an element of an array: `name`, `[` and the first of the index.
+const ARRAY_NAME_BRACKET_AND_INDEX: usize = 3;
 
 fn regex(source: &str) -> Builtin {
     Builtin::new(source)
@@ -201,7 +203,7 @@ fn unchanged(parts: &LoopParts<'_>, condition: &SyntaxNode, names: &BTreeSet<Str
 /// the condition that is not only this method's.
 fn filled_by_a_call(parts: &LoopParts<'_>, condition: &[&SyntaxNode], method: &SyntaxNode) -> bool {
     leaves(parts.body).iter().any(|l| leaf_text(l) == "(")
-        && condition.windows(3).any(|part| {
+        && condition.windows(ARRAY_NAME_BRACKET_AND_INDEX).any(|part| {
             let by_variable = part[2].kind == "IDENTIFIER";
             leaf_text(part[1]) == "[" && !held_only_here(method, leaf_text(part[0]), by_variable)
         })
