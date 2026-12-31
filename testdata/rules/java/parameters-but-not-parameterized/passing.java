@@ -5,3 +5,10 @@ final class T {
     return null;
   }
 }
+
+class Inherits extends ParameterizedBase {
+  @Parameters
+  public static Object[] data() {
+    return null;
+  }
+}

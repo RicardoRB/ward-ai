@@ -7,3 +7,12 @@ final class Fences {
     Reference.reachabilityFence(owner);
   }
 }
+
+class Loose {
+  void use(Object owner) {
+    try {
+      java.lang.ref.Reference.reachabilityFence(owner);
+    } finally {
+    }
+  }
+}

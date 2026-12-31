@@ -16,3 +16,11 @@ class Messages {
         return String.format(locale, "%s", "a");
     }
 }
+
+class Varying {
+  void f() {
+    String.format("line%n");
+    String.format("%,d", 1000000);
+    String.format("%.2f", 1.5);
+  }
+}

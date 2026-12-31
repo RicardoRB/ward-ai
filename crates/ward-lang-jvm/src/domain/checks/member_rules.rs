@@ -85,6 +85,16 @@ fn implements_comparable(class: &SyntaxNode) -> bool {
     false
 }
 
+/// Whether the only parameter of `method` is of `class`, or of `Object`: only then would declaring
+/// `Comparable` make the method the one that sorting calls.
+fn takes_its_own_class(method: &SyntaxNode, class: &SyntaxNode) -> bool {
+    let own = name(class);
+    matches!(parameter_types(method).as_slice(), [only] if {
+        let written = only.split('<').next().unwrap_or_default();
+        written == own || written == "Object"
+    })
+}
+
 /// A `compareTo(T)` returning `int` in a class that does not implement `Comparable` and has no
 /// superclass that could.
 pub fn missing_implements_comparable() -> FindBoxed {
@@ -98,9 +108,9 @@ pub fn missing_implements_comparable() -> FindBoxed {
                 let method = member.node;
                 let compares = method.kind == members::METHOD
                     && name(method) == "compareTo"
-                    && parameter_types(method).len() == 1
+                    && takes_its_own_class(method, class)
                     && kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "int")
-                    && !holder_modifiers(member.holder).iter().any(|m| m == "static");
+                    && !holder_modifiers(member.holder).iter().any(|m| m == "static" || m == "private");
                 if compares {
                     hits.push(Hit::at(identifier_span(method)));
                 }
@@ -640,6 +650,12 @@ pub fn mutable_guice_module() -> FindBoxed {
 
 // ---- names ----
 
+/// Whether `method` says it overrides, so its name is chosen elsewhere.
+fn is_override(method: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    method.kind == members::METHOD
+        && ancestors.iter().rev().take(2).any(|holder| holder_modifiers(holder).iter().any(|m| m == "@Override"))
+}
+
 /// A boolean named for what it is not, such as `isNotReady`: a negation of it reads twice.
 pub fn negative_boolean() -> FindBoxed {
     let negative = regex("^(?:is)?[nN]ot[A-Z]\\w*$");
@@ -650,7 +666,7 @@ pub fn negative_boolean() -> FindBoxed {
         }) {
             let node = visit.node;
             let written = kid(node, "typeType").or_else(|| kid(node, "typeTypeOrVoid")).map(text);
-            if !matches!(written.as_deref(), Some("boolean" | "Boolean")) {
+            if !matches!(written.as_deref(), Some("boolean" | "Boolean")) || is_override(node, &visit.ancestors) {
                 continue;
             }
             let mut named: Vec<&SyntaxNode> = Vec::new();

@@ -51,6 +51,8 @@ pub enum Exempt {
     UnusedOnPurpose,
     /// A call whose only argument is a constant.
     ConstantArgument,
+    /// A call in a `finally` block.
+    InFinally,
 }
 
 impl Exempt {
@@ -72,6 +74,7 @@ impl Exempt {
             "thread-confined" => Some(Self::ThreadConfined),
             "unused-on-purpose" => Some(Self::UnusedOnPurpose),
             "constant-argument" => Some(Self::ConstantArgument),
+            "in-finally" => Some(Self::InFinally),
             _ => None,
         }
     }
@@ -97,7 +100,8 @@ impl Exempt {
             | Self::ClosedType
             | Self::SuperRun
             | Self::ThreadConfined
-            | Self::UnusedOnPurpose => {}
+            | Self::UnusedOnPurpose
+            | Self::InFinally => {}
         }
         need
     }
@@ -107,6 +111,7 @@ impl Exempt {
     pub fn covers(self, visit: &Visit, types: &UnitTypeFacts) -> bool {
         match self {
             Self::Nothing => false,
+            Self::InFinally => visit.ancestors.iter().any(|node| node.kind == "finallyBlock"),
             Self::AccountedArray => accounted_array(visit, types),
             Self::DeliberateDiscard => types.call_target(&visit.node.span).is_some_and(run_for_its_work),
             Self::ConditionalTrace => conditional_trace(visit),

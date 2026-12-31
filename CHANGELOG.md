@@ -17,6 +17,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- Fourteen Java rules no longer report code their documentation allows or that is not the mistake they name, such as
+  `ZoneId.of("UT")`, `Objects.equals` on `double`, a reachability fence in `finally` and a `catch` that calls `fail()`.
+  `ward:java/j-unit-use-expected` now proposes `assertThrows` (#1415).
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
   low certainty. Such a finding needs a Java installation (#1414).
 - `no-base-to-string` no longer reports a value a tagged template receives, which nothing turns into text there;

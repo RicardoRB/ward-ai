@@ -11,3 +11,9 @@ class Messages {
         return "%s-%s".formatted("a", 'b');
     }
 }
+
+class Fixed {
+  void f() {
+    String.format("%05d", 7);
+  }
+}

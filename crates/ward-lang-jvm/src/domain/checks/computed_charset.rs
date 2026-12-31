@@ -6,7 +6,7 @@ use super::jnodes::kids;
 use super::scope::referred;
 use super::support::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text};
 
 /// How many locals a constant is followed through.
@@ -17,7 +17,21 @@ pub(super) fn computed_charset_name(visit: &Visit, types: &UnitTypeFacts) -> boo
     types
         .call_target(&visit.node.span)
         .and_then(|target| charset_argument(target, visit.node))
-        .is_none_or(|name| !is_constant(visit, name, types, MAX_LOCALS))
+        .is_none_or(|name| !is_constant(visit, name, types, MAX_LOCALS) || has_no_constant(name, types))
+}
+
+/// Charsets of the JDK that `StandardCharsets` has no constant for, so only a name reaches them.
+/// Any other name is one of its constants or may be spelled wrong.
+fn has_no_constant(name: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let written = match types.constant(&name.span) {
+        Some(ConstantValue::Text(value)) => value.clone(),
+        _ => text(name).trim_matches('"').to_owned(),
+    };
+    let upper = written.to_ascii_uppercase();
+    ["WINDOWS-125", "CP", "MS", "IBM", "KOI8-", "EUC-", "GB", "BIG5", "SHIFT_JIS", "UTF-32", "X-"]
+        .iter()
+        .any(|family| upper.starts_with(family))
+        || upper.strip_prefix("ISO-8859-").is_some_and(|part| part != "1")
 }
 
 /// The argument of the call's `String` parameter, the one that names the charset.

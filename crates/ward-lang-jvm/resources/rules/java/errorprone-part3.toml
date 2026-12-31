@@ -222,7 +222,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (^ (expression #Thread '.' (methodCall #ofVirtual|ofPlatform (arguments '(' ')')))) '.' (methodCall #name (arguments '(' STRING_LITERAL/^\"[^\"]*%[^\"]*\"$/ ')')))",
+  "(expression (^ (expression #Thread '.' (methodCall #ofVirtual|ofPlatform (arguments '(' ')')))) '.' (methodCall #name (arguments '(' STRING_LITERAL/%[-#0]*[0-9]*[sdxXoScC]/ ')')))",
 ]
 message = "a format placeholder in a thread name is not filled in; pass a counter as the second argument"
 '''

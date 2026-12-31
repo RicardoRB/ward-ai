@@ -44,6 +44,7 @@ members = '^@(?:[\w.]*\.)?Parameters\b'
 member-kind = "method"
 least = 1
 class-lacks = '^@(?:[\w.]*\.)?RunWith\('
+inherited = true
 message = "a @Parameters method is ignored unless the class runs with @RunWith(Parameterized.class)"
 '''
 
@@ -74,6 +75,7 @@ check = "annotation-structure"
 members = '^@(?:[\w.]*\.)?(?:Theory|DataPoint|DataPoints)\b'
 least = 1
 class-lacks = '^@(?:[\w.]*\.)?RunWith\('
+inherited = true
 message = "@Theory and @DataPoint members need @RunWith(Theories.class); the default runner ignores them"
 '''
 

@@ -42,3 +42,10 @@ final class Computed {
     return new String(bytes, charset);
   }
 }
+
+class NoConstant {
+  byte[] a(String text) throws Exception {
+    text.getBytes("x-custom");
+    return text.getBytes("GBK");
+  }
+}

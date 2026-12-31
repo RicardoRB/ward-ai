@@ -28,3 +28,15 @@ class Shapes {
   // int compareTo(Shapes other) { return 0; }
   String note = "int compareTo(Shapes other) { return 0; }";
 }
+
+class OfAnother {
+  public int compareTo(String other) {
+    return 0;
+  }
+}
+
+class Hidden {
+  private int compareTo(Hidden other) {
+    return 0;
+  }
+}
