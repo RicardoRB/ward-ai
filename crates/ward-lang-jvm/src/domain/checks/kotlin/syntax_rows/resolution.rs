@@ -47,7 +47,7 @@ impl<'a> File<'a> {
             "functionDeclaration" | "propertyDeclaration" => self.written_receiver(node, above, call),
             "functionLiteral" => match lambda_receiver(node, above)? {
                 Given::Expression(expression) => self.expression_receiver(expression, above, call),
-                Given::Unknown => unread(call),
+                Given::Unknown => Some(Callee::Hidden),
             },
             kind if CLASS_LIKE.contains(&kind) => self.class_level(node, call),
             "kotlinFile" => self.file_level(node, call),
@@ -119,16 +119,16 @@ impl<'a> File<'a> {
     fn written_receiver(&self, node: &SyntaxNode, above: &[&SyntaxNode], call: &Lookup<'_>) -> Option<Callee> {
         let receiver = match extension_receiver(node) {
             Extension::Not => return None,
-            Extension::Unread => return unread(call),
+            Extension::Unread => return Some(Callee::Hidden),
             Extension::Of(receiver) => receiver,
         };
-        let Some(name) = type_name(receiver) else { return unread(call) };
+        let Some(name) = type_name(receiver) else { return Some(Callee::Hidden) };
         match self.named_receiver(&name, call) {
             Named::Reaches(callee) => Some(callee),
             Named::Nothing => None,
             Named::Unknown => {
                 if call.past_unread && !self.has_facts(receiver) {
-                    return None;
+                    return (!self.is_library_receiver(receiver, &name, (node, above))).then_some(Callee::Hidden);
                 }
                 let lacks = self.receiver_lacks(receiver, &name, (node, above), call.name);
                 (!lacks).then_some(Callee::Hidden)
@@ -155,12 +155,7 @@ impl<'a> File<'a> {
             Some(Named::Nothing) => return None,
             Some(Named::Unknown) | None => {}
         }
-        let Some(members) = self.types.members_of(&expression.span) else { return unread(call) };
+        let Some(members) = self.types.members_of(&expression.span) else { return Some(Callee::Hidden) };
         self.may_have(members, call.name).then_some(Callee::Hidden)
     }
-}
-
-/// What a receiver that nothing describes gives the call.
-fn unread(call: &Lookup<'_>) -> Option<Callee> {
-    (!call.past_unread).then_some(Callee::Hidden)
 }

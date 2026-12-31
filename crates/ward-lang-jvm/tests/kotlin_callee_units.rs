@@ -91,7 +91,10 @@ fn print_is_the_standard_one_unless_something_nearer_has_the_name() {
     assert_eq!(alone(&output(), receiver), Vec::<usize>::new());
     assert_eq!(guessed(&output(), receiver), [2]);
     let block = "fun g() {\n    client.get(\"/\").apply {\n        println(\"x\")\n    }\n}\n";
-    assert_eq!(guessed(&output(), block), [3]);
+    assert_eq!(guessed(&output(), block), Vec::<usize>::new());
+    // A receiver written under another name may have it: a bounded type parameter or an alias.
+    let renamed = "import a.Sheet as Page\ntypealias Out = a.Sheet\nfun Page.one() = print(1)\nfun Out.two() = print(2)\nfun <T : Sheet> T.three() = print(3)\nfun <T> T.four() where T : Sheet = print(4)\n";
+    assert_eq!(guessed(&output(), renamed), Vec::<usize>::new());
     // A member of an own writer is the callee, inside `with` and `apply` too.
     let writer = "class Out { fun print(a: String) {} }\nfun g(out: Out) {\n    with(out) { print(\"x\") }\n    out.apply { print(\"y\") }\n}\nfun Out.more() = print(\"z\")\n";
     assert_eq!(alone(&output(), writer), Vec::<usize>::new());
@@ -375,4 +378,13 @@ fn an_extension_of_another_file_is_not_what_a_call_without_a_receiver_reaches() 
     let both = "package lib\nfun pour(n: Int, a: Any, b: Any, c: Any) {}\nfun Sheet.pour(n: Int, vararg rest: Any) {}\n";
     let caller = "package shop\nimport lib.*\nclass Shop {\n    fun open() {\n        pour(1, 2, 3, 4)\n    }\n}\n";
     assert_eq!(beside(&arguments(), caller, both), [5]);
+}
+
+#[test]
+fn an_extension_on_a_project_type_of_another_file_or_on_a_jdk_type_is_silent_only_when_it_has_the_name() {
+    let other = "package shop\nopen class Printer {\n    fun println(x: String) {}\n}\nclass Journal : Printer()\nclass Plain\nclass Holder {\n    class Nested {\n        fun println(x: String) {}\n    }\n}\n";
+    let source = "package shop\nimport java.io.PrintWriter\nfun Printer.a() = println(\"x\")\nfun Journal?.b() = println(\"x\")\nfun shop.Printer.c() = println(\"x\")\nfun Holder.Nested.d() = println(\"x\")\nfun PrintWriter.e() = println(\"x\")\nobject Box { fun Journal.f() = println(\"x\") }\nfun Plain.g() = println(\"x\")\nfun Sheet.h() = println(\"x\")\n";
+    assert_eq!(beside(&output(), source, other), [9]);
+    let found = kotlin_project::beside(&output(), source, other, &[FactKind::Call, FactKind::Members, FactKind::Shape]);
+    assert_eq!(lines_of(found, Certainty::Low), [10]);
 }

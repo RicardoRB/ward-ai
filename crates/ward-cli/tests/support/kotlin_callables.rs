@@ -113,3 +113,24 @@ fn kotlin_warm_and_cold_runs_agree_on_declarations_reached_through_imports() {
         }
     }
 }
+
+/// End to end: an extension on a type that the project declares in another file, or on a JDK type,
+/// is silent when that type has a `println`; only the types nothing describes leave the call to
+/// the standard output in doubt.
+#[test]
+fn a_kotlin_println_in_an_extension_reads_the_receiver_of_another_file() {
+    let lib = "package shop\n\nopen class Printer {\n    fun println(x: String) {}\n}\n\nclass Journal : Printer()\n\nclass Plain\n";
+    let caller = "package shop\n\nimport java.io.PrintWriter\n\nfun Printer.a() {\n    println(\"x\")\n}\nfun Journal?.b() {\n    println(\"x\")\n}\nfun PrintWriter.c() {\n    println(\"x\")\n}\nfun Sheet.d() {\n    println(\"x\")\n}\nfun Plain.e() {\n    println(\"x\")\n}\n";
+    let project = Project::new(&[(USE, caller), (LIB, lib)]);
+    for (path, text) in &configuration("**/*.kt", "kotlin.forbidden-method-call") {
+        project.write(path, text);
+    }
+    let (found, _) = project.check();
+    let mut lines: Vec<(u64, String)> = found
+        .iter()
+        .map(|finding| serde_json::from_str::<serde_json::Value>(finding).expect("a finding"))
+        .map(|finding| (finding["line"].as_u64().expect("a line"), finding["certainty"].as_str().unwrap_or("high").to_owned()))
+        .collect();
+    lines.sort();
+    assert_eq!(lines, [(15, "low".to_owned()), (18, "high".to_owned())], "{found:?}");
+}

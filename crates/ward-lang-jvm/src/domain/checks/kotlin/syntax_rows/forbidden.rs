@@ -32,7 +32,7 @@ fn is_standard_output(callee: &Callee, name: &str) -> bool {
 }
 
 /// The finding for a call of `name` at `node` that reaches the standard output: a low one when
-/// only a lambda or extension receiver that nothing describes might have the name instead.
+/// only a written extension receiver that nothing describes might have the name instead.
 fn standard_output_call<'a>(file: &File<'a>, name: String, args: &Args, node: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<Hit> {
     let callee = file.resolve(&name, args, ancestors);
     if is_standard_output(&callee, &name) {
@@ -46,7 +46,7 @@ fn standard_output_call<'a>(file: &File<'a>, name: String, args: &Args, node: &S
 /// A call of a forbidden function by its plain name, as `println(x)`, when it is the one of the
 /// standard library: the file declares nothing of that name that the call can see, no import
 /// gives the name to another, and no enclosing class or implicit receiver may have it. Where only
-/// the receiver of a lambda or an extension is unread, the finding has low certainty.
+/// the written receiver of an extension is unread, the finding has low certainty.
 #[must_use]
 pub fn forbidden_method_call(names: BTreeSet<String>, message: String) -> TypedHitCheck {
     let need = FactNeed::of(&["classDeclaration", "userType", POSTFIX, "atomicExpression"], &[FactKind::Members]);

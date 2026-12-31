@@ -61,7 +61,7 @@ pub(super) struct File<'a> {
 pub(super) struct Lookup<'n> {
     pub(super) name: &'n str,
     pub(super) args: &'n Args,
-    /// Whether a lambda or extension receiver that nothing describes is taken to lack the name.
+    /// Whether a written extension receiver that nothing describes is taken to lack the name.
     pub(super) past_unread: bool,
 }
 
