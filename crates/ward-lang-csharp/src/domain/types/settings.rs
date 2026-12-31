@@ -113,7 +113,6 @@ impl ProjectSettings {
             directory: self.directory.clone(),
             assembly_gaps: Vec::new(),
             antiforgery_filter: false,
-            global_usings: Vec::new(),
         }
     }
 

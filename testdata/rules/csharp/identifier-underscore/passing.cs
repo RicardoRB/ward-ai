@@ -1,6 +1,3 @@
-using Xunit;
-using NUnit.Framework;
-
 public class GoodClass
 {
     public void DoWork(int localValue)
@@ -55,29 +52,6 @@ public interface IPartial
     }
 
     internal void Other_Work()
-    {
-    }
-}
-
-public class Tests
-{
-    [Fact]
-    public void Adds_two_numbers()
-    {
-    }
-
-    [Theory, InlineData(1)]
-    public void Keeps_order(int value)
-    {
-    }
-
-    [TestCase(1)]
-    public void Counts_once(int value)
-    {
-    }
-
-    [Microsoft.VisualStudio.TestTools.UnitTesting.TestMethod]
-    public void Returns_nothing()
     {
     }
 }
