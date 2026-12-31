@@ -27,7 +27,7 @@ check = "text-pattern"
 kinds = ["enumEntry"]
 modifiers = ["modifierList", "annotation"]
 name = "simpleIdentifier"
-pattern = "[A-Z]([A-Za-z\\d]*|[A-Z_\\d]*)"
+pattern = "\\p{Lu}([\\p{L}\\d]*|[\\p{Lu}_\\d]*)"
 message = "enum entry name '{value}' should be upper snake case like ENUM_ENTRY or upper camel case like EnumEntry"
 '''
 

@@ -1,10 +1,14 @@
-//! Whether a `ByteBuffer.allocate(n).put...().array()` chain writes exactly the `n` bytes it
-//! allocates, so `array()` returns the content and nothing else.
+//! Whether `array()` returns the content of a buffer and nothing else: a
+//! `ByteBuffer.allocate(n).put...().array()` chain, or a local buffer of that kind, writes exactly
+//! the `n` bytes it allocates, or a local buffer wraps an array that nothing else reaches it
+//! through.
 use super::call_match::call_arguments;
+use super::jnodes::{kid, kids};
+use super::support::all_descendants;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{Visit, text};
 
 /// How many bytes each `put` of a primitive writes.
 const SHORT_BYTES: i64 = 2;
@@ -110,4 +114,105 @@ pub fn array_of_filled_allocation(array_call: &SyntaxNode, types: &UnitTypeFacts
         current = receiver(call);
     }
     false
+}
+
+/// The initializer of a local variable that `statement` declares for `name`.
+fn initializer<'a>(statement: &'a SyntaxNode, name: &str) -> Option<&'a SyntaxNode> {
+    let declaration = kid(statement, "localVariableDeclaration")?;
+    if kid(declaration, "identifier").is_some_and(|id| text(id) == name) {
+        return kid(declaration, EXPRESSION);
+    }
+    kids(kid(declaration, "variableDeclarators")?, "variableDeclarator")
+        .into_iter()
+        .find(|one| kid(one, "variableDeclaratorId").is_some_and(|id| text(id) == name))
+        .and_then(|one| kid(kid(one, "variableInitializer")?, EXPRESSION))
+}
+
+/// The name a chain of calls starts at, when it starts at a plain name.
+fn chain_start(mut call: &SyntaxNode) -> Option<String> {
+    while let Some(next) = receiver(call) {
+        call = next;
+    }
+    kid(call, "primary").and_then(|primary| kid(primary, "identifier")).map(text)
+}
+
+fn mentions(node: &SyntaxNode, name: &str) -> usize {
+    all_descendants(node).into_iter().filter(|n| n.kind == "IDENTIFIER" && text(n) == name).count()
+}
+
+/// Adds what the statement `name.put...(...)...;` writes; false for any other use of `name`.
+fn puts(statement: &SyntaxNode, name: &str, types: &UnitTypeFacts, size: &mut Size) -> bool {
+    let Some(chain) = kid(statement, "statement").and_then(|s| kid(s, EXPRESSION)) else {
+        return false;
+    };
+    if chain_start(chain).as_deref() != Some(name) || mentions(chain, name) != 1 {
+        return false;
+    }
+    let mut current = chain;
+    while let Some(inner) = receiver(current) {
+        let of_buffer = types
+            .call_target(&current.span)
+            .filter(|target| target.declaring_type.as_ref().is_some_and(|t| t.name == BUFFER));
+        if !of_buffer.is_some_and(|target| written(target, current, size)) {
+            return false;
+        }
+        current = inner;
+    }
+    true
+}
+
+/// Whether `array_call` is made on a local buffer that only sequential puts have used, and either
+/// they fill the allocation exactly or there are none and the buffer wraps one whole array.
+#[must_use]
+pub fn array_of_local_buffer(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    let Some(name) = receiver(visit.node).and_then(|from| kid(from, "primary")).and_then(|p| kid(p, "identifier")).map(text) else {
+        return false;
+    };
+    let declared = visit.ancestors.iter().rev().filter(|a| a.kind == "block").find_map(|block| {
+        let statements = kids(block, "blockStatement");
+        let at = statements.iter().position(|s| initializer(s, &name).is_some())?;
+        Some((statements, at))
+    });
+    let Some((statements, at)) = declared else {
+        return false;
+    };
+    let Some(made) = initializer(statements[at], &name) else {
+        return false;
+    };
+    let Some(target) = types.call_target(&made.span) else {
+        return false;
+    };
+    if target.declaring_type.as_ref().is_none_or(|t| t.name != BUFFER) {
+        return false;
+    }
+    let offset = visit.node.span.start_offset();
+    let mut size = Size::default();
+    let mut put = false;
+    for statement in statements.iter().skip(at + 1) {
+        if mentions(statement, &name) == 0 {
+            continue;
+        }
+        // The statement that holds this call, and whatever else only asks for the array.
+        let asks = all_descendants(statement)
+            .into_iter()
+            .filter(|n| n.kind == EXPRESSION && kid(n, "methodCall").is_some_and(|c| kid(c, "identifier").is_some_and(|i| text(i) == "array")))
+            .filter(|n| chain_start(n).as_deref() == Some(name.as_str()))
+            .count();
+        if asks == mentions(statement, &name) {
+            continue;
+        }
+        if statement.span.start_offset() > offset || !puts(statement, &name, types, &mut size) {
+            return false;
+        }
+        put = true;
+    }
+    let arguments = call_arguments(made);
+    match (target.name.as_str(), arguments.as_slice()) {
+        ("wrap", [_]) => !put,
+        ("allocate", [capacity]) => {
+            let mut wanted = Size::default();
+            read_size(capacity, &mut wanted) && wanted == size
+        }
+        _ => false,
+    }
 }

@@ -58,3 +58,50 @@ final class Check {
     return null;
   }
 }
+
+@NullMarked
+class Compat {
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl private String kept;
+
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl
+  String kept() {
+    return kept;
+  }
+
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl
+  String none() {
+    return null;
+  }
+}
+
+@NullMarked
+class Kept {
+  @org.jetbrains.annotations.Contract("!null -> !null")
+  static @Nullable String trim(@Nullable String value) {
+    return value;
+  }
+
+  @org.jetbrains.annotations.Contract(value = "null, _ -> null; !null, _ -> !null", pure = true)
+  static @Nullable String join(@Nullable String value, @Nullable String tail) {
+    return value;
+  }
+
+  String literal(@Nullable String tail) {
+    return trim("a");
+  }
+
+  String nested(String value) {
+    return trim(trim(value));
+  }
+
+  String second(String value) {
+    return join(value, null);
+  }
+
+  String checked(@Nullable String value) {
+    if (value == null) {
+      return "";
+    }
+    return trim(value);
+  }
+}

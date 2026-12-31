@@ -1,6 +1,7 @@
 module
   class Cache @1:7
   class Socket @5:8
+  class Canvas @9:7
   class @1:1
     constant size @2:9
     constant limit @3:16
@@ -8,6 +9,9 @@ module
     constant `protocol` @6:9
     variable `default` @7:9
     block @7:24
+  class @9:1 open
+    variable _hidden @10:18
+    block @10:31
 references
   2:9 size write -> class constant size @2:9
   3:16 limit write -> class constant limit @3:16

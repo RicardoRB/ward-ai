@@ -2,6 +2,8 @@ module
   class Choice @1:6
   function describe @6:6
   constant ward1032_0 @13:5
+  class Box @14:6
+  class Holder @19:8
   class @1:1
     constant nothing @2:10
     constant some @3:10
@@ -10,6 +12,13 @@ module
     block @6:41
       block @8:5
       block @9:5
+  class @14:1
+    constant none @15:10
+    constant _none @16:10
+    constant none_ @17:10
+  class @19:1
+    constant none @19:21
 references
   7:12 choice read -> function parameter choice @6:17
   13:5 ward1032_0 write -> module constant ward1032_0 @13:5
+  19:21 none write -> class constant none @19:21

@@ -39,3 +39,23 @@ extension Point {
     /// Orders two points.
     static func < (lhs: Point, rhs: Point) { }
 }
+
+/// Writes a line.
+///
+/// - Parameter line: The text.
+func write(line: String) -> Void {}
+
+/// Clears.
+func clear() -> () {}
+
+/// Stops.
+func stop() -> Never { fatalError() }
+
+/// Halts.
+func halt() -> Swift.Never { fatalError() }
+
+/// Ignores.
+func sink(_: Int) {}
+
+/// Runs.
+func run() throws(Never) {}

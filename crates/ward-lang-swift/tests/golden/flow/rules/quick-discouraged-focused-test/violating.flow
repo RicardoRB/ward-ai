@@ -1,0 +1,35 @@
+== Layout#fit(1)
+graph Layout#fit(1)
+B0 [expression@7] -> B1
+  p:size r:size
+  s:param size @#parameter(0)
+B1 [exit]
+== SizeSpec#spec(0)
+graph SizeSpec#spec(0)
+B0 [expression@10] -> B1
+  s:call fit(1)
+B1 [exit]
+== makeHelpers(0)
+graph makeHelpers(0)
+B0 [entry] -> B1
+B1 [exit]
+== fit(2)
+graph fit(2)
+B0 [entry] -> B1
+  p:text p:body
+  s:param text @#parameter(0)
+  s:param body @#parameter(0)
+B1 [exit]
+== Ruler#fdescribe(2)
+graph Ruler#fdescribe(2)
+B0 [entry] -> B1
+  p:text p:body
+  s:param text @#parameter(0)
+  s:param body @#parameter(0)
+B1 [exit]
+== OutsideSpec#spec(0)
+graph OutsideSpec#spec(0)
+B0 [expression@22, expression@23] -> B1
+  s:call fit(1)
+  s:call fdescribe(1)
+B1 [exit]

@@ -8,6 +8,7 @@ mod constants;
 mod elements;
 mod exprs;
 mod operators;
+mod queries;
 
 use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
@@ -19,7 +20,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, Lambdas, More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
 
 const SHAPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 const WRAPPERS: [&str; 11] = [
@@ -107,6 +108,8 @@ pub(super) struct Typer<'a> {
     out: HashMap<String, SpanFacts>,
     /// The calls resolved, by span, so that a chain of calls is read once.
     calls: RefCell<HashMap<String, Resolved>>,
+    /// Whether the expression of a span is a query, once asked.
+    queries: RefCell<HashMap<Span, bool>>,
     shared: HashMap<String, Option<Arc<TypeMembers>>>,
     /// The spans of the expressions read, so that a chain of nodes with one span is read once.
     seen: HashSet<Span>,
@@ -116,7 +119,7 @@ pub(super) struct Typer<'a> {
 
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
-    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
+    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), queries: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
     typer.visit(tree, Ctx { ty: None, member: None, setter: false });
     typer.out
 }
@@ -137,6 +140,7 @@ impl Typer<'_> {
         known.more = MoreFacts {
             reach: known.more.reach.or(facts.more.reach),
             hidden_cast: known.more.hidden_cast || facts.more.hidden_cast,
+            lambdas: if facts.more.lambdas == Lambdas::Translated { Lambdas::Translated } else { known.more.lambdas },
             ..MoreFacts::default()
         }
         .into();
@@ -260,6 +264,9 @@ impl Typer<'_> {
         }
         self.dictionary_facts(node, ctx);
         self.equality_facts(node, ctx);
+        if matches!(node.kind.as_str(), "primary_expression" | "expression") && self.is_query(node, ctx, DEPTH) {
+            self.put(node, SpanFacts { more: MoreFacts { lambdas: Lambdas::Translated, ..MoreFacts::default() }.into(), ..SpanFacts::default() });
+        }
         if node.kind == "primary_expression"
             && node.children.get(1).is_some_and(|open| text(open) == "(")
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
@@ -460,6 +467,9 @@ impl<'a> MemberCtx<'a> {
     }
 
     fn scan(&mut self, node: &'a SyntaxNode, parent: &SyntaxNode) {
+        if is_product(node) {
+            return;
+        }
         if node.kind == "identifier" && !USES.contains(&parent.kind.as_str()) {
             *self.declared.entry(text(node)).or_default() += 1;
         }
@@ -560,6 +570,17 @@ impl<'a> MemberCtx<'a> {
             self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
+}
+
+/// Whether the node is `a * b`, which the grammar holds as the declaration of `b` as a pointer to
+/// the type `a`. Only unsafe code declares such a pointer, and there with `out`, mostly of a
+/// predefined type, which no product starts with.
+fn is_product(node: &SyntaxNode) -> bool {
+    node.kind == "declaration_expression"
+        && child(node, "local_variable_type")
+            .and_then(|declared| child(declared, "type_"))
+            .and_then(|ty| child(ty, "pointer_type"))
+            .is_some_and(|pointer| pointer.children.first().is_some_and(|base| base.kind == "type_name"))
 }
 
 /// The names of a `var (a, b)` target, or none.

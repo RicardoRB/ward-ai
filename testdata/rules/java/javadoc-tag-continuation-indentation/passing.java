@@ -11,3 +11,26 @@ final class Wraps {
     return value;
   }
 }
+
+class Samples {
+  /**
+   * Summary.
+   *
+   * @return the value, as in
+   *     <pre>
+   * first();
+   *   second();
+   * </pre>
+   */
+  int sample() {
+    return 0;
+  }
+
+  /**
+   * Summary.
+   *
+   * @param name the name, written as {@code
+   * @Name("x")}
+   */
+  void literal(String name) {}
+}

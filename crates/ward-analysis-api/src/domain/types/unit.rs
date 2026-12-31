@@ -1,8 +1,8 @@
 //! The type facts of one file, looked up by span.
 
-use super::callables::{DeclaredCallable, ProjectCallables};
+use super::callables::ProjectCallables;
 use super::asked::{AskedSpans, OwnSpans};
-use super::facts::{CallTarget, ConstantValue, FieldRef, More, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{Lambdas, CallTarget, ConstantValue, FieldRef, More, BuildTargets, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -25,14 +25,15 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
-    callables: Option<Arc<ProjectCallables>>,
+    pub(super) callables: Option<Arc<ProjectCallables>>,
+    build: Option<Arc<BuildTargets>>,
     /// The spans these facts are restricted to, when they were asked for several rules at once.
     own: Option<OwnSpans>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.visible().eq(other.visible()) && self.project == other.project && self.callables == other.callables
+        self.visible().eq(other.visible()) && self.project == other.project && self.build == other.build && self.callables == other.callables
     }
 }
 
@@ -41,20 +42,7 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None, callables: None, own: None }
-    }
-
-    /// These facts, knowing what the files of the project declare.
-    #[must_use]
-    pub fn with_callables(mut self, callables: Arc<ProjectCallables>) -> Self {
-        self.callables = Some(callables);
-        self
-    }
-
-    /// The callables `name` of the files of the project that `holder` declares.
-    #[must_use]
-    pub fn callables(&self, holder: &str, name: &str) -> &[DeclaredCallable] {
-        self.callables.as_ref().map_or(&[], |callables| callables.named(holder, name))
+        Self { facts: Arc::new(facts), project: None, build: None, callables: None, own: None }
     }
 
     /// These facts, knowing how the project that builds the file is built.
@@ -64,11 +52,31 @@ impl UnitTypeFacts {
         self
     }
 
+    /// Whether the expression at `span` is a query that a provider translates.
+    #[must_use]
+    pub fn is_query(&self, span: &Span) -> bool {
+        self.facts.get(&Self::key(span)).is_some_and(|facts| facts.more.lambdas == Lambdas::Translated)
+    }
+
     /// What the project that builds the file says about how it is built, when the file belongs to
     /// one and the language reads it; a check that depends on it reports nothing without it.
     #[must_use]
     pub fn project(&self) -> Option<&ProjectProperties> {
         self.project.as_deref()
+    }
+
+    /// These facts, knowing what the project of the file is built for.
+    #[must_use]
+    pub fn with_build(mut self, build: Option<BuildTargets>) -> Self {
+        self.build = build.map(Arc::new);
+        self
+    }
+
+    /// What the project of the file is built for, when the file belongs to one and the language
+    /// reads it; a rule that proposes a newer form reports nothing without it.
+    #[must_use]
+    pub fn build(&self) -> Option<&BuildTargets> {
+        self.build.as_deref()
     }
 
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.

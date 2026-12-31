@@ -44,3 +44,31 @@ B0 [entry] -> B1
   s:param lhs @#parameter(0)
   s:param rhs @#parameter(0)
 B1 [exit]
+== write(1)
+graph write(1)
+B0 [entry] -> B1
+  p:line
+  s:param line @#parameter(0)
+B1 [exit]
+== clear(0)
+graph clear(0)
+B0 [entry] -> B1
+B1 [exit]
+== stop(0)
+graph stop(0)
+B0 [expression@52] -> B1
+  s:call fatalError(0)
+B1 [exit]
+== halt(0)
+graph halt(0)
+B0 [expression@55] -> B1
+  s:call fatalError(0)
+B1 [exit]
+== sink(1)
+graph sink(1)
+B0 [entry] -> B1
+B1 [exit]
+== run(0)
+graph run(0)
+B0 [entry] -> B1
+B1 [exit]

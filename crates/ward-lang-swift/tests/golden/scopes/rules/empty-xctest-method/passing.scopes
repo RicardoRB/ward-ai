@@ -1,10 +1,45 @@
 module
   class ParserTests @1:7
   constant ward1032_0 @7:5
+  class Mock @8:7
+  class Device @14:8
+  function testNothing @17:6
+  class SetUpTests @18:7
+  class LoginScreen @24:7
   class @1:1 open
     function testParses @2:10
     function @2:5
       block @2:23
+  class @8:1 open
+    function testConnection @9:10
+    function @9:5
+      block @9:27
+  class @11:1 open
+    function test @12:10
+    function @12:5
+      block @12:17
+  class @14:1
+    function testBattery @15:10
+    function @15:5
+      block @15:24
+  function @17:1
+    block @17:20
+  class @18:1 open
+    function setUp @19:19
+    function testValue @20:10
+    function testShared @21:17
+    function @19:5
+      block @19:27
+    function @20:5
+      parameter value @20:22
+      block @20:34
+    function @21:5
+      block @21:30
+  class @24:1 open
+    function testNothing @25:10
+    function @25:5
+      block @25:24
 references
   3:9 XCTAssertTrue read -> unresolved open
   7:5 ward1032_0 write -> module constant ward1032_0 @7:5
+  21:32 print read -> unresolved open

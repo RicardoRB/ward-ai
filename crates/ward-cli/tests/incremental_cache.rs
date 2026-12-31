@@ -17,6 +17,8 @@ mod csharp_declarations;
 mod csharp_flag_summaries;
 #[path = "support/csharp_frame_summaries.rs"]
 mod csharp_frame_summaries;
+#[path = "support/csharp_target_forms.rs"]
+mod csharp_target_forms;
 #[path = "support/edited_project.rs"]
 mod edited_project;
 #[path = "support/demeter_cache.rs"]
@@ -61,6 +63,8 @@ mod typescript_never;
 mod typescript_project_summaries;
 #[path = "support/typescript_rarely_found.rs"]
 mod typescript_rarely_found;
+#[path = "support/java_equals_reads.rs"]
+mod java_equals_reads;
 #[path = "support/typescript_reads.rs"]
 mod typescript_reads;
 #[path = "support/unnamed_functions.rs"]

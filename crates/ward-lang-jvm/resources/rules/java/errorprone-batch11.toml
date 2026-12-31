@@ -70,6 +70,25 @@ shape = [
   "(expression (expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
   "(expression (expression (expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
 ]
+scope-kinds = ["statement", "lambdaExpression", "block", "methodDeclaration", "constructorDeclaration", "classBody"]
+scope-declaration-shape = [
+  "(statement 'for' '(' (forControl (enhancedForControl .. (variableDeclaratorId $c) ..)) ..)",
+  "(lambdaExpression (lambdaParameters .. (^ (identifier $c)) ..) ..)",
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclaratorId $c)) ..) ..) ..)",
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (identifier $c) '=' _) ..) ..)",
+  "(methodDeclaration .. (formalParameters .. (^ (variableDeclaratorId $c)) ..) ..)",
+  "(constructorDeclaration .. (formalParameters .. (^ (variableDeclaratorId $c)) ..) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $c) .. ..) ..) ..))) ..)",
+]
+not-scope-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (typeType (classOrInterfaceType (classType .. (typeIdentifier #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue) ..))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $c) ..) ..)) ..) ..)",
+  "(methodDeclaration .. (formalParameters .. (^ (formalParameter .. (typeType (classOrInterfaceType (classType .. (typeIdentifier #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue) ..))) (variableDeclaratorId $c))) ..) ..)",
+  "(constructorDeclaration .. (formalParameters .. (^ (formalParameter .. (typeType (classOrInterfaceType (classType .. (typeIdentifier #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue) ..))) (variableDeclaratorId $c))) ..) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (typeType (classOrInterfaceType (classType .. (typeIdentifier #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue) ..))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $c) .. ..) ..) ..))) ..)",
+  "(& (block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclarator (variableDeclaratorId $c) '=' (variableInitializer (expression 'new' (creator (createdName #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue ..) ..))))) ..) ..) ..) (! (^ (expression $c '=' _))))",
+  "(& (block '{' .. (blockStatement (localVariableDeclaration .. (identifier $c) '=' (expression 'new' (creator (createdName #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue ..) ..))) ..) ..) (! (^ (expression $c '=' _))))",
+  "(& (classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $c) '=' (variableInitializer (expression 'new' (creator (createdName #CopyOnWriteArrayList|CopyOnWriteArraySet|ConcurrentHashMap|ConcurrentSkipListMap|ConcurrentSkipListSet|ConcurrentLinkedQueue|ConcurrentLinkedDeque|LinkedBlockingQueue|LinkedBlockingDeque|ArrayBlockingQueue|PriorityBlockingQueue|LinkedTransferQueue ..) ..))) ..) ..) ..))) ..) (! (^ (expression $c '=' _))))",
+]
 message = "this stream pipeline changes the collection it reads from, which the stream contract forbids; collect the result first, then change the source"
 '''
 
@@ -139,6 +158,14 @@ shape = [
 not-parent-shape = [
   "(statement 'return' ..)",
 ]
+scope-binding-shape = ["(variableDeclarator (variableDeclaratorId $v) ..)"]
+scope-kinds = ["block"]
+scope-declaration-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclarator (variableDeclaratorId $v) ..)) ..) ..) ..)",
+]
+not-scope-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclarator (variableDeclaratorId $v) ..)) ..) ..) (blockStatement (statement 'try' (^ (resource $v)) ..)) ..)",
+]
 message = "this stream or directory stream holds an open file; open it in a try-with-resources statement so that it is closed"
 '''
 
@@ -158,8 +185,8 @@ ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
 ]
 shape = [
-  "(expression (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
-  "(expression (expression #Preconditions|Verify) '.' (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
+  "(expression (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| IDENTIFIER/^(?![A-Z][A-Z0-9_]*$).*$/ (methodCall ..)))) ..) ')')))",
+  "(expression (expression #Preconditions|Verify) '.' (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| IDENTIFIER/^(?![A-Z][A-Z0-9_]*$).*$/ (methodCall ..)))) ..) ')')))",
 ]
 message = "the message is built with + even when the check passes; pass a format string with %s placeholders and the values as arguments"
 '''
@@ -249,8 +276,8 @@ shape = [
 ]
 not-shape = [
   "(expression 'new' (creator (createdName _) (classCreatorRest (arguments '(' (expressionList (expression (expression #InetAddress) '.' (methodCall #getLoopbackAddress (arguments '(' ')'))) ',' _) ')'))))",
-  "(expression 'new' (creator (createdName _) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|127\\.0\\.0\\.1|::1)\"$/))) ',' _) ')'))))",
-  "(expression (expression #InetAddress) '.' (methodCall #getByName (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|127\\.0\\.0\\.1|::1)\"$/)))) ')')))",
+  "(expression 'new' (creator (createdName _) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(\\.(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}|\\[?[0-9A-Fa-f]*:[0-9A-Fa-f:.]*(%[0-9A-Za-z_.]+)?\\]?)\"$/))) ',' _) ')'))))",
+  "(expression (expression #InetAddress) '.' (methodCall #getByName (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(\\.(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}|\\[?[0-9A-Fa-f]*:[0-9A-Fa-f:.]*(%[0-9A-Za-z_.]+)?\\]?)\"$/)))) ')')))",
 ]
 message = "turning a host name into a single address picks IPv4 or IPv6 by a system property and can fail for a client with only one of them; resolve every address with InetAddress.getAllByName and try each"
 '''

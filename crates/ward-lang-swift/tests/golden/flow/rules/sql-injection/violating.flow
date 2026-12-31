@@ -38,3 +38,38 @@ B0 [declaration@23, expression@24] -> B1
   s:member query@URLComponents():URLComponents(1)
   s:call executeQuery@database:FMDatabase(2)
 B1 [exit]
+== wordsNameTables(2)
+graph wordsNameTables(2)
+B0 [declaration@28, condition@29] -> B3:true B2:false
+  p:url p:database r:url w:table r:table
+  s:param url @#parameter(0)
+  s:param database @#parameter(0)
+  s:member query@url:URL(1)
+  s:member isASCII@$0(1)
+  s:member isLetter@$0(1)
+  s:call allSatisfy@table(1)
+B1 [exit]
+B2 [return_statement@29] -> B1
+B3 [expression@30] -> B1
+  r:database r:table
+  s:call executeQuery@database:FMDatabase(2)
+== eitherOrTheQuery(2)
+graph eitherOrTheQuery(2)
+B0 [declaration@34, expression@35] -> B1
+  p:url p:database r:url r:url w:table r:database r:table
+  s:param url @#parameter(0)
+  s:param database @#parameter(0)
+  s:member query@url:URL(1)
+  s:member query@url:URL(1)
+  s:call executeQuery@database:FMDatabase(2)
+B1 [exit]
+== appendedOrder(3)
+graph appendedOrder(3)
+B0 [declaration@39, expression@40, expression@41] -> B1
+  p:url p:database p:flag r:url w:query r:query r:flag w:query r:database r:query
+  s:param url @#parameter(0)
+  s:param database @#parameter(0)
+  s:param flag @#parameter(0)
+  s:member query@url:URL(1)
+  s:call executeQuery@database:FMDatabase(2)
+B1 [exit]

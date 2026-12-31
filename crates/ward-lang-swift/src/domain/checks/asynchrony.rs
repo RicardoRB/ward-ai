@@ -125,9 +125,20 @@ fn witnessed_keys<'a>(files: impl Iterator<Item = &'a AsyncFacts>, supertypes: &
 fn reportable(function: &SyntaxNode) -> bool {
     is_async(function)
         && !has_token(function, "await")
+        // an `async let` needs an `async` context even when nothing awaits it
+        && !binds_async_let(function)
         && !carries(function, "override")
         // `@concurrent` is only valid on an async function, so it cannot be dropped.
         && !carries(function, "concurrent")
+}
+
+/// Whether the function's own body, not a closure or a function inside it, has an `async let`.
+fn binds_async_let(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|child| match child.kind.as_str() {
+        "closure_expression" | "function_declaration" => false,
+        "constant_declaration" => child.children.iter().any(|part| token(part) == Some("async")) || binds_async_let(child),
+        _ => binds_async_let(child),
+    })
 }
 
 /// Whether the modifiers or attributes of the function hold `word`. An `override` has the

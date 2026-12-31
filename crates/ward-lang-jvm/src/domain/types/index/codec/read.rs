@@ -157,7 +157,7 @@ impl Reader<'_> {
             's' => Ok(OnlyReturn::AsksSuper),
             _ => Err(NotAnEntry),
         })?;
-        Ok(RawEquals { only, compares_class: self.cursor.flag()?, requires_super: self.cursor.flag()?, accessors: self.strings_of()? })
+        Ok(RawEquals { only, compares_class: self.cursor.flag()?, requires_super: self.cursor.flag()?, accepts: self.strings_of()?, accessors: self.strings_of()? })
     }
 }
 

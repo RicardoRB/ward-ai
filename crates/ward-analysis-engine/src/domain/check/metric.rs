@@ -91,6 +91,8 @@ struct Keys {
     decisions: BTreeSet<String>,
     exempt: Vec<Vec<String>>,
     exempt_names: BTreeSet<String>,
+    exempt_modifiers: BTreeSet<String>,
+    exempt_inherited_modifiers: BTreeSet<String>,
     exempt_type_aliases: bool,
     exempt_callbacks: bool,
     labels: BTreeMap<String, String>,
@@ -117,6 +119,15 @@ pub struct MetricCheck {
 }
 
 // Choosing what to check.
+/// Whether the nearest class around a node names something it inherits from.
+fn inherits(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .iter()
+        .rev()
+        .find(|ancestor| ancestor.kind == "class_declaration")
+        .is_some_and(|class| child_of(class, "type_inheritance_clause").is_some())
+}
+
 impl MetricCheck {
     /// Parses `body`, `measure=lines; node=funcdef; max=60; message=...`.
     ///
@@ -160,7 +171,11 @@ impl MetricCheck {
         found: &mut Vec<RuleMatch>,
     ) {
         for target in &self.targets {
-            if node.kind == target.kind && !self.exempt(ancestors) && !self.is_callback(node, callbacks) {
+            if node.kind == target.kind
+                && !self.exempt(ancestors)
+                && !self.fixed_signature(node, ancestors)
+                && !self.is_callback(node, callbacks)
+            {
                 found.extend(self.check(node, target, method).map(|v| self.report(&v)));
             }
         }
@@ -183,6 +198,13 @@ impl MetricCheck {
                 .enumerate()
                 .all(|(depth, kind)| nearest(ancestors, depth).is_some_and(|node| &node.kind == kind))
         })
+    }
+
+    /// A declaration whose signature another one fixes: it has a modifier of `exempt-modifiers`, or
+    /// one of `exempt-inherited-modifiers` in a class that inherits.
+    fn fixed_signature(&self, node: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+        has_modifier(node, &self.keys.exempt_modifiers)
+            || (has_modifier(node, &self.keys.exempt_inherited_modifiers) && inherits(ancestors))
     }
 
     fn check(&self, node: &SyntaxNode, target: &Target, method: bool) -> Option<Violation> {
@@ -362,6 +384,8 @@ fn keys_of(pairs: &BTreeMap<String, String>) -> Keys {
         decisions: set(get("decisions")),
         exempt: paths(get("exempt")),
         exempt_names: set(get("exempt-names")),
+        exempt_modifiers: set(get("exempt-modifiers")),
+        exempt_inherited_modifiers: set(get("exempt-inherited-modifiers")),
         exempt_type_aliases: get("exempt-type-aliases") == "true",
         exempt_callbacks: get("exempt-callbacks") == "true",
         labels: labels(get("labels")),
@@ -431,7 +455,37 @@ fn name_of(node: &SyntaxNode, kind: &str) -> String {
     if kind.is_empty() {
         return String::new();
     }
-    child_of(node, kind).map(text_of).unwrap_or_default()
+    child_of(node, kind).map(own_text).unwrap_or_default()
+}
+
+/// The text of a name node without the attributes and modifiers that a declaration head holds.
+fn own_text(node: &SyntaxNode) -> String {
+    if is_token(node) {
+        return text_of(node);
+    }
+    node.children
+        .iter()
+        .filter(|child| !matches!(child.kind.as_str(), "declaration_modifiers" | "attributes"))
+        .map(text_of)
+        .collect()
+}
+
+/// Whether the head of the declaration `node` (`…_head`) has one of `modifiers`.
+fn has_modifier(node: &SyntaxNode, modifiers: &BTreeSet<String>) -> bool {
+    !modifiers.is_empty()
+        && node
+            .children
+            .iter()
+            .filter(|child| child.kind.ends_with("_head"))
+            .filter_map(|head| child_of(head, "declaration_modifiers"))
+            .any(|all| holds_token(all, modifiers))
+}
+
+fn holds_token(node: &SyntaxNode, texts: &BTreeSet<String>) -> bool {
+    if is_token(node) {
+        return texts.contains(&text_of(node));
+    }
+    node.children.iter().any(|child| holds_token(child, texts))
 }
 
 /// The nodes at `path` below `node`, leaving out an item whose previous sibling is a token of

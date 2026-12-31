@@ -1,7 +1,7 @@
 //! A comparison of two values whose declared types cannot share a value although javac accepts it:
 //! an interface type against a final class that does not implement it, or two interface types
-//! where neither extends the other. It reports nothing when a type, shape or its ancestors are
-//! unknown. Two interfaces compared with `equals` in a comparison that a test asserts to be
+//! where neither extends the other and no concrete class of the project implements both. It
+//! reports nothing when a type, shape or its ancestors are unknown. Two interfaces compared with `equals` in a comparison that a test asserts to be
 //! false are not reported.
 use super::asserted_false::asserted_false;
 use super::support::{TypedFind, descendants};
@@ -118,6 +118,8 @@ struct Operand {
     name: String,
     shape: TypeShape,
     above: Option<BTreeSet<String>>,
+    /// For an interface, those that a known concrete class implements beside it.
+    beside: BTreeSet<String>,
 }
 
 impl Operand {
@@ -153,6 +155,10 @@ fn operand(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<Operand> {
         name: ty.name.clone(),
         shape,
         above,
+        beside: types
+            .members_of(&node.span)
+            .map(|members| members.co_implemented.iter().cloned().collect())
+            .unwrap_or_default(),
     })
 }
 
@@ -178,6 +184,7 @@ fn interfaces(left: &Operand, right: &Operand) -> bool {
         && right.above.is_some()
         && !left.extends_or_implements(right)
         && !right.extends_or_implements(left)
+        && !left.beside.contains(&right.name)
 }
 
 fn class_and_interface(final_class: &Operand, other: &Operand) -> bool {

@@ -19,18 +19,57 @@ fn is_break(c: char) -> bool {
     matches!(c, '\r' | '\n' | '\u{85}' | '\u{2028}' | '\u{2029}')
 }
 
+/// A conditional or symbol directive of a file, wherever it stands: also inside a false branch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Directive {
+    /// The byte where its `#` stands.
+    pub start: usize,
+    /// What it does.
+    pub kind: DirectiveKind,
+}
+
+/// What a directive does, with the text after its keyword.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DirectiveKind {
+    /// `#if`.
+    If(String),
+    /// `#elif`.
+    Elif(String),
+    /// `#else`.
+    Else,
+    /// `#endif`.
+    Endif,
+    /// `#define`.
+    Define(String),
+    /// `#undef`.
+    Undefine(String),
+}
+
+/// The conditional and symbol directives of `text`, in order.
+#[must_use]
+pub fn directives(text: &str) -> Vec<Directive> {
+    let mut scan = Scan::new(text, HashSet::new());
+    scan.survey = Some(Vec::new());
+    scan.code(false);
+    scan.survey.unwrap_or_default()
+}
+
+/// The value of the condition of an `#if` or `#elif` where `symbol` says whether a symbol is
+/// defined, none for one it cannot tell; none when the value of the condition depends on such a
+/// symbol.
+#[must_use]
+pub fn evaluate(condition: &str, symbol: &dyn Fn(&str) -> Option<bool>) -> Option<bool> {
+    Expr { tokens: directive_tokens(condition), pos: 0, symbol }.or()
+}
+
 /// Blanks the directives and false branches of `text`.
 pub(super) fn prepare(text: &str) -> Prepared {
-    let mut scan = Scan {
-        text,
-        pos: 0,
-        blank: Vec::new(),
-        skipped: Vec::new(),
-        comments: Vec::new(),
-        symbols: HashSet::new(),
-        condition: Vec::new(),
-        taken: Vec::new(),
-    };
+    prepare_with(text, &[])
+}
+
+/// [`prepare`] for a build that defines `symbols`, besides what the file defines.
+pub(super) fn prepare_with(text: &str, symbols: &[String]) -> Prepared {
+    let mut scan = Scan::new(text, symbols.iter().cloned().collect());
     scan.code(false);
     let mut bytes = text.as_bytes().to_vec();
     for &(s, e) in &scan.blank {
@@ -57,6 +96,24 @@ struct Scan<'a> {
     symbols: HashSet<String>,
     condition: Vec<bool>,
     taken: Vec<bool>,
+    /// The directives seen, when the scan lists them instead of skipping the false branches.
+    survey: Option<Vec<Directive>>,
+}
+
+impl<'a> Scan<'a> {
+    fn new(text: &'a str, symbols: HashSet<String>) -> Self {
+        Self {
+            text,
+            pos: 0,
+            blank: Vec::new(),
+            skipped: Vec::new(),
+            comments: Vec::new(),
+            symbols,
+            condition: Vec::new(),
+            taken: Vec::new(),
+            survey: None,
+        }
+    }
 }
 
 // The cursor and the code it passes over.
@@ -262,6 +319,10 @@ impl Scan<'_> {
         let keyword: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
         let after = &rest[keyword.len()..];
         let after_start = line_end - after.len();
+        if self.survey.is_some() {
+            self.list(start, &keyword, after);
+            return;
+        }
         let skip = match keyword.as_str() {
             "define" | "undef" => {
                 self.define(keyword == "define", after);
@@ -284,6 +345,23 @@ impl Scan<'_> {
         };
         if skip {
             self.false_branch();
+        }
+    }
+
+    fn list(&mut self, start: usize, keyword: &str, after: &str) {
+        let kind = match keyword {
+            "if" => DirectiveKind::If(after.to_owned()),
+            "elif" => DirectiveKind::Elif(after.to_owned()),
+            "else" => DirectiveKind::Else,
+            "endif" => DirectiveKind::Endif,
+            "define" | "undef" => {
+                let Some(symbol) = defined_symbol(after) else { return };
+                if keyword == "define" { DirectiveKind::Define(symbol) } else { DirectiveKind::Undefine(symbol) }
+            }
+            _ => return,
+        };
+        if let Some(found) = &mut self.survey {
+            found.push(Directive { start, kind });
         }
     }
 
@@ -313,11 +391,7 @@ impl Scan<'_> {
     }
 
     fn define(&mut self, add: bool, after: &str) {
-        let Some(symbol) = directive_tokens(after).into_iter().find(|t| {
-            t.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_')
-                && t != "true"
-                && t != "false"
-        }) else {
+        let Some(symbol) = defined_symbol(after) else {
             return;
         };
         if self.active() {
@@ -337,14 +411,7 @@ impl Scan<'_> {
         }
         let wanted = !already
             && self.active()
-            && condition.is_none_or(|text| {
-                Expr {
-                    tokens: directive_tokens(text),
-                    pos: 0,
-                    symbols: &self.symbols,
-                }
-                .or()
-            });
+            && condition.is_none_or(|text| evaluate(text, &|symbol| Some(self.symbols.contains(symbol))) == Some(true));
         self.condition.push(wanted);
         self.taken.push(already || wanted || condition.is_none());
         !wanted
@@ -387,6 +454,13 @@ impl Scan<'_> {
     }
 }
 
+/// The symbol that `#define` or `#undef` names.
+fn defined_symbol(after: &str) -> Option<String> {
+    directive_tokens(after).into_iter().find(|t| {
+        t.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && t != "true" && t != "false"
+    })
+}
+
 /// The tokens of a directive line after its keyword, without whitespace and `//` comments.
 fn directive_tokens(text: &str) -> Vec<String> {
     let mut tokens = Vec::new();
@@ -418,11 +492,12 @@ fn directive_tokens(text: &str) -> Vec<String> {
     tokens
 }
 
-/// The condition of `#if` and `#elif`, as `DirectiveExpression` evaluates it.
+/// The condition of `#if` and `#elif`, as `DirectiveExpression` evaluates it, where a symbol may
+/// be one that is not known to be defined or not.
 struct Expr<'s> {
     tokens: Vec<String>,
     pos: usize,
-    symbols: &'s HashSet<String>,
+    symbol: &'s dyn Fn(&str) -> Option<bool>,
 }
 
 impl Expr<'_> {
@@ -430,53 +505,55 @@ impl Expr<'_> {
         self.tokens.get(self.pos).map_or("", String::as_str)
     }
 
-    fn or(&mut self) -> bool {
+    fn or(&mut self) -> Option<bool> {
         let mut value = self.and();
         while self.peek() == "||" {
             self.pos += 1;
-            value = self.and() || value;
+            value = either(self.and(), value, true);
         }
         value
     }
 
-    fn and(&mut self) -> bool {
+    fn and(&mut self) -> Option<bool> {
         let mut value = self.equality();
         while self.peek() == "&&" {
             self.pos += 1;
-            value = self.equality() && value;
+            value = either(self.equality(), value, false);
         }
         value
     }
 
-    fn equality(&mut self) -> bool {
+    fn equality(&mut self) -> Option<bool> {
         let value = self.unary();
         match self.peek() {
             "==" => {
                 self.pos += 1;
-                value == self.unary()
+                let other = self.unary();
+                value.zip(other).map(|(a, b)| a == b)
             }
             "!=" => {
                 self.pos += 1;
-                value != self.unary()
+                let other = self.unary();
+                value.zip(other).map(|(a, b)| a != b)
             }
             _ => value,
         }
     }
 
-    fn unary(&mut self) -> bool {
+    fn unary(&mut self) -> Option<bool> {
         if self.peek() == "!" {
             self.pos += 1;
-            return !self.unary();
+            return self.unary().map(|value| !value);
         }
         self.primary()
     }
 
-    fn primary(&mut self) -> bool {
+    fn primary(&mut self) -> Option<bool> {
         let token = self.peek().to_string();
         match token.as_str() {
             "true" => {
                 self.pos += 1;
-                true
+                Some(true)
             }
             "(" => {
                 self.pos += 1;
@@ -488,20 +565,48 @@ impl Expr<'_> {
             }
             "false" => {
                 self.pos += 1;
-                false
+                Some(false)
             }
             t if t.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') => {
                 self.pos += 1;
-                self.symbols.contains(t)
+                (self.symbol)(t)
             }
-            _ => false,
+            _ => Some(false),
         }
     }
 }
 
+/// `a || b` when `wins` is true, `a && b` when it is false: one side that is `wins` decides.
+fn either(a: Option<bool>, b: Option<bool>, wins: bool) -> Option<bool> {
+    if a == Some(wins) || b == Some(wins) { Some(wins) } else { a.and(b).map(|_| !wins) }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::prepare;
+    use super::{DirectiveKind, directives, evaluate, prepare, prepare_with};
+
+    #[test]
+    fn the_directives_of_false_branches_are_listed_and_those_in_strings_are_not() {
+        let text = "#define A\n#if B\n#if C\n#endif\n#else\n#endif\nvar s = @\"\n#if X\n\";\n";
+        let kinds: Vec<DirectiveKind> = directives(text).into_iter().map(|d| d.kind).collect();
+        assert_eq!(kinds, [DirectiveKind::Define("A".to_owned()), DirectiveKind::If(" B".to_owned()), DirectiveKind::If(" C".to_owned()), DirectiveKind::Endif, DirectiveKind::Else, DirectiveKind::Endif]);
+    }
+
+    #[test]
+    fn a_condition_over_a_symbol_that_is_not_known_is_decided_when_the_other_side_decides() {
+        let symbols = |name: &str| (name != "X").then_some(name == "A");
+        let of = |condition: &str| evaluate(condition, &symbols);
+        assert_eq!((of("A"), of("!A"), of("X"), of("!X")), (Some(true), Some(false), None, None));
+        assert_eq!((of("A || X"), of("B || X"), of("B && X"), of("A && X")), (Some(true), None, Some(false), None));
+        assert_eq!((of("X == A"), of("A != B")), (None, Some(true)));
+    }
+
+    #[test]
+    fn the_symbols_of_a_build_keep_their_branch() {
+        let text = "#if NET\ny\n#else\nz\n#endif\n";
+        assert_eq!(prepare_with(text, &["NET".to_owned()]).text.split_whitespace().collect::<Vec<_>>(), ["y"]);
+        assert_eq!(prepare(text).text.split_whitespace().collect::<Vec<_>>(), ["z"]);
+    }
 
     #[test]
     fn a_false_branch_is_skipped_and_the_true_one_kept() {

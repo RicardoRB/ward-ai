@@ -20,3 +20,16 @@ public class ListTest {
     void run() {
     }
 }
+
+class LastCall {
+    ExpectedException thrown;
+
+    public void last() {
+        thrown.expect(IndexOutOfBoundsException.class);
+        thrown.expectMessage("x");
+        run();
+    }
+
+    void run() {
+    }
+}

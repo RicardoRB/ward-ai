@@ -13,3 +13,20 @@ final class Pick {
     }
   }
 }
+
+final class Assigned {
+  boolean stop(Color state) {
+    boolean stop;
+    switch (state) {
+      case BLUE:
+        stop = false;
+        break;
+      case RED:
+        stop = true;
+        break;
+      default:
+        throw new AssertionError(state);
+    }
+    return stop;
+  }
+}

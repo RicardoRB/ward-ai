@@ -6,13 +6,13 @@
 [[rules]]
 id = "ward:csharp/zero-length-array-allocation"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "array-empty"
 kinds = ["array_creation_expression"]
 shape = [
   "(array_creation_expression 'new' .. '[' (expression_list Integer_Literal/^0$/) ']')",
@@ -717,13 +717,13 @@ message = "use ArgumentException.ThrowIfNullOrEmpty instead of the check and thr
 [[rules]]
 id = "ward:csharp/out-of-range-guard-throw-helper"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "range-guard"
 kinds = ["if_statement"]
 shape = [
   "(if_statement 'if' '(' (boolean_expression (| (operator_expression $x '<' Integer_Literal/^0$/) (operator_expression $x '<=' Integer_Literal/^0$/) (operator_expression $x '==' Integer_Literal/^0$/))) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentOutOfRangeException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')))",
@@ -1284,16 +1284,16 @@ message = "a module initializer runs when the assembly loads, before the code th
 [[rules]]
 id = "ward:csharp/enum-generic-overload"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "enum-generic"
 kinds = ["primary_expression"]
 shape = [
-  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier/^(?!T(?:[A-Z]\\w*)?$).*$/) ')')) ..) ')')",
+  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier) ')')) ..) ')')",
 ]
 message = "the enum type is written in typeof; call the generic overload, which is type safe and avoids the boxing"
 '''

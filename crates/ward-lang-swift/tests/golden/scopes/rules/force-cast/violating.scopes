@@ -1,5 +1,42 @@
 module
   constant number @1:5
+  class Bridge @3:7
+  class Exported @7:20
+  class Buffer @12:8
+  function pick @20:6
+  class @3:1
+    function run @4:23
+    function @4:5
+      parameter value @4:29
+      block @4:41
+  class @7:1
+    constant first @9:9
+  class @12:1
+    variable wrapped @13:9
+    block @14:24
+    block @15:13
+    function @16:9
+      parameter newValue @16:9
+      block @16:13
+  function @20:1
+    parameter block @20:13
+    block @20:25
+      block @22:5
+        constant call @22:15
+      block @23:5
 references
   1:5 number write -> module constant number @1:5
   1:14 value read -> unresolved
+  4:43 _ write -> unresolved
+  4:47 value read -> function parameter value @4:29
+  9:9 first write -> class constant first @9:9
+  9:17 source read -> unresolved
+  14:26 stored write -> unresolved
+  14:35 newValue read -> unresolved
+  15:15 source read -> unresolved
+  16:15 stored write -> unresolved
+  16:24 newValue read -> function parameter newValue @16:9
+  21:12 block read -> function parameter block @20:13
+  22:15 call write -> block constant call @22:15
+  22:36 _ write -> unresolved
+  22:40 block read -> function parameter block @20:13

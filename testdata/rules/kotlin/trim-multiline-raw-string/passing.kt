@@ -44,3 +44,27 @@ val top = """
     """
 
 fun margin() = top.trimMargin()
+
+const val QUERY = """
+    select 1
+"""
+
+object Queries {
+    private const val COUNT = "select " + """
+        count(*)
+    """
+}
+
+annotation class Sql(val value: String = """
+    select 1
+""")
+
+@Sql("""
+    select 2
+""")
+fun annotated() {}
+
+@Sql(value = """
+    select 3
+""")
+fun named() {}

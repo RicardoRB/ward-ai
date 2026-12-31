@@ -141,3 +141,30 @@ fn void_results(
         .iter()
         .for_each(|child| void_results(child, &node.kind, all, index, found));
 }
+
+/// `swift-redundant-modifier`: `internal` where it is the access the declaration has without it.
+/// A member of a `public`, `package` or private extension has the extension's access instead.
+#[must_use]
+pub fn redundant_internal(root: &SyntaxNode) -> Vec<Span> {
+    let mut found = Vec::new();
+    internal_modifiers(root, false, &mut found);
+    found
+}
+
+fn internal_modifiers(node: &SyntaxNode, needed: bool, found: &mut Vec<Span>) {
+    let needed = match node.kind.as_str() {
+        "extension_declaration" => node.children.iter().any(|part| part.kind == "access_level_modifier" && !is_internal(part)),
+        "class_body" | "struct_body" | "union_style_enum" | "raw_value_style_enum" | "actor_body" => false,
+        "import_declaration" => return,
+        _ => needed,
+    };
+    if node.kind == "access_level_modifier" && !needed && is_internal(node) {
+        found.push(node.span);
+    }
+    node.children.iter().for_each(|part| internal_modifiers(part, needed, found));
+}
+
+/// Whether the modifier is `internal`, and not `internal(set)`.
+fn is_internal(modifier: &SyntaxNode) -> bool {
+    modifier.children.len() == 1 && has_token(modifier, "internal")
+}

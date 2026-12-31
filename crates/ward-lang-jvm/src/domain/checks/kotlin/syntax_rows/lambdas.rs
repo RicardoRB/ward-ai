@@ -135,6 +135,14 @@ fn reads_it(lambda: &SyntaxNode) -> bool {
         .any(|statements| names_it(statements, false))
 }
 
+/// Whether a statement of the list is a declaration.
+fn declares(list: &SyntaxNode) -> bool {
+    list.children
+        .iter()
+        .filter(|c| c.kind == "statement")
+        .any(|statement| child(statement, "declaration").is_some())
+}
+
 /// Whether `node` reads `it`; `member` is true where the node names a member after a dot.
 fn names_it(node: &SyntaxNode, member: bool) -> bool {
     let mut parts = node.children.iter().filter(|c| c.kind != "NL");
@@ -148,7 +156,8 @@ fn names_it(node: &SyntaxNode, member: bool) -> bool {
     }
 }
 
-/// A `when` branch whose single statement is in braces that open and close on one line.
+/// A `when` branch whose single statement is in braces that open and close on one line, unless the
+/// statement is a declaration, which needs the braces.
 #[must_use]
 pub fn braces_on_when_statements(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     visits(root, &|kind| kind == "whenEntry")
@@ -159,6 +168,7 @@ pub fn braces_on_when_statements(root: &SyntaxNode, options: &Options) -> Vec<Ru
                 && child(block, "statements").is_some_and(|list| {
                     descendants(list).iter().filter(|n| n.kind == "statement").count() == 1
                 })
+                && !child(block, "statements").is_some_and(declares)
         })
         .map(|block| RuleMatch::at(block.span, options.say("")))
         .collect()

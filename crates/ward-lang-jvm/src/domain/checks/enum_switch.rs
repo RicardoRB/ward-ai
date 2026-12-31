@@ -40,12 +40,14 @@ impl EnumSwitch<'_> {
     /// Whether the code stops compiling without `default`. A `null` label makes the switch one
     /// that must be exhaustive, which every constant then makes it without `default`.
     fn needs_default(&self) -> bool {
-        let takes_null = self
-            .labels
+        !self.takes_null() && (switch_assignment::needed(&self.chain) || switch_completion::needed(&self.chain))
+    }
+
+    fn takes_null(&self) -> bool {
+        self.labels
             .iter()
             .flat_map(|label| label.children.iter())
-            .any(|c| c.kind == EXPRESSION && text(c) == "null");
-        !takes_null && (switch_assignment::needed(&self.chain) || switch_completion::needed(&self.chain))
+            .any(|c| c.kind == EXPRESSION && text(c) == "null")
     }
 
     fn is_exhaustive(&self) -> bool {
@@ -127,11 +129,11 @@ fn find(report: fn(&EnumSwitch) -> Option<Span>) -> TypedFind {
     })
 }
 
-/// Reports the `default` label of a switch that already covers every constant.
+/// Reports the `default` label of a switch that already covers every constant, unless a variable
+/// is definitely assigned only because of it.
 pub fn exhaustive_has_default() -> TypedFind {
     find(|switch| {
-        switch
-            .is_exhaustive()
+        (switch.is_exhaustive() && (switch.takes_null() || !switch_assignment::needed(&switch.chain)))
             .then(|| switch.default_label().map(|label| label.span))
             .flatten()
     })

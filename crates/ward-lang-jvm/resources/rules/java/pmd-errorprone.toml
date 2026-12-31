@@ -181,6 +181,13 @@ kinds = ["classDeclaration"]
 shape = [
   "(& (! (classDeclaration .. 'extends' ..)) (! (^ #Cloneable)) (^ (methodDeclaration .. #clone (formalParameters '(' ')') ..)))",
 ]
+# A clone() that only refuses, final itself, forbids cloning on purpose.
+not-shape = [
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))))",
+]
+not-parent-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier 'final') .. (classDeclaration .. (classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))) ..)))",
+]
 message = "class declares clone but does not implement Cloneable"
 '''
 
@@ -192,11 +199,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-shape = [
-  "(methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)",
-]
+check = "clone-return-type"
 message = "clone returns Object; return the class type so callers need no cast"
 '''
 
@@ -476,6 +479,12 @@ shape = [
   "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
   "(classBodyDeclaration (+ (modifier (classOrInterfaceModifier 'public'|'protected'|'final'))) (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
 ]
+# Only a class that can be a test: one that extends another, or one named as a test.
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = [
+  "(classDeclaration .. 'extends' ..)",
+  "(classDeclaration 'class' IDENTIFIER/^Test|(?:Test|Tests|TestCase)$/ ..)",
+]
 message = "misspelled JUnit 3 fixture method; it is not called as setUp or tearDown"
 '''
 
@@ -559,19 +568,13 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
 kinds = ["classDeclaration"]
 shape = [
-  "(classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}'))",
+  "(& (classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}')) (! (^ 'static')) (! (classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))))",
 ]
-not-shape = [
-  "(^ 'static')",
-  "(classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))",
-]
-not-parent-shape = [
-  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)$/) ..)) ..)",
-]
-parent = ["typeDeclaration"]
+# A framework calls an injected constructor, and Lombok builds through an annotated one.
+unless = "framework-built"
 message = "class has only private constructors and no static member, so it can never be used"
 '''
 
@@ -931,11 +934,7 @@ severity = "error"
 category = "correctness"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-shape = [
-  "(methodCall #toLowerCase|toUpperCase (arguments '(' ')'))",
-]
+check = "case-without-locale"
 message = "case conversion without a Locale depends on the default locale"
 '''
 
@@ -1213,7 +1212,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "invalid-log-message-format"
-message = "the log message has a different number of placeholders and arguments ({value})"
+message = "the log message does not fit its arguments ({value})"
 '''
 
 [[rules]]

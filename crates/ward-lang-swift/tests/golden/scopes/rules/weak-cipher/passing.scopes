@@ -2,11 +2,21 @@ module
   import CommonCrypto @1:8 from CommonCrypto
   import CryptoKit @2:8 from CryptoKit
   function encrypt @4:6
+  function refuse @11:6
+  function old @18:6
   function @4:1
     parameter data @4:16
     parameter key @4:28
     block @4:63
       constant algorithm @5:9
+  function @11:1
+    parameter algorithm @11:15
+    block @11:56
+      block @12:3
+        block @12:48
+      block @13:56
+  function @17:1
+    block @18:12
 references
   5:9 algorithm write -> block constant algorithm @5:9
   5:21 CCAlgorithm read -> unresolved
@@ -16,3 +26,11 @@ references
   7:16 AES read -> unresolved
   7:29 data read -> function parameter data @4:16
   7:42 key read -> function parameter key @4:28
+  12:6 algorithm read -> function parameter algorithm @11:15
+  12:19 CCAlgorithm read -> unresolved
+  12:31 kCCAlgorithmDES read -> unresolved
+  12:56 CipherError read -> unresolved
+  13:9 algorithm read -> function parameter algorithm @11:15
+  13:22 CCAlgorithm read -> unresolved
+  13:34 kCCAlgorithmRC4 read -> unresolved
+  13:64 CipherError read -> unresolved

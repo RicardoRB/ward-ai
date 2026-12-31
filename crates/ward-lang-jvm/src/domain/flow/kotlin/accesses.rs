@@ -65,6 +65,24 @@ impl Accesses {
             .collect()
     }
 
+    /// The clean write of a `name` that is one of a few literals. None when the variable is
+    /// assigned besides its declaration: a nested body may do so at any time.
+    pub(super) fn fixed_clean(&self, name: &str, within: Span, at: Span) -> Vec<VariableAccess> {
+        let found = self.clean(name, within, at);
+        if found.first().is_some_and(|access| self.reassigned(access)) {
+            return Vec::new();
+        }
+        found
+    }
+
+    fn reassigned(&self, access: &VariableAccess) -> bool {
+        self.scopes.references().iter().any(|reference| {
+            reference.access == ReferenceAccess::Write
+                && reference.span != access.declaration
+                && reference.resolved.as_ref().is_some_and(|binding| binding.declaration == access.declaration)
+        })
+    }
+
     fn keyed(&self, reference: &NameReference) -> Option<(usize, VariableAccess)> {
         let binding = reference.resolved.as_ref()?;
         let write = reference.access == ReferenceAccess::Write;

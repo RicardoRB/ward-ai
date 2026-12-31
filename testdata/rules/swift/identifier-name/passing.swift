@@ -28,3 +28,10 @@ struct Fine {
     init(data: Int) {}
     static let appGoToLogin = "a"
 }
+class Sub: Base {
+    override var i: Int { 0 }
+    override func IsOperator() {}
+    override public func go() {}
+}
+let id = 1
+let URL = 2

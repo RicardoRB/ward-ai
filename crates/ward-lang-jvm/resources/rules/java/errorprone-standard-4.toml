@@ -25,6 +25,7 @@ body = '''
 check = "call-facts"
 method-annotations = ["com.google.errorprone.annotations.CheckReturnValue", "javax.annotation.CheckReturnValue"]
 ignored = true
+exempt = "unused-on-purpose"
 message = "the result of this method is annotated @CheckReturnValue and must be used"
 '''
 

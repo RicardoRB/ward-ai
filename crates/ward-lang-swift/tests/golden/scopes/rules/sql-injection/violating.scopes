@@ -5,6 +5,9 @@ module
   function findInterpolated @11:6
   function removeOld @17:6
   function search @22:6
+  function wordsNameTables @27:6
+  function eitherOrTheQuery @33:6
+  function appendedOrder @38:6
   function @4:1
     parameter url @4:13
     parameter db @4:23
@@ -28,6 +31,24 @@ module
     parameter database @22:25
     block @22:54
       constant term @23:7
+  function @27:1
+    parameter url @27:24
+    parameter database @27:34
+    block @27:63
+      constant table @28:7
+      lambda @29:26 open
+      block @29:62
+  function @33:1
+    parameter url @33:25
+    parameter database @33:35
+    block @33:64
+      constant table @34:7
+  function @38:1
+    parameter url @38:22
+    parameter database @38:32
+    parameter flag @38:54
+    block @38:73
+      variable query @39:7
 references
   5:7 name write -> block constant name @5:7
   5:14 URLComponents read -> unresolved
@@ -55,3 +76,25 @@ references
   24:3 _ write -> unresolved
   24:11 database read -> function parameter database @22:25
   24:76 term read -> block constant term @23:7
+  28:7 table write -> block constant table @28:7
+  28:15 url read -> function parameter url @27:24
+  29:9 table read -> block constant table @28:7
+  29:28 $0 read -> unresolved open
+  29:42 $0 read -> unresolved open
+  30:3 _ write -> unresolved
+  30:11 database read -> function parameter database @27:34
+  30:52 table read -> block constant table @28:7
+  34:7 table write -> block constant table @34:7
+  34:15 url read -> function parameter url @33:25
+  34:44 url read -> function parameter url @33:25
+  35:3 _ write -> unresolved
+  35:11 database read -> function parameter database @33:35
+  35:52 table read -> block constant table @34:7
+  39:7 query write -> block variable query @39:7
+  39:35 url read -> function parameter url @38:22
+  40:3 query read -> block variable query @39:7
+  40:3 query write -> block variable query @39:7
+  40:12 flag read -> function parameter flag @38:54
+  41:3 _ write -> unresolved
+  41:11 database read -> function parameter database @38:32
+  41:33 query read -> block variable query @39:7

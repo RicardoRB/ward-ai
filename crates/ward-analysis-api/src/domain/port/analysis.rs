@@ -5,7 +5,7 @@ use crate::domain::ir::{
     FileSummary, SourceUnit, Span, SyntaxNode,
 };
 use crate::domain::scope::UnitScopes;
-use crate::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use crate::domain::types::{FactKind, BuildTargets, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -384,6 +384,11 @@ pub trait TypeFacts: Send + Sync {
     /// What the project that builds `unit` says about how it is built, when the language has
     /// project files and `unit` belongs to one.
     fn project_properties(&self, _unit: &SourceUnit) -> Option<ProjectProperties> {
+        None
+    }
+
+    /// What the project of `unit` is built for, when the language reads it.
+    fn build_targets(&self, _unit: &SourceUnit) -> Option<BuildTargets> {
         None
     }
 

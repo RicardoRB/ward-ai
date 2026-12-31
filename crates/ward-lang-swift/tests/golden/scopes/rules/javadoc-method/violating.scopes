@@ -3,6 +3,9 @@ module
   function convert @13:6
   function around @18:6
   function + @21:6
+  function tally @24:6
+  function keep @27:6
+  function load @30:6
   function @6:1
     parameter a @6:10
     parameter b @6:18
@@ -18,6 +21,13 @@ module
     parameter lhs @21:9
     parameter rhs @21:21
     block @21:42
+  function @24:1
+    block @24:22
+  function @27:1
+    parameter value @27:13
+    block @27:25
+  function @30:1
+    block @30:29
 references
   6:35 a read -> function parameter a @6:10
   6:39 b read -> function parameter b @6:18

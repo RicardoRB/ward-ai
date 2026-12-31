@@ -15,3 +15,5 @@ func chain() {
         .sorted()
         .forEach({ print($0) })
 }
+canary.map({ $0 })
+for item in items { item.map({ $0 }) }

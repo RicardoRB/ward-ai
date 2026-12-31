@@ -100,5 +100,167 @@
       ],
       "varargs": true
     }
+  },
+  "21:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "22:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "13:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "14:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "23:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "24:5": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "32:5-32:23": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "33:5-33:21": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
+  },
+  "34:5-34:19": {
+    "call": {
+      "declaring": {
+        "name": "org.apache.logging.log4j.Logger"
+      },
+      "name": "info",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "varargs": true
+    }
   }
 }

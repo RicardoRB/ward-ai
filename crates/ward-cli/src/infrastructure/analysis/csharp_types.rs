@@ -3,7 +3,7 @@
 //! engine gives them the project.
 
 use crate::application::analysis::{LanguageTypeFacts, TypeFactsAdapters};
-use crate::infrastructure::project::dotnet_project_settings;
+use crate::infrastructure::project::{dotnet_build_settings, dotnet_project_settings};
 use std::path::Path;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -26,7 +26,7 @@ impl CSharpTypeFactsAdapters {
 impl TypeFactsAdapters for CSharpTypeFactsAdapters {
     /// What the project settings are read from.
     fn configuration_files(&self) -> &'static [&'static str] {
-        &["*.csproj", "Directory.Build.props"]
+        &["*.csproj", "Directory.Build.props", "*.props", "*.targets"]
     }
 
     fn languages(&self) -> &'static [AnalysisLanguage] {
@@ -35,7 +35,7 @@ impl TypeFactsAdapters for CSharpTypeFactsAdapters {
 
     fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
         let settings = dotnet_project_settings(root);
-        let facts = CSharpTypeFacts::with_settings(settings).with_declaration_entries(Arc::clone(&self.entries));
+        let facts = CSharpTypeFacts::with_settings(settings).with_build_settings(dotnet_build_settings(root)).with_declaration_entries(Arc::clone(&self.entries));
         vec![(AnalysisLanguage::CSharp, Arc::new(facts))]
     }
 }

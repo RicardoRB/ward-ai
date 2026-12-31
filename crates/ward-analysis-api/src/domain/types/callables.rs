@@ -1,7 +1,9 @@
 //! The functions and constructors that the files of a project declare, by what holds them, so that
 //! a call into another file can be read against its parameters.
 
+use super::unit::UnitTypeFacts;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// One parameter as it is declared.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,5 +45,20 @@ impl ProjectCallables {
     #[must_use]
     pub fn named(&self, holder: &str, name: &str) -> &[DeclaredCallable] {
         self.by_holder.get(holder).and_then(|names| names.get(name)).map_or(&[], Vec::as_slice)
+    }
+}
+
+impl UnitTypeFacts {
+    /// These facts, knowing what the files of the project declare.
+    #[must_use]
+    pub fn with_callables(mut self, callables: Arc<ProjectCallables>) -> Self {
+        self.callables = Some(callables);
+        self
+    }
+
+    /// The callables `name` of the files of the project that `holder` declares.
+    #[must_use]
+    pub fn callables(&self, holder: &str, name: &str) -> &[DeclaredCallable] {
+        self.callables.as_ref().map_or(&[], |callables| callables.named(holder, name))
     }
 }

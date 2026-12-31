@@ -48,3 +48,8 @@ struct Second {
         log(other.kept)
     }
 }
+func wrapped() async {
+    let task = {
+        async let value = make()
+    }
+}

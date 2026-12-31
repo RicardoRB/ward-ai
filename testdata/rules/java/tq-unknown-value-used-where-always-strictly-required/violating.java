@@ -13,3 +13,22 @@ final class Check {
     need(text);
   }
 }
+
+final class Other {
+  private String kept;
+
+  @Strict
+  String stored(String text) {
+    return kept;
+  }
+}
+
+final class Contrary {
+  String bx;
+
+  @Strict
+  String suffix(String x) {
+    String bx = x;
+    return this.bx;
+  }
+}

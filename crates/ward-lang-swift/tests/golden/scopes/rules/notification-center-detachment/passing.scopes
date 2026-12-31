@@ -1,9 +1,42 @@
 module
   class Watcher @1:7
   constant ward1032_0 @7:5
+  class Library @8:13
+  class Desk @18:13
+  class Payments @26:13
   class @1:1
     function @2:5
       block @2:12
+  class @8:1
+    constant listeners @9:9
+    constant hub @10:9
+    function stop @11:10
+    function @11:5
+      block @11:17
+  class @18:1
+    function stop @19:10
+    function @19:5
+      parameter queue @19:15
+      block @19:32
+        constant pool @21:13
+  class @26:1
+    variable maybe @27:9
+    function stop @28:10
+    function @28:5
+      block @28:17
 references
   3:9 center read -> unresolved
   7:5 ward1032_0 write -> module constant ward1032_0 @7:5
+  9:9 listeners write -> class constant listeners @9:9
+  9:21 Registry read -> unresolved
+  12:9 listeners read -> class constant listeners @9:9
+  14:9 PHPhotoLibrary read -> unresolved
+  15:9 NotificationCenter read -> unresolved
+  15:51 other read -> unresolved
+  20:9 queue read -> function parameter queue @19:15
+  21:13 pool write -> block constant pool @21:13
+  21:30 makePool read -> unresolved
+  22:9 pool read -> block constant pool @21:13
+  23:9 Store read -> unresolved
+  29:9 maybe read -> class variable maybe @27:9
+  30:9 SKPaymentQueue read -> unresolved

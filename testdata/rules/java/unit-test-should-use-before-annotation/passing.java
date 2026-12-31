@@ -10,3 +10,13 @@ final class CounterTest {
   void setUp() {
   }
 }
+
+final class MethodScoped {
+  @org.testng.annotations.BeforeMethod
+  void setUp() {}
+}
+
+final class ClassScoped {
+  @org.junit.BeforeClass
+  public static void setUp() {}
+}

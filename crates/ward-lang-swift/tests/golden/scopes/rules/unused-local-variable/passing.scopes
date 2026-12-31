@@ -8,6 +8,9 @@ module
   function resetAll @51:6
   class Menu @58:8
   class Loader @65:13
+  function banner @89:6
+  function block @98:6
+  function skip @105:6
   function @1:1
     block @1:23
       constant used @2:9
@@ -69,6 +72,22 @@ module
         lambda @82:15
           constant self @83:23
           block @83:42
+  function @89:1
+    block @89:25
+      constant major @90:9
+      constant minor @91:9
+      constant name @92:9
+      constant single @93:9
+      constant double @94:9
+  function @98:1
+    block @98:24
+      constant total @99:9
+  function @105:1
+    block @105:13
+      constant first @106:10 [destructured]
+      constant _ @106:17 [destructured]
+      constant _ @107:9
+      constant _unused @108:9
 references
   2:9 used write -> block constant used @2:9
   3:12 used read -> block constant used @2:9
@@ -133,3 +152,21 @@ references
   83:32 self read -> lambda constant self @83:23
   84:13 print read -> unresolved
   84:19 self read -> lambda constant self @83:23
+  90:9 major write -> block constant major @90:9
+  91:9 minor write -> block constant minor @91:9
+  92:9 name write -> block constant name @92:9
+  93:9 single write -> block constant single @93:9
+  93:18 major read -> block constant major @90:9
+  93:18 minor read -> block constant minor @91:9
+  94:9 double write -> block constant double @94:9
+  94:18 name read -> block constant name @92:9
+  95:12 single read -> block constant single @93:9
+  95:21 double read -> block constant double @94:9
+  99:9 total write -> block constant total @99:9
+  100:12 total read -> block constant total @99:9
+  106:10 first write -> block constant first @106:10
+  106:17 _ write -> block constant _ @106:17
+  106:22 pair read -> unresolved
+  107:9 _ write -> block constant _ @107:9
+  107:13 first read -> block constant first @106:10
+  108:9 _unused write -> block constant _unused @108:9

@@ -26,3 +26,7 @@ prefix func - (value: A) -> A { value }
 postfix func ++ (value: inout A) -> A { value }
 @inlinable public func < <T: Comparable>(lhs: Box<T>, rhs: Box<T>) -> Bool { true }
 """
+
+func == (l: (M, M), r: (M, M)) -> Bool { l.0 == r.0 }
+func |> <A, B>(value: A, transform: (A) -> B) -> B { transform(value) }
+func >>> (first: @escaping (Int) -> Int, second: (Int) -> Int) -> Int { second(first(1)) }

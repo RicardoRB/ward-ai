@@ -178,11 +178,24 @@ fn is_missing(
     if methods_only && !all_descendants(member).iter().any(|n| METHOD_KINDS.contains(&n.kind.as_str())) {
         return false;
     }
+    // A private or static method overrides nothing, and the annotation on it does not compile.
+    if annotation == "@Override" && overrides_nothing(member) {
+        return false;
+    }
     !member.children.iter().any(|child| {
         let word = text(child);
         let word = word.trim();
         word == annotation || word.starts_with(&format!("{annotation}("))
     })
+}
+
+fn overrides_nothing(member: &SyntaxNode) -> bool {
+    let interface_words = all_descendants(member).into_iter().filter(|n| n.kind == "interfaceMethodModifier");
+    member
+        .children
+        .iter()
+        .chain(interface_words)
+        .any(|word| matches!(text(word).trim(), "private" | "static"))
 }
 
 /// The Javadoc comment that ends just before the code point `offset`, when there is one.

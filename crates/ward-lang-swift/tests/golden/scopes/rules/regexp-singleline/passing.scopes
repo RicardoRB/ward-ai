@@ -1,4 +1,6 @@
 module
   constant value @1:5
+  constant body @2:5
 references
   1:5 value write -> module constant value @1:5
+  2:5 body write -> module constant body @2:5

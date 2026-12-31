@@ -5,3 +5,15 @@ class Violating {
   void run() {
   }
 }
+
+class Banner {
+  /*** Text after the banner.
+   */
+  int a;
+}
+
+class Bold {
+  /** *bold* text first.
+   */
+  int a;
+}

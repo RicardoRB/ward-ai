@@ -854,6 +854,32 @@ const BOXES: [&str; 7] = [
 ];
 const CONDITIONAL_PARTS: usize = 5;
 
+/// The types whose `of` builds an immutable collection, constant when its elements are.
+const IMMUTABLE_FACTORIES: [&str; 6] = [
+    "java.util.List",
+    "java.util.Set",
+    "java.util.Map",
+    "com.google.common.collect.ImmutableList",
+    "com.google.common.collect.ImmutableSet",
+    "com.google.common.collect.ImmutableMap",
+];
+
+fn constant_collection(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let factory = types.call_target(&argument.span).is_some_and(|target| {
+        target.name == "of"
+            && target
+                .declaring_type
+                .as_ref()
+                .is_some_and(|owner| IMMUTABLE_FACTORIES.contains(&owner.name.as_str()))
+    });
+    factory
+        && super::call_match::call_arguments(argument)
+            .into_iter()
+            .all(|element| {
+                types.constant(&element.span).is_some() || constant_collection(element, types)
+            })
+}
+
 fn cannot_be_constant(argument: &SyntaxNode) -> bool {
     let non_constant = |node: &SyntaxNode| matches!(node.kind.as_str(), "methodCall" | "creator");
     non_constant(argument)
@@ -880,7 +906,10 @@ pub fn compile_time_constant() -> TypedFind {
                     .is_some_and(|annotations| {
                         annotations.iter().any(|a| a == COMPILE_TIME_CONSTANT)
                     });
-                if required && cannot_be_constant(argument) {
+                if required
+                    && cannot_be_constant(argument)
+                    && !constant_collection(argument, types)
+                {
                     found.push(argument.span);
                 }
             }
@@ -892,7 +921,7 @@ pub fn compile_time_constant() -> TypedFind {
 /// What `compile-time-constant` reads.
 #[must_use]
 pub fn constant_need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Call])
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Constant])
 }
 
 fn box_of<'a>(result: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a str> {

@@ -2,6 +2,18 @@ module
   constant a @1:5
   constant b @2:5
   constant c @3:5
+  class Flags @4:8
+  class Bag @5:8
+  function check @8:6
+  class @4:1 open
+  class @5:1 open
+    variable isEmpty @6:9
+    block @6:23
+  function @8:1
+    parameter flags @8:12
+    parameter bag @8:26
+    parameter payload @8:36
+    block @8:52
 references
   1:5 a write -> module constant a @1:5
   1:9 myArray read -> unresolved
@@ -9,3 +21,9 @@ references
   2:9 myDict read -> unresolved
   3:5 c write -> module constant c @3:5
   3:9 myArray read -> unresolved
+  9:5 _ write -> unresolved
+  9:9 flags read -> function parameter flags @8:12
+  10:5 _ write -> unresolved
+  10:9 bag read -> function parameter bag @8:26
+  11:5 _ write -> unresolved
+  11:9 payload read -> function parameter payload @8:36

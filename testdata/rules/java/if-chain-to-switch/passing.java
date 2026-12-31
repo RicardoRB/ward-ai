@@ -30,3 +30,48 @@ class Chains {
     return "max";
   }
 }
+
+class NoSelector {
+  private double ratio;
+
+  void longs(long x) {
+    if (x == 1) {
+      go();
+    } else if (x == 2) {
+      go();
+    } else if (x == 3) {
+      go();
+    }
+  }
+
+  void boxed(Float y) {
+    if (y == 1) {
+      go();
+    } else if (y == 2) {
+      go();
+    } else if (y == 3) {
+      go();
+    }
+  }
+
+  void local() {
+    boolean z = ready();
+    if (z == 1) {
+      go();
+    } else if (z == 2) {
+      go();
+    } else if (z == 3) {
+      go();
+    }
+  }
+
+  void field() {
+    if (ratio == 1) {
+      go();
+    } else if (ratio == 2) {
+      go();
+    } else if (ratio == 3) {
+      go();
+    }
+  }
+}

@@ -11,4 +11,10 @@ class Store {
     }
 }
 
+class Trailing {
+    companion object
+
+    /** Nothing follows. */
+}
+
 /** Dangling at the end of file. */

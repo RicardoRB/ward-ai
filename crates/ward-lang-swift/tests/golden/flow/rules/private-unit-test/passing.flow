@@ -17,3 +17,23 @@ B0 [entry] -> B1
   p:project
   s:param project @#parameter(0)
 B1 [exit]
+== Hidden#testOne(0)
+graph Hidden#testOne(0)
+B0 [entry] -> B1
+B1 [exit]
+== Exposed#testTwo(0)
+graph Exposed#testTwo(0)
+B0 [entry] -> B1
+B1 [exit]
+== Value#testValue(0)
+graph Value#testValue(0)
+B0 [entry] -> B1
+B1 [exit]
+== Standalone#testValue(0)
+graph Standalone#testValue(0)
+B0 [entry] -> B1
+B1 [exit]
+== testHelper(0)
+graph testHelper(0)
+B0 [entry] -> B1
+B1 [exit]

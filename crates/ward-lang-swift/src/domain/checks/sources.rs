@@ -80,7 +80,7 @@ pub fn file_name(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(Span, String)> {
     let wanted = stem.split('+').next().unwrap_or(stem);
     let declared = declared_names(root);
     let exempt = matches!(wanted, "main" | "LinuxMain" | "Package");
-    if declared.is_empty() || exempt || declared.iter().any(|declared| declared.name == wanted) {
+    if declared.is_empty() || exempt || declared.iter().any(|declared| declared.name == wanted) || (wanted.contains('.') && declares_nested(root, wanted)) {
         return Vec::new();
     }
     let extended: Vec<&str> = declared.iter().filter(|d| d.extension).map(|d| d.name.as_str()).collect();
@@ -90,6 +90,21 @@ pub fn file_name(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(Span, String)> {
         "no type it declares at its top level is named like the file".to_owned()
     };
     point(1, 1, 0).into_iter().map(|span| (span, text.clone())).collect()
+}
+
+/// Whether a type nested in a declaration has the dotted name `wanted`, as `Outer.Inner` in an
+/// extension of `Outer`.
+fn declares_nested(root: &SyntaxNode, wanted: &str) -> bool {
+    NAMED.iter().flat_map(|kind| descendants(root, kind)).any(|declaration| {
+        let Some(name) = declared_name(declaration) else { return false };
+        wanted.strip_suffix(&name).and_then(|outer| outer.strip_suffix('.')).is_some_and(|outer| {
+            NAMED.iter().flat_map(|kind| descendants(root, kind)).any(|holder| {
+                declared_name(holder).as_deref() == Some(outer)
+                    && holder.span.start_offset() < declaration.span.start_offset()
+                    && declaration.span.end_offset() <= holder.span.end_offset()
+            })
+        })
+    })
 }
 
 /// A top-level declaration a file may be named after.

@@ -5,3 +5,7 @@ class Buffers {
 
   void fill(@Nullable int[] values) {}
 }
+
+class TypeUseStill {
+  @org.jspecify.annotations.Nullable byte[] data; // BAD
+}

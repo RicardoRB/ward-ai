@@ -24,4 +24,5 @@ mod types;
 mod units;
 
 pub use frontend::CSharpFrontend;
+pub use preprocess::{Directive, DirectiveKind, directives, evaluate};
 pub(crate) use recovery::repair_examples;

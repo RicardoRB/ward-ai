@@ -8,17 +8,7 @@ capability = "SYNTAX"
 severity = "error"
 category = "performance"
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
-shape = [
-  "(expression $x:IDENTIFIER '+=' (^ STRING_LITERAL|TEXT_BLOCK))",
-]
-not-scope-shape = [
-  "(^ (localVariableDeclaration (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (^ (variableDeclaratorId $x))))",
-  "(^ (formalParameter (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x)))",
-  "(^ (enhancedForControl .. (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x) ':' _))",
-]
+check = "concatenation-in-loop"
 message = "string is concatenated in a loop; use a StringBuilder"
 '''
 

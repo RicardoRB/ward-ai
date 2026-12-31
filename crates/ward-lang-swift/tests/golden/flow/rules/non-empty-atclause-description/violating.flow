@@ -4,3 +4,18 @@ B0 [expression@5] -> B1
   p:count r:count
   s:param count @#parameter(0)
 B1 [exit]
+== add(2)
+graph add(2)
+B0 [expression@13] -> B1
+  p:left p:right r:left r:right
+  s:param left @#parameter(0)
+  s:param right @#parameter(0)
+B1 [exit]
+== fail(0)
+graph fail(0)
+B0 [entry] -> B1
+B1 [exit]
+== counted(0)
+graph counted(0)
+B0 [expression@21] -> B1
+B1 [exit]

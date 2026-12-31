@@ -1,8 +1,9 @@
 //! What a method says about nullness without a flow analysis: which names it declares nullable, and
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
+use super::contracts::{ensured_at, required_of_caller};
 use super::model::{Method, Param, Type, Shared};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -196,16 +197,23 @@ fn shared(ty: &Type<'_>) -> Shared {
 }
 
 /// The names a method looks at, and the calls it can know to return null.
-pub(super) struct Known {
+pub(super) struct Known<'t, 'a> {
+    ty: &'t Type<'a>,
+    body: Option<&'a SyntaxNode>,
     pub names: BTreeSet<String>,
     pub calls: BTreeSet<String>,
     /// What the method compares with null or assigns, as written: `parent()` after `parent() == null`.
     checked: BTreeSet<String>,
+    /// The names that may be null before a `@Contract` call counts as their check.
+    unchecked: BTreeSet<String>,
+    /// The nullable methods that a `@Contract` says give a value for arguments that are not null,
+    /// by name and number of parameters, with the positions of those arguments.
+    kept: BTreeMap<(String, usize), Vec<usize>>,
 }
 
-impl Known {
+impl<'t, 'a> Known<'t, 'a> {
     /// What `method` of `ty` may see as null.
-    pub fn of(ty: &Type<'_>, method: &Method<'_>, facts: &UnitTypeFacts) -> Self {
+    pub fn of(ty: &'t Type<'a>, method: &Method<'a>, facts: &UnitTypeFacts) -> Self {
         let mut checked = guarded(method);
         let contracts = contracted(method, facts);
         checked.extend(contracts.iter().cloned());
@@ -213,24 +221,69 @@ impl Known {
         let getters = shared.getters.iter().filter(|(field, _)| checked.contains(field)).map(|(_, call)| call.clone());
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
+        let unchecked = &nullable_names(ty, method) - &required_of_caller(method);
         Self {
-            names: &nullable_names(ty, method) - &contracts,
+            ty,
+            body: method.body,
+            names: &unchecked - &contracts,
             calls: shared.nullable_calls.clone(),
             checked,
+            unchecked,
+            kept: super::null_kept::kept(ty),
         }
     }
 
     /// Whether `expression` is a name in the names or a call of a nullable method.
     pub fn nullable(&self, expression: &SyntaxNode) -> bool {
+        self.nullable_among(expression, &self.names)
+    }
+
+    fn nullable_among(&self, expression: &SyntaxNode, names: &BTreeSet<String>) -> bool {
         let written = syntax::name(expression);
         if is_name(&written) {
-            return self.names.contains(&written);
+            return names.contains(&written) && !self.ensured(expression, &written);
         }
         call(expression).is_some_and(|found| {
             (found.receiver.is_empty() || found.receiver == "this")
                 && self.calls.contains(&found.name)
                 && !self.checked.contains(&written)
+                && !self.gives_a_value(&found)
         })
+    }
+
+    /// Whether a method with a postcondition on `name` has run on every way to `expression`.
+    fn ensured(&self, expression: &SyntaxNode, name: &str) -> bool {
+        self.body.is_some_and(|body| ensured_at(self.ty, body, expression, name))
+    }
+
+    /// Whether the call passes no null where its `@Contract` needs none to give a value.
+    fn gives_a_value(&self, found: &Call<'_>) -> bool {
+        self.kept
+            .get(&(found.name.clone(), found.args.len()))
+            .is_some_and(|positions| {
+                positions.iter().all(|&at| {
+                    let argument = found.args[at];
+                    !self.may_be_null(argument)
+                })
+            })
+    }
+
+    /// Whether a part that gives the value of the expression is null or may be: through
+    /// parentheses, a cast, either side of `?:` and an assignment.
+    fn may_be_null(&self, expression: &SyntaxNode) -> bool {
+        if syntax::is_null(expression) || self.nullable_among(expression, &self.unchecked) {
+            return true;
+        }
+        let part = |at: &SyntaxNode| self.may_be_null(at);
+        match expression.children.as_slice() {
+            [primary] if primary.kind == "primary" => {
+                matches!(primary.children.as_slice(), [_, inner, _] if part(inner))
+            }
+            [open, _, _, value] if open.kind == "'('" => part(value),
+            [_, question, yes, _, no] if question.kind == "'?'" => part(yes) || part(no),
+            [_, assigns, value] if assigns.kind == "'='" => part(value),
+            _ => false,
+        }
     }
 
     /// Whether `expression` is the literal null or [`Known::nullable`] says it may be.
@@ -261,13 +314,15 @@ pub(super) fn returned(body: Option<&SyntaxNode>) -> Vec<&SyntaxNode> {
 
 /// Whether `body` assigns the field `name`, as `name =` or `this.name =`.
 pub(super) fn assigns(body: Option<&SyntaxNode>, name: &str, shadowed: &BTreeSet<String>) -> bool {
-    syntax::expressions(body).into_iter().any(|expression| {
-        if syntax::operator(expression) != "=" {
-            return false;
-        }
+    syntax::expressions(body).into_iter().any(|expression| is_assignment_of(expression, name, shadowed))
+}
+
+/// Whether the expression is itself `name = ...` or `this.name = ...`.
+pub(super) fn is_assignment_of(expression: &SyntaxNode, name: &str, shadowed: &BTreeSet<String>) -> bool {
+    syntax::operator(expression) == "=" && {
         let target = text(&expression.children[0]);
         target == format!("this.{name}") || (target == name && !shadowed.contains(name))
-    })
+    }
 }
 
 /// The names that a method checks against null, tests with instanceof or assigns.

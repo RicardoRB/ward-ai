@@ -31,8 +31,9 @@ pub fn missing_kdoc_type(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -
     let docs = KotlinDocs::new(root);
     visits(root, &|k| TYPES.contains(&k))
         .into_iter()
+        .filter(|visit| is_public(visit.node) && !is_local(visit) && encloses_public(visit))
         .map(|visit| visit.node)
-        .filter(|node| is_public(node) && docs.documenting(node).is_none())
+        .filter(|node| docs.documenting(node).is_none())
         .map(|node| RuleMatch::at(node.span, message))
         .collect()
 }
@@ -43,35 +44,43 @@ pub fn missing_kdoc_type(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -
 pub fn kdoc_method(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
     let docs = KotlinDocs::new(root);
     let mut matches = Vec::new();
+    let has_own_nothing = declares_or_imports(root, "Nothing");
     for visit in visits_of(root, FUNCTION) {
+        // An override has the contract of the function it overrides, documented there.
+        if !has_no_modifier(visit.node, &["override"]) {
+            continue;
+        }
         let Some(kdoc) = docs.documenting(visit.node) else {
             continue;
         };
-        for tag in missing_tags(visit.node, text_of(kdoc)) {
+        for tag in missing_tags(visit.node, text_of(kdoc), has_own_nothing) {
             matches.push(RuleMatch::at(kdoc.span, with_value(message, &tag)));
         }
     }
     matches
 }
 
-fn missing_tags(function: &SyntaxNode, kdoc: &str) -> Vec<String> {
+fn missing_tags(function: &SyntaxNode, kdoc: &str, has_own_nothing: bool) -> Vec<String> {
     let mut missing: Vec<String> = parameter_names(function)
         .into_iter()
         .filter(|name| !has_param_tag(kdoc, name))
         .map(|name| format!("@param {name}"))
         .collect();
-    if returns_value(function) && !kdoc.contains(RETURN_TAG) {
+    if returns_value(function, has_own_nothing) && !kdoc.contains(RETURN_TAG) {
         missing.push(RETURN_TAG.to_owned());
     }
     missing
 }
 
-/// Whether `kdoc` holds `@param`, whitespace and `name` that a word character does not continue,
-/// as the pattern `@param\s+<name>\b` finds it.
+/// Whether `kdoc` documents the parameter `name`: `@param`, whitespace and the name, which a word
+/// character does not continue, or the bracket form `@param[name]`, with or without a space.
 fn has_param_tag(kdoc: &str, name: &str) -> bool {
     kdoc.match_indices(PARAM_TAG).any(|(at, _)| {
         let after = &kdoc[at + PARAM_TAG.len()..];
         let rest = after.trim_start_matches(|c: char| c.is_ascii_whitespace());
+        if let Some(bracketed) = rest.strip_prefix('[') {
+            return bracketed.strip_prefix(name).is_some_and(|tail| tail.starts_with(']'));
+        }
         rest.len() < after.len()
             && rest
                 .strip_prefix(name)
@@ -98,11 +107,32 @@ pub(super) fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
         .collect()
 }
 
-fn returns_value(function: &SyntaxNode) -> bool {
+/// Whether the file declares a type called `name`, or imports another type under that name, so the
+/// name is not the one of the standard library.
+fn declares_or_imports(root: &SyntaxNode, name: &str) -> bool {
+    let declared = ["classDeclaration", "objectDeclaration", "typeAlias"]
+        .iter()
+        .flat_map(|kind| visits_of(root, kind))
+        .any(|visit| first_name(visit.node).is_some_and(|found| text_of(found) == name));
+    let imported = visits_of(root, "importHeader").into_iter().any(|visit| {
+        let written = text(visit.node);
+        let written = written.trim().trim_end_matches(';');
+        written.ends_with(&format!(".{name}")) && !written.ends_with(&format!("kotlin.{name}"))
+            || written.ends_with(&format!("as{name}"))
+    });
+    declared || imported
+}
+
+fn returns_value(function: &SyntaxNode, has_own_nothing: bool) -> bool {
     function.children.iter().any(|c| text_of(c) == ":")
         && children_of(function, "type")
             .into_iter()
-            .any(|ty| text(ty) != "Unit")
+            // `Unit` has one value and `Nothing` none, so neither has a result to describe.
+            .any(|ty| {
+                let written = text(ty);
+                let bottom = written == "kotlin.Nothing" || written == "Nothing" && !has_own_nothing;
+                !bottom && written != "Unit" && written != "kotlin.Unit"
+            })
 }
 
 /// Each public property that has no KDoc comment, outside the test source sets.
@@ -144,8 +174,38 @@ pub fn undocumented_function(
     undocumented(root, unit, message, FUNCTION)
 }
 
+/// The kinds whose declarations nothing outside can name: bodies of functions, accessors,
+/// initializers and lambdas, and anonymous objects.
+const LOCAL_SCOPES: [&str; 8] = [
+    "functionBody",
+    "block",
+    "functionLiteral",
+    "anonymousInitializer",
+    "getter",
+    "setter",
+    "secondaryConstructor",
+    "objectLiteral",
+];
+
+fn is_local(visit: &Visit) -> bool {
+    visit
+        .ancestors
+        .iter()
+        .any(|ancestor| LOCAL_SCOPES.contains(&ancestor.kind.as_str()))
+}
+
+/// Whether each type around the declaration is public.
+fn encloses_public(visit: &Visit) -> bool {
+    visit
+        .ancestors
+        .iter()
+        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()) || ancestor.kind == "companionObject")
+        .all(|ancestor| is_public(ancestor))
+}
+
 /// Each public declaration of `kind` of a file or of a type that has no KDoc comment: a member or
-/// top-level declaration that is not `override` and whose enclosing types are public too.
+/// top-level declaration that is not `override`, is not local and whose enclosing types are public
+/// too.
 fn undocumented(root: &SyntaxNode, unit: &SourceUnit, message: &str, kind: &str) -> Vec<RuleMatch> {
     if is_test_source(unit.path()) {
         return Vec::new();
@@ -180,11 +240,8 @@ fn is_public_member(visit: &Visit) -> bool {
         .is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str()))
         && is_public(visit.node)
         && has_no_modifier(visit.node, &["override", "actual"])
-        && visit
-        .ancestors
-        .iter()
-        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()) || ancestor.kind == "companionObject")
-        .all(|ancestor| is_public(ancestor))
+        && !is_local(visit)
+        && encloses_public(visit)
 }
 
 #[cfg(test)]

@@ -10,3 +10,26 @@ class Violating {
     return left + right;
   }
 }
+
+class Closed {
+  /**
+   * Uses {@code x} and <!-- a note --> words.
+   *
+   * @returns the sum
+   */
+  int sum() {
+    return 0;
+  }
+}
+
+class Raw {
+  /**
+   * <pre>
+   * @Marker
+   * </pre>
+   *
+   * An unclosed <!-- comment
+   * @draft
+   */
+  void raw() {}
+}

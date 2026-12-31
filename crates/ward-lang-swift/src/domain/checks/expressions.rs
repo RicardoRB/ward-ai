@@ -78,8 +78,9 @@ fn is_call(expression: &SyntaxNode) -> bool {
 /// with no `=!<>~` before it and no `=` after it.
 fn assigns(list: &SyntaxNode) -> bool {
     let text: Vec<char> = compact(list).chars().collect();
+    let shift = |i: usize| i >= 2 && text[i - 1] == text[i - 2] && "<>".contains(text[i - 1]);
     (0..text.len()).any(|i| {
-        text[i] == '=' && (i == 0 || !"=!<>~".contains(text[i - 1])) && text.get(i + 1) != Some(&'=')
+        text[i] == '=' && (i == 0 || !"=!<>~".contains(text[i - 1]) || shift(i)) && text.get(i + 1) != Some(&'=')
     })
 }
 
@@ -99,7 +100,9 @@ fn is_discarded(ancestors: &[&SyntaxNode]) -> bool {
     for index in (0..ancestors.len()).rev() {
         let kind = ancestors[index].kind.as_str();
         if kind == "statement" {
-            return !is_sole_body_expression(ancestors, index) && !has_value_keyword(ancestors[index]);
+            return !is_sole_body_expression(ancestors, index)
+                && !is_branch_value(ancestors, index)
+                && !has_value_keyword(ancestors[index]);
         }
         if kind != "expression" && !kind.ends_with("_expression") && kind != "binary_expressions" {
             return false;
@@ -114,7 +117,56 @@ fn is_sole_body_expression(ancestors: &[&SyntaxNode], index: usize) -> bool {
     let in_body = ancestors[..index]
         .iter()
         .any(|a| matches!(a.kind.as_str(), "closure_expression" | "function_body" | "getter_clause"));
-    count == 1 && in_body
+    count == 1 && (in_body || owner.is_some_and(|owner| is_accessor_body(ancestors, owner)))
+}
+
+/// Whether the statements at `owner` are the body of a computed property or a subscript, whose
+/// single expression is its value.
+fn is_accessor_body(ancestors: &[&SyntaxNode], owner: usize) -> bool {
+    let kind = |back: usize| owner.checked_sub(back).map(|index| ancestors[index].kind.as_str());
+    kind(1) == Some("code_block") && matches!(kind(2), Some("variable_declaration" | "subscript_declaration"))
+}
+
+/// Whether the statement at `index` is the only one of a branch of an `if` or a `switch` that is
+/// used as a value.
+fn is_branch_value(ancestors: &[&SyntaxNode], index: usize) -> bool {
+    let Some(owner) = ancestors[..index].iter().rposition(|a| a.kind == "statements") else {
+        return false;
+    };
+    if direct_statements(ancestors[owner]) != 1 {
+        return false;
+    }
+    let mut at = owner;
+    while at > 0 && matches!(ancestors[at - 1].kind.as_str(), "code_block" | "else_clause" | "switch_case" | "switch_cases") {
+        at -= 1;
+    }
+    while at > 0 && matches!(ancestors[at - 1].kind.as_str(), "if_statement" | "else_clause" | "switch_statement") {
+        at -= 1;
+    }
+    if at == owner || at == 0 {
+        return false;
+    }
+    match ancestors[at - 1].kind.as_str() {
+        "primary_expression" => true,
+        "branch_statement" => at >= 2 && ancestors[at - 2].kind == "statement" && is_returned(ancestors, at - 2),
+        _ => false,
+    }
+}
+
+/// Whether the statement at `index` is the value of the property, subscript or function with a
+/// result that holds it.
+fn is_returned(ancestors: &[&SyntaxNode], index: usize) -> bool {
+    let Some(owner) = ancestors[..index].iter().rposition(|a| a.kind == "statements") else {
+        return false;
+    };
+    if direct_statements(ancestors[owner]) != 1 {
+        return false;
+    }
+    let returns = ancestors[..owner].iter().rev().find(|a| a.kind == "function_declaration");
+    let function_body = owner >= 2 && ancestors[owner - 2].kind == "function_body";
+    is_accessor_body(ancestors, owner)
+        || (function_body && returns.is_some_and(|f| child(f, "function_signature").is_some_and(|s| child(s, "function_result").is_some())))
+        || is_branch_value(ancestors, index)
 }
 
 fn direct_statements(node: &SyntaxNode) -> usize {

@@ -38,18 +38,24 @@ impl<'a> Declarations<'a> {
     /// What `member` of the value `name` is. Unknown when the file gives the collection types a
     /// member of that name itself.
     pub(super) fn member(&self, name: Name<'_>, member: Member, read: Read) -> Optionality {
-        if self.extends_collections(member.name()) {
+        if extends_collections(self, member.name()) {
             return Optionality::Unknown;
         }
         self.agreed(name, read, |type_| member_of(&self.types, type_, member))
     }
 
-    fn extends_collections(&self, member: &str) -> bool {
-        let declared = [&self.values, &self.functions].into_iter().filter_map(|names| names.get(member));
-        declared.flatten().any(|binding| {
-            let owner = self.scopes[binding.scope].type_.as_ref().map(|type_| type_.name.as_str());
-            owner.is_some_and(|owner| COLLECTIONS.contains(&owner.trim_start_matches("Swift.")))
-        })
+    /// The written types the value `name` can have at `read`: one for each declaration of the
+    /// nearest level, none for a declaration without a written type.
+    pub(super) fn written_types(&self, name: Name<'_>, read: Read) -> Vec<Option<&'a SyntaxNode>> {
+        self.nearest(name, read).map(|found| found.values.iter().map(|binding| binding.type_).collect()).unwrap_or_default()
+    }
+
+    /// The written result types of the functions that a call of `name` can mean at `read`.
+    pub(super) fn written_results(&self, name: Name<'_>, read: Read) -> Vec<Option<&'a SyntaxNode>> {
+        let Some(found) = self.nearest(name, read).filter(|found| found.values.is_empty() && !self.types.declares(name.text)) else {
+            return Vec::new();
+        };
+        found.functions.iter().map(|binding| binding.type_).collect()
     }
 
     /// The answer every value of the nearest level gives. Unknown when they differ, when one has no
@@ -101,24 +107,33 @@ impl<'a> Declarations<'a> {
 
     /// What the level of `scope` has of the name and `read` can see.
     fn at_level(&self, name: &str, scope: usize, read: Read) -> Found<'_, 'a> {
-        let mut values = self.of_level(&self.values, name, scope);
+        let mut values = of_level(self, &self.values, name, scope);
         values.retain(|binding| binding.reach.is_none_or(|reach| reach.from <= read.offset && read.offset <= reach.to));
-        Found { values, functions: self.of_level(&self.functions, name, scope) }
+        Found { values, functions: of_level(self, &self.functions, name, scope) }
     }
 
     /// Whether a local of that block, declared after the read, takes the name.
     fn declared_later(&self, name: &str, scope: usize, read: Read) -> bool {
-        let values = self.of_level(&self.values, name, scope);
+        let values = of_level(self, &self.values, name, scope);
         values.iter().any(|binding| binding.reach.is_some_and(|reach| reach.to == usize::MAX && read.offset < reach.from))
     }
+}
 
-    /// The declarations of the name in `scope`, and in every other scope of its type.
-    fn of_level<'d>(&'d self, names: &'d BTreeMap<String, Vec<Binding<'a>>>, name: &str, scope: usize) -> Vec<&'d Binding<'a>> {
-        let type_path = |of: usize| self.scopes[of].type_.as_ref().map(|type_| type_.path.as_str());
-        let path = type_path(scope);
-        let same_level = |binding: &&Binding<'a>| {
-            binding.scope == scope || path.is_some() && type_path(binding.scope) == path
-        };
-        names.get(name).into_iter().flatten().filter(same_level).collect()
-    }
+/// Whether the file gives a collection type a member of that name.
+fn extends_collections(declarations: &Declarations<'_>, member: &str) -> bool {
+    let declared = [&declarations.values, &declarations.functions].into_iter().filter_map(|names| names.get(member));
+    declared.flatten().any(|binding| {
+        let owner = declarations.scopes[binding.scope].type_.as_ref().map(|type_| type_.name.as_str());
+        owner.is_some_and(|owner| COLLECTIONS.contains(&owner.trim_start_matches("Swift.")))
+    })
+}
+
+/// The declarations of the name in `scope`, and in every other scope of its type.
+fn of_level<'d, 'a>(declarations: &Declarations<'a>, names: &'d BTreeMap<String, Vec<Binding<'a>>>, name: &str, scope: usize) -> Vec<&'d Binding<'a>> {
+    let type_path = |of: usize| declarations.scopes[of].type_.as_ref().map(|type_| type_.path.as_str());
+    let path = type_path(scope);
+    let same_level = |binding: &&Binding<'a>| {
+        binding.scope == scope || path.is_some() && type_path(binding.scope) == path
+    };
+    names.get(name).into_iter().flatten().filter(same_level).collect()
 }

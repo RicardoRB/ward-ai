@@ -7,3 +7,11 @@ class T {
         Preconditions.checkNotNull(name, "name of " + id + " is null");
     }
 }
+
+class OneVariablePart {
+  static final String UNIT = "ms";
+
+  void f(long took, boolean ok) {
+    checkState(ok, "took " + UNIT + took); // BAD
+  }
+}

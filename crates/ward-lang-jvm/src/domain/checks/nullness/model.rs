@@ -4,6 +4,7 @@
 use std::cell::OnceCell;
 use super::super::jnodes::imported;
 use super::super::nullness_markers::TYPE_USE;
+use super::super::scope::foreign_annotation;
 use super::members;
 use super::syntax::{self, Notes, TYPES, annotations, first, simple_name};
 use std::collections::BTreeSet;
@@ -145,6 +146,7 @@ fn type_of<'a>(visit: &Visit<'a>, default_marked: bool) -> Type<'a> {
         initializers,
         annotations: held(&visit.chain(), visit.chain().len() - 1)
             .iter()
+            .filter(|note| !foreign_annotation(visit.chain()[0], &text(note)))
             .map(|note| simple_name(note))
             .collect(),
         type_use: false,

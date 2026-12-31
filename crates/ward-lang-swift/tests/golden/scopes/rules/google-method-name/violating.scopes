@@ -1,5 +1,16 @@
 module
   function Load_data @1:6
+  class Panel @2:7
   function @1:1
     block @1:18
+  class @2:1 open
+    function draw @3:19
+    function ReloadAll @4:10
+    function Refresh_View @5:16
+    function @3:5
+      block @3:26
+    function @4:5
+      block @4:22
+    function @5:5
+      block @5:31
 references

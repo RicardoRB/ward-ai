@@ -3,3 +3,15 @@ final class Params {
     return Bad_Name;
   }
 }
+
+final class Underscored {
+  int add(int _x) {
+    return _x;
+  }
+}
+
+final class Doubled {
+  int add(int __) {
+    return 0;
+  }
+}

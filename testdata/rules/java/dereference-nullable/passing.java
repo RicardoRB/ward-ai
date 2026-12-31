@@ -179,3 +179,77 @@ class Contracted {
 @interface Contract {
   String value();
 }
+
+@NullMarked
+class Ensured {
+  private @Nullable String item;
+
+  @EnsuresNonNull("item")
+  void init() {
+    item = "a";
+  }
+
+  int afterInit() {
+    init();
+    return item.length();
+  }
+
+  @RequiresNonNull("item")
+  int needs() {
+    return item.length();
+  }
+}
+
+@NullMarked
+class Conditional {
+  private @Nullable String item;
+
+  @EnsuresNonNullIf("item")
+  boolean hasItem() {
+    return item != null;
+  }
+
+  int guarded() {
+    if (!hasItem()) {
+      return 0;
+    }
+    return item.length();
+  }
+}
+
+@NullMarked
+class EnsuredOnEveryWay {
+  private @Nullable String item;
+
+  @EnsuresNonNull("item")
+  void fill() {
+    item = "a";
+  }
+
+  @EnsuresNonNullIf("item")
+  boolean has() {
+    return item != null;
+  }
+
+  int bothBranches(boolean flag) {
+    if (flag) {
+      fill();
+    } else {
+      this.fill();
+    }
+    return item.length();
+  }
+
+  int shortCircuit() {
+    return has() && item.length() > 0 ? item.length() : 0;
+  }
+
+  int looped() {
+    while (has()) {
+      return item.length();
+    }
+    fill();
+    int n = item.length();
+    return n;
+  }
+}

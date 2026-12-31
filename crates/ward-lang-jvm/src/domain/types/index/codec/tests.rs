@@ -74,7 +74,7 @@ fn class(kind: Kind) -> JvmClass {
         ],
         methods: vec![
             method(
-                Some(RawEquals { only: Some(OnlyReturn::Identity), compares_class: true, requires_super: false, accessors: vec!["a".to_owned()] }),
+                Some(RawEquals { only: Some(OnlyReturn::Identity), compares_class: true, requires_super: false, accepts: vec!["B".to_owned()], accessors: vec!["a".to_owned()] }),
                 Some(Summary::Returns(values())),
             ),
             method(Some(RawEquals { only: Some(OnlyReturn::AsksSuper), ..RawEquals::default() }), Some(Summary::Assigns(values()))),

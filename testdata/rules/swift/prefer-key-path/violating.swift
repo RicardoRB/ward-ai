@@ -7,3 +7,4 @@ struct Registry {
     var kinds: [Command.Type] = []
     var titles: [String] { commands.map { $0.title } }
 }
+let names = users.map { $0.name }

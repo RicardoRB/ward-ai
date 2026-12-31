@@ -11,3 +11,12 @@ func load() {}
 func gated() {}
 @Option(transform: { Value($0) })
 var value: Value
+/*
+@available(iOS 16, *) func old() {}
+*/
+let example = """
+@available(iOS 16, *) func shown() {}
+"""
+func scope() {
+    @Wrapped(1) var local = 2
+}

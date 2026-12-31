@@ -12,3 +12,18 @@ final class Doubler {
     return 0;
   }
 }
+
+final class AfterCode {
+  /** After {@code {a}} comes {@bogus x}. */
+  int zero() {
+    return 0;
+  }
+}
+
+class Unclosed {
+  /**
+   * {@code a { b}
+   * {@bogus x} // BAD
+   */
+  void f() {}
+}

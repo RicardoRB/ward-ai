@@ -1,7 +1,28 @@
 module
   constant icon @1:5
   constant ward1032_0 @3:5
+  constant dynamic @4:5
+  constant built @5:5
+  constant typed @6:5
+  constant system @7:5
+  constant plain @8:5
+  constant symbol @9:5
 references
   1:5 icon write -> module constant icon @1:5
   1:12 UIImage read -> unresolved
   3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  4:5 dynamic write -> module constant dynamic @4:5
+  4:15 UIImage read -> unresolved
+  4:30 imageName read -> unresolved
+  5:5 built write -> module constant built @5:5
+  5:13 UIImage read -> unresolved
+  5:28 index read -> unresolved
+  6:5 typed write -> module constant typed @6:5
+  6:13 UIImage read -> unresolved
+  6:31 resource read -> unresolved
+  7:5 system write -> module constant system @7:5
+  7:14 Image read -> unresolved
+  8:5 plain write -> module constant plain @8:5
+  8:13 Image read -> unresolved
+  9:5 symbol write -> module constant symbol @9:5
+  9:14 UIImage read -> unresolved

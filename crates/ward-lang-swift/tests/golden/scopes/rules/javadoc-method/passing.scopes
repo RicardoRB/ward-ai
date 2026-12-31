@@ -4,6 +4,12 @@ module
   function undocumented @20:6
   function scale @26:6
   function mapValue @31:6
+  function write @46:6
+  function clear @49:6
+  function stop @52:6
+  function halt @55:6
+  function sink @58:6
+  function run @61:6
   function @7:1
     parameter a @7:10
     parameter b @7:18
@@ -32,9 +38,24 @@ module
       parameter lhs @40:20
       parameter rhs @40:32
       block @40:44
+  function @46:1
+    parameter line @46:12
+    block @46:34
+  function @49:1
+    block @49:20
+  function @52:1
+    block @52:22
+  function @55:1
+    block @55:28
+  function @58:1
+    block @58:19
+  function @61:1
+    block @61:26
 references
   7:35 a read -> function parameter a @7:10
   7:39 b read -> function parameter b @7:18
   16:63 value read -> function parameter value @16:14
   20:47 count read -> function parameter count @20:19
   26:39 value read -> function parameter value @26:12
+  52:24 fatalError read -> unresolved
+  55:30 fatalError read -> unresolved

@@ -66,7 +66,6 @@ impl Condition {
         if !self.scope.shape_for.is_empty() && !self.scope.shape_for.contains(visit.node.kind.as_str()) {
             return true;
         }
-        let Some(scope) = scope_of(self, visit) else { return false };
         // A `$name` of the shape that matched the node keeps its value in the scope shapes.
         let mut bound = self
             .shapes
@@ -76,9 +75,33 @@ impl Condition {
         let ancestor_bound = self.ancestor_bindings(visit);
         let named = self.scope.binding_shapes.is_empty() || ancestor_bound.is_some();
         bound.extend(ancestor_bound.unwrap_or_default());
+        let declaring = self.declaring_scope(visit, nodes, &bound);
+        let applies = named && (self.scope.declaring_shapes.is_empty() || declaring.is_some());
+        let Some(scope) = declaring.or_else(|| scope_of(self, visit)) else { return false };
         (self.scope.shapes.is_empty()
             || self.scope.shapes.iter().any(|shape| nodes.matches(shape, scope, &bound)))
-            && !(named && self.scope.not_shapes.iter().any(|shape| nodes.matches(shape, scope, &bound)))
+            && !(applies && self.scope.not_shapes.iter().any(|shape| nodes.matches(shape, scope, &bound)))
+    }
+
+    /// The nearest ancestor of the scope kinds that has a `scope-declaration-shape`.
+    fn declaring_scope<'a>(
+        &self,
+        visit: &Visit<'a>,
+        nodes: &ScopeNodes<'a>,
+        bound: &[(String, String)],
+    ) -> Option<&'a SyntaxNode> {
+        visit
+            .ancestors
+            .iter()
+            .rev()
+            .filter(|ancestor| self.scope.kinds.contains(ancestor.kind.as_str()))
+            .find(|ancestor| {
+                self.scope
+                    .declaring_shapes
+                    .iter()
+                    .any(|shape| nodes.matches(shape, ancestor, bound))
+            })
+            .copied()
     }
 
     /// The captures of the nearest ancestor that has a `scope-binding-shape`.

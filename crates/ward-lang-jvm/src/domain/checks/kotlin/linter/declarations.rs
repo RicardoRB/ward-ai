@@ -43,7 +43,8 @@ fn has_modifier(declaration: &SyntaxNode, modifier: &str) -> bool {
 
 /// Reports a property named `_name` that is not a valid backing property, as ktlint's
 /// `backing-property-naming` does: it must be private, lower camel case after the underscore,
-/// and have a public property `name` or getter `getName()` in the same class.
+/// and have a public property `name` or getter `getName()` in the same class or file, or in the
+/// outer class when a companion object holds it.
 pub struct BackingPropertyNamingCheck {
     /// The message of each finding.
     pub message: String,
@@ -58,8 +59,8 @@ impl RuleCheck for BackingPropertyNamingCheck {
                 continue;
             };
             let text = text(name);
-            let body = visit.ancestors.iter().rev().find(|a| a.kind == "classBody");
-            if backing_candidate(property, &text) && !valid_backing(property, &text, body.copied())
+            let holders = correlate_holders(&visit.ancestors);
+            if backing_candidate(property, &text) && !valid_backing(property, &text, &holders)
             {
                 found.push(RuleMatch::at(name.span, self.message.replace("{value}", &text)));
             }
@@ -72,10 +73,22 @@ fn backing_candidate(property: &SyntaxNode, name: &str) -> bool {
     name.starts_with('_') && name.chars().count() > 1 && !has_modifier(property, "override")
 }
 
-fn valid_backing(property: &SyntaxNode, name: &str, body: Option<&SyntaxNode>) -> bool {
+/// Where the public property of a backing property may be: the class body that holds it and, for
+/// one in a companion object, the body of the outer class; the file for a top-level one.
+fn correlate_holders<'a>(ancestors: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
+    let mut bodies = ancestors.iter().enumerate().rev().filter(|(_, a)| a.kind == "classBody");
+    let Some((at, body)) = bodies.next() else {
+        return ancestors.iter().filter(|a| a.kind == "kotlinFile").copied().collect();
+    };
+    let companion = at > 0 && ancestors[at - 1].kind == "companionObject";
+    let outer = bodies.next().filter(|_| companion).map(|(_, outer)| *outer);
+    std::iter::once(*body).chain(outer).collect()
+}
+
+fn valid_backing(property: &SyntaxNode, name: &str, holders: &[&SyntaxNode]) -> bool {
     BACKING_NAME.is_whole_match(name)
         && has_modifier(property, PRIVATE)
-        && body.is_some_and(|body| has_public_correlate(body, &name[1..]))
+        && holders.iter().any(|body| has_public_correlate(body, &name[1..]))
 }
 
 fn has_public_correlate(body: &SyntaxNode, plain: &str) -> bool {
@@ -109,7 +122,7 @@ fn has_no_value_parameter(function: &SyntaxNode) -> bool {
 fn members<'a>(body: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
     body.children
         .iter()
-        .filter(|c| c.kind == "classMemberDeclaration")
+        .filter(|c| c.kind == "classMemberDeclaration" || c.kind == "topLevelObject")
         .flat_map(|member| member.children.iter())
         .filter(|declaration| declaration.kind == kind)
         .collect()

@@ -66,5 +66,53 @@
         "primitive": true
       }
     }
+  },
+  "27:12-27:23": {
+    "call": {
+      "declaring": {
+        "name": "Lenient"
+      },
+      "name": "length",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "org.jspecify.annotations.Nullable"
+        ]
+      ]
+    }
+  },
+  "19:12-19:27": {
+    "call": {
+      "declaring": {
+        "name": "Choices"
+      },
+      "name": "pick",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        },
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      },
+      "paramAnnotations": [
+        [
+          "org.jspecify.annotations.Nullable"
+        ],
+        []
+      ]
+    }
   }
 }

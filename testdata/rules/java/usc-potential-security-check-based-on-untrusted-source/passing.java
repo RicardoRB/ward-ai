@@ -36,3 +36,64 @@ public class Reader {
     return null;
   }
 }
+
+public class Sizes {
+  public String text(String value) {
+    if (!value.isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> value.trim() + value.isEmpty());
+    }
+    return null;
+  }
+}
+
+public class Values {
+  public String number(Integer count) {
+    if (!count.toString().isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> count.toString());
+    }
+    return null;
+  }
+
+  public String unit(java.util.concurrent.TimeUnit unit) {
+    if (!unit.toChronoUnit().toString().isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> unit.toChronoUnit().toString());
+    }
+    return null;
+  }
+
+  public String label(Level level) {
+    if (!level.label().isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> level.label());
+    }
+    return null;
+  }
+
+  public String owner(Pair pair) {
+    if (!pair.first().isEmpty() && !pair.toString().isEmpty()) {
+      return java.security.AccessController.doPrivileged(
+          (java.security.PrivilegedAction<String>) () -> pair.first() + pair.toString());
+    }
+    return null;
+  }
+
+  public enum Level {
+    LOW("low"),
+    HIGH("high");
+
+    private final String label;
+
+    Level(String label) {
+      this.label = label;
+    }
+
+    String label() {
+      return label;
+    }
+  }
+
+  public record Pair(String first, Level second, int size) {}
+}

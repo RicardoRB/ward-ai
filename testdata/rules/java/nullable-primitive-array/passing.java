@@ -7,3 +7,7 @@ class Buffers {
   // @Nullable byte[] in a comment
   String text = "@Nullable byte[] data";
 }
+
+class Declared {
+  @javax.annotation.Nullable byte[] data;
+}
