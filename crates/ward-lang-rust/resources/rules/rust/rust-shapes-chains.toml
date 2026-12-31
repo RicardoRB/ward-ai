@@ -94,7 +94,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-filter-map-bool-then"
 kinds = ["expression"]
 shape = [
   "(expression _ '.' #filter_map '(' (callParams (expression (closureExpression '|' (closureParameters ..) '|' (expression _ '.' #then|then_some '(' (callParams ..) ')')))) ')')",

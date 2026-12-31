@@ -10,11 +10,12 @@ fn excused(excuse: Excuse) -> CheckFactory {
 }
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let excuses: [(&str, Excuse); 23] = [
+    let excuses: [(&str, Excuse); 26] = [
         ("rust-as-ptr-cast-mut", excuses::as_ptr_cast_mut),
         ("rust-assign-op-pattern", excuses::assign_op_pattern),
         ("rust-assigning-clones", excuses::assigning_clones),
         ("rust-explicit-iter-loop", excuses::explicit_iter_loop),
+        ("rust-filter-map-bool-then", excuses::filter_map_bool_then),
         ("rust-explicit-outlives-requirements", excuses::explicit_outlives_requirements),
         ("rust-get-unwrap", excuses::get_unwrap),
         ("rust-insecure-random", excuses::insecure_random),
@@ -27,6 +28,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("rust-ok-expect", excuses::ok_expect),
         ("rust-redundant-as-str", excuses::redundant_as_str),
         ("rust-seek-to-start-instead-of-rewind", excuses::seek_to_start),
+        ("rust-unnecessary-box-returns", excuses::unnecessary_box_returns),
         ("rust-unnecessary-semicolon", excuses::unnecessary_semicolon),
         ("rust-unused-async", excuses::unused_async),
         ("rust-unused-self", excuses::unused_self),
@@ -34,6 +36,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("rust-used-underscore-items", excuses::used_underscore_items),
         ("rust-while-immutable-condition", excuses::while_immutable_condition),
         ("rust-while-let-on-iterator", excuses::while_let_on_iterator),
+        ("rust-wrong-self-convention", excuses::wrong_self_convention),
     ];
     excuses.into_iter().map(|(name, excuse)| (name.to_owned(), excused(excuse))).collect()
 }

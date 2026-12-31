@@ -17,3 +17,21 @@ impl Config {
         Box::new(Config { depth: 0 })
     }
 }
+
+struct Sixteen {
+    words: [u64; 16],
+}
+
+enum Shape {
+    Point,
+    Line(u32, u32),
+    Named { name: String, at: Option<(u8, &'static str)> },
+}
+
+fn sixteen() -> Box<Sixteen> {
+    make()
+}
+
+fn shape() -> Box<Shape> {
+    make()
+}

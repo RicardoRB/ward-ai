@@ -40,3 +40,43 @@ fn text() -> &'static str {
     // fn as_text(self) -> String
     "fn as_text(self) -> String"
 }
+
+#[derive(Clone, Copy)]
+struct Flags(u8);
+
+impl Flags {
+    fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    fn to_bits(self) -> u8 {
+        self.0
+    }
+}
+
+struct Seconds(u32);
+
+impl Clone for Seconds {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl Copy for Seconds {}
+
+impl Seconds {
+    fn is_zero(self) -> bool {
+        self.0 == 0
+    }
+}
+
+// Another file declares the type, so it may be `Copy`.
+impl Elsewhere {
+    fn is_ready(self) -> bool {
+        true
+    }
+
+    fn to_raw(self) -> u8 {
+        0
+    }
+}
