@@ -19,3 +19,7 @@ func compared(_ algorithm: CCAlgorithm, data: [UInt8]) throws {
   if algorithm == CCAlgorithm(kCCAlgorithmDES) { throw CipherError.broken } else { start(CCAlgorithm(kCCAlgorithmDES)) }
   CCCrypt(0, CCAlgorithm(kCCAlgorithmDES), 0, data)
 }
+
+struct Ciphers {
+    @Test(arguments: [kCCAlgorithmDES, kCCAlgorithmAES]) func c() {}
+}

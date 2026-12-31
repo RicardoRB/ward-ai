@@ -16,3 +16,9 @@ func more(_ data: Data) -> String {
   let full = CryptoKit.Insecure.SHA1()
   return text
 }
+
+struct Hashes {
+    @Hashed(Insecure.MD5.self) var a: String
+    @Hashed(using: Insecure.SHA1()) var b: String
+    @Wrapped(CC_MD5) var d: Int
+}

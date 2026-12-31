@@ -9,28 +9,31 @@ use ward_analysis_api::domain::scope::{Binding, BindingKind, ScopeKind, UnitScop
 
 const WRAPPERS: [&str; 4] = ["statements", "statements_impl", "stmt", "statementList"];
 
+/// Given the tree and the places of the names of some variables, which of their declarations have to
+/// stay where they are.
+type Fixed = fn(&SyntaxNode, &[Span]) -> Vec<bool>;
+
 /// Reports a function or block variable first used more than `max` statements after the
 /// statement that declares it; `{value}` is its name and `{max}` the limit.
 pub struct VariableDistanceCheck {
     max: usize,
     message: String,
     group_uses: bool,
-    fixed: fn(&SyntaxNode, &Span) -> bool,
+    fixed: Fixed,
 }
 
 impl VariableDistanceCheck {
     /// A check with the limit and message of the rule.
     #[must_use]
     pub fn new(max: usize, message: String) -> Self {
-        Self { max, message, group_uses: false, fixed: |_, _| false }
+        Self { max, message, group_uses: false, fixed: |_, names| vec![false; names.len()] }
     }
 
     /// The same check with the rules of a language: a statement that declares a variable first
     /// used by the same statement as the checked one is not counted, as no order puts both next
-    /// to their use, and a variable whose declaration `fixed` accepts, given the tree and the
-    /// name's place, has to stay where it is.
+    /// to their use, and a variable that `fixed` accepts has to stay where it is.
     #[must_use]
-    pub const fn with_rules(mut self, fixed: fn(&SyntaxNode, &Span) -> bool) -> Self {
+    pub const fn with_rules(mut self, fixed: Fixed) -> Self {
         self.group_uses = true;
         self.fixed = fixed;
         self
@@ -50,7 +53,7 @@ impl RuleCheck for VariableDistanceCheck {
         let scopes = view.scopes();
         let message = self.message.replace("{max}", &self.max.to_string());
         let mut index = Index::default();
-        let mut found: Vec<RuleMatch> = scopes
+        let far: Vec<&Binding> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
@@ -60,8 +63,14 @@ impl RuleCheck for VariableDistanceCheck {
                 index.grouped.clear();
                 far
             })
-            .filter(|binding| !(self.fixed)(root, &binding.declaration))
-            .map(|binding| RuleMatch::at(binding.declaration, message.replace("{value}", &binding.name)))
+            .collect();
+        // asked once, so a language reads what it needs of the file once
+        let names: Vec<Span> = far.iter().map(|binding| binding.declaration).collect();
+        let mut found: Vec<RuleMatch> = far
+            .into_iter()
+            .zip((self.fixed)(root, &names))
+            .filter(|(_, fixed)| !fixed)
+            .map(|(binding, _)| RuleMatch::at(binding.declaration, message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
         found

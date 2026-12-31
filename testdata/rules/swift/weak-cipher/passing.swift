@@ -13,3 +13,6 @@ func refuse(_ algorithm: CCAlgorithm) throws -> String {
   guard algorithm != CCAlgorithm(kCCAlgorithmRC4) else { throw CipherError.broken }
   return "kCCAlgorithmRC4 is refused"
 }
+
+@available(*, deprecated, message: "kCCAlgorithmDES is weak")
+func old() {}

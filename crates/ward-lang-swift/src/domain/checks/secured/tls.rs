@@ -101,7 +101,7 @@ fn bound_once(function: &SyntaxNode, name: &str, value: Option<&str>) -> bool {
     let mut assigned = false;
     walk(function, &mut Vec::new(), &mut |node, path| match node.kind.as_str() {
         "optional_binding_condition" | "pattern_initializer"
-            if child(node, "pattern").is_some_and(|p| compact(p) == name) =>
+            if child(node, "pattern").is_some_and(|p| compact(p).split(':').next() == Some(name)) =>
         {
             let holder = if node.kind == "pattern_initializer" { path.iter().rev().nth(1).copied() } else { Some(node) };
             let constant = holder.is_some_and(|h| leaves(h).first().and_then(|l| token(l)) == Some("let"));

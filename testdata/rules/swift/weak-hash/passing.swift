@@ -11,3 +11,6 @@ func note() -> String {
   let raw = #"\(Insecure.MD5)"#
   return plain + raw
 }
+
+@available(*, deprecated, message: "Insecure.MD5 and CC_SHA1 are weak")
+func old() {}

@@ -26,8 +26,10 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["declaration_identifier", "postfix_expression", "type_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal"]
+kinds = ["declaration_identifier", "postfix_expression", "type_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal", "attribute"]
 shape = [
+  "(attribute .. (^ #CC_MD5|CC_SHA1) ..)",
+  "(attribute .. (& (^ #Insecure) (^ #MD5|SHA1)) ..)",
   "(declaration_identifier #CC_MD5|CC_SHA1)",
   "(postfix_expression (| #Insecure (postfix_expression _ '.' #Insecure)) '.' #MD5|SHA1)",
   "(type_identifier (type_name #Insecure) '.' (| #MD5|SHA1 (type_identifier #MD5|SHA1 ..)))",
@@ -45,8 +47,9 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["declaration_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal"]
+kinds = ["declaration_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal", "attribute"]
 shape = [
+  "(attribute .. (^ #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4) ..)",
   "(declaration_identifier #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4)",
   "(| Interpolated_string_literal/\\\\#*\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/ Static_string_literal/\\\\#+\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/ Multiline_string_literal/\\\\#*\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/)",
 ]

@@ -349,6 +349,7 @@ fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, Bod
         header_lines: body.integer_or("header-lines", 1)?,
         at_match,
         skip_inside: body.optional_strings("skip-inside")?,
+        allow_byte_order_mark: body.boolean_or("allow-byte-order-mark", false)?,
     };
     Ok(unit(TextMatchCheck::new(
         filter(body, table.clone())?,

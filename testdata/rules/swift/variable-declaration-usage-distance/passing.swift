@@ -49,3 +49,12 @@ func snapshot() {
     step()
     print(before)
 }
+
+func timed() {
+    let started = CACurrentMediaTime()
+    a()
+    b()
+    c()
+    d()
+    report(started)
+}

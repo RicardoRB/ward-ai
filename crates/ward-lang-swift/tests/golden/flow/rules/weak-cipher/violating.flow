@@ -61,3 +61,7 @@ B20 [expression@19] -> B19
   s:call start(1)
 B21 [throw_statement@19] -> B1:exception
   s:member broken@CipherError:CipherError(1)
+== Ciphers#c(0)
+graph Ciphers#c(0)
+B0 [entry] -> B1
+B1 [exit]

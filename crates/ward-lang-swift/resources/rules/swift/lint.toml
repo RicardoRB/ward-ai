@@ -149,6 +149,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+# a byte order mark that opens the file is its encoding, not a character of the line
+allow-byte-order-mark = true
 pattern = '[\x{00AD}\x{200B}\x{200C}\x{200E}\x{200F}\x{2060}\x{FEFF}]|(?<![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}\x{FE0F}])\x{200D}|\x{200D}(?![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}])'
 message = "line contains an invisible character"
 '''

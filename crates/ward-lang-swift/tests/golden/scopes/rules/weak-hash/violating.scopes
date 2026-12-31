@@ -3,6 +3,7 @@ module
   import CommonCrypto @2:8 from CommonCrypto
   function digests @4:6
   function more @12:6
+  class Hashes @20:8
   function @4:1
     parameter data @4:16
     block @4:28
@@ -16,6 +17,10 @@ module
       constant code @14:7
       constant text @15:7
       constant full @16:7
+  class @20:1
+    variable a @21:36
+    variable b @22:41
+    variable d @23:26
 references
   5:9 first write -> block constant first @5:9
   5:17 Insecure read -> unresolved

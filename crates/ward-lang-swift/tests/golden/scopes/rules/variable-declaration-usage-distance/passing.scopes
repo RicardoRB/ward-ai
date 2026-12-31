@@ -5,6 +5,7 @@ module
   function gather @22:6
   function time @30:6
   function snapshot @44:6
+  function timed @53:6
   function @1:1
     block @1:13
       variable total @2:9
@@ -34,6 +35,9 @@ module
   function @44:1
     block @44:17
       constant before @45:9
+  function @53:1
+    block @53:14
+      constant started @54:9
 references
   2:9 total write -> block variable total @2:9
   3:9 a write -> block constant a @3:9
@@ -90,3 +94,11 @@ references
   49:5 step read -> unresolved
   50:5 print read -> unresolved
   50:11 before read -> block constant before @45:9
+  54:9 started write -> block constant started @54:9
+  54:19 CACurrentMediaTime read -> unresolved
+  55:5 a read -> unresolved
+  56:5 b read -> unresolved
+  57:5 c read -> unresolved
+  58:5 d read -> unresolved
+  59:5 report read -> unresolved
+  59:12 started read -> block constant started @54:9

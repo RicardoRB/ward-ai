@@ -28,3 +28,18 @@ B3 [for_header@16, expression@16] -> B2
   s:call dropFirst@xs.enumerated()(1)
   s:call print(1)
 B4 [empty] -> B1
+== orderedByElement(1)
+graph orderedByElement(1)
+B0 [entry] -> B2
+  p:xs
+  s:param xs @#parameter(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@20, expression@20] -> B2
+  r:xs w:_ w:x r:x
+  s:call enumerated@xs:Int(0)
+  s:member element@$0(1)
+  s:member element@$1(1)
+  s:call sorted@xs.enumerated()(1)
+  s:call print(1)
+B4 [empty] -> B1

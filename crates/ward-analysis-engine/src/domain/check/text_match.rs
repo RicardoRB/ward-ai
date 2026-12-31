@@ -50,6 +50,8 @@ pub struct TextRule {
     /// The kinds of node whose inner lines are data, not code: the `lines` target leaves out the
     /// lines between the first and the last line of such a node.
     pub skip_inside: BTreeSet<String>,
+    /// Whether the `lines` target reads a byte order mark that opens the file as a space.
+    pub allow_byte_order_mark: bool,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -79,7 +81,12 @@ impl TextMatchCheck {
 
     fn items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
         match self.rule.target {
-            Target::Lines => self.outside_nodes(line_items(&lines_of(unit.text())), root),
+            Target::Lines => {
+                // a space keeps the columns of the first line
+                let text = unit.text().strip_prefix('\u{feff}').filter(|_| self.rule.allow_byte_order_mark);
+                let text = text.map(|rest| format!(" {rest}"));
+                self.outside_nodes(line_items(&lines_of(text.as_deref().unwrap_or_else(|| unit.text()))), root)
+            }
             Target::Code => line_items(&code_lines(root, unit.text())),
             Target::Filename => vec![Item {
                 text: unit

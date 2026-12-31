@@ -15,3 +15,7 @@ func nestedEnumerated(a: [Int], b: [Int]) {
 func countedInside(xs: [Int]) {
     for (_, x) in xs.enumerated().dropFirst(xs.count { $0 > 1 }) { print(x) }
 }
+
+func orderedByElement(xs: [Int]) {
+    for (_, x) in xs.enumerated().sorted(by: { $0.element < $1.element }) { print(x) }
+}

@@ -3,6 +3,7 @@ module
   import CryptoKit @2:8 from CryptoKit
   function encrypt @4:6
   function refuse @11:6
+  function old @18:6
   function @4:1
     parameter data @4:16
     parameter key @4:28
@@ -14,6 +15,8 @@ module
       block @12:3
         block @12:48
       block @13:56
+  function @17:1
+    block @18:12
 references
   5:9 algorithm write -> block constant algorithm @5:9
   5:21 CCAlgorithm read -> unresolved

@@ -103,3 +103,27 @@ final class Destructured {
         return SecTrustEvaluateWithError(trust, nil)
     }
 }
+
+final class Retyped {
+    func typed(trust: SecTrust, other: SecTrust, done: (URLCredential) -> Void) {
+        guard isTrusted(trust) else { return }
+        do {
+            let trust: SecTrust = other
+            done(URLCredential(trust: trust))
+        }
+        do {
+            let n = 1, trust: SecTrust = other
+            done(URLCredential(trust: trust))
+        }
+        if let trust: SecTrust = maybe {
+            done(URLCredential(trust: trust))
+        }
+        while var trust: SecTrust = next() {
+            done(URLCredential(trust: trust))
+        }
+    }
+
+    private func isTrusted(_ trust: SecTrust) -> Bool {
+        return SecTrustEvaluateWithError(trust, nil)
+    }
+}
