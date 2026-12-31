@@ -110,7 +110,10 @@ fn arguments<'a, 't>(rest: &'a [Token<'t>]) -> Vec<&'a [Token<'t>]> {
             Token::Operator("(" | "[" | "{") => depth += 1,
             Token::Operator(")" | "]" | "}") if depth > 0 => depth -= 1,
             Token::Operator(")") => {
-                found.extend(Some(&rest[start..at]).filter(|last| !last.is_empty()));
+                // A trailing comma ends no argument.
+                if start < at {
+                    found.push(&rest[start..at]);
+                }
                 return found;
             }
             Token::Operator(",") if depth == 0 => {
