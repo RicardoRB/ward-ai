@@ -134,3 +134,34 @@ async function files(paths, store) {
     await source.read(path);
   }
 }
+async function bodies(responses) {
+  for (const response of responses) {
+    const own = response.body.getReader();
+    await own.read();
+  }
+}
+async function readers(list) {
+  for (const reader of list) {
+    await reader.read();
+  }
+}
+async function given(passed, body) {
+  const held = body.getReader();
+  while (held) {
+    await passed.read();
+  }
+}
+function takes(passed) {
+  return passed;
+}
+async function unpacked(source, other) {
+  const { part } = source;
+  let swapped = source.getReader();
+  swapped = other;
+  while (other) {
+    await part.read();
+    await swapped.read();
+  }
+}
+const partial = source.getReader();
+const passed = source.getReader();

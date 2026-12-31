@@ -243,3 +243,14 @@ async function chunks(body) {
     }
   }
 }
+async function lines(sources) {
+  for (const source of sources) {
+    let cursor;
+    cursor = source.getReader();
+    let more = true;
+    while (more) {
+      const { done } = await cursor.read();
+      more = !done;
+    }
+  }
+}
