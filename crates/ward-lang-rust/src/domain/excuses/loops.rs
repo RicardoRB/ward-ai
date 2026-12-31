@@ -17,7 +17,7 @@ pub fn explicit_iter_loop(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTree
     let iterable: BTreeSet<String> = all(root, "traitImpl")
         .into_iter()
         .filter(|one| child(one, "typePath").is_some_and(|path| text(path).contains("IntoIterator")))
-        .filter_map(|one| child(one, "type_").map(|ty| super::declared::head(&text(ty)).to_owned()))
+        .filter_map(|one| child(one, "type_").map(|ty| super::declared::head(&super::declared::type_text(ty)).to_owned()))
         .collect();
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
