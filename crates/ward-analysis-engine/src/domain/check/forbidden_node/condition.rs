@@ -1,7 +1,7 @@
 //! [`Condition`]: what else a node must have to be reported, and the dispatch over its families.
 use super::super::shape::Shape;
 use super::super::walk::Visit;
-use super::position::{AncestorTexts, Position};
+use super::position::{AncestorAnswers, Position};
 use super::scope::ScopeNodes;
 use crate::domain::regex::JavaRegex;
 use std::collections::BTreeSet;
@@ -116,13 +116,13 @@ impl Condition {
         }
     }
 
-    pub(super) fn holds<'a>(&self, visit: &Visit<'a>, root_clear: Option<bool>, nodes: &ScopeNodes<'a>, texts: &AncestorTexts) -> bool {
+    pub(super) fn holds<'a>(&self, visit: &Visit<'a>, root_clear: Option<bool>, nodes: &ScopeNodes<'a>, answers: &AncestorAnswers) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.
         self.structure_ok(visit, root_clear)
             && self.own_text_ok(visit)
             && self.surrounding_text_ok(visit, nodes)
-            && self.position.holds(visit, &self.bound_by_shape(visit), texts)
+            && self.position.holds(visit, &self.bound_by_shape(visit), answers)
     }
 
     /// The `$name` captures of the shape that matched the node, which the ancestor shapes repeat (#1031).

@@ -1,5 +1,5 @@
 //! `identifier-pattern`: the name inside a declaration must match a pattern.
-use super::forbidden_node::{AncestorTexts, Position};
+use super::forbidden_node::{AncestorAnswers, Position};
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
 use super::shape::Shape;
@@ -98,9 +98,9 @@ impl IdentifierPatternCheck {
     }
 
     /// Whether the rule applies to the declaration at `visit`.
-    fn applies(&self, visit: &Visit<'_>, texts: &AncestorTexts) -> bool {
+    fn applies(&self, visit: &Visit<'_>, answers: &AncestorAnswers) -> bool {
         !self.exempted(&visit.chain())
-            && self.name.position.holds(visit, &[], texts)
+            && self.name.position.holds(visit, &[], answers)
             && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
     }
 }
@@ -132,14 +132,14 @@ impl RuleCheck for IdentifierPatternCheck {
     }
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        let texts = AncestorTexts::default();
+        let answers = AncestorAnswers::default();
         // The name is tested first: only a declaration whose name breaks the pattern pays for the rest.
         self.filter
             .select(root, unit.path())
             .into_iter()
             .filter_map(|visit| {
                 self.broken_name(visit.node)
-                    .filter(|_| self.applies(&visit, &texts))
+                    .filter(|_| self.applies(&visit, &answers))
             })
             .collect()
     }
