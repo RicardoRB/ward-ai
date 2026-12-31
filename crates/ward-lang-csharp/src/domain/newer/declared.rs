@@ -3,6 +3,7 @@
 
 use super::offsets::Offsets;
 use crate::domain::scopes::CSharpScopes;
+use crate::domain::syntax::{child, text};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -27,12 +28,10 @@ impl<'a> Declarations<'a> {
         type_ending(self.offsets.text().get(..self.offsets.byte(declared)?)?)
     }
 
-    /// What the declaration of the name used at `at` gives it, as written after its `=`.
-    pub(super) fn initializer(&self, at: usize) -> Option<&'a str> {
-        let declared = *self.used().get(&at)?;
-        let after = self.offsets.text().get(self.offsets.byte(declared)?..)?;
-        let (_, value) = after.split_once(';')?.0.split_once('=')?;
-        Some(value.trim())
+    /// The tokens of what the declaration of the local used at `at` gives it, none where it is
+    /// declared without a value, as by `foreach` or `out var`.
+    pub(super) fn initializer(&self, at: usize) -> Option<String> {
+        initializer_at(self.tree, *self.used().get(&at)?)
     }
 
     /// Whether the name used at `at` is declared with the type `written`.
@@ -53,6 +52,16 @@ impl<'a> Declarations<'a> {
                 .collect()
         })
     }
+}
+
+/// The value of the local variable whose name starts at the offset `declared`.
+fn initializer_at(node: &SyntaxNode, declared: usize) -> Option<String> {
+    let names = |part: &SyntaxNode| part.span.start_offset() == declared;
+    if node.kind == "local_variable_declarator" && child(node, "identifier").is_some_and(names) {
+        return child(node, "local_variable_initializer").map(text);
+    }
+    let around = |part: &&SyntaxNode| part.span.start_offset() <= declared && declared < part.span.end_offset();
+    node.children.iter().filter(around).find_map(|part| initializer_at(part, declared))
 }
 
 /// The last type written in `before`, with its qualifier, type arguments and array brackets.

@@ -24,3 +24,14 @@ public class Locals
         return read[read.Length - 1];
     }
 }
+
+public class Awaited
+{
+    public async Task<int> Listed(IQueryable<int> query, Missing.Source other, CancellationToken token)
+    {
+        var all = await query.ToListAsync();
+        var some = await query.ToListAsync(token);
+        var last = other.Counters[other.Counters.Length - 1];
+        return all[all.Count - 1] + some[some.Count - 1] + last;
+    }
+}

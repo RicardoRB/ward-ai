@@ -173,9 +173,25 @@ fn covers(directory: &str, path: &str) -> bool {
 /// sources; none where only wildcards are known, which would name every file.
 fn known_end(path: &str) -> Option<Vec<String>> {
     let end = path.rsplit_once(')').map_or(path, |(_, end)| end);
-    let parts: Vec<String> = end.split('/').filter(|part| !part.is_empty()).map(str::to_owned).collect();
-    let named = |part: &String| !matches!(part.as_str(), "*" | "**" | "*.cs" | "." | "..");
+    let parts = without_steps(end);
+    let named = |part: &String| !matches!(part.as_str(), "*" | "**" | "*.cs");
     (end.ends_with(".cs") && parts.iter().any(named)).then_some(parts)
+}
+
+/// The parts of `end` with `.` left out, and `..` with the part it leaves; a `..` that comes first
+/// leaves a folder of the computed start, which no name is known for.
+fn without_steps(end: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    for part in end.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other.to_owned()),
+        }
+    }
+    parts
 }
 
 /// The files below `root` whose path ends as one of `names`.
