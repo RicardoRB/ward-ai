@@ -17,3 +17,13 @@ final class Loader {
         }
     }
 }
+
+func pattern() -> String {
+    let digits = 6
+    return #"\(digits) is plain text"#
+}
+
+func nested() -> String {
+    let depth = 2
+    return ##"\#(depth) is plain text"##
+}

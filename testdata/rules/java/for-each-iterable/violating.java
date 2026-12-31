@@ -9,3 +9,15 @@ final class Walk {
     }
   }
 }
+
+class OnePerStep {
+  void f(List<String> names) {
+    for (Iterator<String> it = names.iterator(); it.hasNext(); ) { // BAD
+      if (ready()) {
+        use(it.next());
+      } else {
+        skip(it.next());
+      }
+    }
+  }
+}

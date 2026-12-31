@@ -135,7 +135,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-into-iter-without-iter"
 kinds = ["traitImpl"]
 shape = [
   "(traitImpl 'impl' .. (| (typePathSegment #IntoIterator) (typePath .. (typePathSegment #IntoIterator))) 'for' (referenceType '&' .. (typePathSegment $t@chain ..)) '{' ..)",
@@ -187,7 +187,7 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-macro-metavars-in-unsafe"
 kinds = ["delimTokenTree"]
 shape = [
   "(delimTokenTree .. (tokenTree .. 'unsafe') (tokenTree (delimTokenTree '{' .. (^ (tokenTree .. '$' _ ..)) .. '}')) ..)",

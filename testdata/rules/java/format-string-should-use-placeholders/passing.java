@@ -11,3 +11,11 @@ class T {
         other.checkArgument(x > 0, "x " + x);
     }
 }
+
+class Constants {
+    static final String PREFIX = "p";
+
+    void f(int x) {
+        Preconditions.checkArgument(x > 0, PREFIX + " must be positive");
+    }
+}

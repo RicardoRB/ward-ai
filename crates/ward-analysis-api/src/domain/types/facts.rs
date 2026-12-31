@@ -53,6 +53,16 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project of a source file says it is built for: the target frameworks and the language
+/// version, read from its `.csproj` and the files MSBuild imports around it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildTargets {
+    /// The target framework monikers; none when they are not known.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written; one that is not known holds `$(`.
+    pub lang_version: Option<String>,
+}
+
 /// What the project file that builds a source file says about how it is built; a value the
 /// project does not write is none.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -72,6 +82,9 @@ pub struct ProjectProperties {
     /// The assembly attributes (by simple name) the assembly lacks, given only to the one file that
     /// carries the finding about the whole assembly; empty for every other file and where unknown.
     pub assembly_gaps: Vec<String>,
+    /// Whether some file of the project adds an antiforgery validation filter to the filters of the
+    /// whole application.
+    pub antiforgery_filter: bool,
 }
 
 /// Who can see a member, as C# declares it.
@@ -219,6 +232,10 @@ pub struct EqualsBody {
     /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
     /// `equals` for it, so an instance of another class is never equal.
     pub compares_class: bool,
+    /// The binary names of the types it tests the argument with or casts it to, sorted, so a value
+    /// of one of them can be equal; a type that does not resolve is its simple name after a `?`.
+    /// Empty for a class read from a class file.
+    pub accepts: Vec<String>,
     /// The names of the methods without parameters it calls on `this`, or on the argument seen as
     /// the class itself or a type above it, sorted.
     pub accessors: Vec<String>,
@@ -265,6 +282,9 @@ pub struct TypeMembers {
     pub unreadable_ancestor: bool,
     /// Whether an annotation on the type or on a supertype generates its `equals`.
     pub generated_equals: bool,
+    /// For an interface: the other interfaces that some concrete class of the project implements
+    /// beside it, sorted; empty when the language does not give them.
+    pub co_implemented: Vec<String>,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
@@ -335,9 +355,22 @@ pub struct SpanFacts {
     pub more: More,
 }
 
+/// What becomes of the code of a lambda given to a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lambdas {
+    /// It is compiled and run.
+    #[default]
+    Run,
+    /// A query provider translates it: the value is an `IQueryable` or a `DbSet` by the type
+    /// written for it.
+    Translated,
+}
+
 /// The facts that few spans have.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MoreFacts {
+    /// What becomes of the code of a lambda that the expression takes.
+    pub lambdas: Lambdas,
     /// What the compiler's resolution says about the span.
     pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
@@ -371,6 +404,7 @@ pub struct MoreFacts {
 pub struct More(Option<Box<MoreFacts>>);
 
 static NONE: MoreFacts = MoreFacts {
+    lambdas: Lambdas::Run,
     resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),

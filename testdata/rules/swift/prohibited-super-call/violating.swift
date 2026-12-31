@@ -3,3 +3,8 @@ class Screen: UIViewController {
         super.loadView()
     }
 }
+class Sheet: UIViewController {
+    override func loadView() {
+        super.loadView()
+    }
+}

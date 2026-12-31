@@ -7,3 +7,9 @@ for (const key in object) {
 }
 // let pending: number;
 const text = 'let pending: number;';
+declare namespace Ambient {
+  let size: number;
+}
+declare module "ambient" {
+  var version: string;
+}

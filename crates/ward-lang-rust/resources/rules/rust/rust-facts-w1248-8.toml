@@ -60,6 +60,7 @@ message = "the items are cloned and then only borrowed; drop `cloned()` and work
 
 [[rules]]
 id = "ward:rust/unused-trait-names"
+min-target-version = "1.33"
 language = "rust"
 capability = "TYPES"
 severity = "warning"

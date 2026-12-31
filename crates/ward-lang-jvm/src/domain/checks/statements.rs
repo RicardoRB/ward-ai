@@ -1,8 +1,10 @@
 //! Java checks on loops, parameters, conditions and throws clauses.
 use crate::domain::tree_shapes::PARENTHESIZED_PARTS;
+use super::shadowing::{declared_types, redefines};
 use super::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid, kids};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members;
+use super::operand_types::Operands;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -605,12 +607,92 @@ pub fn volatile_increment() -> FindBoxed {
     })
 }
 
+/// Whether an enclosing block calls `lock()` on something before the statement and releases it
+/// after. A read lock is shared, so it guards no update.
+fn between_lock_calls(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors.windows(2).any(|pair| {
+        let [block, statement] = pair else { return false };
+        if block.kind != "block" {
+            return false;
+        }
+        let siblings: Vec<String> = block.children.iter().map(written_unqualified).collect();
+        let Some(at) = block.children.iter().position(|child| std::ptr::eq(child, *statement)) else {
+            return false;
+        };
+        siblings[..at].iter().enumerate().any(|(taken, earlier)| {
+            let Some(key) = earlier.strip_suffix(".lock();").or_else(|| earlier.strip_suffix(".lockInterruptibly();")) else {
+                return false;
+            };
+            let release = format!("{key}.unlock();");
+            guards(ancestors, key)
+                && !released_on_the_way(ancestors, block, &release)
+                && !siblings[taken..at].contains(&release)
+                && siblings[at..].iter().any(|later| *later == release || releases_in_finally(later, &release))
+        })
+    })
+}
+
+/// Whether the lock taken as `key` excludes other threads: no read lock, which is shared, and no
+/// lock that the method itself creates.
+fn guards(ancestors: &[&SyntaxNode], key: &str) -> bool {
+    let shared = |written: &str| written.to_ascii_lowercase().contains("read");
+    let method = ancestors.iter().rev().find(|a| a.kind == "methodDeclaration");
+    let local = method.is_some_and(|method| {
+        all_descendants(method)
+            .iter()
+            .any(|n| n.kind == "localVariableDeclaration" && all_descendants(n).iter().any(|id| id.kind == "variableDeclaratorId" && text(id) == key))
+    });
+    let stored = ancestors.first().is_some_and(|root| {
+        all_descendants(root)
+            .iter()
+            .any(|n| n.kind == "variableDeclarator" && n.children.first().is_some_and(|id| text(id) == key) && n.children.last().is_some_and(|value| shared(&text(value))))
+    });
+    !shared(key) && !local && !stored && ancestors.first().is_some_and(|root| is_lock(root, key))
+}
+
+/// Whether `key` is a lock of `java.util.concurrent.locks`: the write lock of a pair, or a variable
+/// declared as a lock.
+fn is_lock(root: &SyntaxNode, key: &str) -> bool {
+    let types = declared_types(root, key);
+    key.ends_with(".writeLock()")
+        || !types.is_empty()
+        && types
+            .iter()
+            .all(|ty| matches!(ty.as_str(), "Lock" | "ReentrantLock" | "WriteLock") && !redefines(root, ty, &["java.util.concurrent.locks", "java.util.concurrent.locks.ReentrantReadWriteLock"]))
+}
+
+/// Whether a statement before the code, in a block below `block`, releases the lock again.
+fn released_on_the_way(ancestors: &[&SyntaxNode], block: &SyntaxNode, release: &str) -> bool {
+    ancestors
+        .windows(2)
+        .skip_while(|pair| !std::ptr::eq(pair[0], block))
+        .skip(1)
+        .filter(|pair| pair[0].kind == "block")
+        .any(|pair| {
+            pair[0]
+                .children
+                .iter()
+                .take_while(|child| !std::ptr::eq(*child, pair[1]))
+                .any(|child| written_unqualified(child) == release)
+        })
+}
+
+fn written_unqualified(node: &SyntaxNode) -> String {
+    let written = text(node);
+    written.strip_prefix("this.").map(str::to_owned).unwrap_or(written)
+}
+
+fn releases_in_finally(written: &str, release: &str) -> bool {
+    written.starts_with("try") && written.rfind("finally").is_some_and(|at| written[at..].contains(release))
+}
+
 /// Whether the code runs in a `synchronized` method or block, which makes the update atomic.
 fn under_lock(ancestors: &[&SyntaxNode]) -> bool {
     let in_block = ancestors.iter().any(|a| {
         a.kind == "statement" && a.children.first().is_some_and(|c| c.kind == "'synchronized'")
     });
     in_block
+        || between_lock_calls(ancestors)
         || ancestors
             .iter()
             .rposition(|a| a.kind == "methodDeclaration")
@@ -621,15 +703,24 @@ fn under_lock(ancestors: &[&SyntaxNode]) -> bool {
 const LOGICAL: [&str; 5] = ["'&&'", "'||'", "'&'", "'|'", "'^'"];
 const SCOPES: [&str; 2] = ["lambdaExpression", "classBody"];
 
-fn operators(node: &SyntaxNode) -> usize {
+const BITWISE: [&str; 3] = ["'&'", "'|'", "'^'"];
+
+/// The logical operators of an expression. An `&`, `|` or `^` over integers is not one.
+fn operators(node: &SyntaxNode, operands: &Operands, argument: bool, bits: bool) -> usize {
+    let bitwise = node.children.iter().any(|c| BITWISE.contains(&c.kind.as_str()));
+    let grouping = node.kind == "primary" || kid(node, "primary").is_some();
+    // In the argument of a call, bit operators over named constants combine flags.
+    let mask = bitwise && (bits || operands.integer(node) || (argument && !operands.boolean(node) && operands.flags(node)));
+    let bits = mask || (bits && grouping);
+    let argument = argument || node.kind == "methodCall";
     node.children
         .iter()
         .map(|c| {
-            usize::from(LOGICAL.contains(&c.kind.as_str()))
+            usize::from(LOGICAL.contains(&c.kind.as_str()) && !(mask && BITWISE.contains(&c.kind.as_str())))
                 + if SCOPES.contains(&c.kind.as_str()) {
                     0
                 } else {
-                    operators(c)
+                    operators(c, operands, argument, bits)
                 }
         })
         .sum()
@@ -643,17 +734,18 @@ fn is_chain(node: &SyntaxNode) -> bool {
             .any(|c| LOGICAL.contains(&c.kind.as_str()))
 }
 
-fn chains(node: &SyntaxNode, in_chain: bool, max: usize, found: &mut Vec<Hit>) {
+fn chains(node: &SyntaxNode, operands: &Operands, in_chain: bool, argument: bool, max: usize, found: &mut Vec<Hit>) {
     let chain = is_chain(node);
     if chain && !in_chain {
-        let count = operators(node);
+        let count = operators(node, operands, argument, false);
         if count > max {
             found.push(Hit::with(node.span, count.to_string()));
         }
     }
     let below = chain || (in_chain && !SCOPES.contains(&node.kind.as_str()));
     for child in &node.children {
-        chains(child, below, max, found);
+        let passed = node.kind == "methodCall" || (argument && !SCOPES.contains(&node.kind.as_str()));
+        chains(child, operands, below, passed, max, found);
     }
 }
 
@@ -661,7 +753,7 @@ fn chains(node: &SyntaxNode, in_chain: bool, max: usize, found: &mut Vec<Hit>) {
 pub fn boolean_operators(max: usize) -> FindBoxed {
     Box::new(move |root, _| {
         let mut found = Vec::new();
-        chains(root, false, max, &mut found);
+        chains(root, &Operands::of(root), false, false, max, &mut found);
         found
     })
 }

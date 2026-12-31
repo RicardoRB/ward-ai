@@ -35,6 +35,8 @@ fn sole_returns(node: &SyntaxNode, found: &mut Vec<Span>) {
         .and_then(|list| child(list, "statement"))
         .and_then(|statement| child(statement, "control_transfer_statement"))
         .and_then(|transfer| child(transfer, "return_statement"))
+        // A bare `return` has no expression to return implicitly.
+        .filter(|statement| child(statement, "expression").is_some())
         .and_then(|statement| leaves(statement).first().copied());
     found.extend(keyword.map(|k| k.span));
     node.children

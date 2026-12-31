@@ -6,6 +6,10 @@ module
   constant ratio @6:5
   class Limits @8:8
   function setup @13:6
+  class Code @19:6
+  constant feature @24:5
+  function watch @26:6
+  function modern @30:6
   class @8:1
     constant timeout @9:16
     constant ratio @10:16
@@ -16,6 +20,16 @@ module
       constant scale @15:9
       constant a @16:9
       constant b @16:16
+  class @19:1 open
+    constant missing @20:10
+    constant gone @21:10
+    constant busy @21:23
+  function @26:1
+    block @26:14
+      block @27:5
+        block @27:42
+  function @29:1
+    block @30:15
 references
   1:5 retries write -> module constant retries @1:5
   2:5 limit write -> module constant limit @2:5
@@ -29,3 +43,4 @@ references
   15:9 scale write -> block constant scale @15:9
   16:9 a write -> block constant a @16:9
   16:16 b write -> block constant b @16:16
+  24:5 feature write -> module constant feature @24:5

@@ -83,3 +83,61 @@ class Reset {
     word = "x";
   }
 }
+
+@NullMarked
+class Screen extends android.app.Activity {
+  private String late;
+
+  protected void onResume() {
+    late = "";
+  }
+}
+
+@NullMarked
+class NotAScreen {
+  private String title;
+
+  void onCreate() {
+    title = "";
+  }
+}
+
+@NullMarked
+class Component {
+  private String sink;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setSink(String value) {
+    sink = value;
+  }
+}
+
+@interface Autowired {}
+
+@interface Inject {}
+
+@NullMarked
+class OwnMarkers {
+  private String sink; // hit
+
+  @Autowired
+  void setSink(String value) {
+    sink = value;
+  }
+
+  @Inject
+  void other(String value) {
+    sink = value;
+  }
+}
+
+class View {}
+
+@NullMarked
+class OwnScreen extends View {
+  private String title; // hit
+
+  void onFinishInflate() {
+    title = "";
+  }
+}

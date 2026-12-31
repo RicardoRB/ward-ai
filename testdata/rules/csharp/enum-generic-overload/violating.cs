@@ -8,6 +8,6 @@ public class Parsing
     {
         var a = Enum.Parse(typeof(Mode), text);
         var b = Enum.GetValues(typeof(Mode));
-        var c = Enum.IsDefined(typeof(Mode), 1);
+        var c = Enum.IsDefined(typeof(Mode), Mode.A);
     }
 }

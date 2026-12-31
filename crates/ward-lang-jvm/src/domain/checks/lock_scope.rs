@@ -1,5 +1,7 @@
 //! A call inside or outside a lock or loop, as SpotBugs' lock-scope rules ask.
-use super::support::{FindBoxed, Hit};
+use super::handed_over::innermost_handed_over;
+use super::support::{FindBoxed, Hit, all_descendants};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -48,6 +50,58 @@ fn synchronized_member(node: &SyntaxNode) -> bool {
             .any(|c| c.kind == "modifier" && text(c) == "synchronized")
 }
 
+/// The calls with which a thread waits for the task or thread it handed code to.
+const WAITS: [&str; 2] = ["get", "join"];
+
+/// Whether the code that holds the lock around `ancestors[at]` waits for it: it calls `get` or
+/// `join` on what the code was handed to, directly or through a local that holds that.
+fn waited_for(ancestors: &[&SyntaxNode], at: usize) -> bool {
+    let task = ancestors[at];
+    let Some(locked) = ancestors[..at]
+        .iter()
+        .rev()
+        .find(|a| first_is(a, &["'synchronized'"]) || synchronized_member(a))
+    else {
+        return false;
+    };
+    let below = all_descendants(locked);
+    let gives = |value: &SyntaxNode, handles: &BTreeSet<String>| {
+        std::ptr::eq(value, task)
+            || all_descendants(value)
+                .into_iter()
+                .any(|n| std::ptr::eq(n, task) || n.kind == "identifier" && handles.contains(&text(n)))
+    };
+    let mut handles = BTreeSet::new();
+    for node in &below {
+        if let Some((name, value)) = bound(node)
+            && gives(value, &handles)
+        {
+            handles.insert(name);
+        }
+    }
+    below.iter().any(|node| {
+        let [receiver, dot, call] = node.children.as_slice() else {
+            return false;
+        };
+        node.kind == "expression"
+            && dot.kind == "'.'"
+            && call.kind == "methodCall"
+            && call.children.first().is_some_and(|name| WAITS.contains(&text(name).as_str()))
+            && gives(receiver, &handles)
+    })
+}
+
+/// The name that a declaration or an assignment gives a value, with the value.
+fn bound(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
+    let (first, last) = (node.children.first()?, node.children.last()?);
+    match node.kind.as_str() {
+        "variableDeclarator" => Some((text(first), last)),
+        "localVariableDeclaration" if first.kind == "'var'" => Some((text(node.children.get(1)?), last)),
+        "expression" if node.children.get(1).is_some_and(|c| c.kind == "'='") => Some((text(first), last)),
+        _ => None,
+    }
+}
+
 /// A call matching `call`, inside or outside a lock and a loop.
 pub fn lock_scope_call(call: JavaRegex, lock: Presence, looped: Presence) -> FindBoxed {
     Box::new(move |root, _| {
@@ -55,9 +109,16 @@ pub fn lock_scope_call(call: JavaRegex, lock: Presence, looped: Presence) -> Fin
             .into_iter()
             .filter(|visit| call.is_match(&text(visit.node)))
             .filter(|visit| {
+                // A sleep in code that another thread runs holds no lock of the code around it.
+                let from = if lock == Presence::Yes {
+                    innermost_handed_over(&visit.ancestors)
+                        .filter(|at| !waited_for(&visit.ancestors, *at))
+                        .map_or(0, |at| at + 1)
+                } else {
+                    0
+                };
                 lock.admits(
-                    visit
-                        .ancestors
+                    visit.ancestors[from..]
                         .iter()
                         .any(|a| first_is(a, &["'synchronized'"]) || synchronized_member(a)),
                 )

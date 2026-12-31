@@ -1,4 +1,7 @@
 import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Supplier;
 
 class Sample {
@@ -57,5 +60,22 @@ class Factories {
     int padded = width * 2;
     this.doubled = ThreadLocal.withInitial(() -> " ".repeat(padded));
     this.given = injected;
+  }
+}
+
+class Memo {
+  private final ThreadLocal<Map<String, Boolean>> seen = ThreadLocal.withInitial(HashMap::new);
+  private final ThreadLocal<Deque<String>> stack = ThreadLocal.withInitial(ArrayDeque::new);
+  private final ThreadLocal<String> prefix = new ThreadLocal<>();
+  private final String name = "memo";
+
+  boolean matches(String key) {
+    Map<String, Boolean> memo = seen.get();
+    return memo.computeIfAbsent(key, k -> k.startsWith(name));
+  }
+
+  void enter(String frame) {
+    stack.get().push(frame);
+    this.prefix.set(name + frame);
   }
 }

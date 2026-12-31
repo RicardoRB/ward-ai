@@ -53,6 +53,7 @@ message = "truncating to zero empties the collection; call clear"
 
 [[rules]]
 id = "ward:rust/manual-split-once"
+min-target-version = "1.52"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -418,7 +419,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-used-underscore-binding"
 kinds = ["expression"]
 shape = [
   "(expression NON_KEYWORD_IDENTIFIER/^_[a-z0-9][a-z0-9_]*$/)",
@@ -438,7 +439,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-used-underscore-items"
 kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. '::' NON_KEYWORD_IDENTIFIER/^_[A-Za-z0-9][A-Za-z0-9_]*$/))",

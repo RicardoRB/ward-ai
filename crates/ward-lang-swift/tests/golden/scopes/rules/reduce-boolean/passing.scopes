@@ -3,8 +3,16 @@ module
   constant total @2:5
   constant ok @3:5
   constant ward1032_0 @5:5
+  constant parity @6:5
+  constant even @7:5
+  constant odd @8:5
   lambda @1:32 open
   lambda @3:34 open
+  lambda @6:33 open
+  lambda @7:30
+    parameter a @7:32
+    parameter b @7:35
+  lambda @8:30 open
 references
   1:5 allNines write -> module constant allNines @1:5
   1:16 nums read -> unresolved
@@ -17,3 +25,15 @@ references
   3:41 $0 read -> unresolved open
   3:47 $1 read -> unresolved open
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  6:5 parity write -> module constant parity @6:5
+  6:14 bits read -> unresolved
+  6:35 $0 read -> unresolved open
+  6:41 $1 read -> unresolved open
+  7:5 even write -> module constant even @7:5
+  7:12 bits read -> unresolved
+  7:40 a read -> lambda parameter a @7:32
+  7:45 b read -> lambda parameter b @7:35
+  8:5 odd write -> module constant odd @8:5
+  8:11 bits read -> unresolved
+  8:32 $0 read -> unresolved open
+  8:38 $1 read -> unresolved open

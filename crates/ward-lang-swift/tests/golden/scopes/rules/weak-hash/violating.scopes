@@ -2,12 +2,25 @@ module
   import CryptoKit @1:8 from CryptoKit
   import CommonCrypto @2:8 from CommonCrypto
   function digests @4:6
+  function more @12:6
+  class Hashes @20:8
   function @4:1
     parameter data @4:16
     block @4:28
       constant first @5:9
       constant second @6:9
       variable out @7:9
+  function @12:1
+    parameter data @12:13
+    block @12:35
+      constant digest @13:7
+      constant code @14:7
+      constant text @15:7
+      constant full @16:7
+  class @20:1
+    variable a @21:36
+    variable b @22:41
+    variable d @23:26
 references
   5:9 first write -> block constant first @5:9
   5:17 Insecure read -> unresolved
@@ -28,3 +41,11 @@ references
   9:5 _ write -> unresolved
   9:10 first read -> block constant first @5:9
   9:17 second read -> block constant second @6:9
+  13:7 digest write -> block constant digest @13:7
+  14:7 code write -> block constant code @14:7
+  15:7 text write -> block constant text @15:7
+  15:14 Insecure read -> unresolved
+  15:14 data read -> function parameter data @12:13
+  16:7 full write -> block constant full @16:7
+  16:14 CryptoKit read -> module import CryptoKit @1:8
+  17:10 text read -> block constant text @15:7

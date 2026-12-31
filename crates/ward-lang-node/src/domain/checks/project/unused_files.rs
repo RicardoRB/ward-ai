@@ -9,6 +9,7 @@
 
 use super::facts::FileFacts;
 use super::over_facts::{FactsCheck, OverFacts};
+use super::references::referenced;
 use crate::domain::project::dynamic_paths::loadable;
 use crate::domain::project::entries::entry_paths;
 use crate::domain::project::frameworks::is_framework_workspace;
@@ -59,6 +60,7 @@ fn reached(facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> BTreeSe
     let paths: BTreeSet<String> = facts.keys().cloned().collect();
     let mut queue: VecDeque<String> = entry_paths(files, &paths).into_iter().collect();
     let resolver = ModuleResolver::of_project(paths.clone(), files);
+    let manifests = by_directory(files);
     let mut reached = BTreeSet::new();
     while let Some(path) = queue.pop_front() {
         if !reached.insert(path.clone()) {
@@ -71,6 +73,7 @@ fn reached(facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> BTreeSe
             queue.extend(resolver.resolve(&path, &module.specifier));
         }
         queue.extend(loadable(&file.templates, &path, &paths));
+        queue.extend(referenced(&path, file, &manifests, &paths, &resolver));
     }
     reached
 }

@@ -5,6 +5,7 @@
 mod accesses;
 mod calls;
 mod constructs;
+mod equality;
 mod file_types;
 mod guards;
 mod lowering;

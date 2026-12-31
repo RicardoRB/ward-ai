@@ -46,3 +46,16 @@ fun load(path: String) {
     }
 }
 """
+
+fun number(text: String) {
+    try {
+        parse(text)
+    } catch (e: java.lang.NumberFormatException) {
+        println("not a number")
+    }
+    try {
+        parse(text)
+    } catch (e: java.net.MalformedURLException) {
+        println("not a url")
+    }
+}

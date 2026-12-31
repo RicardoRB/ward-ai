@@ -3,7 +3,7 @@
 //! the offset, limit or position of the same buffer, or the array goes back to the pool it came
 //! from.
 use super::declaration_sites::local_declaration;
-use super::buffer_fill::array_of_filled_allocation;
+use super::buffer_fill::{array_of_filled_allocation, array_of_local_buffer};
 use super::call_match::call_arguments;
 use super::jnodes::kid;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -49,6 +49,7 @@ struct Buffer {
 #[must_use]
 pub fn accounted_array(visit: &Visit, types: &UnitTypeFacts) -> bool {
     array_of_filled_allocation(visit.node, types)
+        || array_of_local_buffer(visit, types)
         || given_back(visit, types)
         || bounds_read(visit, types)
 }

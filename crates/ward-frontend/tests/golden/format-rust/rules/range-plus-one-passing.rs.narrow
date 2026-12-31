@@ -13,3 +13,14 @@ fn count(n: usize, m: usize) -> usize {
   // 0..n + 1
   total + text.len()
 }
+
+fn bounds(n: usize) -> std::ops::Range<usize> {
+  let kept = 0..n + 1;
+  take(0..n + 1);
+  0..n + 1
+}
+
+fn typed(n: usize) -> Range<usize> {
+  let r: Range<usize> = (0..n + 1);
+  r
+}

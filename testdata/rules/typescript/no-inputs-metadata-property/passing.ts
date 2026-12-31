@@ -10,3 +10,10 @@ export class EDirective {}
 export class EComponent {
   @Input() name = '';
 }
+
+@Component({
+  selector: 'app-slider',
+  template: '',
+  inputs: ['changed', 'disabled: sliderDisabled'],
+})
+export class SliderComponent extends BaseSlider {}

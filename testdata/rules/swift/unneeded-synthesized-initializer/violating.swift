@@ -6,3 +6,9 @@ struct S {
     self.b = b
   }
 }
+struct Plain {
+  var b: Int
+  init(b: Int) {
+    self.b = b
+  }
+}

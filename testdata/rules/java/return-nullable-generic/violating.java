@@ -11,3 +11,10 @@ class Returns {
     return new ArrayList<@Nullable String>();
   }
 }
+
+@NullMarked
+class Wildcards {
+  List<? extends CharSequence> bounded(List<@Nullable String> maybe) {
+    return maybe;
+  }
+}

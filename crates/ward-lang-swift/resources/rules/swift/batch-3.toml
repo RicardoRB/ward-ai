@@ -51,7 +51,8 @@ kinds = ["return_statement"]
 shape = [
   "(return_statement 'return' expression)",
 ]
-ancestor-kinds = ["function_declaration", "closure_expression"]
+# a return in an accessor belongs to the property, not to the function around it
+ancestor-kinds = ["function_declaration", "closure_expression", "variable_declaration", "subscript_declaration"]
 ancestor-shape = [
   "(& function_declaration (! (function_declaration .. (function_signature .. function_result ..) ..)))",
 ]
@@ -87,6 +88,8 @@ kinds = ["do_statement"]
 shape = [
   "(do_statement 'do' code_block)",
 ]
+# a label the block breaks to makes the block more than a scope
+not-parent-shape = ["(labeled_statement (statement_label $label:_ ':') (do_statement 'do' (^ (break_statement 'break' $label:_))))"]
 message = "a do block without a catch only opens a scope; move its statements into a function"
 '''
 
@@ -153,7 +156,8 @@ shape = [
 ]
 ancestor-kinds = ["raw_value_style_enum"]
 ancestor-shape = [
-  "(raw_value_style_enum .. (type_inheritance_clause ':' (^ #Codable|Decodable|Encodable)) ..)",
+  # a number is encoded as the number, whatever the case is called
+  "(& (raw_value_style_enum .. (type_inheritance_clause ':' (^ #Codable|Decodable|Encodable)) ..) (raw_value_style_enum .. (type_inheritance_clause ':' (^ #String)) ..))",
 ]
 message = "give the camel-cased case of a Codable enum an explicit raw value, so a renamed case keeps its encoded name"
 '''
@@ -321,6 +325,9 @@ not-shape = [
   "(function_declaration (function_head .. (^ (| 'private' 'fileprivate' 'override')) ..) ..)",
   "(variable_declaration (variable_declaration_head .. (^ (| 'private' 'fileprivate' 'override')) ..) ..)",
   "(constant_declaration .. (^ (| 'private' 'fileprivate' 'override')) ..)",
+  # the XCTest main file of a package reads allTests
+  "(& (constant_declaration ..) (^ 'static') (^ (pattern (^ #allTests))))",
+  "(& (variable_declaration ..) (^ 'static') (^ (| (variable_name (^ #allTests)) (pattern (^ #allTests)))))",
 ]
 ancestor-kinds = ["class_declaration"]
 ancestor-shape = [

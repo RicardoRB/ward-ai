@@ -16,3 +16,13 @@ internal class Closed
 {
     public int[] Values { get; }
 }
+
+public class TagsAttribute : System.Attribute
+{
+    public string[] Tags { get; set; }
+}
+
+public sealed class MoreTagsAttribute : TagsAttribute
+{
+    public int[] Numbers { get; set; }
+}

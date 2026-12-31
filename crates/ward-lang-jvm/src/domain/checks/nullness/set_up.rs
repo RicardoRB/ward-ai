@@ -66,17 +66,11 @@ fn straight<'a>(method: &Method<'a>) -> Vec<&'a SyntaxNode> {
         .children
         .iter()
         .filter(|child| child.kind == "blockStatement")
-        .take_while(|holder| !returns(holder))
+        .take_while(|holder| !syntax::returns(holder))
         .filter_map(|holder| first(holder, "statement"))
         .filter(|statement| statement.children.len() == 2)
         .filter_map(|statement| first(statement, "expression"))
         .collect()
-}
-
-fn returns(holder: &SyntaxNode) -> bool {
-    scan(Some(holder), &["statement"])
-        .into_iter()
-        .any(|statement| statement.children.first().is_some_and(|word| text(word) == "return"))
 }
 
 /// Whether `wanted` is `expression` or a later assignment of the chain `a = b = value`.

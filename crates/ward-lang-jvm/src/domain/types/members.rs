@@ -305,7 +305,7 @@ impl MemberReader<'_> {
     /// The methods of the members and those the language adds.
     pub(super) fn methods(&self, members: &[Member<'_>], default_constructor: bool) -> Vec<JvmMethod> {
         let mut methods: Vec<JvmMethod> = members.iter().filter_map(|member| member.method.clone()).collect();
-        equality::read_bodies(members, &mut methods);
+        equality::read_bodies(members, &mut methods, self.exists);
         if default_constructor && methods.iter().all(|m| !m.is_constructor()) {
             methods.push(implicit(CONSTRUCTOR, 0, Vec::new(), JType::primitive("void")));
         }

@@ -29,3 +29,4 @@ class Box {
     return index
   }
 }
+func one() -> Int { return 1 }

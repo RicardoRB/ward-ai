@@ -1,3 +1,13 @@
+/*
+ * Licence line one.
+ * line two
+ * line three
+ * line four
+ * line five
+ * line six
+ */
+package x;
+
 class Passing {
   /*
    * one

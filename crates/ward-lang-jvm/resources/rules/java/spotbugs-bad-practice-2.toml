@@ -294,6 +294,7 @@ check = "call-match"
 declaring-types = ["java.io.InputStream"]
 names = ["read"]
 ignored = true
+argument-primitive-array = true
 message = "the number of bytes read is ignored; the read may be partial"
 '''
 

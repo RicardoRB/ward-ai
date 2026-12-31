@@ -6,3 +6,12 @@ import { Component } from '@angular/core';
   inputs: ['name'],
 })
 export class DComponent {}
+
+@Component({
+  selector: 'app-own',
+  template: '',
+  inputs: ['changed', 'own'],
+})
+export class OwnComponent extends BaseSlider {
+  own = 1;
+}

@@ -3,7 +3,8 @@
 //! leaves unset.
 use super::syntax::{self, first, simple_name};
 use super::tokens::{self, Use};
-use crate::domain::checks::jnodes::field_names;
+use crate::domain::checks::closed_type::cannot_be_subclassed;
+use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::support::{Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,6 +14,13 @@ use ward_analysis_engine::domain::check::{Visit, text, visits};
 const TYPE_USE_IMPORTS: [&str; 2] = [
     "org.jspecify.annotations.Nullable;",
     "org.checkerframework.checker.nullness.qual.Nullable;",
+];
+/// The annotations with which an injector sets a field.
+const INJECTORS: [&str; 4] = [
+    "javax.inject.Inject",
+    "jakarta.inject.Inject",
+    "com.google.inject.Inject",
+    "org.springframework.beans.factory.annotation.Autowired",
 ];
 const NON_NULL: [&str; 3] = ["Nonnull", "NonNull", "NotNull"];
 const MODIFIER_KINDS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "annotation"];
@@ -331,13 +339,18 @@ fn from_call(
 pub fn nonnull_field_init(root: &SyntaxNode) -> Vec<Hit> {
     visits(root, &|kind| kind == "classDeclaration")
         .iter()
-        .flat_map(|visit| in_class(visit.node))
+        .flat_map(|visit| {
+            let mut around = visit.ancestors.clone();
+            around.push(visit.node);
+            around.extend(visit.node.children.iter().filter(|child| child.kind == "classBody"));
+            in_class(root, visit.node, cannot_be_subclassed(&around))
+        })
         .collect()
 }
 
-fn in_class(class: &SyntaxNode) -> Vec<Hit> {
+fn in_class(root: &SyntaxNode, class: &SyntaxNode, closed: bool) -> Vec<Hit> {
     let entries = entries(class);
-    let unset = unset_fields(&entries);
+    let unset = unset_fields(root, &entries);
     if unset.is_empty() {
         return Vec::new();
     }
@@ -348,12 +361,13 @@ fn in_class(class: &SyntaxNode) -> Vec<Hit> {
         .flat_map(|member| member.children.iter())
         .filter(|child| child.kind == "constructorDeclaration")
         .collect();
+    let helpers = helpers(&entries, closed);
     let mut found = Vec::new();
     if constructors.is_empty() {
         found.push(hit(class, ""));
     }
     for constructor in constructors {
-        if !delegates(constructor) && !assigns_all(constructor, &unset) {
+        if !delegates(constructor) && !assigns_all(constructor, &unset, &helpers) {
             found.push(hit(constructor, ""));
         }
     }
@@ -374,21 +388,77 @@ fn delegates(constructor: &SyntaxNode) -> bool {
     first(constructor, "block").is_some_and(|block| text(block).starts_with("{this("))
 }
 
-fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>) -> bool {
-    let shadowed: BTreeSet<String> = all_descendants(constructor)
+/// The methods of the class that no subclass can replace, by name: private or final ones, or any
+/// of a final class.
+fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<((String, usize), &'a SyntaxNode)> {
+    entries
+        .iter()
+        .filter(|entry| {
+            let words = holder_modifiers(entry);
+            closed || words.iter().any(|w| w == "private" || w == "final")
+        })
+        .filter_map(|entry| {
+            let method = first(entry, "memberDeclaration").and_then(|member| first(member, "methodDeclaration"))?;
+            let arity = all_descendants(method).into_iter().filter(|n| matches!(n.kind.as_str(), "formalParameter" | "lastFormalParameter")).count();
+            Some(((first(method, "identifier").map(text)?, arity), method))
+        })
+        .collect()
+}
+
+fn parameter_names(method: &SyntaxNode) -> BTreeSet<String> {
+    all_descendants(method)
         .into_iter()
         .filter(|node| node.kind == "formalParameter")
         .filter_map(|param| first(param, "variableDeclaratorId"))
         .map(text)
-        .collect();
+        .collect()
+}
+
+/// Whether every way through the body assigns the field, itself or through a helper that it calls
+/// on the object; `seen` holds the helpers that are being looked at.
+fn assigns_on_every_path(
+    body: &SyntaxNode,
+    name: &str,
+    shadowed: &BTreeSet<String>,
+    helpers: &[((String, usize), &SyntaxNode)],
+    seen: &mut Vec<(String, usize)>,
+) -> bool {
+    super::syntax::on_every_path(body, name, &mut |expression| {
+        if super::flow::is_assignment_of(expression, name, shadowed) {
+            return true;
+        }
+        let Some(call) = super::flow::call(expression).filter(|call| call.receiver.is_empty() || call.receiver == "this")
+        else {
+            return false;
+        };
+        let called = (call.name, call.args.len());
+        let named: Vec<&SyntaxNode> = helpers.iter().filter(|(name, _)| *name == called).map(|(_, method)| *method).collect();
+        if named.is_empty() || seen.contains(&called) {
+            return false;
+        }
+        seen.push(called);
+        let all = named.iter().all(|method| {
+            first(method, "methodBody")
+                .and_then(|body| first(body, "block"))
+                .is_some_and(|body| assigns_on_every_path(body, name, &parameter_names(method), helpers, seen))
+        });
+        seen.pop();
+        all
+    })
+}
+
+/// Whether the constructor assigns each name, itself or through a helper that it always runs.
+fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[((String, usize), &SyntaxNode)]) -> bool {
     let body = first(constructor, "block");
-    names
-        .iter()
-        .all(|name| super::flow::assigns(body, name, &shadowed))
+    let shadowed = parameter_names(constructor);
+    names.iter().all(|name| {
+        super::flow::assigns(body, name, &shadowed)
+            || body.is_some_and(|body| assigns_on_every_path(body, name, &shadowed, helpers, &mut Vec::new()))
+    })
 }
 
 /// The names of the never-null instance fields that no initializer or block sets.
-fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
+fn unset_fields(root: &SyntaxNode, entries: &[&SyntaxNode]) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     let mut set = BTreeSet::new();
     for entry in entries {
@@ -399,7 +469,7 @@ fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
             .map(text)
             .collect();
         for field in fields(entry) {
-            collect(entry, &modifiers, field, &mut names, &mut set);
+            collect(root, entry, &modifiers, field, &mut names, &mut set);
         }
     }
     let blocks = instance_blocks(entries);
@@ -416,6 +486,7 @@ fn unset_fields(entries: &[&SyntaxNode]) -> BTreeSet<String> {
 }
 
 fn collect(
+    root: &SyntaxNode,
     entry: &SyntaxNode,
     modifiers: &BTreeSet<String>,
     field: &SyntaxNode,
@@ -426,7 +497,11 @@ fn collect(
         .iter()
         .any(|note| NON_NULL.contains(&simple_name(note).as_str()));
     let primitive = first(field, "typeType").is_some_and(syntax::is_primitive);
-    if !non_null || primitive || modifiers.contains("static") || modifiers.contains("final") {
+    // An injector sets the field before anything can read it.
+    let injected = syntax::annotations(entry)
+        .iter()
+        .any(|note| super::lifecycle::injects(root, note, &INJECTORS));
+    if !non_null || primitive || injected || modifiers.contains("static") || modifiers.contains("final") {
         return;
     }
     for declarator in all_descendants(field)

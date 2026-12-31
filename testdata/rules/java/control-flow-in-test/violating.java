@@ -24,3 +24,14 @@ final class OrderTest {
     }
   }
 }
+
+class LambdaBranch {
+  @Test
+  public void f() {
+    run(() -> {
+      if (ready()) { // BAD
+        go();
+      }
+    });
+  }
+}

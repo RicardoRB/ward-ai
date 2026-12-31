@@ -47,11 +47,11 @@ impl Notes<'_> {
 }
 
 /// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, minimum: msrv::Minimum) -> BTreeMap<String, Vec<String>> {
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, has_as_chunks: bool) -> BTreeMap<String, Vec<String>> {
     let mut notes = Notes { sema, db, lines, notes: BTreeMap::new() };
     for node in root.descendants() {
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-            methods::chunks_exact(&mut notes, &call, minimum);
+            methods::chunks_exact(&mut notes, &call, has_as_chunks);
             borrows::method_call(&mut notes, &call);
             deref::receiver(&mut notes, &call);
         } else if let Some(expression) = ast::ForExpr::cast(node.clone()) {

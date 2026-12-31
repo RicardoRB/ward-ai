@@ -92,5 +92,10 @@
       ],
       "declaringAnnotations": []
     }
+  },
+  "24:1": {
+    "scopes": [
+      "org.jspecify.annotations.NullMarked"
+    ]
   }
 }

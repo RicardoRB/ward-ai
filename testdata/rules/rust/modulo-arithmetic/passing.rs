@@ -10,3 +10,7 @@ pub fn text() -> &'static str {
     // index % len
     "index % len"
 }
+
+pub fn divides(a: i32, b: i32) -> bool {
+    a % b == 0 || 0 != a % b
+}

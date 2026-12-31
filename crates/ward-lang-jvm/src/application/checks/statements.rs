@@ -1,7 +1,9 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
 use crate::domain::checks::arrays;
+use crate::domain::checks::scoped_shape;
 use crate::domain::checks::branches;
+use crate::domain::checks::keyset_lookup;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::curly;
@@ -10,6 +12,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
+use crate::domain::checks::guarded_shape::{self, Forbidden, Guard};
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::initialization;
 use crate::domain::checks::inverted_length_guard;
@@ -39,7 +42,8 @@ use crate::domain::checks::statements as find;
 use crate::domain::checks::sync_accessor;
 use crate::domain::checks::unused;
 use crate::domain::checks::{accessors, class_rules, class_shape};
-use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::check::Shape;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
@@ -145,7 +149,7 @@ const PLAIN_FIRST: [Plain; 41] = [
     ("loop-condition", lazy_loops::loop_condition),
 ];
 
-const PLAIN_SECOND: [Plain; 42] = [
+const PLAIN_SECOND: [Plain; 43] = [
     ("private-lambda-field", lazy_loops::private_lambda_field),
     (
         "transient-field-not-restored",
@@ -157,6 +161,7 @@ const PLAIN_SECOND: [Plain; 42] = [
     ),
     ("chaining-constructor", lifecycle::chaining_constructor),
     ("useless-void-method", branches::useless_void_method),
+    ("keyset-lookup", keyset_lookup::keyset_lookup),
     ("preserve-stack-trace", branches::preserve_stack_trace),
     ("array-last-parameter", find::array_last_parameter),
     ("applet-constructor", find::applet_constructor),
@@ -422,6 +427,13 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
                 built(body, concurrency::wait_context(mode))
             }),
         ),
+        ("scoped-shape".to_owned(), CheckFactory::new(scoped_shape)),
+        (
+            "unsynchronized-static-formatter".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, concurrency::unsynchronized_static_formatter())
+            }),
+        ),
         (
             "serial-constructor".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
@@ -546,6 +558,7 @@ fn factories_5() -> Vec<(String, CheckFactory)> {
             "unsafe-view-lock".to_owned(),
             plain(lock_exposure::unsafe_view_lock),
         ),
+        ("guarded-shape".to_owned(), CheckFactory::new(guarded)),
         (
             "lock-scope-call".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
@@ -713,6 +726,19 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
     ]
 }
 
+/// Nodes of a shape that what a name means does not make harmless.
+fn scoped_shape(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shapes = body
+        .strings("shape")?
+        .iter()
+        .map(|shape| Shape::parse(shape).map_err(BodyError::Invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let name = body.required("unless")?;
+    let unless = scoped_shape::Unless::named(&name)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown scoped-shape exception '{name}'")))?;
+    built(body, scoped_shape::scoped_shape(body.required("kind")?, shapes, unless))
+}
+
 fn factories_7() -> Vec<(String, CheckFactory)> {
     vec![
         (
@@ -791,4 +817,20 @@ fn javadoc_kind(token: &str) -> String {
         other => other,
     }
     .to_owned()
+}
+
+fn guarded(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shapes = body
+        .strings("shape")?
+        .iter()
+        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let name = body.required("unless")?;
+    let guard = Guard::named(&name).ok_or_else(|| BodyError::Invalid(format!("unless: unknown guard {name}")))?;
+    let forbidden = Forbidden {
+        kinds: body.strings("kinds")?.into_iter().collect(),
+        shapes,
+        modifiers: body.optional_strings("modifiers")?.into_iter().collect(),
+    };
+    built(body, guarded_shape::guarded_shape(forbidden, guard))
 }

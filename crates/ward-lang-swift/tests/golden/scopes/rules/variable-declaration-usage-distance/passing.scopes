@@ -2,6 +2,10 @@ module
   function load @1:6
   function store @6:6
   function commented @14:6
+  function gather @22:6
+  function time @30:6
+  function snapshot @44:6
+  function timed @53:6
   function @1:1
     block @1:13
       variable total @2:9
@@ -17,6 +21,23 @@ module
     block @14:18
       variable words @15:9
       constant a @19:9
+  function @22:1
+    block @22:15
+      variable v1 @23:9
+      variable v2 @24:9
+      variable v3 @25:9
+      variable v4 @26:9
+      variable v5 @27:9
+  function @30:1
+    block @30:13
+      variable start @31:9
+      variable began @37:9
+  function @44:1
+    block @44:17
+      constant before @45:9
+  function @53:1
+    block @53:14
+      constant started @54:9
 references
   2:9 total write -> block variable total @2:9
   3:9 a write -> block constant a @3:9
@@ -38,3 +59,46 @@ references
   20:5 print read -> unresolved
   20:11 a read -> block constant a @19:9
   20:14 words read -> block variable words @15:9
+  23:9 v1 write -> block variable v1 @23:9
+  24:9 v2 write -> block variable v2 @24:9
+  25:9 v3 write -> block variable v3 @25:9
+  26:9 v4 write -> block variable v4 @26:9
+  27:9 v5 write -> block variable v5 @27:9
+  28:5 mutate read -> unresolved
+  28:13 v1 read -> block variable v1 @23:9
+  28:18 v2 read -> block variable v2 @24:9
+  28:23 v3 read -> block variable v3 @25:9
+  28:28 v4 read -> block variable v4 @26:9
+  28:33 v5 read -> block variable v5 @27:9
+  31:9 start write -> block variable start @31:9
+  31:17 CFAbsoluteTimeGetCurrent read -> unresolved
+  32:5 step read -> unresolved
+  33:5 step read -> unresolved
+  34:5 step read -> unresolved
+  35:5 step read -> unresolved
+  36:5 print read -> unresolved
+  36:11 start read -> block variable start @31:9
+  37:9 began write -> block variable began @37:9
+  37:17 Date read -> unresolved
+  38:5 step read -> unresolved
+  39:5 step read -> unresolved
+  40:5 step read -> unresolved
+  41:5 step read -> unresolved
+  42:5 print read -> unresolved
+  42:11 began read -> block variable began @37:9
+  45:9 before write -> block constant before @45:9
+  45:18 count read -> unresolved
+  46:5 step read -> unresolved
+  47:5 step read -> unresolved
+  48:5 step read -> unresolved
+  49:5 step read -> unresolved
+  50:5 print read -> unresolved
+  50:11 before read -> block constant before @45:9
+  54:9 started write -> block constant started @54:9
+  54:19 CACurrentMediaTime read -> unresolved
+  55:5 a read -> unresolved
+  56:5 b read -> unresolved
+  57:5 c read -> unresolved
+  58:5 d read -> unresolved
+  59:5 report read -> unresolved
+  59:12 started read -> block constant started @54:9

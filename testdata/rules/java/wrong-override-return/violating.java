@@ -18,3 +18,15 @@ class File implements Source {
     return null;
   }
 }
+
+@NullMarked
+class Disk implements Source {
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl
+  public String read() { // hit
+    return null;
+  }
+
+  public @Nullable String peek() {
+    return null;
+  }
+}

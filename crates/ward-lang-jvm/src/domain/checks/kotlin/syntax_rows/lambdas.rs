@@ -31,16 +31,29 @@ impl<'n, 'a> LambdaCall<'n, 'a> {
         (head.kind == "simpleIdentifier").then(|| Self { node, ancestors, name: text(head), args: Args::of(suffix) })
     }
 
-    /// Whether the facts of the callee put the lambda last, when they name the callee. A class of
-    /// another file of the project does not say which parameter is a `vararg`, so it is unknown.
+    /// Whether the functions of other files that the call without a receiver reaches put the
+    /// lambda last, when the facts name no callee and such functions exist.
+    fn by_declarations(&self, file: &File<'_>, imported: Option<&str>) -> Option<bool> {
+        if file.target_of(self.node, &self.name).is_some() {
+            return None;
+        }
+        let found = file.top_level_elsewhere(&self.name, imported, &self.args);
+        (!found.is_empty()).then(|| found.iter().all(|signature| signature.takes_last(self.args.count())))
+    }
+
+    /// Whether the facts of the callee put the lambda last, when they name the callee.
     fn by_facts(&self, file: &File<'_>) -> Option<bool> {
         let target = file.target_of(self.node, &self.name)?;
         let count = self.args.count();
         if !target.body.declared_by_project {
             return Some(target.parameters.len() == count && !target.is_varargs);
         }
-        let own = target.declaring_type.as_ref().is_some_and(|t| file.declares_class(&t.name));
-        let found = if own { file.members_of_target(target, &self.args) } else { Vec::new() };
+        let declaring = target.declaring_type.as_ref()?;
+        let found = if file.declares_class(&declaring.name) {
+            file.members_of_target(target, &self.args)
+        } else {
+            file.members_elsewhere(&declaring.name, &target.name, &self.args)
+        };
         Some(!found.is_empty() && found.iter().all(|signature| signature.takes_last(count)))
     }
 
@@ -50,9 +63,13 @@ impl<'n, 'a> LambdaCall<'n, 'a> {
             Callee::Declared(found) => found.iter().all(|signature| signature.takes_last(self.args.count())),
             Callee::Value => false,
             Callee::Hidden => self.by_facts(file) == Some(true),
-            Callee::Imported(path) if !path.starts_with("kotlin.") => self.by_facts(file) == Some(true),
-            Callee::Imported(_) | Callee::Free => {
-                self.by_facts(file).unwrap_or_else(|| standard.contains(&self.name))
+            Callee::Imported(path) if !path.starts_with("kotlin.") => {
+                self.by_facts(file).or_else(|| self.by_declarations(file, Some(&path))) == Some(true)
+            }
+            Callee::Imported(_) => self.by_facts(file).unwrap_or_else(|| standard.contains(&self.name)),
+            Callee::Free => {
+                let found = self.by_facts(file).or_else(|| self.by_declarations(file, None));
+                found.unwrap_or_else(|| standard.contains(&self.name))
             }
         }
     }
@@ -75,7 +92,7 @@ impl<'n, 'a> LambdaCall<'n, 'a> {
 /// receiver or on a receiver known to have no member of that name.
 #[must_use]
 pub fn unnecessary_braces_around_trailing_lambda(standard: BTreeSet<String>, message: String) -> TypedHitCheck {
-    let need = FactNeed::of(&[POSTFIX, "atomicExpression"], &[FactKind::Call, FactKind::Members]);
+    let need = FactNeed::of(&["userType", POSTFIX, "classDeclaration", "atomicExpression"], &[FactKind::Call, FactKind::Members]);
     let find: TypedHitFind = Box::new(move |root, types| {
         let file = File::new(root, types);
         visits(root, &|kind| kind == POSTFIX)
@@ -118,6 +135,14 @@ fn reads_it(lambda: &SyntaxNode) -> bool {
         .any(|statements| names_it(statements, false))
 }
 
+/// Whether a statement of the list is a declaration.
+fn declares(list: &SyntaxNode) -> bool {
+    list.children
+        .iter()
+        .filter(|c| c.kind == "statement")
+        .any(|statement| child(statement, "declaration").is_some())
+}
+
 /// Whether `node` reads `it`; `member` is true where the node names a member after a dot.
 fn names_it(node: &SyntaxNode, member: bool) -> bool {
     let mut parts = node.children.iter().filter(|c| c.kind != "NL");
@@ -131,7 +156,8 @@ fn names_it(node: &SyntaxNode, member: bool) -> bool {
     }
 }
 
-/// A `when` branch whose single statement is in braces that open and close on one line.
+/// A `when` branch whose single statement is in braces that open and close on one line, unless the
+/// statement is a declaration, which needs the braces.
 #[must_use]
 pub fn braces_on_when_statements(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     visits(root, &|kind| kind == "whenEntry")
@@ -142,6 +168,7 @@ pub fn braces_on_when_statements(root: &SyntaxNode, options: &Options) -> Vec<Ru
                 && child(block, "statements").is_some_and(|list| {
                     descendants(list).iter().filter(|n| n.kind == "statement").count() == 1
                 })
+                && !child(block, "statements").is_some_and(declares)
         })
         .map(|block| RuleMatch::at(block.span, options.say("")))
         .collect()

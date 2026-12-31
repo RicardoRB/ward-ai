@@ -19,3 +19,15 @@ fn narrowed(value: Option<Option<u32>>, limit: u32) -> Option<Option<u32>> {
 		inner
 	})
 }
+fn next(mut stream: Pin<&mut Source>, cx: &mut Context<'_>) -> Poll<Option<u8>> {
+	stream.as_mut().poll_next(cx).map(|ready| {
+		record(&ready);
+		ready
+	})
+}
+fn wait(state: Poll<u8>) -> Poll<u8> {
+	state.map(|value| {
+		record(value);
+		value
+	})
+}

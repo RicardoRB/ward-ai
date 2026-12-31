@@ -5,6 +5,9 @@ module
   function visible @12:13
   constant ward1032_0 @14:5
   constant ward1032Block @22:5
+  function == @30:6
+  function |> @31:6
+  function >>> @32:6
   class @1:1
     function + @2:17
     function @2:5
@@ -29,9 +32,27 @@ module
   function @12:1
     parameter a @12:21
     block @12:36
+  function @30:1
+    parameter l @30:10
+    parameter r @30:21
+    block @30:40
+  function @31:1
+    parameter value @31:16
+    parameter transform @31:26
+    block @31:52
+  function @32:1
+    parameter first @32:11
+    parameter second @32:42
+    block @32:71
 references
   2:48 lhs read -> function parameter lhs @2:19
   4:27 a read -> function parameter a @4:10
   12:38 a read -> function parameter a @12:21
   14:5 ward1032_0 write -> module constant ward1032_0 @14:5
   22:5 ward1032Block write -> module constant ward1032Block @22:5
+  30:42 l read -> function parameter l @30:10
+  30:49 r read -> function parameter r @30:21
+  31:54 transform read -> function parameter transform @31:26
+  31:64 value read -> function parameter value @31:16
+  32:73 second read -> function parameter second @32:42
+  32:80 first read -> function parameter first @32:11

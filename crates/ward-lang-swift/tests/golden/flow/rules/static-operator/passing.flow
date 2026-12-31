@@ -31,3 +31,29 @@ B0 [expression@12] -> B1
   p:a r:a
   s:param a @#parameter(0)
 B1 [exit]
+== ==(2)
+graph ==(2)
+B0 [expression@30] -> B1
+  p:l p:r r:l r:r
+  s:param l @#parameter(0)
+  s:param r @#parameter(0)
+  s:member 0@l:M(1)
+  s:member 0@r:M(1)
+B1 [exit]
+== |>(2)
+graph |>(2)
+B0 [expression@31] -> B1
+  p:value p:transform r:transform r:value
+  s:param value @#parameter(0)
+  s:param transform @#parameter(0)
+  s:call transform(1)
+B1 [exit]
+== >>>(2)
+graph >>>(2)
+B0 [expression@32] -> B1
+  p:first p:second r:second r:first
+  s:param first @#parameter(0)
+  s:param second @#parameter(0)
+  s:call first(1)
+  s:call second(1)
+B1 [exit]

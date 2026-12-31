@@ -20,6 +20,7 @@ mod literals;
 pub(crate) mod members;
 mod model;
 mod modifiers;
+mod opaque;
 mod overload;
 mod refs;
 mod scope;
@@ -40,6 +41,7 @@ pub use kotlin::KotlinTypeFacts;
 
 use facts::FactTable;
 use index::{Dialect, Indexed, package_of};
+use jtype::JType;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use typed_unit::{LastUnit, TypedUnit};
@@ -88,6 +90,16 @@ impl JavaTypeFacts {
         Self { index: Arc::clone(&self.index), kotlin: Arc::clone(&self.kotlin), project: Some(project), typed: LastUnit::default() }
     }
 
+    /// Whether the expression of exactly `span` is of a class whose text shows nothing of its
+    /// content.
+    fn identity_text(&self, project: &Project, unit: &SourceUnit, tree: Option<&SyntaxNode>, span: Span) -> bool {
+        let Some(file) = project.index.file(unit.path(), Dialect::Java) else { return false };
+        let typed = self.typed(project, unit, &file, tree);
+        let Some(typed) = typed.as_ref() else { return false };
+        let Some(JType::Class { name, .. }) = typed.typer.expressions.get(&typer::key(&span)).and_then(|found| found.ty.as_ref()) else { return false };
+        project.index.opaque.contains(name)
+    }
+
     fn typed(&self, project: &Project, unit: &SourceUnit, file: &Indexed<'_>, given: Option<&SyntaxNode>) -> Arc<Option<TypedUnit>> {
         self.typed.of(unit, || file.with_tree(unit, project.frontend.as_ref(), given, |tree| TypedUnit::new(typed_java(&project.index, unit, tree))))
     }
@@ -134,6 +146,10 @@ impl TypeFacts for JavaTypeFacts {
 
     fn answers_spans_alone(&self) -> bool {
         true
+    }
+
+    fn text_is_identity(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, span: Span) -> bool {
+        self.project.as_ref().is_some_and(|project| self.identity_text(project, unit, tree, span))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

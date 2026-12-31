@@ -65,3 +65,13 @@ fn only_its_id_is_printed() -> std::io::Result<()> {
 	println!("{} {:?}", child.id(), [child.id()]);
 	Ok(())
 }
+fn killed_without_wait() {
+	let mut child = Command::new("z").spawn().unwrap();
+	child.kill().unwrap();
+}
+#[test]
+#[should_panic]
+fn spawned_before_the_panic() {
+	let _ = Command::new("z").spawn();
+	panic!("later");
+}

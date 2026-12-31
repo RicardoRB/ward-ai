@@ -21,6 +21,8 @@ pub struct Criteria {
     pub annotation: Option<JavaRegex>,
     /// The kind of a direct child the node must have, none for no condition.
     pub child: Option<String>,
+    /// Whether a node of a `throw` statement is allowed.
+    pub outside_throw: bool,
 }
 
 /// The finder of the `enclosing-method` check.
@@ -35,10 +37,20 @@ pub fn enclosing_method(mut criteria: Criteria) -> FindBoxed {
                 text_meets(visit.node, &criteria)
                     && child_meets(visit.node, &criteria)
                     && context_meets(&visit.ancestors, &criteria)
+                    && !(criteria.outside_throw && thrown(&visit.ancestors))
             })
             .map(|visit| Hit::at(visit.node.span))
             .collect()
     })
+}
+
+/// Whether a `throw` statement holds the node, a lambda or a class in it excepted.
+fn thrown(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .iter()
+        .rev()
+        .take_while(|a| !matches!(a.kind.as_str(), "lambdaExpression" | "classBody"))
+        .any(|a| a.kind == "statement" && a.children.first().is_some_and(|c| c.kind == "'throw'"))
 }
 
 fn text_meets(node: &SyntaxNode, criteria: &Criteria) -> bool {

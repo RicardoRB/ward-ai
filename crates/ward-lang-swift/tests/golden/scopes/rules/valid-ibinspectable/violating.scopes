@@ -4,6 +4,8 @@ module
   class Foo @7:7
   class Foo @10:7
   class Foo @13:7
+  class Foo @16:7
+  class Foo @19:7
   class @1:1
     constant count @2:30
   class @4:1
@@ -14,5 +16,10 @@ module
     variable count @11:30
   class @13:1
     variable x @14:30
+  class @16:1
+    variable own @17:30
+  class @19:1
+    variable maybe @20:30
 references
   8:30 count write -> class variable count @8:30
+  17:30 own write -> class variable own @17:30

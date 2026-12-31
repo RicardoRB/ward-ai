@@ -19,3 +19,15 @@ class Reader {
     return;
   }
 }
+function measure(flag: boolean): number | undefined {
+  if (flag) {
+    return 1;
+  }
+  return;
+}
+function nested(flag: boolean): { a: string | void | number } | undefined {
+  if (flag) {
+    return { a: 1 };
+  }
+  return;
+}

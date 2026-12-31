@@ -16,3 +16,22 @@ public class ListTest {
     void run() {
     }
 }
+
+class TwoExpects {
+  ExpectedException thrown;
+
+  public void both() {
+    thrown.expect(IllegalStateException.class); // BAD
+    first();
+    thrown.expect(IllegalStateException.class); // BAD
+    second();
+  }
+
+  public void compound() {
+    thrown.expect(IllegalStateException.class); // BAD
+    {
+      first();
+      second();
+    }
+  }
+}

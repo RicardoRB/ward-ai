@@ -467,3 +467,234 @@ class LockedByReadWrite {
     }
   }
 }
+
+class OwnedByOneCaller {
+  private final Map<String, Integer> counts = new HashMap<>();
+
+  void add(String word) {
+    counts.merge(word, 1, Integer::sum);
+  }
+
+  void expire() {
+    counts.values().removeIf(count -> count < 1);
+    counts.keySet().clear();
+  }
+}
+
+@Entity
+class Record {
+  private Map<String, String> parts = new HashMap<>();
+
+  void fill(Map<String, String> source) {
+    source.forEach(parts::put);
+  }
+}
+
+class Starter {
+  private final Map<String, Runnable> children = new HashMap<>();
+  private boolean started;
+
+  void add(String key, Runnable child) {
+    synchronized (this) {
+      if (started) {
+        throw new IllegalStateException("started");
+      }
+      children.put(key, child);
+    }
+  }
+
+  int count() {
+    return children.size();
+  }
+}
+
+class Registry {
+    private final Map<String, String> held = new HashMap<>();
+
+    synchronized void add(String key) {
+        if (isStarted()) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String find(String key) {
+        return held.get(key);
+    }
+
+    boolean isStarted() {
+        return false;
+    }
+}
+
+class Named {
+    private final Map<String, String> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(Thread.currentThread().getName(), key);
+    }
+}
+
+class Plain {
+    private final Map<String, Integer> held = new HashMap<>();
+    private final Map<String, String> other = new java.util.TreeMap<>();
+    private final String kind = "ConcurrentHashMap";
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counted {
+    private final Map<String, java.util.concurrent.atomic.AtomicInteger> held = new HashMap<String, java.util.concurrent.atomic.AtomicInteger>();
+
+    void put(String key) {
+        held.put(key, new java.util.concurrent.atomic.AtomicInteger());
+    }
+
+    java.util.concurrent.atomic.AtomicInteger get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counting {
+    private static final java.util.concurrent.ConcurrentMap<String, String> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Options {
+    static final Options DEFAULTS = new Options();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    public Options() {
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Linked {
+    private Linked parent;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Empty {
+    private static final Empty EMPTY = new Empty();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Empty() {
+    }
+
+    static Empty create() {
+        return new Empty();
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Generic<T> {
+    private static final Generic<Object> EMPTY = new Generic<>();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Generic() {
+    }
+
+    static <T> Generic<T> create() {
+        return new Generic<>();
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Built {
+    public static final Built DEFAULT = builder().build();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Built(Builder from) {
+    }
+
+    static Builder builder() {
+        return new Builder();
+    }
+
+    static class Builder {
+        Built build() {
+            return new Built(this);
+        }
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Colour {
+    static final Colour RED = new Colour();
+    static final Colour BLUE = new Colour();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Colour() {
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Defaults {
+    public static final Defaults DEFAULTS = new Defaults();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

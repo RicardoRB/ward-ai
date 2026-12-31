@@ -5,3 +5,9 @@ class Nested {
   @Nullable Outer second;
   @Nullable java.util.List<String> third;
 }
+
+class Declared {
+  @javax.annotation.Nullable Outer.Inner first;
+
+  void take(@jakarta.annotation.Nullable Outer.Inner value) {}
+}

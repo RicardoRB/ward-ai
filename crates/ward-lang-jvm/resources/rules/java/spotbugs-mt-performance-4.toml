@@ -12,6 +12,7 @@ check = "call-match"
 declaring-types = ["java.lang.Thread"]
 names = ["start"]
 inside = ["constructorDeclaration"]
+exempt = "closed-type"
 message = "thread started in a constructor; a subclass may see a partly built object"
 '''
 
@@ -57,6 +58,7 @@ check = "call-match"
 names = ["format"]
 receiver-types = ["java.text.DateFormat", "java.text.SimpleDateFormat"]
 text = '^[A-Z][A-Z0-9_]*\.'
+exempt = "thread-confined"
 message = "DateFormat in a static field is not thread safe; create one per use"
 '''
 
@@ -109,7 +111,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
 shape = [
-  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration _ #clone (formalParameters '(' ')') ..))))",
+  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration _ #clone (formalParameters '(' ')') ..))) (! (classDeclaration .. (classBody .. (classBodyDeclaration .. (memberDeclaration (| (methodDeclaration .. (methodBody (^ (expression (expression 'super') '.' (methodCall #clone (arguments '(' ')')))))) (constructorDeclaration .. (^ (expression (expression 'super') '.' (methodCall #clone (arguments '(' ')')))))))) ..))))",
 ]
 message = "class implements Cloneable but does not define clone"
 '''

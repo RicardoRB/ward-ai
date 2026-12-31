@@ -124,7 +124,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "method-override"
 overridden-annotations = ["javax.inject.Inject"]
-required-annotations = ["javax.inject.Inject", "jakarta.inject.Inject"]
+required-annotations = ["javax.inject.Inject", "jakarta.inject.Inject", "com.google.inject.Inject"]
 message = "this method overrides one annotated @Inject but is not annotated itself, so it is no longer injected"
 '''
 

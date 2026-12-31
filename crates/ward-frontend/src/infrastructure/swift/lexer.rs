@@ -226,7 +226,8 @@ pub(crate) fn lex(source: &str) -> (Vec<Token>, Vec<LexError>) {
     };
     let mut tokens = Vec::new();
     let mut errors = Vec::new();
-    let mut i = 0;
+    // a byte order mark is no text of the first line: it is no token and takes no column
+    let mut i = usize::from(chars.first() == Some(&'\u{feff}'));
     while i < chars.len() {
         match lexer.longest(i) {
             Some((len, kind, channel)) => {

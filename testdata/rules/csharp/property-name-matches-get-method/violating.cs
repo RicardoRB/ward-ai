@@ -16,3 +16,11 @@ public class Report : Document
 {
     public string Title { get; }
 }
+
+public class Kept
+{
+    [System.Obsolete]
+    public string Title { get; } // stays
+
+    public string GetTitle() => "";
+}

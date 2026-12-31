@@ -23,15 +23,23 @@ fn escaped(name: &str) -> String {
         .collect()
 }
 
+fn calls_constructor(statement: &SyntaxNode) -> bool {
+    let written = text(statement);
+    written.starts_with("super(") || written.starts_with("this(")
+}
+
 /// A local declared with a type before another kind of statement, or declared with an initializer.
 pub fn local_declaration_order() -> FindBoxed {
     Box::new(|root, _| {
         let mut found = Vec::new();
         for visit in visits(root, &|k| k == "block") {
             let statements = kids(visit.node, "blockStatement");
+            // Before Java 25 nothing may stand before `super(...)` or `this(...)`, so the
+            // declarations start after it.
             let first_other = statements
                 .iter()
-                .position(|s| kid(s, "localVariableDeclaration").is_none());
+                .enumerate()
+                .position(|(at, s)| kid(s, "localVariableDeclaration").is_none() && !(at == 0 && calls_constructor(s)));
             for (index, statement) in statements.iter().enumerate() {
                 let Some(declaration) = kid(statement, "localVariableDeclaration") else {
                     continue;

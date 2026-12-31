@@ -8,3 +8,21 @@ final class Maps {
     }};
   }
 }
+
+final class TwoBlocks {
+  java.util.List<String> names() {
+    return new java.util.ArrayList<>() {
+      {
+        add("a");
+      }
+
+      {
+        add("b");
+      }
+    };
+  }
+}
+
+class TwoBlocks {
+  Object list = new ArrayList<String>() {{ add("a"); } ; { add("b"); }}; // BAD
+}

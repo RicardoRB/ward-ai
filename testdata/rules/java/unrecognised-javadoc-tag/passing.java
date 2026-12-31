@@ -17,3 +17,23 @@ class Passing {
   // @returns the sum
   String note = "@returns the sum";
 }
+
+class Listing {
+  /**
+   * The shape of a user type:
+   *
+   * <pre>{@code
+   * class Point {
+   *   @Override public String toString() { return ""; }
+   * }
+   * }</pre>
+   */
+  void listing() {}
+
+  /**
+   * A hidden line <!--
+   * @draft
+   * --> is not a tag.
+   */
+  void hidden() {}
+}

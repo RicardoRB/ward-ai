@@ -11,3 +11,9 @@ func describe(_ choice: Choice?) -> Int {
 }
 // case none
 let ward1032_0 = "case none"
+enum Box {
+    case none(Int)
+    case _none
+    case none_
+}
+struct Holder { let none = 1 }

@@ -48,6 +48,9 @@ fn mentions_antiforgery(attributes: &[String]) -> bool {
 /// An action marked with a verb that changes data, with no antiforgery attribute on it or its class.
 pub(super) fn missing_antiforgery(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
+    if types.project().is_some_and(|project| project.antiforgery_filter) {
+        return found;
+    }
     for (decl, _) in controllers(root, types).iter().filter(|(_, class)| !mentions_antiforgery(class)) {
         found.extend(actions(decl).filter(|(_, a)| MODIFYING.iter().any(|v| has_attribute(a, v)) && !mentions_antiforgery(a)).map(|(m, _)| m.span));
     }

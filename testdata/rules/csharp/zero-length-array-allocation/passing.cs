@@ -20,4 +20,6 @@ public class Buffers
 
     [Names(new byte[0])]
     public void Sized() { }
+
+    public unsafe int*[] Pointers() => new int*[0];
 }

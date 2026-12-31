@@ -845,10 +845,11 @@ fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn illegal_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let mut names = body.optional_strings("illegal-class-names")?;
-    if names.is_empty() {
+    let defaults = names.is_empty();
+    if defaults {
         names = ILLEGAL_TYPES.into_iter().map(str::to_owned).collect();
     }
-    built(body, names::illegal_type(names))
+    built(body, names::illegal_type(names, defaults))
 }
 
 fn illegal_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

@@ -11,9 +11,11 @@
 //! destructured names and member reads of each `require` to the file it loads.
 
 use super::facts::FileFacts;
+use super::members::public_files;
 use super::over_facts::{FactsCheck, OverFacts};
+use super::references::project_entries;
 use super::reported;
-use crate::domain::project::entries::entry_paths;
+use crate::domain::dependency::ModuleResolver;
 use crate::domain::project::frameworks::is_convention_file;
 use crate::domain::project::manifests::{by_directory, nearest};
 use crate::domain::project::modules::Symbol;
@@ -47,6 +49,7 @@ impl UnusedExportCheck {
             && !imported.contains(export.name.as_str())
             && !(file.modules.common_js.contains(&export.name) && elsewhere)
             && !(self.types && named_again_in(&file.identifiers, &export.name))
+            && !file.public.contains(&export.name)
     }
 
     fn unused_in(&self, path: &str, file: &FileFacts, imported: &BTreeSet<&str>, mentions: &BTreeMap<&str, usize>) -> Vec<ProjectMatch> {
@@ -65,7 +68,9 @@ impl FactsCheck for UnusedExportCheck {
         if imported.contains(NAMESPACE) {
             return Vec::new();
         }
-        let entries = entry_paths(files, &facts.keys().cloned().collect());
+        let resolver = ModuleResolver::of_project(facts.keys().cloned().collect(), files);
+        let public = public_files(facts, &resolver, project_entries(facts, files, &resolver));
+        let gathered = gathered(facts, &resolver, &imported);
         let manifests = by_directory(files);
         let mut mentions: BTreeMap<&str, usize> = BTreeMap::new();
         for name in facts.values().flat_map(|file| file.identifiers.keys()) {
@@ -73,11 +78,23 @@ impl FactsCheck for UnusedExportCheck {
         }
         facts
             .iter()
-            .filter(|(path, _)| !entries.contains(*path))
+            .filter(|(path, _)| !public.contains(*path) && !gathered.contains(*path))
             .filter(|(path, _)| !nearest(path, &manifests).is_some_and(|owner| is_convention_file(owner, path)))
             .flat_map(|(path, file)| self.unused_in(path, file, &imported, &mentions))
             .collect()
     }
+}
+
+/// The files that an `export * as name` gathers under a name some file imports, and those they
+/// pass every export of on: whoever holds the name reads any of their members.
+fn gathered(facts: &BTreeMap<String, FileFacts>, resolver: &ModuleResolver, imported: &BTreeSet<&str>) -> BTreeSet<String> {
+    let targets = facts
+        .iter()
+        .flat_map(|(path, file)| file.passed.namespaces.iter().map(move |namespace| (path, namespace)))
+        .filter(|(_, (name, _))| imported.contains(name.as_str()))
+        .filter_map(|(path, (_, specifier))| resolver.resolve(path, specifier))
+        .collect();
+    public_files(facts, resolver, targets)
 }
 
 /// Whether a type is named again in its own file, past its declaration, as knip counts a type that

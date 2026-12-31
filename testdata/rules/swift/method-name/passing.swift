@@ -5,3 +5,7 @@ struct Sales {
 struct Options {
     static func `protocol`(_ name: String) -> Options { Options() }
 }
+class Canvas: Base {
+    override func Draw_rect() {}
+    public override class func Make_it() {}
+}

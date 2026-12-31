@@ -10,3 +10,13 @@ final class CounterTest {
   void tearDown() {
   }
 }
+
+final class MethodScoped {
+  @org.testng.annotations.AfterMethod
+  void tearDown() {}
+}
+
+final class ClassScoped {
+  @org.junit.AfterClass
+  public static void tearDown() {}
+}

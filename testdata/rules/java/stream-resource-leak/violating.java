@@ -11,3 +11,27 @@ class T {
         Stream<Path> s = Files.list(p);
     }
 }
+
+class ClosedElsewhere {
+  void sibling(Path p, boolean flag) throws Exception {
+    if (flag) {
+      Stream<String> lines = Files.lines(p); // BAD
+      lines.count();
+    } else {
+      Stream<String> lines = Files.lines(p);
+      try (lines) {
+        lines.count();
+      }
+    }
+  }
+
+  void early(Path p, boolean flag) throws Exception {
+    Stream<String> rows = Files.lines(p); // BAD
+    if (flag) {
+      return;
+    }
+    try (rows) {
+      rows.count();
+    }
+  }
+}

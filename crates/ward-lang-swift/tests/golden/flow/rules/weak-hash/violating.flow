@@ -12,3 +12,12 @@ B0 [declaration@5, declaration@6, declaration@7, expression@8, expression@9] -> 
   s:call CC_LONG(1)
   s:call CC_MD5(3)
 B1 [exit]
+== more(1)
+graph more(1)
+B0 [declaration@13, declaration@14, declaration@15, declaration@16, return_statement@17] -> B1
+  p:data w:digest w:code r:data w:text w:full r:text
+  s:param data @#parameter(0)
+  s:member self@HMAC:HMAC(1)
+  s:member Insecure@CryptoKit:CryptoKit(1)
+  s:call SHA1@CryptoKit.Insecure(0)
+B1 [exit]

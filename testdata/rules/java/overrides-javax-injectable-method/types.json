@@ -37,5 +37,47 @@
     "annotations": [
       "javax.inject.Inject"
     ]
+  },
+  "8:21-8:34": {
+    "overrides": [
+      {
+        "declaring": {
+          "name": "Base"
+        },
+        "name": "init",
+        "params": [],
+        "returns": {
+          "name": "void",
+          "primitive": true
+        },
+        "annotations": [
+          "javax.inject.Inject"
+        ]
+      }
+    ],
+    "annotations": [
+      "Own.Inject"
+    ]
+  },
+  "8:3-8:34": {
+    "overrides": [
+      {
+        "declaring": {
+          "name": "Base"
+        },
+        "name": "init",
+        "params": [],
+        "returns": {
+          "name": "void",
+          "primitive": true
+        },
+        "annotations": [
+          "javax.inject.Inject"
+        ]
+      }
+    ],
+    "annotations": [
+      "Own.Inject"
+    ]
   }
 }

@@ -15,3 +15,4 @@ declare global {
 declare namespace Ambient {
   interface Merged extends Base {}
 }
+interface Both extends Left, Right {}

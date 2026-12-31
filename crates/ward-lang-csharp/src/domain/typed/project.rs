@@ -2,6 +2,7 @@
 //! project targets. A value the project does not write, or one this module cannot read, is unknown
 //! and the rule that needs it reports nothing.
 
+use crate::domain::newer::lowest_language;
 use ward_analysis_api::domain::types::{ProjectProperties, UnitTypeFacts};
 
 /// C# language majors that rules gate on.
@@ -34,6 +35,12 @@ pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
         Some(written) => written_version(written),
         None => default_version(project),
     }
+}
+
+/// The same as [`lang_major`] by what every project that compiles the file is built for, linked
+/// sources included, as the rules that propose a newer form read it.
+pub(super) fn built_lang_major(types: &UnitTypeFacts) -> Option<u32> {
+    types.build().and_then(lowest_language)
 }
 
 fn written_version(written: &str) -> Option<u32> {

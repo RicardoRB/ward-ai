@@ -4,6 +4,26 @@ module
   function runFromLink @12:6
   function runFromRequest @17:6
   function runWithOption @22:6
+  constant knownTools @33:5
+  function tableWithFallback @35:6
+  function tableOfTheLink @41:6
+  function checkOnOnePath @48:6
+  function checkThatStays @57:6
+  function changedAfterTheCheck @64:6
+  function listOfTheLink @72:6
+  function wordsAreCommands @80:6
+  function oneOfTwoAlternatives @87:6
+  function textOfTwoValues @94:6
+  function fallingIntoTheCase @102:6
+  function branchOfTheLink @119:6
+  function checkedInOneBuildOnly @126:6
+  function leavesInOneBuildOnly @135:6
+  function changedByReference @146:6
+  function closureAccumulator @153:6
+  function mutableList @162:6
+  class Runner @171:8
+  class LooseMode @184:6
+  function looseRawValue @188:6
   function @3:1
     parameter url @3:17
     block @3:34
@@ -26,6 +46,134 @@ module
       block @24:3
         constant given @24:10
         block @24:81
+  function @35:1
+    parameter url @35:26
+    block @35:36
+      constant raw @36:7
+      constant process @37:7
+  function @41:1
+    parameter url @41:23
+    block @41:33
+      constant raw @42:7
+      constant table @43:7
+      constant process @44:7
+  function @48:1
+    parameter url @48:23
+    parameter strict @48:33
+    block @48:47
+      constant raw @49:7
+      constant process @53:7
+      block @50:3
+        block @50:13
+          block @51:48
+  function @57:1
+    parameter url @57:23
+    block @57:33
+      constant raw @58:7
+      constant process @60:7
+      block @59:3
+        block @59:39
+  function @64:1
+    parameter url @64:29
+    block @64:39
+      variable raw @65:7
+      constant process @68:7
+      block @66:30
+  function @72:1
+    parameter url @72:22
+    block @72:32
+      constant raw @73:7
+      constant knownTools @74:7
+      constant process @76:7
+      block @75:39
+  function @80:1
+    parameter url @80:25
+    block @80:35
+      constant raw @81:7
+      constant process @83:7
+      lambda @82:24 open
+      block @82:46
+  function @87:1
+    parameter url @87:29
+    block @87:39
+      constant raw @88:7
+      constant process @90:7
+      block @89:54
+  function @94:1
+    parameter url @94:24
+    block @94:34
+      constant first @95:7
+      constant second @96:7
+      constant process @98:7
+      block @97:32
+  function @102:1
+    parameter url @102:27
+    block @102:37
+      constant raw @103:7
+      constant process @104:7
+      block @106:3
+      block @110:3
+        constant other @110:12
+      block @112:3
+      block @114:3
+  function @119:1
+    parameter url @119:24
+    block @119:34
+      constant raw @120:7
+      constant flag @121:7
+      constant process @122:7
+  function @126:1
+    parameter url @126:30
+    block @126:40
+      constant raw @127:7
+      constant process @131:7
+      block @129:30
+  function @135:1
+    parameter url @135:29
+    block @135:39
+      constant raw @136:7
+      constant process @142:7
+      block @137:3
+        block @137:22
+  function @146:1
+    parameter url @146:27
+    parameter raw @146:37
+    block @146:56
+      constant process @149:7
+      block @147:30
+  function @153:1
+    parameter url @153:27
+    block @153:37
+      constant process @154:7
+      lambda @155:48
+        parameter total @155:50
+        parameter next @155:57
+        block @156:34
+  function @162:1
+    parameter url @162:20
+    block @162:30
+      constant raw @163:7
+      constant names @164:7
+      constant process @167:7
+      block @166:34
+  class @171:1
+    function run @172:8
+    function @172:3
+      parameter url @172:14
+      block @172:24
+        constant raw @173:9
+        constant process @175:9
+        block @174:41
+  class @180:1 open
+    variable knownTools @181:7
+    block @181:28
+  class @184:1 open
+    constant long @185:8
+  function @188:1
+    parameter url @188:22
+    block @188:39
+      constant mode @189:7
+      constant task @190:7
 references
   4:7 components write -> block constant components @4:7
   4:20 URLComponents read -> unresolved
@@ -60,3 +208,161 @@ references
   29:3 process read -> block constant process @27:7
   29:24 option read -> block variable option @23:7
   30:7 process read -> block constant process @27:7
+  33:5 knownTools write -> module constant knownTools @33:5
+  36:7 raw write -> block constant raw @36:7
+  36:13 url read -> function parameter url @35:26
+  37:7 process write -> block constant process @37:7
+  37:17 Process read -> unresolved
+  38:3 process read -> block constant process @37:7
+  38:39 raw read -> block constant raw @36:7
+  38:47 raw read -> block constant raw @36:7
+  42:7 raw write -> block constant raw @42:7
+  42:13 url read -> function parameter url @41:23
+  43:7 table write -> block constant table @43:7
+  43:24 raw read -> block constant raw @42:7
+  44:7 process write -> block constant process @44:7
+  44:17 Process read -> unresolved
+  45:3 process read -> block constant process @44:7
+  45:24 table read -> block constant table @43:7
+  49:7 raw write -> block constant raw @49:7
+  49:13 url read -> function parameter url @48:23
+  50:6 strict read -> function parameter strict @48:33
+  51:38 raw read -> block constant raw @49:7
+  53:7 process write -> block constant process @53:7
+  53:17 Process read -> unresolved
+  54:3 process read -> block constant process @53:7
+  54:24 raw read -> block constant raw @49:7
+  58:7 raw write -> block constant raw @58:7
+  58:13 url read -> function parameter url @57:23
+  59:34 raw read -> block constant raw @58:7
+  59:41 print read -> unresolved
+  60:7 process write -> block constant process @60:7
+  60:17 Process read -> unresolved
+  61:3 process read -> block constant process @60:7
+  61:24 raw read -> block constant raw @58:7
+  65:7 raw write -> block variable raw @65:7
+  65:13 url read -> function parameter url @64:29
+  66:9 raw read -> block variable raw @65:7
+  67:3 raw write -> block variable raw @65:7
+  67:9 url read -> function parameter url @64:29
+  68:7 process write -> block constant process @68:7
+  68:17 Process read -> unresolved
+  69:3 process read -> block constant process @68:7
+  69:24 raw read -> block variable raw @65:7
+  73:7 raw write -> block constant raw @73:7
+  73:13 url read -> function parameter url @72:22
+  74:7 knownTools write -> block constant knownTools @74:7
+  74:20 url read -> function parameter url @72:22
+  75:9 knownTools read -> block constant knownTools @74:7
+  75:29 raw read -> block constant raw @73:7
+  76:7 process write -> block constant process @76:7
+  76:17 Process read -> unresolved
+  77:3 process read -> block constant process @76:7
+  77:24 raw read -> block constant raw @73:7
+  81:7 raw write -> block constant raw @81:7
+  81:13 url read -> function parameter url @80:25
+  82:9 raw read -> block constant raw @81:7
+  82:26 $0 read -> unresolved open
+  83:7 process write -> block constant process @83:7
+  83:17 Process read -> unresolved
+  84:3 process read -> block constant process @83:7
+  84:30 raw read -> block constant raw @81:7
+  88:7 raw write -> block constant raw @88:7
+  88:13 url read -> function parameter url @87:29
+  89:9 raw read -> block constant raw @88:7
+  89:28 raw read -> block constant raw @88:7
+  90:7 process write -> block constant process @90:7
+  90:17 Process read -> unresolved
+  91:3 process read -> block constant process @90:7
+  91:24 raw read -> block constant raw @88:7
+  95:7 first write -> block constant first @95:7
+  95:15 url read -> function parameter url @94:24
+  96:7 second write -> block constant second @96:7
+  96:16 url read -> function parameter url @94:24
+  97:9 first read -> block constant first @95:7
+  98:7 process write -> block constant process @98:7
+  98:17 Process read -> unresolved
+  99:3 process read -> block constant process @98:7
+  99:24 first read -> block constant first @95:7
+  99:24 second read -> block constant second @96:7
+  103:7 raw write -> block constant raw @103:7
+  103:13 url read -> function parameter url @102:27
+  104:7 process write -> block constant process @104:7
+  104:17 Process read -> unresolved
+  105:10 url read -> function parameter url @102:27
+  107:5 print read -> unresolved
+  109:10 raw read -> block constant raw @103:7
+  110:12 other write -> block constant other @110:12
+  110:24 other read -> block constant other @110:12
+  113:5 process read -> block constant process @104:7
+  113:26 raw read -> block constant raw @103:7
+  115:5 process read -> block constant process @104:7
+  115:26 raw read -> block constant raw @103:7
+  120:7 raw write -> block constant raw @120:7
+  120:13 url read -> function parameter url @119:24
+  121:7 flag write -> block constant flag @121:7
+  121:14 raw read -> block constant raw @120:7
+  121:37 raw read -> block constant raw @120:7
+  122:7 process write -> block constant process @122:7
+  122:17 Process read -> unresolved
+  123:3 process read -> block constant process @122:7
+  123:24 flag read -> block constant flag @121:7
+  127:7 raw write -> block constant raw @127:7
+  127:13 url read -> function parameter url @126:30
+  129:9 raw read -> block constant raw @127:7
+  131:7 process write -> block constant process @131:7
+  131:17 Process read -> unresolved
+  132:3 process read -> block constant process @131:7
+  132:24 raw read -> block constant raw @127:7
+  136:7 raw write -> block constant raw @136:7
+  136:13 url read -> function parameter url @135:29
+  137:6 raw read -> block constant raw @136:7
+  142:7 process write -> block constant process @142:7
+  142:17 Process read -> unresolved
+  143:3 process read -> block constant process @142:7
+  143:24 raw read -> block constant raw @136:7
+  147:9 raw read -> function parameter raw @146:37
+  148:3 raw write -> function parameter raw @146:37
+  148:9 url read -> function parameter url @146:27
+  149:7 process write -> block constant process @149:7
+  149:17 Process read -> unresolved
+  150:3 process read -> block constant process @149:7
+  150:24 raw read -> function parameter raw @146:37
+  154:7 process write -> block constant process @154:7
+  154:17 Process read -> unresolved
+  155:3 _ write -> unresolved
+  155:8 url read -> function parameter url @153:27
+  156:11 total read -> lambda parameter total @155:50
+  157:5 total read -> lambda parameter total @155:50
+  157:5 total write -> lambda parameter total @155:50
+  157:14 url read -> function parameter url @153:27
+  157:27 next read -> lambda parameter next @155:57
+  158:5 process read -> block constant process @154:7
+  158:26 total read -> lambda parameter total @155:50
+  163:7 raw write -> block constant raw @163:7
+  163:13 url read -> function parameter url @162:20
+  164:7 names write -> block constant names @164:7
+  165:3 names read -> block constant names @164:7
+  165:13 raw read -> block constant raw @163:7
+  166:9 names read -> block constant names @164:7
+  166:24 raw read -> block constant raw @163:7
+  167:7 process write -> block constant process @167:7
+  167:17 Process read -> unresolved
+  168:3 process read -> block constant process @167:7
+  168:24 raw read -> block constant raw @163:7
+  173:9 raw write -> block constant raw @173:9
+  173:15 url read -> function parameter url @172:14
+  174:11 knownTools read -> module constant knownTools @33:5
+  174:31 raw read -> block constant raw @173:9
+  175:9 process write -> block constant process @175:9
+  175:19 Process read -> unresolved
+  176:5 process read -> block constant process @175:9
+  176:26 raw read -> block constant raw @173:9
+  181:31 URL read -> unresolved open
+  189:7 mode write -> block constant mode @189:7
+  189:14 LooseMode read -> module class LooseMode @184:6
+  189:34 url read -> function parameter url @188:22
+  190:7 task write -> block constant task @190:7
+  190:14 Process read -> unresolved
+  191:3 task read -> block constant task @190:7
+  191:21 mode read -> block constant mode @189:7

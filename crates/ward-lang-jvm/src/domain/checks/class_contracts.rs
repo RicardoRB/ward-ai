@@ -1,7 +1,7 @@
 //! Java checks on what a class must declare together: the reads of an input stream, the message
 //! of a throwable, and the type check before the cast in `equals`.
 use super::javadoc::parameter_names;
-use super::jnodes::{imported, is_object, kid, methods_of, parameter_types, resolves, type_text};
+use super::jnodes::{holder_modifiers, imported, is_object, kid, methods_of, parameter_types, resolves, type_text};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -19,6 +19,17 @@ fn method_named<'a>(class: &'a SyntaxNode, wanted: &str) -> Vec<&'a SyntaxNode> 
     methods_of(class).into_iter().filter(|m| kid(m, "identifier").is_some_and(|n| text(n) == wanted)).collect()
 }
 
+/// Whether the method of `class` is declared `native`: it has no body here and still reads.
+fn native(class: &SyntaxNode, method: &SyntaxNode) -> bool {
+    all_descendants(class)
+        .into_iter()
+        .filter(|member| member.kind == "classBodyDeclaration")
+        .any(|member| {
+            all_descendants(member).iter().any(|m| std::ptr::eq(*m, method))
+                && holder_modifiers(member).iter().any(|m| m == "native")
+        })
+}
+
 /// A class that extends `InputStream` and overrides `read()` but not `read(byte[], int, int)`.
 pub fn input_stream_slow_multibyte_read() -> FindBoxed {
     Box::new(|root, _| {
@@ -27,7 +38,12 @@ pub fn input_stream_slow_multibyte_read() -> FindBoxed {
             .into_iter()
             .filter(|v| superclass(v.node).as_deref() == Some("InputStream"))
             .filter_map(|v| {
-                let reads: Vec<usize> = method_named(v.node, "read").iter().map(|m| parameter_types(m).len()).collect();
+                // An abstract `read()` (no body, not `native`) reads nothing byte by byte: the subclass decides how it reads.
+                let reads: Vec<usize> = method_named(v.node, "read")
+                    .iter()
+                    .filter(|m| kid(m, "methodBody").is_some_and(|body| kid(body, "block").is_some()) || native(v.node, m))
+                    .map(|m| parameter_types(m).len())
+                    .collect();
                 let slow = reads.contains(&0) && !reads.contains(&3);
                 let place = kid(v.node, "identifier")?.span;
                 slow.then(|| if certain { Hit::at(place) } else { Hit::at(place).low() })

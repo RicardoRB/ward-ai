@@ -1,6 +1,10 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
 pub mod taint;
 
+use crate::domain::checks::enumerated::UnusedEnumerated;
+use crate::domain::checks::unsafe_public::UnsafePublicFunction;
+use crate::domain::checks::discardable;
+use crate::domain::checks::distance;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::commented_out_code::{CommentedOutCode, ParseFragment};
 use crate::domain::checks::flag_callers::FlagParameterCheck;
@@ -8,6 +12,12 @@ use crate::domain::checks::over_facts::OverFacts;
 use crate::domain::checks::repeated_block;
 use crate::domain::checks::{xct_matchers, optional_booleans, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
+use crate::domain::checks::array_init::ArrayInit;
+use crate::domain::checks::disjoint::IsDisjoint;
+use crate::domain::checks::key_paths::BlockBasedKvo;
+use crate::domain::checks::collection_literals::EmptyCollectionLiteral;
+use crate::domain::checks::notification_center::NotificationCenterDetachment;
+use crate::domain::checks::secured;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, UnitValueCheck, UnitValueFind, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
@@ -35,9 +45,20 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-unneeded-escaping", escaping::unneeded_escaping),
     ("swift-variable-shadowing", shadowing::variable_shadowing),
     ("swift-quick-discouraged-call", quick::quick_discouraged_call),
+    ("swift-empty-xctest-method", quick::empty_test_method),
+    ("swift-quick-discouraged-focused-test", quick::quick_focused_test),
     ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),
+    ("swift-cookie-missing-secure", secured::cookie_missing_secure),
+    ("swift-untrusted-deserialization", secured::untrusted_deserialization),
+    ("swift-tls-verification-disabled", secured::unverified_tls),
     ("swift-duplicate-imports", declarations::duplicate_imports),
+    ("swift-control-statement", conditions::control_statement),
+    ("swift-redundant-discardable-let", discardable::redundant_discardable_let),
+    ("swift-unnecessary-parentheses", conditions::unnecessary_parentheses),
+    ("swift-accessibility-trait-for-button", crate::domain::checks::gestures::tap_without_trait),
+    ("swift-discarded-observer", crate::domain::checks::returned::discarded_observer),
+    ("swift-unhandled-throwing-task", crate::domain::checks::returned::unhandled_task),
     (
         "swift-duplicate-enum-cases",
         declarations::duplicate_enum_cases,
@@ -45,6 +66,8 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-for-where", declarations::for_where),
     ("swift-missing-docs", docs::missing_docs),
     ("swift-doc-summary", documentation::doc_summary),
+    ("swift-empty-atclause", documentation::empty_atclause),
+    ("swift-redundant-internal", members::redundant_internal),
     ("swift-unneeded-override", redundant::unneeded_override),
     ("swift-unneeded-synthesized-initializer", redundant::unneeded_synthesized_initializer),
     ("swift-generic-type-name", declarations::generic_type_name),
@@ -74,6 +97,7 @@ const FINDERS: &[(&str, Find)] = &[
         conditions::blanket_disable_command,
     ),
     ("swift-explicit-acl", access::explicit_acl),
+    ("swift-static-operator", crate::domain::checks::operators::static_operator),
     ("swift-let-var-whitespace", access::let_var_whitespace),
     ("swift-implicit-return", types::implicit_return),
     (
@@ -276,6 +300,7 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
 }
 
 fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    register_receiver_checks(checks);
     checks.insert(
         "swift-redundant-nil-coalescing".to_owned(),
         CheckFactory::new(|body| {
@@ -309,7 +334,22 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let max = body.integer("max")?;
             let message = body.required("message")?;
-            Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
+            let check = VariableDistanceCheck::new(max, message).with_rules(distance::measures_time);
+            Ok(BuiltCheck::Unit(Box::new(check)))
+        }),
+    );
+    checks.insert(
+        "swift-unsafe-public-function".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnsafePublicFunction { message })))
+        }),
+    );
+    checks.insert(
+        "swift-unused-enumerated".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnusedEnumerated { message })))
         }),
     );
     checks.insert(
@@ -334,6 +374,45 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
                 message,
                 targets,
             })))
+        }),
+    );
+}
+
+/// The checks that read what the file declares the receiver of a call or a comparison to be.
+fn register_receiver_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-is-disjoint".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(IsDisjoint { message })))
+        }),
+    );
+    checks.insert(
+        "swift-block-based-kvo".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(BlockBasedKvo { message })))
+        }),
+    );
+    checks.insert(
+        "swift-array-init".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(ArrayInit { message })))
+        }),
+    );
+    checks.insert(
+        "swift-empty-collection-literal".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(EmptyCollectionLiteral { message })))
+        }),
+    );
+    checks.insert(
+        "swift-notification-center-detachment".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(NotificationCenterDetachment { message })))
         }),
     );
 }

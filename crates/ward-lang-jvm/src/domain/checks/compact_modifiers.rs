@@ -30,6 +30,24 @@ fn has_safe_varargs(holder: &SyntaxNode) -> bool {
     })
 }
 
+/// The modifiers that a method needs because it overrides one of `Object`, whose access it must
+/// not weaken: `public` on `toString`, `hashCode` and `equals(Object)`, and `public` or
+/// `protected` on `clone` and `finalize`.
+fn override_access(method: &SyntaxNode) -> &'static [&'static str] {
+    let types: Vec<String> = kid(method, "formalParameters")
+        .into_iter()
+        .flat_map(all_descendants)
+        .filter(|n| n.kind == "formalParameter")
+        .filter_map(|p| kid(p, "typeType").map(text))
+        .collect();
+    let types: Vec<&str> = types.iter().map(String::as_str).collect();
+    match (kid(method, "identifier").map(text).as_deref(), types.as_slice()) {
+        (Some("toString" | "hashCode"), []) | (Some("equals"), ["Object" | "java.lang.Object"]) => &["public"],
+        (Some("clone" | "finalize"), []) => &["public", "protected"],
+        _ => &[],
+    }
+}
+
 /// The modifiers of one direct member of a compact source file that the language does not need.
 fn redundant_modifiers(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     let Some(member) = kid(holder, "memberDeclaration").and_then(|m| m.children.first()) else {
@@ -41,11 +59,12 @@ fn redundant_modifiers(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
         None if member.kind == "fieldDeclaration" => (&FIELD_MODIFIERS, &[]),
         None => return Vec::new(),
     };
+    let access = method_of(member).map_or(&[][..], override_access);
     kids(holder, "modifier")
         .into_iter()
         .filter(|m| {
             let word = text(m);
-            allowed.contains(&word.as_str()) && !kept.contains(&word.as_str())
+            allowed.contains(&word.as_str()) && !kept.contains(&word.as_str()) && !access.contains(&word.as_str())
         })
         .collect()
 }

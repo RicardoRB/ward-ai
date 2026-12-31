@@ -33,3 +33,11 @@ private abstract class Element {
 class Adapter : Base() {
     override val entries: MutableSet<String> = mutableSetOf()
 }
+
+class Views {
+    val exposed: List<String> = mutableListOf()
+    val optional: Set<Int>? = mutableSetOf<Int>()
+    val entries: Map<String, Int> = hashMapOf()
+    val copied = mutableListOf(1, 2).toList()
+    val joined = mutableSetOf(1, 2).size
+}

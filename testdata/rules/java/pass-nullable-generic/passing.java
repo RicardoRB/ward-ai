@@ -11,3 +11,16 @@ class Calls {
     take(new ArrayList<String>());
   }
 }
+
+@NullMarked
+class Wildcards {
+  void any(List<?> values) {}
+
+  void upper(List<? extends @Nullable String> values) {}
+
+  void run(List<@Nullable String> maybe) {
+    any(maybe);
+    upper(maybe);
+    this.any(new ArrayList<@Nullable String>());
+  }
+}

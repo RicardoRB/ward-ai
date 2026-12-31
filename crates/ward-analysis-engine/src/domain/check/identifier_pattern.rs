@@ -2,6 +2,7 @@
 use super::forbidden_node::Position;
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
+use super::shape::Shape;
 use super::walk::text;
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
@@ -43,6 +44,7 @@ pub struct IdentifierPatternCheck {
     pattern: JavaRegex,
     message: String,
     exempt: Option<JavaRegex>,
+    not_shapes: Vec<Shape>,
 }
 
 impl IdentifierPatternCheck {
@@ -62,7 +64,14 @@ impl IdentifierPatternCheck {
             pattern,
             message,
             exempt,
+            not_shapes: Vec::new(),
         }
+    }
+
+    /// The same check, leaving out each declaration that has one of `not_shapes` (`not-shape`).
+    #[must_use]
+    pub fn without_shapes(self, not_shapes: Vec<Shape>) -> Self {
+        Self { not_shapes, ..self }
     }
 
     fn exempted(&self, chain: &[&SyntaxNode]) -> bool {
@@ -107,6 +116,7 @@ impl RuleCheck for IdentifierPatternCheck {
             .select(root, unit.path())
             .into_iter()
             .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit, &[]))
+            .filter(|visit| !self.not_shapes.iter().any(|shape| shape.matches(visit.node)))
             .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
             .filter_map(|name| {
                 let written = text(name);

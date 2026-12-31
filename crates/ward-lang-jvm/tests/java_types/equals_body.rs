@@ -85,6 +85,14 @@ fn jdk_classes_are_read_from_their_code() {
     }
 }
 
+#[test]
+fn the_types_an_equals_accepts_are_the_ones_its_file_names() {
+    let accepts = |test: &str| subject(&format!("class Other {{}}\n{}", equals_class(test))).expect(test).accepts;
+    assert_eq!(accepts("return o instanceof Other;"), ["app.Other"]);
+    assert_eq!(accepts("return o instanceof java.util.List<?> list && list.isEmpty();"), ["java.util.List"]);
+    assert_eq!(accepts("return o instanceof Missing;"), ["?Missing"]);
+}
+
 /// The body for the argument of `use(token)` in `text`.
 fn argument_body(probe: &Probe, text: &str, token: &str) -> Option<EqualsBody> {
     let start = text.find(&format!("use({token})")).expect("a use") + "use(".len();

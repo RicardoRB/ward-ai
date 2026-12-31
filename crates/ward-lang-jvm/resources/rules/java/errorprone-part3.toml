@@ -45,8 +45,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ',' ..) ')')))))",
-  "(expression (| #DateTimeFormatter (expression (expression (expression #java '.' #time) '.' #format) '.' #DateTimeFormatter)) '.' (methodCall #ofPattern (| (arguments '(' STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ',' ..) ')'))))",
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' STRING_LITERAL/^\\x22(?!(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*w)(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*Y(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*\\x22$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\\x22(?!(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*w)(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*Y(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*\\x22$/ ',' ..) ')')))))",
+  "(expression (| #DateTimeFormatter (expression (expression (expression #java '.' #time) '.' #format) '.' #DateTimeFormatter)) '.' (methodCall #ofPattern (| (arguments '(' STRING_LITERAL/^\\x22(?!(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*w)(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*Y(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*\\x22$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\\x22(?!(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*w)(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*Y(?:[^\\x27\\x22\\x5c]|\\x5c.|\\x27[^\\x27\\x22]*\\x27)*\\x22$/ ',' ..) ')'))))",
 ]
 message = "date pattern uses Y (week year) without a week field; use y for the calendar year"
 '''

@@ -1,15 +1,15 @@
 //! `swift-discouraged-optional-boolean`: a `Bool?` type, left out of the signature of a method that
-//! is the exact witness of a requirement of a standard library protocol the type conforms to,
-//! because the author cannot change it.
+//! is the exact witness of a requirement of a standard library protocol the type conforms to, and
+//! of the type of an `override` property that can be set, because the author cannot change either.
 //!
 //! Only the file is read. The type conforms when the protocol is in the lineage of the types that
 //! the file says its name inherits, so the conformance may stand on the type, on any extension of
 //! it, or on a superclass or a refining protocol declared in the file. `override` alone proves
-//! nothing: an override may widen a parameter to an optional or narrow an optional result, and the
+//! nothing of a method or a get-only property: an override may widen a parameter to an optional or narrow an optional result, and the
 //! file does not show the overridden declaration, so an override is silent only when the lineage
 //! makes it such a witness.
 use super::inheritance::{Supertypes, file_supertypes, lineage, members, supertypes, type_declarations, type_name};
-use super::trees::{child, children, compact, descendants, has_token};
+use super::trees::{child, children, compact, descendants, has_token, leaves, token};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::Shape;
@@ -79,7 +79,8 @@ pub fn discouraged_optional_boolean(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     optional_booleans(root, shape, &mut found);
     if !found.is_empty() {
-        let required = required_signatures(root);
+        let mut required = required_signatures(root);
+        required.extend(overridden_settable_types(root));
         found.retain(|span| !required.contains(span));
     }
     found
@@ -90,6 +91,40 @@ fn optional_booleans(node: &SyntaxNode, shape: &Shape, found: &mut Vec<Span>) {
         found.push(node.span);
     }
     node.children.iter().for_each(|child| optional_booleans(child, shape, found));
+}
+
+/// The spans of the types of the `override` properties that can be set: a settable property keeps
+/// the type it overrides.
+fn overridden_settable_types(root: &SyntaxNode) -> Vec<Span> {
+    descendants(root, "variable_declaration")
+        .into_iter()
+        .filter(|declaration| {
+            child(declaration, "variable_declaration_head")
+                .and_then(|head| child(head, "declaration_modifiers"))
+                .is_some_and(|modifiers| has_token(modifiers, "override"))
+                && settable(declaration)
+        })
+        .flat_map(|declaration| {
+            declaration
+                .children
+                .iter()
+                .filter(|part| part.kind == "type_annotation")
+                .flat_map(|annotation| descendants(annotation, "type_"))
+                .map(|node| node.span)
+        })
+        .collect()
+}
+
+/// Whether the property has a setter or observers. The frontend reads observers after a type with no
+/// initializer as a code block of calls to `willSet` and `didSet`.
+fn settable(declaration: &SyntaxNode) -> bool {
+    let observes = |statement: &SyntaxNode| {
+        matches!(leaves(statement).first().and_then(|leaf| token(leaf)), Some("willSet" | "didSet"))
+    };
+    !descendants(declaration, "setter_clause").is_empty()
+        || child(declaration, "code_block")
+            .and_then(|block| child(block, "statements"))
+            .is_some_and(|statements| descendants(statements, "statement").into_iter().any(observes))
 }
 
 /// A method of a type whose signature is the one of some requirements.

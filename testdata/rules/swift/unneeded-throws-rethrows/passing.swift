@@ -15,3 +15,18 @@ func parse() throws -> Int {
     return 1
 }
 """
+open class Loader {
+    open func prepare() throws {}
+    public func start() throws {}
+}
+final class Cached: Loader {
+    override func start() throws {
+        throw LoadError()
+    }
+}
+func wait(_ items: AsyncStream<Int>) async throws {
+    for try await item in items { print(item) }
+}
+var size: Int {
+    get throws { 1 }
+}

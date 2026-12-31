@@ -3,6 +3,7 @@ use crate::domain::radix::{HEX_RADIX, OCTAL_RADIX};
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, name};
 use super::jsyntax::{annotations_of, assignment_target, is_assignment, type_modifiers, types};
+use super::library_names::from_packages;
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -104,6 +105,13 @@ fn is_utility(type_node: &SyntaxNode) -> bool {
             .any(|c| !holder_modifiers(c.holder).iter().any(|w| w == "private")))
 }
 
+/// Whether an ignored annotation of this simple name is the one meant: the default,
+/// `SpringBootApplication`, is that of Spring Boot, not a class of the project.
+fn names_it(root: &SyntaxNode, written: &str) -> bool {
+    annotation_simple_name(written) != "SpringBootApplication"
+        || from_packages(root, written, &["org.springframework.boot.autoconfigure"])
+}
+
 /// A utility class whose constructor is not hidden.
 pub fn hide_utility_class_constructor(ignored: BTreeSet<String>) -> FindBoxed {
     Box::new(move |root, _| {
@@ -115,7 +123,7 @@ pub fn hide_utility_class_constructor(ignored: BTreeSet<String>) -> FindBoxed {
                 let annotated = words
                     .iter()
                     .filter(|w| w.starts_with('@'))
-                    .any(|w| ignored.contains(annotation_simple_name(w)));
+                    .any(|w| ignored.contains(annotation_simple_name(w)) && names_it(root, w));
                 !annotated
                     && kid(v.node, "'extends'").is_none()
                     && !words.iter().any(|w| w == "private")

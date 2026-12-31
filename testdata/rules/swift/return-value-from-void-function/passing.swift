@@ -16,3 +16,13 @@ func make() {
 
 // return print(text) in a comment
 let note = "return print(text)"
+func outer() {
+    var size: Int { return 1 }
+    var long: Int {
+        get { return 1 }
+    }
+    let make = { return 1 }
+    return;
+}
+func typed() -> Int { return 1 }
+struct Token { init?() { return nil } }

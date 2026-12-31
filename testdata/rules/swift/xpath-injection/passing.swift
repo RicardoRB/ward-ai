@@ -15,3 +15,5 @@ func describe(_ link: URL) -> String {
   let path = link.query ?? ""
   return "document.nodes(forXPath: path)" + path
 }
+
+let userPaths = ["all": "//user", "admins": "//user[@admin='yes']"]

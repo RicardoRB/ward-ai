@@ -8,3 +8,11 @@ class Passing {
     return 1;
   }
 }
+
+class Annotations {
+  /**
+   * Text {@code
+   * @Marker} stays literal.
+   */
+  void marked() {}
+}

@@ -3,6 +3,7 @@
 
 [[rules]]
 id = "ward:rust/almost-complete-range"
+min-target-version = "1.26"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -128,6 +129,7 @@ message = "the closure drops the original error; keep it as the source of the ne
 
 [[rules]]
 id = "ward:rust/mem-replace-option-with-some"
+min-target-version = "1.31"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -309,7 +311,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-redundant-as-str"
 kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #as_str '(' ')') '.' #as_bytes|is_empty|len '(' ')')",

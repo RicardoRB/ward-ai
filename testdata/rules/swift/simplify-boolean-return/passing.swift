@@ -19,3 +19,12 @@ func matches(_ events: [Event], _ name: String?) -> Bool {
     }
     if let name = name { return found && !name.isEmpty } else { return false }
 }
+func modern() -> Bool {
+    if #available(iOS 17, *) { return true } else { return false }
+}
+func older(_ on: Bool) -> Bool {
+    if on, #unavailable(iOS 17) { return true } else { return false }
+}
+func present(_ x: Int?) -> Bool {
+    if let _ = x { return true } else { return false }
+}

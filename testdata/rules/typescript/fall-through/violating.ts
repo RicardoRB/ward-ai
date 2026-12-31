@@ -13,6 +13,15 @@ function name(kind: number): string {
       if (label) {
         return label;
       }
+    case 5: {
+      // falls through
+      label = "five";
+    }
+    case 6:
+      label = "six";
+      {
+        // falls through
+      }
     default:
       label = "other";
   }
