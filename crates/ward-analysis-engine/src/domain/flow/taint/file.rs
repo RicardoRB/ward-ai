@@ -213,7 +213,7 @@ fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&Pr
         .collect();
     if let Some(project) = flowing {
         let mut reported: BTreeSet<usize> = found.iter().map(|finding| finding.sink.span.start_line()).collect();
-        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, (&mut reported, reportable)));
+        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, callers::Reporting { reported: &mut reported, reportable }));
     }
     found
 }

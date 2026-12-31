@@ -13,7 +13,7 @@ pub(super) fn entry(body: &str) -> Decoded<FileEntry> {
     let mut reader = Reader { cursor: Cursor::new(body) };
     let names = reader.strings_of()?;
     let classes = reader.list(Reader::stored)?;
-    let declarations = reader.list(Reader::declaration)?;
+    let declarations = reader.list(declaration)?;
     let package = reader.option(Reader::package)?;
     let asked = reader.list(|reader| Ok((reader.string()?, reader.cursor.flag()?)))?;
     reader.cursor.at_end().then_some(FileEntry { names, classes, declarations, package, asked }).ok_or(NotAnEntry)
@@ -52,12 +52,12 @@ impl Reader<'_> {
     }
 }
 
+fn declaration(reader: &mut Reader<'_>) -> Decoded<Declaration> {
+    Ok(Declaration { binary: reader.string()?, parent: reader.string()?, name: reader.string()?, textual: reader.cursor.flag()?, unshadowed: reader.strings_of()? })
+}
+
 // The classes and their members.
 impl Reader<'_> {
-    fn declaration(&mut self) -> Decoded<Declaration> {
-        Ok(Declaration { binary: self.string()?, parent: self.string()?, name: self.string()?, textual: self.cursor.flag()?, unshadowed: self.strings_of()? })
-    }
-
     fn package(&mut self) -> Decoded<PackageInfo> {
         Ok(PackageInfo { name: self.string()?, annotations: self.strings_of()? })
     }

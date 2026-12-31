@@ -146,6 +146,12 @@ pub(super) fn key_of(graph: &ControlFlowGraph) -> Option<String> {
     Some(format!("{}#{}", signature.owner, signature.name_key()))
 }
 
+/// The lines that already have a finding, and which findings are reported at all.
+pub(super) struct Reporting<'a> {
+    pub(super) reported: &'a mut BTreeSet<usize>,
+    pub(super) reportable: &'a dyn Fn(&TaintFinding) -> bool,
+}
+
 /// The findings at the sinks of the methods of `graphs` that callers pass a tainted value to,
 /// except on a line in `reported`, which they add to. `own` are the graphs marked for the rule, in
 /// the same order, and `spec` the specification the file runs with; the sink must be one of
@@ -157,7 +163,7 @@ pub(super) fn findings(
     spec: &TaintSpec,
     fields: &Fields,
     project: &ProjectSummaries,
-    (reported, reportable): (&mut BTreeSet<usize>, &dyn Fn(&TaintFinding) -> bool),
+    reporting: Reporting<'_>,
 ) -> Vec<TaintFinding> {
     let mut found = Vec::new();
     if !project.has_callers() {
@@ -176,7 +182,7 @@ pub(super) fn findings(
             let Some(parameter) = parameters.get(*index) else { continue };
             let widened = fields::spec_for(graph, seeded, fields);
             for finding in analysis::run(&method.with_tainted_parameter(parameter), &widened) {
-                if finding.source == MARK && at_declared_sink(declared, &finding) && reportable(&finding) && reported.insert(finding.sink.span.start_line()) {
+                if finding.source == MARK && at_declared_sink(declared, &finding) && (reporting.reportable)(&finding) && reporting.reported.insert(finding.sink.span.start_line()) {
                     found.push(at_sink(finding, caller));
                 }
             }
