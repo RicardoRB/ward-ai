@@ -16,3 +16,23 @@ B3 [for_header@8, expression@9] -> B2
   r:keys w:name r:name
   s:call addObserver@defaults(4)
 B4 [empty] -> B1
+== Shadowed#nested(1)
+graph Shadowed#nested(1)
+B0 [expression@19] -> B1
+  p:key r:key
+  s:param key @#parameter(0)
+  s:call addObserver@model(4)
+B1 [exit]
+== Shadowed#inner(0)
+graph Shadowed#inner(0)
+B0 [declaration@17] -> B1
+  w:key
+B1 [exit]
+== Shadowed#ended(1)
+graph Shadowed#ended(1)
+B0 [expression@23, expression@26] -> B1
+  p:key w:key r:key
+  s:param key @#parameter(0)
+  s:call run(1)
+  s:call addObserver@model(4)
+B1 [exit]

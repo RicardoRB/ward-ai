@@ -1,6 +1,7 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
 pub mod taint;
 
+use crate::domain::checks::unsafe_public::UnsafePublicFunction;
 use crate::domain::checks::discardable;
 use crate::domain::checks::distance;
 use crate::domain::checks::layout::{self, DeploymentTarget};
@@ -334,6 +335,13 @@ fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
             let message = body.required("message")?;
             let check = VariableDistanceCheck::new(max, message).with_rules(distance::measures_time);
             Ok(BuiltCheck::Unit(Box::new(check)))
+        }),
+    );
+    checks.insert(
+        "swift-unsafe-public-function".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnsafePublicFunction { message })))
         }),
     );
     checks.insert(

@@ -10,3 +10,19 @@ func watch(keys: [String], key: String) {
     }
 }
 NotificationCenter.default.addObserver(self, selector: #selector(changed), name: note, object: nil)
+
+final class Shadowed: NSObject {
+    func nested(key: String) {
+        func inner() {
+            let key = "name"
+        }
+        model.addObserver(self, forKeyPath: key, options: [], context: nil)
+    }
+
+    func ended(key: String) {
+        run {
+            let key = "name"
+        }
+        model.addObserver(self, forKeyPath: key, options: [], context: nil)
+    }
+}

@@ -1,6 +1,7 @@
 //! Finds the binding a name refers to.
 
 use super::model::{Binding, BindingFlag, BindingKind, ClassScopes, Scope, ScopeKind};
+use std::collections::HashMap;
 
 pub(super) struct Found<'a> {
     pub(super) binding: &'a Binding,
@@ -10,13 +11,26 @@ pub(super) struct Found<'a> {
 pub(super) struct ScopeResolver<'a> {
     scopes: &'a [Scope],
     class_scopes: ClassScopes,
+    /// The bindings of each scope by name, in the order the scope holds them.
+    named: Vec<HashMap<&'a str, Vec<&'a Binding>>>,
 }
 
 impl<'a> ScopeResolver<'a> {
-    pub(super) const fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
+    pub(super) fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
+        let named = scopes
+            .iter()
+            .map(|scope| {
+                let mut named: HashMap<&str, Vec<&Binding>> = HashMap::new();
+                for binding in &scope.bindings {
+                    named.entry(binding.name.as_str()).or_default().push(binding);
+                }
+                named
+            })
+            .collect();
         Self {
             scopes,
             class_scopes,
+            named,
         }
     }
 
@@ -43,7 +57,7 @@ impl<'a> ScopeResolver<'a> {
         while let Some(id) = current {
             let scope = &self.scopes[id];
             let own = id == start || self.holds_type_parameters_in(start, id);
-            let candidates = self.candidates(scope, name, own, in_type);
+            let candidates = self.candidates(id, name, own, in_type);
             if !candidates.is_empty() {
                 let found = self.choose(&candidates, start, offset);
                 if !is_alias(found.binding, scope) {
@@ -79,14 +93,17 @@ impl<'a> ScopeResolver<'a> {
         block.kind == ScopeKind::Block && block.parent == Some(id)
     }
 
-    fn candidates(&self, scope: &'a Scope, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
+    fn candidates(&self, id: usize, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
+        let scope = &self.scopes[id];
         if scope.kind == ScopeKind::Class && self.class_scopes == ClassScopes::Skipped && !own {
             return Vec::new();
         }
-        scope
-            .bindings
-            .iter()
-            .filter(|binding| binding.name == name && !(in_type && is_value_only(binding)))
+        self.named[id]
+            .get(name)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|binding| !(in_type && is_value_only(binding)))
             .collect()
     }
 

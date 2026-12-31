@@ -22,3 +22,11 @@ struct Other: View {
         Text("c").accessibilityAddTraits(active ? .isButton : .isHeader).onTapGesture { run() }
     }
 }
+
+struct Shown: View {
+    var body: some View {
+        Text("a")
+            .accessibilityHidden(false)
+            .onTapGesture { run() }
+    }
+}

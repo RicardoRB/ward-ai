@@ -28,3 +28,7 @@ func nestedExit(a: Bool, b: Bool) -> Int {
 func nothing(a: Bool) -> Void {
     if a { return } else { log() }
 }
+
+func leavingChain(a: Bool, b: Bool) throws -> Int {
+    if a { throw Failure() } else if b { return 1 } else { return 2 }
+}

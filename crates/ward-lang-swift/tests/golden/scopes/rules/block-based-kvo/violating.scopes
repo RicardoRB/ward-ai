@@ -4,6 +4,7 @@ module
   function observe @6:6
   function rebind @12:6
   function shadowedKey @17:6
+  class Literal @24:13
   class @1:1
     function start @2:10
     function observeValue @3:19
@@ -26,6 +27,12 @@ module
     block @17:49
       block @18:8
         constant key @19:13
+  class @24:1 open
+    function shadowing @25:10
+    function @25:5
+      parameter key @25:20
+      block @25:33
+        constant key @26:13
 references
   5:5 statusPath write -> module constant statusPath @5:5
   7:5 player read -> unresolved
@@ -41,3 +48,6 @@ references
   19:13 key write -> block constant key @19:13
   20:9 target read -> function parameter target @17:31
   20:46 key read -> block constant key @19:13
+  26:13 key write -> block constant key @26:13
+  27:9 model read -> unresolved open
+  27:45 key read -> block constant key @26:13

@@ -6,6 +6,8 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const LABEL: &str = "forKeyPath";
+/// The nodes whose declarations end with them.
+const BLOCKS: [&str; 4] = ["statements", "code_block", "closure_expression", "switch_case"];
 
 /// The check of the rule.
 pub struct BlockBasedKvo {
@@ -26,7 +28,7 @@ fn walk<'a>(node: &'a SyntaxNode, run_time: &mut Vec<String>, found: &mut Vec<&'
     let outer = run_time.len();
     run_time.extend(bound_names(node));
     // the names a block declares again are gone only inside it
-    let before = (node.kind == "statements" && !run_time.is_empty()).then(|| run_time.clone());
+    let before = (BLOCKS.contains(&node.kind.as_str()) && !run_time.is_empty()).then(|| run_time.clone());
     if adds_observer(node, run_time) || observes(node) {
         found.push(node);
     }
@@ -51,6 +53,9 @@ fn constant_name(statement: &SyntaxNode) -> Option<String> {
     }
     // only the declaration itself, not one somewhere inside the statement
     let declaration = child(statement, "declaration")?.children.first()?;
+    if !matches!(declaration.kind.as_str(), "constant_declaration" | "variable_declaration") {
+        return None;
+    }
     let declared = descendants(declaration, "pattern_initializer").into_iter().next()?;
     let value = child(declared, "initializer").map(compact)?;
     (value.starts_with("=\"") && !value.contains("\\("))
