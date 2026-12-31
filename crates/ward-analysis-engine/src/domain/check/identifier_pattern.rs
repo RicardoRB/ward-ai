@@ -1,9 +1,9 @@
 //! `identifier-pattern`: the name inside a declaration must match a pattern.
-use super::forbidden_node::Position;
+use super::forbidden_node::{AncestorTexts, Position};
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
 use super::shape::Shape;
-use super::walk::text;
+use super::walk::{Visit, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
@@ -83,6 +83,26 @@ impl IdentifierPatternCheck {
                 .any(|child| exempt.is_match(&text(child)))
         })
     }
+
+    /// The match for the name of `node`, when it has one that breaks the pattern.
+    fn broken_name(&self, node: &SyntaxNode) -> Option<RuleMatch> {
+        let name = first_descendant(node, &self.name.kind, &self.name.skip)?;
+        let written = text(name);
+        let own = self.name.unescaped(&written);
+        (!self.pattern.is_whole_match(own)).then(|| {
+            RuleMatch::at(
+                name.span,
+                self.message.replace("{value}", own).replace("{max}", ""),
+            )
+        })
+    }
+
+    /// Whether the rule applies to the declaration at `visit`.
+    fn applies(&self, visit: &Visit<'_>, texts: &AncestorTexts) -> bool {
+        !self.exempted(&visit.chain())
+            && self.name.position.holds(visit, &[], texts)
+            && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
+    }
 }
 
 /// The first node below `node` whose kind is `kind`, or one of the kinds `kind` lists separated by
@@ -112,21 +132,14 @@ impl RuleCheck for IdentifierPatternCheck {
     }
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let texts = AncestorTexts::default();
+        // The name is tested first: only a declaration whose name breaks the pattern pays for the rest.
         self.filter
             .select(root, unit.path())
             .into_iter()
-            .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit, &[]))
-            .filter(|visit| !self.not_shapes.iter().any(|shape| shape.matches(visit.node)))
-            .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
-            .filter_map(|name| {
-                let written = text(name);
-                let own = self.name.unescaped(&written);
-                (!self.pattern.is_whole_match(own)).then(|| {
-                    RuleMatch::at(
-                        name.span,
-                        self.message.replace("{value}", own).replace("{max}", ""),
-                    )
-                })
+            .filter_map(|visit| {
+                self.broken_name(visit.node)
+                    .filter(|_| self.applies(&visit, &texts))
             })
             .collect()
     }

@@ -3,7 +3,8 @@ use super::super::shape::Shape;
 use super::super::walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, spaced_text, text};
 use super::text::found;
 use crate::domain::regex::JavaRegex;
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// An ancestor that stands directly in the body of a declaration of kind `in_kind` passes when its
@@ -54,10 +55,18 @@ pub struct Position {
     pub implicit: Option<Implicit>,
 }
 
+/// What `every_ancestor_text` said of each ancestor of one tree, so that the text of a class is built
+/// once and not once for each of its members, which would take time quadratic in the size of the file.
+/// One lives for one check of one tree and serves one [`Position`].
+#[derive(Default)]
+pub(in super::super) struct AncestorTexts {
+    answers: RefCell<HashMap<*const SyntaxNode, bool>>,
+}
+
 impl Position {
-    pub(in super::super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
+    pub(in super::super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)], texts: &AncestorTexts) -> bool {
         self.spaced_ok(visit.node)
-            && self.ancestors_ok(visit, bound)
+            && self.ancestors_ok(visit, bound, texts)
             && (self.last_in.is_empty() || self.is_last(visit))
             && (self.previous_of.is_empty() || self.previous_ok(visit))
             && (self.next_of.is_empty() || self.next_ok(visit))
@@ -69,22 +78,29 @@ impl Position {
             .is_none_or(|p| p.is_match(&spaced_text(node)))
     }
 
-    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
+    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)], texts: &AncestorTexts) -> bool {
         (0..visit.ancestors.len())
             .filter(|at| {
                 self.every_ancestor_kinds
                     .contains(visit.ancestors[*at].kind.as_str())
             })
             .all(|at| {
-                self.ancestor_text_ok(&visit.ancestors, at)
+                self.ancestor_text_ok(&visit.ancestors, at, texts)
                     && self.ancestor_shape_ok(visit.ancestors[at], bound)
             })
     }
 
-    fn ancestor_text_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
-        if self.every_ancestor_text.is_none() {
-            return true;
-        }
+    /// The answer depends on the ancestor and its grandparent only, which one tree fixes for a node.
+    fn ancestor_text_ok(&self, ancestors: &[&SyntaxNode], at: usize, texts: &AncestorTexts) -> bool {
+        self.every_ancestor_text.is_none()
+            || *texts
+                .answers
+                .borrow_mut()
+                .entry(std::ptr::from_ref(ancestors[at]))
+                .or_insert_with(|| self.text_of_ancestor_ok(ancestors, at))
+    }
+
+    fn text_of_ancestor_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
         let own = text(ancestors[at]);
         found(self.every_ancestor_text.as_ref(), &own)
             || self.implicit.as_ref().is_some_and(|rule| {

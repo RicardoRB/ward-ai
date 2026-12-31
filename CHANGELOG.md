@@ -67,6 +67,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   unresolved one at a time (#1406).
 - The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
   of the file's length (#1406).
+- The check of a very long C# file is faster, with the same findings: the time of `ward:csharp/identifier-underscore` and
+  `ward:csharp/span-instead-of-readonly-span` grew with the square of the file's length (#1406).
 - `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
   installations still get the install script (#1405).
 - The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
