@@ -14,13 +14,32 @@ const IDENTIFIER: &str = "<identifier>";
 const SEPARATOR: char = '\u{0}';
 const TEXT: &str = "text";
 const SKIPPED: [&str; 3] = ["comment", "error", "NL"];
-/// The value of a token that stands for text left out. It is equal to no token, so no run passes it.
-const GAP: &str = "<gap>";
+/// The value of the one token of a text that a tool wrote, followed by the text.
+const WRITTEN: &str = "<written>";
+/// The value of the one token of a Kotlin delegation, followed by its token values.
+const DELEGATION: &str = "<delegation>";
 /// A test tool writes the string arguments of the calls whose name ends in this, and rewrites them.
 const INLINE_SNAPSHOT: &str = "InlineSnapshot";
 const ARGUMENTS: &str = "arguments";
-const TYPE_ARGUMENTS: &str = "typeArguments";
+/// The type arguments of a TypeScript call or name.
+const TYPE_ARGUMENTS: &str = "typeGeneric";
 const WRITTEN_TEXT: [&str; 2] = ["StringLiteral", "templateStringLiteral"];
+
+/// The declarations that Kotlin makes a source set repeat for each `expect` one.
+const DECLARED_AGAIN: [&str; 2] = ["functionDeclaration", "propertyDeclaration"];
+const MODIFIER_LISTS: [&str; 2] = ["functionModifierList", "modifierList"];
+/// The nodes of one call or property read that have several children.
+const READ_OR_CALL: [&str; 9] = [
+    "postfixUnaryExpression",
+    "postfixUnaryOperation",
+    "callSuffix",
+    "valueArguments",
+    "valueArgument",
+    "memberAccessOperator",
+    "stringLiteral",
+    "lineStringLiteral",
+    "lineStringContent",
+];
 
 /// A token: the value two tokens are compared by, and where it sits in its file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,15 +76,13 @@ impl FileTokens {
 #[derive(Debug, Default)]
 pub struct Interner {
     ids: HashMap<String, u32>,
-    /// How many tokens stood for text left out: each has an id of its own, from the last one down.
-    gaps: u32,
 }
 
 impl Interner {
     /// `tokens` as ids and spans.
     pub fn file(&mut self, tokens: &[Token]) -> FileTokens {
         FileTokens {
-            ids: tokens.iter().map(|token| if token.value == GAP { self.gap() } else { self.id(&token.value) }).collect(),
+            ids: tokens.iter().map(|token| self.id(&token.value)).collect(),
             spans: tokens.iter().map(|token| token.span).collect(),
         }
     }
@@ -75,16 +92,11 @@ impl Interner {
     /// many tokens have it. None when a place is outside `values`.
     #[must_use]
     pub fn table(&mut self, values: &[&str], tokens: &[(usize, Span)]) -> Option<FileTokens> {
-        let ids: Vec<Option<u32>> = values.iter().map(|value| (*value != GAP).then(|| self.id(value))).collect();
+        let ids: Vec<u32> = values.iter().map(|value| self.id(value)).collect();
         Some(FileTokens {
-            ids: tokens.iter().map(|(place, _)| ids.get(*place).map(|id| id.unwrap_or_else(|| self.gap()))).collect::<Option<_>>()?,
+            ids: tokens.iter().map(|(place, _)| ids.get(*place).copied()).collect::<Option<_>>()?,
             spans: tokens.iter().map(|(_, span)| *span).collect(),
         })
-    }
-
-    fn gap(&mut self) -> u32 {
-        self.gaps += 1;
-        u32::MAX - self.gaps
     }
 
     fn id(&mut self, value: &str) -> u32 {
@@ -115,6 +127,8 @@ struct Vocabulary {
     headers: &'static [&'static str],
     /// Whether the language has test tools that write inline snapshots into the code.
     inline_snapshots: bool,
+    /// Whether the language has `actual` declarations, which it forces each source set to repeat.
+    actual_delegations: bool,
 }
 
 const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
@@ -125,6 +139,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             annotations: &["decorator"],
             headers: &[],
             inline_snapshots: false,
+            actual_delegations: false,
         },
         AnalysisLanguage::Kotlin => Vocabulary {
             literals: &[
@@ -145,6 +160,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             annotations: &["annotation", "fileAnnotation", "annotations"],
             headers: &["packageHeader", "importList"],
             inline_snapshots: false,
+            actual_delegations: true,
         },
         AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => Vocabulary {
             literals: &[
@@ -165,6 +181,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             annotations: &["decorator", "decoratorList"],
             headers: &[],
             inline_snapshots: true,
+            actual_delegations: false,
         },
         AnalysisLanguage::Java => Vocabulary {
             literals: &[
@@ -185,6 +202,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             // Package and import lines repeat across files and are not copied code.
             headers: &["packageDeclaration", "importDeclaration"],
             inline_snapshots: false,
+            actual_delegations: false,
         },
         _ => Vocabulary {
             literals: &[],
@@ -192,6 +210,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             annotations: &[],
             headers: &[],
             inline_snapshots: false,
+            actual_delegations: false,
         },
     }
 }
@@ -217,6 +236,19 @@ fn collect(
     if skipped(node, vocabulary, options) {
         return;
     }
+    if vocabulary.actual_delegations && is_actual_delegation(node) {
+        tokens.push(delegation_token(node, vocabulary, options));
+    } else {
+        collect_within(node, vocabulary, options, tokens);
+    }
+}
+
+fn collect_within(
+    node: &SyntaxNode,
+    vocabulary: &Vocabulary,
+    options: &DuplicateCodeOptions,
+    tokens: &mut Vec<Token>,
+) {
     if node.children.is_empty() {
         if let Some(text) = node.fields.get(TEXT) {
             tokens.push(Token {
@@ -234,6 +266,74 @@ fn collect(
             }
         }
     }
+}
+
+/// The one token of a delegation: equal delegations keep a run together and add one token to it,
+/// however many they have.
+fn delegation_token(node: &SyntaxNode, vocabulary: &Vocabulary, options: &DuplicateCodeOptions) -> Token {
+    let mut within = Vec::new();
+    collect_within(node, vocabulary, options, &mut within);
+    let values: Vec<String> = within.into_iter().map(|token| token.value).collect();
+    Token { value: format!("{DELEGATION}{SEPARATOR}{}", values.join("\u{1}")), span: node.span }
+}
+
+/// Whether `node` is an `actual` function or property whose body is one call or property read: the
+/// language makes each source set declare it, and the body is already the shared form.
+fn is_actual_delegation(node: &SyntaxNode) -> bool {
+    DECLARED_AGAIN.contains(&node.kind.as_str()) && is_actual(node) && delegates(node)
+}
+
+fn is_actual(node: &SyntaxNode) -> bool {
+    node.children
+        .iter()
+        .filter(|child| MODIFIER_LISTS.contains(&child.kind.as_str()))
+        .flat_map(|list| &list.children)
+        .filter(|modifier| modifier.kind == "modifier")
+        .flat_map(|modifier| &modifier.children)
+        .any(|kind| kind.kind == "platformModifier" && kind.children.iter().any(|word| word.kind == "'actual'"))
+}
+
+/// Whether the declaration has a body and each is one call or property read: the body of a
+/// function, or the initializer and the getter of a property. A setter keeps its tokens.
+fn delegates(node: &SyntaxNode) -> bool {
+    if node.children.iter().any(|child| child.kind == "setter") {
+        return false;
+    }
+    let bodies: Vec<&SyntaxNode> = node
+        .children
+        .iter()
+        .filter(|child| matches!(child.kind.as_str(), "functionBody" | "getter"))
+        .collect();
+    let initializer = node.children.iter().find(|child| child.kind == "expression");
+    (!bodies.is_empty() || initializer.is_some())
+        && bodies.iter().all(|body| one_expression(body).is_some_and(is_one_read_or_call))
+        && initializer.is_none_or(is_one_read_or_call)
+}
+
+/// The expression of a body written after `=`; none for a block or an accessor without one.
+fn one_expression(body: &SyntaxNode) -> Option<&SyntaxNode> {
+    let after = body.children.iter().position(|child| child.kind == "'='")?;
+    body.children[after + 1..].iter().find(|child| child.kind == "expression")
+}
+
+fn is_one_read_or_call(expression: &SyntaxNode) -> bool {
+    let mut calls = 0;
+    is_plain(expression, &mut calls) && calls <= 1
+}
+
+/// Whether `node` holds no operator, lambda or block; `calls` counts its calls.
+fn is_plain(node: &SyntaxNode, calls: &mut usize) -> bool {
+    if node.kind == "typeArguments" {
+        return true;
+    }
+    if node.kind == "callSuffix" {
+        *calls += 1;
+    }
+    let operation = node.kind != "postfixUnaryOperation"
+        || node.children.first().is_some_and(|first| matches!(first.kind.as_str(), "callSuffix" | "memberAccessOperator"));
+    operation
+        && (node.children.len() <= 1 || READ_OR_CALL.contains(&node.kind.as_str()))
+        && node.children.iter().all(|child| is_plain(child, calls))
 }
 
 /// Whether `node` is a call whose method name ends in [`INLINE_SNAPSHOT`].
@@ -254,7 +354,8 @@ fn last_name(nodes: &[SyntaxNode]) -> Option<&str> {
     last_name(&last.children)
 }
 
-/// Like [`collect`] for the arguments of such a call, each written text left out as a gap.
+/// Like [`collect`] for the arguments of such a call, each written text as one token: equal texts
+/// keep a run together, different ones cut it, and no text reaches the minimum alone.
 fn collect_snapshot_arguments(
     node: &SyntaxNode,
     vocabulary: &Vocabulary,
@@ -262,13 +363,34 @@ fn collect_snapshot_arguments(
     tokens: &mut Vec<Token>,
 ) {
     if node.kind == "argument" && is_written_text(node) {
-        tokens.push(Token { value: GAP.to_owned(), span: node.span });
+        tokens.push(written_token(node, options));
     } else if node.kind == ARGUMENTS || node.kind == "argumentList" {
         for child in &node.children {
             collect_snapshot_arguments(child, vocabulary, options, tokens);
         }
     } else {
         collect(node, vocabulary, options, tokens);
+    }
+}
+
+fn written_token(node: &SyntaxNode, options: &DuplicateCodeOptions) -> Token {
+    let value = if options.ignore_literals {
+        LITERAL.to_owned()
+    } else {
+        let mut text = format!("{WRITTEN}{SEPARATOR}");
+        write_text(node, &mut text);
+        text
+    };
+    Token { value, span: node.span }
+}
+
+/// The text of the leaves of `node`, the spaces and line breaks of a template among them.
+fn write_text(node: &SyntaxNode, text: &mut String) {
+    if node.children.is_empty() {
+        text.push_str(node.fields.get(TEXT).map_or("", String::as_str));
+    }
+    for child in &node.children {
+        write_text(child, text);
     }
 }
 

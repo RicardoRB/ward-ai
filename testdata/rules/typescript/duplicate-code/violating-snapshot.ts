@@ -1,11 +1,17 @@
-test("renders the header of the page", () => {
-  const page = render({ title: "Home", items: [1, 2, 3], open: true });
-  const header = page.find("header").text().trim().toLowerCase();
-  expect(header).toMatchInlineSnapshot(`"home page with three items"`);
+test("renders", () => {
+  const page = render(1);
+  expect(page.head).toMatchInlineSnapshot(`"the head of the page"`);
+  const body = page.find("body");
+  expect(body).toMatchInlineSnapshot(`"the body of the page"`);
+  const foot = page.find("foot");
+  expect(foot).toMatchInlineSnapshot(`"the foot of the page"`);
 });
 
-test("renders the footer of the page", () => {
-  const page = render({ title: "Home", items: [1, 2, 3], open: true });
-  const header = page.find("header").text().trim().toLowerCase();
-  expect(header).toMatchInlineSnapshot(`"home page with three items"`);
+test("renders", () => {
+  const page = render(1);
+  expect(page.head).toMatchInlineSnapshot(`"the head of the page"`);
+  const body = page.find("body");
+  expect(body).toMatchInlineSnapshot(`"the body of the page"`);
+  const foot = page.find("foot");
+  expect(foot).toMatchInlineSnapshot(`"the foot of the page"`);
 });

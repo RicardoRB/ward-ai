@@ -1,8 +1,9 @@
 //! Every rule that a corpus measures is run by its corpus test. The engine has one run per scope
 //! (each file, the project, the summaries of the project, the tokens of the project), and a rule
 //! whose run a corpus test does not call reports nothing there, so its report says 0 findings and
-//! its precision is never measured. The test reads the sources of the corpus tests, so it needs no
-//! corpus.
+//! its precision is never measured; a rule that a corpus test leaves out of its selection has no
+//! row in its report. The test reads the sources of the corpus tests and the committed reports, so
+//! it needs no corpus.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -57,4 +58,38 @@ fn every_rule_that_a_corpus_measures_is_run_by_its_corpus_test() {
         }
     }
     assert!(missing.is_empty(), "rules that no corpus test runs: {missing:#?}");
+}
+
+/// The committed report of each language that has a corpus.
+const REPORTS: [(Language, &str); 8] = [
+    (Language::Java, "java"),
+    (Language::Kotlin, "kotlin"),
+    (Language::Python, "python"),
+    (Language::Swift, "swift"),
+    (Language::Rust, "rust"),
+    (Language::CSharp, "csharp"),
+    (Language::TypeScript, "typescript"),
+    (Language::JavaScript, "javascript"),
+];
+
+#[test]
+fn every_rule_that_a_corpus_measures_has_a_row_in_its_report() {
+    let benchmark = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/benchmark");
+    let (catalog, errors) = bundled_catalog();
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut missing = BTreeMap::new();
+    for (language, name) in REPORTS {
+        let report = fs::read_to_string(benchmark.join(format!("{name}-corpus-report.txt"))).expect("report");
+        let rows: BTreeSet<&str> = report.lines().filter_map(|line| line.split(" | ").find(|field| field.starts_with("ward:"))).collect();
+        let absent: Vec<&str> = catalog
+            .iter()
+            .filter(|rule| rule.covers(language) && (rule.category() == SECURITY || RulePreset::Strict.selects(rule)))
+            .map(|rule| rule.id())
+            .filter(|id| !rows.contains(id))
+            .collect();
+        if !absent.is_empty() {
+            missing.insert(name, absent);
+        }
+    }
+    assert!(missing.is_empty(), "rules with no row in the committed report: {missing:#?}");
 }

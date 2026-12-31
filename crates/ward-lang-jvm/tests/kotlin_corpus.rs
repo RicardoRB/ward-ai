@@ -55,7 +55,8 @@ fn rule_files() -> Vec<PathBuf> {
     JVM_RULE_FILES
         .iter()
         .map(|(name, _)| *name)
-        .filter(|name| name.contains("/kotlin/"))
+        // the duplicate code rules of Java and Kotlin share one file
+        .filter(|name| name.contains("/kotlin/") || name.ends_with("/duplication-jvm.toml"))
         .map(|name| repository().join("crates/ward-lang-jvm/resources").join(name))
         .collect()
 }
