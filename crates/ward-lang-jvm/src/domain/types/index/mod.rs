@@ -131,10 +131,11 @@ impl ProjectIndex {
         let read: Vec<(Dialect, &str, FileEntry)> =
             all.into_iter().zip(names).map(|((dialect, path, tree), names)| (dialect, path, entry::read(dialect, path, tree, names, &exists))).collect();
         let files: Vec<(&str, Dialect, &FileEntry)> = read.iter().map(|(dialect, path, entry)| (*path, *dialect, entry)).collect();
-        let written: HashMap<&str, &Vec<String>> = read.iter().map(|(_, path, entry)| (*path, &entry.written)).collect();
+        let mut written: HashMap<String, BTreeSet<String>> =
+            read.iter().map(|(_, path, entry)| ((*path).to_owned(), entry.written.iter().cloned().collect())).collect();
         let (classes, packages, opaque, callables) = assemble::project(library, &files);
         let sources = trees.into_iter().map(|(path, tree)| {
-            let written = Arc::new(written.get(path.as_str()).map(|names| names.iter().cloned().collect()).unwrap_or_default());
+            let written = Arc::new(written.remove(&path).unwrap_or_default());
             (path, Source { dialect: own, text: None, tree: Mutex::new(Some(tree)), written })
         });
         let sources = sources.collect();
