@@ -1,5 +1,36 @@
 module
   function parse @1:6
+  class Root @4:7
+  class Other @8:7
+  class Leaf @13:13
+  class Base @16:7
+  class Derived @19:13
   function @1:1
     block @1:28
+  class @4:1
+    function prepare @5:10
+    function start @6:10
+    function @5:5
+      block @5:27
+    function @6:5
+      block @6:25
+  class @8:1 open
+    function start @9:19
+    function @9:5
+      block @9:34
+  class @13:1
+    function close @14:17
+    function @14:5
+      block @14:32
+  class @16:1
+    function run @17:10
+    function @17:5
+      parameter value @17:19
+      block @17:36
+  class @19:1 open
+    function stop @20:19
+    function @20:5
+      block @20:33
 references
+  10:15 LoadError read -> unresolved open
+  20:41 LoadError read -> unresolved open

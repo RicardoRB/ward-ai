@@ -14,3 +14,8 @@ B1 [exit]
 graph gated(0)
 B0 [entry] -> B1
 B1 [exit]
+== scope(0)
+graph scope(0)
+B0 [declaration@21] -> B1
+  w:local
+B1 [exit]

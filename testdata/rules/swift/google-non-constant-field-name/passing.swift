@@ -15,3 +15,8 @@ class Backing {
     private let _monitors = 1
     let a = 2
 }
+class Build {
+    var gradle9_5_1 = 2
+    var level2_0 = 1
+}
+protocol Shape { var Side_count: Int { get } }

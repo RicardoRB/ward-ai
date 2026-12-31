@@ -23,3 +23,21 @@ func notAProcess(_ url: URL) {
   let task = Task()
   task.arguments = [query]
 }
+
+let toolFlags = ["long": "-l", "all": "-a"]
+
+enum ListMode: String {
+  case long = "-l"
+  case all = "-a"
+}
+
+func mappedArgument(_ url: URL) throws {
+  let option: String
+  switch url.query ?? "" {
+  case "long": option = "-l"
+  default: option = "-1"
+  }
+  let process = Process()
+  process.arguments = [option]
+  try process.run()
+}

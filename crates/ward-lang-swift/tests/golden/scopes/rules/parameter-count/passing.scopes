@@ -1,5 +1,6 @@
 module
   class Client @1:8
+  class Screen @11:13
   class @1:1
     function process @6:10
     function @2:5
@@ -14,6 +15,32 @@ module
       parameter fourth @6:55
       parameter fifth @6:68
       block @6:87
+  class @11:1 open
+    function draw @12:19
+    function @12:5
+      parameter a @12:24
+      parameter b @12:32
+      parameter c @12:40
+      parameter d @12:48
+      parameter e @12:56
+      parameter f @12:64
+      block @12:72
+    function @13:5
+      parameter a @13:19
+      parameter b @13:27
+      parameter c @13:35
+      parameter d @13:43
+      parameter e @13:51
+      parameter f @13:59
+      block @13:67
+    function @16:5
+      parameter a @16:27
+      parameter b @16:35
+      parameter c @16:43
+      parameter d @16:51
+      parameter e @16:59
+      parameter g @16:67
+      block @16:75
 references
   3:21 host read -> function parameter host @2:10
   7:16 first read -> function parameter first @6:18

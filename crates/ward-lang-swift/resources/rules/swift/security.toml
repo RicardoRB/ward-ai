@@ -25,10 +25,16 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "text-pattern"
-target = "lines"
-position = "match"
-pattern = '\bInsecure\.(MD5|SHA1)\b|\bCC_(MD5|SHA1)\b'
+check = "forbidden-node"
+kinds = ["declaration_identifier", "postfix_expression", "type_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal", "attribute"]
+shape = [
+  "(attribute .. (^ #CC_MD5|CC_SHA1) ..)",
+  "(attribute .. (& (^ #Insecure) (^ #MD5|SHA1)) ..)",
+  "(declaration_identifier #CC_MD5|CC_SHA1)",
+  "(postfix_expression (| #Insecure (postfix_expression _ '.' #Insecure)) '.' #MD5|SHA1)",
+  "(type_identifier (type_name #Insecure) '.' (| #MD5|SHA1 (type_identifier #MD5|SHA1 ..)))",
+  "(| Interpolated_string_literal/\\\\#*\\((.|\\n)*\\b(Insecure\\.(MD5|SHA1)|CC_(MD5|SHA1))\\b/ Static_string_literal/\\\\#+\\((.|\\n)*\\b(Insecure\\.(MD5|SHA1)|CC_(MD5|SHA1))\\b/ Multiline_string_literal/\\\\#*\\((.|\\n)*\\b(Insecure\\.(MD5|SHA1)|CC_(MD5|SHA1))\\b/)",
+]
 message = "MD5 and SHA-1 are broken hashes; use SHA-256 or stronger, and a password hash for passwords"
 '''
 
@@ -40,10 +46,19 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "text-pattern"
-target = "lines"
-position = "match"
-pattern = '\bkCCAlgorithm(DES|3DES|RC2|RC4)\b'
+check = "forbidden-node"
+kinds = ["declaration_identifier", "Interpolated_string_literal", "Static_string_literal", "Multiline_string_literal", "attribute"]
+shape = [
+  "(attribute .. (^ #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4) ..)",
+  "(declaration_identifier #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4)",
+  "(| Interpolated_string_literal/\\\\#*\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/ Static_string_literal/\\\\#+\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/ Multiline_string_literal/\\\\#*\\((.|\\n)*\\bkCCAlgorithm(DES|3DES|RC2|RC4)\\b/)",
+]
+# a comparison that only refuses the algorithm, with a branch that throws, uses nothing
+every-ancestor-kinds = ["if_statement", "guard_statement"]
+every-ancestor-not-shape = [
+  "(if_statement 'if' (expression (prefix_expression (postfix_expression @chain)) (binary_expressions (binary_expression (binary_operator (operator_ (operator_head '=') (operator_character (operator_head '=')))) (| #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4 (postfix_expression #CCAlgorithm|UInt32|Int (function_call_argument_clause '(' #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4 ')')))))) (code_block '{' (control_transfer_statement throw_statement) '}'))",
+  "(guard_statement 'guard' (expression (prefix_expression (postfix_expression @chain)) (binary_expressions (binary_expression (binary_operator (operator_ (operator_head '!') (operator_character (operator_head '=')))) (| #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4 (postfix_expression #CCAlgorithm|UInt32|Int (function_call_argument_clause '(' #kCCAlgorithmDES|kCCAlgorithm3DES|kCCAlgorithmRC2|kCCAlgorithmRC4 ')')))))) 'else' (code_block '{' (control_transfer_statement throw_statement) '}'))",
+]
 message = "this CommonCrypto algorithm is broken; use AES-GCM from CryptoKit"
 '''
 

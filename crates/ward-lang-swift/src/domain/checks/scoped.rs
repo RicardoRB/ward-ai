@@ -3,6 +3,7 @@
 //! them. The patterns spell out Java's ASCII `\s` and `\w`.
 use super::trees::{child, descendants, has_token, leaves, token, utf8_offset};
 use regex::Regex;
+use std::cell::OnceCell;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -47,22 +48,56 @@ impl RuleCheck for UnusedClosureParameter {
         Vec::new()
     }
 
-    fn matches_viewed(&self, _root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
+    fn matches_viewed(&self, root: &SyntaxNode, _unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
         let scopes = view.scopes();
+        let closures = OnceCell::new();
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| scope.kind == ScopeKind::Lambda)
             .flat_map(|scope| scope.bindings.iter())
             .filter(|binding| is_unused_parameter(binding, scopes))
+            .filter(|binding| !read_as_another_spelling(closures.get_or_init(|| descendants(root, "closure_expression")), binding))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.clone()))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
         found
     }
+}
+
+/// The name without the `$` of a projected value and the backticks of an escaped identifier.
+fn bare(name: &str) -> &str {
+    name.trim_start_matches('$').trim_matches('`')
+}
+
+/// Whether the closure that declares `binding` reads it under another spelling, which the scopes do
+/// not resolve: `$name` read as `name` or `$name`, `` `name` `` read as `name`, or the reverse.
+fn read_as_another_spelling(closures: &[&SyntaxNode], binding: &Binding) -> bool {
+    let at = binding.declaration.start_offset();
+    // the closures are in document order, so the last one that starts before the name and holds it
+    // is the one that declares it
+    let before = closures.partition_point(|closure| closure.span.start_offset() <= at);
+    let Some(closure) = closures[..before].iter().rfind(|closure| at < closure.span.end_offset()) else { return false };
+    let tokens: Vec<(&str, usize)> = leaves(closure).into_iter().filter_map(|leaf| Some((token(leaf)?, leaf.span.start_offset()))).collect();
+    let projected = binding.name.starts_with('$');
+    // a closure inside that names the same parameter reads its own
+    let rebinding: Vec<&&SyntaxNode> = closures[before..]
+        .iter()
+        .take_while(|inner| inner.span.start_offset() < closure.span.end_offset())
+        .filter(|inner| {
+            child(inner, "closure_signature")
+                .is_some_and(|signature| leaves(signature).into_iter().filter_map(token).any(|name| bare(name) == bare(&binding.name)))
+        })
+        .collect();
+    let own = |offset: usize| rebinding.iter().any(|inner| inner.span.start_offset() <= offset && offset < inner.span.end_offset());
+    tokens.iter().enumerate().any(|(index, &(name, offset))| {
+        let member = index > 0 && tokens[index - 1].0 == ".";
+        let label = tokens.get(index + 1).is_some_and(|next| next.0 == ":");
+        offset != at && !own(offset) && !member && !label && bare(name) == bare(&binding.name) && (projected || name != binding.name)
+    })
 }
 
 /// `swift-hidden-field`: a local variable, constant or parameter, other than an initializer
@@ -83,14 +118,13 @@ impl RuleCheck for HiddenField {
             return Vec::new();
         };
         let scopes = view.scopes();
-        let statics = static_members(root);
+        let statics = Statics::of(root);
         let rebound = same_name_bindings(root);
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
-            .flat_map(|scope| scope.bindings.iter().filter(move |binding| hides(binding, scope, scopes, unit)))
-            .filter(|binding| !statics.iter().any(|(start, end)| (*start..*end).contains(&binding.declaration.start_offset())))
+            .flat_map(|scope| scope.bindings.iter().filter(|binding| hides(binding, scope, scopes, unit, &statics)))
             .filter(|binding| !rebound.contains(&binding.declaration.start_offset()))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.replace("{value}", &binding.name)))
             .collect();
@@ -124,33 +158,65 @@ fn unwraps(initializer: &SyntaxNode, name: &str) -> bool {
     matches!(tokens.as_slice(), ["=", only] | ["=", "self", ".", only] if *only == name)
 }
 
-/// The offsets of the `static` and `class` members: no instance property is in scope there, so
-/// nothing a local or parameter of theirs is named like is hidden.
-fn static_members(root: &SyntaxNode) -> Vec<(usize, usize)> {
-    [("function_declaration", "function_head"), ("variable_declaration", "variable_declaration_head")]
-        .into_iter()
-        .flat_map(|(kind, head)| descendants(root, kind).into_iter().map(move |node| (node, head)))
-        .filter(|(node, head)| {
-            node.children.iter().find(|child| child.kind == *head).is_some_and(|head| has_token(head, "static") || has_token(head, "class"))
-        })
-        .map(|(node, _)| (node.span.start_offset(), node.span.end_offset()))
-        .collect()
+/// The `static` and `class` members of a file. Only a property of the same level as the code is in
+/// scope unqualified: a static one in a static member, an instance one elsewhere.
+struct Statics {
+    /// The spans of the static functions and properties, the code that runs with no instance.
+    spans: Vec<(usize, usize)>,
+    /// The offsets of the names that the static properties declare.
+    names: HashSet<usize>,
 }
 
-fn hides(binding: &Binding, scope: &Scope, scopes: &UnitScopes, unit: &SourceUnit) -> bool {
+impl Statics {
+    fn of(root: &SyntaxNode) -> Self {
+        let members: Vec<(&str, &SyntaxNode)> = [
+            ("function_declaration", "function_head"),
+            ("variable_declaration", "variable_declaration_head"),
+            ("constant_declaration", "constant_declaration"),
+        ]
+        .into_iter()
+        .flat_map(|(kind, head)| descendants(root, kind).into_iter().map(move |node| (head, node)))
+        .filter(|(head, node)| {
+            let head = node.children.iter().find(|child| child.kind == *head).unwrap_or(node);
+            child(head, "declaration_modifiers").is_some_and(|all| has_token(all, "static") || has_token(all, "class"))
+        })
+        .collect();
+        Self {
+            spans: members.iter().map(|(_, node)| (node.span.start_offset(), node.span.end_offset())).collect(),
+            names: members
+                .iter()
+                .filter(|(head, _)| *head != "function_head")
+                .flat_map(|(_, node)| descendants(node, "declaration_identifier"))
+                .map(|name| name.span.start_offset())
+                .collect(),
+        }
+    }
+
+    /// Whether the code at `offset`, a member of the type `type_` or inside one, is static.
+    fn code_at(&self, offset: usize, type_: &Scope) -> bool {
+        self.spans.iter().any(|(start, end)| *start >= type_.span.start_offset() && (*start..*end).contains(&offset))
+    }
+}
+
+fn hides(binding: &Binding, scope: &Scope, scopes: &UnitScopes, unit: &SourceUnit, statics: &Statics) -> bool {
     let parameter = binding.kind == BindingKind::Parameter;
     let local = parameter || matches!(binding.kind, BindingKind::Variable | BindingKind::Constant);
     let initializer = scope.kind == ScopeKind::Function && looking_at(INITIALIZER.as_ref(), scope, unit);
-    local && !(parameter && initializer) && has_member(scope, &binding.name, scopes)
+    local && !(parameter && initializer) && has_member(scope, binding, scopes, statics)
 }
 
-fn has_member(scope: &Scope, name: &str, scopes: &UnitScopes) -> bool {
+fn has_member(scope: &Scope, binding: &Binding, scopes: &UnitScopes, statics: &Statics) -> bool {
     let mut ancestor = scopes.parent(scope);
     while let Some(current) = ancestor.filter(|current| current.kind != ScopeKind::Class) {
         ancestor = scopes.parent(current);
     }
     ancestor.is_some_and(|type_| {
-        type_.bindings.iter().any(|member| matches!(member.kind, BindingKind::Variable | BindingKind::Constant) && member.name == name)
+        let static_code = statics.code_at(binding.declaration.start_offset(), type_);
+        type_.bindings.iter().any(|member| {
+            matches!(member.kind, BindingKind::Variable | BindingKind::Constant)
+                && member.name == binding.name
+                && statics.names.contains(&member.declaration.start_offset()) == static_code
+        })
     })
 }
 

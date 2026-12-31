@@ -9,3 +9,36 @@ B0 [return_statement@3] -> B1
   s:param fifth @#parameter(0)
   s:param sixth @#parameter(0)
 B1 [exit]
+== Root#init(6)
+graph Root#init(6)
+B0 [entry] -> B1
+  p:a p:b p:c p:d p:e p:f
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param f @#parameter(0)
+B1 [exit]
+== Root#init(6)
+graph Root#init(6)
+B0 [entry] -> B1
+  p:a p:b p:c p:d p:e p:g
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param g @#parameter(0)
+B1 [exit]
+== Root#draw(6)
+graph Root#draw(6)
+B0 [entry] -> B1
+  p:a p:b p:c p:d p:e p:f
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param f @#parameter(0)
+B1 [exit]

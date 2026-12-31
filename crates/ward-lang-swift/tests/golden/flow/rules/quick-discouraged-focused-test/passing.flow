@@ -1,0 +1,7 @@
+== fit(2)
+graph fit(2)
+B0 [entry] -> B1
+  p:data p:completion
+  s:param data @#parameter(0)
+  s:param completion @#parameter(0)
+B1 [exit]

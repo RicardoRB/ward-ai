@@ -2,7 +2,25 @@ module
   constant enabled @1:5
   constant names @2:5
   constant ward1032_0 @4:5
+  constant defaults @5:5
+  variable computed @6:5
+  constant list @7:5
+  class Child @8:7
+  block @6:20
+  class @8:1 open
+    variable observed @9:18
+    variable stored @12:18
+    block @9:34
+      lambda @10:16 open
+    block @13:13
+    function @14:9
+      parameter newValue @14:9
+      block @14:13
 references
   1:5 enabled write -> module constant enabled @1:5
   2:5 names write -> module constant names @2:5
   4:5 ward1032_0 write -> module constant ward1032_0 @4:5
+  5:5 defaults write -> module constant defaults @5:5
+  5:16 Config read -> unresolved
+  7:5 list write -> module constant list @7:5
+  10:9 didSet read -> unresolved open

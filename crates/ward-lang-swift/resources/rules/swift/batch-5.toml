@@ -97,6 +97,10 @@ kinds = ["import_declaration"]
 shape = [
   "(import_declaration .. (import_path (import_path_identifier (declaration_identifier Identifier/^_/)) ..))",
 ]
+# no public module stands for this one
+not-shape = [
+  "(import_declaration .. (import_path (import_path_identifier (declaration_identifier #_Differentiation)) ..))",
+]
 message = "this module name starts with an underscore, so the toolchain keeps it for its own use; import the public module instead"
 '''
 

@@ -2,9 +2,33 @@ module
   constant a @1:5
   constant b @2:5
   constant ward1032_0 @4:5
+  constant c @5:5
+  constant d @6:5
+  constant e @7:5
+  constant f @8:5
+  constant g @9:5
+  constant h @10:5
+  lambda @6:29 open
+  lambda @7:35 open
 references
   1:5 a write -> module constant a @1:5
   1:9 myList read -> unresolved
   2:5 b write -> module constant b @2:5
   2:9 myList read -> unresolved
   4:5 ward1032_0 write -> module constant ward1032_0 @4:5
+  5:5 c write -> module constant c @5:5
+  5:9 names read -> unresolved
+  5:37 isShort read -> unresolved
+  6:5 d write -> module constant d @6:5
+  6:9 names read -> unresolved
+  6:31 $0 read -> unresolved open
+  6:37 current read -> unresolved open
+  7:5 e write -> module constant e @7:5
+  7:9 names read -> unresolved
+  7:37 $0 read -> unresolved open
+  8:5 f write -> module constant f @8:5
+  8:9 names read -> unresolved
+  9:5 g write -> module constant g @9:5
+  9:9 names read -> unresolved
+  10:5 h write -> module constant h @10:5
+  10:9 names read -> unresolved

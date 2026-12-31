@@ -1,7 +1,28 @@
 module
   class Screen @1:7
   constant ward1032_0 @5:5
+  class App @6:8
+  class Owning @21:10
   class @1:1
     variable delegate @2:14
+  class @6:1
+    variable appDelegate @7:57
+    variable macDelegate @8:39
+    variable onDelegate @9:9
+    variable makeDelegate @10:9
+    variable computedDelegate @11:9
+    variable delegateNotified @12:9
+    variable listener @13:9
+    function attach @15:10
+    block @11:43
+    function @15:5
+      block @15:19
+        variable delegate @16:13
+        lambda @18:13 open
+          variable innerDelegate @18:19
+  class @21:1 open
 references
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  17:9 delegate write -> block variable delegate @16:13
+  17:20 Screen read -> module class Screen @1:7
+  18:9 run read -> unresolved

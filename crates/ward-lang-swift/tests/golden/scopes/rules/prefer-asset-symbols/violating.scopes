@@ -1,5 +1,12 @@
 module
   constant icon @1:5
+  constant fire @2:5
+  constant tint @3:5
 references
   1:5 icon write -> module constant icon @1:5
   1:12 UIImage read -> unresolved
+  2:5 fire write -> module constant fire @2:5
+  2:12 UIImage read -> unresolved
+  2:39 bundle read -> unresolved
+  3:5 tint write -> module constant tint @3:5
+  3:12 UIColor read -> unresolved

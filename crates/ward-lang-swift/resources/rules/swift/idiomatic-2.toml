@@ -29,7 +29,8 @@ kinds = ["enum_case_pattern"]
 shape = [
   "(enum_case_pattern .. (tuple_pattern '(' (tuple_pattern_element_list (value_binding_pattern 'let'|'var' Identifier) ',' (| (value_binding_pattern 'let'|'var' Identifier) (tuple_pattern_element_list (value_binding_pattern 'let'|'var' Identifier) ..)) ..) ..))",
 ]
-
+# `case let` or `case var` cannot say both
+not-shape = ["(& (^ (value_binding_pattern 'let' ..)) (^ (value_binding_pattern 'var' ..)))"]
 message = "combine the pattern matching keywords before the case pattern"
 '''
 

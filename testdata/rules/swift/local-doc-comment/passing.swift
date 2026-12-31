@@ -17,3 +17,7 @@ func outer() {
     func inner() {}
     inner()
 }
+func blank() {
+    let a = 1 /**/
+    print(a)
+}

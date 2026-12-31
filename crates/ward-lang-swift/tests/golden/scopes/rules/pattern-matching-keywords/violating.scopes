@@ -7,7 +7,21 @@ module
         constant a @3:19
         constant b @3:26
       block @4:5
+  block @8:1
+    variable i @8:16
+    variable j @8:23
+  block @9:1
+    constant i @9:15
+    constant j @9:22
+    constant k @9:29
+  block @10:1
 references
   2:12 x read -> function parameter x @1:8
   3:19 a write -> block constant a @3:19
   3:26 b write -> block constant b @3:26
+  7:8 pair read -> unresolved
+  8:16 i write -> block variable i @8:16
+  8:23 j write -> block variable j @8:23
+  9:15 i write -> block constant i @9:15
+  9:22 j write -> block constant j @9:22
+  9:29 k write -> block constant k @9:29

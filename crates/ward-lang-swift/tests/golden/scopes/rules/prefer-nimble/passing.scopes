@@ -1,6 +1,11 @@
 module
   constant ward1032_0 @3:5
+  constant kind @4:5
 references
   1:1 expect read -> unresolved
   1:8 value read -> unresolved
   3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  4:5 kind write -> module constant kind @4:5
+  4:12 XCTAssertionKind read -> unresolved
+  5:1 XCTAssertSnapshot read -> unresolved
+  5:19 view read -> unresolved

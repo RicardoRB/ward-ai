@@ -144,6 +144,7 @@ fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyErr
         ignore: body.optional_strings("ignore")?,
         ignore_contexts: body.optional_strings("ignore-contexts")?,
         not_enclosing_shapes: shapes(body, "not-enclosing-shape")?,
+        not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         max_repeats,
         min_length: body.integer_or("min-length", 0)?,
         message: body.required("message")?,
@@ -252,7 +253,8 @@ fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltChe
         pattern(body, "pattern")?,
         body.required("message")?,
         regex(body, "exempt-attribute")?,
-    )))
+    )
+    .without_shapes(shapes(body, "not-shape")?)))
 }
 
 /// The one character of the `escape` key, if the body has it.
@@ -351,6 +353,7 @@ fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, Bod
         header_before: body.optional_strings("header-before")?,
         header_pattern: regex(body, "header-pattern")?,
         documented_files: body.optional_strings("documented-files")?,
+        allow_byte_order_mark: body.boolean_or("allow-byte-order-mark", false)?,
     };
     Ok(unit(TextMatchCheck::new(
         filter(body, table.clone())?,

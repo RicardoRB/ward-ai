@@ -79,3 +79,9 @@ extension LaterTests {
 }
 
 class LaterTests: XCTestCase {}
+
+struct Totals {
+    @Testing.Test func adds() {
+        check(count * 3600)
+    }
+}

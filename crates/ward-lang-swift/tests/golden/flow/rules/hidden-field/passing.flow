@@ -77,3 +77,21 @@ B0 [expression@69] -> B1
   s:param shouldDisplay @#parameter(0)
   s:write abstract@this(1)
 B1 [exit]
+== Registry#read(1)
+graph Registry#read(1)
+B0 [declaration@78, return_statement@79] -> B1
+  p:limit r:limit w:shared r:shared
+  s:param limit @#parameter(0)
+B1 [exit]
+== Registry#make(1)
+graph Registry#make(1)
+B0 [return_statement@88] -> B1
+  p:capacity r:capacity
+  s:param capacity @#parameter(0)
+  s:call Registry(capacity:)(1)
+B1 [exit]
+== Registry.Probe#run(0)
+graph Registry.Probe#run(0)
+B0 [expression@86] -> B1
+  s:call print(1)
+B1 [exit]

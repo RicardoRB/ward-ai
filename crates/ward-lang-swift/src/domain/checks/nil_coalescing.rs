@@ -51,7 +51,7 @@ fn texts(node: &SyntaxNode) -> Vec<&str> {
 /// The left operand of the operation at `index`. `??` is right associative, and only assignment and
 /// the conditional operator bind more loosely, so after any of the three the operand before is the
 /// whole left side; after another operator it is part of a larger expression.
-fn left_operand<'a>(expression: &'a SyntaxNode, operations: &'a [SyntaxNode], index: usize) -> Option<&'a SyntaxNode> {
+pub(super) fn left_operand<'a>(expression: &'a SyntaxNode, operations: &'a [SyntaxNode], index: usize) -> Option<&'a SyntaxNode> {
     let Some(previous) = index.checked_sub(1).map(|i| &operations[i]) else { return child(expression, "prefix_expression") };
     let looser = child(previous, "conditional_operator").is_some() || matches!(operator(previous).as_slice(), ["?", "?"] | ["="]);
     looser.then(|| child(previous, "prefix_expression")).flatten()
@@ -68,6 +68,11 @@ fn optionality(declarations: &Declarations<'_>, read: Read, lhs: &SyntaxNode) ->
     if postfix.kind != "postfix_expression" {
         return Optionality::Unknown;
     }
+    postfix_optionality(declarations, read, postfix)
+}
+
+/// [`optionality`] of a `postfix_expression`.
+pub(super) fn postfix_optionality(declarations: &Declarations<'_>, read: Read, postfix: &SyntaxNode) -> Optionality {
     match postfix.children.as_slice() {
         [primary] if parenthesized(primary).is_some() => {
             parenthesized(primary).map_or(Optionality::Unknown, |inner| optionality(declarations, read, inner))
@@ -111,7 +116,7 @@ fn call(declarations: &Declarations<'_>, read: Read, callee: &SyntaxNode, argume
 }
 
 /// The receiver and the member name of `name.member` or `self.name.member`.
-fn member(postfix: &SyntaxNode) -> Option<(Name<'_>, &str)> {
+pub(super) fn member(postfix: &SyntaxNode) -> Option<(Name<'_>, &str)> {
     match postfix.children.as_slice() {
         [receiver, dot, identifier] if token(dot) == Some(".") => {
             let member = leaves(identifier).first().and_then(|leaf| token(leaf))?;
@@ -138,7 +143,7 @@ pub(super) struct Name<'a> {
     pub(super) on_self: bool,
 }
 
-fn named(node: &SyntaxNode) -> Option<Name<'_>> {
+pub(super) fn named(node: &SyntaxNode) -> Option<Name<'_>> {
     match texts(node).as_slice() {
         [text] if leaves(node).len() == 1 => Some(Name { text, on_self: false }),
         ["self", ".", text] => Some(Name { text, on_self: true }),

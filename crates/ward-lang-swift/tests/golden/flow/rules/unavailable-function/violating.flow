@@ -3,3 +3,22 @@ graph notReady(0)
 B0 [expression@2] -> B1
   s:call fatalError(1)
 B1 [exit]
+== Current#control(0)
+graph Current#control(0)
+B0 [expression@5] -> B1
+  s:call fatalError(0)
+B1 [exit]
+== Ageing#use(0)
+graph Ageing#use(0)
+B0 [expression@9] -> B1
+  s:call fatalError(0)
+B1 [exit]
+== Holder#gone(0)
+graph Holder#gone(0)
+B0 [entry] -> B1
+B1 [exit]
+== Holder#use(0)
+graph Holder#use(0)
+B0 [expression@14] -> B1
+  s:call fatalError(0)
+B1 [exit]

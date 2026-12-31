@@ -32,7 +32,7 @@ pub fn is_doc(item: &SyntaxNode) -> bool {
     let text = token(item).unwrap_or("");
     item.kind == "comment"
         && ((text.starts_with("///") && !text.starts_with("////"))
-            || (text.starts_with("/**") && !text.starts_with("/***")))
+            || (text.starts_with("/**") && !text.starts_with("/***") && text != "/**/"))
 }
 
 /// `swift-trailing-comment`: a comment that follows code on its line.

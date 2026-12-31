@@ -15,6 +15,8 @@ pub struct LiteralCheck {
     /// Shapes of which the node that encloses a literal must match none: such a literal is allowed. The node
     /// that encloses it is its nearest ancestor with more than one child, the wrappers around the literal skipped.
     pub not_enclosing_shapes: Vec<Shape>,
+    /// Shapes that no ancestor of a literal may have: such a literal is allowed.
+    pub not_ancestor_shapes: Vec<Shape>,
     /// Report a text only when it occurs more often than this; none reports every literal.
     pub max_repeats: Option<usize>,
     /// Shorter literals, quotes left out, are allowed.
@@ -29,6 +31,7 @@ impl LiteralCheck {
         self.ignore.contains(&value)
             || content_length(&value) < self.min_length
             || visit.ancestors.iter().any(|a| self.ignore_contexts.contains(a.kind.as_str()))
+            || visit.ancestors.iter().any(|a| self.not_ancestor_shapes.iter().any(|shape| shape.matches(a)))
             || enclosing(visit).is_some_and(|node| self.not_enclosing_shapes.iter().any(|shape| shape.matches(node)))
     }
 

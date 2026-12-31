@@ -10,7 +10,7 @@ use ward_analysis_api::domain::scope::{BindingKind, NameReference, ReferenceAcce
 
 /// The accesses of one body.
 pub struct ScopedAccesses {
-    references: Vec<NameReference>,
+    references: Vec<(usize, NameReference)>,
     body: Span,
     nested: Vec<Span>,
     write_ends: HashMap<usize, usize>,
@@ -27,7 +27,8 @@ impl ScopedAccesses {
         write_ends: HashMap<usize, usize>,
     ) -> Self {
         Self {
-            references: scopes.references().to_vec(),
+            // only those of this body's own names: every body of a file builds one of these
+            references: by_start(scopes, &body),
             body,
             nested,
             write_ends,
@@ -96,15 +97,31 @@ impl ScopedAccesses {
 
 impl VariableAccesses for ScopedAccesses {
     fn of(&self, node: &SyntaxNode) -> Vec<VariableAccess> {
-        let mut found: Vec<(usize, VariableAccess)> = self
-            .references
+        // asked for many nodes of a body: only the references that start within the node are read
+        let first = self.references.partition_point(|(_, r)| r.span.start_offset() < node.span.start_offset());
+        let mut found: Vec<((usize, usize), VariableAccess)> = self.references[first..]
             .iter()
-            .filter(|r| covers(&node.span, &r.span) && self.is_local(r))
-            .filter_map(|r| self.ordered_access(r))
+            .take_while(|(_, r)| r.span.start_offset() <= node.span.end_offset())
+            .filter(|(_, r)| covers(&node.span, &r.span) && self.is_local(r))
+            .filter_map(|(at, r)| self.ordered_access(r).map(|(key, access)| ((key, *at), access)))
             .collect();
         found.sort_by_key(|(key, _)| *key);
         found.into_iter().map(|ordered| ordered.1).collect()
     }
+}
+
+/// The references to what `body` declares, by where they start, each with its place in the file's
+/// list, which orders accesses that take effect at one offset.
+fn by_start(scopes: &UnitScopes, body: &Span) -> Vec<(usize, NameReference)> {
+    let mut found: Vec<(usize, NameReference)> = scopes
+        .references()
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.resolved.as_ref().is_some_and(|binding| covers(body, &binding.declaration)))
+        .map(|(at, r)| (at, r.clone()))
+        .collect();
+    found.sort_by_key(|(_, r)| r.span.start_offset());
+    found
 }
 
 /// Whether `inner` lies within `outer`.

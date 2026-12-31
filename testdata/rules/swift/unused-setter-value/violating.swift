@@ -43,3 +43,14 @@ struct Loose {
         set {}
     }
 }
+class Gauge: Meter {
+    var level: Int {
+        get { 1 }
+        set {}
+    }
+    override func reset() {}
+    var mark: Int {
+        get { 1 }
+        set {}
+    }
+}

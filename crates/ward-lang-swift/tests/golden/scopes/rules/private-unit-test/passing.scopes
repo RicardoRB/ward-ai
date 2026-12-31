@@ -2,6 +2,11 @@ module
   class ParserTests @1:7
   class T @6:13
   constant ward1032_0 @11:5
+  class Hidden @12:21
+  class Exposed @15:7
+  class Value @18:8
+  class Standalone @21:13
+  function testHelper @24:14
   class @1:1
     function testParses @2:10
     function helper @3:18
@@ -17,6 +22,24 @@ module
     function @8:5
       parameter project @8:28
       block @8:40
+  class @12:1 open
+    function testOne @13:24
+    function @13:5
+      block @13:34
+  class @15:1 open
+    function testTwo @16:24
+    function @16:5
+      block @16:34
+  class @18:1
+    function testValue @19:18
+    function @19:5
+      block @19:30
+  class @21:1
+    function testValue @22:18
+    function @22:5
+      block @22:30
+  function @24:1
+    block @24:27
 references
   7:37 URL read -> unresolved open
   11:5 ward1032_0 write -> module constant ward1032_0 @11:5

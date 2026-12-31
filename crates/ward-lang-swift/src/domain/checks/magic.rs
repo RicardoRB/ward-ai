@@ -2,7 +2,7 @@
 //! a number literal other than 0, 1, 100 and the configured ones, outside test classes and suites,
 //! enum raw values, compilation conditions, `#Preview`, tuples of literals, the value of an
 //! initializer or default argument, a shift operand and a color component.
-use super::trees::{child, compact, descendants, text_of, token};
+use super::trees::{attribute_name, child, compact, descendants, text_of, token};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -392,7 +392,7 @@ fn collect_functions<'n>(node: &'n SyntaxNode, out: &mut Vec<&'n SyntaxNode>) {
 fn has_attribute(declaration: &SyntaxNode, name: &str) -> bool {
     let owner = child(declaration, "function_head").unwrap_or(declaration);
     child(owner, "attributes").is_some_and(|attributes| {
-        descendants(attributes, "attribute").iter().any(|attribute| child(attribute, "attribute_name").is_some_and(|found| compact(found) == name))
+        descendants(attributes, "attribute").iter().any(|attribute| child(attribute, "attribute_name").is_some_and(|found| attribute_name(found) == name))
     })
 }
 

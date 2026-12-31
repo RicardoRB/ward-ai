@@ -4,6 +4,14 @@ module
   function remove @9:6
   function openHandle @14:6
   function load @20:6
+  function onlyTheSlash @25:6
+  function bothNeedNotHold @31:6
+  function elementsOfAList @37:6
+  function dotsAreAllowed @43:6
+  function decodedAfterTest @49:6
+  function decodedThroughLet @55:6
+  function parsedAsAddress @63:6
+  function besideAnother @70:6
   function @3:1
     parameter url @3:13
     parameter base @3:23
@@ -23,6 +31,54 @@ module
     parameter url @20:13
     block @20:40
       constant name @21:7
+  function @25:1
+    parameter url @25:21
+    block @25:40
+      constant name @26:7
+      block @27:3
+        block @27:25
+  function @31:1
+    parameter url @31:24
+    block @31:43
+      constant name @32:7
+      block @33:3
+        block @33:48
+  function @37:1
+    parameter url @37:24
+    block @37:43
+      constant parts @38:7
+      block @39:3
+        block @39:50
+  function @43:1
+    parameter url @43:23
+    block @43:42
+      constant name @44:7
+      lambda @45:25 open
+      block @45:67
+  function @49:1
+    parameter url @49:25
+    block @49:44
+      constant raw @50:7
+      block @51:54
+  function @55:1
+    parameter url @55:26
+    block @55:45
+      constant raw @56:7
+      constant joined @58:7
+      constant decoded @59:7
+      block @57:54
+  function @63:1
+    parameter url @63:24
+    block @63:43
+      constant raw @64:7
+      constant file @66:7
+      block @65:54
+  function @70:1
+    parameter url @70:22
+    parameter link @70:32
+    block @70:52
+      constant raw @71:7
+      block @72:54
 references
   4:7 name write -> block constant name @4:7
   4:14 URLComponents read -> unresolved
@@ -47,3 +103,59 @@ references
   21:33 url read -> function parameter url @20:13
   22:14 String read -> unresolved
   22:57 name read -> block constant name @21:7
+  26:7 name write -> block constant name @26:7
+  26:14 url read -> function parameter url @25:21
+  27:6 name read -> block constant name @26:7
+  28:10 FileManager read -> unresolved
+  28:62 name read -> block constant name @26:7
+  32:7 name write -> block constant name @32:7
+  32:14 url read -> function parameter url @31:24
+  33:6 name read -> block constant name @32:7
+  33:28 name read -> block constant name @32:7
+  34:10 FileManager read -> unresolved
+  34:62 name read -> block constant name @32:7
+  38:7 parts write -> block constant parts @38:7
+  38:16 url read -> function parameter url @37:24
+  39:6 parts read -> block constant parts @38:7
+  39:29 parts read -> block constant parts @38:7
+  40:10 FileManager read -> unresolved
+  40:62 parts read -> block constant parts @38:7
+  44:7 name write -> block constant name @44:7
+  44:14 url read -> function parameter url @43:23
+  45:9 name read -> block constant name @44:7
+  45:27 $0 read -> unresolved open
+  45:42 $0 read -> unresolved open
+  46:10 FileManager read -> unresolved
+  46:62 name read -> block constant name @44:7
+  50:7 raw write -> block constant raw @50:7
+  50:13 url read -> function parameter url @49:25
+  51:10 raw read -> block constant raw @50:7
+  51:30 raw read -> block constant raw @50:7
+  52:10 FileManager read -> unresolved
+  52:62 raw read -> block constant raw @50:7
+  56:7 raw write -> block constant raw @56:7
+  56:13 url read -> function parameter url @55:26
+  57:10 raw read -> block constant raw @56:7
+  57:30 raw read -> block constant raw @56:7
+  58:7 joined write -> block constant joined @58:7
+  58:31 raw read -> block constant raw @56:7
+  59:7 decoded write -> block constant decoded @59:7
+  59:17 joined read -> block constant joined @58:7
+  60:10 FileManager read -> unresolved
+  60:47 decoded read -> block constant decoded @59:7
+  64:7 raw write -> block constant raw @64:7
+  64:13 url read -> function parameter url @63:24
+  65:10 raw read -> block constant raw @64:7
+  65:30 raw read -> block constant raw @64:7
+  66:7 file write -> block constant file @66:7
+  66:14 URL read -> unresolved
+  66:48 raw read -> block constant raw @64:7
+  67:10 FileManager read -> unresolved
+  67:47 file read -> block constant file @66:7
+  71:7 raw write -> block constant raw @71:7
+  71:13 url read -> function parameter url @70:22
+  72:10 raw read -> block constant raw @71:7
+  72:30 raw read -> block constant raw @71:7
+  73:10 FileManager read -> unresolved
+  73:47 raw read -> block constant raw @71:7
+  73:47 link read -> function parameter link @70:32

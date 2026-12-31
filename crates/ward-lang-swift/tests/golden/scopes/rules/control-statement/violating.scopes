@@ -1,11 +1,39 @@
 module
   function check @1:6
+  function closures @7:6
+  function pick @16:6
   function @1:1
     parameter flag @1:12
     block @1:24
       block @2:5
         block @2:15
+  function @7:1
+    parameter values @7:15
+    parameter flag @7:30
+    block @7:42
+      block @8:5
+        lambda @8:32 open
+        block @8:45
+      block @9:5
+        lambda @9:29 open
+        block @9:38
+      block @10:23
+      block @12:5
+  function @16:1
+    parameter table @16:11
+    block @16:31
+      block @17:5
+        lambda @17:15 open
+        block @17:33
 references
   2:9 flag read -> function parameter flag @1:12
   3:9 print read -> unresolved
   3:15 flag read -> function parameter flag @1:12
+  8:9 values read -> function parameter values @7:15
+  8:34 $0 read -> unresolved open
+  9:12 check read -> module function check @1:6
+  9:18 values read -> function parameter values @7:15
+  9:31 $0 read -> unresolved open
+  10:12 flag read -> function parameter flag @7:30
+  11:13 flag read -> function parameter flag @7:30
+  17:9 table read -> function parameter table @16:11

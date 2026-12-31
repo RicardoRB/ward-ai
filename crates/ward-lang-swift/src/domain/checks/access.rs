@@ -129,7 +129,9 @@ fn keyword(node: &SyntaxNode) -> Option<&SyntaxNode> {
 pub fn extension_access_modifier(root: &SyntaxNode) -> Vec<Span> {
     descendants(root, "extension_declaration")
         .into_iter()
-        .filter(|extension| access_modifiers(extension).is_empty() && shared_member_level(extension).is_some())
+        .filter(|extension| access_modifiers(extension).is_empty() && child(extension, "type_inheritance_clause").is_none())
+        // `open` cannot go on an extension, and `private` there means `fileprivate`.
+        .filter(|extension| shared_member_level(extension).is_some_and(|level| !matches!(level, "open" | "private")))
         .map(|extension| extension.span)
         .collect()
 }

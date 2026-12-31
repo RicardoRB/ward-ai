@@ -11,6 +11,9 @@ module
   class JSONEncoding @12:8
   constant ASCIIEncoding @13:5
   constant testASCIIEncodingValue @14:5
+  class Screen @15:7
+  class Policy @19:8
+  constant MAX_RETRY_COUNT @22:5
   function @2:1
     parameter bounds @2:15
     parameter task @2:35
@@ -24,6 +27,14 @@ module
   function @8:1
     block @8:31
   class @12:1
+  class @15:1 open
+    function reloadCONTENTSNOW @16:19
+    variable cachedRESPONSEBODY @17:18
+    function @16:5
+      block @16:39
+    block @17:42
+  class @19:1
+    constant defaultURLSESSIONLIMIT @20:16
 references
   1:5 urlValue write -> module constant urlValue @1:5
   6:5 testDirectoryURL write -> module constant testDirectoryURL @6:5
@@ -33,3 +44,5 @@ references
   11:5 retryableHTTPMethods write -> module constant retryableHTTPMethods @11:5
   13:5 ASCIIEncoding write -> module constant ASCIIEncoding @13:5
   14:5 testASCIIEncodingValue write -> module constant testASCIIEncodingValue @14:5
+  20:16 defaultURLSESSIONLIMIT write -> class constant defaultURLSESSIONLIMIT @20:16
+  22:5 MAX_RETRY_COUNT write -> module constant MAX_RETRY_COUNT @22:5

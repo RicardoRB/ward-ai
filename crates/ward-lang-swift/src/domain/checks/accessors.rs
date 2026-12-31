@@ -4,8 +4,6 @@ use super::trees::{child, compact, descendants, has_token, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
-const OVERRIDE_LOOKBACK: usize = 40;
-
 /// `swift-unused-setter-value`: a `set` accessor whose body never reads its value, unless it is an
 /// empty setter of an override.
 #[must_use]
@@ -66,11 +64,18 @@ fn matching_close<'a>(text: &impl Fn(usize) -> &'a str, len: usize, open: usize)
     None
 }
 
+/// Whether the property whose accessor is at `set` is declared with `override`: walks back out of
+/// the accessor block to the `var` of the property and reads the modifiers before it.
 fn is_override<'a>(text: &impl Fn(usize) -> &'a str, set: usize) -> bool {
-    for k in (set.saturating_sub(OVERRIDE_LOOKBACK)..set).rev() {
+    let mut depth = 0_i32;
+    let mut in_modifiers = false;
+    for k in (0..set).rev() {
         match text(k) {
-            "override" => return true,
-            "var" | "subscript" | "func" => return false,
+            "}" if !in_modifiers => depth += 1,
+            "{" if !in_modifiers => depth -= 1,
+            "var" if depth < 0 && !in_modifiers => in_modifiers = true,
+            "override" if in_modifiers => return true,
+            "{" | "}" | ";" | "var" | "let" | "func" if in_modifiers => return false,
             _ => {}
         }
     }
@@ -116,11 +121,24 @@ fn declared_type(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     descendants(declaration, "type_annotation").first().and_then(|annotation| child(annotation, "type_"))
 }
 
+/// `text` without the module written before a type, when that module is the type's own.
+fn unqualified(text: &str) -> &str {
+    match text.split_once('.') {
+        Some(("Swift", name)) if !name.starts_with("CG") => name,
+        Some(("CoreGraphics" | "Foundation", name)) if name.starts_with("CG") => name,
+        Some(("Foundation", "NSString")) => "NSString",
+        Some(("UIKit", name)) if name.starts_with("UI") => name,
+        Some(("AppKit", name)) if name.starts_with("NS") => name,
+        _ => text,
+    }
+}
+
 fn supported(type_: &SyntaxNode) -> bool {
-    let text = compact(type_);
+    let written = compact(type_);
+    let text = unqualified(&written);
     let base = text.strip_suffix(['?', '!']);
     match base {
         Some(base) => REFERENCE_TYPES.contains(&base),
-        None => VALUE_TYPES.contains(&text.as_str()) || REFERENCE_TYPES.contains(&text.as_str()),
+        None => VALUE_TYPES.contains(&text) || REFERENCE_TYPES.contains(&text),
     }
 }

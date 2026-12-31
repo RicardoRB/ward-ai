@@ -17,3 +17,36 @@ B0 [return_statement@7] -> B1
   s:param fourth @#parameter(0)
   s:param fifth @#parameter(0)
 B1 [exit]
+== Screen#draw(6)
+graph Screen#draw(6)
+B0 [entry] -> B1
+  p:a p:b p:c p:d p:e p:f
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param f @#parameter(0)
+B1 [exit]
+== Screen#init(6)
+graph Screen#init(6)
+B0 [expression@14] -> B1
+  p:a p:b p:c p:d p:e p:f
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param f @#parameter(0)
+B1 [exit]
+== Screen#init(6)
+graph Screen#init(6)
+B0 [expression@17] -> B1
+  p:a p:b p:c p:d p:e p:g
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
+  s:param c @#parameter(0)
+  s:param d @#parameter(0)
+  s:param e @#parameter(0)
+  s:param g @#parameter(0)
+B1 [exit]

@@ -1,0 +1,7 @@
+== App#attach(0)
+graph App#attach(0)
+B0 [declaration@16, expression@17, expression@18] -> B1
+  w:delegate
+  s:call Screen(0)
+  s:call run(1)
+B1 [exit]

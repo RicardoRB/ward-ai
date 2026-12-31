@@ -1,0 +1,8 @@
+== compare(2)
+graph compare(2)
+B0 [expression@9, declaration@10, expression@11, expression@12] -> B1
+  p:payload p:list r:payload r:list w:items w:items r:items
+  s:param payload @#parameter(0)
+  s:param list @#parameter(0)
+  s:member isEmpty@items(1)
+B1 [exit]

@@ -9,3 +9,35 @@ B3 [empty] -> B2
 B4 [expression@3] -> B2
   r:flag
   s:call print(1)
+== closures(2)
+graph closures(2)
+B0 [condition@8] -> B4:true B3:false
+  p:values p:flag r:values
+  s:param values @#parameter(0)
+  s:param flag @#parameter(0)
+  s:call contains@values:Int(1)
+B1 [exit]
+B2 [empty] -> B5
+B3 [empty] -> B2
+B4 [empty] -> B2
+B5 [condition@9] -> B7:true B6:false
+  r:values
+  s:call map@values:Int(1)
+  s:call check(1)
+B6 [condition@10] -> B9:true B8:false
+  r:flag
+B7 [empty] -> B5
+B8 [return_statement@10] -> B1
+B9 [expression@11] -> B11:true
+  r:flag
+B10 [empty] -> B1
+B11 [default_label@12, break_statement@12] -> B10
+== pick(1)
+graph pick(1)
+B0 [condition@17] -> B4:true B3:false
+  p:table r:table
+  s:param table @#parameter(0)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [empty] -> B2

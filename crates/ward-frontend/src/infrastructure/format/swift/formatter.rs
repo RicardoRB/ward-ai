@@ -33,7 +33,9 @@ impl SourceFormatter for SwiftFormatter {
     }
 
     fn format(&self, source: &str, options: &FormatOptions) -> FormatResult {
-        let mut text = layout(source, options);
+        // a byte order mark stays where it is: the layout is that of the text after it
+        let body = source.strip_prefix('\u{feff}').unwrap_or(source);
+        let mut text = layout(body, options);
         for _ in 1..MAX_PASSES {
             let next = layout(&text, options);
             if next == text {
@@ -41,8 +43,10 @@ impl SourceFormatter for SwiftFormatter {
             }
             text = next;
         }
-        if text == source {
+        if text == body {
             FormatResult::Unchanged
+        } else if body.len() < source.len() {
+            FormatResult::Formatted(format!("\u{feff}{text}"))
         } else {
             FormatResult::Formatted(text)
         }

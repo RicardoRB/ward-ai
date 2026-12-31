@@ -59,6 +59,8 @@ pub struct TextRule {
     /// The names of the files whose documentation comment before those kinds documents the file's
     /// declaration and is no header.
     pub documented_files: BTreeSet<String>,
+    /// Whether the `lines` target reads a byte order mark that opens the file as a space.
+    pub allow_byte_order_mark: bool,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -88,7 +90,12 @@ impl TextMatchCheck {
 
     fn items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
         match self.rule.target {
-            Target::Lines => self.outside_nodes(line_items(&lines_of(unit.text())), root),
+            Target::Lines => {
+                // a space keeps the columns of the first line
+                let text = unit.text().strip_prefix('\u{feff}').filter(|_| self.rule.allow_byte_order_mark);
+                let text = text.map(|rest| format!(" {rest}"));
+                self.outside_nodes(line_items(&lines_of(text.as_deref().unwrap_or_else(|| unit.text()))), root)
+            }
             Target::Code => line_items(&code_lines(root, unit.text())),
             Target::Filename => vec![Item {
                 text: unit
@@ -114,7 +121,12 @@ impl TextMatchCheck {
         }
         let inner: Vec<(usize, usize)> = visits(root, &|kind| self.rule.skip_inside.contains(kind))
             .into_iter()
-            .map(|visit| (visit.node.span.start_line(), visit.node.span.end_line()))
+            .map(|visit| {
+                // a frontend may end a multi-line token on the line it starts, so its text counts too
+                let span = visit.node.span;
+                let spanned = span.start_line() + text(visit.node).matches('\n').count();
+                (span.start_line(), span.end_line().max(spanned))
+            })
             .collect();
         items
             .into_iter()

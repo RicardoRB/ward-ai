@@ -1,8 +1,44 @@
 module
   constant overlap @1:5
   constant ward1032_0 @3:5
+  constant touching @4:5
+  constant inside @5:5
+  constant against @6:5
+  function covers @7:6
+  constant common @11:5
+  function overlap @13:6
+  function @7:1
+    parameter area @7:13
+    block @7:35
+      constant region @8:9
+  function @13:1
+    parameter window @13:14
+    parameter other @13:31
+    block @13:54
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
   1:37 right read -> unresolved
   3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  4:5 touching write -> module constant touching @4:5
+  4:16 view read -> unresolved
+  4:40 other read -> unresolved
+  5:5 inside write -> module constant inside @5:5
+  5:14 CGRect read -> unresolved
+  5:67 bounds read -> unresolved
+  6:5 against write -> module constant against @6:5
+  6:15 clip read -> unresolved
+  6:33 layer read -> unresolved
+  8:9 region write -> block constant region @8:9
+  8:26 make read -> unresolved
+  9:12 area read -> function parameter area @7:13
+  9:30 target read -> unresolved
+  9:49 region read -> block constant region @8:9
+  9:69 target read -> unresolved
+  11:5 common write -> module constant common @11:5
+  11:14 left read -> unresolved
+  11:32 right read -> unresolved
+  14:12 window read -> function parameter window @13:14
+  14:32 unknown read -> unresolved
+  14:52 other read -> function parameter other @13:31
+  14:71 unknown read -> unresolved

@@ -3,3 +3,9 @@ struct Client {
         return first
     }
 }
+
+class Root {
+    required init(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) {}
+    public init(a: Int, b: Int, c: Int, d: Int, e: Int, g: Int) {}
+    func draw(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) {}
+}
