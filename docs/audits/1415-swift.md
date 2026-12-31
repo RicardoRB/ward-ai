@@ -1043,3 +1043,14 @@ These are not exceptions of a rule. They are listed for the owner and need their
   `//MARK:` without a space; `raw-value-for-camel-cased-codable-enum` misses a `String` enum with no raw value;
   `insecure-cookie` and `cookie-missing-secure` miss some spellings of an insecure cookie.
 - `private-over-fileprivate` and `class-delegate-protocol` print the declaration with its spaces removed.
+
+## The rules left out, compared with their counterparts (2026-12-31)
+
+Only documentation was read, and for the security rules only the inputs AGENTS.md allows. The built binary ran each case with the rule selected.
+
+| rule | source | exception | verdict |
+|---|---|---|---|
+| `assign-only-property` | periphery README | `Codable`, `Equatable`, `Hashable`, `@objc`, `@IBOutlet`, property wrappers | handled. The retain options are not defaults, and comment commands are suppressions |
+| `cleartext-transport` | Android Lint InsecureBaseConfiguration | none; the check reads an Android XML file | none |
+| `redundant-protocol` | periphery README | constraints, `some` and `any`, `where`, `is` and `as?`, `@objc`, extensions, public protocols | handled. A protocol that only a used protocol inherits is reported; not documented, rare, for #1421 |
+| `redundant-public-accessibility` | periphery README | the declaration is part of the interface of the module; `--retain-public` for libraries | real false positive: a type that only the signature of a used public function or property exposes is reported, and `internal` would not compile; needs signature facts, for #1421. On the Swift corpus 81 of 160 findings have this shape (read by hand, not compiled; the corpus test does not run symbol rules, so none is labelled). The library option: taste |

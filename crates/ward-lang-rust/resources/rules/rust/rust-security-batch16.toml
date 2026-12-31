@@ -36,6 +36,13 @@ shape = [
   "(pathInExpression .. #Protocol '::' #Sslv3|Tlsv10|Tlsv11)",
   "(pathInExpression .. #SslVersion '::' #SSL3|TLS1|TLS1_1)",
 ]
+# A version that is only matched or compared is not enabled by that code.
+every-ancestor-kinds = ["pathPattern", "expression"]
+every-ancestor-not-shape = [
+  "(pathPattern ..)",
+  "(expression (expression (pathInExpression .. #Version|Protocol|SslVersion '::' #TLS_1_0|TLS_1_1|Sslv3|Tlsv10|Tlsv11|SSL3|TLS1|TLS1_1)) (comparisonOperator '=='|'!=') _)",
+  "(expression _ (comparisonOperator '=='|'!=') (expression (pathInExpression .. #Version|Protocol|SslVersion '::' #TLS_1_0|TLS_1_1|Sslv3|Tlsv10|Tlsv11|SSL3|TLS1|TLS1_1)))",
+]
 certainty = "low"
 message = "the protocol version is deprecated and has known attacks; require TLS 1.2 or later"
 '''

@@ -44,7 +44,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 shape = [
-  "(postfixUnaryExpression #Cipher (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:[^\\/]+\\/(?i:ECB)\\/.*|(?i:AES|AES_128|AES_192|AES_256))$/) '\"')) ..) ..)))",
+  "(postfixUnaryExpression #Cipher (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?!(?i:RSA\\/ECB\\/OAEP))(?:[^\\/]+\\/(?i:ECB)\\/.*|(?i:AES|AES_128|AES_192|AES_256))$/) '\"')) ..) ..)))",
 ]
 message = "ECB mode, which a bare AES name selects, encrypts equal blocks to equal output; use AES-GCM"
 '''

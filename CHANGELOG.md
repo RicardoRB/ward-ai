@@ -172,6 +172,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ecb-mode` (Java and Kotlin) no longer reports `RSA/ECB/OAEP`, the Rust `weak-tls-protocol` no longer reports a
+  version that is only matched or compared, and the Kotlin missing KDoc rules skip the body of an enum entry
+  (#1415).
+- The Java `ecb-mode` also reports a call that names a provider, such as `Cipher.getInstance("AES/ECB/PKCS5Padding",
+  "BC")` (#1415).
 - The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
   so code written in one of those ways is no longer reported. The injection rules are unchanged.
 - `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).

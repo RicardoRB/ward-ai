@@ -175,8 +175,9 @@ pub fn undocumented_function(
 }
 
 /// The kinds whose declarations nothing outside can name: bodies of functions, accessors,
-/// initializers and lambdas, and anonymous objects.
-const LOCAL_SCOPES: [&str; 8] = [
+/// initializers and lambdas, anonymous objects, and the bodies of enum entries.
+const LOCAL_SCOPES: [&str; 9] = [
+    "enumEntry",
     "functionBody",
     "block",
     "functionLiteral",

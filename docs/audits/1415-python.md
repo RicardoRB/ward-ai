@@ -792,3 +792,12 @@ Speed, on a generated file of 12,900 lines: the check of each of `inconsistent-r
 
 - `cleartext-transport`: its counterpart is Android Lint, whose page this network does not reach.
 - `naming`: its counterpart is ESLint, whose site is not allowed.
+
+## The rules left out, compared with their counterparts (2026-12-31)
+
+Only documentation was read, and for the security rules only the inputs AGENTS.md allows. The built binary ran each case with the rule selected.
+
+| rule | source | exception | verdict |
+|---|---|---|---|
+| `cleartext-transport` | Android Lint InsecureBaseConfiguration | none; the check reads an Android XML file | none |
+| `naming` | ESLint camelcase | leading and trailing underscores, `ALL_CAPS` constants, names that are only called or imported | handled |
