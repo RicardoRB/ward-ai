@@ -48,3 +48,13 @@ class Timing {
     rows.get().size();
   }
 }
+
+class Scratch {
+    private final ThreadLocal<java.util.List<String>> lines = ThreadLocal.withInitial(java.util.ArrayList::new);
+
+    void gather(String line) {
+        java.util.List<String> list = lines.get();
+        list.clear();
+        list.add(line);
+    }
+}
