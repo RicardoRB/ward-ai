@@ -365,8 +365,10 @@ chain that says `create_new(true)`. After that the path may only be used in two 
 
 Any other use of the name or the path is reported: the path returned alone or before the file is open, the name
 returned or shown, a value logged, stored, compared or passed to a function. So are `create(true)`, `File::create`,
-a `create_new` that is not the literal `true`, and a variable whose name holds `token`, `secret`, `password`, `key`,
-`session` or `nonce`.
+a `create_new` that is not the literal `true`, and a variable whose name holds `token`, `secret`, `passw`, `pwd`,
+`passphrase`, `credential`, `key`, `session`, `nonce`, `otp`, `auth`, `jwt`, `csrf` or `cookie`, or has `pin`, `salt`
+or `iv` as one of its words. Between the open and the returned pair, the file is only called (`file.sync_all()`) or
+lent to a function (`&file`); any other use of its name is reported.
 
 ## C#
 

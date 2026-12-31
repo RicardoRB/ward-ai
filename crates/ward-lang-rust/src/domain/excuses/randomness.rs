@@ -9,7 +9,13 @@ use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The words that say a value is kept from others: a variable named so is never excused.
-const SECRET_NAMES: [&str; 6] = ["token", "secret", "password", "key", "session", "nonce"];
+const SECRET_NAMES: [&str; 15] = [
+    "token", "secret", "password", "passw", "pwd", "passphrase", "credential", "key", "session", "nonce", "otp", "auth",
+    "jwt", "csrf", "cookie",
+];
+
+/// The short words that say the same only where they are a whole word of the name.
+const SECRET_WORDS: [&str; 3] = ["pin", "salt", "iv"];
 
 /// How far before the value the name stands in `name.push(value)`, and what must not stand before that.
 const PUSHED_NAME: usize = 4;
@@ -17,12 +23,15 @@ const BEFORE_THE_NAME: usize = 5;
 
 pub fn insecure_random(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut read = HashMap::new();
+    let mut answers = HashMap::new();
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
         let function = above.iter().rev().find(|one| one.kind == "function_");
         let Some(function) = function.filter(|_| node.kind == "expression") else { return };
         let body = read.entry(place(function)).or_insert_with(|| Body::of(function));
-        if names_a_new_file(body, place(node)) {
+        let Some(name) = pushed_to(body, place(node)) else { return };
+        let answer = answers.entry((place(function), name.to_owned()));
+        if *answer.or_insert_with(|| path_of(body, name).is_some_and(|path| only_opened_anew(body, path))) {
             excused.insert(place(node));
         }
     });
@@ -40,12 +49,13 @@ impl Body {
     fn of(function: &SyntaxNode) -> Self {
         let mut found = Vec::new();
         leaves(function, &mut found);
+        found.retain(|one| one.kind != "comment");
         let inner = ["closureExpression", "asyncBlockExpression"]
             .into_iter()
             .flat_map(|kind| every(function, kind))
             .map(place)
             .collect();
-        Self { at: found.iter().map(|one| place(one)).collect(), tokens: found.into_iter().map(text).collect(), inner }
+        Self { at: found.iter().map(|one| place(one)).collect(), tokens: found.into_iter().map(|one| unraw(text(one))).collect(), inner }
     }
 
     /// Whether a closure or an async block of the function holds the token, so that leaving it is not leaving the
@@ -77,16 +87,15 @@ impl Body {
     }
 }
 
-/// Whether the value at `random` is pushed to a name whose only use is the path of a file created anew.
-fn names_a_new_file(body: &Body, random: Place) -> bool {
+/// The name that the value at `random` is pushed to.
+fn pushed_to(body: &Body, random: Place) -> Option<&str> {
     let start = body.at.partition_point(|(from, _)| *from < random.0);
     let end = body.at.partition_point(|(from, _)| *from < random.1);
     if body.token(end) != ")" || !body.preceded(start, &[".", "push", "("]) {
-        return false;
+        return None;
     }
     let name = body.before(start, PUSHED_NAME);
-    let pushed = body.before(start, BEFORE_THE_NAME) != "." && plain(name);
-    pushed && path_of(body, name).is_some_and(|path| only_opened_anew(body, path))
+    (body.before(start, BEFORE_THE_NAME) != "." && plain(name)).then_some(name)
 }
 
 /// The variable that the one `join` of `name` makes, where the function does nothing else with the name than
@@ -108,18 +117,36 @@ fn path_of<'a>(body: &'a Body, name: &str) -> Option<&'a str> {
 
 /// Where the function writes `name`, not inside a string literal; none when the name is secret.
 fn written(body: &Body, name: &str) -> Option<Vec<usize>> {
-    let lower = name.to_ascii_lowercase();
-    let secret = SECRET_NAMES.iter().any(|word| lower.contains(word));
-    let captured = captures(name);
-    let found = (0..body.len()).filter(|at| {
-        body.token(*at) == name || captured.iter().any(|form| body.token(*at).contains(form.as_str()))
-    });
-    (!secret).then(|| found.collect())
+    let found = (0..body.len()).filter(|at| body.token(*at) == name || captures(body.token(*at), name));
+    (!says_secret(name)).then(|| found.collect())
 }
 
-/// How a format string writes the value of `name` itself.
-fn captures(name: &str) -> [String; 2] {
-    [format!("{{{name}}}"), format!("{{{name}:")]
+/// Whether a string literal writes the value of `name` itself: `{name` and then no more of an identifier.
+fn captures(literal: &str, name: &str) -> bool {
+    let opening = format!("{{{name}");
+    literal.starts_with(['"', 'r', 'b'])
+        && literal
+            .match_indices(opening.as_str())
+            .any(|(at, _)| !literal[at + opening.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+}
+
+fn says_secret(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let mut words = String::new();
+    for c in name.chars() {
+        if c.is_ascii_uppercase() {
+            words.push('_');
+        }
+        words.push(c.to_ascii_lowercase());
+    }
+    SECRET_NAMES.iter().any(|word| lower.contains(word))
+        || words.split(|c: char| c == '_' || c.is_ascii_digit()).any(|word| SECRET_WORDS.contains(&word))
+}
+
+/// An identifier without `r#`, which names the same thing.
+fn unraw(token: String) -> String {
+    let raw = token.strip_prefix("r#").filter(|rest| rest.starts_with(|c: char| c.is_alphabetic() || c == '_'));
+    raw.map_or_else(|| token.clone(), str::to_owned)
 }
 
 /// The places of a name that only its own text writes: a capture in a string literal shows the value.

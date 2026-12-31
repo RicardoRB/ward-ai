@@ -9,6 +9,10 @@ const OWNER_BACK: usize = 3;
 const PAIR_BACK: usize = 3;
 const PAIR_TOKENS: usize = 5;
 const ERR_CALL: usize = 4;
+/// Tokens from the name of a receiver to the `(` of the method called on it.
+const METHOD_PAREN: usize = 3;
+/// What may stand before `File` and `OpenOptions`.
+const FILE_MODULES: [&str; 5] = ["", "fs::", "std::fs::", "::std::fs::", "tokio::fs::"];
 
 /// The call that creates a file at a path: where its chain starts, and its last `)`.
 pub(super) struct Open {
@@ -26,7 +30,20 @@ pub(super) fn opened_anew(body: &Body, index: usize) -> Option<Open> {
         "open" if body.token(dot) == "." => options_create_new(body, dot),
         _ => None,
     }?;
-    Some(Open { start: path_start(body, owner), close: index + 1 })
+    let start = path_start(body, owner);
+    let prefix: String = (start..owner).map(|at| body.token(at)).collect();
+    (FILE_MODULES.contains(&prefix.as_str()) && !is_in_a_macro(body, paren)).then_some(Open { start, close: index + 1 })
+}
+
+/// Whether the tokens of a macro hold `index`: what a macro does with them is not known.
+fn is_in_a_macro(body: &Body, mut index: usize) -> bool {
+    while let Some(open) = unmatched_before(body, index) {
+        if body.before(open, 1) == "!" {
+            return true;
+        }
+        index = open;
+    }
+    false
 }
 
 /// Walks the chain that ends before the `.` at `dot` back to `OpenOptions::new()`, which must say
@@ -178,17 +195,45 @@ pub(super) fn returned_with_the_file(body: &Body, open: &Open, index: usize) -> 
 }
 
 /// Whether `file` at `index` is the file that the open gave: what its `Ok` arm binds, or a `let` of the call that
-/// a `?` leaves on failure.
+/// a `?` leaves on failure. From there to the pair the name may only be used in ways that keep what it holds.
 fn holds_the_file(body: &Body, open: &Open, file: &str, index: usize) -> bool {
-    let lets = (0..body.len()).filter(|at| {
-        body.token(*at) == file && (body.before(*at, 1) == "let" || body.preceded(*at, &["let", "mut"]))
-    });
-    let lets: Vec<usize> = lets.collect();
-    if let Some(arm) = arm_of(body, open, index) {
-        return lets.is_empty() && bound(body, &arm, "Ok") == Some(file);
+    let from = match arm_of(body, open, index) {
+        Some(arm) => (bound(body, &arm, "Ok") == Some(file)).then_some(arm.from),
+        None => let_of(body, open, file).filter(|_| index > open.close && succeeded(body, open)),
+    };
+    let in_the_pair = if body.token(index - 1) == "," { index - 2 } else { index + 2 };
+    from.is_some_and(|from| {
+        let last = in_the_pair.max(index);
+        (from..last).all(|at| at == in_the_pair || body.token(at) != file || keeps_the_value(body, at))
+    })
+}
+
+/// Where the tokens after `let file = <the open>` start.
+fn let_of(body: &Body, open: &Open, file: &str) -> Option<usize> {
+    let name = open.start.checked_sub(2).filter(|at| body.token(*at) == file && body.token(at + 1) == "=")?;
+    (body.before(name, 1) == "let" || body.preceded(name, &["let", "mut"])).then_some(open.close + 1)
+}
+
+/// `file.method(..)`, or `&file` and `&mut file` as an argument of a call that does not exchange what it gets.
+fn keeps_the_value(body: &Body, at: usize) -> bool {
+    if body.before(at, 1) != "." && body.token(at + 1) == "." && body.token(at + METHOD_PAREN) == "(" {
+        return true;
     }
-    let [declared] = lets.as_slice() else { return false };
-    body.is(declared + 1, &["="]) && declared + 2 == open.start && index > open.close && succeeded(body, open)
+    let borrowed = body.before(at, 1) == "&" || body.preceded(at, &["&", "mut"]);
+    let argument = borrowed && matches!(body.token(at + 1), "," | ")");
+    argument
+        && unmatched_before(body, at).is_some_and(|open| {
+            let callee = body.before(open, 1);
+            let after = body.token(closing(body, open + 1) + 1);
+            body.token(open) == "("
+                && plain_call(callee)
+                && !matches!(after, "=" | "=>" | "|")
+        })
+}
+
+/// A name that is called, and not the pattern of a variant or a call that moves values between places.
+fn plain_call(callee: &str) -> bool {
+    callee.starts_with(|c: char| c.is_ascii_lowercase() || c == '_') && !matches!(callee, "replace" | "swap" | "take")
 }
 
 /// `?` right after the call, or after one call that only describes its error.
@@ -229,10 +274,12 @@ fn describes(body: &Body, open: &Open, name: usize, close: usize) -> bool {
         return arm_of(body, open, name).is_some_and(|arm| bound(body, &arm, "Err").is_some())
             && returned(body, start, close + 2);
     }
+    let (name, close) = wrapped_in_an_io_error(body, name, close).unwrap_or((name, close));
     let Some((dot, method)) = handed_to(body, name) else { return false };
     let after = close + 2;
     if dot == open.close + 1 {
-        return body.token(after) == "?" && matches!(method, "with_context" | "context" | "map_err");
+        let leaves = body.token(after) == "?" || returned(body, open.start, after);
+        return leaves && matches!(method, "with_context" | "context" | "map_err");
     }
     let Some(arm) = arm_of(body, open, name) else { return false };
     let Some(error) = bound(body, &arm, "Err") else { return false };
@@ -242,6 +289,15 @@ fn describes(body: &Body, open: &Open, name: usize, close: usize) -> bool {
         && after <= arm.to
         && body.is(start, &["Err", "(", error, ")"])
         && returned(body, start, after)
+}
+
+/// Where `io::Error::new(kind, message)` or `io::Error::other(message)` starts and ends, when the message at
+/// `name` is the last argument of it.
+fn wrapped_in_an_io_error(body: &Body, name: usize, close: usize) -> Option<(usize, usize)> {
+    let paren = unmatched_before(body, name)?;
+    let made = matches!(body.before(paren, 1), "new" | "other") && body.preceded(paren.saturating_sub(1), &["Error", "::"]);
+    let last = body.token(close + 1) == ")";
+    (made && last).then(|| (path_start(body, paren.saturating_sub(1)), close + 1))
 }
 
 /// The method and its `.` when the expression at `name` is its argument, plain or as the body of its closure.

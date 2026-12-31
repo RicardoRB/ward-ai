@@ -89,3 +89,29 @@ fn bailed_with_the_path(dir: &Path) -> anyhow::Result<()> {
         Err(e) => bail!("{}: {e}", path.display()),
     }
 }
+
+fn with_comments(dir: &Path) -> std::io::Result<File> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric()); // random suffix
+    // The path of the scratch file.
+    let path = dir.join(name); // below the directory
+    File::create_new(&path)
+}
+
+fn wrapped_in_an_io_error(dir: &Path) -> std::io::Result<File> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    File::create_new(&path).map_err(|e| io::Error::new(e.kind(), format!("{path:?}")))
+}
+
+fn used_before_it_is_returned(dir: &Path) -> std::io::Result<(File, PathBuf)> {
+    let mut name = String::new();
+    name.push(fastrand::alphanumeric());
+    let path = dir.join(name);
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&path)?;
+    file.write_all(b"data")?;
+    lock(&mut file, 1)?;
+    file.sync_all()?;
+    Ok((file, path))
+}
