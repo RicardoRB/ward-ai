@@ -17,6 +17,8 @@ use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 pub enum Exemption {
     /// The value is only compared or removed from a set of flags, never used.
     ComparedOnly,
+    /// Every value the rule looks for on the line is only compared.
+    ComparedOnlyOfTheLine,
     /// A method of the class that the `Dispose` override calls disposes the base.
     BaseDisposeInHelper,
     /// The expression runs once: in a static initializer or a static constructor.
@@ -37,6 +39,7 @@ impl Exemption {
     pub fn named(name: &str) -> Option<Self> {
         Some(match name {
             "compared-only" => Self::ComparedOnly,
+            "compared-only-of-the-line" => Self::ComparedOnlyOfTheLine,
             "base-dispose-in-helper" => Self::BaseDisposeInHelper,
             "runs-once" => Self::RunsOnce,
             "constant-text" => Self::ConstantText,
@@ -52,7 +55,7 @@ impl Exemption {
         let (kinds, facts): (&'static [&'static str], &'static [FactKind]) = match self {
             Self::DerivedAttribute | Self::AttributeProperty => (&["class_declaration"], &[FactKind::Members]),
             Self::Translated => (&["primary_expression", "expression"], &[FactKind::Type]),
-            Self::ComparedOnly | Self::BaseDisposeInHelper | Self::RunsOnce | Self::ConstantText => return None,
+            Self::ComparedOnly | Self::ComparedOnlyOfTheLine | Self::BaseDisposeInHelper | Self::RunsOnce | Self::ConstantText => return None,
         };
         Some(FactNeed::of(kinds, facts))
     }
@@ -76,17 +79,18 @@ impl Exempted {
             return found;
         }
         // Resolving the names of a file is done once for all its matches.
-        let scopes = (self.exemption == Exemption::ConstantText).then(|| CSharpScopes::of(root));
+        let constants = (self.exemption == Exemption::ConstantText).then(|| declaration::constants(&CSharpScopes::of(root)));
         found.retain(|one| {
             let Some(span) = one.span else { return true };
             // A match of a text pattern is read from where it starts: its end may lie past the node.
-            let span = if self.exemption == Exemption::ComparedOnly { start_of(&span) } else { span };
+            let span = if matches!(self.exemption, Exemption::ComparedOnly | Exemption::ComparedOnlyOfTheLine) { start_of(&span) } else { span };
             let path = path_to(root, &span);
             !match self.exemption {
                 Exemption::ComparedOnly => compared::only(&path),
+                Exemption::ComparedOnlyOfTheLine => compared::every_one_of_the_line(root, &span, unit.text().lines().nth(span.start_line() - 1).unwrap_or_default()),
                 Exemption::BaseDisposeInHelper => declaration::base_disposed_in_helper(&path),
                 Exemption::RunsOnce => declaration::runs_once(&path),
-                Exemption::ConstantText => scopes.as_ref().is_some_and(|scopes| declaration::constant_text(&path, scopes, unit)),
+                Exemption::ConstantText => constants.as_ref().is_some_and(|constants| declaration::constant_text(&path, constants)),
                 Exemption::DerivedAttribute => declaration::derived(&path, types),
                 Exemption::AttributeProperty => declaration::in_attribute_class(&path, types),
                 Exemption::Translated => translated(&path, types),

@@ -69,15 +69,27 @@ pub struct CSharpTypeFacts {
     entries: Option<Arc<dyn DeclarationEntries>>,
 }
 
+/// Whether the path names a test: a folder or a file whose name ends in `Test` or `Tests`.
+fn is_test(path: &str) -> bool {
+    path.split('/').map(|part| part.strip_suffix(".cs").unwrap_or(part)).any(|part| ["Test", "Tests", "test", "tests"].iter().any(|end| part.ends_with(end)))
+}
+
 /// What every file of one project has in common.
 #[derive(Debug, Default)]
 struct Shared {
-    antiforgery_filter: bool,
+    adds_filter: bool,
+    removes_filters: bool,
+    starts: bool,
+    starts_several: bool,
 }
 
 impl Shared {
     fn add(&mut self, file: &FileDeclarations) {
-        self.antiforgery_filter |= file.antiforgery_filter;
+        let said = file.antiforgery;
+        self.adds_filter |= said.adds;
+        self.removes_filters |= said.removes;
+        self.starts_several |= said.several || said.hosts && self.starts;
+        self.starts |= said.hosts;
     }
 }
 
@@ -138,7 +150,9 @@ impl CSharpTypeFacts {
                 frameworks.push(owner.map(ProjectSettings::framework));
                 let implicit = owner.map(ProjectSettings::implicit).unwrap_or_default();
                 if let Some(owner) = owner {
-                    shared.entry(owner.directory.clone()).or_default().add(&found);
+                    if !is_test(unit.path()) {
+                        shared.entry(owner.directory.clone()).or_default().add(&found);
+                    }
                 }
                 let attributes = declared.add(unit.path(), found, &implicit);
                 sources.push(assembly::Source { path: unit.path().to_owned(), attributes });
@@ -254,7 +268,7 @@ impl TypeFacts for CSharpTypeFacts {
         let mut properties = settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)?;
         properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
         if let Some(shared) = self.shared.get(&properties.directory) {
-            properties.antiforgery_filter = shared.antiforgery_filter;
+            properties.antiforgery_filter = shared.adds_filter && !shared.removes_filters && !shared.starts_several;
         }
         Some(properties)
     }

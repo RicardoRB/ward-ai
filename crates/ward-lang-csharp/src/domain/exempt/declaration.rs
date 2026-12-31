@@ -1,8 +1,8 @@
 //! The exemptions that read the declarations around a match.
 
-use crate::domain::syntax::{child, children, name_text, text};
-use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use crate::domain::syntax::{child, children, is_assignment, name_text, text};
+use std::collections::{BTreeSet, HashSet};
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingKind, UnitScopes};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -84,36 +84,40 @@ fn disposes_base(node: &SyntaxNode) -> bool {
     (node.kind == "base_access" && node.children.iter().any(|child| text(child) == "Dispose")) || node.children.iter().any(disposes_base)
 }
 
-/// Whether every operand of the text the match builds is a string literal or a constant of the file.
-pub(super) fn constant_text(path: &[&SyntaxNode], scopes: &UnitScopes, unit: &SourceUnit) -> bool {
-    let Some(sum) = path.last().and_then(|found| first_sum(found)) else { return false };
-    operands(sum).into_iter().all(|operand| is_constant(operand, scopes, unit))
+/// Where each use of a constant of the file starts.
+pub(super) fn constants(scopes: &UnitScopes) -> HashSet<usize> {
+    scopes.references().iter().filter(|one| one.resolved.as_ref().is_some_and(|binding| binding.kind == BindingKind::Constant)).map(|one| one.span.start_offset()).collect()
 }
 
-/// The first `a + b` under `node`, in source order.
-fn first_sum(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if matches!(node.children.as_slice(), [_, plus, _] if text(plus) == "+") {
-        return Some(node);
+/// Whether the SQL text that the match builds is all a sum of string literals and constants.
+pub(super) fn constant_text(path: &[&SyntaxNode], constants: &HashSet<usize>) -> bool {
+    let Some(mut sum) = path.iter().rev().find_map(|node| sql_text(node)) else { return false };
+    while let [only] = sum.children.as_slice() {
+        sum = only;
     }
-    node.children.iter().find_map(first_sum)
+    is_sum(sum) && operands(sum).into_iter().all(|operand| operand.kind.ends_with("String_Literal") || operand.kind == "Simple_Identifier" && constants.contains(&operand.span.start_offset()))
+}
+
+/// The text of the command: the first argument of `new …Command(…)`, or what `CommandText` is given.
+fn sql_text(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    if is_assignment(node) {
+        return node.children.last();
+    }
+    let arguments = child(node, "argument_list").filter(|_| node.kind == "object_creation_expression")?;
+    child(child(arguments, "argument")?, "argument_value")
+}
+
+fn is_sum(node: &SyntaxNode) -> bool {
+    matches!(node.children.as_slice(), [_, plus, _] if text(plus) == "+")
 }
 
 /// The operands of a chain of `+`, each without the wrappers around it.
 fn operands(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     match node.children.as_slice() {
         [only] => operands(only),
-        [left, plus, right] if text(plus) == "+" => operands(left).into_iter().chain(operands(right)).collect(),
+        [left, _, right] if is_sum(node) => operands(left).into_iter().chain(operands(right)).collect(),
         _ => vec![node],
     }
-}
-
-fn is_constant(operand: &SyntaxNode, scopes: &UnitScopes, unit: &SourceUnit) -> bool {
-    if operand.kind.ends_with("String_Literal") {
-        return true;
-    }
-    let Some(start) = operand.span.byte_range(unit.text()).map(|range| range.start) else { return false };
-    let used = scopes.references().iter().find(|reference| reference.span.byte_range(unit.text()).is_some_and(|range| range.start == start));
-    used.and_then(|reference| reference.resolved.as_ref()).is_some_and(|binding| binding.kind == BindingKind::Constant)
 }
 
 /// The class the match declares or is declared in.

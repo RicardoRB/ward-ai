@@ -26,3 +26,17 @@ public class Changing
         command.CommandText = "DELETE FROM " + table; // stays
     }
 }
+
+public class NotWhole
+{
+    private const string Table = "users";
+    private const string Quote = "'x'";
+
+    public object Run(SqlConnection c, bool all, string id)
+    {
+        var a = new SqlCommand(all ? "select 1" + Table : "select * from u where id = " + id, c);
+        var b = new SqlCommand(string.Format("select * from " + Table + " where id = {0}", id), c);
+        var d = new SqlCommand("select " + Table + Quote.Replace("x", id), c);
+        return d;
+    }
+}

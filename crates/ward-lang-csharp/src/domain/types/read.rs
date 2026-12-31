@@ -29,7 +29,7 @@ pub(super) struct FileDeclarations {
     /// The names of the assembly attributes the file writes.
     pub attributes: Vec<String>,
     /// Whether the file adds an antiforgery validation filter to the whole application.
-    pub antiforgery_filter: bool,
+    pub antiforgery: super::filters::Filters,
 }
 
 /// One type declaration of a file.
@@ -97,7 +97,7 @@ fn with_implicit(levels: &Arc<[Level]>, implicit: &[String]) -> Arc<[Level]> {
 impl FileDeclarations {
     /// Reads the compilation unit of a file that holds `text`.
     pub fn read(tree: &SyntaxNode, text: &str) -> Self {
-        let mut found = Self { attributes: assembly::written(tree, text), antiforgery_filter: super::filters::adds_antiforgery(tree), ..Self::default() };
+        let mut found = Self { attributes: assembly::written(tree, text), antiforgery: super::filters::Filters::of(tree), ..Self::default() };
         found.usage.read_file(tree);
         if let Some(unit) = child(tree, "compilation_unit") {
             let mut levels = Arc::from([Level::default()]);
