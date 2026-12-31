@@ -13,3 +13,9 @@ class Holder {
 
   final Inner field = new Inner();
 }
+
+class Singleton {
+  public static final Singleton INSTANCE = new Impl();
+
+  private static class Impl extends Singleton {}
+}

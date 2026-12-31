@@ -510,7 +510,7 @@ body = '''
 check = "call-to"
 callees = ["pytest.raises"]
 positional-below = 1
-keyword = "expected_exception"
+keyword = "expected_exception|match|check"
 message = "pytest.raises() without an exception type catches nothing useful; name the exception"
 '''
 

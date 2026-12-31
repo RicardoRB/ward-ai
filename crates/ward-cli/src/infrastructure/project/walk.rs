@@ -14,6 +14,13 @@ pub fn skipped(name: &str) -> bool {
     name.starts_with('.') || SKIPPED.contains(&name) || SKIPPED_BUNDLES.iter().any(|bundle| name.ends_with(bundle))
 }
 
+/// Whether `path` is a directory that holds no project of its own: the output of a build, the
+/// packages of another toolchain or a hidden one. A walk with no depth limit skips it.
+pub fn skipped_output(path: &Path) -> bool {
+    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    name.starts_with('.') || ["node_modules", "bin", "obj"].contains(&name.as_str()) || path.join("CACHEDIR.TAG").is_file()
+}
+
 /// The directories at most `depth` below `root`, `root` first, without the skipped ones and what
 /// is below them. Links are not followed.
 pub fn directories_below(root: &Path, depth: usize) -> Vec<std::path::PathBuf> {

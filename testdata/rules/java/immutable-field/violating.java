@@ -10,3 +10,16 @@ final class Counter {
     return count + step;
   }
 }
+
+@Builder
+final class OwnBuilder {
+  private int total;
+
+  OwnBuilder(int start) {
+    total = start;
+  }
+
+  int value() {
+    return total;
+  }
+}

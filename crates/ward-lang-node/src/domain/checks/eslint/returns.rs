@@ -1,5 +1,6 @@
 //! The eslint checks of the values a function returns: mixed returns and promise executors.
 
+use super::super::union_types::union_members;
 use super::functions::returns_in;
 use super::tree::{NESTED_BODIES, arguments_of, child_of, has_child, is_arrow, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -7,6 +8,31 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const VALUE: &str = "expressionSequence";
+
+/// Whether a member of the union `ty` is `void`.
+pub(crate) fn has_void(ty: &SyntaxNode) -> bool {
+    union_members(ty).into_iter().any(|member| leaf_text(member) == "void")
+}
+
+/// Whether `ty` is `Promise<T>` with a `void` among the members of `T`.
+pub(crate) fn is_promise_of_void(ty: &SyntaxNode) -> bool {
+    ty.kind == "typeReference"
+        && child_of(ty, "typeName").is_some_and(|name| leaf_text(name) == "Promise")
+        && child_of(ty, "typeGeneric")
+            .and_then(|generic| child_of(generic, "typeArgumentList"))
+            .and_then(|list| child_of(list, "typeArgument"))
+            .and_then(|argument| child_of(argument, "type_"))
+            .is_some_and(has_void)
+}
+
+/// Whether the function declares a result that a `return` with no value gives: `void`, or a
+/// promise of it, alone or in a union.
+fn declares_void(function: &SyntaxNode) -> bool {
+    let holder = child_of(function, "callSignature").unwrap_or(function);
+    child_of(holder, "typeAnnotation")
+        .and_then(|annotation| child_of(annotation, "type_"))
+        .is_some_and(|ty| has_void(ty) || union_members(ty).into_iter().any(is_promise_of_void))
+}
 
 /// Reports a `return` that disagrees with the first `return` of its function about carrying a
 /// value, like the explicit part of ESLint `consistent-return`. A function that falls off its end
@@ -27,6 +53,9 @@ impl ConsistentReturnCheck {
         if node.kind != "classDeclaration" && NESTED_BODIES.contains(&node.kind.as_str()) {
             let mut returns = Vec::new();
             returns_in(&node.children, &mut returns);
+            if declares_void(node) {
+                returns.retain(|statement| has_child(statement, VALUE));
+            }
             if let Some(first) = returns.first() {
                 let valued = has_child(first, VALUE);
                 matches.extend(

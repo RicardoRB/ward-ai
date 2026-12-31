@@ -40,7 +40,8 @@ check = "preceding-comment"
 kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "methodDeclaration", "constructorDeclaration"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 required = "public"
-exempt-annotations = ["Override", "Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
+local-scopes = ["block", "classCreatorRest", "enumConstant"]
+exempt-annotations = ["Override", "java.lang.Override", "Test", "org.junit.Test", "org.junit.jupiter.api.Test", "org.testng.annotations.Test", "ParameterizedTest", "org.junit.jupiter.params.ParameterizedTest", "RepeatedTest", "org.junit.jupiter.api.RepeatedTest", "TestFactory", "org.junit.jupiter.api.TestFactory", "TestTemplate", "org.junit.jupiter.api.TestTemplate"]
 message = "public declaration has no Javadoc comment"
 '''
 

@@ -16,3 +16,5 @@ class Event(
 
 val text = "java.util.Date"
 // val x: java.util.Date
+
+fun mapped(a: java.lang.Long, b: java.lang.String, c: java.lang.Double, d: java.lang.Number): java.lang.Boolean? = null

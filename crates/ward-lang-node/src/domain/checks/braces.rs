@@ -124,11 +124,29 @@ fn decorators_before_declarations<'t>(
 #[must_use]
 pub fn decorator_shares_line(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     let tokens = leaves(root);
+    // one decorator without arguments may share the line of what it decorates
+    let alone: Vec<Span> = visits(root, &|kind| kind == "decoratorList")
+        .into_iter()
+        .filter_map(|list| match list.node.children.as_slice() {
+            [only] if !takes_arguments(only) => Some(only.span),
+            _ => None,
+        })
+        .collect();
     decorators_before_declarations(root, &tokens)
         .into_iter()
+        .filter(|(decorator, _)| !alone.contains(&decorator.span))
         .filter(|(decorator, next)| decorator.span.end_line() == next.span.start_line())
         .map(|(decorator, _)| decorator.span)
         .collect()
+}
+
+/// Whether something stands between the parentheses of a decorator.
+fn takes_arguments(decorator: &SyntaxNode) -> bool {
+    let tokens = leaves(decorator);
+    tokens
+        .iter()
+        .position(|token| token.kind == "'('")
+        .is_some_and(|open| tokens.get(open + 1).is_some_and(|next| next.kind != "')'"))
 }
 
 /// Each decorator that ends on a line before the token after it.

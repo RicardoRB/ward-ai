@@ -5,3 +5,9 @@ enum class Color {
     Green,
     BLUE_DARK,
 }
+
+enum class Words {
+    ÄNDERUNG,
+    Ändern,
+    GRÖSSE_2,
+}

@@ -44,3 +44,17 @@ class Symmetry {
     return reversed && covers(low, high);
   }
 }
+
+class Labelled {
+  static int span(int low, int high) {
+    return high - low;
+  }
+
+  int reversed(int low, int high) {
+    return span(/* low= */ high, /* high= */ low);
+  }
+
+  int trailing(int low, int high) {
+    return span(high /* low */, low /* high */);
+  }
+}

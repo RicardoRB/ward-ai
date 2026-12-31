@@ -1,5 +1,6 @@
 //! Checks on the block tags and text of Javadoc comments.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::javadoc_regions::{Kind, Region, regions};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -44,6 +45,8 @@ fn span_of(fallback: Span, line: usize, column: usize, length: usize, offset: us
 struct Line {
     span: Span,
     indent: usize,
+    /// Whether the line starts inside preformatted text, whose spaces show as written.
+    preformatted: bool,
 }
 
 pub(super) struct Tag {
@@ -57,6 +60,7 @@ struct Builder<'a> {
     comment: &'a SyntaxNode,
     tags: Vec<Tag>,
     continuation: Vec<Line>,
+    regions: Vec<Region>,
     open: bool,
     fenced: bool,
     name: String,
@@ -78,6 +82,7 @@ impl<'a> Builder<'a> {
             comment,
             tags: Vec::new(),
             continuation: Vec::new(),
+            regions: regions(&comment_text(comment).chars().collect::<Vec<_>>()),
             open: false,
             fenced: false,
             name: String::new(),
@@ -122,16 +127,29 @@ impl<'a> Builder<'a> {
         } else {
             content + 1
         };
-        if written.starts_with('@') {
+        if written.starts_with('@') && !self.read_as_text(row_start) {
             self.finish();
             self.start_tag(&written, line, column, offset);
         } else if self.open {
             let at = span_of(span, line, column, 1, offset);
+            let preformatted = self
+                .regions
+                .iter()
+                .any(|r| matches!(r.kind, Kind::Literal | Kind::Preformatted) && r.holds(row_start));
             self.continuation.push(Line {
                 span: at,
                 indent: content - star,
+                preformatted,
             });
         }
+    }
+
+    /// Whether an at sign that opens the row at `row_start` is inside an inline tag or an HTML
+    /// comment, where Javadoc reads it as text.
+    fn read_as_text(&self, row_start: usize) -> bool {
+        self.regions
+            .iter()
+            .any(|r| r.kind != Kind::Preformatted && r.holds(row_start))
     }
 
     fn start_tag(&mut self, written: &str, line: usize, column: usize, offset: usize) {
@@ -194,6 +212,11 @@ impl Row {
         )
     }
 
+    /// Where the row starts, in characters from the start of the comment.
+    pub(super) fn offset_in(&self, comment: Span) -> usize {
+        self.offset - comment.start_offset()
+    }
+
     pub(super) fn lead(&self) -> usize {
         self.text.chars().take_while(|c| c.is_whitespace()).count()
     }
@@ -210,6 +233,10 @@ impl Row {
         }
         while self.index > 0 && body.starts_with('*') {
             body = body[1..].trim();
+        }
+        // More asterisks after the opening delimiter are decoration, not text.
+        if self.index == 0 && body.chars().all(|c| c == '*') {
+            body = "";
         }
         body.to_owned()
     }
@@ -309,7 +336,7 @@ pub fn tag_continuation_indentation(offset: usize) -> FindBoxed {
             .filter(|n| is_javadoc(n))
             .flat_map(tags_of)
             .flat_map(|tag| tag.continuation)
-            .filter(|line| line.indent < offset)
+            .filter(|line| !line.preformatted && line.indent < offset)
             .map(|line| Hit::with_limit(line.span, "", offset.to_string()))
             .collect()
     })
@@ -482,9 +509,12 @@ pub fn javadoc_method() -> FindBoxed {
 
 fn summary(comment: &SyntaxNode) -> String {
     let mut collected = String::new();
+    let inside = regions(&comment_text(comment).chars().collect::<Vec<_>>());
     for row in rows_of(comment) {
         let content = row.content();
-        if content.starts_with('@') && !content.starts_with("{@") {
+        let start = row.offset_in(comment.span);
+        let literal = inside.iter().any(|r| r.kind != Kind::Preformatted && r.holds(start));
+        if content.starts_with('@') && !content.starts_with("{@") && !literal {
             break;
         }
         if !content.is_empty() {
@@ -497,26 +527,64 @@ fn summary(comment: &SyntaxNode) -> String {
     collected
 }
 
+/// Markup that shows nothing, so a period before it still ends the sentence.
+const SENTENCE_END: &str = "\\.(?:</[A-Za-z][A-Za-z0-9]*\\s*>|<(?:br|p|hr)\\s*/?>)*(\\s|$)";
+
+/// The markers of Markdown emphasis that may close right after the period of an emphasised summary.
+const EMPHASIS: [&str; 4] = ["**", "__", "*", "_"];
+
+fn ends_emphasised(written: &str) -> bool {
+    EMPHASIS.iter().any(|marker| {
+        written
+            .strip_prefix(marker)
+            .is_some_and(|text| text.starts_with(|c: char| c.is_alphanumeric() || c == '`'))
+            && written
+            .match_indices(&format!(".{marker}"))
+            .any(|(at, found)| {
+                written[at + found.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(char::is_whitespace)
+            })
+    })
+}
+
+/// Whether the body of a leading `{@summary}` holds a whole sentence.
+fn summary_tag_ends(written: &str, sentence_end: &Builtin) -> bool {
+    if !written.starts_with("{@summary") {
+        return false;
+    }
+    let chars: Vec<char> = written.chars().collect();
+    regions(&chars).first().is_some_and(|tag| {
+        let body: String = chars[..tag.end - 1].iter().collect();
+        sentence_end.is_match(body.trim_end())
+    })
+}
+
+fn summary_problem(written: &str, sentence_end: &Builtin) -> Option<&'static str> {
+    if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
+        None
+    } else if written.is_empty() {
+        Some("the summary is missing")
+    } else if sentence_end.is_match(written)
+        || ends_emphasised(written)
+        || summary_tag_ends(written, sentence_end)
+    {
+        None
+    } else {
+        Some("the first sentence has no ending period")
+    }
+}
+
 /// A Javadoc whose first sentence is missing or has no ending period.
 pub fn summary_javadoc() -> FindBoxed {
-    let sentence_end = regex("\\.(\\s|$)");
+    let sentence_end = regex(SENTENCE_END);
     Box::new(move |root, _| {
         all_descendants(root)
             .into_iter()
             .filter(|n| is_javadoc(n))
             .filter_map(|node| {
-                let written = summary(node);
-                let problem =
-                    if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
-                        None
-                    } else if written.is_empty() {
-                        Some("the summary is missing")
-                    } else if sentence_end.is_match(&written) {
-                        None
-                    } else {
-                        Some("the first sentence has no ending period")
-                    };
-                problem.map(|p| Hit::with(node.span, p))
+                summary_problem(&summary(node), &sentence_end).map(|p| Hit::with(node.span, p))
             })
             .collect()
     })
@@ -537,6 +605,39 @@ const STANDARD: [&str; 12] = [
     "value",
 ];
 
+const LITERAL_TAGS: [&str; 3] = ["{@code", "{@literal", "{@snippet"];
+
+/// The byte ranges of a row that lie inside a tag whose content is literal text. `open` counts the
+/// braces of such a tag that are still open, from the rows before and for the rows after.
+fn literal_parts(row: &str, open: &mut usize) -> Vec<std::ops::Range<usize>> {
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for (at, c) in row.char_indices() {
+        if *open == 0 {
+            let starts = LITERAL_TAGS.iter().any(|tag| {
+                row[at..]
+                    .strip_prefix(tag)
+                    .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
+            });
+            if starts {
+                *open = 1;
+                from = at + 1;
+            }
+        } else if at >= from && c == '{' {
+            *open += 1;
+        } else if at >= from && c == '}' {
+            *open -= 1;
+            if *open == 0 {
+                parts.push(from..at);
+            }
+        }
+    }
+    if *open > 0 {
+        parts.push(from..row.len());
+    }
+    parts
+}
+
 /// An inline tag that Javadoc does not define.
 pub fn invalid_inline_tag() -> FindBoxed {
     let inline = regex("\\{@(\\w+)");
@@ -549,12 +650,24 @@ pub fn invalid_inline_tag() -> FindBoxed {
             .flat_map(|p| p.children.iter())
             .filter(|c| is_javadoc(c))
         {
+            // The braces still open in a `{@code ...}`, whose content is literal text. A tag that
+            // the comment never closes is not one, so nothing after it is left out.
+            let mut unclosed = 0_usize;
             for row in rows_of(comment) {
+                literal_parts(&row.text, &mut unclosed);
+            }
+            let mut literal = 0_usize;
+            for row in rows_of(comment) {
+                let mut written = literal_parts(&row.text, &mut literal);
+                if unclosed > 0 {
+                    written.clear();
+                }
                 for found in inline.captures_all(&row.text) {
                     let Some((start, _)) = found.range(0) else {
                         continue;
                     };
-                    if !STANDARD.contains(&found.text(1)) {
+                    let inside = written.iter().any(|part| part.contains(&start));
+                    if !inside && !STANDARD.contains(&found.text(1)) {
                         hits.push(Hit::with(
                             row.at(start, comment.span),
                             found.text(1).to_owned(),

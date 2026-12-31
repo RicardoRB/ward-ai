@@ -56,7 +56,7 @@ pub fn method_of(member: &SyntaxNode) -> Option<&SyntaxNode> {
         .find(|c| c.kind == "methodDeclaration")
 }
 
-fn simple_annotation(annotation: &str) -> String {
+pub(super) fn simple_annotation(annotation: &str) -> String {
     let bare = annotation.strip_prefix('@').unwrap_or(annotation);
     let name = bare.split('(').next().unwrap_or(bare);
     name.rsplit('.').next().unwrap_or(name).to_owned()

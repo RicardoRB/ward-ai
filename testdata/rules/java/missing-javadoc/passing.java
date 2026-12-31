@@ -22,3 +22,25 @@ public class PublicTest {
   public void readsText(String text) {
   }
 }
+
+/** Writes the annotation in full. */
+public class Qualified {
+  @java.lang.Override
+  public int hashCode() {
+    return 1;
+  }
+
+  @org.junit.jupiter.api.Test
+  public void readsNothing() {}
+}
+
+/** Keeps its helpers local. */
+public class Locals {
+  /** Runs. */
+  public void run() {
+    Object o =
+        new Object() {
+          public void helper() {}
+        };
+  }
+}

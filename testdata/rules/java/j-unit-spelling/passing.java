@@ -17,3 +17,9 @@ class ServiceTest {
   String wardText205 = "public void setup() {}";
   // public void setup() {}
 }
+
+class Server {
+  public void setup() {}
+
+  void teardown() {}
+}

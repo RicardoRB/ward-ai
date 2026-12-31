@@ -15,3 +15,20 @@ class Passing {
   String wardText213 = "x -> foo(x)";
   // list.forEach(x -> foo(x));
 }
+
+class Rebound {
+  private StringBuilder sb = new StringBuilder();
+  private Object holder;
+
+  void reset() {
+    sb = new StringBuilder();
+    this.holder = new Object();
+  }
+
+  void use() {
+    Function<String, StringBuilder> append = x -> sb.append(x);
+    Function<String, StringBuilder> qualified = x -> this.sb.append(x);
+    Supplier<String> text = () -> holder.toString();
+    Runnable clear = () -> sb.reverse();
+  }
+}

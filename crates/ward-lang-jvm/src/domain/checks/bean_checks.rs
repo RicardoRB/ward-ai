@@ -1,6 +1,7 @@
 //! Class-level checks of how a class is shaped for its callers: a bean without accessors or a
 //! no-argument constructor, and a public method that passes an overridable parameter value into
 //! `doPrivileged` and also uses it outside.
+use super::unchanging_value::unchanging;
 use super::class_metrics::parameter_count;
 use super::jnodes::{Member, holder_modifiers, kid, members_of, modifiers, name};
 use super::members::{CONSTRUCTOR, FIELD, METHOD};
@@ -118,7 +119,7 @@ fn accessors_complete(field: &str, ty: &str, methods: &[&SyntaxNode]) -> bool {
 /// What `privileged-parameter-call` reads.
 #[must_use]
 pub fn privileged_need() -> FactNeed {
-    FactNeed::of(&["expression"], &[FactKind::Call, FactKind::Type])
+    FactNeed::of(&["expression"], &[FactKind::Call, FactKind::Type, FactKind::Shape])
 }
 
 struct Use<'a> {
@@ -149,6 +150,7 @@ fn parameters(method: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn uses_in<'a>(
+    root: &SyntaxNode,
     scope: &'a SyntaxNode,
     parameters: &BTreeSet<String>,
     types: &UnitTypeFacts,
@@ -167,7 +169,7 @@ fn uses_in<'a>(
             let overridable = !target.is_static
                 && target.is_final == Some(false)
                 && target.return_type.as_ref().is_some_and(|r| r.name != "void");
-            (parameters.contains(&parameter) && overridable).then(|| Use {
+            (parameters.contains(&parameter) && overridable && !unchanging(root, receiver, &target.name, types)).then(|| Use {
                 parameter,
                 name: target.name.clone(),
                 declaring: target.declaring_type.as_ref().map(|t| t.name.clone()).unwrap_or_default(),
@@ -189,7 +191,7 @@ pub fn privileged_parameter_call() -> TypedHitFind {
                 let mods = holder_modifiers(member.holder);
                 let public_instance = mods.iter().any(|m| m == "public") && !mods.iter().any(|m| m == "static");
                 if member.node.kind == METHOD && public_instance {
-                    found.extend(privileged_reports(member.node, types));
+                    found.extend(privileged_reports(root, member.node, types));
                 }
             }
         }
@@ -197,7 +199,7 @@ pub fn privileged_parameter_call() -> TypedHitFind {
     })
 }
 
-fn privileged_reports(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Hit> {
+fn privileged_reports(root: &SyntaxNode, method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Hit> {
     let names = parameters(method);
     let actions: Vec<&SyntaxNode> = all_descendants(method)
         .into_iter()
@@ -205,9 +207,9 @@ fn privileged_reports(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Hit> {
         .collect();
     let inside: Vec<Use<'_>> = actions
         .iter()
-        .flat_map(|action| uses_in(action, &names, types))
+        .flat_map(|action| uses_in(root, action, &names, types))
         .collect();
-    uses_in(method, &names, types)
+    uses_in(root, method, &names, types)
         .into_iter()
         .filter(|used| !actions.iter().any(|action| contains(action, used.node)))
         .filter(|used| inside.iter().any(|other| used.same_call(other)))

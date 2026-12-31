@@ -97,3 +97,69 @@ class Bean {
     label = "x";
   }
 }
+
+@NullMarked
+class Refused {
+  private String name;
+
+  Refused(boolean flag) {
+    throw new UnsupportedOperationException();
+  }
+
+  Refused() {
+    name = "";
+  }
+}
+
+@NullMarked
+class Injected {
+  private String sink;
+
+  Injected() {}
+
+  @javax.inject.Inject
+  void setSink(String value) {
+    sink = value;
+  }
+}
+
+@NullMarked
+class Badge extends android.view.View {
+  private String label;
+
+  Badge() {
+    super(null);
+  }
+
+  @Override
+  protected void onFinishInflate() {
+    label = "";
+  }
+}
+
+@NullMarked
+class SetOnEveryWay {
+  private String name;
+
+  SetOnEveryWay() {
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void wire(java.util.Map<String, String> values) {
+    if (values.containsKey("name")) {
+      name = values.get("name");
+    } else {
+      fill();
+    }
+  }
+
+  private void fill() {
+    try {
+      name = "";
+    } finally {
+      log();
+    }
+  }
+
+  private void log() {}
+}

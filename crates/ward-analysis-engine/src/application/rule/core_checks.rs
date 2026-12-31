@@ -187,6 +187,7 @@ fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChe
         required: body.string("required")?,
         excluded: body.string("excluded")?,
         exempt_annotations: body.optional_strings("exempt-annotations")?.into_iter().chain(body.string("exempt-annotation")?).collect(),
+        local_scopes: body.optional_strings("local-scopes")?.into_iter().collect(),
         message: body.required("message")?,
     }))
 }
@@ -349,6 +350,9 @@ fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, Bod
         header_lines: body.integer_or("header-lines", 1)?,
         at_match,
         skip_inside: body.optional_strings("skip-inside")?,
+        header_before: body.optional_strings("header-before")?,
+        header_pattern: regex(body, "header-pattern")?,
+        documented_files: body.optional_strings("documented-files")?,
         allow_byte_order_mark: body.boolean_or("allow-byte-order-mark", false)?,
     };
     Ok(unit(TextMatchCheck::new(

@@ -15,7 +15,7 @@ use super::entry::TaintEntry;
 use super::fields::{self, Fields};
 use super::file::TaintFinding;
 use super::local::{LocalMethod, MARK};
-use super::spec::{Entries, TaintSpec};
+use super::spec::TaintSpec;
 use super::summary::{MethodSummary, ProjectSummaries, sink_entries, with_parameter_source};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -146,6 +146,12 @@ pub(super) fn key_of(graph: &ControlFlowGraph) -> Option<String> {
     Some(format!("{}#{}", signature.owner, signature.name_key()))
 }
 
+/// The lines that already have a finding, and which findings are reported at all.
+pub(super) struct Reporting<'a> {
+    pub(super) reported: &'a mut BTreeSet<usize>,
+    pub(super) reportable: &'a dyn Fn(&TaintFinding) -> bool,
+}
+
 /// The findings at the sinks of the methods of `graphs` that callers pass a tainted value to,
 /// except on a line in `reported`, which they add to. `own` are the graphs marked for the rule, in
 /// the same order, and `spec` the specification the file runs with; the sink must be one of
@@ -157,7 +163,7 @@ pub(super) fn findings(
     spec: &TaintSpec,
     fields: &Fields,
     project: &ProjectSummaries,
-    reported: &mut BTreeSet<usize>,
+    reporting: Reporting<'_>,
 ) -> Vec<TaintFinding> {
     let mut found = Vec::new();
     if !project.has_callers() {
@@ -176,19 +182,13 @@ pub(super) fn findings(
             let Some(parameter) = parameters.get(*index) else { continue };
             let widened = fields::spec_for(graph, seeded, fields);
             for finding in analysis::run(&method.with_tainted_parameter(parameter), &widened) {
-                if finding.source == MARK && at_declared_sink(declared, &finding) && reported.insert(finding.sink.span.start_line()) {
+                if finding.source == MARK && finding.is_at_sink_of(declared) && (reporting.reportable)(&finding) && reporting.reported.insert(finding.sink.span.start_line()) {
                     found.push(at_sink(finding, caller));
                 }
             }
         }
     }
     found
-}
-
-fn at_declared_sink(declared: &TaintSpec, finding: &TaintFinding) -> bool {
-    declared
-        .matching(Entries::Sinks, &finding.sink)
-        .any(|entry| finding.sink.kind == ward_analysis_api::domain::ir::FlowSiteKind::StringBuild || entry.arguments.contains(&finding.argument))
 }
 
 /// `finding`, a flow from a parameter, as the flow from the source that `caller` passes.

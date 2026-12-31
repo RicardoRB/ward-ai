@@ -164,6 +164,17 @@ pub fn reassigned(scope: &SyntaxNode, name: &str) -> bool {
         .any(|target| plain_name(target).as_deref() == Some(name))
 }
 
+/// [`reassigned`] for a local or parameter: an inner class cannot write one of the enclosing
+/// method, so what its body assigns is another variable.
+pub fn local_reassigned(scope: &SyntaxNode, name: &str) -> bool {
+    written(scope).is_some_and(|target| plain_name(target).as_deref() == Some(name))
+        || scope
+            .children
+            .iter()
+            .filter(|child| child.kind != "classBody")
+            .any(|child| local_reassigned(child, name))
+}
+
 /// The expression a node writes to: the left side of an assignment or the operand of `++`.
 fn written(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if is_assignment(node) {
@@ -228,7 +239,7 @@ fn written_before(visit: &Visit, scope: &SyntaxNode, name: &str) -> bool {
         })
 }
 
-fn is_loop(node: &SyntaxNode) -> bool {
+pub fn is_loop(node: &SyntaxNode) -> bool {
     node.kind == "statement"
         && node
             .children

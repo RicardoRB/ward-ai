@@ -1,9 +1,12 @@
 //! Reads what the body of an `equals(Object)` declared in a source does, from its syntax tree.
+use super::jtype::OBJECT;
 use super::members::Member;
 use super::model::{JvmMethod, OnlyReturn, RawEquals};
+use super::scope::Exists;
 use super::syntax::{child, children, text, token};
+use super::written::Written;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The parts of a parenthesized expression, a binary expression and a member access.
 const THREE: usize = 3;
@@ -14,7 +17,7 @@ const THEN: usize = 4;
 
 /// Fills [`JvmMethod::equals`] for the `equals(Object)` among `methods`, whose body and those of
 /// the accessors it calls are among `members`.
-pub(super) fn read_bodies(members: &[Member<'_>], methods: &mut [JvmMethod]) {
+pub(super) fn read_bodies(members: &[Member<'_>], methods: &mut [JvmMethod], exists: Exists<'_>) {
     let body_of = |wanted: &str| {
         members
             .iter()
@@ -23,7 +26,7 @@ pub(super) fn read_bodies(members: &[Member<'_>], methods: &mut [JvmMethod]) {
     };
     for method in methods.iter_mut().filter(|m| m.is_object_equals()) {
         let member = members.iter().find(|m| m.method.as_ref().is_some_and(JvmMethod::is_object_equals));
-        method.equals = member.and_then(|m| Some(summary(m.body?, &m.params.first()?.name, &body_of)));
+        method.equals = member.and_then(|m| Some(summary(m.body?, &m.params.first()?.name, &body_of, &Written { scope: &m.scope, exists })));
     }
 }
 
@@ -38,7 +41,7 @@ pub(crate) fn declaration_requires_super(method: &SyntaxNode) -> bool {
     parameter.zip(body).is_some_and(|(parameter, body)| requires_super(body, &parameter))
 }
 
-fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> Option<&'a SyntaxNode>) -> RawEquals {
+fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> Option<&'a SyntaxNode>, written: &Written<'_>) -> RawEquals {
     let only = only_return(body);
     let nodes = nodes(body);
     RawEquals {
@@ -49,6 +52,7 @@ fn summary<'a>(body: &'a SyntaxNode, parameter: &str, body_of: &dyn Fn(&str) -> 
         }),
         compares_class: nodes.iter().any(|e| compares_classes(e, parameter)),
         requires_super: requires_super(body, parameter),
+        accepts: accepts(&nodes, parameter, &rejected(body, parameter), written),
         accessors: accessors(body, parameter, body_of),
     }
 }
@@ -244,6 +248,52 @@ fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
         return only_return(block).is_some_and(|e| text(e) == value);
     }
     returned(statement).is_some_and(|e| text(e) == value)
+}
+
+/// The children of an `if` statement without `else`.
+const IF_WITHOUT_ELSE: usize = 5;
+
+/// The tests of an `if` whose branch answers false: `if (other instanceof X) return false;`.
+fn rejected(body: &SyntaxNode, parameter: &str) -> Vec<Span> {
+    nodes(body)
+        .into_iter()
+        .filter(|node| node.kind == "statement" && node.children.len() >= IF_WITHOUT_ELSE && token(&node.children[0]) == "if")
+        .filter(|node| matches!(text(&node.children[IF_WITHOUT_ELSE - 1]).as_str(), "returnfalse;" | "{returnfalse;}"))
+        .flat_map(|node| nodes(&node.children[2]))
+        .filter(|test| matches!(test.children.as_slice(), [tested, operator, _] if token(operator) == "instanceof" && is_name(tested, parameter)))
+        .map(|test| test.span)
+        .collect()
+}
+
+/// The types the body tests the argument with or casts it to, by their binary names; a type that
+/// does not resolve is kept by its simple name after a `?`.
+fn accepts(nodes: &[&SyntaxNode], parameter: &str, rejected: &[Span], written: &Written<'_>) -> Vec<String> {
+    let mut found = BTreeSet::new();
+    for node in nodes {
+        let tested = match node.children.as_slice() {
+            [tested, operator, pattern] if token(operator) == "instanceof" && is_name(tested, parameter) && !rejected.contains(&node.span) => Some(pattern),
+            _ if is_cast_of(node, parameter) => strip(node).children.get(1),
+            _ => None,
+        };
+        if let Some(tested) = tested {
+            found.extend(self::nodes(tested).into_iter().filter(|n| n.kind == "classType").flat_map(|n| named(n, written)));
+        }
+    }
+    found.remove(OBJECT);
+    found.into_iter().collect()
+}
+
+/// The class a `classType` names. The parser reads the name of `x instanceof T t` as the last
+/// segment of the type, so the name without it is asked too.
+fn named(node: &SyntaxNode, written: &Written<'_>) -> Vec<String> {
+    let segments = written.segments(node);
+    let names: Vec<&str> = segments.iter().map(String::as_str).collect();
+    let resolve = |names: &[&str]| written.scope.resolve(written.exists, names);
+    let resolved = resolve(&names).or_else(|| names.split_last().and_then(|(_, rest)| resolve(rest)));
+    match resolved {
+        Some(found) => vec![found],
+        None => segments.iter().map(|segment| format!("?{segment}")).collect(),
+    }
 }
 
 /// The names that stand for the argument: locals initialised with a cast of it, and the bindings

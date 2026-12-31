@@ -150,12 +150,43 @@ fn overrides_in_file(
     hits
 }
 
+/// Whether the body is one `synchronized (this)` block, or one call of the overridden method,
+/// which holds the lock itself.
+fn delegates_under_lock(method: &Method<'_>) -> bool {
+    let block = method.body.map(|body| kid(body, "block").unwrap_or(body));
+    let statements = block.map(|b| kids(b, "blockStatement")).unwrap_or_default();
+    let [only] = statements.as_slice() else {
+        return false;
+    };
+    let Some(statement) = kid(only, "statement") else {
+        return false;
+    };
+    let locks = statement.children.first().is_some_and(|c| c.kind == "'synchronized'");
+    if locks {
+        return kid(statement, "expression").is_some_and(|lock| text(lock) == "this");
+    }
+    // Passing on its own parameters, in order: another overload may hold no lock.
+    let parameters: Vec<&str> = method.params.iter().map(|p| p.name.as_str()).collect();
+    kid(statement, "expression").is_some_and(|call| {
+        let Some(made) = kid(call, "methodCall") else {
+            return false;
+        };
+        let passed: Vec<String> = kid(made, "arguments")
+            .and_then(|arguments| kid(arguments, "expressionList"))
+            .map(|list| kids(list, "expression").into_iter().map(text).collect())
+            .unwrap_or_default();
+        kid(call, "expression").is_some_and(|receiver| text(receiver) == "super")
+            && kid(made, "identifier").is_some_and(|n| text(n) == method.name)
+            && passed == parameters
+    })
+}
+
 /// A method that overrides a synchronized method of a class of this file without being synchronized.
 pub fn unsynchronized_overrides_synchronized() -> FindBoxed {
     Box::new(|root, _| {
         overrides_in_file(
             root,
-            |m| !m.has("synchronized") && !m.has("static"),
+            |m| !m.has("synchronized") && !m.has("static") && !delegates_under_lock(m),
             |s, method| s.has("synchronized") && !s.has("private") && same_signature(s, method),
         )
     })

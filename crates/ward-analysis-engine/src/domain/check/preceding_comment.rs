@@ -9,6 +9,17 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 /// Parents whose members are public without saying so.
 const IMPLICITLY_PUBLIC_PARENTS: [&str; 2] = ["interfaceDeclaration", "annotationTypeDeclaration"];
 
+/// The name that opens `after`, qualified as it is written.
+fn written_name(after: &[String]) -> String {
+    let qualifiers = after
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .take_while(|token| *token == ".")
+        .count();
+    after.get(..=qualifiers * 2).map(<[String]>::concat).unwrap_or_default()
+}
+
 /// The check.
 pub struct PrecedingCommentCheck {
     /// The declaration kinds.
@@ -19,8 +30,11 @@ pub struct PrecedingCommentCheck {
     pub required: Option<String>,
     /// A modifier that exempts a declaration.
     pub excluded: Option<String>,
-    /// The annotations (`@` then one of these names among the modifiers) that exempt a declaration.
+    /// The annotations (`@` then one of these names among the modifiers, simple or qualified as
+    /// written) that exempt a declaration.
     pub exempt_annotations: BTreeSet<String>,
+    /// The kinds of the scopes whose declarations are local: a declaration inside one is not checked.
+    pub local_scopes: BTreeSet<String>,
     /// The message.
     pub message: String,
 }
@@ -46,7 +60,13 @@ impl PrecedingCommentCheck {
     }
 
     fn exempt(&self, modifiers: &[String]) -> bool {
-        modifiers.windows(2).any(|pair| pair[0] == "@" && self.exempt_annotations.contains(&pair[1]))
+        (0..modifiers.len()).any(|at| {
+            modifiers[at] == "@" && self.exempt_annotations.contains(&written_name(&modifiers[at + 1..]))
+        })
+    }
+
+    fn local(&self, visit: &Visit) -> bool {
+        visit.ancestors.iter().any(|ancestor| self.local_scopes.contains(ancestor.kind.as_str()))
     }
 
     /// Whether an enclosing declaration lacks the required modifier, so this one is hidden too.
@@ -70,6 +90,7 @@ impl RuleCheck for PrecedingCommentCheck {
                 let own = modifiers(visit, &self.modifier_kinds);
                 self.admits(&self.effective(visit))
                     && !self.exempt(&own)
+                    && !self.local(visit)
                     && !self.enclosed_by_hidden(visit)
                     && !previous_sibling(visit, &self.modifier_kinds).is_some_and(|sibling| sibling.kind == COMMENT_KIND)
             })

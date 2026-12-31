@@ -116,3 +116,26 @@ except socket.gaierror:
     raise
 except OSError:
     log()
+
+try:
+    run()
+except (asyncio.TimeoutError, ValueError):
+    raise
+except Exception:
+    log()
+
+
+class Base(Exception):
+    pass
+
+
+class Child(Base):
+    pass
+
+
+try:
+    run()
+except (Child, KeyError):
+    raise
+except Base:
+    log()

@@ -228,3 +228,9 @@ async function pacedByRequires(jobs, run) {
     await delay(100);
   }
 }
+import test from 'node:test';
+test('cases', async (t) => {
+  for (const item of [1, 2]) {
+    await t.test(`case ${item}`, async () => {});
+  }
+});

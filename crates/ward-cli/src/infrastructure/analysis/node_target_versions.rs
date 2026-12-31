@@ -3,7 +3,9 @@
 //! `tsconfig.json`, with its `extends` chain.
 
 use super::node_dependencies::{compiler_options, read};
-use crate::infrastructure::project::FileTargetVersions;
+use crate::infrastructure::project::{FileTargetVersions, dotnet_owning_build};
+use ward_analysis_api::domain::types::BuildTargets;
+use ward_lang_csharp::domain::newer::lowest_language;
 use serde_json::{Map, Value};
 use std::cell::OnceCell;
 use std::collections::HashMap;
@@ -19,17 +21,27 @@ const WITH_AT: [&str; 5] = ["es2022", "es2023", "es2024", "es2025", "esnext"];
 /// The parts of the ES2022 library that declare `at`.
 const AT_PARTS: [&str; 2] = ["es2022.array", "es2022.string"];
 
-/// Reads the build files under the project root.
+/// Reads the build files under the project root. The C# version comes from the one reading of the
+/// project files that the C# rules share.
 pub struct NodeTargetVersions;
 
 impl TargetVersions for NodeTargetVersions {
     fn detect(&self, root: &Path, language: AnalysisLanguage, file: &str) -> Option<u32> {
+        if language == AnalysisLanguage::CSharp {
+            return csharp_version(root, file);
+        }
         FileTargetVersions.detect(root, language, file)
     }
 
     fn compile_settings(&self, root: &Path) -> Box<dyn CompileSettings> {
         Box::new(NodeSettings::new(root))
     }
+}
+
+/// The lowest C# version that compiles the project of `file`; none when the project does not tell.
+fn csharp_version(root: &Path, file: &str) -> Option<u32> {
+    let project = dotnet_owning_build(root, file)?;
+    lowest_language(&BuildTargets { target_frameworks: project.target_frameworks, lang_version: project.lang_version })
 }
 
 /// The settings of one pass: every folder is looked up once and every `package.json` and

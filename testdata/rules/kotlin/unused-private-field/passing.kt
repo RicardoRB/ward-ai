@@ -1,4 +1,5 @@
 package fixture
+import javax.persistence.Entity
 
 class Cache(private val used: Int, other: Int) {
     private val limit = 10
@@ -45,4 +46,14 @@ class Payloads {
     ) {
         private val version = 1
     }
+}
+
+@Entity
+class Account(private val id: Long) {
+    private var owner: String = ""
+}
+
+@javax.persistence.Embeddable
+class Address {
+    private var street: String = ""
 }

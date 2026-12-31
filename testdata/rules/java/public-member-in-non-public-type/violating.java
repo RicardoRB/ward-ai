@@ -25,3 +25,17 @@ record Pair(int left, int right) {
     left = Math.abs(left);
   }
 }
+
+final class Lookalike {
+  public String toString(String prefix) {
+    return prefix;
+  }
+
+  public boolean equals(Lookalike other) {
+    return other == this;
+  }
+
+  public int hashCode(int seed) {
+    return seed;
+  }
+}

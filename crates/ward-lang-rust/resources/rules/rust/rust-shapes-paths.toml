@@ -87,7 +87,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-min-ident-chars"
 kinds = ["identifierPattern"]
 shape = [
   "(identifierPattern .. NON_KEYWORD_IDENTIFIER/^[a-hk-mo-vA-Z]$/)",

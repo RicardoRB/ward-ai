@@ -206,3 +206,9 @@ async function assertedDelays(jobs: string[], run: (job: string) => Promise<void
     await (new Promise<void>(r => setTimeout(r, 1)) as Promise<void>);
   }
 }
+import test from 'node:test';
+test('cases', async (t) => {
+  for (const item of [1, 2]) {
+    await t.test(`case ${item}`, async () => {});
+  }
+});

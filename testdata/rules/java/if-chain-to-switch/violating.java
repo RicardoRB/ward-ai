@@ -22,3 +22,30 @@ class Chains {
     }
   }
 }
+
+class Selector {
+  void ints(int x, long other) {
+    if (x == 1) {
+      go();
+    } else if (x == 2) {
+      go();
+    } else if (x == 3) {
+      go();
+    }
+  }
+}
+
+class ShadowedSelector {
+  private long code;
+
+  String f(int code) {
+    if (code == 1) { // BAD
+      return "a";
+    } else if (code == 2) {
+      return "b";
+    } else if (code == 3) {
+      return "c";
+    }
+    return "d";
+  }
+}

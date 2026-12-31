@@ -54,3 +54,16 @@ final class Loader {
 
   void report(Exception e) {}
 }
+
+final class Rethrows {
+  void load() {
+    try {
+      read();
+    } catch (Exception e) {
+      e.printStackTrace();
+      throw new IllegalStateException(e);
+    }
+  }
+
+  void read() throws Exception {}
+}

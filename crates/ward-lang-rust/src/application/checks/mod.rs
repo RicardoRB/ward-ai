@@ -1,8 +1,10 @@
 //! The declarative checks that only Rust rules use, and the providers a Rust run registers.
+mod excused;
 mod magic_number;
 mod too_many_methods;
 pub mod taint;
 
+use crate::domain::excuses::{self, excusing};
 use crate::domain::fact_lints as facts;
 use crate::domain::flag_parameter::BooleanFlagParameterCheck;
 use crate::domain::lints;
@@ -33,6 +35,22 @@ fn refining(refine: facts::Refine, typed: bool) -> CheckFactory {
     })
 }
 
+/// A `forbidden-node` shape whose matches the rest of the file can excuse.
+fn excused(exempt: lints::Exempt) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(lints::exempting(Box::new(inner), exempt)))
+    })
+}
+
+/// A `forbidden-node` shape whose matches each say which Rust their advice needs.
+fn versioned(need: lints::Need) -> CheckFactory {
+    CheckFactory::with_modifiers(move |body: &RuleBody, table| {
+        let inner = forbidden_node(body, table.clone())?;
+        Ok(BuiltCheck::Unit(lints::needing(Box::new(inner), need)))
+    })
+}
+
 /// A `forbidden-node` shape of a query handed a `format!`, kept where the text has a run-time value.
 fn runtime_sql() -> CheckFactory {
     CheckFactory::with_modifiers(|body: &RuleBody, table| {
@@ -45,7 +63,8 @@ fn runtime_sql() -> CheckFactory {
 fn zombie_processes() -> CheckFactory {
     CheckFactory::with_modifiers(|body: &RuleBody, table| {
         let inner = forbidden_node(body, table.clone())?;
-        Ok(BuiltCheck::Unit(facts::zombie_processes(Box::new(inner), body.required("message")?)))
+        let found = facts::zombie_processes(Box::new(inner), body.required("message")?);
+        Ok(BuiltCheck::Unit(excusing(found, excuses::zombie_processes)))
     })
 }
 
@@ -83,7 +102,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).chain(receiver_checks()).chain(flag_parameter_checks()).chain(magic_number::checks()).chain(too_many_methods::checks()).chain(excused::checks()).collect()
     }
 }
 
@@ -100,7 +119,7 @@ fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
         ("rust-zombie-processes".to_owned(), zombie_processes()),
         ("rust-sql-string-formatting".to_owned(), message_only(lints::sql_string_formatting)),
         ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
-        ("rust-iter-kv-map".to_owned(), message_only(IterKvMapCheck::boxed)),
+        ("rust-iter-kv-map".to_owned(), message_only(|message| lints::needing(IterKvMapCheck::boxed(message), lints::into_keys))),
         ("rust-manual-contains".to_owned(), message_only(ManualContainsCheck::boxed)),
         ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
         ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
@@ -165,12 +184,35 @@ fn declaration_checks() -> Vec<(String, CheckFactory)> {
         ("rust-unnecessary-safety-comment".to_owned(), message_only(lints::unnecessary_safety_comment)),
         ("rust-doc-lazy-continuation".to_owned(), message_only(lints::doc_lazy_continuation)),
         ("rust-doc-overindented-list-items".to_owned(), message_only(lints::doc_overindented_list_items)),
+        ("rust-test-attr-in-doctest".to_owned(), message_only(lints::test_attr_in_doctest)),
         ("rust-doc-broken-link".to_owned(), message_only(lints::doc_broken_link)),
         ("rust-doc-suspicious-footnotes".to_owned(), message_only(lints::doc_suspicious_footnotes)),
         ("rust-doc-markdown".to_owned(), message_only(lints::doc_markdown)),
         ("rust-needless-update".to_owned(), message_only(lints::needless_update)),
         ("rust-missing-fields-in-debug".to_owned(), message_only(lints::missing_fields_in_debug)),
         ("rust-manual-noop-waker".to_owned(), message_only(lints::manual_noop_waker)),
+        ("rust-approx-constant".to_owned(), versioned(lints::tau_constant)),
+        ("rust-question-mark".to_owned(), versioned(lints::question_mark_of_option)),
+        ("rust-unnecessary-lazy-evaluations".to_owned(), versioned(lints::then_some)),
+        ("rust-unnecessary-map-or".to_owned(), versioned(lints::map_or_predicate)),
+        ("rust-duration-suboptimal-units".to_owned(), versioned(lints::duration_unit)),
+        ("rust-option-as-ref-deref".to_owned(), versioned(lints::as_deref_of_result)),
+        ("rust-manual-rem-euclid".to_owned(), versioned(lints::rem_euclid_in_constant)),
+        ("rust-from-over-into".to_owned(), versioned(lints::from_of_foreign_type)),
+        ("rust-redundant-locals".to_owned(), excused(lints::moves_into_blocks)),
+        ("rust-uninit-assumed-init".to_owned(), excused(lints::arrays_of_uninit)),
+        ("rust-mut-range-bound".to_owned(), excused(lints::writes_that_leave)),
+        ("rust-manual-range-contains".to_owned(), excused(lints::float_constant_bounds)),
+        ("rust-arithmetic-side-effects".to_owned(), excused(lints::exact_arithmetic)),
+        ("rust-min-ident-chars".to_owned(), excused(lints::trait_parameter_names)),
+        ("rust-into-iter-without-iter".to_owned(), excused(lints::private_iterables)),
+        ("rust-must-use-candidate".to_owned(), excused(lints::must_use_returns)),
+        ("rust-range-minus-one".to_owned(), excused(lints::ranges_of_fixed_type)),
+        ("rust-range-plus-one".to_owned(), excused(lints::ranges_of_fixed_type)),
+        ("rust-mutex-atomic".to_owned(), excused(lints::beside_condvar)),
+        ("rust-trivially-copy-pass-by-ref".to_owned(), excused(lints::returned_references)),
+        ("rust-iter-on-single-items".to_owned(), excused(lints::mixed_branches)),
+        ("rust-iter-on-empty-collections".to_owned(), excused(lints::mixed_branches)),
         ("rust-unnecessary-trailing-comma".to_owned(), message_only(lints::unnecessary_trailing_comma)),
     ]
 }

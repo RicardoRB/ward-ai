@@ -91,7 +91,12 @@ fn exported_element(node: &SyntaxNode) -> bool {
 
 /// Whether a source element is a directive: one string expression at the start of a body.
 pub(super) fn is_string_element(element: &SyntaxNode) -> bool {
-    expression_statement_of(element).is_some_and(|statement| {
+    child_of(element, STATEMENT).is_some_and(is_string_statement)
+}
+
+/// Whether a statement is one string expression, as the statements of a directive prologue are.
+pub(super) fn is_string_statement(statement: &SyntaxNode) -> bool {
+    child_of(statement, EXPRESSION_STATEMENT).is_some_and(|statement| {
         let expressions = singles(statement);
         expressions.len() == 1 && is_string_literal(inner_of(expressions[0]))
     })
@@ -109,11 +114,6 @@ pub(super) fn is_directive(expressions: &[&SyntaxNode], ignore_directives: bool)
         expression
     };
     is_string_literal(inner) && (!parenthesized || ignore_directives)
-}
-
-/// The statement of a source element, when the element is one expression statement.
-fn expression_statement_of(element: &SyntaxNode) -> Option<&SyntaxNode> {
-    child_of(element, STATEMENT).and_then(|statement| child_of(statement, EXPRESSION_STATEMENT))
 }
 
 fn is_string_literal(expression: &SyntaxNode) -> bool {

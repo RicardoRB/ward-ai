@@ -16,3 +16,11 @@ class T {
         String s = "InetAddress.getByName(host)";
     }
 }
+
+class Literals {
+    void f() throws Exception {
+        InetAddress four = InetAddress.getByName("10.0.0.1");
+        InetAddress six = InetAddress.getByName("2001:db8::7");
+        Object target = new InetSocketAddress("192.168.1.20", 80);
+    }
+}

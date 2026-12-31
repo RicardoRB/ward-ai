@@ -1,4 +1,5 @@
 //! Java checks on parameters, local variables, parentheses and method counts.
+use super::library_names::from_packages;
 use super::jnodes::{holder_modifiers, kid, kids};
 use super::jsyntax::{assignment_target, class_members, is_assignment, method_of};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -35,6 +36,32 @@ fn identifiers_in_body(method: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
+/// Whether the body with these ancestors is that of a class with a supertype, which alone can make
+/// it serializable. Serialization ignores the hooks of records and enums.
+fn may_be_serializable(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors.last().is_some_and(|class| {
+        class.kind == "classDeclaration" && class.children.iter().any(|c| matches!(c.kind.as_str(), "'extends'" | "'implements'"))
+    })
+}
+
+/// Whether the method is the private `readObject` or `writeObject` that serialization calls: the
+/// JDK finds it by its one stream parameter, so the parameter stays whether or not it is used.
+fn serialization_hook(root: &SyntaxNode, method: &SyntaxNode) -> bool {
+    let stream = match kid(method, IDENTIFIER).map(text).as_deref() {
+        Some("readObject") => "ObjectInputStream",
+        Some("writeObject") => "ObjectOutputStream",
+        _ => return false,
+    };
+    let types: Vec<String> = kids(method, "formalParameters")
+        .into_iter()
+        .flat_map(all_descendants)
+        .filter(|p| p.kind == PARAMETER)
+        .filter_map(|p| kid(p, "typeType").map(text))
+        .collect();
+    kid(method, "typeTypeOrVoid").is_some_and(|result| text(result) == "void")
+        && matches!(types.as_slice(), [only] if only.rsplit('.').next() == Some(stream) && from_packages(root, only, &["java.io"]))
+}
+
 fn unused_parameters(method: &SyntaxNode) -> Vec<Hit> {
     let named = identifiers_in_body(method);
     kids(method, "formalParameters")
@@ -53,9 +80,16 @@ pub fn unused_formal_parameter(check_all: bool) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|k| k == "classBody")
             .into_iter()
-            .flat_map(|v| class_members(v.node))
-            .filter(|m| check_all || holder_modifiers(m).iter().any(|w| w == "private"))
-            .filter_map(method_of)
+            .flat_map(|v| {
+                let serializable = may_be_serializable(&v.ancestors);
+                class_members(v.node).into_iter().map(move |member| (member, serializable))
+            })
+            .filter(|(m, _)| check_all || holder_modifiers(m).iter().any(|w| w == "private"))
+            .filter_map(|(member, serializable)| {
+                let words = holder_modifiers(member);
+                let hook = serializable && words.iter().any(|w| w == "private") && !words.iter().any(|w| w == "static");
+                method_of(member).filter(|method| !(hook && serialization_hook(root, method)))
+            })
             .flat_map(unused_parameters)
             .collect()
     })
@@ -367,7 +401,8 @@ fn enhanced_loops(root: &SyntaxNode) -> Vec<Hit> {
         .collect()
 }
 
-/// A local variable that is never reassigned and not declared `final`.
+/// A local variable that is never reassigned and not declared `final`. The unnamed variable `_` has
+/// no name to reassign, so `final` says nothing about it.
 pub fn final_local_variable() -> FindBoxed {
     Box::new(|root, _| {
         let mut found: Vec<Hit> = visits(root, &|k| k == BLOCK)
@@ -375,6 +410,7 @@ pub fn final_local_variable() -> FindBoxed {
             .flat_map(|v| block_locals(v.node))
             .collect();
         found.extend(enhanced_loops(root));
+        found.retain(|hit| hit.value != "_");
         found
     })
 }

@@ -15,6 +15,14 @@ pub fn has_page_file(projects: &Projects, closure: &Closure, files: &ProjectFile
     })
 }
 
+/// Whether each page file of the closure is a view, which only code renders.
+pub fn pages_are_views(projects: &Projects, closure: &Closure, files: &ProjectFiles) -> bool {
+    files.existing_paths().into_iter().all(|path| {
+        let extension = path.rsplit_once('.').map_or("", |(_, e)| e);
+        extension == "cshtml" || !PAGE_EXTENSIONS.iter().any(|page| extension.eq_ignore_ascii_case(page)) || !projects.holds(closure, path)
+    })
+}
+
 /// Whether the closure has a source that no summary was made of and that may serve a page.
 pub fn has_unread_source(projects: &Projects, closure: &Closure, files: &ProjectFiles, read: &BTreeMap<&str, Summary>) -> bool {
     files.existing_paths().into_iter().any(|path| path.ends_with(".cs") && !read.contains_key(path) && projects.holds(closure, path) && !is_harmless_generated(files, path))

@@ -54,7 +54,8 @@ body = '''
 check = "call-facts"
 declaring-types = ["com.google.common.flogger.LoggingApi"]
 names = ["log"]
-text = '\.log\((?!")(?![A-Z][A-Z0-9_]*\))[^,>]*\)$'
+text = '\.log\((?!")[^,>]*\)$'
+exempt = "constant-argument"
 message = "log() is given a string that is not a constant; use log(\"%s\", value) so the text is not treated as a format string"
 '''
 

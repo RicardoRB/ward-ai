@@ -62,3 +62,42 @@ final class BranchesEnd {
 
   void log(final String text) {}
 }
+
+final class NeverComplete {
+  void loops(final int kind, int count) {
+    switch (kind) {
+      case 1:
+        while (true) {}
+      case 2:
+        for (;;) {}
+      case 3:
+        for (; true; ) {}
+      case 4:
+        do {
+          count++;
+        } while (true);
+      case 5:
+        {
+          count++;
+          while (true) {
+            for (int i = 0; i < count; i++) {
+              break;
+            }
+            switch (count) {
+              case 0:
+                break;
+              default:
+                count--;
+            }
+          }
+        }
+      case 6:
+        retry:
+        while (true) {
+          continue retry;
+        }
+      default:
+        break;
+    }
+  }
+}

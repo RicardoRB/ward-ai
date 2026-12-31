@@ -21,3 +21,42 @@ class Denials {
     assertThat(name.equals(count)).isFalse();
   }
 }
+
+abstract class Id {
+  private int value;
+
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof Id && ((Id) other).value == value;
+  }
+}
+
+final class UserId extends Id {}
+
+final class OrderId extends Id {}
+
+final class Meters {
+  private int length;
+
+  @Override
+  public boolean equals(Object other) {
+    if (other instanceof Feet) {
+      return ((Feet) other).length * 3 == length * 10;
+    }
+    return other instanceof Meters && ((Meters) other).length == length;
+  }
+}
+
+final class Feet {
+  int length;
+}
+
+class Accepted {
+  boolean inherited(UserId user, OrderId order) {
+    return user.equals(order);
+  }
+
+  boolean tested(Meters meters, Feet feet) {
+    return meters.equals(feet);
+  }
+}

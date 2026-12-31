@@ -31,6 +31,7 @@ check = "text-pattern"
 kinds = ["methodDeclaration"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 name = "identifier"
+excluded = "Override"
 skip = ["annotation", "typeType", "typeTypeOrVoid"]
 pattern = "[a-z][a-zA-Z0-9]*"
 message = "method name '{value}' does not match the name pattern of this rule"
@@ -68,7 +69,7 @@ kinds = ["formalParameter"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 name = "identifier"
 skip = ["annotation", "typeType", "typeTypeOrVoid"]
-pattern = "[a-z][a-zA-Z0-9]*"
+pattern = "_|[a-z][a-zA-Z0-9]*"
 message = "parameter name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -86,7 +87,7 @@ kinds = ["localVariableDeclaration"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 name = "identifier"
 skip = ["annotation", "typeType", "typeTypeOrVoid"]
-pattern = "[a-z][a-zA-Z0-9]*"
+pattern = "_|[a-z][a-zA-Z0-9]*"
 message = "local variable name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -105,7 +106,7 @@ options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
 kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "methodDeclaration", "formalParameter", "localVariableDeclaration", "fieldDeclaration", "pattern"]
-not-modifiers = ["static"]
+not-modifiers = ["static", "Override"]
 name = "identifier"
 skip = ["annotation", "typeType", "typeTypeOrVoid"]
 pattern = "^(?!.*[A-Z]{2}).*$"
@@ -194,7 +195,7 @@ presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "java-method-name"
-pattern = "^[a-z][a-z0-9]++(?:[A-Z][a-z0-9]++)*+[A-Z]?$"
+pattern = "^[a-z][a-z0-9]++(?:[A-Z][a-z0-9]++|(?<=[0-9])_[0-9][a-z0-9]*+)*+[A-Z]?$"
 message = "method name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -212,7 +213,7 @@ kinds = ["fieldDeclaration"]
 not-modifiers = ["static"]
 name = "identifier"
 skip = ["annotation", "typeType", "typeTypeOrVoid"]
-pattern = "^(?![a-z]$)(?![a-z][A-Z])[a-z][a-z0-9]*+(?:[A-Z][a-z0-9]*+)*+$"
+pattern = "^(?![a-z]$)(?![a-z][A-Z])[a-z][a-z0-9]*+(?:[A-Z][a-z0-9]*+|(?<=[0-9])_[0-9][a-z0-9]*+)*+$"
 message = "field name '{value}' does not match the name pattern of this rule"
 '''
 

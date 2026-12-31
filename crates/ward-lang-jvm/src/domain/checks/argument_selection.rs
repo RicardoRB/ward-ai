@@ -31,15 +31,16 @@ const MEMBERS: [&str; 2] = ["classBodyDeclaration", "interfaceBodyDeclaration"];
 /// other's parameter name.
 pub fn swapped_arguments() -> TypedFind {
     Box::new(|root, types| {
+        let comments: Vec<&SyntaxNode> = all_descendants(root).into_iter().filter(|n| n.kind == "comment").collect();
         visits(root, &|k| k == "expression")
             .into_iter()
-            .filter(|visit| swaps(visit, types))
+            .filter(|visit| swaps(visit, types, &comments))
             .map(|visit| visit.node.span)
             .collect()
     })
 }
 
-fn swaps(visit: &Visit, types: &UnitTypeFacts) -> bool {
+fn swaps(visit: &Visit, types: &UnitTypeFacts, comments: &[&SyntaxNode]) -> bool {
     let Some(target) = types.call_target(&visit.node.span).filter(|t| !t.is_varargs) else {
         return false;
     };
@@ -54,9 +55,29 @@ fn swaps(visit: &Visit, types: &UnitTypeFacts) -> bool {
             names[i] != names[j]
                 && carried[i] == Some(names[j].as_str())
                 && carried[j] == Some(names[i].as_str())
+                && !labelled(visit.node, comments, names, (i, j))
                 && !made_straight(visit, types, target, (i, j), &given)
         })
     })
+}
+
+/// Whether both arguments carry a block comment that names the parameter it is passed to, which
+/// says that the order is meant.
+fn labelled(call: &SyntaxNode, comments: &[&SyntaxNode], names: &[String], (i, j): (usize, usize)) -> bool {
+    let arguments = call_arguments(call);
+    let labels = |at: usize| {
+        let from = at.checked_sub(1).map_or(call.span.start_offset(), |before| arguments[before].span.end_offset());
+        let to = arguments.get(at + 1).map_or(call.span.end_offset(), |after| after.span.start_offset());
+        comments
+            .iter()
+            .filter(|c| c.span.start_offset() >= from && c.span.end_offset() <= to)
+            .any(|c| {
+                let written = c.fields.get("text").map_or("", String::as_str);
+                let inner = written.strip_prefix("/*").and_then(|rest| rest.strip_suffix("*/"));
+                inner.is_some_and(|label| label.trim().trim_end_matches('=').trim_end() == names[at])
+            })
+    };
+    labels(i) && labels(j)
 }
 
 fn arguments(call: &SyntaxNode) -> Vec<String> {

@@ -257,6 +257,7 @@ fn enclosing_method(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         methods: body.optional_strings("methods")?,
         annotation: optional_pattern(body, "annotation")?,
         child: (!child.is_empty()).then_some(child),
+        outside_throw: body.boolean_or("outside-throw", false)?,
     };
     built(body, enclosing_method::enclosing_method(criteria))
 }

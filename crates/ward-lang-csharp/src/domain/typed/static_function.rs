@@ -7,7 +7,7 @@
 //! unknown version reports nothing. A name declared both inside and outside counts as captured.
 
 use super::could_be_static::instance_names;
-use super::project::{CSHARP_8, CSHARP_9, lang_major};
+use super::project::{CSHARP_8, CSHARP_9, built_lang_major};
 use super::tree::{DEFERRED, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, contains, name_text, text};
 use std::collections::BTreeSet;
@@ -44,7 +44,7 @@ fn anonymous_function(node: &SyntaxNode) -> Option<Span> {
 
 fn scan(root: &SyntaxNode, types: &UnitTypeFacts, version: u32, candidate: Candidate) -> Vec<Span> {
     let mut found = Vec::new();
-    if lang_major(types) < Some(version) {
+    if built_lang_major(types) < Some(version) {
         return found;
     }
     for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && !d.mods.contains("partial")) {

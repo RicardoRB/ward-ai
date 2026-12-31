@@ -6,3 +6,11 @@ ctx = {
 }
 # first = line.split(",")[0]
 _quoted = 'first = line.split(",")[0]'
+
+
+class Route:
+    def split(self, mark):
+        return [self, mark]
+
+
+Route().split(",")[0]

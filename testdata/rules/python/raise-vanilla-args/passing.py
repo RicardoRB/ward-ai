@@ -8,3 +8,7 @@ def check(value, message):
     note = 'raise ValueError("the value must not be negative")'
     # raise ValueError("the value must not be negative")
     return note
+
+
+def missing():
+    raise NotImplementedError("this part is not written yet")

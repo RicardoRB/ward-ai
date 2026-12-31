@@ -233,6 +233,10 @@ ancestor-shape = [
 shape = [
   "(expression (expression IDENTIFIER) '.' (methodCall #expect (arguments ..)))",
 ]
+every-ancestor-kinds = ["block"]
+every-ancestor-not-shape = [
+  "(block '{' (blockStatement (! (^ (methodCall #expect (arguments ..)))))* (blockStatement (statement (expression _ '.' (methodCall #expect (arguments ..))) ';')) (blockStatement (statement (expression _ '.' (methodCall #expect|expectMessage|expectCause (arguments ..))) ';'))* (blockStatement (| (statement (expression ..) ';') (localVariableDeclaration ..)) ..) '}')",
+]
 message = "ExpectedException ends the test at the first call that throws, so every statement after it is skipped; use assertThrows around that call"
 '''
 
@@ -506,9 +510,11 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
+options.java-release = { type = "integer", min = 0 }
 body = '''
 check = "incorrect-main-method"
-message = "this main method is not one the launcher runs: it must return void, and before Java 25 it must also be public and static"
+java-release = 0
+message = "this main method is not one the launcher runs: it must return void and not be private, and before Java 25 it must also be public and static"
 '''
 
 [[rules]]

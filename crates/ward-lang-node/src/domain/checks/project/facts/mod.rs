@@ -17,7 +17,8 @@ use crate::domain::project::aliases::{ExportAlias, export_aliases};
 use crate::domain::project::dynamic_paths::{Template, templates};
 use crate::domain::project::identifier_counts;
 use crate::domain::project::imports::{ImportedName, imported_names};
-use crate::domain::project::jsdoc::{Tags, declaration_tags};
+use crate::domain::project::jsdoc::{Tags, declaration_tags, public_names};
+use crate::domain::project::loads::loads;
 use crate::domain::project::members::{MemberUsage, declared_members, member_usages};
 use crate::domain::project::modules::{ModuleFacts, Symbol, scan};
 use crate::domain::project::started::started_commands;
@@ -54,6 +55,10 @@ pub struct FileFacts {
     pub generated: BTreeSet<String>,
     /// The command lines the file starts as processes.
     pub started: BTreeSet<String>,
+    /// The specifiers of the files loaded other than by import.
+    pub loads: BTreeSet<String>,
+    /// The top-level declarations a comment tags `@public` or `@beta`.
+    pub public: BTreeSet<String>,
     /// The computed module references.
     pub templates: Vec<Template>,
     /// How the file uses each import local and each exported enum or namespace it declares; a
@@ -113,6 +118,8 @@ pub struct Passed {
     pub named: Vec<(String, String, String)>,
     /// The modules of its `export * from`.
     pub stars: Vec<String>,
+    /// `(as, specifier)` of its `export * as name from`.
+    pub namespaces: Vec<(String, String)>,
 }
 
 /// What a call names, as far as its own file tells.
@@ -153,6 +160,8 @@ impl FileFacts {
             aliases: export_aliases(tree),
             env_reads: env_vars::reads(tree),
             generated: generated_imports(tree),
+            loads: loads(tree, &imports),
+            public: public_names(tree),
             templates: templates(tree),
             flags: flag_parameter::flags(tree),
             passed: flag_callers::passed_on(tree, &imports),

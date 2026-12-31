@@ -183,6 +183,21 @@ shape = [
 not-parent-shape = [
   "(statement 'if' '(' _ ')' _ 'else' _)",
 ]
+# A switch cannot select on these types.
+scope-kinds = ["block", "methodDeclaration", "constructorDeclaration", "classBody"]
+scope-declaration-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (^ (variableDeclaratorId $v)) ..) ..) ..)",
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (identifier $v) '=' _) ..) ..)",
+  "(methodDeclaration .. (formalParameters .. (^ (variableDeclaratorId $v)) ..) ..)",
+  "(constructorDeclaration .. (formalParameters .. (^ (variableDeclaratorId $v)) ..) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (variableDeclarators .. (variableDeclarator (variableDeclaratorId $v) .. ..) ..) ..))) ..)",
+]
+not-scope-shape = [
+  "(block '{' .. (blockStatement (localVariableDeclaration .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $v) ..) ..)) ..) ..)",
+  "(methodDeclaration .. (formalParameters .. (^ (formalParameter .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclaratorId $v))) ..) ..)",
+  "(constructorDeclaration .. (formalParameters .. (^ (formalParameter .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclaratorId $v))) ..) ..)",
+  "(classBody .. (classBodyDeclaration .. (memberDeclaration (fieldDeclaration .. (typeType (^ (| 'long' 'float' 'double' 'boolean' (typeIdentifier #Long|Float|Double|Boolean)))) (variableDeclarators .. (variableDeclarator (variableDeclaratorId $v) .. ..) ..) ..))) ..)",
+]
 message = "this chain of if statements compares one variable with constants three times or more; a switch states the cases once and tests the variable once"
 '''
 
@@ -194,12 +209,7 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["classDeclaration"]
-shape = [
-  "(classDeclaration 'class' $f .. (classBody .. (classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName $b ..) ..))))) ..))) .. (classBodyDeclaration .. (memberDeclaration (classDeclaration 'class' $b 'extends' (typeType (classOrInterfaceType (classType $f ..))) ..))) .. ))",
-  "(classDeclaration 'class' $f .. (classBody .. (classBodyDeclaration .. (memberDeclaration (classDeclaration 'class' $b 'extends' (typeType (classOrInterfaceType (classType $f ..))) ..))) .. (classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName $b ..) ..))))) ..))) .. ))",
-]
+check = "class-initialization-deadlock"
 message = "a static field of this class is initialized with an instance of a nested subclass, so initializing the class needs the subclass and initializing the subclass needs the class; two threads that start from each side deadlock. Move the constant to another class"
 '''
 

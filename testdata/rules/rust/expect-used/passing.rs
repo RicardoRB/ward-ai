@@ -30,3 +30,13 @@ pub mod inner {
 
 // o.expect("a value")
 pub const WARD_1032_IN_A_STRING: &str = r##"o.expect("a value")"##;
+
+pub const LIMIT: u32 = Some(1).expect("one");
+pub static NAME: u8 = Some(1).expect("one");
+
+pub fn block() -> u8 {
+    const { Some(1).expect("one") }
+}
+
+const FIXED: u8 = Some(1).expect("set");
+static KEPT: u8 = Some(1).expect("set");

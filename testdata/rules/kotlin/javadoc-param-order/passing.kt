@@ -17,3 +17,11 @@ fun subtract(left: Int, right: Int): Int = left - right
 
 // @param right before @param left
 val text = "@param right before @param left"
+
+/**
+ * Sets both.
+ *
+ * @param[first] the first one
+ * @param [second] the second one
+ */
+fun setBoth(first: Int, second: Int) {}

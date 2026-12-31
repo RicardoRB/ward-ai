@@ -119,14 +119,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["visibilityModifier"]
-shape = ["(visibilityModifier 'public')"]
-# A file whose top-level declarations all state a visibility (or are `actual`) is written for
-# explicit API mode, which needs `public`; the build file that turns the mode on is not a source.
-scope-shape = [
-  "(kotlinFile .. (topLevelObject (& (classDeclaration|objectDeclaration|functionDeclaration|propertyDeclaration|typeAlias ..) (! (_ .. (modifierList|functionModifierList .. visibilityModifier|platformModifier ..) ..)))) ..)",
-]
+check = "kotlin-redundant-public"
 message = "public is the default visibility in Kotlin; leave the modifier out"
 '''
 

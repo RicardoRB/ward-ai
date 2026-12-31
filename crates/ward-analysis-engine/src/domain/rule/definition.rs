@@ -47,6 +47,7 @@ pub struct RuleDefinition {
     min_target_version: u32,
     max_target_version: u32,
     preset_since: Option<PresetVersion>,
+    reads_types: bool,
 }
 
 fn prefix_of(languages: &BTreeSet<AnalysisLanguage>, text: bool) -> &'static str {
@@ -116,6 +117,7 @@ impl RuleDefinition {
             min_target_version: 0,
             max_target_version: 0,
             preset_since: None,
+            reads_types: false,
         })
     }
 
@@ -131,6 +133,20 @@ impl RuleDefinition {
         self.presets = presets.into_iter().collect();
         self.options = options.into_iter().collect();
         self
+    }
+
+    /// The same rule, of another capability, that reads the type facts too, so that a run of it
+    /// builds them.
+    #[must_use]
+    pub const fn with_reads_types(mut self, reads_types: bool) -> Self {
+        self.reads_types = reads_types;
+        self
+    }
+
+    /// Whether a run of the rule needs the type facts of its languages.
+    #[must_use]
+    pub fn reads_types(&self) -> bool {
+        self.reads_types || self.capability == RuleCapability::Types
     }
 
     /// The same rule that entered its presets in `version`; none for a rule that entered them in

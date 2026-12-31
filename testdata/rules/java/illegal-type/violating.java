@@ -7,3 +7,11 @@ class Violating {
     return null;
   }
 }
+
+class Elsewhere {
+  static class Holder {
+    static class TreeMap {}
+  }
+
+  private TreeMap<String, String> map;
+}

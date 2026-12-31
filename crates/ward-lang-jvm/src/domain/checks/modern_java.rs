@@ -6,10 +6,12 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, ScopeKind};
+use super::library_names::from_packages;
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck, UnitViews, text};
 use ward_analysis_engine::domain::rule::{ProjectMatch, RuleMatch};
 
 const PACKAGE_INFO: &str = "package-info.java";
+const MODULE_INFO: &str = "module-info.java";
 const JSPECIFY: &str = "org.jspecify.annotations";
 
 /// Where a `@NullMarked` annotation is asked for.
@@ -21,7 +23,8 @@ pub enum NullMarkedSite {
     PackageInfo,
 }
 
-/// Reports the places that lack `@NullMarked` in a project that uses the JSpecify annotations: a
+/// Reports the places that lack `@NullMarked` in a project that uses the JSpecify annotations,
+/// outside the source roots of a `@NullMarked` module: a
 /// project that never imports them has not chosen to mark its code, so it gets no report.
 pub struct NullMarkedCheck {
     site: NullMarkedSite,
@@ -60,9 +63,49 @@ fn package_is_marked(tree: &SyntaxNode) -> bool {
     kid(tree, "packageDeclaration").is_some_and(|declaration| has_null_marked(kids(declaration, "annotation")))
 }
 
+fn is_module_info(path: &str) -> bool {
+    path == MODULE_INFO || path.ends_with(&format!("/{MODULE_INFO}"))
+}
+
+/// The source root of each module, the folder of its `module-info.java`, and whether the module is
+/// `@NullMarked`, which marks every package below it.
+fn module_roots(trees: &BTreeMap<String, SyntaxNode>) -> Vec<(&str, bool)> {
+    trees.iter().filter(|(path, _)| is_module_info(path)).map(|(path, tree)| (folder(path), module_is_marked(tree))).collect()
+}
+
+fn module_is_marked(tree: &SyntaxNode) -> bool {
+    all_descendants(tree).into_iter().filter(|node| node.kind == "annotation").any(|node| {
+        let written = text(node);
+        has_null_marked([node]) && from_packages(tree, &written, &[JSPECIFY])
+    })
+}
+
+/// The packages that opt out of a marked module with `@NullUnmarked`, by folder.
+fn unmarked_folders(trees: &BTreeMap<String, SyntaxNode>) -> Vec<&str> {
+    trees
+        .iter()
+        .filter(|(path, tree)| {
+            is_package_info(path)
+                && all_descendants(tree).into_iter().any(|node| node.kind == "annotation" && text(node).ends_with("NullUnmarked"))
+        })
+        .map(|(path, _)| folder(path))
+        .collect()
+}
+
+/// Whether the nearest module that holds the file is marked and its package does not opt out.
+fn marked_by_module(path: &str, modules: &[(&str, bool)], opted_out: &[&str]) -> bool {
+    let nearest = modules.iter().filter(|(root, _)| is_below(path, root)).max_by_key(|(root, _)| root.len());
+    nearest.is_some_and(|(_, marked)| *marked) && !opted_out.contains(&folder(path))
+}
+
+fn is_below(path: &str, root: &str) -> bool {
+    root.is_empty() || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
+}
+
 fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let mut found = Vec::new();
-    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path)) {
+    let (roots, opted_out) = (module_roots(trees), unmarked_folders(trees));
+    for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if !package_is_marked(tree) {
             let span = kid(tree, "packageDeclaration").map_or(tree.span, |declaration| declaration.span);
             found.push(ProjectMatch { path: path.clone(), span: Some(span), message: String::new() });
@@ -74,7 +117,8 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
 fn unmarked_classes(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
     let marked_folders: Vec<&str> = trees.iter().filter(|(path, tree)| is_package_info(path) && package_is_marked(tree)).map(|(path, _)| folder(path)).collect();
     let mut found = Vec::new();
-    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !path.ends_with("module-info.java")) {
+    let (roots, opted_out) = (module_roots(trees), unmarked_folders(trees));
+    for (path, tree) in trees.iter().filter(|(path, _)| !is_package_info(path) && !is_module_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if marked_folders.contains(&folder(path)) {
             continue;
         }

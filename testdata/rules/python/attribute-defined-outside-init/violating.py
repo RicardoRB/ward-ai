@@ -4,3 +4,14 @@ class A:
 
     def f(self):
         self.b = 2
+
+
+class Cached:
+    def __init__(self):
+        self.size = 0
+
+    def _get(self):
+        self.seen = True
+        return self.size
+
+    cached = property(_get)

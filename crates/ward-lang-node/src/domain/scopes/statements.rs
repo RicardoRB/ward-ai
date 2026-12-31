@@ -26,8 +26,8 @@ fn declarations(statement: &SyntaxNode) -> Vec<&SyntaxNode> {
     } else {
         first_of(&parts(statement), "variableDeclarationList")
     };
-    list.map(|list| all_of(&parts(list), "variableDeclaration"))
-        .unwrap_or_default()
+    // a `using` declaration of JavaScript holds its declarations without a list
+    all_of(&parts(list.unwrap_or(statement)), "variableDeclaration")
 }
 
 fn is_iterator(part: &SyntaxNode) -> bool {

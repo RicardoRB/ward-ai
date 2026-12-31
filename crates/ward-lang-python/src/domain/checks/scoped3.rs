@@ -253,14 +253,17 @@ fn value_is_literal(assignment: &SyntaxNode) -> bool {
 
 // shortcut: only a literal counts as a constant, so a value pylint infers to a constant through a
 // name or a call is not checked; upgrade when the check can read inferred constant values.
-fn assigns_literal(root: &SyntaxNode, binding: &Binding) -> bool {
+fn assigns_literal(statements: &[&SyntaxNode], binding: &Binding) -> bool {
     let offset = binding.declaration.start_offset();
-    visits(root, &|kind| kind == "expr_stmt")
-        .iter()
-        .find(|visit| {
-            visit.node.span.start_offset() <= offset && offset < visit.node.span.end_offset()
-        })
-        .is_some_and(|visit| value_is_literal(visit.node))
+    // The statements stand in source order and none is inside another.
+    let after = statements.partition_point(|statement| statement.span.start_offset() <= offset);
+    statements[..after]
+        .last()
+        .is_some_and(|statement| offset < statement.span.end_offset() && value_is_literal(statement))
+}
+
+fn expression_statements(root: &SyntaxNode) -> Vec<&SyntaxNode> {
+    visits(root, &|kind| kind == "expr_stmt").iter().map(|visit| visit.node).collect()
 }
 
 /// The names an Alembic migration module must define for Alembic to read them.
@@ -281,6 +284,7 @@ pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeVi
         return Vec::new();
     }
     let migration = is_migration(&scopes.module().bindings);
+    let assignments = OnceCell::new();
     let mut found: Vec<Hit> = scopes
         .module()
         .bindings
@@ -295,7 +299,7 @@ pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeVi
                     .filter(|usage| usage.access == ReferenceAccess::Write)
                     .count()
                     == 1
-                    && assigns_literal(root, binding)
+                    && assigns_literal(assignments.get_or_init(|| expression_statements(root)), binding)
         })
         .map(|binding| Hit::with(binding.declaration, binding.name.clone()))
         .collect();

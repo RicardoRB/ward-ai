@@ -7,3 +7,8 @@ class Plain {
 }
 
 class Empty {}
+
+@Builder
+class OwnBuilder {
+  int value;
+}

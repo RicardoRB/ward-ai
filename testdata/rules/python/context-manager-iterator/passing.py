@@ -20,3 +20,12 @@ def plain_iterator() -> Iterator[int]:
 @contextlib.contextmanager
 def unannotated():
     yield
+
+
+from contextlib import contextmanager
+from typing import Iterator
+
+
+@contextmanager
+def delegated() -> Iterator[int]:
+    return iter([1])

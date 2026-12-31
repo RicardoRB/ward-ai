@@ -10,27 +10,18 @@ pub(super) struct Found<'a> {
 
 pub(super) struct ScopeResolver<'a> {
     scopes: &'a [Scope],
-    class_scopes: ClassScopes,
-    /// The bindings of each scope by name, in the order the scope holds them.
+    /// The bindings of each scope by name, in the order they were declared: a file asks for one at
+    /// every name it reads.
     named: Vec<HashMap<&'a str, Vec<&'a Binding>>>,
+    class_scopes: ClassScopes,
 }
 
 impl<'a> ScopeResolver<'a> {
     pub(super) fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
-        let named = scopes
-            .iter()
-            .map(|scope| {
-                let mut named: HashMap<&str, Vec<&Binding>> = HashMap::new();
-                for binding in &scope.bindings {
-                    named.entry(binding.name.as_str()).or_default().push(binding);
-                }
-                named
-            })
-            .collect();
         Self {
             scopes,
+            named: scopes.iter().map(by_name).collect(),
             class_scopes,
-            named,
         }
     }
 
@@ -57,7 +48,7 @@ impl<'a> ScopeResolver<'a> {
         while let Some(id) = current {
             let scope = &self.scopes[id];
             let own = id == start || self.holds_type_parameters_in(start, id);
-            let candidates = self.candidates(id, name, own, in_type);
+            let candidates = self.candidates(scope, name, own, in_type);
             if !candidates.is_empty() {
                 let found = self.choose(&candidates, start, offset);
                 if !is_alias(found.binding, scope) {
@@ -93,12 +84,11 @@ impl<'a> ScopeResolver<'a> {
         block.kind == ScopeKind::Block && block.parent == Some(id)
     }
 
-    fn candidates(&self, id: usize, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
-        let scope = &self.scopes[id];
+    fn candidates(&self, scope: &'a Scope, name: &str, own: bool, in_type: bool) -> Vec<&'a Binding> {
         if scope.kind == ScopeKind::Class && self.class_scopes == ClassScopes::Skipped && !own {
             return Vec::new();
         }
-        self.named[id]
+        self.named[scope.id]
             .get(name)
             .into_iter()
             .flatten()
@@ -142,6 +132,14 @@ impl<'a> ScopeResolver<'a> {
         }
         None
     }
+}
+
+fn by_name(scope: &Scope) -> HashMap<&str, Vec<&Binding>> {
+    let mut named: HashMap<&str, Vec<&Binding>> = HashMap::new();
+    for binding in &scope.bindings {
+        named.entry(&binding.name).or_default().push(binding);
+    }
+    named
 }
 
 fn is_alias(binding: &Binding, scope: &Scope) -> bool {

@@ -16,6 +16,7 @@ shape = [
 not-shape = [
   "(enumMember _ '=' DecimalLiteral|StringLiteral)",
   "(enumMember _ '=' (singleExpression '-' DecimalLiteral))",
+  "(enumMember _ '=' (singleExpression (literal (& templateStringLiteral (! (^ TemplateStringStartExpression))))))",
 ]
 message = "enum member initializer is not a literal"
 '''

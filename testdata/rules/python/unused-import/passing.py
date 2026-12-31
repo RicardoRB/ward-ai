@@ -85,3 +85,13 @@ class Outer:
         = Nested,  # over two lines
     ](self) -> T:
         return InClass
+
+
+import commented
+from typed import Item
+
+
+def annotate(value):
+    first = value  # type: commented.Thing
+    second = value  # type: List[Item]
+    return first, second

@@ -242,10 +242,27 @@ fn has_falls_through_comment(switch: &SyntaxNode, from: usize, to: usize) -> boo
 }
 
 fn falls_into_next(switch: &SyntaxNode, current: &SyntaxNode, next: &SyntaxNode) -> bool {
-    let Some(last) = child(current, "statementList").and_then(last_statement) else {
+    let Some(list) = child(current, "statementList") else {
         return false;
     };
-    !terminates(last) && !has_falls_through_comment(switch, last.span.end_offset(), next.span.start_offset())
+    let Some(last) = last_statement(list) else {
+        return false;
+    };
+    !terminates(last)
+        && !has_falls_through_comment(switch, last.span.end_offset(), next.span.start_offset())
+        && !ends_its_block_with_the_comment(switch, list, last)
+}
+
+/// Whether the clause is one block and the comment is the last thing inside it.
+fn ends_its_block_with_the_comment(switch: &SyntaxNode, list: &SyntaxNode, last: &SyntaxNode) -> bool {
+    let alone = list.children.iter().filter(|part| part.kind == "statement").count() == 1;
+    let Some(block) = child(last, "block").filter(|_| alone) else {
+        return false;
+    };
+    let from = child(block, "statementList")
+        .and_then(last_statement)
+        .map_or(block.span.start_offset(), |inner| inner.span.end_offset());
+    has_falls_through_comment(switch, from, block.span.end_offset())
 }
 
 /// A `case` clause with statements that reaches the next clause without a jump or a comment that

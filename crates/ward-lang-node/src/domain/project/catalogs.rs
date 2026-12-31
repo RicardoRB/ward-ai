@@ -7,6 +7,9 @@ pub const DEFAULT: &str = "default";
 
 const CATALOG: &str = "catalog";
 const CATALOGS: &str = "catalogs";
+const OVERRIDES: &str = "overrides";
+/// The text of a version that names a catalog entry, before the catalog name.
+pub const REFERENCE: &str = "catalog:";
 const COLON: char = ':';
 const COMMENT: &str = " #";
 
@@ -33,6 +36,34 @@ pub fn parse(text: &str) -> Vec<CatalogEntry> {
         reader.line(line, i + 1);
     }
     reader.entries
+}
+
+/// The `(catalog, dependency)` pairs that the versions of the `overrides:` section name.
+#[must_use]
+pub fn override_references(text: &str) -> Vec<(String, String)> {
+    let mut section = false;
+    let mut found = Vec::new();
+    for line in text.split('\n').map(strip_comment) {
+        let content = line.trim();
+        if content.is_empty() {
+        } else if line.trim_start().len() == line.len() {
+            section = content.strip_suffix(COLON) == Some(OVERRIDES);
+        } else if section && let Some((key, version)) = content.split_once(": ") {
+            found.extend(reference(unquote(key.trim()), unquote(version.trim())));
+        }
+    }
+    found
+}
+
+/// The `(catalog, dependency)` that an override of `selector` to `version` names, when it names one.
+/// The dependency is the last of a `parent>child` selector, without the version it selects.
+#[must_use]
+pub fn reference(selector: &str, version: &str) -> Option<(String, String)> {
+    let name = version.strip_prefix(REFERENCE)?;
+    let catalog = if name.is_empty() { DEFAULT } else { name };
+    let last = selector.rsplit('>').next().unwrap_or(selector);
+    let dependency = last.rsplit_once('@').filter(|(kept, _)| !kept.is_empty()).map_or(last, |(kept, _)| kept);
+    Some((catalog.to_owned(), dependency.to_owned()))
 }
 
 /// The state of the reader: the section it is in, and the named catalog under `catalogs`.

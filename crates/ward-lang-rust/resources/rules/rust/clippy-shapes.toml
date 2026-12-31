@@ -60,6 +60,7 @@ message = "the block binds a value and returns it at once; return the expression
 
 [[rules]]
 id = "ward:rust/manual-flatten"
+min-target-version = "1.29"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -76,6 +77,7 @@ message = "the loop only handles the Some or Ok items; call flatten on the itera
 
 [[rules]]
 id = "ward:rust/manual-is-ascii-check"
+min-target-version = "1.24"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -164,13 +166,14 @@ message = "the match turns a Result into an Option; call ok or err"
 
 [[rules]]
 id = "ward:rust/manual-rem-euclid"
+min-target-version = "1.38"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-rem-euclid"
 kinds = ["expression"]
 shape = [
   "(expression (expression '(' (expression (expression '(' (expression _ '%' $n) ')') '+' $n) ')') '%' $n)",
@@ -181,6 +184,7 @@ message = "((a % n) + n) % n is rem_euclid; call it"
 
 [[rules]]
 id = "ward:rust/manual-slice-fill"
+min-target-version = "1.50"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -427,7 +431,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-while-let-on-iterator"
 kinds = ["predicateLoopExpression"]
 shape = [
   "(predicateLoopExpression 'while' (expression 'let' (tupleStructPattern #Some '(' _ ')') '=' (expression @chain '.' #next '(' ')')) _)",

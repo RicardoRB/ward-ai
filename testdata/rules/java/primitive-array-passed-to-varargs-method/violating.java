@@ -8,3 +8,9 @@ final class Lists {
     return Arrays.asList(numbers);
   }
 }
+
+final class Mixed {
+  List<Object> mixed(int[] numbers) {
+    return Arrays.asList(numbers, "total");
+  }
+}

@@ -23,3 +23,8 @@ def test_inspected():
         run()
     text_of_problem = str(problem.value)
     assert text_of_problem
+
+
+def test_checked():
+    with pytest.raises(ValueError, check=is_bad):
+        load()

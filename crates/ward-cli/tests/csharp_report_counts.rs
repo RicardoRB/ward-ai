@@ -7,7 +7,7 @@
 use std::fs;
 use std::process::Command;
 
-const LOW: &str = "namespace Shop\n{\n    public class Low\n    {\n    }\n}\n";
+const LOW: &str = "namespace Shop;\n\npublic class Low\n{\n    public int[] Items { get; set; }\n}\n";
 const BROKEN: &str = "namespace Shop;\n\npublic class Broken\n{\n    public int Size( => ;\n";
 
 #[test]
@@ -18,7 +18,7 @@ fn the_json_counts_of_a_csharp_run_with_low_confidence_and_syntax_findings_add_u
     fs::write(dir.join("Low.cs"), LOW).expect("write");
     fs::write(dir.join("Broken.cs"), BROKEN).expect("write");
     fs::write(dir.join("ward.toml"), "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"**/*.cs\"]\n").expect("write");
-    fs::write(dir.join("ward-rules.toml"), "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.file-scoped-namespace\"]\n").expect("write");
+    fs::write(dir.join("ward-rules.toml"), "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.array-property\"]\n").expect("write");
     let out = Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json", "--max-findings", "0"]).current_dir(&dir).env_remove("WARD_JOBS").output().expect("run ward");
     ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
     let stdout = String::from_utf8(out.stdout).expect("utf-8");

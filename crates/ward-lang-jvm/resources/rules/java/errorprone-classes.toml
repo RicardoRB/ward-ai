@@ -86,12 +86,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["resource"]
-certainty = "low"
-shape = [
-  "(resource .. (variableDeclaratorId ..) '=' (expression (primary identifier)))",
-]
+check = "copied-resource"
 message = "the resource copies a variable into a new one; when the variable is final or never reassigned, name it directly in the try header"
 '''
 

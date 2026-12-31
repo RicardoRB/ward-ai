@@ -2,6 +2,7 @@
 //! alone.
 
 mod arms;
+mod condvar;
 mod docs;
 mod lifetimes;
 mod map_clone;

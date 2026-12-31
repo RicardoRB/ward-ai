@@ -54,7 +54,7 @@ fn a_text_that_is_cut_extended_or_of_another_format_is_no_summary() {
         assert!(FileFacts::decode(&text[..cut]).is_none(), "cut at {cut}");
     }
     assert!(FileFacts::decode(&format!("{text}0;")).is_none());
-    assert!(FileFacts::decode(&text.replacen("2;", "1;", 1)).is_none());
+    assert!(FileFacts::decode(&text.replacen("3;", "2;", 1)).is_none());
 }
 
 #[test]

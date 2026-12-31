@@ -45,6 +45,10 @@ kinds = ["jsxElement"]
 shape = [
   "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
 ]
+# a price: the dollar stands alone before an amount that the code formats or writes as a number
+not-shape = [
+  "(jsxElement jsxOpeningElement (jsxText JsxText/^\\$$/) (& jsxExpressionContainer (^ (| #toFixed #toLocaleString #format numericLiteral))) jsxClosingElement)",
+]
 message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
 '''
 
@@ -60,6 +64,10 @@ check = "forbidden-node"
 kinds = ["jsxElement"]
 shape = [
   "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
+]
+# a price: the dollar stands alone before an amount that the code formats or writes as a number
+not-shape = [
+  "(jsxElement jsxOpeningElement (jsxText JsxText/^\\$$/) (& jsxExpressionContainer (^ (| #toFixed #toLocaleString #format numericLiteral))) jsxClosingElement)",
 ]
 message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
 '''

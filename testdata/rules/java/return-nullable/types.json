@@ -1,5 +1,35 @@
 {
-  "3:1": {"scopes": ["org.jspecify.annotations.NullMarked"]},
-  "4:1": {"scopes": ["org.jspecify.annotations.NullMarked"]},
-  "57:5-57:22": {"call": {"declaring": {"name": "Check"}, "name": "fail", "params": [{"name": "java.lang.String"}], "returns": {"name": "void"}, "static": true, "neverReturns": true}}
+  "3:1": {
+    "scopes": [
+      "org.jspecify.annotations.NullMarked"
+    ]
+  },
+  "4:1": {
+    "scopes": [
+      "org.jspecify.annotations.NullMarked"
+    ]
+  },
+  "57:5-57:22": {
+    "call": {
+      "declaring": {
+        "name": "Check"
+      },
+      "name": "fail",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "void"
+      },
+      "static": true,
+      "neverReturns": true
+    }
+  },
+  "82:1": {
+    "scopes": [
+      "org.jspecify.annotations.NullMarked"
+    ]
+  }
 }

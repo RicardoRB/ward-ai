@@ -42,3 +42,33 @@ fn csharp_frame_protection_follows_the_pages_and_the_project_files() {
     let (found, _) = project.check();
     assert!(found.iter().any(|f| f.contains("missing-frame-protection") && f.contains("\"certainty\":\"low\"")), "a source that was not read leaves doubt: {found:?}");
 }
+
+const PAGES: &str = "using Microsoft.AspNetCore.Builder;\nusing Microsoft.Extensions.DependencyInjection;\n\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddControllersWithViews();\nvar app = builder.Build();\napp.MapControllers();\napp.Run();\n";
+const GUARD: &str = "using Microsoft.AspNetCore.Mvc.Filters;\n\npublic class DenyFramingAttribute : ActionFilterAttribute\n{\n    public override void OnResultExecuting(ResultExecutingContext context)\n    {\n        context.HttpContext.Response.Headers[\"X-Frame-Options\"] = \"DENY\";\n    }\n}\n";
+const WEAK_GUARD: &str = "using Microsoft.AspNetCore.Mvc.Filters;\n\npublic class DenyFramingAttribute : ActionFilterAttribute\n{\n    public override void OnResultExecuting(ResultExecutingContext context)\n    {\n        context.HttpContext.Response.Headers[\"X-Frame-Options\"] = \"ALLOWALL\";\n    }\n}\n";
+const GUARDED: &str = "using Microsoft.AspNetCore.Mvc;\n\n[DenyFraming]\npublic class HomeController : Controller\n{\n    public IActionResult Index() => View();\n}\n";
+const BARE: &str = "using Microsoft.AspNetCore.Mvc;\n\npublic class HomeController : Controller\n{\n    public IActionResult Index() => View();\n}\n";
+
+/// An edit of the filter attribute or of a controller that carries it gives what a cold run gives.
+#[test]
+fn csharp_frame_protection_follows_the_attribute_that_guards_the_controllers() {
+    let project = Project::new(&[("Program.cs", PAGES), ("Guard.cs", GUARD), ("HomeController.cs", GUARDED), ("App.csproj", ALONE)]);
+    for (path, text) in &configuration("**/*.cs", "csharp.missing-frame-protection") {
+        project.write(path, text);
+    }
+    assert!(project.check().0.is_empty(), "every view is guarded");
+    // With the header named and nothing proven, the finding is low and hidden from the report.
+    let steps = [
+        ("the controller loses the attribute", Edit::Write("HomeController.cs", BARE), 1),
+        ("it gets it back", Edit::Write("HomeController.cs", GUARDED), 0),
+        ("the filter allows every site", Edit::Write("Guard.cs", WEAK_GUARD), 1),
+        ("the filter is gone", Edit::Remove("Guard.cs"), 1),
+    ];
+    for (name, edit, reported) in steps {
+        project.apply(&edit);
+        let (warm, _) = project.check();
+        assert_eq!(warm, project.cold().check().0, "{name}: warm and cold differ");
+        let framed = warm.iter().filter(|finding| finding.contains("missing-frame-protection")).count();
+        assert_eq!(framed, reported, "{name}: {warm:?}");
+    }
+}
