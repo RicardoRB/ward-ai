@@ -38,3 +38,10 @@ B0 [declaration@19, expression@20] -> B1:exception B2
   s:call addObserver@target:NSObject(4)
 B1 [exit]
 B2 [empty] -> B1
+== Literal#shadowing(1)
+graph Literal#shadowing(1)
+B0 [declaration@26, expression@27] -> B1
+  p:key w:key r:key
+  s:param key @#parameter(0)
+  s:call addObserver@model(4)
+B1 [exit]
