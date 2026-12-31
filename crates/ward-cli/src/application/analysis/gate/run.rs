@@ -5,14 +5,16 @@ use super::scope::excluded;
 use crate::application::analysis::{ArchitectureFile, LanguageTypeFacts};
 use crate::domain::config::WardError;
 use crate::domain::gate::FileCounts;
+use crate::domain::minified;
 use crate::domain::partial::Focus;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{finding_order, AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
-use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with, release};
+use ward_analysis_engine::application::rule::{FaultedRun, FrontendSupport, RuleEngine, StageInputs, languages_read_with, name_only_patterns, release};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleRunResult};
 
@@ -25,7 +27,7 @@ impl AnalysisGate {
         let (architecture, all_typed) = extras;
         let faulted = self.toolkit.faults.run(self.toolkit.caches.open(root, &self.settings.cache));
         let cache = faulted.cache();
-        let mut index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules)), &cache));
+        let mut index = self.toolkit.engine.phase("project index", || self.index(root, units, (rules, &typed_by_rules(all_typed, rules), set), &cache));
         let edited = if let Focus::Analyse(paths) = &self.focus { paths.as_slice() } else { &[] };
         // Decided before the digests read what the files declare, so that the load goes beside them.
         let loads = self.toolkit.engine.early_loads((&index.frontends, rules), units, edited);
@@ -60,13 +62,19 @@ impl AnalysisGate {
 
     /// The manifests the project checks read, the frontends that know the project and the
     /// dependency analyses of its languages.
-    fn index(&self, root: &Path, units: &[SourceUnit], (rules, typed): (&[RuleDefinition], &[LanguageTypeFacts]), cache: &Arc<dyn AnalysisCache>) -> Index {
+    fn index(&self, root: &Path, units: &[SourceUnit], (rules, typed, set): (&[RuleDefinition], &[LanguageTypeFacts], &RuleSet), cache: &Arc<dyn AnalysisCache>) -> Index {
         let toolkit = &self.toolkit;
         let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
         let read = self.languages_read(units, &dependencies, rules);
-        let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
+        let mut names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
+        let name_only = self.name_only_patterns(units, &dependencies, rules);
+        names.extend(name_only.iter().map(|pattern| (*pattern).to_owned()));
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
+        // The files read for their names alone are kept apart: only the symbols stage reads them,
+        // so only its key holds them. One counts only where a source file of its folder would.
+        let (mut named, files): (BTreeMap<String, String>, BTreeMap<String, String>) = files.into_iter().partition(|(path, _)| name_only.iter().any(|pattern| path.ends_with(&pattern[1..])));
+        named.retain(|path, _| !set.global_excludes().excludes(path) && !minified::vendored_path(path));
         let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| {
             let typed = with_types(support, typed).with_faults(toolkit.faults.clone());
             // A support's index is read only for the units of its own language: each parses what it needs of
@@ -78,7 +86,19 @@ impl AnalysisGate {
             }
             toolkit.engine.phase(&format!("project index: {:?}", support.language()), || typed.with_work(toolkit.engine.file_work()).with_cache(Arc::clone(cache)).for_units(units, &files, toolkit.engine.limit()))
         }).collect();
-        Index { files, frontends, dependencies }
+        Index { files, named, frontends, dependencies }
+    }
+
+    /// The patterns of the files that no rule analyses and whose used names a rule of this run
+    /// reads: none after an edit, which runs no rule over the whole project, and none for a
+    /// language the project has no source of.
+    fn name_only_patterns(&self, units: &[SourceUnit], dependencies: &[DependencySupport], rules: &[RuleDefinition]) -> BTreeSet<&'static str> {
+        if matches!(self.focus, Focus::Analyse(_)) {
+            return BTreeSet::new();
+        }
+        let present: BTreeSet<AnalysisLanguage> = units.iter().map(SourceUnit::language).collect();
+        let written: Vec<DependencySupport> = dependencies.iter().filter(|support| present.contains(&support.language)).cloned().collect();
+        name_only_patterns(rules, &written)
     }
 
     /// The languages whose files the check reads: every language that the project has files of, and
@@ -112,7 +132,8 @@ impl AnalysisGate {
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
             let (project_findings, project_errors) = engine.run_project_cached(&inputs, rules, manifests);
             findings.extend(project_findings);
-            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &index.dependencies, &symbols, &index.files);
+            let (read, digest) = with_named(&index.files, &index.named, inputs.extra);
+            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&StageInputs { extra: &digest, ..inputs }, &index.dependencies, &symbols, &read);
             findings.extend(symbol_findings);
             findings.extend(duplicates.0);
             (findings, [duplicates.1, project_errors, architecture_errors].concat())
@@ -172,9 +193,22 @@ fn keyed_on_faults(frontends: Vec<FrontendSupport>, faulted: &FaultedRun) -> Vec
     frontends.into_iter().map(|support| support.lacking(&lacking)).collect()
 }
 
+/// The project files that the symbols stage reads and their digest: those of every stage, and the
+/// `named` files that only this one reads.
+fn with_named<'f>(files: &'f BTreeMap<String, String>, named: &BTreeMap<String, String>, digest: &str) -> (Cow<'f, BTreeMap<String, String>>, String) {
+    if named.is_empty() {
+        return (Cow::Borrowed(files), digest.to_owned());
+    }
+    let mut read = files.clone();
+    read.extend(named.iter().map(|(path, text)| (path.clone(), text.clone())));
+    (Cow::Owned(read), sha256(&format!("{digest}{named:?}")))
+}
+
 /// What the gate reads of the project before it runs a rule.
 struct Index {
     files: BTreeMap<String, String>,
+    /// The files that no rule analyses and whose used names the unused-definition rules read.
+    named: BTreeMap<String, String>,
     frontends: Vec<FrontendSupport>,
     dependencies: Vec<DependencySupport>,
 }

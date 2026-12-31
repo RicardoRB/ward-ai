@@ -82,6 +82,8 @@ pub(super) fn is_rule(rule: &RuleDefinition) -> bool {
 /// The names read, assigned and only conformed to, over every summary.
 struct Names<'a> {
     used: HashSet<&'a str>,
+    /// The names that the Python files no rule analyses use.
+    compiled: &'a HashSet<&'a str>,
     assigned: HashSet<&'a str>,
     conformance: HashSet<&'a str>,
     test_cases: BTreeSet<String>,
@@ -89,14 +91,16 @@ struct Names<'a> {
 }
 
 /// The findings of the unused-definition `rules` over `summaries`; the words of the template files
-/// count as used names, since a template reads the members of the objects it renders by name.
-pub(super) fn findings(
+/// count as used names, since a template reads the members of the objects it renders by name; so
+/// do the names of `compiled` for the Python rules.
+pub(super) fn findings<'a>(
     rules: &[&RuleDefinition],
-    summaries: &BTreeMap<String, FileSummary>,
-    files: &BTreeMap<String, String>,
+    summaries: &'a BTreeMap<String, FileSummary>,
+    files: &'a BTreeMap<String, String>,
+    compiled: &'a HashSet<&'a str>,
 ) -> Vec<AnalysisFinding> {
     // The names of the whole project are many and are only looked up, so the sets borrow them.
-    let used: HashSet<&str> = summaries
+    let used: HashSet<&'a str> = summaries
         .values()
         .flat_map(|summary| summary.used_names.iter().map(String::as_str))
         .chain(template_words(files))
@@ -112,6 +116,7 @@ pub(super) fn findings(
     let names = Names {
         owners: Owners::new(summaries, &used),
         used,
+        compiled,
         assigned,
         conformance,
         test_cases: test_cases(summaries),
@@ -140,6 +145,7 @@ fn rule_findings(
                 .filter(|symbol| {
                     symbol.kind == kind
                         && reports(mode, &symbol.name, names)
+                        && !(matches!(strategy, Strategy::Python) && names.compiled.contains(symbol.name.as_str()))
                         && !exempt(strategy, symbol, names)
                 })
                 .filter_map(|symbol| {
@@ -323,7 +329,7 @@ mod tests {
         let language = if rule_id.starts_with("ward:swift/") { AnalysisLanguage::Swift } else { AnalysisLanguage::Python };
         let rule = RuleDefinition::new(rule_id, [language], RuleCapability::Symbols, AnalysisSeverity::Warning, "").expect("rule");
         let summaries: Summaries = files.into_iter().collect();
-        findings(&[&rule], &summaries, &BTreeMap::new())
+        findings(&[&rule], &summaries, &BTreeMap::new(), &HashSet::new())
             .iter()
             .map(|found| {
                 let name = found.message().split('\'').nth(1).unwrap_or_default().to_owned();

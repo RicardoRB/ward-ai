@@ -32,3 +32,8 @@ Parsing().delimiter_copy = "="
 current.session_copy = 1
 loaded.session_copy = 1
 Labelled.set_by_name_elsewhere = True
+
+
+class Parser:
+    def __init__(self):
+        self._offsets = []

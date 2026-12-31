@@ -98,7 +98,7 @@ impl Swift {
         let mut units = vec![unit];
         units.extend(support_units(file));
         let name = unit_name(file);
-        let found = all_findings(&self.engine.0, &units, &supports, rule, &dependencies())?;
+        let found = all_findings(&self.engine.0, &units, &supports, rule, &dependencies(), &std::collections::BTreeMap::new())?;
         Ok(found
             .iter()
             .filter(|f| f.rule_id() == rule.id() && f.file().is_none_or(|path| path == name))
