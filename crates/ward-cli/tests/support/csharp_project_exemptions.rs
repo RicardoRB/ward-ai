@@ -1,11 +1,13 @@
 //! #1415: the places a C# rule leaves out because of another file of the project (a filter for the
-//! whole application, a `DbSet` declared elsewhere, a derived attribute), after an
+//! whole application, a global using, a `DbSet` declared elsewhere, a derived attribute), after an
 //! edit that adds or takes away what exempts them.
 use crate::configuration;
 use crate::edited_project::{Edit, Project};
 
-const PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
+const PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Using Include=\"Xunit\" />\n  </ItemGroup>\n</Project>\n";
+const NO_USING: &str = "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
 const CONTROLLER: &str = "using Microsoft.AspNetCore.Mvc;\n\npublic class AccountsController : Controller\n{\n    [HttpPost]\n    public IActionResult Transfer(string to)\n    {\n        return Ok();\n    }\n}\n";
+const TESTS: &str = "namespace Shop;\n\npublic class Sums\n{\n    [Fact]\n    public void Adds_numbers()\n    {\n    }\n}\n";
 const PLAIN_STARTUP: &str = "public static class Startup\n{\n    public static void Configure(IServiceCollection services, bool strict)\n    {\n        services.AddControllersWithViews(options => { });\n    }\n}\n";
 const FILTERED_STARTUP: &str = "public static class Startup\n{\n    public static void Configure(IServiceCollection services, bool strict)\n    {\n        services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));\n    }\n}\n";
 const CONDITIONAL_STARTUP: &str = "public static class Startup\n{\n    public static void Configure(IServiceCollection services, bool strict)\n    {\n        services.AddControllersWithViews(options => { if (strict) options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); });\n    }\n}\n";
@@ -23,13 +25,14 @@ const SEARCH: &str = "namespace Shop;\n\npublic class Search\n{\n    private rea
 const FAMILY: &str = "using System;\n\nnamespace Shop;\n\npublic class FamilyAttribute : Attribute\n{\n}\n";
 const MEMBER: &str = "namespace Shop;\n\npublic sealed class MemberAttribute : FamilyAttribute\n{\n}\n";
 const ALONE: &str = "namespace Shop;\n\npublic sealed class MemberAttribute\n{\n}\n";
-const RULES: &str = "csharp.action-missing-antiforgery\", \"csharp.case-conversion-before-comparison\", \"csharp.unsealed-public-attribute";
+const RULES: &str = "csharp.action-missing-antiforgery\", \"csharp.identifier-underscore\", \"csharp.case-conversion-before-comparison\", \"csharp.unsealed-public-attribute";
 
 #[test]
 fn csharp_exemptions_follow_the_other_files_of_the_project() {
     let project = Project::new(&[
         ("src/App.csproj", PROJECT),
         ("src/AccountsController.cs", CONTROLLER),
+        ("src/Sums.cs", TESTS),
         ("src/Startup.cs", PLAIN_STARTUP),
         ("src/Context.cs", QUERIED),
         ("src/Search.cs", SEARCH),
@@ -39,7 +42,7 @@ fn csharp_exemptions_follow_the_other_files_of_the_project() {
     for (path, text) in &configuration("**/*.cs", RULES) {
         project.write(path, text);
     }
-    // Only the action: the query and the base attribute are all left out.
+    // Only the action: the test name, the query and the base attribute are all left out.
     assert_eq!(project.check().0.len(), 1, "{:?}", project.check().0);
     let steps = [
         ("a filter for the whole application is added", Edit::Write("src/Startup.cs", FILTERED_STARTUP), 0),
@@ -58,6 +61,7 @@ fn csharp_exemptions_follow_the_other_files_of_the_project() {
         ("the filter depends on a condition again", Edit::Write("src/Startup.cs", CONDITIONAL_STARTUP), 1),
         ("the set becomes a list", Edit::Write("src/Context.cs", LISTED), 2),
         ("nothing derives from the attribute", Edit::Write("src/Member.cs", ALONE), 3),
+        ("the global using is gone", Edit::Write("src/App.csproj", NO_USING), 4),
     ];
     for (name, edit, reported) in steps {
         project.apply(&edit);

@@ -35,3 +35,16 @@ public class Host
         int Total_Count { get; }
     }
 }
+
+public class NotTests
+{
+    [Fact]
+    public void Unknown_Framework() // stays
+    {
+    }
+
+    [Obsolete]
+    public void Old_Name() // stays
+    {
+    }
+}
