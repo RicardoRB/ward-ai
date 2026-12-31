@@ -6,10 +6,13 @@
 //! - `text.rs`: the conditions on the text of the node, its parent, the file and an ancestor.
 //! - `scope.rs`: the conditions on the nearest enclosing function, or the file.
 //! - `position.rs`: [`Position`], the conditions on where a node stands among its siblings and ancestors.
+//! - `test_nodes.rs`: the syntax nodes that the tests of the conditions build.
 mod condition;
 mod position;
 mod scope;
 mod structure;
+#[cfg(test)]
+mod test_nodes;
 mod text;
 
 pub use condition::{AncestorFilter, Condition, ScopeFilter};

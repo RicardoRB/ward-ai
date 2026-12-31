@@ -132,6 +132,7 @@ pub fn run_by_project(
         runs.not_run.extend(result.not_run().iter().map(|rule| rule.rule_id.clone()));
         errors.extend(rule_errors(&result));
         runs.findings.extend(result.findings().iter().cloned().chain(project));
+        runs.findings.extend(runner.run_duplicates(own, &frontends, rules));
     }
     errors.iter().for_each(|error| eprintln!("  rule error: {error}"));
     runs

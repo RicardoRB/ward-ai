@@ -45,7 +45,7 @@ fn kotlin() -> fixtures::Language {
         extension: "kt",
         modifiers: "kotlin.toml",
         frontend: Arc::new(KotlinFrontend),
-        files: |name| name.contains("/kotlin/"),
+        files: |name| name.contains("/kotlin/") || name.ends_with("/duplication-jvm.toml"),
         providers: kotlin_providers,
         scopes: Some(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins)))),
         flow: Some(Arc::new(KotlinControlFlow)),
@@ -57,7 +57,7 @@ fn reading() -> fixture_run::Reading {
     fixture_run::Reading {
         native: Some(native),
         unported: &[],
-        whole_unit_views: false,
+        whole_unit_views: true,
         low_of_types_only: false,
         native_by_default: false,
     }
