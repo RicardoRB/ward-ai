@@ -1,6 +1,7 @@
 //! What the rules that ask for the callee of a call decide from the file alone, and what they read
 //! from the facts of a project of several files.
 use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -30,7 +31,11 @@ fn braces() -> TypedHitCheck {
 }
 
 fn lines(found: Vec<RuleMatch>) -> Vec<usize> {
-    found.into_iter().filter_map(|found| found.span).map(|span| span.start_line()).collect()
+    lines_of(found, Certainty::High)
+}
+
+fn lines_of(found: Vec<RuleMatch>, certainty: Certainty) -> Vec<usize> {
+    found.into_iter().filter(|found| found.certainty == certainty).filter_map(|found| found.span).map(|span| span.start_line()).collect()
 }
 
 /// The lines `check` reports in `source` with no type fact.
@@ -38,6 +43,13 @@ fn alone(check: &TypedHitCheck, source: &str) -> Vec<usize> {
     let main = unit("Main.kt", source);
     let tree = KotlinFrontend.parse(&main).tree;
     lines(check.matches_typed(&tree, &main, &UnitTypeFacts::default()))
+}
+
+/// The lines `check` reports with low certainty in `source` with no type fact.
+fn guessed(check: &TypedHitCheck, source: &str) -> Vec<usize> {
+    let main = unit("Main.kt", source);
+    let tree = KotlinFrontend.parse(&main).tree;
+    lines_of(check.matches_typed(&tree, &main, &UnitTypeFacts::default()), Certainty::Low)
 }
 
 /// The lines `check` reports in `source` beside the file `other`, with the native facts.
@@ -77,6 +89,13 @@ fn print_is_the_standard_one_unless_something_nearer_has_the_name() {
     assert_eq!(alone(&output(), other_arity), [2]);
     let receiver = "fun Sheet.dump() {\n    println(\"x\")\n}\n";
     assert_eq!(alone(&output(), receiver), Vec::<usize>::new());
+    assert_eq!(guessed(&output(), receiver), [2]);
+    let block = "fun g() {\n    client.get(\"/\").apply {\n        println(\"x\")\n    }\n}\n";
+    assert_eq!(guessed(&output(), block), [3]);
+    // A member of an own writer is the callee, inside `with` and `apply` too.
+    let writer = "class Out { fun print(a: String) {} }\nfun g(out: Out) {\n    with(out) { print(\"x\") }\n    out.apply { print(\"y\") }\n}\nfun Out.more() = print(\"z\")\n";
+    assert_eq!(alone(&output(), writer), Vec::<usize>::new());
+    assert_eq!(guessed(&output(), writer), Vec::<usize>::new());
 }
 
 #[test]

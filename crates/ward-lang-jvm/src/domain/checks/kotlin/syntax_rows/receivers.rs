@@ -101,7 +101,7 @@ impl<'a> File<'a> {
     /// the function of the standard library does.
     pub(super) fn receiver_takes_last(&self, call: &MemberCall<'_>, ancestors: &[&'a SyntaxNode]) -> bool {
         if let Some(class) = self.instance_of(ancestors) {
-            return match self.instance_reaches(class, &Lookup { name: call.name, args: call.args }) {
+            return match self.instance_reaches(class, &Lookup::new(call.name, call.args)) {
                 None => self.extends_standard(call),
                 Some(Callee::Declared(found)) => found.iter().all(|signature| signature.takes_last(call.args.count())),
                 Some(_) => false,

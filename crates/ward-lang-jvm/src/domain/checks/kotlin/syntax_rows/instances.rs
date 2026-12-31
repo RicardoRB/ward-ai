@@ -32,7 +32,7 @@ impl<'a> File<'a> {
         let head = outer_receiver(ancestors, ancestors.len().checked_sub(1)?);
         head.and_then(|head| self.members_called(head, name, args, ancestors)).or_else(|| {
             let class = self.instance_of(ancestors)?;
-            match self.instance_reaches(class, &Lookup { name, args }) {
+            match self.instance_reaches(class, &Lookup::new(name, args)) {
                 Some(Callee::Declared(found)) => Some(found),
                 _ => None,
             }

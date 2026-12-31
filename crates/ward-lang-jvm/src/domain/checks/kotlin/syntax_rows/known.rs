@@ -63,6 +63,12 @@ impl<'a> File<'a> {
             || members.methods.iter().chain(members.inherited_methods.iter()).any(|method| method.name == name)
     }
 
+    /// Whether the facts describe the type `written` at all.
+    pub(super) fn has_facts(&self, written: &SyntaxNode) -> bool {
+        let user = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node);
+        user.is_some_and(|user| self.types.members_of(&user.span).is_some())
+    }
+
     /// The call target of the facts at `call`, when it is the one of the name `callee`.
     pub(super) fn target_of(&self, call: &SyntaxNode, callee: &str) -> Option<&'a CallTarget> {
         let target = self.types.call_target(&call.span)?;

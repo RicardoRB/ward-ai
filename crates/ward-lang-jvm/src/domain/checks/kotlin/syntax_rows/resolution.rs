@@ -24,9 +24,13 @@ pub(super) enum Named {
 impl<'a> File<'a> {
     /// What the name of a call without a receiver, with `ancestors` around it, reaches.
     pub(super) fn resolve(&self, name: &str, args: &Args, ancestors: &[&'a SyntaxNode]) -> Callee {
-        let call = Lookup { name, args };
+        self.reached(&Lookup::new(name, args), ancestors)
+    }
+
+    /// As `resolve`, for a lookup that says how to take an unread receiver.
+    pub(super) fn reached(&self, call: &Lookup<'_>, ancestors: &[&'a SyntaxNode]) -> Callee {
         for (at, node) in ancestors.iter().enumerate().rev() {
-            if let Some(found) = self.level(node, &ancestors[..at], &call) {
+            if let Some(found) = self.level(node, &ancestors[..at], call) {
                 return found;
             }
         }
@@ -43,7 +47,7 @@ impl<'a> File<'a> {
             "functionDeclaration" | "propertyDeclaration" => self.written_receiver(node, above, call),
             "functionLiteral" => match lambda_receiver(node, above)? {
                 Given::Expression(expression) => self.expression_receiver(expression, above, call),
-                Given::Unknown => Some(Callee::Hidden),
+                Given::Unknown => unread(call),
             },
             kind if CLASS_LIKE.contains(&kind) => self.class_level(node, call),
             "kotlinFile" => self.file_level(node, call),
@@ -115,14 +119,17 @@ impl<'a> File<'a> {
     fn written_receiver(&self, node: &SyntaxNode, above: &[&SyntaxNode], call: &Lookup<'_>) -> Option<Callee> {
         let receiver = match extension_receiver(node) {
             Extension::Not => return None,
-            Extension::Unread => return Some(Callee::Hidden),
+            Extension::Unread => return unread(call),
             Extension::Of(receiver) => receiver,
         };
-        let Some(name) = type_name(receiver) else { return Some(Callee::Hidden) };
+        let Some(name) = type_name(receiver) else { return unread(call) };
         match self.named_receiver(&name, call) {
             Named::Reaches(callee) => Some(callee),
             Named::Nothing => None,
             Named::Unknown => {
+                if call.past_unread && !self.has_facts(receiver) {
+                    return None;
+                }
                 let lacks = self.receiver_lacks(receiver, &name, (node, above), call.name);
                 (!lacks).then_some(Callee::Hidden)
             }
@@ -148,7 +155,12 @@ impl<'a> File<'a> {
             Some(Named::Nothing) => return None,
             Some(Named::Unknown) | None => {}
         }
-        let may_have = self.types.members_of(&expression.span).is_none_or(|members| self.may_have(members, call.name));
-        may_have.then_some(Callee::Hidden)
+        let Some(members) = self.types.members_of(&expression.span) else { return unread(call) };
+        self.may_have(members, call.name).then_some(Callee::Hidden)
     }
+}
+
+/// What a receiver that nothing describes gives the call.
+fn unread(call: &Lookup<'_>) -> Option<Callee> {
+    (!call.past_unread).then_some(Callee::Hidden)
 }

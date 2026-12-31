@@ -1,7 +1,7 @@
 //! The finders of calls and annotations that a rule forbids by name: the unqualified calls of
 //! `print` and `println`, and the Java annotations that Kotlin replaces.
 use super::callee::Args;
-use super::visibility::{Callee, File};
+use super::visibility::{Callee, File, Lookup};
 use super::{Options, child, imported, operand};
 use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
@@ -21,19 +21,32 @@ fn plain_call(postfix: &SyntaxNode) -> Option<(String, Args)> {
     (name.kind == "simpleIdentifier").then(|| (text(name), Args::of(suffix)))
 }
 
-/// Whether the name of a call reaches the function of that name of `kotlin.io`: nothing nearer
-/// has it, or the file imports exactly that function.
-fn reaches_the_standard_output(file: &File<'_>, name: &str, args: &Args, ancestors: &[&SyntaxNode]) -> bool {
-    match file.resolve(name, args, ancestors) {
+/// Whether `callee` is the function of that name of `kotlin.io`: nothing nearer has it, or the
+/// file imports exactly that function.
+fn is_standard_output(callee: &Callee, name: &str) -> bool {
+    match callee {
         Callee::Free => true,
-        Callee::Imported(path) => path == format!("kotlin.io.{name}"),
+        Callee::Imported(path) => *path == format!("kotlin.io.{name}"),
         Callee::Declared(_) | Callee::Value | Callee::Hidden => false,
     }
 }
 
+/// The finding for a call of `name` at `node` that reaches the standard output: a low one when
+/// only a lambda or extension receiver that nothing describes might have the name instead.
+fn standard_output_call<'a>(file: &File<'a>, name: String, args: &Args, node: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<Hit> {
+    let callee = file.resolve(&name, args, ancestors);
+    if is_standard_output(&callee, &name) {
+        return Some(Hit::with(node.span, name));
+    }
+    let past_unread = Lookup { name: &name, args, past_unread: true };
+    let unread = matches!(callee, Callee::Hidden) && is_standard_output(&file.reached(&past_unread, ancestors), &name);
+    unread.then(|| Hit::with(node.span, name).low())
+}
+
 /// A call of a forbidden function by its plain name, as `println(x)`, when it is the one of the
 /// standard library: the file declares nothing of that name that the call can see, no import
-/// gives the name to another, and no enclosing class or implicit receiver may have it.
+/// gives the name to another, and no enclosing class or implicit receiver may have it. Where only
+/// the receiver of a lambda or an extension is unread, the finding has low certainty.
 #[must_use]
 pub fn forbidden_method_call(names: BTreeSet<String>, message: String) -> TypedHitCheck {
     let need = FactNeed::of(&["classDeclaration", "userType", POSTFIX, "atomicExpression"], &[FactKind::Members]);
@@ -44,7 +57,7 @@ pub fn forbidden_method_call(names: BTreeSet<String>, message: String) -> TypedH
             .filter(|visit| visit.parent().is_none_or(|parent| parent.kind != OPERATION))
             .filter_map(|visit| {
                 let (name, args) = plain_call(visit.node).filter(|(name, _)| names.contains(name))?;
-                reaches_the_standard_output(&file, &name, &args, &visit.ancestors).then(|| Hit::with(visit.node.span, name))
+                standard_output_call(&file, name, &args, visit.node, &visit.ancestors)
             })
             .collect()
     });

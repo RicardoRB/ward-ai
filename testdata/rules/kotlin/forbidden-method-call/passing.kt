@@ -82,3 +82,12 @@ fun <T> T.trace() {
 fun Gauge.read() {
     println("an unread receiver may have the name")
 }
+
+class Journal {
+    fun print(line: String) {}
+}
+
+fun record(journal: Journal) {
+    with(journal) { print("through with") }
+    journal.apply { print("through apply") }
+}

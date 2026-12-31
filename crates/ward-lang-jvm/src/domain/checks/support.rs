@@ -93,7 +93,10 @@ impl RuleCheck for TypedHitCheck {
     ) -> Vec<RuleMatch> {
         (self.find)(root, types)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .map(|hit| {
+                let found = RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value));
+                if hit.low { found.with_certainty(Certainty::Low) } else { found }
+            })
             .collect()
     }
 
