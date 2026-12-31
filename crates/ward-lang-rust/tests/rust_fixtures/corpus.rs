@@ -46,7 +46,7 @@ impl Corpus {
             eprintln!("{name}: no facts for package {package} ({directory}): no expression of its files has a known type; {files} Rust files");
         }
         eprintln!("{name}: files {files} | with facts {} | {:.1} s", run.files_with_facts, run.seconds);
-        self.findings.extend(run.result.findings().iter().map(|finding| in_folder(finding, name)));
+        self.findings.extend(run.result.findings().iter().chain(&run.duplicates).map(|finding| in_folder(finding, name)));
         self.not_run.extend(run.result.not_run().iter().map(|rule| rule.rule_id.clone()));
         let _ = writeln!(self.rows, "{name} | files {files} | not analysed {}", run.not_analysed);
         self.files += files;
