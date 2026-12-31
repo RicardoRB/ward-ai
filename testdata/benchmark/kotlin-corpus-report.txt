@@ -1,19 +1,9 @@
-# Ward's Kotlin rules of the strict preset and every Kotlin security rule, with default options, over every .kt file of 5 pinned projects (all Apache-2.0).
-# okio parent-3.18.2, archive sha-256 d327ed5e1074a7f9ddd2bc5e4230040164aa4a4c916e033d2a2ba66bd19023b9.
-# spring-petclinic-kotlin v3.2.0, archive sha-256 bb9843e7767534ee29c0979aac482b7e4dc268aee28f52d555ae8d2f5aa81e0b.
-# ktor-samples e9763d69954723094da05c3d57b34755b9a1359a, archive sha-256 61f55b3914e47d099127f1832e4b451d2861cbc9ee9057791460a7266fa56c18.
-# kotlinx-serialization v1.13.0, archive sha-256 5544ec10e57cb22866b935aa9b351ee1460735e62c3334c43cc3ae5e7a92cf3e.
-# moshi parent-1.15.0, archive sha-256 b8a457fe1de5633b3e6c5174598ec6918b6f4091aa4464105df328d74c6b59fd.
-# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in kotlin-corpus-labels.txt. A rule with more than 20 findings has a sample of 20 labelled, a smaller rule has all of them labelled, so its tp, fp and un describe the sample.
-# The rules read the type facts of the .java and .kt files of the project they run on and of the JDK; the libraries of a project are not on the class path, so a type of a library is unknown.
-# The cost of the run is in kotlin-corpus-cost.txt.
-# Regenerate: WARD_CORPUS_KOTLIN=1 cargo test --release -p ward-lang-jvm --test kotlin_corpus (writes target/kotlin-corpus-report.txt; fetch the sources first with testdata/corpus/fetch-corpora.sh)
 okio | files 313 | not analysed 0
 spring-petclinic-kotlin | files 38 | not analysed 0
 ktor-samples | files 151 | not analysed 0
 kotlinx-serialization | files 554 | not analysed 0
 moshi | files 45 | not analysed 0
-rules 348 | not run (need type facts) 0 | findings 23466
+rules 348 | not run (need type facts) 0 | findings 22933
 ward:kotlin/abbreviation-as-word-in-name | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/abstract-class-name | findings 61 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/also-could-be-apply | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -108,7 +98,7 @@ ward:kotlin/file-length | findings 36 | labelled 20 | tp 20 | fp 0 | un 0 | prec
 ward:kotlin/filename | findings 60 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/for-each-on-range | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/forbidden-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/forbidden-method-call | findings 99 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 11 | low labelled 11 | low tp 4 | fp 7 | un 0 | precision 36 %
+ward:kotlin/forbidden-method-call | findings 89 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/forbidden-void | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/function-expression-body | findings 565 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/function-length | findings 75 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -150,7 +140,7 @@ ward:kotlin/javadoc-block-tag-location | findings 0 | labelled 0 | tp 0 | fp 0 |
 ward:kotlin/javadoc-content-location | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-end-comment-delimiter | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-leading-asterisk-align | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/javadoc-method | findings 837 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/javadoc-method | findings 820 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-missing-leading-asterisk | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-missing-whitespace-after-asterisk | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-no-error-in-throws-tag | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -185,7 +175,7 @@ ward:kotlin/method-count | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precis
 ward:kotlin/method-type-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/missing-frame-protection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/missing-javadoc-method | findings 365 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/missing-javadoc-type | findings 2200 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/missing-javadoc-type | findings 2154 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/missing-package-declaration | findings 24 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/modifier-order | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/multiline-comment-leading-asterisk-presence | findings 112 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -194,7 +184,7 @@ ward:kotlin/multiple-string-literals | findings 396 | labelled 20 | tp 20 | fp 0
 ward:kotlin/multiple-variable-declarations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/mutable-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/n-path-complexity | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/named-arguments | findings 695 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 498 | low labelled 25 | low tp 14 | fp 11 | un 0 | precision 56 %
+ward:kotlin/named-arguments | findings 259 | labelled 27 | tp 27 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/need-braces | findings 1048 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/nested-classes-visibility | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/nested-for-depth | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -286,19 +276,19 @@ ward:kotlin/throwing-exceptions-without-message-or-cause | findings 9 | labelled
 ward:kotlin/throwing-new-instance-of-same-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/todo-comment | findings 12 | labelled 12 | tp 12 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/too-many-functions | findings 228 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/trailing-comment | findings 873 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/trailing-comment | findings 867 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/trailing-whitespace | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/trim-multiline-raw-string | findings 67 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/trim-multiline-raw-string | findings 66 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/trust-all-certificates | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/unauthenticated-cbc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unconditional-jump-statement-in-loop | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/underscores-in-numeric-literals | findings 247 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/undocumented-public-property | findings 178 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:kotlin/undocumented-public-property | findings 175 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-abstract-class | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-annotation-use-site-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-apply | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-backticks | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/unnecessary-braces-around-trailing-lambda | findings 49 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 47 | low labelled 20 | low tp 18 | fp 2 | un 0 | precision 90 %
+ward:kotlin/unnecessary-braces-around-trailing-lambda | findings 35 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-filter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/unnecessary-fully-qualified-type | findings 4 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 2 | low labelled 2 | low tp 2 | fp 0 | un 0 | precision 100 %
 ward:kotlin/unnecessary-inheritance | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
