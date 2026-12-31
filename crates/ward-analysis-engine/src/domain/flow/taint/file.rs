@@ -9,7 +9,7 @@ use super::member_lookup;
 use super::shared::ExternalIndex;
 use super::shared::{Externals, FileShared, Reached, Reused};
 use super::member_lookups::Lookups;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use super::catalog::{GraphCatalog, Quick};
 use super::summary::{MethodBody, MethodSummary, ProjectSummaries, summarized, summarized_shared};
 #[cfg(any(test, feature = "verify-shared"))]
@@ -51,6 +51,13 @@ impl TaintFinding {
         } else {
             Confidence::Possible
         }
+    }
+
+    /// Whether the sink call is one that `declared` lists, not a call to a method of the project
+    /// that passes its argument, or a part of it, on to one.
+    #[must_use]
+    pub fn is_at_sink_of(&self, declared: &TaintSpec) -> bool {
+        declared.matching(Entries::Sinks, &self.sink).any(|entry| self.sink.kind == FlowSiteKind::StringBuild || entry.arguments.contains(&self.argument))
     }
 }
 

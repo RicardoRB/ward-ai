@@ -15,7 +15,7 @@ use super::entry::TaintEntry;
 use super::fields::{self, Fields};
 use super::file::TaintFinding;
 use super::local::{LocalMethod, MARK};
-use super::spec::{Entries, TaintSpec};
+use super::spec::TaintSpec;
 use super::summary::{MethodSummary, ProjectSummaries, sink_entries, with_parameter_source};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -182,19 +182,13 @@ pub(super) fn findings(
             let Some(parameter) = parameters.get(*index) else { continue };
             let widened = fields::spec_for(graph, seeded, fields);
             for finding in analysis::run(&method.with_tainted_parameter(parameter), &widened) {
-                if finding.source == MARK && at_declared_sink(declared, &finding) && (reporting.reportable)(&finding) && reporting.reported.insert(finding.sink.span.start_line()) {
+                if finding.source == MARK && finding.is_at_sink_of(declared) && (reporting.reportable)(&finding) && reporting.reported.insert(finding.sink.span.start_line()) {
                     found.push(at_sink(finding, caller));
                 }
             }
         }
     }
     found
-}
-
-fn at_declared_sink(declared: &TaintSpec, finding: &TaintFinding) -> bool {
-    declared
-        .matching(Entries::Sinks, &finding.sink)
-        .any(|entry| finding.sink.kind == ward_analysis_api::domain::ir::FlowSiteKind::StringBuild || entry.arguments.contains(&finding.argument))
 }
 
 /// `finding`, a flow from a parameter, as the flow from the source that `caller` passes.

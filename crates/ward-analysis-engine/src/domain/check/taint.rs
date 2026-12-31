@@ -159,15 +159,16 @@ impl RuleCheck for TaintCheck {
         };
         let types = views.types.as_deref().filter(|_| self.identity_text_is_clean);
         // Asked of the facts only about the arguments that a finding is for.
-        let reportable = |finding: &TaintFinding| {
-            let argument = finding.sink.arguments.get(finding.argument);
+        // A method of the project that logs may write a field of the object it is given.
+        let reportable = |spec: &TaintSpec, finding: &TaintFinding| {
+            let argument = finding.sink.arguments.get(finding.argument).filter(|_| finding.is_at_sink_of(spec));
             !types.zip(argument).is_some_and(|(types, argument)| types.text_is_identity(unit, Some(root), *argument))
         };
         let mut found: Vec<RuleMatch> = self
             .passes
             .iter()
             .enumerate()
-            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec, &reportable))
+            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec, &|finding| reportable(spec, finding)))
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {
                 span: Some(finding.sink.span),

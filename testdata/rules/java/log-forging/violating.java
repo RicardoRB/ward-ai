@@ -370,3 +370,49 @@ class Polymorphic {
     log.info("{}", c);
   }
 }
+
+class Visitor {
+  String nick;
+
+  String getName() {
+    return nick;
+  }
+}
+
+// The object writes only its identity, but each helper writes something it holds.
+class Helped {
+  private final Logger log = null;
+  private final AppLog appLog = new AppLog();
+
+  void read(@RequestBody Visitor a, @RequestBody Visitor b, @RequestBody Visitor c, @RequestBody Visitor d) {
+    say(a);
+    new Teller().tell(b);
+    Teller.shout(c);
+    appLog.info(d);
+  }
+
+  private void say(Visitor visitor) {
+    log.info("{}", visitor.getName());
+  }
+}
+
+class Teller {
+  private static final Logger LOG = null;
+
+  void tell(Visitor visitor) {
+    String name = visitor.getName();
+    LOG.info("{}", name);
+  }
+
+  static void shout(Object given) {
+    LOG.info("{}", ((Visitor) given).nick);
+  }
+}
+
+class AppLog {
+  private static final Logger LOG = null;
+
+  void info(Visitor visitor) {
+    LOG.info("{}", visitor.getName());
+  }
+}
