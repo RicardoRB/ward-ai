@@ -20,6 +20,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Fourteen Java rules no longer report code their documentation allows or that is not the mistake they name, such as
   `ZoneId.of("UT")`, `Objects.equals` on `double`, a reachability fence in `finally` and a `catch` that calls `fail()`.
   `ward:java/j-unit-use-expected` now proposes `assertThrows` (#1415).
+- `ward:swift/redundant-public-accessibility` no longer reports the targets of a library product, or a declaration that
+  stays public for another: one its interface writes, a witness, an override or what inlinable code uses (#1414).
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
   low certainty. Such a finding needs a Java installation (#1414).
 - Several C# style, naming, ordering and documentation rules no longer report code their StyleCop documentation allows,

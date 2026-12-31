@@ -1,2 +1,3 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails SwiftCorpusSmokeTest unless it is listed here.
 ward:swift/implicitly-unwrapped-optional | alamofire/Example/Source/MasterViewController.swift:31 | an interface outlet is the accepted use of an implicitly unwrapped optional | #1031
+ward:swift/duplicate-code | alamofire/Package.swift:32 | a version-specific package manifest repeats the main one and cannot share code with it | #1414

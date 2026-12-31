@@ -2562,3 +2562,45 @@ ward:swift/commented-out-code | swift-argument-parser/Tools/generate-manual/MDoc
 ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImage.swift:170 | tp | isResizable only decides the guard, and callers in a test file pass true and false
 ward:swift/flag-parameter-only-selects-branch | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageFrameStore.swift:240 | tp | isSeeking only guards one call, and callers in another file pass true and false
 ward:swift/repeated-statement-block | alamofire/Tests/SessionTests.swift:1529 | tp | handler and request count assertions then response checks, pasted in other retry tests of the file with other counts
+ward:swift/duplicate-code | alamofire/Package.swift:32 | fp | the repeated lines are a package manifest and its copies for other tool versions, which cannot share code
+ward:swift/duplicate-code | alamofire/Source/Core/DataRequest.swift:391 | tp | the same statements are written again in other methods or initializers of the project and could be shared
+ward:swift/duplicate-code | alamofire/Source/Features/Concurrency.swift:249 | tp | the same statements are written again in other methods or initializers of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/AuthenticationInterceptorTests.swift:666 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/CombineTests.swift:233 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/DataStreamTests.swift:40 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/DataStreamTests.swift:47 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/MultipartFormDataTests.swift:215 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/MultipartFormDataTests.swift:352 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/OfflineRetrierTests.swift:108 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/OfflineRetrierTests.swift:93 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/RequestTests.swift:429 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/RequestTests.swift:448 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/SessionDelegateTests.swift:130 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/SessionTests.swift:1169 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/SessionTests.swift:1748 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | alamofire/Tests/WebSocketTests.swift:17 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | nuke/Tests/NukeUITests/LazyImageRequestLifecycleTests.swift:184 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/duplicate-code | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/Option.swift:1048 | tp | the same statements are written again in other methods or initializers of the project and could be shared
+ward:swift/duplicate-code | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:202 | tp | the same statements are written again in other test methods of the project and could be shared
+ward:swift/redundant-protocol | swift-argument-parser/Sources/ArgumentParser/Parsing/Parsed.swift:48 | tp | the protocol is only conformed to; no type, constraint or extension reads it
+ward:swift/redundant-public-accessibility | sample-food-truck/Widgets/SegmentedGauge.swift:10 | tp | only the other widget files of the same target use the view, and no other module imports them
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/ImageFormatsSnippets.swift:10 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/ImageFormatsSnippets.swift:14 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/ImageFormatsSnippets.swift:29 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/ImageProcessingSnippets.swift:12 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/PerformanceSnippets.swift:10 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/SkillMigrateSnippets.swift:126 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/SkillMigrateSnippets.swift:147 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/SkillOptimizeSnippets.swift:133 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/DocumentationSnippets/Snippets/UIKitSnippets.swift:58 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeExtensionsTests/ImageViewIntegrationTests.swift:109 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:134 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:165 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:171 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:188 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:279 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:286 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:63 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:82 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | nuke/Tests/NukeTests/ImagePipelineTests/DocumentationTests.swift:93 | tp | the name is written once in the project, at this declaration
+ward:swift/unused-declaration | swift-argument-parser/Sources/ArgumentParser/Utilities/Mutex.swift:130 | tp | the name is written once in the project, at this declaration
