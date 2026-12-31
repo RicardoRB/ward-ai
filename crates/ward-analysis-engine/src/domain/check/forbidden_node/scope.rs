@@ -144,17 +144,8 @@ fn first_name(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_nodes::node;
     use super::*;
-    use ward_analysis_api::domain::ir::Span;
-
-    fn node(kind: &str, text: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
-        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
-        if children.is_empty() {
-            node.fields.insert("text", text.to_owned());
-        }
-        node.children = children.into();
-        node
-    }
 
     #[test]
     fn the_kept_nodes_of_a_scope_answer_as_a_search_of_the_scope_does() {
