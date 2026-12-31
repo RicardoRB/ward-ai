@@ -28,7 +28,7 @@ fn no_new_line_of_the_views_hands_out_a_syntax_tree() {
 /// Names every field, so that a new one does not compile until it is looked at.
 #[test]
 fn every_field_of_the_views_is_one_that_holds_no_unrecorded_tree() {
-    let UnitViews { scopes, flow, work } = UnitViews::default();
+    let UnitViews { scopes, flow, work, types: _ } = UnitViews::default();
     let FlowView { graphs, related, files, taint } = FlowView::default();
     assert!(scopes.is_none() && flow.is_none() && graphs.is_empty() && files.is_empty());
     assert_eq!((related.iter().count(), Arc::strong_count(&taint), *work.once(|| 1_u8)), (0, 1, 1));

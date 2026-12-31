@@ -4,15 +4,17 @@ use super::super::entry::{FileEntry, PackageInfo, StoredClass};
 use super::super::wire::{number_to, text_to};
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
+use crate::domain::types::opaque::Declaration;
 use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use ward_analysis_api::domain::types::ConstantValue;
 
 /// The body of `entry`.
 pub(super) fn body(entry: &FileEntry) -> String {
-    let FileEntry { names, classes, package, asked } = entry;
+    let FileEntry { names, classes, declarations, package, asked } = entry;
     let mut writer = Writer::default();
     writer.strings_of(names);
     writer.list(classes, Writer::stored);
+    writer.list(declarations, Writer::declaration);
     writer.option(package.as_ref(), Writer::package);
     writer.list(asked, |writer, (name, answer)| {
         writer.string(name);
@@ -69,6 +71,15 @@ impl Writer {
 
 // The classes and their members.
 impl Writer {
+    fn declaration(&mut self, declaration: &Declaration) {
+        let Declaration { binary, parent, name, textual, unshadowed } = declaration;
+        self.string(binary);
+        self.string(parent);
+        self.string(name);
+        self.flag(*textual);
+        self.strings_of(unshadowed);
+    }
+
     fn package(&mut self, package: &PackageInfo) {
         let PackageInfo { name, annotations } = package;
         self.string(name);

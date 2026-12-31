@@ -737,7 +737,7 @@ pub(super) mod tests {
             let own = own(&related, name);
             let (around, shared) = related.of(name, &own);
             assert!(!shared.in_component(), "{name} is in a chain, not in a component");
-            assert!(run_viewed(&own, &around, &shared, None, &spec).is_empty(), "{name}");
+            assert!(run_viewed(&own, &around, &shared, None, &spec, &|_| true).is_empty(), "{name}");
             // The check of the shared parts builds the bound types, the reached methods and their facts; the sites,
             // the known and the declared methods of the closure come from the postings, not from its graphs.
             assert_eq!(shared.builds(), 3, "{name}");
@@ -759,7 +759,7 @@ pub(super) mod tests {
         for rule in 0..40 {
             let sink = if rule % 2 == 0 { "callexec" } else { "callquery" };
             let spec = TaintSpec::new(vec![entry("callload", Vec::new())], vec![entry(sink, vec![0])], Vec::new(), Vec::new());
-            assert!(run_viewed(&own, &around, &shared, None, &spec).is_empty(), "no loaded value reaches {sink}");
+            assert!(run_viewed(&own, &around, &shared, None, &spec, &|_| true).is_empty(), "no loaded value reaches {sink}");
         }
         assert_eq!(before, (6, 6, 0), "the known and declared methods, sites, bound types, reached methods and facts, twice");
         assert_eq!(shared.alone_work(), before, "no rule builds any of them again");

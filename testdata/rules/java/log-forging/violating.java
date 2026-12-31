@@ -1,7 +1,15 @@
 import java.net.URLDecoder;
 import org.springframework.web.util.UriUtils;
 import javax.servlet.http.HttpServletRequest;
-
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.persistence.Entity;
+import lombok.Data;
+import org.slf4j.Logger;
+import lombok.ToString;
+import lombok.Value;
+import org.springframework.web.bind.annotation.RequestBody;
 class Audit {
   void direct(HttpServletRequest request, java.util.logging.Logger log) {
     log.info(request.getParameter("user"));
@@ -89,5 +97,183 @@ class Audit {
 
   void decodedUriSpring(HttpServletRequest request, org.slf4j.Logger log) {
     log.info("path {}", UriUtils.decode(request.getRequestURI(), "UTF-8"));
+  }
+}
+
+// Each of these may write what the request holds, or Ward cannot prove that it does not.
+class Named {
+  String name;
+
+  String getName() {
+    return name;
+  }
+}
+
+class OwnText {
+  String name;
+
+  public String toString() {
+    return name;
+  }
+}
+
+class InheritsText extends OwnText {}
+
+class TextBelow {
+  String name;
+}
+
+class Middle extends TextBelow {}
+
+class Leaf extends Middle {
+  public String toString() {
+    return name;
+  }
+}
+
+class TextAnonymous {
+  String name;
+}
+
+class TextLocal {
+  String name;
+}
+
+@Data
+class WithData {
+  String name;
+}
+
+@ToString
+class WithToString {
+  String name;
+}
+
+@Value
+class WithValue {
+  String name;
+}
+
+@lombok.Data
+class DataBase {
+  String name;
+}
+
+class BelowData extends DataBase {}
+
+class DataAbove {
+  String name;
+}
+
+@Data
+class DataHeir extends DataAbove {}
+
+@Audited
+class Unlisted {
+  String name;
+}
+
+class Listing extends java.util.ArrayList<String> {}
+
+class Failure extends RuntimeException {}
+
+abstract class Chars implements CharSequence {}
+
+class Unresolved extends Elsewhere {}
+
+record Pair(String name) {}
+
+enum Choice { ONE }
+
+interface Body {}
+
+class Objects {
+  void ownText(@RequestBody OwnText body, Logger log) {
+    log.info("{}", body);
+  }
+
+  void inherited(@RequestBody InheritsText body, Logger log) {
+    log.info("{}", body);
+  }
+
+  void subclass(@RequestBody TextBelow body, Logger log) {
+    log.info("{}", body);
+  }
+
+  void anonymous(@RequestBody TextAnonymous body, Logger log) {
+    new TextAnonymous() {
+      public String toString() {
+        return name;
+      }
+    };
+    log.info("{}", body);
+  }
+
+  void local(@RequestBody TextLocal body, Logger log) {
+    class Printed extends TextLocal {
+      public String toString() {
+        return name;
+      }
+    }
+    log.info("{}", body);
+  }
+
+  void generated(@RequestBody WithData data, @RequestBody WithToString text, @RequestBody WithValue value, Logger log) {
+    log.info("{}", data);
+    log.info("{}", text);
+    log.info("{}", value);
+  }
+
+  void generatedAround(@RequestBody BelowData below, @RequestBody DataAbove above, @RequestBody Unlisted other, Logger log) {
+    log.info("{}", below);
+    log.info("{}", above);
+    log.info("{}", other);
+  }
+
+  void libraries(@RequestBody Listing list, @RequestBody Failure failure, @RequestBody Chars chars, @RequestBody Unresolved rest, Logger log) {
+    log.info("{}", list);
+    log.info("{}", failure);
+    log.info("{}", chars);
+    log.info("{}", rest);
+  }
+
+  void kinds(@RequestBody Pair pair, @RequestBody Choice choice, @RequestBody Body body, Logger log) {
+    log.info("{}", pair);
+    log.info("{}", choice);
+    log.info("{}", body);
+  }
+
+  <T extends Named> void variable(@RequestBody T body, Logger log) {
+    log.info("{}", body);
+  }
+
+  void content(@RequestBody String text, @RequestBody Integer number, @RequestBody Object any, Logger log) {
+    log.info("{}", text);
+    log.info("{}", number);
+    log.info("{}", any);
+  }
+
+  void holders(@RequestBody List<Named> list, @RequestBody Named[] array, @RequestBody Optional<Named> optional, @RequestBody Map<String, Named> map, Logger log) {
+    log.info("{}", list);
+    log.info("{}", array);
+    log.info("{}", optional);
+    log.info("{}", map);
+  }
+
+  // The type is not known.
+  void unknown(@RequestBody Missing body, Logger log) {
+    log.info("{}", body);
+  }
+
+  // What the object holds is written, not the object.
+  void parts(@RequestBody Named body, Logger log) {
+    log.info(body.getName());
+    log.info("{}", body.name);
+    log.info("name " + body.name);
+    log.info(String.valueOf(body.getName()));
+    log.info("{} {}", body, body.getName());
+    log.info("{}", body.getName().trim());
+    log.info("saving " + body);
+    log.info("{}", String.valueOf(body));
   }
 }

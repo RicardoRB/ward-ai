@@ -157,7 +157,7 @@ pub(super) fn findings(
     spec: &TaintSpec,
     fields: &Fields,
     project: &ProjectSummaries,
-    reported: &mut BTreeSet<usize>,
+    (reported, reportable): (&mut BTreeSet<usize>, &dyn Fn(&TaintFinding) -> bool),
 ) -> Vec<TaintFinding> {
     let mut found = Vec::new();
     if !project.has_callers() {
@@ -176,7 +176,7 @@ pub(super) fn findings(
             let Some(parameter) = parameters.get(*index) else { continue };
             let widened = fields::spec_for(graph, seeded, fields);
             for finding in analysis::run(&method.with_tainted_parameter(parameter), &widened) {
-                if finding.source == MARK && at_declared_sink(declared, &finding) && reported.insert(finding.sink.span.start_line()) {
+                if finding.source == MARK && at_declared_sink(declared, &finding) && reportable(&finding) && reported.insert(finding.sink.span.start_line()) {
                     found.push(at_sink(finding, caller));
                 }
             }
