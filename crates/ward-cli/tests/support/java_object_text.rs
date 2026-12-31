@@ -53,3 +53,36 @@ fn what_other_files_say_of_the_text_of_a_logged_object_is_part_of_the_cache_key(
         assert_eq!(found.len(), expected, "{name}: {found:?}");
     }
 }
+
+/// Edits that add a declaration which proves and disproves nothing.
+fn unrelated_edits() -> Vec<(&'static str, Edit)> {
+    let write = |name, path, text| (name, Edit::Write(path, text));
+    vec![
+        write("a Kotlin object in a function", "src/main/kotlin/shop/Task.kt", "package shop\n\nfun task() {\n    val r = object : Runnable {\n        override fun run() {}\n    }\n}\n"),
+        write("a Kotlin import under another name", "src/main/kotlin/shop/Task.kt", "package shop\n\nimport java.util.Date as D\n\nfun task() {\n    val r = object : Runnable {\n        override fun run() {}\n    }\n}\n"),
+        write("a local class in a Java method", "src/main/java/shop/Job.java", "package shop;\n\npublic class Job {\n    void run() {\n        class Step {}\n    }\n}\n"),
+        write("a new word in a file that does not parse", "src/main/java/shop/Broken.java", "package shop;\n\npublic class Broken {\n    void run( {\n        another();\n"),
+    ]
+}
+
+#[test]
+fn an_edit_that_changes_no_proof_analyses_the_edited_file_alone() {
+    let project = Project::new(&[
+        ("src/main/java/shop/Web.java", WEB),
+        (VISIT, PLAIN_VISIT),
+        (BASE, PLAIN_BASE),
+        ("src/main/kotlin/shop/Task.kt", "package shop\n\nfun task() {}\n"),
+        ("src/main/java/shop/Job.java", "package shop;\n\npublic class Job {\n    void run() {}\n}\n"),
+        ("src/main/java/shop/Broken.java", "package shop;\n\npublic class Broken {\n    void run( {\n"),
+    ]);
+    for (path, text) in &configuration("**/*", "java.log-forging") {
+        project.write(path, text);
+    }
+    let _ = project.check();
+    for (name, edit) in unrelated_edits() {
+        project.apply(&edit);
+        let (found, analysed) = project.check();
+        assert_eq!(analysed, 1, "{name}");
+        assert_eq!(found, project.cold().check().0, "{name}: warm and cold differ");
+    }
+}
