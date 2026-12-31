@@ -6,6 +6,8 @@ mod held;
 mod locks;
 mod names;
 mod places;
+mod set_up;
+mod threads;
 
 use super::bindings::{Binding, plain_name, reassigned, resolve};
 use super::jnodes::{holder_modifiers, kid, kids, name};
@@ -26,7 +28,7 @@ const VIEW_MUTATORS: [&str; 5] = ["remove", "removeIf", "removeAll", "retainAll"
 /// How many methods of the file a map is followed through, which also ends a recursion.
 const HELPER_DEPTH: usize = 3;
 
-/// A field that declares a `Map` and is given a plain one.
+/// A field that declares a `Map`, is given a plain one and can be reached by several threads.
 struct Subject<'a> {
     /// The names the declaration gives a plain map.
     names: Vec<String>,
@@ -56,7 +58,8 @@ struct Scan<'a> {
 pub fn use_concurrent_hash_map() -> FindBoxed {
     Box::new(|root, _| {
         let fields = visits(root, &|k| k == "fieldDeclaration");
-        let subjects: Vec<Subject<'_>> = fields.iter().filter_map(subject).collect();
+        let subjects: Vec<Subject<'_>> =
+            fields.iter().filter_map(|field| subject(field).filter(|subject| threads::shown(field, subject))).collect();
         if subjects.is_empty() {
             return Vec::new();
         }
@@ -114,7 +117,7 @@ fn changes_unguarded(scan: &Scan<'_>, subject: &Subject<'_>, field: &str) -> boo
             Place::Method(method) => !safe.contains(method),
         })
         .collect();
-    outside.iter().any(|access| access.write) && !locks::share_a_lock(&outside, subject)
+    outside.iter().any(|access| access.write) && !locks::share_a_lock(&outside, subject) && !set_up::only(&outside, subject)
 }
 
 fn accesses<'a>(scan: &Scan<'a>, subject: &Subject<'a>, field: &str) -> Vec<Access<'a>> {
