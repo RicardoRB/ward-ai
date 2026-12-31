@@ -31,3 +31,18 @@ mod wide {
 fn boxed() -> Box<Holder> {
 	Box::new(Holder)
 }
+enum Shape {
+	Point,
+	Line(u32, u32),
+	Named { name: String, at: Option<(u8, &'static str)> },
+}
+fn shape() -> Box<Shape> {
+	make()
+}
+struct Token(u8);
+mod from_below {
+	use super::Token;
+	fn imported() -> Box<Token> {
+		Box::new(Token(1))
+	}
+}

@@ -7,3 +7,7 @@ fn bits() -> usize {
   let _ = note;
   bytes + width
 }
+
+fn line_budget() -> usize {
+  8 * std::mem::size_of::<*const ()>() + 8 * std::mem::size_of::<[u8; 4]>()
+}
