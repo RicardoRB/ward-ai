@@ -32,14 +32,16 @@ fn is_standard_output(callee: &Callee, name: &str) -> bool {
 }
 
 /// The finding for a call of `name` at `node` that reaches the standard output: a low one when
-/// only a written extension receiver that nothing describes might have the name instead.
+/// only a written extension receiver that nothing describes might have the name instead, in a run
+/// that has type facts.
 fn standard_output_call<'a>(file: &File<'a>, name: String, args: &Args, node: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<Hit> {
     let callee = file.resolve(&name, args, ancestors);
     if is_standard_output(&callee, &name) {
         return Some(Hit::with(node.span, name));
     }
     let past_unread = Lookup { name: &name, args, past_unread: true };
-    let unread = matches!(callee, Callee::Hidden) && is_standard_output(&file.reached(&past_unread, ancestors), &name);
+    // Without a JDK a run has no facts at all, and nothing tells an unread receiver apart.
+    let unread = !file.types.is_empty() && matches!(callee, Callee::Hidden) && is_standard_output(&file.reached(&past_unread, ancestors), &name);
     unread.then(|| Hit::with(node.span, name).low())
 }
 

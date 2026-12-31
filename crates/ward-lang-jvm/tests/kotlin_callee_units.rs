@@ -89,7 +89,8 @@ fn print_is_the_standard_one_unless_something_nearer_has_the_name() {
     assert_eq!(alone(&output(), other_arity), [2]);
     let receiver = "fun Sheet.dump() {\n    println(\"x\")\n}\n";
     assert_eq!(alone(&output(), receiver), Vec::<usize>::new());
-    assert_eq!(guessed(&output(), receiver), [2]);
+    // With no type fact at all, as without a JDK, nothing is guessed.
+    assert_eq!(guessed(&output(), receiver), Vec::<usize>::new());
     let block = "fun g() {\n    client.get(\"/\").apply {\n        println(\"x\")\n    }\n}\n";
     assert_eq!(guessed(&output(), block), Vec::<usize>::new());
     // A receiver written under another name may have it: a bounded type parameter or an alias.

@@ -114,23 +114,47 @@ fn kotlin_warm_and_cold_runs_agree_on_declarations_reached_through_imports() {
     }
 }
 
+/// The line and the certainty of each finding of a report's `findings`, by line.
+fn places(findings: &[serde_json::Value]) -> Vec<(u64, String)> {
+    let mut places: Vec<(u64, String)> = findings
+        .iter()
+        .map(|finding| (finding["line"].as_u64().expect("a line"), finding["certainty"].as_str().unwrap_or("high").to_owned()))
+        .collect();
+    places.sort();
+    places
+}
+
+/// The findings of a check of `project` that finds no JDK: no `JAVA_HOME` and no `java` on the
+/// `PATH`.
+fn without_a_jdk(project: &Project) -> Vec<serde_json::Value> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_ward"))
+        .args(["check", "--format", "json"])
+        .current_dir(&project.0)
+        .env_remove("WARD_JOBS")
+        .env_remove("JAVA_HOME")
+        .env("PATH", project.0.join("no-programs"))
+        .output()
+        .expect("run ward");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| panic!("report: {output:?}"));
+    report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).clone()
+}
+
 /// End to end: an extension on a type that the project declares in another file, or on a JDK type,
 /// is silent when that type has a `println`; only the types nothing describes leave the call to
 /// the standard output in doubt.
 #[test]
 fn a_kotlin_println_in_an_extension_reads_the_receiver_of_another_file() {
     let lib = "package shop\n\nopen class Printer {\n    fun println(x: String) {}\n}\n\nclass Journal : Printer()\n\nclass Plain\n";
-    let caller = "package shop\n\nimport java.io.PrintWriter\n\nfun Printer.a() {\n    println(\"x\")\n}\nfun Journal?.b() {\n    println(\"x\")\n}\nfun PrintWriter.c() {\n    println(\"x\")\n}\nfun Sheet.d() {\n    println(\"x\")\n}\nfun Plain.e() {\n    println(\"x\")\n}\n";
+    let caller = "package shop\n\nimport java.io.PrintWriter\n\nfun Printer.a() {\n    println(\"x\")\n}\nfun Journal?.b() {\n    println(\"x\")\n}\nfun PrintWriter.c() {\n    println(\"x\")\n}\nfun Sheet.d() {\n    println(\"x\")\n}\nfun Plain.e() {\n    println(\"x\")\n}\nfun free() = println(\"x\")\n";
     let project = Project::new(&[(USE, caller), (LIB, lib)]);
     for (path, text) in &configuration("**/*.kt", "kotlin.forbidden-method-call") {
         project.write(path, text);
     }
     let (found, _) = project.check();
-    let mut lines: Vec<(u64, String)> = found
-        .iter()
-        .map(|finding| serde_json::from_str::<serde_json::Value>(finding).expect("a finding"))
-        .map(|finding| (finding["line"].as_u64().expect("a line"), finding["certainty"].as_str().unwrap_or("high").to_owned()))
-        .collect();
-    lines.sort();
-    assert_eq!(lines, [(15, "low".to_owned()), (18, "high".to_owned())], "{found:?}");
+    let found: Vec<serde_json::Value> = found.iter().map(|finding| serde_json::from_str(finding).expect("a finding")).collect();
+    let high = |line| (line, "high".to_owned());
+    assert_eq!(places(&found), [(15, "low".to_owned()), high(18), high(20)], "{found:?}");
+    // Without a JDK the run has no facts, so only the call that needs none is reported.
+    let found = without_a_jdk(&project.cold());
+    assert_eq!(places(&found), [high(20)], "{found:?}");
 }
