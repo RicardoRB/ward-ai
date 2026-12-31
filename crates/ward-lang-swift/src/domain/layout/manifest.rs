@@ -4,7 +4,7 @@
 //! `swift package dump-package`.
 use regex::Regex;
 use std::sync::LazyLock;
-use ward_lang_swift::domain::dependency::SwiftTarget;
+use super::SwiftTarget;
 
 static TARGET_CALL: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\.(target|executableTarget|testTarget|macro)\(").ok());
 static NAME: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r#"name:\s*"([^"]+)""#).ok());
@@ -14,6 +14,8 @@ static PRODUCT: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\.produc
 static STRING: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r#""([^"]+)""#).ok());
 static COMPUTED: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"\bfor\s+[A-Za-z0-9_]+\s+in\b|\+=|\.map\b|\.append\(|\.filter\b").ok());
+static LIBRARY: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\.library\(").ok());
+static TARGETS: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"targets:\s*\[([^\]]*)\]").ok());
 static LINE_COMMENT: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"//[^\n]*").ok());
 
 /// The targets of `manifest`, or none when the manifest computes them.
@@ -37,6 +39,24 @@ pub(super) fn read(manifest: &str) -> Option<Vec<SwiftTarget>> {
         from = whole.end() + arguments.len();
     }
     Some(targets)
+}
+
+/// The targets that the library products of `manifest` list, or `*` alone when a product does not
+/// write them literally.
+pub(super) fn library_targets(manifest: &str) -> Vec<String> {
+    let (Some(comment), Some(library), Some(strings)) = (LINE_COMMENT.as_ref(), LIBRARY.as_ref(), STRING.as_ref()) else {
+        return Vec::new();
+    };
+    let text = comment.replace_all(manifest, "");
+    let mut targets = Vec::new();
+    for found in library.find_iter(&text) {
+        let arguments = arguments_from(&text, found.end());
+        let Some(list) = first(TARGETS.as_ref(), arguments) else {
+            return vec!["*".to_owned()];
+        };
+        targets.extend(strings.captures_iter(&list).filter_map(|c| c.get(1)).map(|m| m.as_str().to_owned()));
+    }
+    targets
 }
 
 fn literal_target_list(text: &str) -> bool {
@@ -117,5 +137,8 @@ mod tests {
         );
         assert!(read("let names = [\"A\"]\nlet package = Package(targets: names.map { .target(name: $0) })").is_none());
         assert!(read("let package = Package(targets: all)").is_none());
+        let products = r#"products: [.library(name: "Kit", type: .dynamic, targets: ["Core", "UI"]), .executable(name: "t", targets: ["T"])]"#;
+        assert_eq!(library_targets(products), ["Core", "UI"]);
+        assert_eq!(library_targets(r#".library(name: "Kit", targets: names)"#), ["*"]);
     }
 }

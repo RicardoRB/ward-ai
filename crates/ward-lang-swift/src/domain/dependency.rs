@@ -1,70 +1,11 @@
 //! The modules of a Swift project and the edges between its files, as `SwiftProjectLayout`,
 //! `SwiftTarget` and `SwiftModuleResolver` find them: a file belongs to the target that lists it,
 //! else to the target whose directory holds it most closely, else to the implicit module.
+pub use crate::domain::layout::{IMPLICIT_MODULE, SwiftProjectLayout, SwiftTarget};
 use crate::domain::summary::{MODULE_PREFIX, NAME_PREFIX, last_component};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{DependencyEdge, FileSummary, Reference};
 use ward_analysis_api::domain::port::DependencyResolver;
-
-/// The module of a file no target owns.
-pub const IMPLICIT_MODULE: &str = "(implicit)";
-
-/// A target of a package manifest or an Xcode project.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SwiftTarget {
-    /// The target's name, which is its module name.
-    pub name: String,
-    /// The directories whose files it owns, relative to the project root.
-    pub directories: Vec<String>,
-    /// The files it lists, relative to the project root.
-    pub files: Vec<String>,
-    /// The names of the targets it depends on.
-    pub dependencies: Vec<String>,
-}
-
-/// The targets of a project.
-#[derive(Debug, Clone, Default)]
-pub struct SwiftProjectLayout {
-    targets: Vec<SwiftTarget>,
-}
-
-impl SwiftProjectLayout {
-    /// The layout of `targets`.
-    #[must_use]
-    pub const fn new(targets: Vec<SwiftTarget>) -> Self {
-        Self { targets }
-    }
-
-    /// The module of the file at `path`.
-    #[must_use]
-    pub fn module_of(&self, path: &str) -> String {
-        self.targets
-            .iter()
-            .find(|target| target.files.iter().any(|file| file == path))
-            .map_or_else(|| self.by_directory(path), |target| target.name.clone())
-    }
-
-    /// Whether a target is named `module`.
-    #[must_use]
-    pub fn declares(&self, module: &str) -> bool {
-        self.targets.iter().any(|target| target.name == module)
-    }
-
-    fn by_directory(&self, path: &str) -> String {
-        let mut owner = IMPLICIT_MODULE;
-        let mut deepest = None;
-        for target in &self.targets {
-            for directory in &target.directories {
-                let inside = path.strip_prefix(directory.as_str()).is_some_and(|rest| rest.starts_with('/'));
-                if inside && deepest.is_none_or(|depth| directory.len() > depth) {
-                    owner = &target.name;
-                    deepest = Some(directory.len());
-                }
-            }
-        }
-        owner.to_owned()
-    }
-}
 
 /// Links a file to the files of the modules it imports, and to the files of its own module that
 /// declare a type it names.

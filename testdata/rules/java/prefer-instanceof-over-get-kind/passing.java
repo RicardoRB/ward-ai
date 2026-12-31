@@ -15,3 +15,9 @@ final class QuotedKind {
   // tree.getKind() == Tree.Kind.CLASS
   private String quoted = "tree.getKind() == Tree.Kind.CLASS";
 }
+
+class OwnType {
+  boolean plus(Tree tree) {
+    return tree.getKind() == Tree.Kind.PLUS;
+  }
+}

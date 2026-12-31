@@ -56,3 +56,10 @@ val task = object : Runnable {
 
     fun extra() {}
 }
+
+/** A step. */
+enum class Step {
+  FIRST {
+    fun onlyHere() {}
+  }
+}

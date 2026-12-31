@@ -50,3 +50,11 @@ def load_worker():
 
 def load_worker_with(queue):
     return queue
+
+
+def called_by_compiled_code():
+    return 4
+
+
+def imported_by_compiled_code():
+    return 5

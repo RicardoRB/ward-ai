@@ -35,8 +35,22 @@ pub(super) fn element_undocumented(decl: &Decl) -> bool {
     needs_documentation(decl) && decl.docs.is_empty() && !decl.has_modifier("partial")
 }
 
-pub(super) fn partial_element_undocumented(decl: &Decl) -> bool {
-    needs_documentation(decl) && decl.docs.is_empty() && decl.has_modifier("partial")
+/// The type around a partial element, its kind, name, type parameters and parameter list.
+fn partial_key(decl: &Decl) -> (String, String, String, usize, String) {
+    let name = child(decl.core, "member_name").map_or_else(|| decl.type_name(), text);
+    let parameters = child(decl.core, "parameter_list").map(text).unwrap_or_default();
+    (decl.owner.clone(), decl.kind().to_owned(), name, decl.type_parameters().len(), parameters)
+}
+
+/// The partial elements without documentation of which no other part in the file has any.
+pub(super) fn partial_elements_undocumented<'d, 'a>(decls: &'d [Decl<'a>]) -> Vec<&'d Decl<'a>> {
+    let partial = |decl: &&Decl| decl.has_modifier("partial");
+    let documented: Vec<_> = decls.iter().filter(partial).filter(|decl| !decl.docs.is_empty()).map(partial_key).collect();
+    decls
+        .iter()
+        .filter(partial)
+        .filter(|decl| needs_documentation(decl) && decl.docs.is_empty() && !documented.contains(&partial_key(decl)))
+        .collect()
 }
 
 pub(super) fn enum_member_undocumented(decl: &Decl) -> bool {
@@ -52,8 +66,14 @@ pub(super) fn invalid_xml(_decl: &Decl, doc: &Doc) -> bool {
     doc.content.is_none()
 }
 
-pub(super) fn summary_missing(_decl: &Decl, doc: &Doc) -> bool {
-    checkable(doc) && doc.named("summary").is_empty()
+/// Whether a part of a partial element says what it adds in `content`, which stands for a summary.
+fn has_content_instead(decl: &Decl, doc: &Doc) -> bool {
+    decl.has_modifier("partial") && doc.named("summary").is_empty() && doc.named("content").iter().any(|c| c.has_content())
+}
+
+pub(super) fn summary_missing(decl: &Decl, doc: &Doc) -> bool {
+    let excluded = !doc.named("exclude").is_empty();
+    checkable(doc) && doc.named("summary").is_empty() && !excluded && !has_content_instead(decl, doc)
 }
 
 pub(super) fn summary_empty(_decl: &Decl, doc: &Doc) -> bool {
@@ -101,7 +121,8 @@ pub(super) fn parameter_text_missing(_decl: &Decl, doc: &Doc) -> bool {
 }
 
 pub(super) fn type_parameter_undocumented(decl: &Decl, doc: &Doc) -> bool {
-    checkable(doc) && undocumented(&decl.type_parameters(), &doc.named("typeparam"))
+    // the type parameters of a partial type are documented on the part that has the summary
+    checkable(doc) && !has_content_instead(decl, doc) && undocumented(&decl.type_parameters(), &doc.named("typeparam"))
 }
 
 pub(super) fn type_parameter_mismatched(decl: &Decl, doc: &Doc) -> bool {
@@ -142,16 +163,16 @@ enum Access {
     GetSet,
 }
 
-/// The access the accessors give; `visible` leaves out the accessors marked `private`.
-fn accessors(decl: &Decl, visible: bool) -> Option<Access> {
+/// The access the accessors give, without the accessors whose own access is in `hidden`.
+fn accessors(decl: &Decl, hidden: &[&str]) -> Option<Access> {
     let body = child(decl.core, "property_body")?;
     let mut keywords: Vec<String> = Vec::new();
     if body.children.first().is_some_and(|first| text(first) == "=>") {
         keywords.push("get".to_owned());
     }
     for accessor in children(body, "accessor_declaration") {
-        let restricted = child(accessor, "accessor_modifier").is_some_and(|m| text(m) == "private");
-        if !(visible && restricted) {
+        let restricted = child(accessor, "accessor_modifier").is_some_and(|m| hidden.contains(&text(m).as_str()));
+        if !restricted {
             keywords.extend(child(accessor, "accessor_keyword").map(text));
         }
     }
@@ -184,15 +205,31 @@ fn summary_text(doc: &Doc) -> Option<String> {
     doc.named("summary").iter().find(|summary| summary.has_content()).map(|summary| summary.text())
 }
 
+/// The access modifiers that may hide an accessor from the callers of its property. Whether an
+/// `internal` one does depends on the types around the property, so the summary may name it or not.
+const MAY_HIDE: [&str; 3] = ["private", "internal", "privateprotected"];
+
+/// Whether the property is read and set only while the object is made.
+fn is_get_and_init(decl: &Decl) -> bool {
+    let body = child(decl.core, "property_body");
+    let keywords: Vec<String> = body
+        .into_iter()
+        .flat_map(|body| children(body, "accessor_declaration"))
+        .filter_map(|accessor| child(accessor, "accessor_keyword").map(text))
+        .collect();
+    keywords.iter().any(|k| k == "get") && keywords.iter().any(|k| k == "init")
+}
+
 pub(super) fn property_summary_mismatched(decl: &Decl, doc: &Doc) -> bool {
     if decl.kind() != "property_declaration" || !checkable(doc) {
         return false;
     }
-    let (Some(all), Some(summary)) = (accessors(decl, false), summary_text(doc)) else {
+    let (Some(all), Some(summary)) = (accessors(decl, &[]), summary_text(doc)) else {
         return false;
     };
     let promise = promised(&summary);
-    promise != Some(all) && promise != accessors(decl, true)
+    let initialized = promise == Some(Access::Get) && is_get_and_init(decl);
+    promise != Some(all) && promise != accessors(decl, &MAY_HIDE) && !initialized
 }
 
 pub(super) fn property_summary_names_private_accessor(decl: &Decl, doc: &Doc) -> bool {
@@ -203,21 +240,32 @@ pub(super) fn property_summary_names_private_accessor(decl: &Decl, doc: &Doc) ->
         return false;
     };
     promised(&summary) == Some(Access::GetSet)
-        && accessors(decl, false) == Some(Access::GetSet)
-        && accessors(decl, true) == Some(Access::Get)
+        && accessors(decl, &[]) == Some(Access::GetSet)
+        && accessors(decl, &["private"]) == Some(Access::Get)
 }
+
+/// The one text that every unused parameter may have.
+const UNUSED_PARAMETER: &str = "The parameter is not used.";
 
 pub(super) fn copied_parameter_text(_decl: &Decl, doc: &Doc) -> bool {
     ["param", "typeparam"].iter().any(|name| {
         // The references inside a text count too: two texts that differ only in a `cref` are not copies.
         let texts: Vec<(String, Vec<&(String, String)>)> =
             doc.named(name).iter().map(|param| (param.text().trim().to_owned(), param.nested_attributes())).collect();
-        texts.iter().enumerate().any(|(at, one)| !one.0.is_empty() && texts[..at].contains(one))
+        let unused = |text: &str| *name == "param" && text == UNUSED_PARAMETER;
+        texts.iter().enumerate().any(|(at, one)| !one.0.is_empty() && !unused(&one.0) && texts[..at].contains(one))
     })
 }
 
 pub(super) fn empty_text(_decl: &Decl, doc: &Doc) -> bool {
     checkable(doc) && ["remarks", "example"].iter().any(|name| doc.named(name).iter().any(|e| !e.has_content()))
+}
+
+/// Whether the text ends with `.`, `!` or `?`, which closing quotes and then a parenthesis may
+/// follow.
+fn ends_sentence(body: &str) -> bool {
+    let body = body.strip_suffix(')').unwrap_or(body);
+    body.trim_end_matches(['"', '\'', '\u{201d}', '\u{2019}']).ends_with(['.', '!', '?'])
 }
 
 pub(super) fn text_without_period(_decl: &Decl, doc: &Doc) -> bool {
@@ -227,14 +275,17 @@ pub(super) fn text_without_period(_decl: &Decl, doc: &Doc) -> bool {
             doc.named(name).iter().any(|element| {
                 let body = element.text();
                 let body = body.trim_end();
-                !body.is_empty() && !body.ends_with('.')
+                !body.is_empty() && !ends_sentence(body)
             })
         })
 }
 
 /// The text of the first summary with its blanks collapsed.
 fn plain_summary(doc: &Doc) -> Option<String> {
-    summary_text(doc).map(|summary| summary.split_whitespace().collect::<Vec<_>>().join(" "))
+    summary_text(doc).map(|_| {
+        let summary = doc.named("summary").iter().find(|s| s.has_content()).map(|s| s.text_with_keywords());
+        summary.unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ")
+    })
 }
 
 pub(super) fn constructor_summary_unusual(decl: &Decl, doc: &Doc) -> bool {
@@ -316,7 +367,7 @@ pub(super) fn text_mostly_not_letters(_decl: &Decl, doc: &Doc) -> bool {
     let sparse = |element: &&Element| {
         let body = element.text();
         let marks = body.chars().filter(|c| !c.is_whitespace()).count();
-        let letters = body.chars().filter(|c| c.is_alphabetic()).count();
+        let letters = body.chars().filter(|c| c.is_alphanumeric()).count();
         marks > 0 && letters * 2 < marks
     };
     checkable(doc) && sentence_elements(doc).iter().any(sparse)

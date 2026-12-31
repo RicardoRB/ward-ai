@@ -8,3 +8,10 @@ class Passing {
   // private boolean isNotReady;
   String note = "private boolean isNotReady;";
 }
+
+class Overrides implements Flags {
+  @Override
+  public boolean isNotEmpty() {
+    return true;
+  }
+}

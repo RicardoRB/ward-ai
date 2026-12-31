@@ -147,6 +147,7 @@ fn annotation_structure(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         class_has,
         class_lacks: optional_pattern(body, "class-lacks")?,
         enclosing: body.boolean_or("enclosing", false)?,
+        inherited: body.boolean_or("inherited", false)?,
         members: optional_pattern(body, "members")?,
         member_kind: body.string_or("member-kind", "")?,
         least: body.integer_or("least", 0)?,

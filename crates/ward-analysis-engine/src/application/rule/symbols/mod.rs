@@ -7,6 +7,7 @@ pub mod architecture;
 mod cyclic;
 mod exceptions;
 mod general;
+mod interface;
 mod owners;
 mod reads;
 pub(in crate::application::rule) mod summary_cache;
@@ -16,7 +17,7 @@ mod unused;
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
@@ -74,7 +75,8 @@ fn join(
         .copied()
         .filter(|r| unused::is_rule(r))
         .collect();
-    let mut findings = unused::findings(&unused, summaries, files);
+    let named = if unused.is_empty() { HashSet::new() } else { names_of(files, dependencies) };
+    let mut findings = unused::findings(&unused, summaries, files, &named);
     let module_of = |path: &str| {
         let language = units.iter().find(|unit| unit.path() == path)?.language();
         dependencies.iter().find(|support| support.language == language)?.resolver.module_of(path)
@@ -95,6 +97,25 @@ fn join(
         errors.extend(general::errors(rule, &project));
     }
     (findings, errors)
+}
+
+/// The names that the files among `files` which no rule analyses use, as each language reads them.
+fn names_of<'f>(files: &'f BTreeMap<String, String>, dependencies: &[DependencySupport]) -> HashSet<&'f str> {
+    dependencies
+        .iter()
+        .flat_map(|support| files.iter().flat_map(|(path, text)| support.summarizer.names_used(path, text)))
+        .collect()
+}
+
+/// The patterns of the files that no rule analyses but that `rules` read the used names of: only a
+/// rule that asks whether a name is used reads them.
+#[must_use]
+pub fn name_only_patterns(rules: &[RuleDefinition], dependencies: &[DependencySupport]) -> BTreeSet<&'static str> {
+    dependencies
+        .iter()
+        .filter(|support| rules.iter().any(|rule| unused::is_rule(rule) && has_check(rule) && rule.languages().contains(&support.language)))
+        .flat_map(|support| support.summarizer.name_only_patterns().iter().copied())
+        .collect()
 }
 
 /// The rule body names a check that is one of the symbols checks; Swift names its own.
@@ -216,8 +237,9 @@ pub(in crate::application::rule) fn resolver_groups(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::rule::RuleCapability;
     use std::sync::Mutex;
-    use ward_analysis_api::domain::ir::{DependencyEdge, SyntaxNode};
+    use ward_analysis_api::domain::ir::{AnalysisSeverity, DependencyEdge, SyntaxNode};
     use ward_analysis_api::domain::port::FileSummarizer;
 
     /// Records the paths of each call.
@@ -230,6 +252,31 @@ mod tests {
             self.0.lock().expect("calls").push(paths);
             Vec::new()
         }
+    }
+
+    struct Compiled;
+
+    impl FileSummarizer for Compiled {
+        fn summarize(&self, unit: &SourceUnit, _tree: &SyntaxNode) -> FileSummary {
+            FileSummary::declarations(unit.path(), Vec::new(), Vec::new(), Vec::new())
+        }
+
+        fn name_only_patterns(&self) -> &'static [&'static str] {
+            &["*.pyx"]
+        }
+    }
+
+    #[test]
+    fn only_a_rule_that_asks_whether_a_name_is_used_reads_the_files_that_no_rule_analyses() {
+        let supports = [DependencySupport { language: AnalysisLanguage::Python, summarizer: Arc::new(Compiled), resolver: Arc::new(Recording::default()) }];
+        let rule = |id: &str, check: &str| {
+            let body = format!("check = \"{check}\"");
+            RuleDefinition::new(id, [AnalysisLanguage::Python], RuleCapability::Symbols, AnalysisSeverity::Error, body).expect("rule")
+        };
+        let unused = rule("ward:python/unused-attribute", "unused-definition");
+        let cyclic = rule("ward:python/cyclic-import", "cyclic-import");
+        assert_eq!(name_only_patterns(&[unused], &supports), BTreeSet::from(["*.pyx"]));
+        assert!(name_only_patterns(&[cyclic], &supports).is_empty());
     }
 
     struct Nothing;

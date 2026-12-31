@@ -8,3 +8,9 @@ final class QuotedJavaThreadBuilderNameWithPlaceholder {
   // Object x = Thread.ofVirtual().name("worker-%d");
   private String quoted = "Object x = Thread.ofVirtual().name(\"worker-%d\");";
 }
+
+class Percent {
+  void f() {
+    Thread.ofVirtual().name("100%");
+  }
+}

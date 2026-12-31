@@ -18,3 +18,9 @@ final class Same {
     return Objects.equals(a, b);
   }
 }
+
+class Floats {
+  boolean same(float a, float b, double c) {
+    return java.util.Objects.equals(a, b) || java.util.Objects.equals(c, c);
+  }
+}

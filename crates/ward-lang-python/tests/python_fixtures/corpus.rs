@@ -53,10 +53,10 @@ fn sources(root: &Path, prefix: &str) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// The template files of the corpus, which name members of the objects they render.
+/// The template files and compiled-dialect sources of the corpus, which name members of objects.
 fn templates(root: &Path) -> BTreeMap<String, String> {
     let mut files = Vec::new();
-    collect_with(root, &mut files, &["html", "jinja", "txt"]);
+    collect_with(root, &mut files, &["html", "jinja", "txt", "pyx", "pxd", "pxi"]);
     files
         .iter()
         .filter_map(|file| {

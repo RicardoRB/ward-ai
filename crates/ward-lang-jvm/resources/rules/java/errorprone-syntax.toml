@@ -104,6 +104,11 @@ shape = [
   "(expression (expression #String) '.' (methodCall #format (arguments '(' (expressionList STRING_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
   "(expression (expression STRING_LITERAL) '.' (methodCall #formatted (arguments '(' (expressionList STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
 ]
+# the text differs with the platform or the default locale
+not-shape = [
+  "(expression (expression #String) '.' (methodCall #format (arguments '(' (expressionList STRING_LITERAL/%n|%[-#+0 (]*,|%[-#+ 0,(]*[0-9]*([.][0-9]+)?[eEfgGaA]/ ..) ')')))",
+  "(expression STRING_LITERAL/%n|%[-#+0 (]*,|%[-#+ 0,(]*[0-9]*([.][0-9]+)?[eEfgGaA]/ '.' (methodCall #formatted (arguments ..)))",
+]
 message = "the format string and every argument are literals, so the result is known when the code is written; write the final text"
 '''
 

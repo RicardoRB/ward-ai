@@ -37,6 +37,9 @@ kinds = ["interface_declaration"]
 name = "identifier"
 skip = ["attributes", "type_parameter_list", "class_base", "type_parameter_constraints_clause", "class_body"]
 pattern = 'I[A-Z]\w*'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "interface name '{value}' should start with I followed by an uppercase letter"
 '''
 
@@ -160,6 +163,8 @@ not-shape = [
   "(member_declaration .. 'static' .. 'readonly' ..)",
   "(member_declaration .. 'readonly' .. 'static' ..)",
 ]
+every-ancestor-kinds = ["record_declaration"]
+every-ancestor-not-shape = ["(record_declaration .. 'struct' ..)"]
 message = "field should be private"
 '''
 
@@ -248,7 +253,7 @@ kinds = ["literal"]
 shape = [
   "String_Literal/^\"\"$/",
 ]
-not-inside = ["constant_declaration", "attribute", "default_argument"]
+not-inside = ["constant_declaration", "local_constant_declaration", "constant_pattern", "attribute", "default_argument"]
 message = "use string.Empty instead of an empty string literal"
 '''
 
@@ -306,7 +311,8 @@ options.pattern = { type = "regex" }
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^//(?![/\s]|$)'
+# `//--` and `//\` rule off a section, `//-:cnd` and `//+:cnd` are template directives
+pattern = '^//(?![/\s\\]|--|[-+]:cnd|$)'
 message = "start a single-line comment with a space after the slashes"
 '''
 
@@ -374,6 +380,7 @@ check = "count"
 kinds = ["attribute_list"]
 counted = ["attribute"]
 max = 1
+not-inside = ["parameter", "type_parameter_declaration"]
 message = "brackets hold {value} attributes; put each attribute in its own brackets"
 '''
 
@@ -409,6 +416,9 @@ exempt-attribute = '[\[,:.]LibraryImport(Attribute)?\('
 name = "identifier"
 skip = ["attributes", "type_", "return_type", "type_parameter_list", "primary_parameters", "class_base", "type_parameter_constraints_clause", "class_body", "enum_body", "parameter_list", "method_body", "property_body"]
 pattern = '(_|\p{Lu})[\p{L}\p{N}_.<>,]*'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "name '{value}' should start with an uppercase letter"
 '''
 
@@ -445,6 +455,9 @@ kinds = ["constant_declarator"]
 name = "identifier"
 not-inside = ["local_constant_declaration"]
 pattern = '[A-Z]\w*'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "constant name '{value}' should start with an uppercase letter"
 '''
 
@@ -464,6 +477,13 @@ not-modifiers = ["static"]
 name = "identifier"
 skip = ["attributes", "type_", "variable_initializer"]
 pattern = '_*[a-z]\w*'
+# a native name in a NativeMethods class, and a private protected read-only field, which takes a capital
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
+not-shape = [
+  "(member_declaration .. 'protected' .. 'readonly' ..)",
+  "(member_declaration .. 'readonly' .. 'protected' ..)",
+]
 message = "field name '{value}' should start with a lowercase letter"
 '''
 
@@ -483,6 +503,9 @@ not-modifiers = ["static"]
 name = "identifier"
 skip = ["attributes", "type_", "variable_initializer"]
 pattern = '[^_]\w*'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "field name '{value}' should not start with an underscore"
 '''
 
@@ -500,6 +523,9 @@ kinds = ["local_variable_declarator"]
 name = "identifier"
 skip = ["local_variable_initializer"]
 pattern = '@?(?:_+|_*[a-z]\w*)'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "variable name '{value}' should start with a lowercase letter"
 '''
 
@@ -518,6 +544,9 @@ name = "identifier"
 skip = ["attributes", "type_", "default_argument"]
 not-inside = ["primary_parameters"]
 pattern = '@?(?:_+|_*[a-z]\w*)'
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "parameter name '{value}' should start with a lowercase letter"
 '''
 

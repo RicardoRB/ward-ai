@@ -7,3 +7,8 @@ class Passing {
     return null;
   }
 }
+
+class Sourced {
+  @Parameters(source = Cases.class, method = "other")
+  public void takes(int a) {}
+}

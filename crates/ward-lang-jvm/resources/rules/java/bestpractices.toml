@@ -419,9 +419,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 shape = [
-  "(& (statement 'try' ..) (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..)))))",
+  "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
+  # with resources, only where a catch expects the exception
+  "(statement 'try' (resourceSpecification ..) (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') (catchClause ..) ..)",
 ]
-message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
+message = "test expects an exception with try and fail(); use assertThrows, or in JUnit 4 @Test(expected = ...)"
 '''
 
 [[rules]]

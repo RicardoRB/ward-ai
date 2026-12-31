@@ -33,6 +33,9 @@ shape = [
 not-shape = [
   "(member_declaration .. 'static' ..)",
 ]
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "name a non-private readonly field with an uppercase first letter"
 '''
 
@@ -63,11 +66,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["member_declaration"]
 shape = [
-  "(& (member_declaration .. 'public'|'protected'|'internal' ..) (member_declaration .. (field_declaration .. (variable_declarators .. (variable_declarator identifier/^[^\\p{Lu}]/ ..) ..) ..)))",
+  "(& (member_declaration .. 'public'|'internal' ..) (member_declaration .. (field_declaration .. (variable_declarators .. (variable_declarator identifier/^[^\\p{Lu}]/ ..) ..) ..)))",
 ]
 not-shape = [
   "(member_declaration .. 'readonly' ..)",
 ]
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "name an accessible field with an uppercase first letter"
 '''
 
@@ -84,6 +90,9 @@ kinds = ["variable_declarator"]
 shape = [
   "(variable_declarator identifier/^[mst]_/ ..)",
 ]
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "do not prefix a field name with m_, s_ or t_"
 '''
 
@@ -100,6 +109,9 @@ kinds = ["variable_declarator"]
 shape = [
   "(variable_declarator identifier/^_*[^_]\\w*_/ ..)",
 ]
+# names that must match native ones live in a class whose name ends in NativeMethods
+every-ancestor-kinds = ["class_declaration"]
+every-ancestor-not-shape = ["(class_declaration .. identifier/NativeMethods$/ ..)"]
 message = "do not use an underscore inside a field name"
 '''
 

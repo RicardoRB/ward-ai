@@ -53,6 +53,6 @@ pub use registry::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, Regis
 pub use rule_file::RuleFile;
 pub use stages::StageInputs;
 pub use symbols::architecture::{self, CYCLES, INDEPENDENCE, LAYERS};
-pub use symbols::is_symbols_rule;
+pub use symbols::{is_symbols_rule, name_only_patterns};
 pub use taint_checks::{SpecSource, TaintCheckProvider, parse_spec};
 pub use type_facts_json::{FixtureTypeFacts, parse_type_facts};
