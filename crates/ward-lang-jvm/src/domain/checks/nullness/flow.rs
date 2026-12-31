@@ -1,6 +1,6 @@
 //! What a method says about nullness without a flow analysis: which names it declares nullable, and
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
-use super::model::{Method, Param, Type};
+use super::model::{Method, Param, Type, Shared};
 use super::syntax::{self, BINARY, Notes, first, first_descendant};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -188,6 +188,13 @@ fn returned_field(method: &Method<'_>) -> Option<String> {
     is_name(field).then(|| field.to_owned())
 }
 
+fn shared(ty: &Type<'_>) -> Shared {
+    let getters = ty.methods.iter().filter(|getter| getter.params.is_empty()).filter_map(|getter| {
+        returned_field(getter).map(|field| (field, format!("{}()", getter.name)))
+    });
+    Shared { nullable_calls: nullable_calls(ty), getters: getters.collect() }
+}
+
 /// The names a method looks at, and the calls it can know to return null.
 pub(super) struct Known {
     pub names: BTreeSet<String>,
@@ -202,15 +209,13 @@ impl Known {
         let mut checked = guarded(method);
         let contracts = contracted(method, facts);
         checked.extend(contracts.iter().cloned());
-        let getters = ty.methods.iter().filter(|getter| getter.params.is_empty()).filter_map(|getter| {
-            let field = returned_field(getter)?;
-            checked.contains(&field).then(|| format!("{}()", getter.name))
-        });
+        let shared = ty.shared.get_or_init(|| shared(ty));
+        let getters = shared.getters.iter().filter(|(field, _)| checked.contains(field)).map(|(_, call)| call.clone());
         let getters: Vec<String> = getters.collect();
         checked.extend(getters);
         Self {
             names: &nullable_names(ty, method) - &contracts,
-            calls: nullable_calls(ty),
+            calls: shared.nullable_calls.clone(),
             checked,
         }
     }

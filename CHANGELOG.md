@@ -17,6 +17,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The check of a file with many classes or methods is much faster, with the same findings, for
+  `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
+  `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
 - Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
   map, `ward:java/interruption` no longer the future of a static factory of another type, and
   `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
