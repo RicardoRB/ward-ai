@@ -59,11 +59,16 @@ fn has_no_thread(names: &Names, call: &Visit<'_>) -> bool {
     receiver.is_some_and(|receiver| completable(names, call, receiver, DEPTH) || from_factory(call, receiver)) || own_types::no_future(call)
 }
 
-/// The methods that return the future of a task that they give to a thread.
-const STARTERS: [&str; 8] = ["submit", "supplyAsync", "runAsync", "schedule", "scheduleAtFixedRate", "scheduleWithFixedDelay", "invokeAny", "fork"];
+fn takes_a_task(call: &SyntaxNode) -> bool {
+    call_arguments(call).iter().any(|argument| argument.children.iter().any(|c| c.kind == "lambdaExpression" || c.kind == "'::'"))
+}
 
-/// Whether the future is what a static method of another type returns, straight or through a local
-/// that keeps it: nothing shows that such a factory gives it a task to interrupt.
+/// How the name of a factory of a future that is already done starts, such as `immediateFuture`.
+const ALREADY_DONE: [&str; 6] = ["immediate", "completed", "failed", "constant", "successful", "cancelled"];
+
+/// Whether the future is what a static factory of another type returns, straight or through a local
+/// that keeps it, and the factory says that it is already done: it has no task to interrupt. Any
+/// other factory, also one of the project, may have started one.
 fn from_factory(at: &Visit<'_>, expression: &SyntaxNode) -> bool {
     let expression = unwrapped(expression);
     if let Some(written) = plain_name(expression) {
@@ -77,7 +82,7 @@ fn from_factory(at: &Visit<'_>, expression: &SyntaxNode) -> bool {
 
 fn factory_call(at: &Visit<'_>, expression: &SyntaxNode) -> bool {
     let [receiver, dot, call] = unwrapped(expression).children.as_slice() else { return false };
-    if dot.kind != "'.'" || call.kind != "methodCall" || STARTERS.contains(&call_name(call).as_str()) {
+    if dot.kind != "'.'" || call.kind != "methodCall" || !ALREADY_DONE.iter().any(|start| call_name(call).starts_with(start)) || takes_a_task(call) {
         return false;
     }
     let written = text(receiver);

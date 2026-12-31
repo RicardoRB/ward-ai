@@ -40,8 +40,23 @@ fn filled_by_methods(visit: &Visit<'_>) -> bool {
         ancestors.append(&mut found.ancestors);
         let at = Visit { node: found.node, ancestors };
         let called = name(call);
-        (FILLS.contains(&called.as_str()) && held_value(&at, receiver, &fields))
+        (FILLS.contains(&called.as_str()) && held_value(&at, receiver, &fields) && !cleared_before(&at, receiver))
             || (called == "set" && is_field(&text(receiver), &fields) && sets_from_object(visit, &at, call))
+    })
+}
+
+/// Whether the method empties the value before it fills it, so it is a scratch value that keeps
+/// nothing for the object.
+fn cleared_before(fill: &Visit<'_>, receiver: &SyntaxNode) -> bool {
+    let Some(method) = fill.ancestors.iter().rev().find(|a| a.kind == "methodDeclaration") else { return false };
+    let written = text(receiver);
+    visits(method, &|k| k == "expression").into_iter().any(|found| {
+        let [held, dot, call] = found.node.children.as_slice() else { return false };
+        dot.kind == "'.'"
+            && call.kind == "methodCall"
+            && name(call) == "clear"
+            && text(held) == written
+            && found.node.span.start_offset() < fill.node.span.start_offset()
     })
 }
 

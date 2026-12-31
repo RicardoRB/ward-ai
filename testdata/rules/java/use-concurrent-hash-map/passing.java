@@ -507,3 +507,30 @@ class Starter {
     return children.size();
   }
 }
+
+class Registry {
+    private final Map<String, String> held = new HashMap<>();
+
+    synchronized void add(String key) {
+        if (isStarted()) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String find(String key) {
+        return held.get(key);
+    }
+
+    boolean isStarted() {
+        return false;
+    }
+}
+
+class Named {
+    private final Map<String, String> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(Thread.currentThread().getName(), key);
+    }
+}

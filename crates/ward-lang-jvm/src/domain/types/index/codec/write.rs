@@ -10,13 +10,14 @@ use ward_analysis_api::domain::types::{ConstantValue, DeclaredCallable, Declared
 
 /// The body of `entry`.
 pub(super) fn body(entry: &FileEntry) -> String {
-    let FileEntry { names, classes, declarations, package, callables, asked } = entry;
+    let FileEntry { names, classes, declarations, package, callables, written, asked } = entry;
     let mut writer = Writer::default();
     writer.strings_of(names);
     writer.list(classes, Writer::stored);
     writer.list(declarations, declaration);
     writer.option(package.as_ref(), Writer::package);
     writer.list(callables, Writer::callable);
+    writer.strings_of(written);
     writer.list(asked, |writer, (name, answer)| {
         writer.string(name);
         writer.flag(*answer);

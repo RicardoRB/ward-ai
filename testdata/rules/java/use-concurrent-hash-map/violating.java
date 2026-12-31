@@ -865,3 +865,275 @@ class CheckedArgument {
     return seen.get(key);
   }
 }
+
+class AsyncStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        java.util.concurrent.CompletableFuture.runAsync(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class PoolStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        pool.submit(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class VirtualStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        Thread.startVirtualThread(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class BuilderStarter {
+    private final Map<String, String> held = new HashMap<>();
+
+    void start() {
+        Thread.ofVirtual().start(() -> held.put("a", "b"));
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Forked {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.ForkJoinPool pool;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Pooled {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.ThreadPoolExecutor pool;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+@RestControllerAdvice
+class Advised {
+    private final Map<String, String> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Timed {
+    private final Map<String, String> held = new HashMap<>();
+
+    @Scheduled(fixedDelay = 1000)
+    void tick() { }
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Deferred {
+    private final Map<String, String> held = new HashMap<>();
+
+    @Async
+    void later() { }
+
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Counted {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.atomic.AtomicInteger other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Queued {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.LinkedBlockingQueue<String> other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Latched {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.CountDownLatch other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Permits {
+    private final Map<String, String> held = new HashMap<>();
+    private java.util.concurrent.Semaphore other;
+    void put(String key) {
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Parallel {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void count(java.util.List<String> keys) {
+        keys.parallelStream().forEach(key -> held.put(key, 1));
+    }
+}
+
+class Outer {
+    private java.util.concurrent.ExecutorService pool;
+
+    void start(Inner in) {
+        pool.submit(() -> in.put("a"));
+    }
+
+    static class Inner {
+        private final Map<String, String> held = new HashMap<>();
+
+        void put(String key) {
+            held.put(key, key);
+        }
+
+        String get(String key) {
+            return held.get(key);
+        }
+    }
+}
+
+class Bounded {
+    private final Map<String, String> held = new HashMap<>();
+
+
+    synchronized void put(String key) {
+        if (held.size() > 100) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Contained {
+    private final Map<String, String> held = new HashMap<>();
+
+
+    synchronized void put(String key) {
+        if (held.containsKey("a")) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class NotRunning {
+    private final Map<String, String> held = new HashMap<>();
+    private volatile boolean running;
+
+    synchronized void put(String key) {
+        if (!running) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Closed {
+    private final Map<String, String> held = new HashMap<>();
+    private boolean closed;
+
+    synchronized void put(String key) {
+        if (closed) {
+            throw new IllegalStateException();
+        }
+        held.put(key, key);
+    }
+
+    String get(String key) {
+        return held.get(key);
+    }
+}
+
+class Present {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    synchronized void put(String key) {
+        Integer old = held.get(key);
+        if (old != null) {
+            throw new IllegalStateException();
+        }
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

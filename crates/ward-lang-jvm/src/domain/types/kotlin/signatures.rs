@@ -4,6 +4,7 @@ use super::names::imports;
 use crate::domain::types::model::CONSTRUCTOR;
 use crate::domain::types::scope::qualified;
 use crate::domain::types::syntax::{child, children, has_token, text};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
 use ward_analysis_engine::domain::check::{leaf_text, leaves};
@@ -43,8 +44,15 @@ pub(crate) fn value_parameters(list: &SyntaxNode) -> Vec<DeclaredParameter> {
         .collect()
 }
 
-/// The top-level functions of `tree` that are not private, and the constructors and member
-/// functions of its top-level classes.
+/// Every name written in `tree`, sorted: a call asks only for the callables of names it writes, an
+/// import alias included, as the import names the declaration.
+pub(in crate::domain::types) fn written_names(tree: &SyntaxNode) -> Vec<String> {
+    let words = leaves(tree).into_iter().map(leaf_text).filter(|word| word.starts_with(|first: char| first.is_alphabetic() || matches!(first, '_' | '`')));
+    words.collect::<BTreeSet<_>>().into_iter().map(str::to_owned).collect()
+}
+
+/// The functions of `tree` that are not private, top-level or members of its top-level classes,
+/// and the constructors of those classes.
 pub(in crate::domain::types) fn declared_callables(tree: &SyntaxNode) -> Vec<DeclaredCallable> {
     let package = imports(tree).package;
     let mut found = Vec::new();
@@ -92,7 +100,8 @@ fn members(node: &SyntaxNode, holder: &str, found: &mut Vec<DeclaredCallable>) {
 fn body_members(node: &SyntaxNode, holder: &str, secondary: &mut usize, found: &mut Vec<DeclaredCallable>) {
     for part in &node.children {
         match part.kind.as_str() {
-            "functionDeclaration" => found.push(function(part, holder)),
+            // Another file cannot call a private member; the file of the class reads its own tree.
+            "functionDeclaration" if !has_word(part, "private") => found.push(function(part, holder)),
             "secondaryConstructor" => {
                 *secondary += 1;
                 let mut declared = function(part, holder);

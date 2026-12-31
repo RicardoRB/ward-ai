@@ -46,3 +46,14 @@ class Starters {
         running.cancel(true);
     }
 }
+
+class Bg {
+    static Future<?> start(ExecutorService pool, Runnable work) {
+        return pool.submit(work);
+    }
+
+    void stop(ExecutorService pool, Runnable work) {
+        Future<?> started = Bg.start(pool, work);
+        started.cancel(true);
+    }
+}

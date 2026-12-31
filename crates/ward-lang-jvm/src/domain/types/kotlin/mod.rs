@@ -101,7 +101,7 @@ impl TypeFacts for KotlinTypeFacts {
             }
             typed
         });
-        Arc::new(Arc::unwrap_or_clone(facts).with_callables(Arc::clone(&project.index.callables)))
+        Arc::new(Arc::unwrap_or_clone(facts).with_callables(Arc::clone(&project.index.callables), project.index.written_by(unit.path())))
     }
 
     fn answers_spans_alone(&self) -> bool {
@@ -115,5 +115,9 @@ impl TypeFacts for KotlinTypeFacts {
 
     fn project_digest(&self) -> String {
         self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
+    }
+
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        self.project.as_ref().map(|project| project.index.callables_digest(unit.path())).unwrap_or_default()
     }
 }
