@@ -42,7 +42,7 @@ pub struct Writes {
     pub weak: bool,
     /// It takes headers away, or clears the response.
     pub strips: bool,
-    /// It gives a result that may be a view.
+    /// It gives a result that may be a page.
     pub replaces: bool,
 }
 
@@ -108,13 +108,23 @@ impl Writes {
     }
 }
 
-/// `context.Result = …` with anything that may be a view.
+/// The results of the framework that are no page. A filter outside the action that gives one of
+/// these keeps no view from being sent without the header.
+const NO_PAGE: [&str; 21] = [
+    "BadRequestObjectResult", "BadRequestResult", "ChallengeResult", "ConflictObjectResult", "ConflictResult", "EmptyResult", "ForbidResult",
+    "HttpNotFoundResult", "HttpStatusCodeResult", "HttpUnauthorizedResult", "JsonResult", "LocalRedirectResult", "NoContentResult",
+    "NotFoundObjectResult", "NotFoundResult", "ObjectResult", "RedirectResult", "RedirectToActionResult", "RedirectToRouteResult",
+    "StatusCodeResult", "UnauthorizedResult",
+];
+
+/// `context.Result = …` with anything that may be a page: an exception or an authorization filter
+/// that sets one is answered without the attribute of the controller.
 fn gives_a_result(node: &SyntaxNode) -> bool {
     if !is_assignment(node) {
         return false;
     }
     let (Some(target), Some(value)) = (node.children.first(), node.children.last()) else { return false };
     let value = text(value);
-    let other = value == "null" || value.strip_prefix("new").is_some_and(|made| !made.starts_with('(') && !made.split('(').next().unwrap_or_default().contains("View"));
+    let other = value == "null" || value.strip_prefix("new").is_some_and(|made| NO_PAGE.contains(&made.split(['(', '{']).next().unwrap_or_default().rsplit('.').next().unwrap_or_default()));
     text(target).ends_with(".Result") && !other
 }

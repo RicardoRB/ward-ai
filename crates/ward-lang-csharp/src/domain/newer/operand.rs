@@ -82,11 +82,31 @@ fn counts(reported: &str) -> bool {
     })
 }
 
-/// Whether the value, without spaces, is `….ToList()`, `await ….ToListAsync(…)` or `new List<…>…`.
+/// Whether the value, without spaces, is `….ToList()`, `await ….ToListAsync(…)`, with or without
+/// `ConfigureAwait`, or `new List<…>…` with nothing called on what it creates.
 fn builds_a_list(value: &str) -> bool {
+    let value = [".ConfigureAwait(false)", ".ConfigureAwait(true)"].iter().find_map(|end| value.strip_suffix(end)).unwrap_or(value);
     value.ends_with(".ToList()")
         || value.starts_with("await") && value.rsplit_once(".ToListAsync(").is_some_and(|(_, rest)| closes_the_call(rest))
-        || value.strip_prefix("new").is_some_and(|created| created.starts_with("List<"))
+        || value.strip_prefix("newList<").is_some_and(ends_with_the_creation)
+}
+
+/// Whether nothing is read from the list created: `rest`, what follows `new List<`, holds no `.`
+/// outside brackets after the type argument ends.
+fn ends_with_the_creation(rest: &str) -> bool {
+    let mut angles = 1_usize;
+    let mut open = 0_usize;
+    for c in rest.chars() {
+        match c {
+            '<' if angles > 0 => angles += 1,
+            '>' if angles > 0 => angles -= 1,
+            '(' | '[' | '{' if angles == 0 => open += 1,
+            ')' | ']' | '}' if angles == 0 => open = open.saturating_sub(1),
+            '.' if angles == 0 && open == 0 => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 /// Whether the last `)` of `rest` is the first that closes nothing opened in it.

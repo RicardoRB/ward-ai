@@ -9,6 +9,12 @@ public class Ends
         return a + b + c + d;
     }
 
+    public int Keyed(System.Collections.Generic.IEnumerable<int> seen)
+    {
+        var byValue = new List<int>(seen).ToDictionary(x => x);
+        return byValue[byValue.Count - 1];
+    }
+
     // var a = items[items.Length - 1];
     private string text = "var a = items[items.Length - 1];";
 }
