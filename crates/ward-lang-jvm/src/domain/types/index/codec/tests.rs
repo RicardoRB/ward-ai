@@ -100,7 +100,6 @@ fn entry() -> FileEntry {
         callables: vec![DeclaredCallable {
             holder: "a.b".to_owned(),
             name: "<init>".to_owned(),
-            extension: true,
             parameters: vec![DeclaredParameter { name: "rest".to_owned(), vararg: true, default: false }],
         }],
         names: vec!["a.B".to_owned(), "a.B$C".to_owned()],

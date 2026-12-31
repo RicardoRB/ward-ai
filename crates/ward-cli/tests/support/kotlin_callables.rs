@@ -42,7 +42,7 @@ fn called(caller: &str, lib: &str) -> Project {
         (USE, caller),
         (LIB, lib),
         ("src/main/kotlin/shop/Other.kt", "package shop\n\nfun other(v: Any): Any = v\n"),
-        ("src/main/kotlin/shop/Last.kt", "package shop\n\nfun last(v: Any): Any = v\n"),
+        ("src/main/kotlin/shop/Last.kt", "package shop\n\nclass Pan {\n    fun shake(v: Any): Any = v\n}\n"),
     ]);
     for (path, text) in &configuration("**/*.kt", "kotlin.named-arguments") {
         warm.write(path, text);
@@ -72,6 +72,8 @@ fn a_declaration_is_read_again_only_by_the_files_that_write_its_name() {
     let added = format!("{base}\nfun stir(spoon: Any) {{}}\n");
     let steps = [
         ("a public function added", added.clone(), 1, 1),
+        ("a function added that another file only declares a member of", format!("{added}\nfun shake(a: Any) {{}}\n"), 1, 1),
+        ("an extension added under a called name", format!("{added}\nfun Any.pour(a: Any) {{}}\n"), 1, 1),
         ("its parameter renamed", added.replace("spoon: Any", "ladle: Any"), 1, 1),
         ("a parameter of a private method renamed", added.replace("lid: Any", "cap: Any"), 1, 1),
         ("a parameter of the called function renamed", base.replace("d: Any", "e: Any"), 2, 1),

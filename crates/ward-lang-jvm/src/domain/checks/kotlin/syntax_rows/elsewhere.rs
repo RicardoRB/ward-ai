@@ -25,13 +25,12 @@ impl File<'_> {
         self.stars.iter().flat_map(|package| self.named_in(package, name, args)).collect()
     }
 
-    /// The functions `name` of `package` and the constructors of its class `name`. An extension is
-    /// left out: a call without a receiver does not reach it unless one is implicit, whose type is
-    /// not read here.
+    /// The functions `name` of `package` and the constructors of its class `name`. No top-level
+    /// extension is among them: a call without a receiver does not reach one unless a receiver is
+    /// implicit, whose type is not read here.
     fn named_in(&self, package: &str, name: &str, args: &Args) -> Vec<Signature> {
         let class = if package.is_empty() { name.to_owned() } else { format!("{package}.{name}") };
-        let functions = self.types.callables(package, name).iter().filter(|callable| !callable.extension);
-        let mut found: Vec<Signature> = functions.map(Signature::of).filter(|signature| signature.accepts(args)).collect();
+        let mut found = self.members_elsewhere(package, name, args);
         found.extend(self.members_elsewhere(&class, "<init>", args));
         found
     }
