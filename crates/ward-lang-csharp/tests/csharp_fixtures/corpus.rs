@@ -147,12 +147,12 @@ pub fn the_corpora_give_the_committed_counts() {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
         let supports = with_project_types(&engine.1, &units, corpus_settings(name));
         let result = engine.0.run(&units, &supports, &others);
-        // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let mut found = result.findings().to_vec();
         let root = repository().join("target/corpus/out/csharp").join(folder);
         found.extend(engine.0.run_project_with_files(&units, &supports, &others, &corpus_files(name, &root, &engine.1)));
+        found.extend(engine.0.run_duplicates(&units, &supports, &others));
         let real = with_project_types(&engine.1, &units, real_settings(name));
         let by_project = engine.0.run(&units, &real, &decided);
         assert!(by_project.execution_errors().is_empty(), "{name}: {:?}", by_project.execution_errors());

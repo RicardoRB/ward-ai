@@ -321,3 +321,23 @@ fn an_edit_parses_only_the_edited_file_for_duplicate_code_and_every_run_equals_a
     assert_eq!(work, ["java parsed=5 cached=0"], "an ignore option changes the tokens");
     assert_eq!(copies(&ignored, "swift"), 1, "{ignored:?}");
 }
+
+/// #1414: the text that a test tool writes into an inline snapshot is stored as one token, which
+/// equals the token of the same text in another file and no other.
+#[test]
+fn stored_snapshot_texts_are_compared_in_a_warm_run() {
+    let project = Project::new();
+    let test = |name: &str, written: &str| format!("expect({name}).toMatchInlineSnapshot(`{written}`);\n");
+    let listing = "the home page lists one item and then two more items";
+    project.write("src/one.test.ts", &test("page", listing));
+    project.write("src/two.test.ts", &test("page", "the home page is empty"));
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"typescript.duplicate-code\"]\n\n[rules.typescript.duplicate-code]\nmin-tokens = 9\n");
+    let copies = |findings: Vec<String>| findings.into_iter().filter(|finding| finding.contains("duplicate-code")).count();
+    let (first, work) = project.duplicates();
+    assert_eq!(copies(first), 0);
+    assert_eq!(work, ["typescript parsed=2 cached=0"]);
+
+    let (warm, work) = project.duplicates_after("src/three.test.ts", &test("page", listing));
+    assert_eq!(work, ["typescript parsed=1 cached=2"]);
+    assert_eq!(copies(warm), 1);
+}

@@ -1822,3 +1822,23 @@ ward:javascript/commented-out-code | fastify/test/hooks-async.test.js:674 | tp |
 ward:javascript/commented-out-code | fastify/test/hooks.test.js:1753 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', done)) left inside the hook
 ward:javascript/commented-out-code | fastify/test/schema-serialization.test.js:1137 | tp | a commented-out t.assert.deepStrictEqual(...) call, a disabled assertion
 ward:javascript/swallowed-rejection | fastify/test/internals/reply.test.js:32 | un | the catch returns undefined on purpose so a non-JSON body gives body undefined in a test helper; true by the letter, of no consequence
+ward:javascript/duplicate-code | fastify/test/404s.test.js:754 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/decorator.test.js:1046 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/decorator.test.js:910 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/diagnostics-channel/sync-delay-request.test.js:1 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/encapsulated-error-handler.test.js:14 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/fluent-schema.test.js:178 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/helper.js:428 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks-async.test.js:393 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks-async.test.js:436 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks.test.js:318 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/http-methods/mkcalendar.test.js:49 | fp | the repeated lines are markup of a response body written out in a string, which the format repeats
+ward:javascript/duplicate-code | fastify/test/internals/reply.test.js:1583 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/internals/request-validate.test.js:530 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/internals/request.test.js:132 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/request-header-host.test.js:96 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/route-prefix.test.js:530 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/route-prefix.test.js:767 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/router-options.test.js:996 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/skip-reply-send.test.js:252 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/versioned-routes.test.js:185 | tp | the same statements are written again in the project and could be shared

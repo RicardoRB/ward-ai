@@ -110,8 +110,9 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         project_units.extend(node_sources::units(root, &|found| found == AnalysisLanguage::JavaScript));
     }
     let project = toolkit.engine.run_project_with_files(&project_units, &frontends, rules, &files);
+    let duplicates = toolkit.engine.run_duplicates(&units, &frontends, rules);
     let prefix = |(rule, place): Place| (rule, format!("{name}/{place}"));
-    let (found, low) = found_places(result.findings().iter().chain(&project));
+    let (found, low) = found_places(result.findings().iter().chain(&project).chain(&duplicates));
     for error in result.execution_errors().iter().filter(|error| error.rule_id.is_none()) {
         eprintln!("NOT-ANALYSED {name}/{} | {}", error.path.as_deref().unwrap_or_default(), error.reason);
     }
@@ -138,7 +139,7 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         fs::write(path, text).expect("write the findings");
     }
     if std::env::var_os("WARD_CORPUS_RULE").is_some() {
-        for f in result.findings().iter().chain(&project) {
+        for f in result.findings().iter().chain(&project).chain(&duplicates) {
             let low = if f.certainty() == Certainty::Low { " [low]" } else { "" };
             eprintln!("FINDING {} | {name}/{}:{}:{} | {}{low}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0), f.message());
         }

@@ -10,7 +10,7 @@ ripgrep | files 99 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 743 | not run (need type facts) 0 | findings 5478
+rules 743 | not run (need type facts) 0 | findings 5729
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -119,7 +119,7 @@ ward:rust/double-parens | findings 0
 ward:rust/drain-collect | findings 0
 ward:rust/drop-non-drop | findings 0
 ward:rust/dsa-signature-algorithm | findings 0
-ward:rust/duplicate-code | findings 0
+ward:rust/duplicate-code | findings 251
 ward:rust/duplicate-macro-attributes | findings 0
 ward:rust/duplicate-mod | findings 0
 ward:rust/duplicate-underscore-argument | findings 0

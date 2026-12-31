@@ -12,7 +12,7 @@ use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 
 /// The number of the entry format, raised when the encoding or what a token is changes.
-const FORMAT: &str = "1";
+const FORMAT: &str = "3";
 
 // The shapes of a span, in the lowest bits of its head. Most tokens follow the one before on its
 // line and are as wide in columns as in offsets, so only their offsets are written. Frontends
