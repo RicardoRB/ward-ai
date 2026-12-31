@@ -63,3 +63,21 @@ impl nested::Buffer {
         self.0
     }
 }
+
+mod from_below {
+    use super::Label;
+
+    impl Label {
+        fn is_blank(self) -> bool {
+            self.0.is_empty()
+        }
+    }
+
+    impl super::Label {
+        fn to_owned_text(self) -> String {
+            self.0
+        }
+    }
+}
+
+struct Label(String);

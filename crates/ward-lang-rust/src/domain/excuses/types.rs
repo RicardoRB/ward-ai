@@ -24,6 +24,7 @@ type Key = (Place, String);
 struct Types<'a> {
     declared: HashMap<Key, Vec<(&'a SyntaxNode, bool)>>,
     modules: HashMap<(Place, String), Place>,
+    named: HashMap<String, BTreeSet<Place>>,
     copied: BTreeSet<String>,
 }
 
@@ -51,7 +52,7 @@ impl<'a> Types<'a> {
                 }
             }
             "traitImpl" if child(node, "typePath").is_some_and(|path| text(path).ends_with("Copy")) => {
-                self.copied.extend(child(node, "type_").map(|ty| bare(&text(ty)).to_owned()));
+                self.copied.extend(child(node, "type_").map(|ty| last_segment(bare(&text(ty))).to_owned()));
             }
             _ => {}
         }
@@ -63,19 +64,28 @@ impl<'a> Types<'a> {
     fn declare(&mut self, node: &'a SyntaxNode, above: &[&'a SyntaxNode]) {
         let Some(id) = child(node, "identifier") else { return };
         let copy = derives_copy(node) || above.iter().rev().take(ITEM_DEPTH).any(|one| derives_copy(one));
+        self.named.entry(name(id)).or_default().insert(module_of(above));
         self.declared.entry((module_of(above), name(id))).or_default().push((node, copy));
     }
 
     /// The module and name that `written`, read in `module`, declares: a plain name, or a path into modules below.
+    /// A name that is not declared there, plain or through `super` or `crate`, is the one type of the file with it.
     fn resolve(&self, written: &str, module: Place) -> Option<Key> {
         let mut path: Vec<&str> = bare(written).split("::").collect();
         let last = path.pop()?;
-        let module = path
-            .into_iter()
-            .filter(|part| *part != "self")
-            .try_fold(module, |at, part| self.modules.get(&(at, part.to_owned())).copied())?;
-        let key = (module, last.to_owned());
-        self.declared.contains_key(&key).then_some(key)
+        let below = path
+            .iter()
+            .filter(|part| **part != "self")
+            .try_fold(module, |at, part| self.modules.get(&(at, (*part).to_owned())).copied())
+            .map(|at| (at, last.to_owned()))
+            .filter(|key| self.declared.contains_key(key));
+        below.or_else(|| self.only(&path, last))
+    }
+
+    fn only(&self, path: &[&str], name: &str) -> Option<Key> {
+        let outward = path.iter().all(|part| matches!(*part, "self" | "super" | "crate"));
+        let modules = self.named.get(name).filter(|all_of| outward && all_of.len() == 1)?;
+        modules.first().map(|module| (*module, name.to_owned()))
     }
 
     fn known_not_copy(&self, written: &str, module: Place) -> bool {
@@ -153,6 +163,10 @@ impl<'a> Types<'a> {
 /// The written type without its arguments.
 fn bare(ty: &str) -> &str {
     ty.split('<').next().unwrap_or(ty)
+}
+
+fn last_segment(path: &str) -> &str {
+    path.rsplit("::").next().unwrap_or(path)
 }
 
 /// The parts of a list of types, apart from the commas inside one of them.

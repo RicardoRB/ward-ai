@@ -51,3 +51,13 @@ enum Shape {
 fn shape() -> Box<Shape> {
   make()
 }
+
+struct Token(u8);
+
+mod from_below {
+  use super::Token;
+
+  fn imported() -> Box<Token> {
+    Box::new(Token(1))
+  }
+}

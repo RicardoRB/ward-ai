@@ -1,3 +1,5 @@
+use tokio_stream::StreamExt;
+
 fn big(values: &[u32]) -> Vec<u32> {
     let a = values.iter().filter(|v| **v > 3).map(|v| *v * 2).collect();
     let b: Vec<u32> = values.iter().filter_map(|v| v.checked_mul(2)).collect();
