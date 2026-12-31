@@ -168,6 +168,15 @@ impl Overlay {
         self.last.push(Arc::new(Added { lookup: Lookup::of(&entries), entries }));
     }
 
+    /// Every source entry: those of the members of the base, the layer and those added last.
+    pub(super) fn sources(&self) -> impl Iterator<Item = &TaintEntry> {
+        let at = Entries::Sources as usize;
+        let base = self.base.sides.get(at).into_iter().flat_map(|side| side.entries.iter().zip(&side.ranks));
+        let members = base.filter(|(_, rank)| self.members.contains(**rank)).map(|(entry, _)| entry);
+        let layer = self.layer.get(at).into_iter().flatten().map(|placed| &placed.entry);
+        members.chain(layer).chain(self.last.iter().flat_map(|added| &added.entries))
+    }
+
     /// The entries of one list that match `site`, in the order of the list.
     pub(super) fn matching<'a, 's>(&'a self, entries: Entries, site: &'s FlowSite) -> Matches<'a, 's> {
         let at = entries as usize;

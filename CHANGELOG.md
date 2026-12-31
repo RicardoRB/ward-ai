@@ -134,6 +134,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   (#1406).
 - A check after an edit takes what each taint rule found about the project's methods from the last full check and
   analyses only the methods that the edit can change, with the same findings (#1406).
+- After an edit, each taint rule reads only the methods that can hold one of its sources, not every method of the
+  project, so the check is faster in a large project, with the same findings (#1406).
 - To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
   name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
   languages reads each file once for the two, and a run takes less memory (#1406).

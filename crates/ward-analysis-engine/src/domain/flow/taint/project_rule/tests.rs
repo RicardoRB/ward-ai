@@ -3,12 +3,14 @@
 //! that it fails when the reason a method is analysed again is left out.
 
 use std::borrow::Cow;
-use super::super::entry::TaintEntry;
+use super::super::entry::{Halves, TaintEntry};
+use super::super::fields;
 use super::super::project_shared::ProjectShared;
 use super::super::spec::TaintSpec;
-use super::super::summary::{MethodSummary, ProjectSummaries};
-use super::matched;
-use std::collections::BTreeSet;
+use super::super::summary::{self, MethodSummary, ProjectSummaries};
+use super::{candidates, matched};
+use crate::domain::regex::JavaRegex;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, Span, SyntaxNode, VariableAccess,
 };
@@ -522,5 +524,196 @@ fn random_projects_and_edits_give_what_each_rule_gives_alone() {
             }
             edit(&mut random, &mut methods, count);
         }
+    }
+}
+
+/// A project whose `lib#relay` sends its parameter to the sink `run`: `app#from` passes it the
+/// value that `value` writes in `v`, `app#other` has no source, and `top#main` calls `app#from`
+/// only when `reached` says so.
+fn relaying(value: impl Fn(Body) -> Body, more: Vec<ControlFlowGraph>, reached: bool) -> Vec<ControlFlowGraph> {
+    let relay = Body::new("lib#relay(1)").parameter("p").call("run", &["p"]).graph();
+    let from = value(Body::new("app#from(0)")).call("lib.relay", &["v"]).graph();
+    let other = Body::new("app#other(0)").assign("v", "harmless", &[]).call("log", &["v"]).graph();
+    let main = Body::new("top#main(0)").call(if reached { "app.from" } else { "nothing" }, &[]).call("app.other", &[]).graph();
+    [relay, from, other, main].into_iter().chain(more).collect()
+}
+
+/// `v = <site>`, where `change` completes a site of `kind` named `name` on the qualifier.
+fn written(kind: FlowSiteKind, name: &'static str, qualifier: &'static str, change: impl Fn(&mut FlowSite) + Copy) -> impl Fn(Body) -> Body + Copy {
+    move |body| {
+        body.state(|statement| {
+            statement.access("v", AccessKind::Write);
+            statement.word("=");
+            let at = statement.word(name);
+            let mut found = site(kind, name, qualifier, at);
+            change(&mut found);
+            statement.sites.push(found);
+        })
+    }
+}
+
+fn graph_of<'g>(graphs: &'g [ControlFlowGraph], body: &str) -> (usize, &'g ControlFlowGraph) {
+    graphs.iter().enumerate().find(|(_, graph)| graph.body() == body).expect("graph")
+}
+
+/// Asserts that the pass gives the callers that reading every graph gives (`agree`), that
+/// `app#from` passes `lib#relay` a value from `source`, and, for a rule that lists its own
+/// sources, that the graphs read for them hold `app#from` and not `app#other`.
+fn passes_to_relay(graphs: &[ControlFlowGraph], source: TaintEntry, listed: bool) {
+    let found = agree(graphs, &spec(vec![source.clone()], vec![sink("run")]), true);
+    let relay = graph_of(graphs, "lib#relay(1)").1;
+    assert!(found.callers_of("lib#relay/1", relay).is_some_and(|passed| passed.contains_key(&0)), "{source:?}");
+    if listed {
+        let shared = ProjectShared::of(graphs.to_vec());
+        let read = candidates::with_source(&shared, &spec(vec![source.clone()], Vec::new()), &BTreeSet::new());
+        assert!(read.contains(&graph_of(graphs, "app#from(0)").0), "{source:?}");
+        assert!(!read.contains(&graph_of(graphs, "app#other(0)").0), "{source:?}");
+    }
+}
+
+fn each_reach(value: impl Fn(Body) -> Body + Copy, source: &TaintEntry) {
+    for reached in [true, false] {
+        passes_to_relay(&relaying(value, Vec::new(), reached), source.clone(), true);
+    }
+}
+
+fn called(name: &str, receiver: Option<&str>, qualifier: Option<&str>) -> TaintEntry {
+    TaintEntry::new(FlowSiteKind::Call, name, receiver.map(str::to_owned), qualifier.map(str::to_owned), Vec::new())
+}
+
+#[test]
+fn the_graphs_of_a_call_source_are_read_by_name_receiver_qualifier_and_constructor() {
+    let plain = |_: &mut FlowSite| {};
+    each_reach(written(FlowSiteKind::Call, "input", "", plain), &source("input"));
+    let typed = |site: &mut FlowSite| site.receiver_type = Some("Request".into());
+    each_reach(written(FlowSiteKind::Call, "read", "req", typed), &called("read", Some("Request"), None));
+    each_reach(written(FlowSiteKind::Call, "read", "req", plain), &called("read", None, Some("=req")));
+    each_reach(written(FlowSiteKind::Call, "read", "ctx.request", plain), &called("read", None, Some("*request")));
+    each_reach(written(FlowSiteKind::Call, "read", "ctx.request", plain), &called("read", None, Some("ctx")));
+    // a constructor is a call by the name of its type
+    each_reach(written(FlowSiteKind::Call, "Scanner", "", plain), &called("Scanner", None, Some("<none>")));
+}
+
+/// A site of `kind` and an entry that matches it. The match has no wildcard arm, so a new kind of
+/// site needs a case here as in `candidates::add`.
+fn kind_case(kind: FlowSiteKind) -> (&'static str, TaintEntry) {
+    let named = |name: &'static str| (name, entry(kind, name));
+    match kind {
+        FlowSiteKind::Call => named("input"),
+        FlowSiteKind::MemberRead => named("header"),
+        FlowSiteKind::MemberWrite => named("body"),
+        FlowSiteKind::QueryPart => named("part"),
+        FlowSiteKind::ContentType => named("text"),
+        FlowSiteKind::Validated => named("checked"),
+        FlowSiteKind::Literal => ("secret", entry(FlowSiteKind::Literal, "literal")),
+        FlowSiteKind::StringBuild => {
+            let mut built = entry(FlowSiteKind::StringBuild, "string");
+            built.pattern = Some(JavaRegex::new("select .*").expect("pattern"));
+            ("select 1", built)
+        }
+        // a parameter is matched by its annotation, not by a site in a statement (see below)
+        FlowSiteKind::Parameter => ("Body", entry(FlowSiteKind::Parameter, "Body")),
+    }
+}
+
+#[test]
+fn the_graphs_of_a_source_of_each_kind_of_site_are_read() {
+    use FlowSiteKind::{Call, ContentType, Literal, MemberRead, MemberWrite, QueryPart, StringBuild, Validated};
+    for kind in [Call, MemberRead, MemberWrite, QueryPart, ContentType, Validated, Literal, StringBuild] {
+        let (name, source) = kind_case(kind);
+        each_reach(written(kind, name, "", |_: &mut FlowSite| {}), &source);
+    }
+}
+
+#[test]
+fn the_graphs_of_a_prefix_source_are_read() {
+    for kind in [FlowSiteKind::MemberRead, FlowSiteKind::MemberWrite, FlowSiteKind::Call] {
+        each_reach(written(kind, "header", "", |_: &mut FlowSite| {}), &entry(kind, "head*"));
+    }
+}
+
+#[test]
+fn the_graphs_of_an_annotated_and_of_a_plain_parameter_source_are_read() {
+    let annotated = |body: Body| {
+        body.state(|statement| {
+            statement.access("v", AccessKind::Parameter);
+            let mut parameter = site(FlowSiteKind::Parameter, "v", "", statement.accesses[0].span);
+            parameter.annotations.push("Body".into());
+            parameter.annotations.push("#parameter".into());
+            statement.sites.push(parameter);
+        })
+    };
+    let other = |name: &str| entry(FlowSiteKind::Parameter, name);
+    each_reach(annotated, &kind_case(FlowSiteKind::Parameter).1);
+    // `app#other` has no parameter either
+    each_reach(annotated, &other("#parameter"));
+    let assumed = other("#parameter").assuming(vec!["any caller".to_owned()]);
+    each_reach(annotated, &assumed);
+}
+
+#[test]
+fn the_graphs_that_call_a_summarised_method_that_returns_a_source_are_read() {
+    let fetch = passing_on("fetch", "input");
+    for reached in [true, false] {
+        let graphs = relaying(|body| body.assign("v", "lib.fetch", &[]), vec![fetch.clone()], reached);
+        passes_to_relay(&graphs, source("input"), false);
+        let shared = ProjectShared::of(graphs.clone());
+        let methods = &shared.methods().methods;
+        let summaries = BTreeMap::from([("lib#fetch/0".to_owned(), returning_taint())]);
+        let derived = summary::derived(&spec(Vec::new(), Vec::new()), methods, &summaries);
+        let read = candidates::with_source(&shared, &derived, &BTreeSet::new());
+        assert!(read.contains(&graph_of(&graphs, "app#from(0)").0));
+        assert!(!read.contains(&graph_of(&graphs, "app#other(0)").0));
+    }
+}
+
+fn returning_taint() -> MethodSummary {
+    MethodSummary {
+        returns_taint: true,
+        halves: Halves::Both,
+        sink_parameters: BTreeSet::new(),
+        clean_result: false,
+        validated: BTreeMap::new(),
+        return_assumptions: Vec::new(),
+        sink_assumptions: Vec::new(),
+    }
+}
+
+/// `target = input()` as `qualifier.f`.
+fn storing(body: &str, qualifier: &'static str) -> ControlFlowGraph {
+    Body::new(body)
+        .assign("w", "input", &[])
+        .state(|statement| {
+            statement.word("f");
+            statement.access("w", AccessKind::Read);
+            let read = statement.accesses[0].span;
+            let mut write = site(FlowSiteKind::MemberWrite, "f", qualifier, read);
+            write.arguments = vec![read].into();
+            statement.sites.push(write);
+        })
+        .graph()
+}
+
+/// Asserts that the graphs read for a tainted field of the class `owner` hold `app#from`, which
+/// reads it, and not `app#other`.
+fn reads_the_field_reader(graphs: &[ControlFlowGraph], owner: &str) {
+    let shared = ProjectShared::of(graphs.to_vec());
+    let tainted = BTreeMap::from([(owner.to_owned(), BTreeSet::from(["f".to_owned()]))]);
+    let none = spec(Vec::new(), Vec::new());
+    let widened = fields::of_every_class(&fields::with_statics(&none, &tainted), &tainted);
+    let read = candidates::with_source(&shared, &widened, &BTreeSet::new());
+    assert!(read.contains(&graph_of(graphs, "app#from(0)").0), "{owner}");
+    assert!(!read.contains(&graph_of(graphs, "app#other(0)").0), "{owner}");
+}
+
+#[test]
+fn the_graphs_that_read_a_tainted_field_of_their_class_or_of_another_are_read() {
+    for reached in [true, false] {
+        let own = relaying(written(FlowSiteKind::MemberRead, "f", "this", |_: &mut FlowSite| {}), vec![storing("app#store(0)", "this")], reached);
+        passes_to_relay(&own, source("input"), false);
+        let other = relaying(written(FlowSiteKind::MemberRead, "f", "Holder", |_: &mut FlowSite| {}), vec![storing("Holder#fill(0)", "Holder")], reached);
+        passes_to_relay(&other, source("input"), false);
+        reads_the_field_reader(&own, "app");
+        reads_the_field_reader(&other, "Holder");
     }
 }

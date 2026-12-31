@@ -61,7 +61,8 @@ impl Targets {
 }
 
 /// The callers of every method of `methods` that a value from a source of `spec` reaches, by
-/// following each graph of `graphs` and then each method that a value reached. `summaries` tell
+/// following each graph of `graphs` (which may leave out, but not reorder, graphs with no source)
+/// and then each method that a value reached. `summaries` tell
 /// which parameters of a method reach a sink. A method of `changed` is read in place of the one of
 /// its key in `methods`.
 pub(super) fn of<'g>(
@@ -79,9 +80,13 @@ pub(super) fn of<'g>(
     }
     let mut pending: VecDeque<(String, usize)> = VecDeque::new();
     for graph in graphs {
-        let by = describe(&graph);
         let widened = fields::spec_for(&graph, spec, fields);
-        for finding in analysis::run(&graph, &widened) {
+        let findings = analysis::run(&graph, &widened);
+        if findings.is_empty() {
+            continue;
+        }
+        let by = describe(&graph);
+        for finding in findings {
             let caller = Caller { source: finding.source.clone(), by: by.clone(), assumptions: finding.assumptions.clone() };
             for key in targets.reached(&finding) {
                 record(&mut found, &mut pending, key, finding.argument, caller.clone());
