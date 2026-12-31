@@ -43,3 +43,29 @@ public class NotWhole
         return d;
     }
 }
+
+public class Appended
+{
+    private const string Table = "users";
+
+    public void Grow(SqlConnection c, string id)
+    {
+        var a = new SqlCommand("select * from " + Table, c);
+        a.CommandText += " where id = " + id;
+    }
+
+    public void Join(SqlConnection c, string id)
+    {
+        var a = new SqlCommand("select * from " + Table, c);
+        a.CommandText = a.CommandText + " where id = " + id;
+    }
+
+    public void Whole(SqlCommand command, string filter)
+    {
+        command.CommandText = "select * from " + Table;
+        if (filter != null)
+        {
+            command.CommandText += filter;
+        }
+    }
+}

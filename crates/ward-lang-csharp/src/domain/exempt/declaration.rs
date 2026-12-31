@@ -95,7 +95,25 @@ pub(super) fn constant_text(path: &[&SyntaxNode], constants: &HashSet<usize>) ->
     while let [only] = sum.children.as_slice() {
         sum = only;
     }
-    is_sum(sum) && operands(sum).into_iter().all(|operand| operand.kind.ends_with("String_Literal") || operand.kind == "Simple_Identifier" && constants.contains(&operand.span.start_offset()))
+    is_sum(sum) && all_constant(sum, constants) && !member(path).is_some_and(|(_, member)| appends_variable(member, constants))
+}
+
+/// Whether each operand of a text is a string literal or a constant.
+fn all_constant(value: &SyntaxNode, constants: &HashSet<usize>) -> bool {
+    operands(value).into_iter().all(|operand| operand.kind.ends_with("String_Literal") || operand.kind == "Simple_Identifier" && constants.contains(&operand.span.start_offset()))
+}
+
+/// Whether `node` adds something else than constant text to a command that already has a text:
+/// `command.CommandText += id` or `command.CommandText = command.CommandText + id`.
+fn appends_variable(node: &SyntaxNode, constants: &HashSet<usize>) -> bool {
+    let appended = is_assignment(node) && appended_text(node).is_some_and(|value| !all_constant(value, constants));
+    appended || node.children.iter().any(|child| appends_variable(child, constants))
+}
+
+fn appended_text(assignment: &SyntaxNode) -> Option<&SyntaxNode> {
+    let (target, value) = (assignment.children.first()?, assignment.children.last()?);
+    let grows = assignment.children.get(1).is_some_and(|operator| text(operator) == "+=") || text(value).contains("CommandText");
+    (grows && text(target).ends_with("CommandText")).then_some(value)
 }
 
 /// The text of the command: the first argument of `new …Command(…)`, or what `CommandText` is given.

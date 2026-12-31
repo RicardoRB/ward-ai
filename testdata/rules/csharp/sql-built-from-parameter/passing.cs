@@ -32,3 +32,23 @@ public class Fixed
         command.CommandText = "SELECT " + column + " FROM " + Table + " WHERE 1 = 1";
     }
 }
+
+public class Sorted
+{
+    private const string Table = "orders";
+
+    public void Run(SqlConnection c, bool newest)
+    {
+        var command = new SqlCommand("select * from " + Table, c);
+        if (newest)
+        {
+            command.CommandText += " order by id desc";
+        }
+    }
+
+    public void Other(string id)
+    {
+        var label = "row ";
+        label += id;
+    }
+}

@@ -170,7 +170,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
     outside any condition.
   - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
-  - `sql-built-from-parameter`: the text is made of string literals and constants of the file.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the method appends
+    nothing else to a `CommandText`.
   - `exception-standard-constructors-missing`: the three constructors exist with another access level.
   - `visible-nested-type`: `protected` types and nested classes named `Builder`.
   - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
