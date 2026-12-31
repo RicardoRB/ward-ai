@@ -77,6 +77,9 @@ still change behavior. Breaking changes are called out under **Changed**.
   of the file's length (#1406).
 - The check of a very long C# file is faster, with the same findings: the time of `ward:csharp/identifier-underscore` and
   `ward:csharp/span-instead-of-readonly-span` grew with the square of the file's length (#1406).
+- A class with many members is checked much faster by rules that look at the shape of what encloses a node, above all
+  `ward:csharp/magic-number`, with the same findings: each enclosing node is searched once, not once per finding
+  candidate (#1406).
 - `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
   installations still get the install script (#1405).
 - The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
