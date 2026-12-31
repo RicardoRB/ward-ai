@@ -15,3 +15,10 @@ class OtherPadding {
     return Cipher.getInstance("RSA/ECB/PKCS1Padding");
   }
 }
+
+class OtherNames {
+  void names() throws Exception {
+    Cipher.getInstance("AES/ECB/OAEPPadding");
+    Cipher.getInstance("rsa/ecb/pkcs1padding");
+  }
+}
