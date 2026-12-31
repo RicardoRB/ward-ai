@@ -353,7 +353,7 @@ ward:java/do-not-hard-code-sd-card | findings 0 | labelled 0 | tp 0 | fp 0 | un 
 ward:java/do-not-mock | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-mock-auto-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-throw-exception-in-finally | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/do-not-use-threads | findings 128 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 128 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:java/do-not-use-threads | findings 128 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 128 | low labelled 21 | low tp 21 | fp 0 | un 0 | precision 100 %
 ward:java/dont-call-thread-run | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/dont-use-float-type-for-loop-indices | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/double-brace-initialization | findings 4 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -576,7 +576,7 @@ ward:java/illegal-type | findings 61 | labelled 30 | tp 30 | fp 0 | un 0 | preci
 ward:java/im-average-computation-could-overflow | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/im-bad-check-for-odd | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/im-multiplying-result-of-irem | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/ima-inefficient-member-access | findings 54 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 54 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:java/ima-inefficient-member-access | findings 54 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 54 | low labelled 21 | low tp 21 | fp 0 | un 0 | precision 100 %
 ward:java/immutable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/immutable-field | findings 230 | labelled 23 | tp 21 | fp 0 | un 2 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/implicit-functional-interface | findings 60 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -707,7 +707,7 @@ ward:java/javadoc-type | findings 82 | labelled 20 | tp 20 | fp 0 | un 0 | preci
 ward:java/javax-inject-on-abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/javax-inject-on-final-field | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/jcip-field-isnt-final-in-immutable-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/jdk-obsolete | findings 98 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 98 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:java/jdk-obsolete | findings 98 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 98 | low labelled 25 | low tp 25 | fp 0 | un 0 | precision 100 %
 ward:java/jlm-jsr166-lock-monitorenter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/jlm-jsr166-utilconcurrent-monitorenter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/jml-jsr166-calling-wait-rather-than-await | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -1253,14 +1253,14 @@ ward:java/text-block-google-style-formatting | findings 12 | labelled 12 | tp 8 
 ward:java/theory-but-no-theories | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/thread-builder-name-with-placeholder | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/thread-join-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/thread-local-usage | findings 1 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 1 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/thread-local-usage | findings 1 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 1 | low labelled 1 | low tp 1 | fp 0 | un 0 | precision 100 %
 ward:java/thread-priority-check | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/thread-safe | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/three-letter-time-zone-id | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/throw-if-unchecked-known-checked | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/throw-if-unchecked-known-unchecked | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/throw-null | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/throw-specific-exceptions | findings 300 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 300 | low labelled 19 | low tp 19 | fp 0 | un 0 | precision 100 %
+ward:java/throw-specific-exceptions | findings 300 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 300 | low labelled 39 | low tp 39 | fp 0 | un 0 | precision 100 %
 ward:java/throwable-equals-hash-code | findings 4 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 4 | low labelled 4 | low tp 4 | fp 0 | un 0 | precision 100 %
 ward:java/throws-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/throws-method-throws-clause-throwable | findings 246 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -1400,7 +1400,7 @@ security | ward:java/usc-potential-security-check-based-on-untrusted-source | fi
 ward:java/use-arrays-as-list | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/use-binds | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/use-collection-is-empty | findings 195 | labelled 13 | tp 13 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:java/use-concurrent-hash-map | findings 2 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 2 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/use-concurrent-hash-map | findings 2 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 2 | low labelled 2 | low tp 2 | fp 0 | un 0 | precision 100 %
 ward:java/use-correct-assert-in-tests | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/use-correct-exception-logging | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/use-diamond-operator | findings 100 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

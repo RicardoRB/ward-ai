@@ -2994,6 +2994,7 @@ ward:java/text-block-google-style-formatting | spring-data-examples/jdbc/basics/
 ward:java/text-block-google-style-formatting | spring-data-examples/jdbc/basics/src/main/java/example/springdata/jdbc/basics/aggregate/LegoSetRepository.java:46 | un | needs the whole text block than was read
 ward:java/text-block-google-style-formatting | spring-data-examples/jpa/vector-search/src/main/java/example/springdata/vector/CommentRepository.java:28 | un | needs more of the class or the project conventions than was read
 ward:java/text-block-google-style-formatting | spring-data-examples/jpa/vector-search/src/main/java/example/springdata/vector/CommentRepository.java:32 | un | needs the whole text block than was read
+ward:java/thread-local-usage | eladmin/eladmin-logging/src/main/java/me/zhengjie/aspect/LogAspect.java:45 | tp | an instance field of a singleton aspect; a static final field holds the same state
 ward:java/throws-method-throws-clause-throwable | commons-lang/src/main/java/org/apache/commons/lang3/time/StopWatch.java:536 | tp | the throws clause names Throwable
 ward:java/throws-method-throws-clause-throwable | commons-lang/src/main/java/org/apache/commons/lang3/time/StopWatch.java:669 | tp | the throws clause names Throwable
 ward:java/throws-method-throws-clause-throwable | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableBiFunctionTest.java:77 | tp | the method declares Throwable in its throws clause
@@ -3511,6 +3512,8 @@ ward:java/urf-unread-field | spring-data-examples/jpa/example/src/test/java/exam
 ward:java/urf-unread-field | spring-data-examples/mongodb/example/src/test/java/example/springdata/mongodb/advanced/AdvancedIntegrationTests.java:60 | tp | the private field is written and never read
 ward:java/urf-unread-field | spring-data-examples/mongodb/example/src/test/java/example/springdata/mongodb/customer/CustomerRepositoryIntegrationTest.java:64 | tp | the private field is written and never read
 ward:java/urf-unread-field | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/UserRepositoryIntegrationTests.java:61 | tp | the private field is written and never read
+ward:java/use-concurrent-hash-map | ruoyi/ruoyi-admin/src/main/java/com/ruoyi/web/controller/demo/controller/DemoOperateController.java:38 | tp | a static LinkedHashMap of a controller that request handlers change
+ward:java/use-concurrent-hash-map | ruoyi/ruoyi-admin/src/main/java/com/ruoyi/web/controller/tool/TestController.java:32 | tp | a static LinkedHashMap of a controller that request handlers change
 ward:java/use-diamond-operator | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:103 | tp | the line is a real instance of what the rule names
 ward:java/use-diamond-operator | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:70 | tp | the type arguments can be inferred
 ward:java/use-explicit-types | spring-data-examples/cassandra/example/src/main/java/example/springdata/cassandra/auditing/BasicConfiguration.java:60 | tp | the line is a real instance of what the rule names
@@ -4972,6 +4975,7 @@ ward:java/do-not-use-threads | jsoup/src/test/java/org/jsoup/integration/Session
 ward:java/do-not-use-threads | jsoup/src/test/java/org/jsoup/nodes/ElementIT.java:208 | tp | names Thread or ExecutorService directly in `Thread t = new Thread(() -> {`
 ward:java/do-not-use-threads | jsoup/src/test/java/org/jsoup/safety/CleanerTest.java:247 | tp | names Thread or ExecutorService directly in `Thread[] threads = new Thread[numThreads];`
 ward:java/do-not-use-threads | jsoup/src/test/java11/org/jsoup/integration/HttpClientConnectIT.java:52 | tp | names Thread or ExecutorService directly in `ExecutorService callers = Executors.newFixedThreadPool(requestCount);`
+ward:java/do-not-use-threads | ruoyi/ruoyi-common/src/main/java/com/ruoyi/common/utils/Threads.java:42 | tp | a helper takes an ExecutorService and shuts it down itself
 ward:java/equals-get-class | commons-lang/src/main/java/org/apache/commons/lang3/Range.java:379 | tp | equals decides type equality with `if (obj == null || obj.getClass() != getClass()) {` where instanceof is expected
 ward:java/equals-get-class | commons-lang/src/main/java/org/apache/commons/lang3/mutable/MutableObject.java:79 | tp | equals decides type equality with `if (this.getClass() == obj.getClass()) {` where instanceof is expected
 ward:java/equals-get-class | commons-lang/src/main/java/org/apache/commons/lang3/time/AbstractFormatCache.java:63 | tp | equals decides type equality with `if (obj == null || getClass() != obj.getClass()) {` where instanceof is expected
@@ -5080,6 +5084,11 @@ ward:java/jdk-obsolete | commons-lang/src/test/java/org/apache/commons/lang3/tex
 ward:java/jdk-obsolete | commons-lang/src/test/java/org/apache/commons/lang3/text/StrBuilderTest.java:1821 | tp | a StringBuffer is the target or the expected value of the StrBuilder method under test
 ward:java/jdk-obsolete | commons-lang/src/test/java/org/apache/commons/lang3/text/StrSubstitutorTest.java:91 | tp | a StringBuffer is passed to the replace overload under test
 ward:java/jdk-obsolete | commons-lang/src/test/java/org/apache/commons/lang3/text/translate/LookupTranslatorTest.java:46 | tp | StringBuffer keys are passed as CharSequence entries of the lookup table under test
+ward:java/jdk-obsolete | eladmin/eladmin-system/src/main/java/me/zhengjie/modules/mnt/util/ExecuteShellUtil.java:58 | tp | a Vector is created for a list that one thread fills
+ward:java/jdk-obsolete | ruoyi/ruoyi-common/src/main/java/com/ruoyi/common/utils/html/HTMLFilter.java:472 | tp | a local StringBuffer for appendReplacement, which takes a StringBuilder on the Java 17 the project targets
+ward:java/jdk-obsolete | ruoyi/ruoyi-framework/src/main/java/com/ruoyi/framework/web/domain/Server.java:57 | tp | a LinkedList is created where the code only appends and reads
+ward:java/jdk-obsolete | ruoyi/ruoyi-quartz/src/main/java/com/ruoyi/quartz/util/JobInvokeUtil.java:114 | tp | a LinkedList is created where the code only appends and reads
+ward:java/jdk-obsolete | ruoyi/ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SysMenuServiceImpl.java:53 | tp | a LinkedList is created where the code only appends and reads
 ward:java/negative-boolean | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:3713 | tp | boolean method isNotEmpty(final boolean[] array) is named for the negative condition; callers would use !is... of a positive name
 ward:java/negative-boolean | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:3724 | tp | boolean method isNotEmpty(final byte[] array) is named for the negative condition; callers would use !is... of a positive name
 ward:java/negative-boolean | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:3735 | tp | boolean method isNotEmpty(final char[] array) is named for the negative condition; callers would use !is... of a positive name
@@ -5185,6 +5194,7 @@ ward:java/throw-specific-exceptions | commons-lang/src/test/java/org/apache/comm
 ward:java/throw-specific-exceptions | commons-lang/src/test/java/org/apache/commons/lang3/time/FastDateParserSDFTest.java:125 | tp | throws a plain RuntimeException with a message where a specific type would say what went wrong
 ward:java/throw-specific-exceptions | commons-lang/src/test/java/org/apache/commons/lang3/time/FastDateParserSDFTest.java:161 | tp | throws a plain RuntimeException with a message where a specific type would say what went wrong
 ward:java/throw-specific-exceptions | commons-lang/src/test/java/org/apache/commons/lang3/time/FastDateParserSDFTest.java:166 | tp | throws a plain RuntimeException with a message where a specific type would say what went wrong
+ward:java/throw-specific-exceptions | eladmin/eladmin-generator/src/main/java/me/zhengjie/utils/GenUtil.java:416 | tp | wraps a template or input error in a bare RuntimeException
 ward:java/throw-specific-exceptions | jsoup/src/main/java/org/jsoup/helper/UrlBuilder.java:82 | tp | wraps the caught UnsupportedEncodingException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | jsoup/src/main/java/org/jsoup/nodes/Attribute.java:322 | tp | wraps the caught CloneNotSupportedException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:653 | tp | wraps the caught CloneNotSupportedException in a plain RuntimeException instead of a type that names the failure
@@ -5195,6 +5205,25 @@ ward:java/throw-specific-exceptions | jsoup/src/test/java/org/jsoup/integration/
 ward:java/throw-specific-exceptions | jsoup/src/test/java/org/jsoup/integration/ConnectIT.java:87 | tp | wraps the caught IOException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | jsoup/src/test/java/org/jsoup/integration/SessionTest.java:183 | tp | wraps the caught ReflectiveOperationException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | jsoup/src/test/java/org/jsoup/parser/TagSetTest.java:228 | tp | wraps the caught ReflectiveOperationException in a plain RuntimeException instead of a type that names the failure
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/CmsMemberReportExample.java:96 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/CmsTopicCategoryExample.java:88 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/CmsTopicCategoryExample.java:95 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/OmsOrderExample.java:97 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsAlbumExample.java:88 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsProductAttributeExample.java:102 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsProductCategoryExample.java:102 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsProductCategoryExample.java:88 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsProductCategoryExample.java:95 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/PmsProductLadderExample.java:89 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/SmsCouponExample.java:97 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/SmsFlashPromotionSessionExample.java:130 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/SmsHomeRecommendProductExample.java:102 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/UmsAdminRoleRelationExample.java:88 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/UmsAdminRoleRelationExample.java:95 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | mall/mall-mbg/src/main/java/com/macro/mall/model/UmsRoleExample.java:96 | tp | throws a bare RuntimeException for a null argument
+ward:java/throw-specific-exceptions | ruoyi/ruoyi-common/src/main/java/com/ruoyi/common/json/JSON.java:132 | tp | wraps a Jackson or I/O error in a bare Exception
+ward:java/throw-specific-exceptions | ruoyi/ruoyi-common/src/main/java/com/ruoyi/common/json/JSON.java:32 | tp | wraps a Jackson or I/O error in a bare Exception
+ward:java/throw-specific-exceptions | ruoyi/ruoyi-common/src/main/java/com/ruoyi/common/json/JSON.java:60 | tp | wraps a Jackson or I/O error in a bare Exception
 ward:java/throw-specific-exceptions | spring-data-examples/jdbc/howto/schema-generation/src/test/java/example/springdata/jdbc/howto/caching/SchemaGenerationTest.java:88 | tp | wraps the caught IOException | SQLException | LiquibaseException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | spring-data-examples/jdbc/mybatis/src/main/java/example/springdata/jdbc/mybatis/ModelMapEntry.java:42 | tp | wraps the caught SQLException in a plain RuntimeException instead of a type that names the failure
 ward:java/throw-specific-exceptions | spring-petclinic/src/main/java/org/springframework/samples/petclinic/system/CrashController.java:33 | tp | throws a plain RuntimeException with a message where a specific type would say what went wrong
@@ -5351,6 +5380,7 @@ ward:java/ima-inefficient-member-access | jsoup/src/main/java/org/jsoup/nodes/At
 ward:java/ima-inefficient-member-access | jsoup/src/main/java/org/jsoup/parser/StreamParser.java:336 | tp | a nested class reads a private member of the class around it by its simple name
 ward:java/ima-inefficient-member-access | jsoup/src/test/java/org/jsoup/nodes/BuildEntities.java:96 | tp | a nested class reads a private member of the class around it by its simple name
 ward:java/ima-inefficient-member-access | jsoup/src/test/java/org/jsoup/nodes/BuildEntities.java:98 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | mall/mall-admin/src/main/java/com/macro/mall/config/MallSecurityConfig.java:41 | tp | the anonymous class reads a private field of the class around it, and the project targets Java 8
 ward:java/javadoc-end-comment-delimiter | spring-data-examples/redis/repositories/src/test/java/example/springdata/redis/repositories/PersonRepositoryTests.java:62 | tp | the Javadoc closes with two asterisks before the slash
 ward:java/javadoc-link-well-known-api | commons-lang/src/main/java/org/apache/commons/lang3/CharSequenceUtils.java:33 | tp | the comment links String or another class of java.lang, which a reader knows
 ward:java/javadoc-link-well-known-api | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:923 | tp | the comment links String or another class of java.lang, which a reader knows
