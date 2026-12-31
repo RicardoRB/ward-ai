@@ -9,15 +9,17 @@ use super::fields::{self, Fields};
 use super::file::{Marker, ProjectAnalysis};
 use super::local::LocalMethod;
 use super::member_lookups::Lookups;
+use super::overlay::{DerivedBase, Overlay};
 use super::project_shared::{GraphParts, Place, Places, ProjectShared};
 use super::shared::Reused;
 use super::stored_rounds::Pass;
 use super::spec::{TaintSpec, baseline};
-use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived, derived_base};
+use super::summary::{Before, History, MethodSummary, Rounds, computed_after, computed_project, derived_base};
 use super::unfollowed::{self, Unfollowed};
 use super::{bound_getters, validating};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind};
 
 mod candidates;
@@ -118,6 +120,8 @@ struct Summarized<'a> {
     fields: Fields,
     readers: BTreeSet<String>,
     callers: Callers,
+    /// The entries that `summaries` give, when the pass has built them.
+    derived: Option<Arc<DerivedBase>>,
 }
 
 /// The project-wide pass of `declared` over the graphs of `shared`; with `flows`, also the fields
@@ -149,12 +153,12 @@ pub(super) fn analysis(shared: &ProjectShared, declared: &TaintSpec, flows: bool
     if let Some(pass) = writing {
         pass.write(shared, spec, flows, &changed, &history);
     }
-    let mut result = Summarized { spec, summaries, fields: Fields::new(), readers: BTreeSet::new(), callers: Callers::new() };
+    let mut result = Summarized { spec, summaries, fields: Fields::new(), readers: BTreeSet::new(), callers: Callers::new(), derived: None };
     if flows {
         follow(shared, &rounds, &changed, &history, &mut result);
     }
-    let derived = derived_base(&methods.methods, &result.summaries);
-    let Summarized { summaries, fields, readers, callers, .. } = result;
+    let Summarized { summaries, fields, readers, callers, derived, .. } = result;
+    let derived = derived.unwrap_or_else(|| Arc::new(derived_base(&methods.methods, &summaries)));
     ProjectAnalysis { bodies: shared.parts().bodies(), summaries, derived, fields, readers, callers, ambiguous: shared.parts().ambiguous() }
 }
 
@@ -184,22 +188,28 @@ fn follow(shared: &ProjectShared, rounds: &Rounds<'_>, changed: &BTreeMap<usize,
 fn follow_over<'g>(shared: &ProjectShared, own: impl Fn(usize) -> Cow<'g, ControlFlowGraph>, marked_here: &BTreeSet<usize>, rounds: &Rounds<'_>, changed: &BTreeMap<usize, LocalMethod>, history: &History, result: &mut Summarized<'_>) {
     let methods = shared.methods();
     let spec = result.spec;
-    let seeded = |summaries: &BTreeMap<String, MethodSummary>, known: Fields| {
-        let writers = shared.writers();
-        let effective = derived(spec, &methods.methods, summaries);
-        let sourced = candidates::with_source(shared, &effective, marked_here);
-        #[cfg(any(test, feature = "verify-shared"))]
-        candidates::verify(&own, writers.places(), &sourced, &effective, &Fields::new());
-        writers.seeded(&own, |at| sourced.contains(&at), &effective, known)
+    // the entries of the summaries, built once for each set of them
+    let entries_of = |summaries: &BTreeMap<String, MethodSummary>| {
+        let base = Arc::new(derived_base(&methods.methods, summaries));
+        (spec.with_overlay(Overlay::whole(Arc::clone(&base))), base)
     };
-    let mut fields = seeded(&result.summaries, Fields::new());
+    let seeded = |effective: &TaintSpec, known: Fields| {
+        let writers = shared.writers();
+        let sourced = candidates::with_source(shared, effective, marked_here);
+        #[cfg(any(test, feature = "verify-shared"))]
+        candidates::verify(&own, writers.places(), &sourced, effective, &Fields::new());
+        writers.seeded(&own, |at| sourced.contains(&at), effective, known)
+    };
+    let (mut effective, mut base) = entries_of(&result.summaries);
+    let mut fields = seeded(&effective, Fields::new());
     let reads = |method: &LocalMethod, fields: &Fields| fields::method_reads_tainted(method, fields);
     if methods.methods.values().any(|method| reads(method, &fields)) {
         result.summaries = computed_after(spec, rounds, &methods.users, &fields, history);
-        fields = seeded(&result.summaries, fields);
+        (effective, base) = entries_of(&result.summaries);
+        fields = seeded(&effective, fields);
     }
     result.readers = methods.methods.values().filter(|method| reads(method, &fields)).map(|method| method.name.clone()).collect();
-    let effective = derived(spec, &methods.methods, &result.summaries);
+    result.derived = Some(base);
     let run_spec = if fields.is_empty() { effective } else { fields::with_statics(&effective, &fields) };
     let by_key: BTreeMap<&str, &LocalMethod> = changed.values().filter_map(|method| methods.methods.get_key_value(&method.key()).map(|(key, _)| (key.as_str(), method))).collect();
     // worked out only when some method has a sink to be called for

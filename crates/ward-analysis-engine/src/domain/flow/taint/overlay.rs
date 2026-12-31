@@ -140,9 +140,10 @@ impl Overlay {
     }
 
     /// The entries of every method of `base`.
-    pub(super) fn whole(base: DerivedBase) -> Self {
+    pub(super) fn whole(base: impl Into<Arc<DerivedBase>>) -> Self {
+        let base = base.into();
         let members = Members::all(&base);
-        Self::new(Arc::new(base), members)
+        Self::new(base, members)
     }
 
     /// Adds the entries of the method of `key`, which is not a member; the methods are added in

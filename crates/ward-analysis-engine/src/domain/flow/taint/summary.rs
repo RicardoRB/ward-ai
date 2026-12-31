@@ -119,7 +119,7 @@ impl ProjectSummaries {
             })
             .collect();
         let (source_calls, sink_calls) = (derived.names(Entries::Sources), derived.names(Entries::Sinks));
-        Self { source_calls, sink_calls, bodies, found: summaries.into_iter().map(|(key, summary)| (key, Some(summary))).collect(), derived: Arc::new(derived), fields, readers, callers, flows, ambiguous }
+        Self { source_calls, sink_calls, bodies, found: summaries.into_iter().map(|(key, summary)| (key, Some(summary))).collect(), derived, fields, readers, callers, flows, ambiguous }
     }
 
     /// Whether a file whose sites are `index` may read a source that only the project gives it: a
@@ -411,8 +411,15 @@ fn rounds_of(
     let mut known = BTreeMap::new();
     let mut changed = None;
     for round in 0..MAX_ROUNDS {
-        let earlier = before.map(|before| Earlier { summaries: before.history.get(round).or_else(|| before.history.last()).unwrap_or(&nothing), moved: &moved, before });
-        let mut next = summarize(&derived(spec, methods, &known), rounds, &known, changed.as_ref(), &BTreeMap::new(), fields, earlier.as_ref());
+        let earlier = before.map(|before| Earlier::of(before, round, &moved, &nothing));
+        let summarize_with = |reading: &TaintSpec| summarize(reading, rounds, &known, changed.as_ref(), &BTreeMap::new(), fields, earlier.as_ref());
+        let mut next = match &earlier {
+            None => summarize_with(&derived(spec, methods, &known)),
+            Some(earlier) if earlier.running.is_empty() => earlier.summaries.clone(),
+            Some(earlier) => summarize_with(&derived_named(spec, methods, &known, &rounds.names_of(&earlier.running))),
+        };
+        #[cfg(any(test, feature = "verify-shared"))]
+        assert_eq!(next, summarize_with(&derived(spec, methods, &known)), "the entries of the named methods give a round other summaries than every entry");
         next.extend(given.iter().map(|(key, summary)| (key.clone(), summary.clone())));
         if next == known {
             break;
@@ -429,19 +436,22 @@ fn rounds_of(
     known
 }
 
-/// The summaries of the round of an earlier run, and the names of the methods whose summary of
-/// the round before differs from that run's.
+/// The summaries of the round of an earlier run, and the places of the methods whose summary of
+/// this round can differ from that run's.
 struct Earlier<'e> {
     summaries: &'e BTreeMap<String, MethodSummary>,
-    moved: &'e BTreeSet<String>,
-    before: &'e Before<'e>,
+    running: BTreeSet<usize>,
 }
 
-impl Earlier<'_> {
-    /// The places of the methods whose summary of this round can differ from the earlier run's.
-    fn running(&self) -> BTreeSet<usize> {
-        let users = self.moved.iter().filter_map(|name| self.before.users.0.get(name)).flatten();
-        self.before.touched.iter().chain(users).copied().collect()
+impl<'e> Earlier<'e> {
+    /// What `before` says of the round `round`, when the summaries of the methods named `moved`
+    /// differed from its own in the round before.
+    fn of(before: &Before<'e>, round: usize, moved: &BTreeSet<String>, nothing: &'e BTreeMap<String, MethodSummary>) -> Self {
+        let users = moved.iter().flat_map(|name| before.users.of_name(name));
+        Self {
+            summaries: before.history.get(round).or_else(|| before.history.last()).unwrap_or(nothing),
+            running: before.touched.iter().chain(users).copied().collect(),
+        }
     }
 }
 
@@ -587,6 +597,11 @@ impl<'m> Rounds<'m> {
         Self { methods, picked, cleaning: reused.is_none_or(|reused| reused.cleaning) }
     }
 
+    /// The names that the graphs of the methods at `places` name (see `named`).
+    fn names_of(&self, places: &BTreeSet<usize>) -> HashSet<&'m str> {
+        places.iter().filter_map(|at| self.picked.get(*at)).flat_map(|pick| named(&pick.method.graph)).collect()
+    }
+
     /// Reads the graph of `method` for the method at each of these places, which names what the
     /// method it replaces names.
     pub(super) fn replace(&mut self, changed: &'m BTreeMap<usize, LocalMethod>) {
@@ -681,7 +696,7 @@ fn summarize(
         return rounds.picked.iter().filter_map(|pick| read(pick).map(|summary| (pick.key.clone(), summary))).collect();
     };
     let mut next = earlier.summaries.clone();
-    for pick in earlier.running().into_iter().filter_map(|at| rounds.picked.get(at)) {
+    for pick in earlier.running.iter().filter_map(|at| rounds.picked.get(*at)) {
         match read(pick) {
             Some(summary) => next.insert(pick.key.clone(), summary),
             None => next.remove(pick.key),
@@ -781,6 +796,17 @@ pub(super) fn derived(
     spec.with_overlay(Overlay::whole(derived_base(methods, summaries)))
 }
 
+/// `derived` with the entries of the methods named `names` alone. An entry of a summary matches
+/// a site only by the name of its method, or by that of a validated use, which names it (see
+/// `named`): a graph whose sites name `names` reads the same from this as from every entry.
+fn derived_named(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, summaries: &BTreeMap<String, MethodSummary>, names: &HashSet<&str>) -> TaintSpec {
+    let given = methods
+        .iter()
+        .filter(|(_, method)| names.contains(method.name.as_str()))
+        .filter_map(|(key, method)| Some((key.clone(), entries_of(method, summaries.get(key)?))));
+    spec.with_overlay(Overlay::whole(DerivedBase::of(given)))
+}
+
 /// The sink entries that the calls of `method` match, one for each qualifier, when parameters of
 /// it reach a sink.
 pub(super) fn sink_entries(method: &LocalMethod, summary: &MethodSummary) -> Vec<TaintEntry> {
@@ -833,7 +859,9 @@ mod tests {
     use super::super::file::tests::file;
     use super::super::shared::FileShared;
     use super::super::typed_calls;
+    use super::super::test_graphs::{call, graph};
     use super::*;
+    use ward_analysis_api::domain::ir::FlowSite;
 
     fn names(rounds: &Rounds<'_>) -> Vec<BTreeSet<String>> {
         rounds
@@ -858,5 +886,29 @@ mod tests {
         assert_ne!(site_count(&typed), site_count(&methods["Shop#relay/1"].graph), "the mark adds a content type site");
         methods.get_mut("Shop#relay/1").unwrap().graph = typed;
         assert_eq!(names(&Rounds::picking(&methods, Some(&reused), |_| true)), names(&Rounds::picking(&methods, None, |_| true)));
+    }
+
+    #[test]
+    fn the_entries_of_the_named_methods_match_a_site_as_every_entry_does() {
+        let graphs = ["pkg:Api#read(0)", "pkg:Api#vet(1)", "pkg:Api#other(0)"].map(|body| graph(body, Vec::new()));
+        let methods: BTreeMap<String, LocalMethod> = graphs.iter().filter_map(LocalMethod::parse).map(|method| (method.key(), method)).collect();
+        let summary = |returns_taint, validated: Validated| MethodSummary { returns_taint, halves: Halves::Both, sink_parameters: BTreeSet::new(), clean_result: false, validated, return_assumptions: Vec::new(), sink_assumptions: Vec::new() };
+        let summaries = BTreeMap::from([
+            ("read/0".to_owned(), summary(true, Validated::new())),
+            ("vet/1".to_owned(), summary(false, BTreeMap::from([("host".to_owned(), BTreeSet::from([0]))]))),
+            ("other/0".to_owned(), summary(true, Validated::new())),
+        ]);
+        let every = derived(&TaintSpec::default(), &methods, &summaries);
+        let used = FlowSite { kind: FlowSiteKind::Validated, ..call("host:vet@0") };
+        assert!(every.first(Entries::Sources, &call("read")).is_some() && every.first(Entries::Sanitizers, &used).is_some(), "both sites match");
+        for site in [call("read"), used] {
+            let calling = graph("caller#run(0)", vec![site.clone()]);
+            let narrow = derived_named(&TaintSpec::default(), &methods, &summaries, &named(&calling).into_iter().collect());
+            for entries in [Entries::Sources, Entries::Sanitizers] {
+                let found = |spec: &TaintSpec| format!("{:?}", spec.matching(entries, &site).collect::<Vec<_>>());
+                assert_eq!(found(&narrow), found(&every), "{}", site.name);
+            }
+            assert!(narrow.stored() < every.stored(), "only the named method gives entries");
+        }
     }
 }
