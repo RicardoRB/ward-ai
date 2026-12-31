@@ -17,6 +17,9 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `ward:java/log-forging` reports nothing for a logged object that is proven to write only its class name and hash: a
+  class of the project where neither it, a superclass nor a subclass declares `toString()` or carries an annotation that
+  may generate one. A field, a getter, a concatenation or an object Ward cannot prove is reported as before (#1414).
 - The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
   older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
   be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).

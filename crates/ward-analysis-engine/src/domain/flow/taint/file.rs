@@ -61,7 +61,7 @@ pub fn run(
     related: &[ControlFlowGraph],
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, spec, true)
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, spec, Keeping::ALL)
 }
 
 /// Like `run`, for one file whose rules share `shared`. With `project`, the methods of related
@@ -75,11 +75,24 @@ pub fn run_shared(
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::new(related.to_vec()), shared, project, spec, true)
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), shared, project, spec, Keeping::ALL)
+}
+
+/// Which findings a run of a file's rule keeps.
+#[derive(Clone, Copy)]
+pub(super) struct Keeping<'a> {
+    /// Whether the checks that a membership vouches for count.
+    pub(super) members: bool,
+    /// Whether a finding can be reported; one that cannot hides no other finding of its line.
+    pub(super) reportable: &'a dyn Fn(&TaintFinding) -> bool,
+}
+
+impl Keeping<'_> {
+    pub(super) const ALL: Keeping<'static> = Keeping { members: true, reportable: &|_| true };
 }
 
 /// Like `run_shared`, for the graphs around a file as the engine gives them, shared with the other
-/// files of its dependency component.
+/// files of its dependency component. Only the findings that `reportable` accepts are given.
 #[must_use]
 pub fn run_viewed(
     graphs: &[ControlFlowGraph],
@@ -87,10 +100,12 @@ pub fn run_viewed(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
+    reportable: &dyn Fn(&TaintFinding) -> bool,
 ) -> Vec<TaintFinding> {
-    let found = findings(graphs, related, shared, project, spec, true);
+    let keeping = Keeping { members: true, reportable };
+    let found = findings(graphs, related, shared, project, spec, keeping);
     #[cfg(any(test, feature = "verify-shared"))]
-    verify_slim(graphs, related, shared, project, spec, &found);
+    verify_slim((graphs, related, shared), project, spec, (keeping, &found));
     found
 }
 
@@ -99,18 +114,16 @@ pub fn run_viewed(
 /// it, every summary is computed from the related graphs.
 #[cfg(any(test, feature = "verify-shared"))]
 fn verify_slim(
-    graphs: &[ControlFlowGraph],
-    related: &RelatedGraphs,
-    shared: &FileShared,
+    (graphs, related, shared): (&[ControlFlowGraph], &RelatedGraphs, &FileShared),
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    found: &[TaintFinding],
+    (keeping, found): (Keeping<'_>, &[TaintFinding]),
 ) {
     let Some((path, full)) = shared.full_related() else {
         return;
     };
     let slim = shared.alone(graphs, related);
-    let alone = |(related, shared): (&RelatedGraphs, &FileShared), project| findings(graphs, related, shared, project, spec, true);
+    let alone = |(related, shared): (&RelatedGraphs, &FileShared), project| findings(graphs, related, shared, project, spec, keeping);
     assert!(
         found == alone(full.parts(), project) && alone(slim.parts(), None) == alone(full.parts(), None),
         "the slim related graphs of {path} give other findings than the full ones"
@@ -120,7 +133,7 @@ fn verify_slim(
 /// The findings of the bodies of `graphs` without the checks that a membership vouches for, as
 /// `member_collections` runs them over the whole project.
 pub(super) fn run_without_members(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::default(), &FileShared::default(), None, spec, false)
+    findings(graphs, &RelatedGraphs::default(), &FileShared::default(), None, spec, Keeping { members: false, ..Keeping::ALL })
 }
 
 fn findings(
@@ -129,23 +142,23 @@ fn findings(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
 ) -> Vec<TaintFinding> {
     if project.is_some_and(|project| !project.may_find_in(graphs, shared.own_sites(graphs), spec)) {
         #[cfg(any(test, feature = "verify-shared"))]
         assert!(
-            found_in(graphs, related, shared, project, spec, members).is_empty(),
+            found_in(graphs, related, shared, project, spec, keeping).is_empty(),
             "a file whose own sites admit no finding has one"
         );
         return Vec::new();
     }
     let near = project.and_then(|project| shared.near(graphs, related, project));
-    let found = found_with(graphs, related, shared, project, spec, members, near);
+    let found = found_with(graphs, related, shared, project, spec, keeping, near);
     #[cfg(any(test, feature = "verify-shared"))]
     if near.is_some() {
         assert_eq!(
             found,
-            found_in(graphs, related, shared, project, spec, members),
+            found_in(graphs, related, shared, project, spec, keeping),
             "the methods near a file give it other findings than every method it reaches"
         );
     }
@@ -160,9 +173,9 @@ fn found_in(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
 ) -> Vec<TaintFinding> {
-    found_with(graphs, related, shared, project, spec, members, None)
+    found_with(graphs, related, shared, project, spec, keeping, None)
 }
 
 /// The findings of a file, reading the methods of `near`, or without it every method it reaches.
@@ -172,7 +185,7 @@ fn found_with(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
     near: Option<Reached<'_>>,
 ) -> Vec<TaintFinding> {
     let flowing = project.filter(|project| project.follows_flows());
@@ -180,14 +193,14 @@ fn found_with(
         return Vec::new();
     }
     let Some(near) = near else {
-        return found_from(graphs, spec, flowing, prepare_with(graphs, related, shared, project, spec, members));
+        return found_from(graphs, spec, flowing, prepare_with(graphs, related, shared, project, spec, keeping.members), keeping.reportable);
     };
-    let from = |reached| found_from(graphs, spec, flowing, prepare_from(graphs, related, shared, project, spec, members, reached));
+    let from = |reached| found_from(graphs, spec, flowing, prepare_from(graphs, related, shared, project, spec, keeping.members, reached), keeping.reportable);
     if from(Reached { cleaning: false, ..near }).is_empty() { Vec::new() } else { from(near) }
 }
 
 /// The findings of the graphs of a file with the preparation of a rule.
-fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&ProjectSummaries>, prepared: Prepared) -> Vec<TaintFinding> {
+fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&ProjectSummaries>, prepared: Prepared, reportable: &dyn Fn(&TaintFinding) -> bool) -> Vec<TaintFinding> {
     let Prepared { own, spec: effective, fields } = prepared;
     let run_spec = match flowing {
         Some(_) if !fields.is_empty() => Cow::Owned(fields::with_statics(&effective, &fields)),
@@ -196,10 +209,11 @@ fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&Pr
     let mut found: Vec<TaintFinding> = own
         .iter()
         .flat_map(|graph| analysis::run(graph, &fields::spec_for(graph, &run_spec, &fields)))
+        .filter(|finding| reportable(finding))
         .collect();
     if let Some(project) = flowing {
         let mut reported: BTreeSet<usize> = found.iter().map(|finding| finding.sink.span.start_line()).collect();
-        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, &mut reported));
+        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, callers::Reporting { reported: &mut reported, reportable }));
     }
     found
 }
@@ -741,7 +755,7 @@ pub(super) mod tests {
 
     fn found_unverified(own: &[ControlFlowGraph], related: &RelatedGraphs, shared: &FileShared, project: Option<&ProjectSummaries>, spec: &TaintSpec) -> Vec<TaintFinding> {
         let admitted = project.is_none_or(|project| project.may_find_in(own, shared.own_sites(own), spec));
-        if admitted { found_in(own, related, shared, project, spec, true) } else { Vec::new() }
+        if admitted { found_in(own, related, shared, project, spec, Keeping::ALL) } else { Vec::new() }
     }
 
     /// A method whose call of `source` is the argument of its call of `sink`.

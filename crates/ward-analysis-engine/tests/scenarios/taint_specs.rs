@@ -216,6 +216,7 @@ fn root() -> SyntaxNode {
 
 fn views() -> UnitViews {
     UnitViews {
+        types: None,
         flow: Some(FlowView {
             graphs: vec![direct(DIRECT)],
             ..FlowView::default()

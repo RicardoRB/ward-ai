@@ -6,7 +6,7 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore, ProjectSummaries, TaintSpec, run_viewed};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore, ProjectSummaries, TaintFinding, TaintSpec, run_viewed};
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
@@ -31,6 +31,7 @@ pub struct TaintCheck {
     server_only: bool,
     project_flows: bool,
     certainty: Certainty,
+    identity_text_is_clean: bool,
     /// The project's summaries, one for each pass.
     project: OnceLock<Vec<ProjectSummaries>>,
 }
@@ -53,6 +54,14 @@ impl TaintCheck {
         self
     }
 
+    /// The check that, when `clean` holds, leaves out a value that a sink writes as its identity
+    /// alone (see `TypeFacts::text_is_identity`): an object whose text shows nothing it holds.
+    #[must_use]
+    pub const fn identity_text_is_clean(mut self, clean: bool) -> Self {
+        self.identity_text_is_clean = clean;
+        self
+    }
+
     /// A check over `spec` that reports flows at least as sure as `minimum`.
     #[must_use]
     pub fn new(spec: &TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
@@ -63,6 +72,7 @@ impl TaintCheck {
             server_only: false,
             project_flows: false,
             certainty: Certainty::High,
+            identity_text_is_clean: false,
             project: OnceLock::new(),
         }
     }
@@ -138,7 +148,7 @@ impl RuleCheck for TaintCheck {
     fn matches_viewed(
         &self,
         root: &SyntaxNode,
-        _unit: &SourceUnit,
+        unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
         if self.server_only && is_browser_file(root) {
@@ -147,11 +157,17 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
+        let types = views.types.as_deref().filter(|_| self.identity_text_is_clean);
+        // Asked of the facts only about the arguments that a finding is for.
+        let reportable = |finding: &TaintFinding| {
+            let argument = finding.sink.arguments.get(finding.argument);
+            !types.zip(argument).is_some_and(|(types, argument)| types.text_is_identity(unit, Some(root), *argument))
+        };
         let mut found: Vec<RuleMatch> = self
             .passes
             .iter()
             .enumerate()
-            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec))
+            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec, &reportable))
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {
                 span: Some(finding.sink.span),

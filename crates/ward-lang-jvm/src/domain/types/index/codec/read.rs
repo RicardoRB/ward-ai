@@ -3,6 +3,7 @@ use super::super::entry::{FileEntry, PackageInfo, StoredClass};
 use super::super::wire::{Cursor, Decoded, NotAnEntry};
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
+use crate::domain::types::opaque::Declaration;
 use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
 use std::sync::Arc;
 use ward_analysis_api::domain::types::ConstantValue;
@@ -12,9 +13,10 @@ pub(super) fn entry(body: &str) -> Decoded<FileEntry> {
     let mut reader = Reader { cursor: Cursor::new(body) };
     let names = reader.strings_of()?;
     let classes = reader.list(Reader::stored)?;
+    let declarations = reader.list(declaration)?;
     let package = reader.option(Reader::package)?;
     let asked = reader.list(|reader| Ok((reader.string()?, reader.cursor.flag()?)))?;
-    reader.cursor.at_end().then_some(FileEntry { names, classes, package, asked }).ok_or(NotAnEntry)
+    reader.cursor.at_end().then_some(FileEntry { names, classes, declarations, package, asked }).ok_or(NotAnEntry)
 }
 
 struct Reader<'a> {
@@ -48,6 +50,10 @@ impl Reader<'_> {
     fn strings_of(&mut self) -> Decoded<Vec<String>> {
         self.list(Self::string)
     }
+}
+
+fn declaration(reader: &mut Reader<'_>) -> Decoded<Declaration> {
+    Ok(Declaration { binary: reader.string()?, parent: reader.string()?, name: reader.string()?, textual: reader.cursor.flag()?, unshadowed: reader.strings_of()? })
 }
 
 // The classes and their members.

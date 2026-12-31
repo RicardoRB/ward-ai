@@ -29,6 +29,8 @@ mod demeter_cache;
 mod flow_entries;
 #[path = "support/free_function_sequences.rs"]
 mod free_function_sequences;
+#[path = "support/java_object_text.rs"]
+mod java_object_text;
 #[path = "support/jvm_inputs.rs"]
 mod jvm_inputs;
 #[path = "support/kotlin_parent_edits.rs"]

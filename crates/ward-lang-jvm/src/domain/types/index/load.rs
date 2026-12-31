@@ -4,6 +4,7 @@ use super::digest::sha256;
 use super::codec::{decode, encode};
 use super::entry::{self, FileEntry};
 use super::{Dialect, Frontends, Source};
+use crate::domain::types::opaque;
 use crate::domain::types::classes::JvmLibrary;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -99,7 +100,10 @@ impl<'a> Loader<'a> {
     /// Reads the classes of `file` from its tree and stores the entry of a file with no diagnostics.
     fn classes(&self, file: &File<'_>, parsed: &Parsed, names: &[String], known: &HashSet<&str>) -> FileEntry {
         let exists = |name: &str| known.contains(name) || self.library.exists(name);
-        let entry = entry::read(file.dialect, file.unit.path(), &parsed.tree, names.to_vec(), &exists);
+        let mut entry = entry::read(file.dialect, file.unit.path(), &parsed.tree, names.to_vec(), &exists);
+        if !parsed.clean {
+            opaque::distrust(&mut entry.declarations, file.unit.text());
+        }
         if let Some(cache) = self.cache.filter(|_| parsed.clean) {
             cache.write(&stored_key(self.release, file), &encode(&entry));
         }
