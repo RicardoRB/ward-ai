@@ -41,3 +41,14 @@ final class Reads {
     }
   }
 }
+
+final class Cause {
+  void wraps() {
+    try {
+      parse("");
+      fail();
+    } catch (RuntimeException e) {
+      assertInstanceOf(IOException.class, e.getCause());
+    }
+  }
+}

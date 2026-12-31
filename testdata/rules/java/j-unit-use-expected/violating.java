@@ -18,3 +18,14 @@ final class Unread {
     }
   }
 }
+
+final class TypeOnly {
+  void rejects() {
+    try {
+      parse("");
+      fail();
+    } catch (RuntimeException e) {
+      assertInstanceOf(IllegalArgumentException.class, e);
+    }
+  }
+}
