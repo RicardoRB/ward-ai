@@ -112,6 +112,7 @@ impl ProjectSettings {
             output_type: self.output_type.clone(),
             directory: self.directory.clone(),
             assembly_gaps: Vec::new(),
+            antiforgery_filter: false,
         }
     }
 

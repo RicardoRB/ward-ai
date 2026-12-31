@@ -210,7 +210,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-bit-width"
 kinds = ["expression"]
 shape = [
   "(expression (expression (| (pathInExpression (pathExprSegment #size_of '::' (genericArgs ..))) (pathInExpression .. '::' (pathExprSegment #size_of '::' (genericArgs ..)))) '(' ')') '*' INTEGER_LITERAL/^8(?:_?(?:usize|u32|u64))?$/)",

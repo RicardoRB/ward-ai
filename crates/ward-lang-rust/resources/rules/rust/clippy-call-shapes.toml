@@ -311,7 +311,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-redundant-as-str"
 kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #as_str '(' ')') '.' #as_bytes|is_empty|len '(' ')')",

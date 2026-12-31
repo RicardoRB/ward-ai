@@ -4,7 +4,6 @@ mod arm_types;
 mod arms;
 mod array_commas;
 mod bindings;
-mod boxed_sizes;
 mod condvar;
 mod declared_paths;
 mod values;
@@ -115,9 +114,7 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
-pub use boxed_sizes::large_boxes;
 pub use condvar::beside_condvar;
-pub use derives::conversions_of_copy_types;
 pub use exact_arithmetic::exact_arithmetic;
 pub use float_bounds::float_constant_bounds;
 pub use mixed_branches::mixed_branches;

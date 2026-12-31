@@ -29,3 +29,15 @@ public class Initializers
         Take(new Stack<string>(new List<string> { "Four", "Five" }));
     }
 }
+
+public class Once
+{
+    private static readonly string Joined = string.Join(",", new[] { "a", "b" });
+
+    public static string Text { get; } = string.Concat(new[] { "c", "d" });
+
+    static Once()
+    {
+        System.Console.WriteLine(string.Join(",", new[] { "e", "f" }));
+    }
+}

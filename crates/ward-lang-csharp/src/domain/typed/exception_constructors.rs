@@ -21,11 +21,12 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 /// Whether the class declares the three constructors, or the default one with no other declared.
+/// Their access is not asked: a class may restrict who makes its exceptions.
 fn has_all(decl: &TypeDecl<'_>) -> bool {
     let shapes: Vec<Vec<String>> = decl
         .members
         .iter()
-        .filter(|m| m.body.kind == "constructor_declaration" && (m.mods.contains("public") || (decl.mods.contains("abstract") && m.mods.contains("protected"))))
+        .filter(|m| m.body.kind == "constructor_declaration" && !m.mods.contains("static"))
         .map(|m| parameter_types(m.body))
         .collect();
     let any_declared = decl.members.iter().any(|m| m.body.kind == "constructor_declaration" && !m.mods.contains("static"));

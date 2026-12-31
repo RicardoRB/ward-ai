@@ -78,7 +78,8 @@ A sanitizer's result is clean, and a read inside its argument is clean too:
 - For `ward:java/log-forging`, an object that is logged as a whole and writes only its class name and hash, such as
   `log.info("{}", order)`. The declared type must be a class of the project, neither it, a superclass nor a subclass may
   declare `toString()`, and their annotations must be ones Ward knows to generate none (JPA, Jackson, Spring stereotypes
-  and `@Validated`, and the Lombok ones other than `@Data`, `@Value` and `@ToString`). Interfaces, records, enums,
+  and `@Validated`, and the Lombok ones other than `@Data`, `@Value` and `@ToString`). The Jackson annotations that may
+  choose another class (`@JsonTypeInfo`, `@JsonSubTypes`, `@JsonDeserialize`) prove nothing. Interfaces, records, enums,
   libraries' classes, collections, arrays, concatenation and `String.valueOf` are reported as before, and so is every
   object when no JDK is available. A file with a syntax error makes every class it names unproven unless the class is
   `final`; a subclass in an excluded or generated file, or one written in Groovy or Scala, is not seen. A JSON log layout that writes the fields of an object is not considered.

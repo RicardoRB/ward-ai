@@ -567,7 +567,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-ok-expect"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #ok '('  ')') '.' #expect '(' .. ')')",

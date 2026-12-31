@@ -346,3 +346,27 @@ class Nested {
     log.info("{}", d);
   }
 }
+
+// The reader may build another class than the declared one, and that one may write its content.
+@com.fasterxml.jackson.annotation.JsonTypeInfo(use = com.fasterxml.jackson.annotation.JsonTypeInfo.Id.CLASS)
+class Chosen {
+  String name;
+}
+
+@com.fasterxml.jackson.annotation.JsonSubTypes({})
+class Listed {
+  String name;
+}
+
+@com.fasterxml.jackson.databind.annotation.JsonDeserialize(as = Object.class)
+class Replaced {
+  String name;
+}
+
+class Polymorphic {
+  void read(@RequestBody Chosen a, @RequestBody Listed b, @RequestBody Replaced c, Logger log) {
+    log.info("{}", a);
+    log.info("{}", b);
+    log.info("{}", c);
+  }
+}

@@ -154,3 +154,15 @@ class Box {
     log.info("{}", body);
   }
 }
+
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+@com.fasterxml.jackson.databind.annotation.JsonSerialize
+class Shipped {
+  String name;
+}
+
+class ShippedLog {
+  void read(@org.springframework.web.bind.annotation.RequestBody Shipped shipped, org.slf4j.Logger log) {
+    log.info("{}", shipped);
+  }
+}

@@ -97,7 +97,7 @@ impl JavaTypeFacts {
         let typed = self.typed(project, unit, &file, tree);
         let Some(typed) = typed.as_ref() else { return false };
         let Some(JType::Class { name, .. }) = typed.typer.expressions.get(&typer::key(&span)).and_then(|found| found.ty.as_ref()) else { return false };
-        project.index.declarations.opaque(&typed.typer.classes, name)
+        project.index.opaque.contains(name)
     }
 
     fn typed(&self, project: &Project, unit: &SourceUnit, file: &Indexed<'_>, given: Option<&SyntaxNode>) -> Arc<Option<TypedUnit>> {

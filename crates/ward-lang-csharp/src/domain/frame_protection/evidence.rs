@@ -6,7 +6,7 @@ use super::chain::{Chain, Link, sole_chain, type_name};
 use super::content::is_written;
 use super::objects::Objects;
 use super::summary::{Serving, Summary};
-use super::tables::{PAGE_BASES, PAGE_CALLS, PAGE_TYPES, STATIC_CALLS, VIEW_HELPERS};
+use super::tables::{OF_VIEWS, PAGE_BASES, PAGE_CALLS, PAGE_TYPES, STATIC_CALLS, VIEW_HELPERS};
 use super::values::Values;
 use super::{development, pipeline, response};
 use crate::domain::syntax::{child, children, has_token, is_assignment};
@@ -51,12 +51,12 @@ impl Reader<'_> {
 
     fn node(&mut self, node: &SyntaxNode, compared: bool) {
         match node.kind.as_str() {
-            "class_base" => self.found.serves(Serving::Page, names_page_base(node)),
+            "class_base" => self.found.serves_other_page(names_page_base(node)),
             "Simple_Identifier" => identifier(node, &mut self.found),
             "expression" if is_assignment(node) => self.assignment(node),
             "object_creation_expression" | "array_creation_expression" => self.found.serves(Serving::Doubt, response::unwritten_result(self.values, node)),
             "member_initializer" | "element_initializer" => self.found.serves(Serving::Doubt, node.children.iter().any(|part| pipeline::is_application(self.objects, part))),
-            kind if node.children.is_empty() && kind.contains("String") && !compared => self.found.serves(Serving::Page, is_html(node)),
+            kind if node.children.is_empty() && kind.contains("String") && !compared => self.found.serves_other_page(is_html(node)),
             _ => {}
         }
     }
@@ -88,7 +88,7 @@ impl Reader<'_> {
 
     fn chain(&mut self, chain: &Chain, compared: bool) {
         calls(chain, &mut self.found);
-        self.found.serves(Serving::Page, names_html(chain, compared));
+        self.found.serves_other_page(names_html(chain, compared));
         self.found.serves(Serving::Doubt, response::unwritten_argument(self.values, chain));
         self.scope.writes |= response::writes_raw(self.objects, chain);
         pipeline::calls(self.objects, chain, &mut self.found);
@@ -125,7 +125,9 @@ impl Reader<'_> {
 fn calls(chain: &Chain, found: &mut Summary) {
     for (at, method, _) in chain.calls() {
         let method = method.as_str();
-        found.serves(Serving::Page, PAGE_CALLS.contains(&method) || (at == 0 && VIEW_HELPERS.contains(&method)));
+        let page = PAGE_CALLS.contains(&method) || (at == 0 && VIEW_HELPERS.contains(&method));
+        found.serves(Serving::Page, page);
+        found.other_page |= page && !OF_VIEWS.contains(&method);
         found.serves(Serving::Files, STATIC_CALLS.contains(&method));
         // a content type looked up from a file name may be HTML
         found.serves(Serving::Doubt, method == "TryGetContentType");
@@ -144,7 +146,7 @@ fn names_page_base(node: &SyntaxNode) -> bool {
 
 fn identifier(node: &SyntaxNode, found: &mut Summary) {
     let name = node.fields.get("text").map_or("", String::as_str);
-    found.serves(Serving::Page, PAGE_TYPES.contains(&name));
+    found.serves_other_page(PAGE_TYPES.contains(&name));
     found.serves(Serving::Doubt, name == "FileExtensionContentTypeProvider");
 }
 

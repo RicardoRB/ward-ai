@@ -82,11 +82,48 @@ fn counts(reported: &str) -> bool {
     })
 }
 
-/// Whether the value, without spaces, is `….ToList()`, `await ….ToListAsync(…)` or `new List<…>…`.
+/// Whether the value, without spaces, is `….ToList()`, `await ….ToListAsync(…)`, with or without
+/// `ConfigureAwait`, or `new List<…>…` with nothing called on what it creates.
 fn builds_a_list(value: &str) -> bool {
+    let value = [".ConfigureAwait(false)", ".ConfigureAwait(true)"].iter().find_map(|end| value.strip_suffix(end)).unwrap_or(value);
     value.ends_with(".ToList()")
         || value.starts_with("await") && value.rsplit_once(".ToListAsync(").is_some_and(|(_, rest)| closes_the_call(rest))
-        || value.strip_prefix("new").is_some_and(|created| created.starts_with("List<"))
+        || value.strip_prefix("newList<").is_some_and(ends_with_the_creation)
+}
+
+/// Whether `rest`, what follows `new List<`, ends with the type argument, the call and the
+/// initializer: nothing is done with the list created.
+fn ends_with_the_creation(rest: &str) -> bool {
+    let mut angles = 1_usize;
+    let after = rest.char_indices().find_map(|(at, c)| {
+        angles = match c {
+            '<' => angles + 1,
+            '>' => angles - 1,
+            _ => angles,
+        };
+        (angles == 0).then(|| &rest[at + 1..])
+    });
+    after.and_then(|after| past_the_group(after, '(', ')')).and_then(|after| past_the_group(after, '{', '}')).is_some_and(str::is_empty)
+}
+
+/// `text` without the bracketed group it starts with, if it starts with one; none when the group
+/// does not close.
+fn past_the_group(text: &str, open: char, close: char) -> Option<&str> {
+    if !text.starts_with(open) {
+        return Some(text);
+    }
+    let mut depth = 0_usize;
+    for (at, c) in text.char_indices() {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(&text[at + 1..]);
+            }
+        }
+    }
+    None
 }
 
 /// Whether the last `)` of `rest` is the first that closes nothing opened in it.
