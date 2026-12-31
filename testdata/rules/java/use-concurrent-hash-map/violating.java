@@ -1276,3 +1276,50 @@ class Held {
         return held.get(key);
     }
 }
+
+class Checked {
+    private static volatile Checked only;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Checked() {
+    }
+
+    static Checked of() {
+        if (only == null) {
+            synchronized (Checked.class) {
+                if (only == null) {
+                    only = new Checked();
+                }
+            }
+        }
+        return only;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Quiet {
+    private static final Quiet ONE = new Quiet();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Quiet() {
+    }
+
+    static Quiet one() {
+        return ONE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

@@ -602,3 +602,99 @@ class Linked {
         return held.get(key);
     }
 }
+
+class Empty {
+    private static final Empty EMPTY = new Empty();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Empty() {
+    }
+
+    static Empty create() {
+        return new Empty();
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Generic<T> {
+    private static final Generic<Object> EMPTY = new Generic<>();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Generic() {
+    }
+
+    static <T> Generic<T> create() {
+        return new Generic<>();
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Built {
+    public static final Built DEFAULT = builder().build();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Built(Builder from) {
+    }
+
+    static Builder builder() {
+        return new Builder();
+    }
+
+    static class Builder {
+        Built build() {
+            return new Built(this);
+        }
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Colour {
+    static final Colour RED = new Colour();
+    static final Colour BLUE = new Colour();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Colour() {
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Defaults {
+    public static final Defaults DEFAULTS = new Defaults();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

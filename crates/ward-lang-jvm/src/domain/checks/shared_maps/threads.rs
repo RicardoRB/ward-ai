@@ -40,16 +40,63 @@ pub(super) fn shown(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
         || is_one_object(field, subject)
 }
 
+/// The names of the static field or method that gives the one object of a class.
+const ONE_OBJECT_FIELDS: [&str; 2] = ["instance", "singleton"];
+const ONE_OBJECT_METHODS: [&str; 3] = ["getInstance", "instance", "get"];
+
 /// Whether the class that declares the field has one object for the whole program: an enum, or a
-/// class that a static field of the file keeps and whose constructors, if it writes any, are private.
+/// class that the file creates once, for a static field of its own type. When it writes no
+/// constructor, other files can create it too, so a name has to say that it has one object.
 fn is_one_object(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
     let Some(declaration) = declaration_of(field, subject) else { return false };
     if declaration.kind == "enumDeclaration" {
         return true;
     }
     let class = name(declaration);
-    let kept = |member: &SyntaxNode| static_field(member).and_then(|field| kid(field, "typeType")).is_some_and(|ty| simple_type(&text(ty)) == class);
-    subject.bodies.first().is_some_and(|outer| all_descendants(outer).into_iter().any(kept)) && !kids(subject.body, "classBodyDeclaration").into_iter().any(open_constructor)
+    let (Some(file), Some(outer)) = (field.ancestors.first(), subject.bodies.first()) else { return false };
+    let kept: Vec<&SyntaxNode> = all_descendants(outer).into_iter().filter_map(static_field).filter(|field| keeps_new(field, &class)).collect();
+    if kept.is_empty() || all_descendants(file).into_iter().filter(|node| creates(node, &class)).count() > 1 {
+        return false;
+    }
+    let members = kids(subject.body, "classBodyDeclaration");
+    let constructors: Vec<_> = members.iter().filter(|member| is_constructor(member)).collect();
+    if constructors.is_empty() {
+        kept.into_iter().any(is_named_one_object) || members.iter().any(|member| gives_one_object(member, &class))
+    } else {
+        constructors.into_iter().all(|member| has_modifier(member, "private"))
+    }
+}
+
+/// Whether the static field has the type of the class and starts empty or from `new` of it.
+fn keeps_new(field: &SyntaxNode, class: &str) -> bool {
+    kid(field, "typeType").is_some_and(|ty| simple_type(&text(ty)) == class)
+        && declarators(field).into_iter().all(|declarator| {
+            kid(declarator, "variableInitializer")
+                .is_none_or(|value| kid(value, "expression").is_some_and(|value| text(value) == "null" || value.children.iter().any(|part| creates(part, class))))
+        })
+}
+
+fn declarators(field: &SyntaxNode) -> Vec<&SyntaxNode> {
+    kid(field, "variableDeclarators").map(|list| kids(list, "variableDeclarator")).unwrap_or_default()
+}
+
+/// Whether the node is what follows `new` in the creation of an object of the class.
+fn creates(node: &SyntaxNode, class: &str) -> bool {
+    node.kind == "creator" && kid(node, "createdName").is_some_and(|created| simple_type(&text(created)) == class)
+}
+
+fn is_named_one_object(field: &SyntaxNode) -> bool {
+    declarators(field)
+        .into_iter()
+        .filter_map(|declarator| kid(declarator, "variableDeclaratorId").map(name))
+        .any(|written| ONE_OBJECT_FIELDS.contains(&written.to_lowercase().as_str()))
+}
+
+/// Whether the member is a static method such as `getInstance` that returns the class.
+fn gives_one_object(member: &SyntaxNode, class: &str) -> bool {
+    kid(member, "memberDeclaration").and_then(|m| kid(m, "methodDeclaration")).is_some_and(|method| {
+        ONE_OBJECT_METHODS.contains(&name(method).as_str()) && kid(method, "typeTypeOrVoid").is_some_and(|ty| simple_type(&text(ty)) == class)
+    }) && has_modifier(member, "static")
 }
 
 /// The field that a member of a class declares with `static`.
@@ -58,8 +105,8 @@ fn static_field(member: &SyntaxNode) -> Option<&SyntaxNode> {
     has_modifier(member, "static").then_some(field)
 }
 
-fn open_constructor(member: &SyntaxNode) -> bool {
-    kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some()) && !has_modifier(member, "private")
+fn is_constructor(member: &SyntaxNode) -> bool {
+    kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some())
 }
 
 fn has_modifier(member: &SyntaxNode, written: &str) -> bool {
