@@ -17,6 +17,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `ward:swift/redundant-public-accessibility` no longer reports the targets of a library product, or a declaration that
+  stays public for another: one its interface writes, a witness, an override or what inlinable code uses (#1414).
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
   low certainty. Such a finding needs a Java installation (#1414).
 - `no-base-to-string` no longer reports a value a tagged template receives, which nothing turns into text there;

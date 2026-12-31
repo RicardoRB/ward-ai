@@ -1,9 +1,5 @@
 //! The dependency analysis of Swift files: each file belongs to the module of the package or Xcode
 //! target that owns it, as `SwiftLayouts` and `SwiftDependencyAdapters` read the project.
-mod manifest;
-mod plist;
-mod xcode;
-
 use crate::application::analysis::DependencyAdapters;
 use std::collections::BTreeMap;
 use std::fs;
@@ -11,12 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_lang_swift::domain::dependency::{SwiftModuleResolver, SwiftProjectLayout, SwiftTarget};
+use ward_lang_swift::domain::dependency::{SwiftModuleResolver, SwiftProjectLayout};
+pub use ward_lang_swift::domain::layout::{LAYOUT_FILES, layout_of};
+use ward_lang_swift::domain::layout::{MANIFEST, PROJECT_FILE};
 use ward_lang_swift::domain::summary::SwiftFileSummarizer;
-
-const MANIFEST: &str = "Package.swift";
-const PROJECT_FILE: &str = "project.pbxproj";
-const GENERATED_FOLDERS: [&str; 5] = [".build", ".ward", "DerivedData", "Pods", "Carthage"];
 
 /// The Swift dependency support of a project with a package manifest or an Xcode project.
 pub struct SwiftDependencyAdapters;
@@ -42,9 +36,6 @@ fn is_swift_project(root: &Path) -> bool {
     root.join(MANIFEST).is_file() || !xcode_projects(root).is_empty()
 }
 
-/// The names of the files the layout reads, for the type facts' project files.
-pub const LAYOUT_FILES: [&str; 2] = [MANIFEST, PROJECT_FILE];
-
 /// The targets of the package manifest and of every Xcode project at `root`.
 fn read_layout(root: &Path) -> SwiftProjectLayout {
     let mut files = BTreeMap::new();
@@ -58,40 +49,6 @@ fn read_layout(root: &Path) -> SwiftProjectLayout {
         }
     }
     layout_of(&files)
-}
-
-/// The layout of a project from its files by path: the root `Package.swift` and the
-/// `project.pbxproj` of each Xcode project at the root, in path order.
-#[must_use]
-pub fn layout_of(files: &BTreeMap<String, String>) -> SwiftProjectLayout {
-    let mut targets = files.get(MANIFEST).map(|text| package_targets(text)).unwrap_or_default();
-    for (path, text) in files {
-        let at_root = path.strip_suffix(&format!("/{PROJECT_FILE}")).is_some_and(|bundle| bundle.ends_with(".xcodeproj") && !bundle.contains('/'));
-        if at_root {
-            targets.extend(xcode_targets(text));
-        }
-    }
-    SwiftProjectLayout::new(targets.into_iter().map(ownable).collect())
-}
-
-/// A target without the generated folders, whose files are no module's.
-fn ownable(mut target: SwiftTarget) -> SwiftTarget {
-    target.directories.retain(|directory| !directory.split('/').any(|part| GENERATED_FOLDERS.contains(&part)));
-    target
-}
-
-fn package_targets(text: &str) -> Vec<SwiftTarget> {
-    manifest::read(text).unwrap_or_else(|| {
-        log::warn!("event=swift-layout outcome=computed-manifest");
-        Vec::new()
-    })
-}
-
-fn xcode_targets(text: &str) -> Vec<SwiftTarget> {
-    xcode::read(text).unwrap_or_else(|_| {
-        log::warn!("event=swift-layout outcome=unreadable-xcode-project");
-        Vec::new()
-    })
 }
 
 fn xcode_projects(root: &Path) -> Vec<PathBuf> {

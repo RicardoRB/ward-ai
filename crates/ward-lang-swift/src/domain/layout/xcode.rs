@@ -2,7 +2,7 @@
 //! `XcodeProjectTargets` and `XcodeTargetDirectories` read them.
 use super::plist::{self, Value};
 use std::collections::HashMap;
-use ward_lang_swift::domain::dependency::SwiftTarget;
+use super::SwiftTarget;
 
 /// The targets of the `project.pbxproj` text, or why it could not be read.
 pub(super) fn read(pbxproj: &str) -> Result<Vec<SwiftTarget>, String> {

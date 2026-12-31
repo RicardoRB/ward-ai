@@ -2,6 +2,9 @@
 //! `SwiftMemberDeclarations` and `SwiftUseScan`) writes it: imported modules and spelled names,
 //! declared types, plain functions and stored properties, public declarations, and the names the
 //! file reads and assigns. A name read in an inheritance clause counts as `conformance:<name>`.
+mod interface;
+
+use crate::domain::layout::{MANIFEST, library_directories};
 use crate::domain::checks::trees::{Utf8Offsets, compact, descendants, text_of};
 use crate::domain::scopes::expressions::{assignment, interpolated_operators, interpolated_words, plain_name};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -101,6 +104,10 @@ impl FileSummarizer for SwiftFileSummarizer {
         collect_assignments(tree, &mut excluded, &mut assigned);
         let mut used = found.fixed_names.clone();
         collect_uses(tree, &excluded, &mut used, false);
+        used.extend(interface::facts(tree));
+        if unit.path() == MANIFEST {
+            used.extend(library_directories(unit.text()).into_iter().map(|directory| format!("library:{directory}")));
+        }
         let mut summary = FileSummary::declarations(unit.path(), exports, imports, declared);
         summary.used_names = used;
         summary.assigned_names = assigned;

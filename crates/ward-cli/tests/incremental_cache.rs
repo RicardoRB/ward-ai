@@ -41,6 +41,8 @@ mod kotlin_parent_edits;
 mod method_edits;
 #[path = "incremental_cache/methods.rs"]
 mod methods;
+#[path = "incremental_cache/swift_accessibility.rs"]
+mod swift_accessibility;
 #[path = "support/jvm_index_cases.rs"]
 mod jvm_index_cases;
 #[path = "support/jvm_index_edits.rs"]

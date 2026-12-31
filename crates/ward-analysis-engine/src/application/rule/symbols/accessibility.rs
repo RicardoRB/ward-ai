@@ -1,6 +1,10 @@
 //! `ward:swift/redundant-public-accessibility`, as `SwiftModuleAccessibility` finds it: a public or
-//! open declaration that only files of its own module spell, so it can be internal. A file with no
-//! module (no target owns it) is never reported.
+//! open declaration that only files of its own module spell, so it can be internal. A declaration
+//! stays public when the interface of one that stays public needs it, when it may be the witness of
+//! a conformance or override a member, when something that spells no Swift name calls it, and when
+//! its module is part of a library product, whose users are not in the project. A file with no
+//! module is never reported.
+use super::interface::Interface;
 use crate::domain::rule::RuleDefinition;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, FileSummary, FindingDetail, Symbol};
@@ -33,20 +37,33 @@ pub(super) fn findings(
             users.entry(name.to_owned()).or_default().push(&summary.path);
         }
     }
-    let mut findings = Vec::new();
-    for summary in swift {
+    let interface = Interface::of(&swift);
+    let outside = |declaring: &str, name: &str| {
+        module_of(declaring).is_some_and(|module| {
+            users.get(name).into_iter().flatten().any(|path| *path != declaring && module_of(path) != Some(module.clone()))
+        })
+    };
+    let mut candidates = Vec::new();
+    for summary in &swift {
         let Some(module) = module_of(&summary.path) else {
             continue;
         };
+        if interface.published(&summary.path) {
+            continue;
+        }
         for symbol in &summary.exports {
             let only_here = symbol.kind.starts_with(PUBLIC_KIND_PREFIX)
                 && only_in_module(&summary.path, &module, last_component(&symbol.name), &users, module_of);
-            if only_here {
-                findings.extend(finding(rule, &summary.path, &module, symbol));
+            if only_here && !interface.pinned(&summary.path, symbol) {
+                candidates.push((summary.path.as_str(), module.clone(), symbol));
             }
         }
     }
-    findings
+    interface
+        .internal(candidates, &outside)
+        .into_iter()
+        .filter_map(|(path, module, symbol)| finding(rule, path, &module, symbol))
+        .collect()
 }
 
 fn only_in_module(
@@ -60,7 +77,7 @@ fn only_in_module(
     !others.is_empty() && others.iter().all(|path| module_of(path).as_deref() == Some(module))
 }
 
-fn last_component(qualified: &str) -> &str {
+pub(super) fn last_component(qualified: &str) -> &str {
     qualified.rsplit('.').next().unwrap_or(qualified)
 }
 
