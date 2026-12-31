@@ -15,3 +15,13 @@ impl Holder {
 fn run() -> u32 {
     _helper() + _LIMIT + Holder::_inner()
 }
+
+mod config {
+    pub const _DEPTH: u32 = 1;
+}
+
+use crate::support;
+
+fn more() -> u32 {
+    config::_DEPTH + support::_value() + crate::_helper_two() + _named_mode()
+}

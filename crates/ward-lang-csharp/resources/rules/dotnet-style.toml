@@ -193,13 +193,13 @@ message = "the body of this statement needs braces"
 [[rules]]
 id = "ward:csharp/file-scoped-namespace"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "file-scoped-namespace"
 kinds = ["namespace_declaration"]
 message = "use a file-scoped namespace"
 '''

@@ -10,3 +10,10 @@ pub struct Flag {
 pub fn described() -> &'static str {
     "on: Mutex<bool>"
 }
+
+struct Gate {
+    open: std::sync::Mutex<bool>,
+    changed: std::sync::Condvar,
+}
+
+fn waits(pair: &(Mutex<bool>, Condvar)) {}

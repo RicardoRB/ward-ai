@@ -3,3 +3,16 @@ fn spin(ready: bool) {
     work();
   }
 }
+
+fn watched(ready: bool) {
+  while ready {
+    log!("waiting {}", ready);
+  }
+}
+
+fn shadowed(running: bool) {
+  while running {
+    let running = poll();
+    see(running);
+  }
+}

@@ -8,3 +8,13 @@ final class Locals {
     return local;
   }
 }
+
+final class Unnamed {
+  void run(java.util.List<String> xs) {
+    int _ = 1;
+    final int _ = 2;
+    for (String _ : xs) {
+      int _ = 3;
+    }
+  }
+}

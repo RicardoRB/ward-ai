@@ -4,3 +4,10 @@ class V {
   public int b;
   int c;
 }
+
+class Outer {
+  /** Documented. */
+  public static class Member {
+    public int undocumented;
+  }
+}

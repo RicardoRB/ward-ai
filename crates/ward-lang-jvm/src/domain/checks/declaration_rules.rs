@@ -169,10 +169,14 @@ fn takes_string_array(method: &SyntaxNode) -> bool {
     matches!(types.as_slice(), [only] if matches!(only.as_str(), "String[]" | "String..." | "java.lang.String[]" | "java.lang.String..."))
 }
 
-/// A `main(String[])` that returns something is never a launch method. One that returns nothing
-/// but is not `public static` is one only from Java 25, so it is reported with low certainty.
-pub fn incorrect_main_method() -> FindBoxed {
-    Box::new(|root, _| {
+/// The first release whose launcher runs a `main` that is not `public static`; 21 to 24 do so only
+/// with preview features, so nothing is said of them.
+const PREVIEW_MAIN: usize = 21;
+
+/// A `main(String[])` that returns something or is private is no launch method under any release.
+/// One that is only not `public static` is one for a project known to run on a release before 21.
+pub fn incorrect_main_method(release: usize) -> FindBoxed {
+    Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "classDeclaration") {
             for member in members_of(visit.node) {
@@ -180,14 +184,13 @@ pub fn incorrect_main_method() -> FindBoxed {
                 if method.kind != "methodDeclaration" || name(method) != "main" || !takes_string_array(method) {
                     continue;
                 }
-                let place = kid(method, "identifier").unwrap_or(method).span;
                 let returns = kid(method, "typeTypeOrVoid").map(text).unwrap_or_default();
                 let modifiers = holder_modifiers(member.holder);
-                let launchable = ["public", "static"].iter().all(|m| modifiers.iter().any(|x| x == m));
-                if returns != "void" {
-                    hits.push(Hit::at(place));
-                } else if !launchable {
-                    hits.push(Hit::at(place).low());
+                let has = |word: &str| modifiers.iter().any(|x| x == word);
+                let never = returns != "void" || has("private");
+                let too_early = release > 0 && release < PREVIEW_MAIN && !(has("public") && has("static"));
+                if never || too_early {
+                    hits.push(Hit::at(kid(method, "identifier").unwrap_or(method).span));
                 }
             }
         }

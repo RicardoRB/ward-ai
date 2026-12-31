@@ -20,7 +20,71 @@ struct Holder<'a> {
 
 /// Whether the field of `visit` holds state of its own object, which a static field could not.
 pub fn holds_object_state(visit: &Visit<'_>) -> bool {
-    names_type_variable(visit) || first_values(visit).iter().any(|value| reads_the_object(visit, value))
+    names_type_variable(visit) || first_values(visit).iter().any(|value| reads_the_object(visit, value)) || filled_by_methods(visit)
+}
+
+/// The methods that put something into a container.
+const FILLS: [&str; 10] = ["add", "addFirst", "addLast", "put", "putIfAbsent", "push", "offer", "compute", "computeIfAbsent", "merge"];
+
+/// Whether the methods of the class put entries into the value the field holds for a thread, or set
+/// it from the object: a static field would mix what the objects put there.
+fn filled_by_methods(visit: &Visit<'_>) -> bool {
+    let Some(holder) = holder(visit) else { return false };
+    let fields: Vec<String> = descendants(visit.node, "variableDeclaratorId").into_iter().map(name).collect();
+    visits(holder.body, &|k| k == "expression").into_iter().any(|mut found| {
+        let [receiver, dot, call] = found.node.children.as_slice() else { return false };
+        if dot.kind != "'.'" || call.kind != "methodCall" {
+            return false;
+        }
+        let mut ancestors = holder.path[..holder.path.len() - 1].to_vec();
+        ancestors.append(&mut found.ancestors);
+        let at = Visit { node: found.node, ancestors };
+        let called = name(call);
+        (FILLS.contains(&called.as_str()) && held_value(&at, receiver, &fields) && !cleared_before(&at, receiver))
+            || (called == "set" && is_field(&text(receiver), &fields) && sets_from_object(visit, &at, call))
+    })
+}
+
+/// Whether the method empties the value before it fills it, so it is a scratch value that keeps
+/// nothing for the object.
+fn cleared_before(fill: &Visit<'_>, receiver: &SyntaxNode) -> bool {
+    let Some(method) = fill.ancestors.iter().rev().find(|a| a.kind == "methodDeclaration") else { return false };
+    let written = text(receiver);
+    visits(method, &|k| k == "expression").into_iter().any(|found| {
+        let [held, dot, call] = found.node.children.as_slice() else { return false };
+        dot.kind == "'.'"
+            && call.kind == "methodCall"
+            && name(call) == "clear"
+            && text(held) == written
+            && found.node.span.start_offset() < fill.node.span.start_offset()
+    })
+}
+
+fn is_field(written: &str, fields: &[String]) -> bool {
+    let field = written.strip_prefix("this.").unwrap_or(written);
+    fields.iter().any(|f| f == field)
+}
+
+fn gets_field(written: &str, fields: &[String]) -> bool {
+    written.split_once(".get()").is_some_and(|(receiver, _)| is_field(receiver, fields))
+}
+
+/// Whether the expression is what the field holds: `field.get()`, or a local given it.
+fn held_value(at: &Visit<'_>, expression: &SyntaxNode, fields: &[String]) -> bool {
+    let written = text(expression);
+    if gets_field(&written, fields) {
+        return true;
+    }
+    matches!(resolve(at, &written), Some(Binding::Local { value: Some(value), .. }) if gets_field(&text(value), fields))
+}
+
+fn sets_from_object<'a>(field: &Visit<'a>, at: &Visit<'a>, call: &'a SyntaxNode) -> bool {
+    visits(call, &|k| k == "expression").into_iter().any(|mut value| {
+        let mut ancestors = at.ancestors.clone();
+        ancestors.push(at.node);
+        ancestors.append(&mut value.ancestors);
+        reads_the_object(field, &Visit { node: value.node, ancestors })
+    })
 }
 
 /// Whether the written type uses a type variable of an enclosing class.

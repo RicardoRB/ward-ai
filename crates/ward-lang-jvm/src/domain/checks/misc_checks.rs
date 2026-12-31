@@ -1,5 +1,6 @@
 //! Checks of format templates, log messages and conditionals passed to varargs methods.
 use super::call_match::{call_arguments, need};
+use super::scope::{assigned, library_type, referred};
 use super::support::{Hit, TypedHitFind};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -138,9 +139,11 @@ pub fn log_need() -> FactNeed {
 /// An SLF4J or Log4j call whose `{}` count differs from its arguments; `{value}` says both.
 pub fn invalid_log_message_format() -> TypedHitFind {
     Box::new(|root, types| {
-        expressions(root)
+        visits(root, &|k| k == EXPRESSION)
             .into_iter()
-            .filter_map(|call| log_mismatch(call, types))
+            .filter_map(|visit| {
+                log_mismatch(visit.node, types, || on_formatter(root, &visit.ancestors, visit.node))
+            })
             .collect()
     })
 }
@@ -155,7 +158,102 @@ fn is_log(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     })
 }
 
-fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<Hit> {
+/// Whether the call is on a variable or field that is declared with a logger of
+/// `LogManager.getFormatterLogger` and assigned nothing else.
+fn on_formatter(root: &SyntaxNode, ancestors: &[&SyntaxNode], call: &SyntaxNode) -> bool {
+    let Some(receiver) = call.children.first().filter(|c| c.kind == EXPRESSION) else {
+        return false;
+    };
+    let Some(found) = referred(root, ancestors, receiver) else {
+        return false;
+    };
+    let Some(value) = found.value.map(text) else {
+        return false;
+    };
+    let qualified = value.strip_prefix("org.apache.logging.log4j.");
+    if !qualified.unwrap_or(&value).starts_with("LogManager.getFormatterLogger(") {
+        return false;
+    }
+    let written = text(receiver);
+    let name = written.rsplit('.').next().unwrap_or_default();
+    (qualified.is_some() || library_type(root, "LogManager", "org.apache.logging.log4j.LogManager")) && !assigned(root, &found, name)
+}
+
+/// The conversions of `java.util.Formatter` that take an argument.
+const CONVERSIONS: &str = "bBhHsScCdoxXeEfgGaA";
+
+/// What the specifiers of a format string take.
+enum Format {
+    /// The number of arguments they reach.
+    Takes(usize),
+    /// A specifier that `java.util.Formatter` does not know.
+    Unknown(String),
+}
+
+/// The arguments that a format string reaches: the next one for a plain specifier, the one of its
+/// index for `%2$s`, and the one before it for `%<s`.
+fn specifiers(message: &str) -> Format {
+    let (mut next, mut highest) = (0, 0);
+    let mut chars = message.chars();
+    while let Some(character) = chars.next() {
+        if character != '%' {
+            continue;
+        }
+        match specifier(&mut chars) {
+            Ok(Specifier::Literal) => {}
+            Ok(Specifier::Indexed(at)) => highest = highest.max(at),
+            // There is no argument before the first specifier to use again.
+            Ok(Specifier::Previous) => highest = highest.max(1),
+            Ok(Specifier::Next) => {
+                next += 1;
+                highest = highest.max(next);
+            }
+            Err(written) => return Format::Unknown(written),
+        }
+    }
+    Format::Takes(highest)
+}
+
+/// Which argument one specifier takes.
+enum Specifier {
+    /// `%%` and `%n` take none.
+    Literal,
+    Next,
+    Previous,
+    Indexed(usize),
+}
+
+/// The specifier that follows a `%`, or the text of one that is not known.
+fn specifier(chars: &mut std::str::Chars<'_>) -> Result<Specifier, String> {
+    let mut written = String::from("%");
+    let mut digits = String::new();
+    let mut taken = Specifier::Next;
+    let conversion = loop {
+        let Some(c) = chars.next() else {
+            return Err(written);
+        };
+        written.push(c);
+        match c {
+            '0'..='9' => {
+                digits.push(c);
+                continue;
+            }
+            '$' => taken = digits.parse().map_or(Specifier::Next, Specifier::Indexed),
+            '<' => taken = Specifier::Previous,
+            '-' | '#' | '+' | ' ' | ',' | '(' | '.' => {}
+            other => break other,
+        }
+        digits.clear();
+    };
+    match conversion {
+        '%' | 'n' => Ok(Specifier::Literal),
+        't' | 'T' if chars.next().is_some_and(|part| part.is_ascii_alphabetic()) => Ok(taken),
+        known if CONVERSIONS.contains(known) => Ok(taken),
+        _ => Err(written),
+    }
+}
+
+fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, on_formatter: impl FnOnce() -> bool) -> Option<Hit> {
     if !is_log(call, types) {
         return None;
     }
@@ -164,7 +262,15 @@ fn log_mismatch(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<Hit> {
         .iter()
         .take(LOG_MESSAGE_SLOTS)
         .position(|a| is_literal(&text(a)))?;
-    let placeholders = unescaped_placeholders(&text(arguments[at]));
+    let message = text(arguments[at]);
+    let placeholders = if on_formatter() {
+        match specifiers(&message) {
+            Format::Takes(count) => count,
+            Format::Unknown(written) => return Some(Hit::with(call.span, format!("unknown conversion {written}"))),
+        }
+    } else {
+        unescaped_placeholders(&message)
+    };
     let values = &arguments[at + 1..];
     if values.iter().any(|v| has_array(v, types)) || fits(placeholders, values, types) {
         return None;

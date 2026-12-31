@@ -2,6 +2,13 @@ module
   block @2:1
   block @3:1
   block @4:1
+  block @7:1
+  block @8:1
+  block @9:1
+  block @12:1
+  block @13:1
 references
   1:8 value read -> unresolved
   3:9 print read -> unresolved
+  6:8 mode read -> unresolved
+  11:8 mode read -> unresolved

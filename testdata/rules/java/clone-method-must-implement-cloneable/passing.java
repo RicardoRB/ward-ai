@@ -16,3 +16,10 @@ class Named {
   String wardText51 = "class A { public Object clone() { return null; } }";
   // class A { public Object clone() { return null; } }
 }
+
+class Refusing {
+  @Override
+  public final Object clone() throws CloneNotSupportedException {
+    throw new CloneNotSupportedException();
+  }
+}

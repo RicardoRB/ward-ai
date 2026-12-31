@@ -11,6 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_engine::application::rule::RuleBody;
 use ward_analysis_engine::domain::language::{all as all_languages, key};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 
@@ -488,6 +489,29 @@ fn waiting_section() -> Vec<String> {
     lines
 }
 
+/// The ids of the bundled rules that propose a newer API or syntax and so read the project's targets.
+fn reading_targets() -> BTreeSet<String> {
+    let newer = |rule: &&RuleDefinition| RuleBody::parse(rule.body()).is_ok_and(|mut body| body.take_string("check").as_deref() == Some("csharp-newer-form"));
+    bundled_toolkit().catalog.iter().filter(newer).map(|rule| format!("`{}`", rule.id())).collect()
+}
+
+/// The section of the index page that lists [`reading_targets`].
+fn targets_section() -> Vec<String> {
+    let mut lines: Vec<String> = [
+        "",
+        "## Rules that read the project's targets",
+        "",
+        "These rules propose an API or a syntax that not every project has. They read the target frameworks and the",
+        "language version of the project and report only where every target that compiles the line has it; see",
+        "[target versions](/configuration/ward-rules/).",
+        "",
+    ]
+    .map(str::to_owned)
+    .into();
+    lines.extend(reading_targets().into_iter().map(|id| format!("- {id}")));
+    lines
+}
+
 /// The ids of the rules of `rules` that follow data into other files: those of capability `TAINT`, by language.
 fn reading_other_files(rules: &[RuleDefinition]) -> BTreeMap<String, BTreeSet<String>> {
     let mut by_language: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -526,6 +550,7 @@ fn index(pages: &[String]) -> String {
          [#306]({ISSUES}306) or [#348]({ISSUES}348) implements it, and `n/a` when the concept does not apply to the language."
     ));
     lines.extend(waiting_section());
+    lines.extend(targets_section());
     lines.extend(other_files_section());
     lines.extend(["", "## Tools", "", "| Tool | Pinned version |", "|---|---|"].map(str::to_owned));
     lines.extend(TOOLS.iter().map(|(tool, display)| format!("| {display} | {} |", version(tool))));
@@ -590,6 +615,15 @@ fn a_changed_catalog_changes_the_generated_pages() {
     let sizes = after.iter().find(|(path, _)| path == "reference/rules/checkstyle-sizes.mdx").expect("page");
     assert!(sizes.1.contains("| `brand-new-rule` | sizes | [#284](https://github.com/RicardoRB/ward-ai/issues/284) |"));
     assert_ne!(before, after);
+}
+
+#[test]
+fn the_index_lists_the_rules_that_read_the_project_targets() {
+    let section = targets_section().join("\n");
+    for rule in ["utf8-string-literal", "file-scoped-namespace", "index-from-end", "zero-length-array-allocation", "out-of-range-guard-throw-helper", "enum-generic-overload"] {
+        assert!(section.contains(&format!("`ward:csharp/{rule}`")), "{section}");
+    }
+    assert_eq!(reading_targets().len(), 6);
 }
 
 #[test]

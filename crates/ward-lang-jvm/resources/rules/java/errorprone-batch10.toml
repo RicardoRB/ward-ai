@@ -492,6 +492,7 @@ shape = [
 ]
 not-shape = [
   "(statement 'for' .. (^ (expression $r '.' (methodCall #remove (arguments ..)))))",
+  "(statement 'for' '(' (forControl (forInit (localVariableDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId $it) ..)))) ..) ')' (statement (block '{' .. (^ (expression $it '.' (methodCall #next (arguments '(' ')')))) .. (^ (expression $it '.' (methodCall #next (arguments '(' ')')))) .. '}')))",
 ]
 message = "the loop only walks an iterator; use an enhanced for loop over the iterable"
 '''

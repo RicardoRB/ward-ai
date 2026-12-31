@@ -1,7 +1,17 @@
 module
   function load @5:6
+  function add @17:6
+  function subtract @24:6
   function @5:1
     parameter count @5:11
     block @5:30
+  function @17:1
+    parameter left @17:10
+    parameter right @17:21
+    block @17:47
+  function @24:1
+    block @24:24
 references
   5:32 count read -> function parameter count @5:11
+  17:49 left read -> function parameter left @17:10
+  17:56 right read -> function parameter right @17:21

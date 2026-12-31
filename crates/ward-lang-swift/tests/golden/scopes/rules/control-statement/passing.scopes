@@ -3,6 +3,8 @@ module
   function compare @7:6
   constant ward1032_0 @14:5
   constant ward1032Block @22:5
+  function closures @30:6
+  function opening @41:6
   function @1:1
     parameter flag @1:12
     block @1:24
@@ -14,6 +16,32 @@ module
     block @7:37
       block @9:5
       block @10:5
+  function @30:1
+    parameter values @30:15
+    parameter total @30:30
+    block @30:42
+      block @31:5
+        lambda @31:25 open
+        block @31:37
+      block @32:5
+        lambda @32:23 open
+        block @32:43
+      block @33:5
+        lambda @33:16 open
+        block @33:27
+      block @34:5
+        lambda @34:27 open
+        block @34:39
+      lambda @35:12 open
+      block @35:29
+      lambda @36:24 open
+      block @37:5
+  function @41:1
+    parameter a @41:14
+    parameter b @41:23
+    block @41:32
+      block @42:5
+        block @42:19
 references
   2:8 flag read -> function parameter flag @1:12
   3:9 print read -> unresolved
@@ -27,3 +55,15 @@ references
   10:20 right read -> function parameter right @7:25
   14:5 ward1032_0 write -> module constant ward1032_0 @14:5
   22:5 ward1032Block write -> module constant ward1032Block @22:5
+  31:9 values read -> function parameter values @30:15
+  31:27 $0 read -> unresolved open
+  32:9 values read -> function parameter values @30:15
+  32:25 $0 read -> unresolved open
+  33:9 make read -> unresolved
+  33:18 total read -> function parameter total @30:30
+  34:12 total read -> function parameter total @30:30
+  34:20 make read -> unresolved
+  36:13 values read -> function parameter values @30:15
+  36:26 $0 read -> unresolved open
+  42:9 a read -> function parameter a @41:14
+  42:16 b read -> function parameter b @41:23

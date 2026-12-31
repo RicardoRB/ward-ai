@@ -8,12 +8,14 @@
 use super::digest::sha256;
 use super::Dialect;
 use crate::domain::types::model::JvmClass;
+use crate::domain::types::opaque::{self, Declaration};
 use crate::domain::types::scope::Exists;
 use crate::domain::types::{kotlin, scope, source};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::DeclaredCallable;
 
 /// The entry of one file.
 #[derive(Debug, Clone)]
@@ -22,8 +24,14 @@ pub(super) struct FileEntry {
     pub names: Vec<String>,
     /// The classes it declares, by name, without what its package adds.
     pub classes: Vec<StoredClass>,
+    /// Every class it declares, also a local or an anonymous one, as far as its text goes.
+    pub declarations: Vec<Declaration>,
     /// The package of a `package-info.java` and its annotations.
     pub package: Option<PackageInfo>,
+    /// The functions and constructors of a Kotlin file that other files can call.
+    pub callables: Vec<DeclaredCallable>,
+    /// The names a Kotlin file writes, which say what callables of other files it can ask for.
+    pub written: Vec<String>,
     /// The distinct questions reading the classes asked, with their answers, in the order first asked.
     pub asked: Vec<(String, bool)>,
 }
@@ -73,7 +81,13 @@ pub(super) fn read(dialect: Dialect, path: &str, tree: &SyntaxNode, names: Vec<S
     let classes = declared_classes(dialect, tree, &recording);
     let package = package_info(dialect, path, tree);
     let asked = asked.into_inner().1;
-    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), package, asked }
+    let callables = if dialect == Dialect::Kotlin { kotlin::signatures::declared_callables(tree) } else { Vec::new() };
+    let written = if dialect == Dialect::Kotlin { kotlin::signatures::written_names(tree) } else { Vec::new() };
+    let declarations = match dialect {
+        Dialect::Java => opaque::java_declarations(tree),
+        Dialect::Kotlin => opaque::kotlin_declarations(tree),
+    };
+    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), declarations, package, callables, written, asked }
 }
 
 fn declared_classes(dialect: Dialect, tree: &SyntaxNode, exists: Exists<'_>) -> BTreeMap<String, Arc<JvmClass>> {

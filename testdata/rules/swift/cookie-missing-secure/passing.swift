@@ -4,3 +4,12 @@ func make() {
     // let cookie = HTTPCookie(properties: [.name: "id"])
     let note = "HTTPCookie(properties: [.name: \"id\"])"
 }
+
+func markedLater(out: Jar) {
+    var session = HTTPCookies.Value(string: "1")
+    session.isHTTPOnly = true
+    let age = 60
+    session.maxAge = age
+    session.isSecure = true
+    out.add(session)
+}

@@ -69,7 +69,10 @@ pub(super) fn wrong_nested_level(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for visit in visits(unit.root, &|kind| kind == "typeType") {
         let notes = leading(&visit);
-        if notes.iter().any(|note| simple_name(note) == NULLABLE) && qualified(visit.node) {
+        let type_use = |note: &&SyntaxNode| {
+            simple_name(note) == NULLABLE && !declaration_only(unit.root, note)
+        };
+        if notes.iter().any(type_use) && qualified(visit.node) {
             hits.push(hit(notes[0], written(visit.node)));
         }
     }

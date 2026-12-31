@@ -18,3 +18,9 @@ for socket in sockets {
     if error != nil { retry() }
   }
 }
+for parcel in parcels {
+  if #available(iOS 17, *) { send(parcel) }
+}
+for parcel in parcels {
+  if #unavailable(iOS 17) { post(parcel) }
+}

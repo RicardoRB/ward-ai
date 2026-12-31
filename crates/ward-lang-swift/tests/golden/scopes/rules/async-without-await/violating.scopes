@@ -12,6 +12,7 @@ module
   function start @34:6
   class First @39:8
   class Second @43:8
+  function wrapped @51:6
   function @1:1
     block @1:26
   class @4:1 open
@@ -85,6 +86,11 @@ module
     function @46:5
       parameter other @46:13
       block @46:28
+  function @51:1
+    block @51:22
+      constant task @52:9
+      lambda @52:16 open
+        constant value @53:19
 references
   35:11 called read -> module function called @31:6
   36:5 run read -> unresolved
@@ -96,3 +102,6 @@ references
   47:13 First read -> module class First @39:8
   48:9 log read -> unresolved
   48:13 other read -> function parameter other @46:13
+  52:9 task write -> block constant task @52:9
+  53:19 value write -> lambda constant value @53:19
+  53:27 make read -> unresolved open

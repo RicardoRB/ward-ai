@@ -2,6 +2,9 @@
 //! reach, or does not declare (#1233): a rule whose version condition cannot be decided reports
 //! nothing, and the run says why. A rule whose advice the module system or the library of a
 //! TypeScript project rules out says nothing there either (#1369).
+//!
+//! Rust is the other way round (#1415): its rules report unless the package states a
+//! `rust-version` lower than the form they advise needs.
 
 use crate::domain::target_version::TargetVersions;
 use std::collections::{HashMap, HashSet};
@@ -65,6 +68,7 @@ pub fn for_rules(findings: Vec<AnalysisFinding>, rules: &[RuleDefinition], set_b
             let version = *known.entry((lang, folder)).or_insert_with(|| set_by_config(lang).or_else(|| targets.detect(root, lang, file)));
             match version {
                 Some(version) => version >= minimum && (maximum == 0 || version <= maximum),
+                None if lang == AnalysisLanguage::Rust => true,
                 None => {
                     if said.insert(finding.rule_id().to_owned()) {
                         log::debug!("event=target-version-unknown rule={} language={} file={file} reason=no-build-file-declares-it", finding.rule_id(), language::key(lang));
@@ -118,6 +122,16 @@ mod tests {
     fn a_file_reports_only_when_its_own_project_reaches_the_version() {
         let declared = Declared(vec![("new/", 311), ("old/", 308)]);
         assert_eq!(kept(&set(""), &declared), ["new/a.py"], "older and undeclared targets report nothing");
+    }
+
+    #[test]
+    fn a_rust_file_without_a_stated_version_is_reported_as_before() {
+        let rule = RuleDefinition::new("ward:rust/needs-173", [AnalysisLanguage::Rust], RuleCapability::Syntax, AnalysisSeverity::Error, "check = \"x\"").expect("rule").with_min_target_version(173);
+        let file = RuleConfigFile::parse("ward-rules.toml", "version = 1\n[select]\npreset = \"none\"\ninclude = [\"rust.needs-173\"]\n");
+        let set = RuleSet::resolve(&file, &[rule], &[]);
+        let all = ["at/a.rs", "below/a.rs", "none/a.rs"].map(|path| plain_finding("ward:rust/needs-173", path)).to_vec();
+        let kept: Vec<String> = for_target(all, &set, Path::new("/p"), &Declared(vec![("at/", 173), ("below/", 172)])).iter().filter_map(|f| f.file().map(str::to_owned)).collect();
+        assert_eq!(kept, ["at/a.rs", "none/a.rs"]);
     }
 
     #[test]

@@ -65,6 +65,7 @@ fn the_java_project_digest_follows_what_an_equals_does_and_no_other_body() {
     assert_eq!(cart("return o == this;", "1"), identity, "the same comparison");
     assert_eq!(cart("return this == o;", "2"), identity, "another body");
     assert_ne!(cart("return o instanceof Cart;", "1"), identity, "a comparison of content");
+    assert_ne!(cart("return o instanceof Cart;", "1"), cart("return o instanceof Cart || o instanceof Basket;", "1"), "an accepted type");
 }
 
 /// #1373: what a method gives, which `close-resource` reads from other files, is a declaration

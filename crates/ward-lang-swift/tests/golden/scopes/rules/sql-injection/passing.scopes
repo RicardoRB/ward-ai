@@ -5,6 +5,7 @@ module
   function findById @11:6
   function findFixed @18:6
   function searchBound @24:6
+  function appendedConstantOrder @29:6
   function @4:1
     parameter url @4:18
     parameter db @4:28
@@ -28,6 +29,11 @@ module
     parameter database @24:30
     block @24:59
       constant term @25:7
+  function @29:1
+    parameter database @29:28
+    parameter flag @29:50
+    block @29:69
+      variable query @30:7
 references
   5:7 name write -> block constant name @5:7
   5:14 URLComponents read -> unresolved
@@ -57,3 +63,10 @@ references
   26:3 _ write -> unresolved
   26:11 database read -> function parameter database @24:30
   26:83 term read -> block constant term @25:7
+  30:7 query write -> block variable query @30:7
+  31:3 query read -> block variable query @30:7
+  31:3 query write -> block variable query @30:7
+  31:12 flag read -> function parameter flag @29:50
+  32:3 _ write -> unresolved
+  32:11 database read -> function parameter database @29:28
+  32:33 query read -> block variable query @30:7

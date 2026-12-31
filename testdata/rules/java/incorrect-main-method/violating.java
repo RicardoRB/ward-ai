@@ -3,9 +3,15 @@ class Launchers {
         return 0;
     }
 
-    static void main(String... args) {
+    private static void main(String... args) {
     }
 
-    public void main(String[] args) {
+    static int main(java.lang.String[] args) {
+        return 0;
+    }
+}
+
+class Hidden {
+    private void main(String[] args) {
     }
 }

@@ -20,3 +20,11 @@ class Passing {
   // sum @param left and @param right
   String note = "sum @param left and @param right";
 }
+
+class Hidden {
+  /**
+   * Adds <!-- as the @return tag says --> numbers, <!-- on
+   * two lines @param too --> at once.
+   */
+  void add() {}
+}

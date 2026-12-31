@@ -6,3 +6,13 @@ B1 [exit]
 graph Screen#other(0)
 B0 [entry] -> B1
 B1 [exit]
+== Panel#tapped(1)
+graph Panel#tapped(1)
+B0 [entry] -> B1
+  p:sender
+  s:param sender @#parameter(0)
+B1 [exit]
+== Panel#hidden(0)
+graph Panel#hidden(0)
+B0 [entry] -> B1
+B1 [exit]

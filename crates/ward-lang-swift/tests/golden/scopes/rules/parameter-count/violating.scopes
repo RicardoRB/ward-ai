@@ -1,5 +1,6 @@
 module
   class Client @1:8
+  class Root @7:7
   class @1:1
     function process @2:10
     function @2:5
@@ -10,5 +11,31 @@ module
       parameter fifth @2:68
       parameter sixth @2:80
       block @2:99
+  class @7:1
+    function draw @10:10
+    function @8:5
+      parameter a @8:19
+      parameter b @8:27
+      parameter c @8:35
+      parameter d @8:43
+      parameter e @8:51
+      parameter f @8:59
+      block @8:67
+    function @9:5
+      parameter a @9:17
+      parameter b @9:25
+      parameter c @9:33
+      parameter d @9:41
+      parameter e @9:49
+      parameter g @9:57
+      block @9:65
+    function @10:5
+      parameter a @10:15
+      parameter b @10:23
+      parameter c @10:31
+      parameter d @10:39
+      parameter e @10:47
+      parameter f @10:55
+      block @10:63
 references
   3:16 first read -> function parameter first @2:18

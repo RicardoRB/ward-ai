@@ -7,3 +7,14 @@ func load() {
         } catch {}
     } catch {}
 }
+func guarded() {
+    do {
+        do {
+            do {
+                do {
+                    try read()
+                } catch {}
+            } catch {}
+        }
+    } catch {}
+}

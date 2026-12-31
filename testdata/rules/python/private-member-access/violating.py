@@ -58,3 +58,25 @@ class Table:
         if flag:
             rows = Table()
         rows._rows
+
+
+class Value:
+    def merge(self, other):
+        return other._x
+
+    def __eq__(self, other):
+        return holder._x == 1
+
+
+os._hidden()
+
+
+class Swapped:
+    def __eq__(self, other):
+        other = self.peer
+        return other._x == 1
+
+
+class Sized:
+    def __eq__(self, other):
+        return self.box._size == other._size

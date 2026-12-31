@@ -2,3 +2,7 @@ module
 references
   1:1 XCTAssertEqual read -> unresolved
   1:16 value read -> unresolved
+  2:1 XCTAssert read -> unresolved
+  2:11 ready read -> unresolved
+  3:1 XCTAssertThrowsError read -> unresolved
+  3:26 load read -> unresolved

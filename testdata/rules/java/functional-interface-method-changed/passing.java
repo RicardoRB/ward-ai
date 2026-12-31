@@ -20,3 +20,26 @@ final class Check {
     default void handle() { run(); run(); }
   }
 }
+
+final class Widened {
+  @FunctionalInterface
+  interface Source {
+    CharSequence read();
+  }
+
+  @FunctionalInterface
+  interface Text extends Source {
+    String text();
+
+    @Override
+    default CharSequence read() { return (CharSequence) text(); }
+  }
+
+  @FunctionalInterface
+  interface Raw extends Source {
+    String text();
+
+    @Override
+    default CharSequence read() { return (String) text(); }
+  }
+}

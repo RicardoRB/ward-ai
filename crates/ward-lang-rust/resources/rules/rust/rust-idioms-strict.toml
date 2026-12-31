@@ -10,7 +10,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-get-unwrap"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #get|get_mut '(' _ ')') '.' #unwrap '(' ')')",
@@ -92,7 +92,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-mutex-atomic"
 kinds = ["typePathSegment"]
 shape = [
   "(typePathSegment #Mutex (genericArgs '<' #bool '>'))",
@@ -249,6 +249,7 @@ message = "a union without #[repr(C)] has no fixed layout; add the repr attribut
 
 [[rules]]
 id = "ward:rust/unnested-or-patterns"
+min-target-version = "1.53"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -298,6 +299,7 @@ message = "the if subtracts one unless the value is zero; call saturating_sub"
 
 [[rules]]
 id = "ward:rust/manual-repeat-n"
+min-target-version = "1.82"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

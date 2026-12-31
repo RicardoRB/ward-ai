@@ -18,3 +18,16 @@ class Holder {
     name = null;
   }
 }
+
+@NullMarked
+class Compat {
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl private String kept;
+
+  void clear() {
+    kept = null;
+  }
+
+  void copy(@org.checkerframework.checker.nullness.compatqual.NullableDecl String value) {
+    this.kept = value;
+  }
+}

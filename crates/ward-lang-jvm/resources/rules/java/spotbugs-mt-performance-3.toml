@@ -127,10 +127,6 @@ severity = "error"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement>'for'"]
-shape = [
-  "(statement 'for' '(' (enhancedForControl .. ':' (expression $m:IDENTIFIER '.' (methodCall #keySet (arguments '(' ')')))) ')' (^ (expression $m '.' (methodCall #get (arguments ..)))))",
-]
+check = "keyset-lookup"
 message = "loop over keySet that looks each value up; iterate entrySet instead"
 '''

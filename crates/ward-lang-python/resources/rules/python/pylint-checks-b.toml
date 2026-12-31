@@ -411,12 +411,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["decorated"]
-inside = ["classdef"]
-shape = [
-  "(decorated (| (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) (decorators .. (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) ..)) ..)",
-]
+check = "cache-on-method"
 message = "lru_cache(maxsize=None) or cache on a method keeps self alive; give the cache a maxsize"
 '''
 

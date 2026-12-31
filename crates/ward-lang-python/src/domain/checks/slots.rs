@@ -1,6 +1,9 @@
 //! `__slots__` rules.
 use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::of_kinds;
+use super::returns::statement_leaves;
+use super::scope_checks::own_methods;
+use super::scope_names::sites;
 use super::support::{Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -165,11 +168,31 @@ pub fn slots_declare(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     })
 }
 
+/// Whether the class has a `__setattr__` that does more than hand the write on under its own name,
+/// so it decides where a write goes.
+fn redirects_writes(body: &SyntaxNode) -> bool {
+    own_methods(body, "__setattr__").into_iter().any(|method| !forwards_write(method))
+}
+
+fn forwards_write(method: &SyntaxNode) -> bool {
+    let parameters: Vec<String> = of_kinds(method, &["tfpdef"]).iter().map(|v| text(v.node)).collect();
+    let [receiver, name, value] = parameters.as_slice() else {
+        return false;
+    };
+    let last = method.children.last().and_then(|block| statement_leaves(block).pop()).map(text);
+    let last = last.unwrap_or_default();
+    let forwards = last == format!("super().__setattr__({name},{value})")
+        || last == format!("object.__setattr__({receiver},{name},{value})");
+    let unchanged = [name, value].into_iter().all(|written| sites(method, written).len() == 1);
+    // an early return can leave before the write is handed on
+    forwards && unchanged && of_kinds(method, &["return_stmt"]).is_empty()
+}
+
 /// A `self.x = ...` in a method where `x` is not a slot.
 #[must_use]
 pub fn slots_assign(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     each_class(root, |class, slots| {
-        if slots.names.contains("__dict__") || has_bases(class) {
+        if slots.names.contains("__dict__") || has_bases(class) || redirects_writes(slots.body) {
             return Vec::new();
         }
         visits(slots.body, &|k| k == "expr_stmt")

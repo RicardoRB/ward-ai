@@ -16,3 +16,19 @@ class SafeCounter extends Counter {
 
   static void shared() {}
 }
+
+class Locked extends Counter {
+  @Override
+  void add(int amount) {
+    synchronized (this) {
+      amount++;
+    }
+  }
+}
+
+class Forwarding extends Counter {
+  @Override
+  void add(int amount) {
+    super.add(amount);
+  }
+}

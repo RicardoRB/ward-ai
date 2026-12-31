@@ -3,4 +3,7 @@ module
   import Foo @2:8 from Foo
   import Bar @3:8 from Bar
   import Foo @4:8 from Foo.Baz
+  import CoreImage @5:8 from CoreImage
+  import CoreImage @6:8 from CoreImage.CIFilterBuiltins
+  import CoreImage @7:8 from CoreImage.CIFilterBuiltins
 references

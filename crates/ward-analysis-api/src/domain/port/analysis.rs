@@ -5,7 +5,7 @@ use crate::domain::ir::{
     FileSummary, SourceUnit, Span, SyntaxNode,
 };
 use crate::domain::scope::UnitScopes;
-use crate::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use crate::domain::types::{FactKind, BuildTargets, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -366,6 +366,14 @@ pub trait TypeFacts: Send + Sync {
         String::new()
     }
 
+    /// Whether every value of the expression of exactly `span`, in `unit` whose tree is `tree` when
+    /// the caller has it, is written as its identity alone, such as `Name@hash`: nothing of what
+    /// the object holds. False where the facts cannot prove it, and for every language that does
+    /// not answer.
+    fn text_is_identity(&self, _unit: &SourceUnit, _tree: Option<&SyntaxNode>, _span: Span) -> bool {
+        false
+    }
+
     /// Whether an implicit identity or reference conversion takes a value of type `from` to type
     /// `to`. `Some(false)` only when both types and every supertype on the way are fully known;
     /// none when the facts cannot tell, and for every language that does not answer.
@@ -376,6 +384,11 @@ pub trait TypeFacts: Send + Sync {
     /// What the project that builds `unit` says about how it is built, when the language has
     /// project files and `unit` belongs to one.
     fn project_properties(&self, _unit: &SourceUnit) -> Option<ProjectProperties> {
+        None
+    }
+
+    /// What the project of `unit` is built for, when the language reads it.
+    fn build_targets(&self, _unit: &SourceUnit) -> Option<BuildTargets> {
         None
     }
 

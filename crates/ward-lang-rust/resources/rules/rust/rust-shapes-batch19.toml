@@ -76,6 +76,7 @@ message = "the impl lists its type parameters in one order and passes them to th
 
 [[rules]]
 id = "ward:rust/use-self"
+min-target-version = "1.16"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -140,7 +141,7 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-while-immutable-condition"
 kinds = ["predicateLoopExpression"]
 shape = [
   "(predicateLoopExpression 'while' $c@chain (blockExpression ..))",
@@ -197,6 +198,7 @@ message = "the box is replaced by a new box, which allocates again; assign throu
 
 [[rules]]
 id = "ward:rust/unchecked-time-subtraction"
+min-target-version = "1.34"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -338,6 +340,7 @@ message = "the literal has more digits than a 64-bit float holds, so the compile
 
 [[rules]]
 id = "ward:rust/nonnull-unchecked-on-box-ptr"
+min-target-version = "1.26"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

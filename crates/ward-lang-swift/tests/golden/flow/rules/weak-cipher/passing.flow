@@ -9,3 +9,23 @@ B0 [declaration@5, expression@6, return_statement@7] -> B1
   s:call seal@AES.GCM(2)
   s:member combined@AES.GCM.seal()(1)
 B1 [exit]
+== refuse(1)
+graph refuse(1)
+B0 [condition@12] -> B4:true B3:false
+  p:algorithm r:algorithm
+  s:param algorithm @#parameter(0)
+  s:call CCAlgorithm(1)
+B1 [exit]
+B2 [condition@13] -> B6:true B5:false
+  r:algorithm
+  s:call CCAlgorithm(1)
+B3 [empty] -> B2
+B4 [throw_statement@12] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B5 [throw_statement@13] -> B1:exception
+  s:member broken@CipherError:CipherError(1)
+B6 [return_statement@14] -> B1
+== old(0)
+graph old(0)
+B0 [entry] -> B1
+B1 [exit]

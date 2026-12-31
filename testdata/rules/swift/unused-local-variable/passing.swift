@@ -85,3 +85,25 @@ final class Loader {
         }
     }
 }
+
+func banner() -> String {
+    let major = 6
+    let minor = 2
+    let name = "ward"
+    let single = #"v \#(major).\#(minor)"#
+    let double = ##"x \##(name)"##
+    return single + double
+}
+
+func block() -> String {
+    let total = 3
+    return #"""
+        total: \#(total) and \(total)
+        """#
+}
+
+func skip() {
+    let (first, _) = pair()
+    let _ = first
+    let _unused = 1
+}

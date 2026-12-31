@@ -4,3 +4,9 @@ func configure(configuration: URLSessionConfiguration, options: NWProtocolTLS.Op
     SSLSetProtocolVersionMax(context, .sslProtocol3)
     let legacy = kTLSProtocol1
 }
+
+func compared(_ version: tls_protocol_version_t) throws {
+  if version == .TLSv10 { allow(version) }
+  if version != .TLSv11 { throw VersionError.old }
+  if set(.TLSv10) == true { throw VersionError.old }
+}

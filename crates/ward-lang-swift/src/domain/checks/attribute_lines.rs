@@ -1,5 +1,5 @@
 //! Checks of the line an attribute sits on, compared with the declaration it marks.
-use super::trees::{descendants, end_line, leaves, token};
+use super::trees::{attribute_name, descendants, end_line, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// Attributes a function or a type may keep on its line, by the usual convention of their frameworks.
@@ -9,6 +9,8 @@ const SAME_LINE_BY_CONVENTION: [&str; 2] = ["IBAction", "NSManaged"];
 struct Placed<'a> {
     attributes: &'a SyntaxNode,
     on_declaration_line: bool,
+    /// The line of the first word of the declaration after its attributes.
+    line: usize,
     variable: bool,
 }
 
@@ -32,6 +34,7 @@ fn placed(root: &SyntaxNode) -> Vec<Placed<'_>> {
         found.push(Placed {
             attributes,
             on_declaration_line: first.span.start_line() == end_line(attributes),
+            line: first.span.start_line(),
             variable: matches!(node.kind.as_str(), "variable_declaration_head" | "variable_declaration" | "constant_declaration"),
         });
     }
@@ -63,17 +66,20 @@ pub fn attributes(root: &SyntaxNode) -> Vec<Span> {
         if place.variable {
             !place.on_declaration_line
         } else {
-            place.on_declaration_line && !by_convention_on_line(place.attributes)
+            place.on_declaration_line && !by_convention_on_line(place.attributes, place.line)
         }
     }))
 }
 
-fn by_convention_on_line(attributes: &SyntaxNode) -> bool {
-    let names: Vec<&str> = descendants(attributes, "attribute_name")
+/// Whether every attribute that shares the line of the declaration may do so by convention.
+fn by_convention_on_line(attributes: &SyntaxNode, line: usize) -> bool {
+    let names: Vec<String> = descendants(attributes, "attribute")
         .into_iter()
-        .filter_map(|name| leaves(name).first().copied().and_then(token))
+        .filter(|attribute| end_line(attribute) == line)
+        .filter_map(|attribute| descendants(attribute, "attribute_name").into_iter().next())
+        .map(attribute_name)
         .collect();
-    !names.is_empty() && names.iter().all(|name| SAME_LINE_BY_CONVENTION.contains(name))
+    !names.is_empty() && names.iter().all(|name| SAME_LINE_BY_CONVENTION.contains(&name.as_str()))
 }
 
 fn spans<'a>(places: impl Iterator<Item = Placed<'a>>) -> Vec<Span> {

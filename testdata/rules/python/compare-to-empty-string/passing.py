@@ -8,3 +8,7 @@ if name is None:
 
 # name == ''
 _quoted = "name == ''"
+# a chain compares more than one pair
+first == second == ""
+second != first != ""
+"" == first == second

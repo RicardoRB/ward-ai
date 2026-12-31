@@ -14,6 +14,7 @@ module
   class Checks @63:7
   class FooTests @69:7
   class LaterTests @81:7
+  class Totals @83:8
   class @3:1
     constant bar @4:14
     variable count @5:7
@@ -69,6 +70,10 @@ module
     function @78:3
       block @78:19
   class @81:1 open
+  class @83:1
+    function adds @84:24
+    function @84:5
+      block @84:31
 references
   1:5 base write -> module constant base @1:5
   4:14 bar write -> class constant bar @4:14
@@ -114,3 +119,5 @@ references
   73:9 inner write -> class constant inner @73:9
   73:17 array read -> unresolved open
   78:28 Int read -> unresolved open
+  85:9 check read -> unresolved
+  85:15 count read -> unresolved

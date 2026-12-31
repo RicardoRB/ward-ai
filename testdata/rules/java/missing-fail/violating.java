@@ -32,3 +32,30 @@ public class ParserTest {
 
   void parse(String text) {}
 }
+
+class ReturnsTest {
+  @Test
+  public void returnsWithoutFailing() {
+    try {
+      parse("");
+    } catch (IllegalArgumentException expected) {
+      return;
+    }
+  }
+
+  void parse(String text) {}
+}
+
+class FailsOnlySometimes {
+  @Test
+  public void maybe() {
+    try { // BAD
+      parse("");
+    } catch (IllegalArgumentException expected) {
+      return;
+    }
+    if (strict()) {
+      fail();
+    }
+  }
+}

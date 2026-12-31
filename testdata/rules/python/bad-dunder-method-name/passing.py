@@ -14,3 +14,11 @@ class Thing:
 
 def __helper__():
     pass
+
+from typing_extensions import override
+
+
+class Child(Base):
+    @override
+    def __adapt__(self):
+        return 1

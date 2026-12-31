@@ -12,6 +12,7 @@ mod preset;
 mod preset_version;
 mod project_files;
 mod result;
+pub mod rust_version;
 pub mod target_version;
 
 pub use capability::RuleCapability;

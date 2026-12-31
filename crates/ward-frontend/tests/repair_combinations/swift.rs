@@ -21,6 +21,12 @@ const RECENT: &[&str] = &[
     "func opaque(_ x: some P) -> any Q { x }",
     "if case let .some(x?) = y, #available(iOS 17, *) {}",
     "let raw = #\"a \\#(b) \"c\" \"#",
+    "class Bridge { public @objc func run() {} }",
+    "public @objc class Exported {}",
+    "struct Pending { #warning(\"todo\") }",
+    "switch block { case (let call as () -> Int)?: call()\n  default: break }",
+    "struct Buffer<let count: Int> {}",
+    "struct Wrapper { var x: Int { init(newValue) { y = newValue }\n  get { y } set { y = newValue } } }",
 ];
 
 const USUAL: &[&str] = &[

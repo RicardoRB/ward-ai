@@ -12,3 +12,11 @@ class Sample {
      */
     void stop() {}
 }
+
+class TwoTypes {
+  /** Uses {@link java.util.List} and {@link java.awt.List}. */
+  void two() {}
+
+  /** Write {@code {@link Integer}} and then {@link Integer}, or {@literal {@link Integer}}. */
+  void literal() {}
+}

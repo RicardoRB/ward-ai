@@ -27,6 +27,13 @@ fn collect_leaves<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
         .for_each(|child| collect_leaves(child, out));
 }
 
+/// The last part of an `attribute_name`: `SwiftUI.State` names the same attribute as `State`.
+#[must_use]
+pub fn attribute_name(name: &SyntaxNode) -> String {
+    let written = compact(name);
+    written.rsplit('.').next().unwrap_or_default().to_owned()
+}
+
 /// The line where `node` really ends: a token that spans lines, such as a multi-line string, ends on a
 /// later line than the token's own line, which the tree span of the token does not show.
 #[must_use]

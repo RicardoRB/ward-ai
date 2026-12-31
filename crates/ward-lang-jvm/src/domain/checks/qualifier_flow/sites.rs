@@ -40,7 +40,7 @@ impl QualSites<'_> {
 
     /// What the body requires of the value it returns.
     pub(super) fn return_need(&self) -> Option<When> {
-        self.method?.returns.get(&self.qualifier.name).copied()
+        self.method.filter(|method| !method.coerces)?.returns.get(&self.qualifier.name).copied()
     }
 
     /// What the field requires of the value stored into it.

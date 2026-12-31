@@ -1,4 +1,6 @@
 //! Small structural checks: loops, imports, globals, handlers and literals.
+use super::private_imports::bound_names;
+use super::scope_names::deleted_names;
 use super::bodies::{assigned_names, child, own, own_scope};
 use super::shapes::{blocks, has_keyword, nearest_scope_class, sole_if, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
@@ -104,12 +106,20 @@ pub fn collapsible_if(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .collect()
 }
 
+/// The names that an import or a `del` of the function binds or unbinds.
+fn rebound_names(function: &SyntaxNode) -> impl Iterator<Item = String> {
+    let imported = own_scope(function, &["import_name", "import_from"]).into_iter().flat_map(bound_names);
+    let deleted = own_scope(function, &["del_stmt"]).into_iter().flat_map(deleted_names);
+    imported.chain(deleted)
+}
+
 /// A `global` statement naming something the function never assigns.
 #[must_use]
 pub fn global_variable_not_assigned(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let mut found = Vec::new();
     for visit in of_kinds(root, &["funcdef"]) {
-        let assigned = assigned_names(visit.node);
+        let mut assigned = assigned_names(visit.node);
+        assigned.extend(rebound_names(visit.node));
         for global in own_scope(visit.node, &["global_stmt"]) {
             let unassigned = global
                 .children

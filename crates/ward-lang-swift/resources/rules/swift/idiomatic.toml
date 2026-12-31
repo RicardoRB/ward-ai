@@ -10,13 +10,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression", "function_declaration"]
-shape = [
-  "(postfix_expression (postfix_expression @chain '.' #addObserver) (function_call_argument_clause '(' (^ (function_call_argument #forKeyPath ':' ..)) ..))",
-  "(function_declaration .. #observeValue (function_signature (parameter_clause '(' (| (parameter #forKeyPath ..) (parameter_list (parameter #forKeyPath ..) ..)) ..) ..) ..)",
-]
-
+check = "swift-block-based-kvo"
 message = "use the block based KVO API with a key path instead of forKeyPath"
 '''
 
@@ -51,6 +45,8 @@ not-inside = ["enum_case_pattern"]
 shape = [
   "(enum_case_name (| 'none' #none))",
 ]
+# a case with an associated value is never `Optional.none`
+not-parent-shape = ["(union_style_enum_case enum_case_name tuple_type)"]
 message = "enum case named none can conflict with Optional.none"
 '''
 
@@ -143,11 +139,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(^ (postfix_expression (postfix_expression (postfix_expression _ '.' #intersection) (function_call_argument_clause '(' .. ')')) '.' #isEmpty))",
-]
+check = "swift-is-disjoint"
 message = "use isDisjoint(with:) instead of intersection(_:).isEmpty"
 '''
 
@@ -227,6 +219,12 @@ check = "forbidden-node"
 kinds = ["variable_declaration"]
 shape = [
   "(variable_declaration (| 'var' (variable_declaration_head .. 'var')) #hashValue ..)",
+]
+# only an instance property of type Int is the Hashable requirement
+parent-path = "declaration>class_member|struct_member|extension_member|union_style_enum_member|raw_value_style_enum_member"
+not-shape = [
+  "(variable_declaration (variable_declaration_head .. (^ 'static'|'class') ..) ..)",
+  "(variable_declaration .. (type_annotation ':' (! (| (type_identifier #Int) (type_identifier #Swift '.' (type_identifier #Int))))) ..)",
 ]
 message = "implement hash(into:) instead of hashValue"
 '''
@@ -357,6 +355,10 @@ kinds = ["switch_case"]
 shape = [
   "(switch_case _ 'fallthrough')",
 ]
+# `@unknown` cannot share a case with other patterns
+not-parent-shape = [
+  "(switch_cases _ (| (switch_case (^ (attribute '@' #unknown)) ..) (switch_cases (switch_case (^ (attribute '@' #unknown)) ..) ..)))",
+]
 message = "fallthrough can only be used when the case has another statement"
 '''
 
@@ -371,7 +373,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression #UIImage|NSImage|UIColor|NSColor|Color (function_call_argument_clause '(' (| (function_call_argument #named ':' ..) (function_call_argument_list (function_call_argument #named ':' ..) ..)) ..))",
+  "(postfix_expression #UIImage|NSImage|UIColor|NSColor|Color (function_call_argument_clause '(' (| (function_call_argument #named ':' Static_string_literal) (function_call_argument_list (function_call_argument #named ':' Static_string_literal) ..)) ..))",
 ]
 message = "prefer an asset symbol over a string-based image or color initializer"
 '''
@@ -387,7 +389,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression Identifier/^XCTAssert\\w*$/ (function_call_argument_clause '(' ..))",
+  "(postfix_expression #XCTAssert|XCTAssertTrue|XCTAssertFalse|XCTAssertNil|XCTAssertNotNil|XCTAssertEqual|XCTAssertNotEqual|XCTAssertIdentical|XCTAssertNotIdentical|XCTAssertGreaterThan|XCTAssertGreaterThanOrEqual|XCTAssertLessThan|XCTAssertLessThanOrEqual|XCTAssertThrowsError|XCTAssertNoThrow (function_call_argument_clause '(' ..))",
 ]
 message = "prefer a Nimble matcher over XCTAssert"
 '''
@@ -451,8 +453,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration"]
 shape = [
-  "(function_declaration (function_head (attributes (attribute '@' #objc ..) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
-  "(variable_declaration (variable_declaration_head (attributes (attribute '@' #objc ..) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
+  "(function_declaration (function_head (attributes (attribute '@' #objc) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
+  "(variable_declaration (variable_declaration_head (attributes (attribute '@' #objc) (attribute '@' #IBAction|IBOutlet|IBInspectable|IBDesignable ..) ..) ..) ..)",
 ]
 message = "@objc is redundant on an Interface Builder declaration"
 '''
@@ -583,6 +585,14 @@ kinds = ["function_declaration"]
 shape = [
   "(function_declaration 'func' .. (code_block '{' (postfix_expression #fatalError (function_call_argument_clause '(' .. ')')) '}'))",
 ]
+# a `Never` helper is called for its effect, and a member of an unavailable type already is unavailable
+not-shape = [
+  "(function_declaration .. (function_signature .. (function_result arrow_operator (| (type_identifier #Never) (type_identifier #Swift '.' (type_identifier #Never))))) ..)",
+]
+every-ancestor-kinds = ["class_declaration", "struct_declaration", "extension_declaration", "union_style_enum", "raw_value_style_enum"]
+every-ancestor-not-shape = [
+  "(class_declaration|struct_declaration|extension_declaration|union_style_enum|raw_value_style_enum (^ (attribute '@' #available (^ #unavailable))) ..)",
+]
 message = "an unimplemented function should be marked unavailable"
 '''
 
@@ -610,12 +620,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["for_in_statement"]
-shape = [
-  "(for_in_statement 'for' .. (tuple_pattern '(' (tuple_pattern_element_list #_ ',' Identifier) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
-  "(for_in_statement 'for' .. (tuple_pattern '(' (tuple_pattern_element_list Identifier ',' #_) ')') 'in' (^ (postfix_expression (postfix_expression _ '.' #enumerated) (function_call_argument_clause '(' ')'))) ..)",
-]
+check = "swift-unused-enumerated"
 message = "the index or the item is not used; drop .enumerated()"
 '''
 
@@ -692,13 +697,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["function_declaration"]
-inside = ["top_level"]
-not-inside = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
-shape = [
-  "(function_declaration (| 'func' (function_head ..)) operator_|'/'|'='|'-'|'+'|'!'|'*'|'%'|'<'|'>'|'&'|'|'|'^'|'~'|'?'|'.' ..)",
-]
+check = "swift-static-operator"
 message = "operator should be declared as a static function in its type"
 '''
 

@@ -5,3 +5,14 @@ B0 [expression@10, expression@11] -> B1
   s:call doB(0)
   s:call done(0)
 B1 [exit]
+== apply(0)
+graph apply(0)
+B0 [condition@23] -> B4:true B3:false
+B1 [exit]
+B2 [return_statement@27] -> B1
+  s:call off(0)
+B3 [empty] -> B2
+B4 [expression@24, expression@25] -> B2
+  s:call lit(0)
+  s:call dark(0)
+  s:call done(0)

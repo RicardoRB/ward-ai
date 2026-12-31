@@ -13,3 +13,13 @@ class Lists {
     List<String> fresh = new ArrayList<>();
   }
 }
+
+@NullMarked
+class Wildcards {
+  void open(List<@Nullable String> maybe, List<?> target) {
+    List<?> any = maybe;
+    List<? super String> lower = maybe;
+    List<? extends @Nullable String> upper = maybe;
+    target = maybe;
+  }
+}

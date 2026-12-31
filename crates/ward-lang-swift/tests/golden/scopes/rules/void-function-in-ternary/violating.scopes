@@ -1,5 +1,8 @@
 module
   function run @9:6
+  variable level @14:5
+  variable count @18:5
+  function apply @22:6
   lambda @1:9
     parameter elem @1:11
   function @5:1
@@ -7,6 +10,21 @@ module
     block @5:30
   function @9:1
     block @9:12
+  block @13:1
+    block @13:7
+  block @13:38
+  function @15:5
+    parameter newValue @15:5
+    block @15:9
+  block @16:9
+  block @18:16
+    block @19:5
+      variable row @19:9
+      block @19:21
+  function @22:1
+    block @22:22
+      block @23:5
+        block @23:11
 references
   1:1 perform read -> unresolved
   2:5 elem read -> lambda parameter elem @1:11
@@ -20,3 +38,22 @@ references
   10:12 doA read -> unresolved
   10:20 doB read -> unresolved
   11:5 done read -> unresolved
+  13:4 on read -> unresolved
+  13:9 mode read -> unresolved
+  13:16 lit read -> unresolved
+  13:24 dark read -> unresolved
+  13:40 off read -> unresolved
+  15:11 mode read -> unresolved
+  15:18 lit read -> unresolved
+  15:26 dark read -> unresolved
+  19:9 row write -> block variable row @19:9
+  19:16 rows read -> unresolved
+  19:23 mode read -> unresolved
+  19:30 lit read -> unresolved
+  19:38 dark read -> unresolved
+  23:8 on read -> unresolved
+  24:9 mode read -> unresolved
+  24:16 lit read -> unresolved
+  24:24 dark read -> unresolved
+  25:9 done read -> unresolved
+  27:12 off read -> unresolved

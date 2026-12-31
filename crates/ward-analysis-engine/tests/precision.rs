@@ -98,8 +98,16 @@ fn a_label_without_a_reason_fails() {
     assert_eq!(parse_labels("# note\nward:java/sample | a.java:1 | fp | the name is a keyword\n").expect("labels").len(), 1);
 }
 
+/// The problems of a rule whose findings are all of low certainty, the first `tp` right and the next `fp` false.
+fn check_low(rule: &RuleDefinition, tp: usize, fp: usize, listed: bool) -> Vec<String> {
+    let all = places(tp + fp);
+    let found = found_of(rule, &all);
+    let approximations = if listed { found.clone() } else { BTreeSet::new() };
+    label_problems(std::slice::from_ref(rule), &found, &found, &labels_of(rule, &all, tp, fp), &approximations, |_| true)
+}
+
 #[test]
-fn low_findings_are_reported_apart_and_never_fail_the_threshold() {
+fn low_findings_are_reported_apart_and_do_not_count_in_the_precision_of_the_sure_ones() {
     let rule = rule("\"standard\"", "naming");
     let all = places(4);
     let found = found_of(&rule, &all);
@@ -110,8 +118,32 @@ fn low_findings_are_reported_apart_and_never_fail_the_threshold() {
         line,
         "ward:java/sample | findings 4 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 2 | low labelled 2 | low tp 0 | fp 2 | un 0 | precision 0 %"
     );
-    let listed = BTreeSet::new();
-    assert_eq!(label_problems(&[rule], &found, &low, &labels, &listed, |_| true), Vec::<String>::new());
+    let problems = label_problems(&[rule], &found, &low, &labels, &BTreeSet::new(), |_| true);
+    assert_eq!(problems, vec!["ward:java/sample has low-certainty precision 0 % (tp 0, fp 2), below the 90 % of every rule".to_owned()]);
+}
+
+#[test]
+fn a_low_certainty_sample_below_90_percent_fails_naming_the_rule_its_precision_and_the_minimum() {
+    let rule = rule("\"strict\"", "naming");
+    assert_eq!(check_low(&rule, 18, 2, false), Vec::<String>::new());
+    let failures = check_low(&rule, 17, 3, false);
+    assert_eq!(failures, vec!["ward:java/sample has low-certainty precision 85 % (tp 17, fp 3), below the 90 % of every rule".to_owned()]);
+}
+
+#[test]
+fn a_small_low_certainty_sample_is_labelled_whole_and_has_the_same_minimum() {
+    let rule = rule("\"strict\"", "naming");
+    assert_eq!(check_low(&rule, 0, 1, false).len(), 1);
+    assert_eq!(check_low(&rule, 1, 0, false), Vec::<String>::new());
+    let found = found_of(&rule, &places(3));
+    let unlabelled = label_problems(std::slice::from_ref(&rule), &found, &found, &BTreeMap::new(), &BTreeSet::new(), |_| true);
+    assert_eq!(unlabelled.len(), 3, "{unlabelled:?}");
+}
+
+#[test]
+fn no_list_and_no_preset_exempts_a_rule_from_the_low_certainty_minimum() {
+    assert_eq!(check_low(&rule("\"standard\"", "naming"), 1, 1, true).len(), 1);
+    assert_eq!(check_low(&rule("", "naming"), 1, 1, false).len(), 1);
 }
 
 #[test]

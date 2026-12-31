@@ -16,3 +16,11 @@ B0 [expression@6] -> B1
   s:param name @#parameter(0)
   s:call Options(0)
 B1 [exit]
+== Canvas#Draw_rect(0)
+graph Canvas#Draw_rect(0)
+B0 [entry] -> B1
+B1 [exit]
+== Canvas#Make_it(0)
+graph Canvas#Make_it(0)
+B0 [entry] -> B1
+B1 [exit]

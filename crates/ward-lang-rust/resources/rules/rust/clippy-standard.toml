@@ -10,7 +10,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-approx-constant"
 kinds = ["FLOAT_LITERAL"]
 shape = [
   "FLOAT_LITERAL/^(3\\.14(1(59?)?)?|3\\.142|3\\.1416|3\\.14159(2|3)?|2\\.718(2|3)?|2\\.7183|6\\.28(3|32)?|6\\.2832)(f32|f64)?$/",
@@ -183,6 +183,7 @@ message = "the operation always gives zero"
 
 [[rules]]
 id = "ward:rust/err-expect"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -344,17 +345,23 @@ message = "use is_empty instead of comparing the length with zero"
 
 [[rules]]
 id = "ward:rust/manual-range-contains"
+min-target-version = "1.35"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-manual-range-contains"
 kinds = ["expression"]
 shape = [
   "(expression (expression $x@chain (comparisonOperator '>=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '&&' (expression $x (comparisonOperator '<'|'<=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
   "(expression (expression $x@chain (comparisonOperator '<') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '||' (expression $x (comparisonOperator '>='|'>') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+]
+# An out-of-range test on floats is not the negation of a range: NaN passes neither side.
+not-shape = [
+  "(expression (expression _ (comparisonOperator '<') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))) '||' _)",
+  "(expression _ '||' (expression _ (comparisonOperator '>='|'>') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))))",
 ]
 message = "use the contains method of a range"
 '''
@@ -405,6 +412,7 @@ message = "use Option::take instead of replacing with None"
 
 [[rules]]
 id = "ward:rust/mem-replace-with-default"
+min-target-version = "1.40"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -559,7 +567,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-ok-expect"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #ok '('  ')') '.' #expect '(' .. ')')",
@@ -669,6 +677,7 @@ message = "the closure only calls a function with its argument; pass the functio
 
 [[rules]]
 id = "ward:rust/redundant-field-names"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -696,11 +705,20 @@ kinds = ["ifExpression", "predicateLoopExpression"]
 shape = [
   "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (| (tupleStructPattern #Some|Ok|Err '(' '_' ')') #None) '=' _) ..)",
 ]
+# The value matched lives to the end of the block: a lock guard or a borrow held there would be released earlier.
+not-shape = [
+  # std gives a Result from these, so only a test of Ok or Err holds a guard; an Option comes from a try_ form.
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Ok|Err) '=' (^ (expression _ '.' #lock|read|write|try_lock|try_read|try_write|try_borrow|try_borrow_mut '(' ')'))) ..)",
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Some) '=' (^ (expression _ '.' #try_lock|try_read|try_write '(' ')'))) ..)",
+  # A method chained on a guard may give an Option while the guard lives.
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (^ #Some) '=' (expression (^ (expression _ '.' #lock|read|write|borrow|borrow_mut '(' ')')) '.' ..)) ..)",
+]
 message = "use is_some, is_ok, is_err or is_none instead of matching a pattern that binds nothing"
 '''
 
 [[rules]]
 id = "ward:rust/redundant-static-lifetimes"
+min-target-version = "1.17"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

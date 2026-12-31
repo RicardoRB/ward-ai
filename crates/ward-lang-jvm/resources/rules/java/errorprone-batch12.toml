@@ -125,6 +125,15 @@ not-shape = [
   "(^ (statement 'do' ..))",
   "(statement 'try' (block '{' .. (_ (^ (methodCall IDENTIFIER/^assert/ (arguments ..)))) '}') ..)",
 ]
+next-of = "blockStatement"
+every-ancestor-kinds = ["methodDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(methodDeclaration _ #main|setUp|tearDown ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|After|BeforeClass|AfterClass|BeforeEach|AfterEach|BeforeAll|AfterAll) ..))) ..)",
+]
+not-next-shape = [
+  "(blockStatement (statement (expression .. (methodCall IDENTIFIER/^fail$/ (arguments ..))) ';'))",
+]
 message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
 '''
 
@@ -136,15 +145,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-shape = [
-  "(methodDeclaration _ #equals (formalParameters '(' (formalParameter .. (variableDeclaratorId $p)) ')') .. (^ (expression $p '.' (methodCall #getClass (arguments '(' ')')))))",
-]
-not-shape = [
-  "(^ 'null')",
-  "(^ 'instanceof')",
-]
+check = "equals-broken-for-null"
 message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
 '''
 

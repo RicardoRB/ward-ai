@@ -12,6 +12,7 @@ fn loop_lines(body: &str) -> Vec<usize> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     let views = UnitViews {
+        types: None,
         scopes: None,
         flow: Some(FlowView {
             graphs: JavaControlFlow.lower(&unit, &tree).graphs,

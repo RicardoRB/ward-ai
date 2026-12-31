@@ -18,3 +18,12 @@ class T {
         return Files.readString(p);
     }
 }
+
+class Held {
+    long f(Path p) throws Exception {
+        Stream<String> lines = Files.lines(p);
+        try (lines) {
+            return lines.count();
+        }
+    }
+}

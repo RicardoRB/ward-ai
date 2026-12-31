@@ -14,3 +14,15 @@ class Limits {
 var memo: ByteArray = empty
 
 fun take(l: List<Int>) = l.take(10)
+
+class Holder(val max: Int = 100)
+
+annotation class Marked {
+    companion object {
+        fun pick(n: Int) = n * 37
+    }
+}
+
+annotation class Held(val max: Int) {
+    class Inner(val min: Int = 58)
+}

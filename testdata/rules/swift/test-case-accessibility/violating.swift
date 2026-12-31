@@ -12,3 +12,8 @@ final class ParserTests: XCTestCase {
         XCTAssertNotNil(subject.parse(makeInput()))
     }
 }
+final class CountedTests: XCTestCase {
+    var allTests = 1
+    static let everyTest = allTests
+    func testA() {}
+}

@@ -9,3 +9,14 @@ class Users {
   Pair<String, @Nullable String> second;
   Other<@Nullable String> unknown;
 }
+
+class Bounds {
+  Other<?> open;
+  Box<?> any;
+}
+
+class Cell<T> {}
+
+class Cells {
+  Cell<? extends @Nullable String> upper;
+}

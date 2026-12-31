@@ -10,3 +10,12 @@ class Calls {
     take(new ArrayList<@Nullable String>());
   }
 }
+
+@NullMarked
+class Wildcards {
+  void upper(List<? extends CharSequence> values) {}
+
+  void run(List<@Nullable String> maybe) {
+    upper(maybe);
+  }
+}

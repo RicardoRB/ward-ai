@@ -6,6 +6,7 @@
 //! `golden/flow/rules/<rule>/<case>.flow` to `testdata/rules/swift`. Each holds
 //! `== <body>` and the `ControlFlowDump` of every graph of `SwiftControlFlow`, the unit named
 //! `m.swift`, as a throwaway Java test wrote them over the same sources.
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{
@@ -159,7 +160,13 @@ fn dump_of(source: &str) -> String {
         .lower(&unit, &SwiftFrontend.parse(&unit).tree)
         .graphs
         .iter()
-        .map(|graph| format!("== {}\n{}", graph.body(), render_control_flow(graph)))
+        .fold(String::new(), |mut dump, graph| {
+            let _ = write!(dump, "== {}\n{}", graph.body(), render_control_flow(graph));
+            dump
+        })
+        // the proofs of a value are Ward's own sites, which the Java graphs do not hold
+        .split_inclusive('\n')
+        .filter(|line| !line.starts_with("  s:validated "))
         .collect()
 }
 

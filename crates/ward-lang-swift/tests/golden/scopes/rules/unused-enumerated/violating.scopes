@@ -1,4 +1,8 @@
 module
+  function nestedEnumerated @11:6
+  function countedInside @15:6
+  function orderedByElement @19:6
+  function readsElementsOnly @23:6
   block @1:1
     variable _ @1:6 [destructured]
     variable item @1:9 [destructured]
@@ -7,6 +11,66 @@ module
     variable _ @4:10 [destructured]
     variable item @4:13 [destructured]
     block @4:41
+  block @7:1
+    variable _ @7:6 [destructured]
+    variable x @7:9 [destructured]
+    block @7:45
+  lambda @8:25 open
+  block @8:1
+    variable _ @8:6 [destructured]
+    variable x @8:9 [destructured]
+    block @8:46
+  block @9:1
+    variable i @9:6 [destructured]
+    variable _ @9:9 [destructured]
+    block @9:47
+  function @11:1
+    parameter a @11:23
+    parameter b @11:33
+    block @11:43
+      block @12:5
+        variable _ @12:10 [destructured]
+        variable x @12:13 [destructured]
+        block @12:34
+          lambda @12:59 open
+  function @15:1
+    parameter xs @15:20
+    block @15:31
+      lambda @16:54 open
+      block @16:5
+        variable _ @16:10 [destructured]
+        variable x @16:13 [destructured]
+        block @16:66
+  function @19:1
+    parameter xs @19:23
+    block @19:34
+      lambda @20:46 open
+      block @20:5
+        variable _ @20:10 [destructured]
+        variable x @20:13 [destructured]
+        block @20:75
+  function @23:1
+    parameter xs @23:24
+    block @23:35
+      lambda @24:46
+        parameter a @24:48
+        parameter b @24:51
+      block @24:5
+        variable _ @24:10 [destructured]
+        variable x @24:13 [destructured]
+        block @24:81
+      lambda @25:42 open
+        lambda @25:78 open
+      block @25:5
+        variable _ @25:10 [destructured]
+        variable x @25:13 [destructured]
+        block @25:93
+      lambda @26:42
+        parameter pair @26:45
+      block @26:5
+        variable _ @26:10 [destructured]
+        variable x @26:13 [destructured]
+        block @26:105
 references
   1:6 _ write -> block variable _ @1:6
   1:9 item write -> block variable item @1:9
@@ -18,3 +82,54 @@ references
   4:22 items read -> unresolved
   5:5 item read -> block variable item @4:13
   5:5 item write -> block variable item @4:13
+  7:6 _ write -> block variable _ @7:6
+  7:9 x write -> block variable x @7:9
+  7:15 queue read -> unresolved
+  8:6 _ write -> block variable _ @8:6
+  8:9 x write -> block variable x @8:9
+  8:15 queue read -> unresolved
+  8:27 $0 read -> unresolved open
+  9:6 i write -> block variable i @9:6
+  9:9 _ write -> block variable _ @9:9
+  9:15 queue read -> unresolved
+  12:10 _ write -> block variable _ @12:10
+  12:13 x write -> block variable x @12:13
+  12:19 a read -> function parameter a @11:23
+  12:36 b read -> function parameter b @11:33
+  12:61 print read -> unresolved open
+  12:67 $0 read -> unresolved open
+  12:78 x read -> block variable x @12:13
+  16:10 _ write -> block variable _ @16:10
+  16:13 x write -> block variable x @16:13
+  16:19 xs read -> function parameter xs @15:20
+  16:45 xs read -> function parameter xs @15:20
+  16:56 $0 read -> unresolved open
+  16:68 print read -> unresolved
+  16:74 x read -> block variable x @16:13
+  20:10 _ write -> block variable _ @20:10
+  20:13 x write -> block variable x @20:13
+  20:19 xs read -> function parameter xs @19:23
+  20:48 $0 read -> unresolved open
+  20:61 $1 read -> unresolved open
+  20:77 print read -> unresolved
+  20:83 x read -> block variable x @20:13
+  24:10 _ write -> block variable _ @24:10
+  24:13 x write -> block variable x @24:13
+  24:19 xs read -> function parameter xs @23:24
+  24:56 a read -> lambda parameter a @24:48
+  24:68 b read -> lambda parameter b @24:51
+  24:83 print read -> unresolved
+  24:89 x read -> block variable x @24:13
+  25:10 _ write -> block variable _ @25:10
+  25:13 x write -> block variable x @25:13
+  25:19 xs read -> function parameter xs @23:24
+  25:44 $0 read -> unresolved open
+  25:80 $0 read -> unresolved open
+  25:95 print read -> unresolved
+  25:101 x read -> block variable x @25:13
+  26:10 _ write -> block variable _ @26:10
+  26:13 x write -> block variable x @26:13
+  26:19 xs read -> function parameter xs @23:24
+  26:91 pair read -> lambda parameter pair @26:45
+  26:107 print read -> unresolved
+  26:113 x read -> block variable x @26:13

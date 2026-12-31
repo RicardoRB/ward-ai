@@ -7,3 +7,10 @@ B0 [expression@5, expression@6] -> B1
   s:write a@this(1)
   s:write b@this(1)
 B1 [exit]
+== Plain#init(1)
+graph Plain#init(1)
+B0 [expression@12] -> B1
+  p:b r:b
+  s:param b @#parameter(0)
+  s:write b@this(1)
+B1 [exit]

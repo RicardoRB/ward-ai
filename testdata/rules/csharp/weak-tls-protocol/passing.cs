@@ -16,3 +16,19 @@ public class Client
         return "SslProtocols.Ssl3 SecurityProtocolType.Tls";
     }
 }
+
+public class Restrictions
+{
+    public void Remove()
+    {
+        ServicePointManager.SecurityProtocol &= ~SecurityProtocolType.Ssl3;
+        ServicePointManager.SecurityProtocol &= ~(SecurityProtocolType.Tls | SecurityProtocolType.Tls11);
+    }
+
+    public SslProtocols Strip(SslProtocols wanted) => wanted & ~SslProtocols.Tls;
+
+    public bool Uses(SslProtocols wanted)
+    {
+        return (wanted & SslProtocols.Tls) != 0 || wanted.HasFlag(SslProtocols.Tls11) || wanted == SslProtocols.Ssl3;
+    }
+}

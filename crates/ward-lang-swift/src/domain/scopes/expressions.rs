@@ -44,17 +44,23 @@ pub(crate) fn plain_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
     (current.kind == IDENTIFIER).then_some(current)
 }
 
+/// The count of `#` that delimit a raw string literal; its interpolations are `\#…#(...)`.
+fn raw_hashes(chars: &[char]) -> usize {
+    chars.iter().take_while(|c| **c == '#').count()
+}
+
 /// The names read inside each `\(...)` of a string literal: identifiers not after `.`, a word
 /// character or `$`, and not followed by a `:` label.
 pub(super) fn interpolated_names(literal: &str) -> Vec<String> {
     let chars: Vec<char> = literal.chars().collect();
     let mut names = Vec::new();
-    let mut from = find_open(&chars, 0);
+    let hashes = raw_hashes(&chars);
+    let mut from = find_open(&chars, 0, hashes);
     while let Some(open) = from {
-        let start = open + 2;
+        let start = open + hashes + 2;
         let end = closing(&chars, start);
         names.extend(identifiers(&chars[start..end]));
-        from = find_open(&chars, end);
+        from = find_open(&chars, end, hashes);
     }
     names
 }
@@ -63,19 +69,44 @@ pub(super) fn interpolated_names(literal: &str) -> Vec<String> {
 /// call or property named there is used, as the summary of a file records its uses.
 pub(crate) fn interpolated_words(literal: &str) -> Vec<String> {
     let chars: Vec<char> = literal.chars().collect();
-    let mut words = Vec::new();
-    let mut from = find_open(&chars, 0);
-    while let Some(open) = from {
-        let start = open + 2;
-        let end = closing(&chars, start);
-        words.extend(chars[start..end].split(|c| !is_word(*c)).filter(|word| word.first().is_some_and(|c| c.is_ascii_alphabetic() || *c == '_')).map(|word| word.iter().collect::<String>()));
-        from = find_open(&chars, end);
-    }
-    words
+    interpolations(&chars)
+        .iter()
+        .flat_map(|code| code.split(|c| !is_word(*c)))
+        .filter(|word| word.first().is_some_and(|c| c.is_ascii_alphabetic() || *c == '_'))
+        .map(|word| word.iter().collect())
+        .collect()
 }
 
-fn find_open(chars: &[char], from: usize) -> Option<usize> {
-    (from..chars.len().saturating_sub(1)).find(|&i| chars[i] == '\\' && chars[i + 1] == '(')
+/// Every run of operator characters inside each `\(...)` of a string literal.
+pub(crate) fn interpolated_operators(literal: &str) -> Vec<String> {
+    let chars: Vec<char> = literal.chars().collect();
+    interpolations(&chars)
+        .iter()
+        .flat_map(|code| code.split(|c| !"/=-+!*%<>&|^~?.".contains(*c)))
+        .filter(|run| !run.is_empty())
+        .map(|run| run.iter().collect())
+        .collect()
+}
+
+/// The code inside each `\(...)` of a string literal.
+fn interpolations(chars: &[char]) -> Vec<&[char]> {
+    let mut found = Vec::new();
+    let hashes = raw_hashes(chars);
+    let mut from = find_open(chars, 0, hashes);
+    while let Some(open) = from {
+        let start = open + hashes + 2;
+        let end = closing(chars, start);
+        found.push(&chars[start..end]);
+        from = find_open(chars, end, hashes);
+    }
+    found
+}
+
+/// The next `\` that opens an interpolation of a literal delimited by `hashes` `#`.
+fn find_open(chars: &[char], from: usize, hashes: usize) -> Option<usize> {
+    (from..chars.len().saturating_sub(hashes + 1)).find(|&i| {
+        chars[i] == '\\' && chars[i + 1..=i + hashes].iter().all(|c| *c == '#') && chars[i + hashes + 1] == '('
+    })
 }
 
 fn closing(chars: &[char], start: usize) -> usize {

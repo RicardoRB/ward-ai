@@ -1,0 +1,19 @@
+== copied(2)
+graph copied(2)
+B0 [expression@3] -> B1
+  p:rows p:count r:rows
+  s:param rows @#parameter(0)
+  s:param count @#parameter(0)
+  s:call map@rows:Int(1)
+B1 [exit]
+== renamed(1)
+graph renamed(1)
+B0 [expression@6] -> B1
+  p:count r:count
+  s:param count @#parameter(0)
+  s:call map@count:Int(1)
+B1 [exit]
+== Source#items(0)
+graph Source#items(0)
+B0 [expression@8] -> B1
+B1 [exit]

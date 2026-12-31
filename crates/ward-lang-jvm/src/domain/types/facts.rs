@@ -208,6 +208,23 @@ impl FactTable<'_> {
         names
     }
 
+    /// The interfaces that some concrete class of the project implements beside the interface
+    /// `class`, as the references to them name them.
+    fn co_implemented(&self, class: &JvmClass) -> Vec<String> {
+        if kind_of(class) != TypeKind::Interface {
+            return Vec::new();
+        }
+        let interfaces_of = |found: &JvmClass| {
+            self.ancestor_names(found)
+                .iter()
+                .filter(|name| self.classes().find(name).is_some_and(|above| kind_of(&above) == TypeKind::Interface))
+                .map(|name| class_ref(name).name)
+                .collect()
+        };
+        let own = class_ref(&class.name).name;
+        self.classes().co_implemented(&own, interfaces_of)
+    }
+
     fn members_of(&self, class: &JvmClass) -> TypeMembers {
         let names = self.ancestor_names(class);
         let mut inherited_methods = Vec::new();
@@ -232,6 +249,7 @@ impl FactTable<'_> {
             inherited_fields,
             unreadable_ancestor: class.unresolved_supertype || names.iter().any(|name| self.classes().find(name).is_none_or(|found| found.unresolved_supertype)),
             generated_equals: generates_equals(&class.annotations) || names.iter().any(|name| self.classes().find(name).is_some_and(|found| generates_equals(&found.annotations))),
+            co_implemented: self.co_implemented(class),
             ..TypeMembers::default()
         }
     }

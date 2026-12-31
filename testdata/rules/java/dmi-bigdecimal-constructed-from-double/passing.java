@@ -5,3 +5,9 @@ final class Money {
   String wardText95 = "new BigDecimal(0.5)";
   // new BigDecimal(0.5);
 }
+
+final class Exact {
+  Object[] values() {
+    return new Object[] {new BigDecimal(0.5), new BigDecimal(2.0), new BigDecimal(-0.25), new BigDecimal(.125d)};
+  }
+}

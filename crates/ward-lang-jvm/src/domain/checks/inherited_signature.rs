@@ -2,6 +2,7 @@
 //! packages, and a singleton that is cloneable only through a superclass. It reports nothing when
 //! the member facts are unknown.
 use ward_analysis_engine::domain::regex::Builtin;
+use super::clone_refusal::refuses_to_clone;
 use super::jnodes::{kid, name};
 use super::jsyntax::{class_members, method_of};
 use super::support::{TypedFind, descendants};
@@ -161,7 +162,7 @@ fn indirect_cloneable(class: &SyntaxNode, members: &TypeMembers) -> Vec<Span> {
     let written = text(class);
     let header = written.split('{').next().unwrap_or("");
     let inherits = members.ancestors.iter().any(|a| a.name == CLONEABLE);
-    if inherits && !header.contains("Cloneable") && SINGLETON_CLASS.is_match(&written) {
+    if inherits && !header.contains("Cloneable") && SINGLETON_CLASS.is_match(&written) && !refuses_to_clone(class) {
         vec![class.span]
     } else {
         Vec::new()

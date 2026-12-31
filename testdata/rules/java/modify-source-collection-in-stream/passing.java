@@ -14,3 +14,14 @@ class T {
         list.remove(0);
     }
 }
+
+class Concurrent {
+    private final Set<Integer> live = new CopyOnWriteArraySet<>();
+
+    void f(CopyOnWriteArrayList<Integer> values) {
+        values.stream().filter(x -> x < 5).forEach(values::remove);
+        live.stream().forEach(live::remove);
+        ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<>();
+        queue.stream().forEach(queue::remove);
+    }
+}

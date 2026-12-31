@@ -85,6 +85,22 @@ pub fn list_remove_ambiguous() -> TypedFind {
     })
 }
 
+/// Whether a block comment before the argument, `/* index */`, says that the position is meant.
+fn labelled_index(call: &SyntaxNode) -> bool {
+    let arguments = call
+        .children
+        .iter()
+        .find(|part| part.kind == "methodCall")
+        .and_then(|method| method.children.iter().find(|part| part.kind == "arguments"));
+    arguments.is_some_and(|arguments| {
+        arguments.children.iter().take_while(|part| part.kind != "expressionList").any(|part| {
+            let written = part.fields.get("text").map_or("", String::as_str);
+            let inner = written.strip_prefix("/*").and_then(|rest| rest.strip_suffix("*/"));
+            part.kind == "comment" && inner.is_some_and(|label| label.trim().trim_end_matches('=').trim_end() == "index")
+        })
+    })
+}
+
 fn removes_by_index_of_integers(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let (Some(target), Some(receiver), Some(argument)) =
         (types.call_target(&call.span), receiver_of(call), only_argument(call))
@@ -105,6 +121,7 @@ fn removes_by_index_of_integers(call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         && matches!(target.parameters.as_slice(), [only] if is_primitive(only, "int"))
         && list_of_integers
         && !explicit
+        && !labelled_index(call)
         && types.type_of(&argument.span).is_some_and(|ty| is_primitive(ty, "int"))
 }
 

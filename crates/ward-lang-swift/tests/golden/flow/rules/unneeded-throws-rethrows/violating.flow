@@ -2,3 +2,31 @@
 graph parse(0)
 B0 [return_statement@2] -> B1
 B1 [exit]
+== Root#prepare(0)
+graph Root#prepare(0)
+B0 [entry] -> B1
+B1 [exit]
+== Root#start(0)
+graph Root#start(0)
+B0 [entry] -> B1
+B1 [exit]
+== Other#start(0)
+graph Other#start(0)
+B0 [throw_statement@10] -> B1:exception
+  s:call LoadError(0)
+B1 [exit]
+== Leaf#close(0)
+graph Leaf#close(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#run(1)
+graph Base#run(1)
+B0 [entry] -> B1
+  p:value
+  s:param value @#parameter(0)
+B1 [exit]
+== Derived#stop(0)
+graph Derived#stop(0)
+B0 [throw_statement@20] -> B1:exception
+  s:call LoadError(0)
+B1 [exit]

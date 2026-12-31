@@ -870,3 +870,52 @@ async def called_after_the_forms_of_return(flag):
     else:
         await stop_by_returning_an_await()
     return verdict
+
+
+from typing_extensions import assert_never
+
+
+def checked(suffix):
+    if suffix == "d":
+        value = 1
+    elif suffix == "m":
+        value = 2
+    else:
+        assert_never(suffix)
+    return value
+
+
+def narrowed(flag, other):
+    if flag:
+        value = 1
+    if other and flag:
+        return value
+    return 0
+
+
+def once(pending):
+    if pending:
+        value = 1
+        pending = False
+    if pending:
+        return value
+    return 0
+
+
+def never_again(done):
+    if not done:
+        value = 1
+        done = True
+    if not done:
+        return value
+    return 0
+
+
+def notes_taken(flag):
+    notes = False
+    if flag:
+        value = 1
+        notes = True
+    if notes:
+        return value
+    return 0

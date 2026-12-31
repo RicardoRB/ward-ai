@@ -112,11 +112,12 @@ impl ProjectSettings {
             output_type: self.output_type.clone(),
             directory: self.directory.clone(),
             assembly_gaps: Vec::new(),
+            antiforgery_filter: false,
         }
     }
 
     fn covers(&self, path: &str) -> bool {
-        self.directory.is_empty() || path.strip_prefix(&self.directory).is_some_and(|rest| rest.starts_with('/'))
+        self.directory.is_empty() || self.directory == path || path.strip_prefix(&self.directory).is_some_and(|rest| rest.starts_with('/'))
     }
 }
 

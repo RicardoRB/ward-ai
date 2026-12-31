@@ -10,11 +10,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression (postfix_expression _ '.' #map) (trailing_closure (closure_expression '{' Identifier/^\\$0$/ '}')))",
-]
+check = "swift-array-init"
 message = "prefer Array(sequence) to map { $0 }"
 '''
 
@@ -31,8 +27,11 @@ kinds = ["protocol_declaration"]
 shape = [
   "(protocol_declaration 'protocol' Identifier/Delegate$/ ..)",
 ]
+# class-bound already: a class or class-only protocol it inherits or requires of Self, or another
+# delegate protocol, which this rule checks itself
 not-shape = [
-  "(protocol_declaration .. (type_inheritance_clause .. (^ (| #AnyObject 'class')) ..) ..)",
+  "(protocol_declaration .. (type_inheritance_clause .. (^ (| 'class' #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController Identifier/Delegate$/)) ..) ..)",
+  "(protocol_declaration .. (generic_where_clause 'where' (^ (conformance_requirement 'Self' ':' (^ #AnyObject|Actor|NSObject|NSObjectProtocol|UIResponder|UIView|UIViewController|NSResponder|NSView|NSViewController)))) ..)",
 ]
 message = "delegate protocol {value} should be class-only so it can be weakly referenced"
 '''
@@ -48,7 +47,7 @@ body = '''
 skip-generated = true
 check = "text-pattern"
 target = "comments"
-pattern = '^//(?![=\-*~#_/]+\s*$)(?!===.*===//\s*$)[^\s/]'
+pattern = '^//(?!:|#-)(?![=\-*~#_/]+\s*$)(?!===.*===//\s*$)[^\s/]'
 message = "prefer at least one space after the slashes of a comment"
 '''
 
@@ -115,6 +114,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
+# the member of the extension itself, not of a type that the extension declares
+ancestor-kinds = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+ancestor-shape = ["extension_body"]
 inside = ["extension_body"]
 shape = [
   "(variable_declaration (variable_declaration_head (| (attribute '@' #IBInspectable ..) (attributes (attribute '@' #IBInspectable ..) ..)) ..) ..)",
@@ -132,7 +134,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^//.*swiftlint:(?!(disable|enable)\b)'
+# a command opens the comment, or follows other text with its name written against the colon
+pattern = '^//(\s*swiftlint:(?!(disable|enable)\b)|.*swiftlint:(?!(disable|enable)\b)\S)'
 message = "swiftlint command is invalid"
 '''
 
@@ -146,6 +149,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+# a byte order mark that opens the file is its encoding, not a character of the line
+allow-byte-order-mark = true
 pattern = '[\x{00AD}\x{200B}\x{200C}\x{200E}\x{200F}\x{2060}\x{FEFF}]|(?<![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}\x{FE0F}])\x{200D}|\x{200D}(?![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}])'
 message = "line contains an invisible character"
 '''
@@ -177,6 +182,11 @@ kinds = ["postfix_expression"]
 shape = [
   "(postfix_expression #NSNumber|NSDecimalNumber '.' 'init')",
 ]
+# a call, and a reference that names its labels, are not ambiguous
+not-parent-shape = [
+  "(postfix_expression _ function_call_argument_clause ..)",
+  "(postfix_expression _ '(' _ ')')",
+]
 message = "passing an NSNumber initializer as a function reference is dangerous"
 '''
 
@@ -195,6 +205,8 @@ shape = [
 ]
 not-shape = [
   "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' (| string_literal (function_call_argument_list string_literal ..)) ..))",
+  # literals joined by `+` are a static key too
+  "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' (| (expression (prefix_expression Static_string_literal) (binary_expressions (+ (binary_expression (binary_operator '+') (prefix_expression Static_string_literal))))) (function_call_argument_list (function_call_argument (expression (prefix_expression Static_string_literal) (binary_expressions (+ (binary_expression (binary_operator '+') (prefix_expression Static_string_literal)))))) ..)) ..))",
 ]
 message = "NSLocalizedString should use a static string as its key"
 '''
@@ -228,11 +240,19 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration", "subscript_declaration"]
+# the member of the extension itself, not of a type that the extension declares
+ancestor-kinds = ["class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+ancestor-shape = ["extension_body"]
 inside = ["extension_body"]
 shape = [
   "(function_declaration (function_head .. (^ 'override') ..) ..)",
   "(variable_declaration (variable_declaration_head .. (^ 'override') ..) ..)",
   "(subscript_declaration (subscript_head .. (^ 'override') ..) ..)",
+]
+# an @implementation extension is the body of its Objective-C class
+every-ancestor-kinds = ["extension_declaration"]
+every-ancestor-not-shape = [
+  "(extension_declaration (^ (attribute '@' #implementation ..)) ..)",
 ]
 message = "extensions should not override declarations"
 '''
@@ -268,6 +288,11 @@ shape = [
 not-shape = [
   "(function_declaration (function_head .. (^ 'private'|'fileprivate') ..) ..)",
 ]
+# a method of a private type or extension is already private
+ancestor-kinds = ["class_declaration", "extension_declaration"]
+not-ancestor-shape = [
+  "(class_declaration|extension_declaration .. (access_level_modifier 'private'|'fileprivate') ..)",
+]
 message = "IBAction should be private"
 '''
 
@@ -288,6 +313,9 @@ shape = [
 not-shape = [
   "(variable_declaration (variable_declaration_head .. (^ 'private'|'fileprivate') ..) ..)",
 ]
+# a local cannot be private
+ancestor-kinds = ["code_block", "closure_expression", "class_body", "struct_body", "extension_body"]
+not-ancestor-shape = ["(code_block|closure_expression ..)"]
 message = "Combine subject should be private"
 '''
 
@@ -307,6 +335,9 @@ shape = [
 not-shape = [
   "(variable_declaration (variable_declaration_head .. (^ 'private'|'fileprivate') ..) ..)",
 ]
+# a local of a body cannot be private
+ancestor-kinds = ["code_block", "closure_expression", "class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+not-ancestor-shape = ["code_block|closure_expression"]
 message = "SwiftUI state property should be private"
 '''
 
@@ -326,6 +357,14 @@ shape = [
   "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (function_signature (parameter_clause '(' ')') 'throws') function_body)",
   "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (function_signature (parameter_clause '(' ')') 'async' 'throws') function_body)",
 ]
+# the Objective-C runtime still sees an `@objc` method
+not-shape = ["(function_declaration (function_head (^ (attribute '@' #objc ..)) ..) ..)"]
+# a test lives in an extension or in a class that inherits from something
+ancestor-kinds = ["class_declaration", "struct_declaration", "extension_declaration", "union_style_enum", "raw_value_style_enum"]
+ancestor-shape = [
+  "(class_declaration .. type_inheritance_clause class_body)",
+  "(extension_declaration ..)",
+]
 message = "unit test marked private is silently skipped"
 '''
 
@@ -337,11 +376,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression (postfix_expression Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' .. ')')) trailing_closure)",
-]
+check = "swift-quick-discouraged-focused-test"
 message = "non-focused tests will not run while this test is focused"
 '''
 
@@ -393,7 +428,12 @@ shape = [
 not-shape = [
   "(variable_declaration (^ 'weak') ..)",
   "(variable_declaration .. (| getter_setter_block code_block) ..)",
+  "(variable_declaration (variable_declaration_head (^ #UIApplicationDelegateAdaptor|NSApplicationDelegateAdaptor) ..) ..)",
+  "(variable_declaration .. (pattern _ (type_annotation ':' (| function_type (type_ function_type ..) (type_ (type_ (tuple_type '(' (^ function_type) ')')) '?'|'!')))) ..)",
 ]
+# a local makes no cycle
+ancestor-kinds = ["code_block", "closure_expression", "class_body", "struct_body", "extension_body", "protocol_body", "union_style_enum", "raw_value_style_enum"]
+not-ancestor-shape = ["code_block|closure_expression"]
 message = "delegates should be weak to avoid reference cycles"
 '''
 

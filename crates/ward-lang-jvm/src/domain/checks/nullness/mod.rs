@@ -9,9 +9,11 @@ mod generic_args;
 mod generics;
 mod init;
 mod library;
+mod lifecycle;
 mod members;
 mod misc;
 mod model;
+mod null_kept;
 mod optional_receivers;
 mod private_guards;
 mod regex_group;
@@ -95,6 +97,12 @@ pub fn need(name: &str) -> FactNeed {
         FactNeed::of(
             &["classDeclaration", "interfaceDeclaration", "expression"],
             &[FactKind::Annotations, FactKind::Call],
+        )
+    } else if matches!(name, "field-no-init" | "method-no-init") {
+        // The supertypes of a class tell which of its methods a framework calls.
+        FactNeed::of(
+            &["classDeclaration", "interfaceDeclaration"],
+            &[FactKind::Annotations, FactKind::Members],
         )
     } else {
         FactNeed::of(

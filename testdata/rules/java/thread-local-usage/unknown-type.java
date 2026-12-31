@@ -37,3 +37,14 @@ class Clock<T> {
     return "";
   }
 }
+
+class Timing {
+  private final ThreadLocal<Long> began = new ThreadLocal<>();
+  private final ThreadLocal<List<String>> rows = new ThreadLocal<>();
+
+  void start() {
+    began.set(System.currentTimeMillis());
+    rows.set(new ArrayList<>());
+    rows.get().size();
+  }
+}

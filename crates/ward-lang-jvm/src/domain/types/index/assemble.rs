@@ -5,10 +5,12 @@ use super::Dialect;
 use super::entry::{FileEntry, StoredClass};
 use crate::domain::types::classes::{Classes, JvmLibrary};
 use crate::domain::types::model::JvmClass;
+use crate::domain::types::opaque::{self, Declaration};
 use crate::domain::types::source;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 use std::sync::Arc;
+use ward_analysis_api::domain::types::DeclaredCallable;
 
 /// The annotations of the `package-info` units, by source root and package name: javac compiles
 /// the `src/test/java` classes of a package with the `package-info` of that source set, not with
@@ -70,7 +72,7 @@ struct Winner {
 /// name, the class of the file 0.12.x's `ProjectJvmSources` would have read wins:
 /// `<root>/<package>/<TopLevel>.java`, then the `.kt` in the same root, roots in path order; then the
 /// first other file by path.
-fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages) -> Classes {
+fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)], packages: &Packages) -> (Classes, BTreeSet<String>) {
     let mut found: BTreeMap<String, Winner> = BTreeMap::new();
     for (path, dialect, entry) in files {
         for stored in &entry.classes {
@@ -84,9 +86,11 @@ fn project_classes(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &File
             }
         }
     }
-    let digest = digest(library.digest(), &found);
-    let classes = found.into_iter().map(|(name, winner)| (name, winner.class)).collect();
-    Classes::new(Arc::clone(library), classes, digest)
+    let declared: Vec<&Declaration> = files.iter().flat_map(|(.., entry)| &entry.declarations).collect();
+    let classes: HashMap<String, Arc<JvmClass>> = found.iter().map(|(name, winner)| (name.clone(), Arc::clone(&winner.class))).collect();
+    let proven = opaque::proven(&classes, &declared);
+    let digest = digest(library.digest(), &found, &proven);
+    (Classes::new(Arc::clone(library), classes, digest), proven)
 }
 
 /// The winner for the class `stored`, with the annotations `annotations` of its package; only a Java
@@ -101,20 +105,41 @@ fn winner(rank: SourceRank, stored: &StoredClass, annotations: &[String]) -> Win
     Winner { rank, class, digest: stored.digest.clone(), added }
 }
 
-/// The classes of the project's files `files`, Java before Kotlin and each in path order, and the
-/// annotations of their packages.
-pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages) {
+/// A digest of the callables of each name that a file can ask for them by. It is not part of the
+/// digest of the project: a file holds in its key those of the names it writes.
+pub(super) fn callable_digests(callables: &[DeclaredCallable]) -> HashMap<String, String> {
+    let mut named: HashMap<&str, Vec<String>> = HashMap::new();
+    for callable in callables {
+        let name = DeclaredCallable::asked_name(&callable.holder, &callable.name);
+        named.entry(name).or_default().push(format!("{callable:?}"));
+    }
+    named.into_iter().map(|(name, mut declared)| {
+        declared.sort_unstable();
+        (name.to_owned(), sha256(&declared.join("\n")))
+    }).collect()
+}
+
+/// The classes of the project's files `files`, Java before Kotlin and each in path order, the
+/// annotations of their packages, the classes proven to write only their identity and what the
+/// files declare for calls.
+pub(super) fn project(library: &Arc<dyn JvmLibrary>, files: &[(&str, Dialect, &FileEntry)]) -> (Classes, Packages, BTreeSet<String>, Vec<DeclaredCallable>) {
     let packages = package_scopes(files);
-    (project_classes(library, files, &packages), packages)
+    let callables: Vec<DeclaredCallable> = files.iter().flat_map(|(_, _, entry)| entry.callables.iter().cloned()).collect();
+    let (classes, proven) = project_classes(library, files, &packages);
+    (classes, packages, proven, callables)
 }
 
 /// The digest of the project classes, from the digests of the classes as their files read them and
-/// what their packages add to them, and of what the library is read from.
-fn digest(library: u64, found: &BTreeMap<String, Winner>) -> String {
+/// what their packages add to them, of the classes that write only their identity, of what the
+/// files declare for calls, and of what the library is read from.
+fn digest(library: u64, found: &BTreeMap<String, Winner>, proven: &BTreeSet<String>) -> String {
     let mut text = format!("{library}\n");
     for (name, winner) in found {
         // Writing to a String cannot fail.
         let _ = writeln!(text, "{name:?} {} {:?}", winner.digest, winner.added);
+    }
+    for name in proven {
+        let _ = writeln!(text, "opaque {name:?}");
     }
     sha256(&text)
 }

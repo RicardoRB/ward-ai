@@ -1,6 +1,13 @@
 module
   constant numbers @1:5
+  constant decimals @2:5
+  constant make @3:5
 references
   1:5 numbers write -> module constant numbers @1:5
   1:15 values read -> unresolved
   1:26 NSNumber read -> unresolved
+  2:5 decimals write -> module constant decimals @2:5
+  2:16 values read -> unresolved
+  2:27 NSDecimalNumber read -> unresolved
+  3:5 make write -> module constant make @3:5
+  3:12 NSNumber read -> unresolved

@@ -62,9 +62,9 @@ shape = [
   "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'true') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'false') '}')))",
   "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'false') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'true') '}')))",
 ]
-# a pattern or an optional binding is no boolean expression to return
+# a pattern, an optional binding or an availability check is no boolean expression to return
 not-shape = [
-  "(if_statement 'if' (condition_list (^ (| (case_condition ..) (optional_binding_condition ..)))) ..)",
+  "(if_statement 'if' (^ (| (case_condition ..) (optional_binding_condition ..) (availability_condition ..))) ..)",
 ]
 message = "return the condition itself instead of returning true or false from an if"
 '''
@@ -111,7 +111,8 @@ presets = ["strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "depth"
-kinds = ["do_statement"]
+# a `do` without a `catch` is no try block
+kinds = ["do_statement>catch_clauses"]
 reset = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
 max = 1
 message = "do is nested {value} deep; the limit is {max}"
@@ -145,6 +146,8 @@ body = '''
 check = "literal"
 kinds = ["Static_string_literal"]
 ignore = ['""']
+# an argument of an attribute of the language has to be a literal; one of a wrapper or a macro does not
+not-ancestor-shape = ["(attribute '@' (attribute_name (^ Identifier|Contextual_keyword/^(available|objc|_silgen_name|_cdecl|_semantics|_documentation|_expose|convention)$/)) ..)"]
 max-repeats = 3
 min-length = 3
 message = "string literal {value} is repeated {count} times; declare it as a constant"
@@ -193,7 +196,8 @@ body = '''
 check = "count"
 kinds = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
 counted = ["function_declaration"]
-skip = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
+# a function declared in a body or a closure is local to it and no member of the type
+skip = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration", "function_body", "initializer_body", "code_block", "closure_expression"]
 max = 30
 message = "type declares {value} methods; the limit is {max}"
 '''
@@ -239,13 +243,6 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["access_level_modifier"]
-shape = [
-  "(access_level_modifier 'internal')",
-]
-not-parent-shape = [
-  "import_declaration",
-]
+check = "swift-redundant-internal"
 message = "internal is the default access level; remove the modifier"
 '''

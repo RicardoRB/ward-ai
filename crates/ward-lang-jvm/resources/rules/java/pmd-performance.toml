@@ -308,10 +308,12 @@ severity = "error"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
+check = "scoped-shape"
+kind = "expression"
+# A char[] appended directly would print its identity, not its characters.
+unless = "char-array-argument"
 shape = [
-  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments ..))))",
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments '(' (expressionList _) ')'))))",
 ]
 message = "String.valueOf is not needed when appending to a string; append the value directly"
 '''

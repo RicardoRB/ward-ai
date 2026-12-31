@@ -1,6 +1,42 @@
 module
   constant overlap @1:5
+  constant shared @2:5
+  function shapes @4:6
+  function members @5:6
+  function memberNamedBounds @9:6
+  class Shelf @13:8
+  function declaredMember @14:6
+  function @4:1
+    parameter region @4:13
+    block @4:29
+  function @5:1
+    parameter region @5:14
+    parameter other @5:32
+    block @5:57
+  function @9:1
+    parameter b @9:24
+    parameter s @9:37
+    block @9:47
+  class @13:1
+    constant bounds @13:20
+  function @14:1
+    parameter b @14:21
+    parameter s @14:34
+    block @14:44
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
   1:33 right read -> unresolved
+  2:5 shared write -> module constant shared @2:5
+  2:14 Set read -> unresolved
+  2:18 names read -> unresolved
+  2:38 others read -> unresolved
+  6:5 region read -> function parameter region @5:14
+  6:25 other read -> function parameter other @5:32
+  10:5 _ write -> unresolved
+  10:9 s read -> function parameter s @9:37
+  10:31 b read -> function parameter b @9:24
+  13:20 bounds write -> class constant bounds @13:20
+  15:5 _ write -> unresolved
+  15:9 s read -> function parameter s @14:34
+  15:31 b read -> function parameter b @14:21

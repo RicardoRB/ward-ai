@@ -13,4 +13,15 @@ final class Check {
   void test(@Strict String text) {
     need(text);
   }
+
+  @Strict
+  String coerce(String text) {
+    return text;
+  }
+
+  @Strict
+  String coerceThroughLocal(String text) {
+    String copy = text;
+    return copy;
+  }
 }

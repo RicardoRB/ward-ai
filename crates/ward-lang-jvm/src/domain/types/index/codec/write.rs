@@ -4,16 +4,20 @@ use super::super::entry::{FileEntry, PackageInfo, StoredClass};
 use super::super::wire::{number_to, text_to};
 use crate::domain::types::holds::{Arg, Summary, Value};
 use crate::domain::types::jtype::JType;
+use crate::domain::types::opaque::Declaration;
 use crate::domain::types::model::{AnnotationValues, Arity, JvmClass, JvmField, JvmMethod, Kind, OnlyReturn, RawEquals, TypeParam, Unresolved};
-use ward_analysis_api::domain::types::ConstantValue;
+use ward_analysis_api::domain::types::{ConstantValue, DeclaredCallable, DeclaredParameter};
 
 /// The body of `entry`.
 pub(super) fn body(entry: &FileEntry) -> String {
-    let FileEntry { names, classes, package, asked } = entry;
+    let FileEntry { names, classes, declarations, package, callables, written, asked } = entry;
     let mut writer = Writer::default();
     writer.strings_of(names);
     writer.list(classes, Writer::stored);
+    writer.list(declarations, declaration);
     writer.option(package.as_ref(), Writer::package);
+    writer.list(callables, Writer::callable);
+    writer.strings_of(written);
     writer.list(asked, |writer, (name, answer)| {
         writer.string(name);
         writer.flag(*answer);
@@ -28,6 +32,17 @@ struct Writer {
 
 // The values an entry is made of.
 impl Writer {
+    fn callable(&mut self, callable: &DeclaredCallable) {
+        let DeclaredCallable { holder, name, parameters } = callable;
+        self.string(holder);
+        self.string(name);
+        self.list(parameters, |writer, DeclaredParameter { name, vararg, default }| {
+            writer.string(name);
+            writer.flag(*vararg);
+            writer.flag(*default);
+        });
+    }
+
     fn wide(&mut self, value: u64) {
         number_to(&mut self.data, value);
     }
@@ -65,6 +80,15 @@ impl Writer {
     fn strings_of(&mut self, texts: &[String]) {
         self.list(texts, |writer, text| writer.string(text));
     }
+}
+
+fn declaration(writer: &mut Writer, declaration: &Declaration) {
+    let Declaration { binary, parent, name, textual, unshadowed } = declaration;
+    writer.string(binary);
+    writer.string(parent);
+    writer.string(name);
+    writer.flag(*textual);
+    writer.strings_of(unshadowed);
 }
 
 // The classes and their members.
@@ -200,7 +224,7 @@ impl Writer {
     }
 
     fn equals(&mut self, equals: &RawEquals) {
-        let RawEquals { only, compares_class, requires_super, accessors } = equals;
+        let RawEquals { only, compares_class, requires_super, accepts, accessors } = equals;
         self.option(only.as_ref(), |writer, only| {
             writer.letter(match only {
                 OnlyReturn::Identity => 'i',
@@ -209,6 +233,7 @@ impl Writer {
         });
         self.flag(*compares_class);
         self.flag(*requires_super);
+        self.strings_of(accepts);
         self.strings_of(accessors);
     }
 }

@@ -17,6 +17,36 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The check of a file with many classes or methods is much faster, with the same findings, for
+  `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
+  `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
+- `ward:kotlin/named-arguments` and `ward:kotlin/unnecessary-braces-around-trailing-lambda` read the parameters of the
+  functions and constructors that other files of the project declare, so they report calls into them again, with high
+  certainty. A top-level function of another file is read by the package or import that names it. The first run after
+  the update reads the Kotlin declarations of the project again (#1414).
+- Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
+  map, `ward:java/interruption` no longer the future of a static factory of another type, and
+  `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
+- `ward:java/log-forging` reports nothing for a logged object that is proven to write only its class name and hash: a
+  class of the project where neither it, a superclass nor a subclass declares `toString()` or carries an annotation that
+  may generate one. A field, a getter, a concatenation or an object Ward cannot prove is reported as before (#1414).
+- The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
+  older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
+  be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
+- Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
+- `ward:csharp/utf8-string-literal`, `file-scoped-namespace`, `index-from-end`, `zero-length-array-allocation`,
+  `out-of-range-guard-throw-helper` and `enum-generic-overload` read the target frameworks and the C# version of the
+  project of each file. They report with high certainty only where every target that compiles the line has the form,
+  also inside an `#if` for newer targets, and nothing where Ward cannot tell; they no longer report with low certainty,
+  so a gate that passed can fail on them. Ward also reads the `Directory.Build.props` and `Directory.Build.targets`
+  nearest above each project, not only the one at the root (#1411).
+  `file-scoped-namespace` reports only the single namespace that holds every member of its file, and
+  `enum-generic-overload` reports `GetName` and `IsDefined` only for a member of the enum, a cast to it or a variable
+  the file declares with it, and no type parameter. `out-of-range-guard-throw-helper` reports only a numeric value,
+  `index-from-end` only a type known to take `^` or an unknown one read with `Length`, and neither `index-from-end`
+  nor `utf8-string-literal` reports inside an expression tree. Projects are found at any depth; linked sources, plain properties and a default written for an
+  empty property are read. `static-anonymous-function`, `primary-constructor-preferred` and `unbound-generic-in-nameof`
+  read the C# version the same way (#1411).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
@@ -132,6 +162,36 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
+  so code written in one of those ways is no longer reported. The injection rules are unchanged.
+- `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).
+- The check of a long Swift file is faster under `variable-declaration-usage-distance` and `typesafe-array-init`
+  (#1415).
+- Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
+  in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors, `;` after an enum or protocol member and a
+  byte order mark (#1415).
+- `ward:csharp/missing-frame-protection` no longer reports a web application whose every page is a view of a
+  controller that carries an `ActionFilterAttribute` of the project whose `OnResultExecuting` writes
+  `X-Frame-Options` or `frame-ancestors` for each view (#1415). Any other page, a controller without the attribute
+  or any other form of the filter keeps the finding.
+- C# rules no longer report places where the reported form is not a fault (#1415):
+  - `ward:csharp/dispose-without-base-call`: a method of the class that the override calls calls `base.Dispose`.
+  - `weak-cipher` and `weak-tls-protocol`: the mode or protocol is only compared, tested as a flag or removed.
+  - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
+    outside any condition.
+  - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the file gives no
+    `CommandText` anything else.
+  - `exception-standard-constructors-missing`: the three constructors exist with another access level.
+  - `visible-nested-type`: `protected` types and nested classes named `Builder`.
+  - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
+  - `unsealed-public-attribute`: another class of the project derives from the attribute.
+  - `array-property`: properties of attribute classes.
+  - `single-character-string-argument` and `case-conversion-before-comparison`: lambdas and queries that are
+    translated, on an `IQueryable` or `DbSet`, or declared as `Expression<...>`.
+  - `constant-array-argument`: static initializers and static constructors, which run once.
+- 26 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
+  guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
   one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer
@@ -161,11 +221,24 @@ still change behavior. Breaking changes are called out under **Changed**.
   where a comprehension gives the same result, and the unused rules of Python count a name in a string as a use.
   `ward:csharp/missing-frame-protection` reports only a project that may serve a page. Some findings that were low
   certainty are now high, so a gate that passed can fail on them.
+- The Python rules now follow the exceptions that the language and the common style guides document (#1415), so code
+  written in one of those ways is no longer reported. For example, `ward:python/function-call-in-default-argument`
+  reports a call that gives another value on another run or machine, and no longer one that always gives the same.
+- The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
+  of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
+  `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
+- The Java and Kotlin rules follow the exceptions that the documentation of the language, of the JDK and of the common
+  libraries lists (#1415), so code written in one of those ways is no longer reported. A Kotlin value that a check
+  compares with a literal counts as safe only while nothing assigns it again, so no injection finding is lost.
 - `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
   no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
   `ward format --check` once.
 - `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
   built-in class (#1411).
+- The C# rules with a lowest language version (`ward:csharp/static-anonymous-function`,
+  `primary-constructor-preferred` and `unbound-generic-in-nameof`) read it as the rules above do:
+  they report nothing where a property or a condition decides the version, and a
+  `Directory.Build.props` above the project counts (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
   expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
   a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves

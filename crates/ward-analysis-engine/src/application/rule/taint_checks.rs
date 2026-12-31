@@ -85,6 +85,7 @@ fn build(body: &RuleBody, source: &SpecSource) -> Result<BuiltCheck, BodyError> 
         minimum,
     )
     .certainty(certainty)
+    .identity_text_is_clean(body.boolean_or("identity-text-is-clean", false)?)
     .server_only(body.string_or("scope", "")? == "server")
     .project_flows(body.boolean_or("project-flows", false)?))))
 }

@@ -6,6 +6,7 @@ mod exprs;
 mod model;
 pub(crate) mod names;
 mod nullness;
+pub(crate) mod signatures;
 mod typer;
 
 use super::classes::JvmLibrary;
@@ -93,13 +94,14 @@ pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool)
 impl TypeFacts for KotlinTypeFacts {
     fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::default() };
-        super::facts_of_indexed(&project.index, unit, Dialect::Kotlin, spans, kinds, false, |file| {
+        let facts = super::facts_of_indexed(&project.index, unit, Dialect::Kotlin, spans, kinds, false, |file| {
             let typed = self.typed(project, unit, file, tree);
             if typed.is_some() {
                 log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
             }
             typed
-        })
+        });
+        Arc::new(Arc::unwrap_or_clone(facts).with_callables(Arc::clone(&project.index.callables), project.index.written_by(unit.path())))
     }
 
     fn answers_spans_alone(&self) -> bool {
@@ -113,5 +115,9 @@ impl TypeFacts for KotlinTypeFacts {
 
     fn project_digest(&self) -> String {
         self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
+    }
+
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        self.project.as_ref().map(|project| project.index.callables_digest(unit.path())).unwrap_or_default()
     }
 }

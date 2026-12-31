@@ -4,6 +4,7 @@ module
   class Named @17:10
   class Tag @22:8
   class Loose @40:8
+  class Gauge @46:7
   block @2:9
   function @5:5
     parameter newValue @5:5
@@ -40,6 +41,20 @@ module
     function @43:9
       parameter newValue @43:9
       block @43:13
+  class @46:1 open
+    variable level @47:9
+    function reset @51:19
+    variable mark @52:9
+    block @48:13
+    function @49:9
+      parameter newValue @49:9
+      block @49:13
+    function @51:5
+      block @51:27
+    block @53:13
+    function @54:9
+      parameter newValue @54:9
+      block @54:13
 references
   3:16 Persister read -> unresolved
   6:9 Persister read -> unresolved

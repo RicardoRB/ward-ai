@@ -8,3 +8,7 @@ class Users {
   Box<@Nullable String> first = new Box<@Nullable String>();
   Pair<@Nullable String, String> second;
 }
+
+class Bounds {
+  Box<? super @Nullable String> lower;
+}

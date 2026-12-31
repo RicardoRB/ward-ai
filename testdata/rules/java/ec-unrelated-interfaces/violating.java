@@ -16,3 +16,17 @@ final class Claims {
     Assert.assertFalse(right == null && left.equals(right));
   }
 }
+
+interface D {}
+
+interface E {}
+
+abstract class Base implements D, E {}
+
+final class Half implements D {}
+
+final class Apart {
+  boolean test(D left, E right) {
+    return left.equals(right);
+  }
+}

@@ -18,3 +18,20 @@ class File implements Source {
     return "";
   }
 }
+
+@NullMarked
+class Legacy {
+  @org.checkerframework.checker.nullness.compatqual.NullableDecl
+  String read() {
+    return null;
+  }
+}
+
+@NullMarked
+class Current extends Legacy {
+  @Override
+  @javax.annotation.CheckForNull
+  String read() {
+    return null;
+  }
+}

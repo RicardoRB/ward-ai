@@ -16,3 +16,32 @@ class Reader3 {
     return null;
   }
 }
+
+class Reopened {
+  InputStream held;
+
+  void local() throws Exception {
+    InputStream opened = open();
+    try (InputStream copy = opened) {
+      copy.read();
+    }
+    opened = open();
+  }
+
+  void parameter(InputStream in) throws Exception {
+    in = open();
+    try (InputStream copy = in) {
+      copy.read();
+    }
+  }
+
+  void field() throws Exception {
+    try (InputStream copy = held) {
+      copy.read();
+    }
+  }
+
+  InputStream open() {
+    return null;
+  }
+}

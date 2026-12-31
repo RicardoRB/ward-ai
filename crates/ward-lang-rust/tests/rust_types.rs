@@ -250,7 +250,7 @@ fn the_minimum_rust_version_of_the_package_decides_whether_chunks_exact_may_use_
     assert_eq!(note(""), ["gate:chunks-exact"], "no version: the current toolchain");
     assert_eq!(note("rust-version = \"1.88\"\n"), ["gate:chunks-exact"]);
     assert!(note("rust-version = \"1.87.0\"\n").is_empty(), "as_chunks is newer than the package supports");
-    assert!(note("rust-version = \"latest\"\n").is_empty(), "a version that cannot be read decides nothing");
+    assert_eq!(note("rust-version = \"latest\"\n"), ["gate:chunks-exact"], "a version that cannot be read counts as not stated");
 }
 
 /// How many format macros of `src/lib.rs` may capture inline, and the key of what the file reads,
