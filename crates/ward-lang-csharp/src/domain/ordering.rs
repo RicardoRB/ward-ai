@@ -2,6 +2,7 @@
 //! for the trailing comma of a multi-line list. Each function lists the spans to report.
 
 use crate::domain::syntax::{child, children, has_token, name_text, text};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// How open each access is, from the most open.
@@ -28,7 +29,8 @@ fn all<'a>(root: &'a SyntaxNode, keep: &dyn Fn(&SyntaxNode) -> bool) -> Vec<&'a 
 
 /// A member of a type body: its kind, how open its access is (0 is the most open), whether it is
 /// static or read-only, and where it starts.
-struct Member {
+struct Member<'a> {
+    core: &'a SyntaxNode,
     kind: String,
     access: u8,
     is_static: bool,
@@ -36,7 +38,7 @@ struct Member {
     span: Span,
 }
 
-fn member(wrapper: &SyntaxNode) -> Option<Member> {
+fn member(wrapper: &SyntaxNode) -> Option<Member<'_>> {
     let core = child(wrapper, "member_body")?.children.first()?;
     let words: Vec<String> = children(wrapper, "modifier").map(text).collect();
     let has = |word: &str| words.iter().any(|w| w == word);
@@ -49,6 +51,7 @@ fn member(wrapper: &SyntaxNode) -> Option<Member> {
         _ => ACCESS_PRIVATE,
     };
     Some(Member {
+        core,
         kind: core.kind.to_string(),
         access,
         is_static: has("static"),
@@ -58,7 +61,7 @@ fn member(wrapper: &SyntaxNode) -> Option<Member> {
 }
 
 /// The members of every type body, one list for each body.
-fn bodies(root: &SyntaxNode) -> Vec<Vec<Member>> {
+fn bodies(root: &SyntaxNode) -> Vec<Vec<Member<'_>>> {
     all(root, &|node| node.kind == "class_body")
         .into_iter()
         .map(|body| children(body, "member_declaration").filter_map(member).collect())
@@ -95,9 +98,82 @@ fn same_field_group(earlier: &Member, later: &Member) -> bool {
     same_access(earlier, later) && earlier.kind == "field_declaration" && earlier.is_static == later.is_static
 }
 
-/// A member of one kind that is more open than an earlier member of that kind.
+/// A member of one kind that is more open than an earlier member of that kind. A static constructor
+/// and an explicit interface implementation count as public, and a field may follow a less open one
+/// that its initializer needs, directly or through the fields between them.
 pub(super) fn member_access_order(root: &SyntaxNode) -> Vec<Span> {
-    out_of_place(root, same_kind, |later, earlier| later.access < earlier.access)
+    let mut found = Vec::new();
+    let interfaces = interface_members(root);
+    for mut members in bodies(root) {
+        let public = |member: &&mut Member| counts_as_public(member) || interfaces.contains(&member.span);
+        members.iter_mut().filter(public).for_each(|member| member.access = ACCESS_PUBLIC);
+        for (at, later) in members.iter().enumerate() {
+            let misplaced = (0..at).any(|earlier| {
+                let other = &members[earlier];
+                same_kind(other, later) && later.access < other.access && !needs(&members[earlier..at], later)
+            });
+            if misplaced {
+                found.push(later.span);
+            }
+        }
+    }
+    found
+}
+
+/// Where the members of interfaces that name no access start: they are public.
+fn interface_members(root: &SyntaxNode) -> Vec<Span> {
+    let unmarked = |wrapper: &&SyntaxNode| {
+        !children(wrapper, "modifier").map(text).any(|word| matches!(word.as_str(), "private" | "protected" | "internal"))
+    };
+    all(root, &|node| node.kind == "interface_declaration")
+        .into_iter()
+        .filter_map(|interface| child(interface, "class_body"))
+        .flat_map(|body| children(body, "member_declaration").filter(unmarked))
+        .map(|wrapper| wrapper.span)
+        .collect()
+}
+
+fn counts_as_public(member: &Member) -> bool {
+    let core = member.core;
+    let explicit = || child(core, "member_name").is_some_and(|name| text(name).contains('.'));
+    match member.kind.as_str() {
+        "constructor_declaration" => member.is_static,
+        "method_declaration" | "property_declaration" | "event_declaration" => explicit(),
+        "indexer_declaration" => has_token(core, "."),
+        _ => false,
+    }
+}
+
+/// Whether the initializer of the field `later` needs the first of `before`, itself or through the
+/// fields between them, so that it cannot be declared ahead of it.
+fn needs(before: &[Member], later: &Member) -> bool {
+    let Some((first, between)) = before.split_first() else {
+        return false;
+    };
+    if later.kind != "field_declaration" {
+        return false;
+    }
+    let mut wanted = BTreeSet::new();
+    initializer_names(later.core, false, &mut wanted);
+    for member in between.iter().rev().filter(|member| member.kind == "field_declaration") {
+        if declared_names(member.core).iter().any(|name| wanted.contains(name)) {
+            initializer_names(member.core, false, &mut wanted);
+        }
+    }
+    first.kind == "field_declaration" && declared_names(first.core).iter().any(|name| wanted.contains(name))
+}
+
+fn declared_names(field: &SyntaxNode) -> Vec<String> {
+    all(field, &|node| node.kind == "variable_declarator").into_iter().map(name_text).collect()
+}
+
+/// The identifiers written in the initializers of a field.
+fn initializer_names(node: &SyntaxNode, inside: bool, found: &mut BTreeSet<String>) {
+    if inside && node.kind == "identifier" {
+        found.insert(text(node));
+    }
+    let inside = inside || node.kind == "variable_initializer";
+    node.children.iter().for_each(|child| initializer_names(child, inside, found));
 }
 
 /// A static member after an instance member of the same kind and access.
@@ -121,6 +197,7 @@ enum Using {
 /// A using directive: its group, the name it sorts by, and where it starts.
 struct Directive {
     group: Using,
+    global: bool,
     name: String,
     span: Span,
 }
@@ -133,14 +210,19 @@ fn directive(node: &SyntaxNode) -> Option<Directive> {
         let group = if has_token(using, "static") { Using::Static } else { Using::Namespace };
         (group, child(using, "namespace_or_type_name").map(text).unwrap_or_default())
     };
-    Some(Directive { group, name, span: node.span })
+    Some(Directive { group, global: has_token(using, "global"), name, span: node.span })
 }
 
-/// The using directives of every namespace and of the file, one list for each.
+/// The using directives of every namespace and of the file, one list for each; `global using`
+/// directives have to come first in a file, so they are a list of their own.
 fn directive_lists(root: &SyntaxNode) -> Vec<Vec<Directive>> {
     all(root, &|node| matches!(node.kind.as_str(), "compilation_unit" | "namespace_body"))
         .into_iter()
-        .map(|scope| children(scope, "namespace_member_declaration").filter_map(directive).collect())
+        .flat_map(|scope| {
+            let (global, local): (Vec<_>, Vec<_>) =
+                children(scope, "namespace_member_declaration").filter_map(directive).partition(|using| using.global);
+            [global, local]
+        })
         .collect()
 }
 
@@ -179,9 +261,15 @@ pub(super) fn using_alias_order(root: &SyntaxNode) -> Vec<Span> {
     unsorted(root, Using::Alias, false)
 }
 
-/// A static directive not in alphabetical order.
+/// A static directive not in alphabetical order, the `System` types first.
 pub(super) fn using_static_order(root: &SyntaxNode) -> Vec<Span> {
-    unsorted(root, Using::Static, false)
+    let key = |using: &Directive| (!is_system(&using.name), sort_key(&using.name));
+    let mut found = Vec::new();
+    for list in directive_lists(root) {
+        let statics: Vec<&Directive> = list.iter().filter(|d| d.group == Using::Static).collect();
+        found.extend(statics.windows(2).filter(|pair| key(pair[1]) < key(pair[0])).map(|pair| pair[1].span));
+    }
+    found
 }
 
 /// A `System` namespace directive after a namespace directive of another name.
@@ -234,7 +322,8 @@ fn opens_block(node: &SyntaxNode) -> bool {
 pub(super) fn block_header_comment(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for statement in all(root, &|node| BLOCK_OWNERS.contains(&node.kind.as_str())) {
-        for (at, comment) in statement.children.iter().enumerate().filter(|(_, node)| node.kind == "comment") {
+        let prose = |node: &&SyntaxNode| node.kind == "comment" && !text(node).starts_with("////");
+        for (at, comment) in statement.children.iter().enumerate().filter(|(_, node)| prose(node)) {
             let next = statement.children[at + 1..].iter().find(|node| node.kind != "comment");
             if next.is_some_and(opens_block) {
                 found.push(comment.span);

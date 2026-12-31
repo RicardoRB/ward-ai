@@ -1,6 +1,6 @@
+using static System.Math;
 using static Acme.Tools.Helper;
 using static Beta.Helper;
-using static System.Math;
 using Zeta;
 namespace N
 {

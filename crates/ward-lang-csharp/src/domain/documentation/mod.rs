@@ -43,7 +43,6 @@ pub fn locator(name: &str) -> Option<Locator> {
 fn undocumented(name: &str) -> Option<fn(&Decl) -> bool> {
     let rule: fn(&Decl) -> bool = match name {
         "element-documentation-required" => rules::element_undocumented,
-        "partial-element-documentation-required" => rules::partial_element_undocumented,
         "enum-member-documentation-required" => rules::enum_member_undocumented,
         _ => return None,
     };
@@ -100,6 +99,9 @@ fn placement(name: &str) -> Option<Locator> {
         "documentation-blank-line" => Some(Box::new(|root, _| {
             declarations(root).iter().flat_map(|decl| rules::blank_documentation_lines(decl)).map(|comment| comment.span).collect()
         })),
+        "partial-element-documentation-required" => Some(Box::new(|root, _| {
+            rules::partial_elements_undocumented(&declarations(root)).iter().map(|decl| decl.wrapper.span).collect()
+        })),
         "partial-summary-single" => Some(Box::new(|root, _| {
             rules::repeated_partial_summaries(&declarations(root)).iter().map(|decl| decl.wrapper.span).collect()
         })),
@@ -134,19 +136,37 @@ fn documentation_slashes_in_code(node: &SyntaxNode) -> Vec<Span> {
     found
 }
 
+fn has_top_level_statements(node: &SyntaxNode) -> bool {
+    node.kind == "global_statement" || node.children.iter().any(has_top_level_statements)
+}
+
+/// Whether the file is named after the type; `stem` is in lower case. The comparison ignores letter
+/// case, as the StyleCop file-name rule does: `FooDTO.cs` names `FooDto`.
+fn names_file(decl: &Decl, stem: &str) -> bool {
+    let name = decl.type_name().trim_start_matches('@').to_lowercase();
+    let rest = stem.strip_prefix(name.as_str());
+    name.is_empty() || rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(['.', '{', '`']))
+}
+
 /// The first type of the file when its name is not the name of the file.
 fn file_name_mismatch(root: &SyntaxNode, path: &str) -> Vec<Span> {
     let stem = Path::new(path).file_stem().and_then(|stem| stem.to_str()).unwrap_or_default();
-    let first = declarations(root).into_iter().find(|decl| decl.place == Place::Namespace && decl.is_type());
-    let Some(first) = first else {
+    // a file with top-level statements is named after the program
+    if has_top_level_statements(root) {
+        return Vec::new();
+    }
+    // a partial type may be in several files: it asks for no file name, but a file may carry its name
+    let (partial, others): (Vec<Decl>, Vec<Decl>) = declarations(root)
+        .into_iter()
+        .filter(|decl| decl.place == Place::Namespace && decl.is_type())
+        .partition(|decl| decl.has_modifier("partial"));
+    let Some(first) = others.first() else {
         return Vec::new();
     };
-    // The comparison ignores letter case, as the StyleCop file-name rule does: `FooDTO.cs` names `FooDto`.
-    let name = first.type_name().to_lowercase();
     let stem = stem.to_lowercase();
-    let matches_name = |sep: char| stem.strip_prefix(name.as_str()).is_some_and(|rest| rest.starts_with(sep));
-    let named = name.is_empty() || stem == name || matches_name('.') || matches_name('{');
-    if named {
+    // a class is looked at before the other types of the file, so the file may carry its name
+    let class = others.iter().find(|decl| decl.kind() == "class_declaration");
+    if names_file(first, &stem) || class.into_iter().chain(&partial).any(|decl| names_file(decl, &stem)) {
         return Vec::new();
     }
     vec![first.wrapper.span]

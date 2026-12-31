@@ -1,4 +1,4 @@
-public class Passing
+public partial class Passing
 {
 }
 public class Other
