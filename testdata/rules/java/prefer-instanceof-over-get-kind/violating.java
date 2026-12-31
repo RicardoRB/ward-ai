@@ -9,3 +9,13 @@ class Kinds {
     return tree.getKind() != Tree.Kind.FOR_LOOP;
   }
 }
+
+class Labels {
+  boolean label(Tree tree) {
+    return tree.getKind() == Tree.Kind.CASE;
+  }
+
+  boolean bound(Tree tree) {
+    return tree.getKind() == Tree.Kind.BINDING_PATTERN;
+  }
+}

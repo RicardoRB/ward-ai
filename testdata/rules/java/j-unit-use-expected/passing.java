@@ -54,3 +54,19 @@ final class NoneExpected {
     }
   }
 }
+
+final class Resource {
+  void reads() throws Exception {
+    try (InputStream in = open()) {
+      in.read();
+    } catch (IOException e) {
+      fail("no");
+    }
+  }
+
+  void unreached() throws Exception {
+    try (InputStream in = open()) {
+      fail("unreachable");
+    }
+  }
+}

@@ -420,6 +420,8 @@ check = "forbidden-node"
 kinds = ["statement"]
 shape = [
   "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
+  # with resources, only where a catch expects the exception
+  "(statement 'try' (resourceSpecification ..) (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') (catchClause ..) ..)",
 ]
 message = "test expects an exception with try and fail(); use assertThrows, or in JUnit 4 @Test(expected = ...)"
 '''

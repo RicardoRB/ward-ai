@@ -59,3 +59,13 @@ final class Reads {
     assertTrue(closed());
   }
 }
+
+final class ResourceExpects {
+  void rejects() {
+    try (InputStream in = open()) {
+      in.read();
+      fail("no");
+    } catch (IOException e) {
+    }
+  }
+}

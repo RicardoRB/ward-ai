@@ -197,13 +197,64 @@ fn unchanged(parts: &LoopParts<'_>, condition: &SyntaxNode, names: &BTreeSet<Str
     true
 }
 
-/// Whether the condition reads an element of an array and the body calls something, which may
-/// write into the array.
-fn filled_by_a_call(parts: &LoopParts<'_>, condition: &[&SyntaxNode]) -> bool {
-    condition.iter().any(|l| leaf_text(l) == "[") && leaves(parts.body).iter().any(|l| leaf_text(l) == "(")
+/// Whether the body calls something that can write an element the condition reads: an array of
+/// the condition that is not only this method's.
+fn filled_by_a_call(parts: &LoopParts<'_>, condition: &[&SyntaxNode], method: &SyntaxNode) -> bool {
+    leaves(parts.body).iter().any(|l| leaf_text(l) == "(")
+        && condition
+            .windows(2)
+            .any(|pair| leaf_text(pair[1]) == "[" && !held_only_here(method, leaf_text(pair[0])))
 }
 
-fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>) -> bool {
+/// Whether `name` is an array that `method` creates and only indexes or measures, outside any
+/// lambda and local class. No other code then holds it.
+fn held_only_here(method: &SyntaxNode, name: &str) -> bool {
+    let nodes = all_descendants(method);
+    let declarations: Vec<&&SyntaxNode> = nodes
+        .iter()
+        .filter(|n| n.kind == "variableDeclaratorId" && leaves(n).first().is_some_and(|l| leaf_text(l) == name))
+        .collect();
+    let created = !declarations.is_empty()
+        && declarations.iter().all(|id| {
+            nodes
+                .iter()
+                .find(|n| n.kind == "variableDeclarator" && n.children.iter().any(|c| std::ptr::eq(c, **id)))
+                .is_some_and(|declarator| creates_an_array(declarator))
+        });
+    created && !passed_on(method, name, &declarations) && !captured(&nodes, name)
+}
+
+/// Whether the declarator starts with `new T[..]` or `{..}`.
+fn creates_an_array(declarator: &SyntaxNode) -> bool {
+    declarator
+        .children
+        .iter()
+        .find(|c| c.kind == "variableInitializer")
+        .is_some_and(|initializer| {
+            let written = leaves(initializer);
+            written.first().is_some_and(|l| matches!(leaf_text(l), "new" | "{"))
+                && written.last().is_some_and(|l| matches!(leaf_text(l), "]" | "}"))
+        })
+}
+
+/// Whether `name` is written anywhere but where it is declared, before `[` or before `.length`.
+fn passed_on(method: &SyntaxNode, name: &str, declarations: &[&&SyntaxNode]) -> bool {
+    let all = leaves(method);
+    all.iter().enumerate().any(|(index, leaf)| {
+        let declared = declarations.iter().any(|id| leaves(id).first().is_some_and(|l| l.span == leaf.span));
+        let next = |offset: usize| all.get(index + offset).map(|l| leaf_text(l));
+        leaf_text(leaf) == name && !declared && next(1) != Some("[") && !(next(1) == Some(".") && next(2) == Some("length"))
+    })
+}
+
+fn captured(nodes: &[&SyntaxNode], name: &str) -> bool {
+    nodes
+        .iter()
+        .filter(|n| n.kind == "lambdaExpression" || n.kind == "classBody")
+        .any(|n| leaves(n).iter().any(|l| leaf_text(l) == name))
+}
+
+fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>, method: &SyntaxNode) -> bool {
     let Some(condition) = parts.condition else {
         return false;
     };
@@ -215,24 +266,25 @@ fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>) -> bool {
         .collect();
     !names.is_empty()
         && names.is_subset(locals)
-        && !filled_by_a_call(parts, &read)
+        && !filled_by_a_call(parts, &read, method)
         && !read.iter().any(|l| CALL_TOKENS.contains(&leaf_text(l)))
         && unchanged(parts, condition, &names)
 }
 
-fn locals(visit: &Visit<'_>) -> BTreeSet<String> {
+fn enclosing_method<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
     visit
         .ancestors
         .iter()
         .find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration")
-        .map(|method| {
-            all_descendants(method)
-                .into_iter()
-                .filter(|n| n.kind == "variableDeclaratorId")
-                .map(text)
-                .collect()
-        })
-        .unwrap_or_default()
+        .copied()
+}
+
+fn locals(method: &SyntaxNode) -> BTreeSet<String> {
+    all_descendants(method)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect()
 }
 
 /// A loop whose condition reads only locals that nothing in the loop changes, with no exit.
@@ -241,9 +293,11 @@ pub fn loop_condition() -> FindBoxed {
         visits(root, &|k| k == "statement")
             .into_iter()
             .filter(|visit| {
-                let names = locals(visit);
-                !names.is_empty()
-                    && loop_parts(visit.node).is_some_and(|parts| stuck(&parts, &names))
+                enclosing_method(visit).is_some_and(|method| {
+                    let names = locals(method);
+                    !names.is_empty()
+                        && loop_parts(visit.node).is_some_and(|parts| stuck(&parts, &names, method))
+                })
             })
             .map(|visit| Hit::at(visit.node.span))
             .collect()

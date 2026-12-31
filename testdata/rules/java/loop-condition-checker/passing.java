@@ -42,3 +42,45 @@ class Filled {
     }
   }
 }
+
+class OutOfReach {
+  int[] field = {1};
+
+  void parameter(int[] a) {
+    int i = 0;
+    while (a[i] == 1) {
+      log("x");
+    }
+  }
+
+  void member() {
+    int i = 0;
+    while (field[i] == 1) {
+      log("x");
+    }
+  }
+
+  void taken() {
+    int[] a = load();
+    int i = 0;
+    while (a[i] == 1) {
+      log("x");
+    }
+  }
+
+  void aliased() {
+    int[] a = new int[1];
+    int[] q = a;
+    while (a[0] == 0) {
+      fill(q);
+    }
+  }
+
+  void captured() {
+    int[] a = new int[1];
+    Runnable r = () -> a[0]++;
+    while (a[0] == 0) {
+      r.run();
+    }
+  }
+}
