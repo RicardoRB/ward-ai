@@ -85,6 +85,8 @@ pub struct ProjectProperties {
     /// Whether some file of the project adds an antiforgery validation filter to the filters of the
     /// whole application.
     pub antiforgery_filter: bool,
+    /// The namespaces every file of the project imports: by a `global using` or by the project file.
+    pub global_usings: Vec<String>,
 }
 
 /// Who can see a member, as C# declares it.

@@ -5,13 +5,15 @@
 [[rules]]
 id = "ward:csharp/identifier-underscore"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "naming"
 presets = ["strict"]
 options.pattern = { type = "regex" }
 body = '''
-check = "identifier-pattern"
+check = "csharp-unless"
+of = "identifier-pattern"
+unless = "test-method-name"
 kinds = ["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration", "enum_member_declaration"]
 name = "identifier"
 skip = ["attributes", "type_", "return_type", "alias_qualifier", "type_parameter_list", "primary_parameters", "class_base", "type_parameter_constraints_clause", "class_body", "enum_body", "parameter_list", "method_body", "property_body"]
