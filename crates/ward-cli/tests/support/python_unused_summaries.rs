@@ -309,6 +309,11 @@ fn a_read_or_a_call_of_a_compiled_module_uses_an_attribute_and_a_function_of_a_p
         ("it is renamed to another dialect file", Edit::Rename("app/reader.pyx", "app/reader.pxd"), &[]),
         ("it is renamed out of the dialect", Edit::Rename("app/reader.pxd", "app/reader.bak"), BOTH),
         ("it is renamed back", Edit::Rename("app/reader.bak", "app/reader.pyx"), &[]),
+        ("the reader is emptied", Edit::Write("app/reader.pyx", "include \"parts.pxi\"\n"), BOTH),
+        ("an include file reads", Edit::Write("app/parts.pxi", "from app.worker import *\nhook = helper\nvalue = getattr(parser, \"_offsets\", None)\n"), &[]),
+        ("the include file stops reading", Edit::Write("app/parts.pxi", SILENT), BOTH),
+        ("the include file is deleted", Edit::Remove("app/parts.pxi"), BOTH),
+        ("the reader reads again", Edit::Write("app/reader.pyx", READS), &[]),
         ("an exclude leaves the reader out", Edit::Write("ward-rules.toml", "version = 1\n\n[exclude]\npaths = [\"app/reader.pyx\"]\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.unused-attribute\"]\n"), BOTH),
     ];
     for (name, edit, expected) in steps {

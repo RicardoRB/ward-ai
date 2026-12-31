@@ -172,7 +172,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
-- The Python rules for unused code no longer report a name that only a `.pyx` or `.pxd` file of the project reads,
+- The Python rules for unused code no longer report a name that only a `.pyx`, `.pxd` or `.pxi` file of the project reads,
   calls or imports (#1417).
 - The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
   so code written in one of those ways is no longer reported. The injection rules are unchanged.

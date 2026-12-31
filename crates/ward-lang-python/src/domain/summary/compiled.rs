@@ -1,19 +1,20 @@
-//! The names that the sources of the compiled dialect (`.pyx` and `.pxd`) use: the attributes they
-//! read, the names they call or decorate with, and the names they import. The dialect is not
-//! parsed: a lexical scan skips comments and string literals, but not the fields of an f-string,
-//! which are code.
+//! The names that the sources of the compiled dialect (`.pyx`, `.pxd` and `.pxi`) use: the
+//! attributes they read, the names they call or decorate with, the names they import, and the
+//! attribute that `getattr` and its like name in a string, as in a `.py` file. A file with a star
+//! import also uses every name it spells and does not declare. The dialect is not parsed: a lexical
+//! scan skips comments and string literals, but not the fields of an f-string, which are code.
 //!
 //! shortcut: a name followed by `(` after another name is a C declaration, and a name that is only
 //! passed around is seen where it is imported; a parser of the dialect would be the upgrade.
 
 /// The files of the dialect.
-pub(super) const PATTERNS: [&str; 2] = ["*.pyx", "*.pxd"];
+pub(super) const PATTERNS: [&str; 3] = ["*.pyx", "*.pxd", "*.pxi"];
 
 /// The words that may stand before a call, unlike a type or `def` before a declared name.
-const BEFORE_CALL: [&str; 16] = ["and", "assert", "await", "elif", "else", "from", "if", "in", "is", "not", "or", "raise", "return", "while", "with", "yield"];
+const BEFORE_CALL: [&str; 18] = ["and", "assert", "await", "del", "elif", "else", "except", "from", "if", "in", "is", "not", "or", "raise", "return", "while", "with", "yield"];
 /// The words that are never a use of a name of the project.
-const KEYWORDS: [&str; 25] = [
-    "and", "as", "assert", "await", "cdef", "cimport", "class", "cpdef", "def", "elif", "else", "except", "for", "from", "if", "import", "in", "is",
+const KEYWORDS: [&str; 26] = [
+    "and", "as", "assert", "await", "cdef", "cimport", "class", "cpdef", "def", "del", "elif", "else", "except", "for", "from", "if", "import", "in", "is",
     "not", "or", "raise", "return", "while", "with", "yield",
 ];
 const STORES: [&str; 14] = ["=", "+=", "-=", "*=", "/=", "//=", "%=", "**=", ">>=", "<<=", "&=", "^=", "|=", "@="];
@@ -21,12 +22,16 @@ const STORES: [&str; 14] = ["=", "+=", "-=", "*=", "/=", "//=", "%=", "**=", ">>
 const OPERATORS: [&str; 24] = [
     "**=", "//=", ">>=", "<<=", "...", "->", ":=", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|=", "@=", "**", "//", "<<", ">>",
 ];
+/// The builtins that name an attribute by its string, with the arguments each takes.
+const ATTRIBUTE_BUILTINS: [(&str, usize, usize); 4] = [("getattr", 2, 3), ("hasattr", 2, 2), ("setattr", 3, 3), ("delattr", 2, 2)];
 const TRIPLE: usize = 3;
 
 #[derive(Clone, Copy)]
 enum Token<'t> {
     Word(&'t str),
     Operator(&'t str),
+    /// The contents of a plain quoted string, with no prefix.
+    Literal(&'t str),
     /// The end of a logical line, or `;`.
     End,
 }
@@ -37,32 +42,89 @@ pub(super) fn names_used<'t>(path: &str, text: &'t str) -> Vec<&'t str> {
         return Vec::new();
     }
     let mut tokens = Vec::new();
-    lex(text, &mut tokens);
+    lex(text.strip_prefix('\u{feff}').unwrap_or(text), &mut tokens);
     uses(&tokens)
 }
 
 fn uses<'t>(tokens: &[Token<'t>]) -> Vec<&'t str> {
+    let statements = || tokens.split(|token| matches!(token, Token::End | Token::Operator(":")));
+    let starred = statements().any(|statement| is_import(statement) && statement.iter().any(|token| matches!(token, Token::Operator("*"))));
     let mut found = Vec::new();
-    for statement in tokens.split(|token| matches!(token, Token::End | Token::Operator(":"))) {
+    for statement in statements() {
         if is_import(statement) {
             imported(statement, &mut found);
         } else {
-            spelled(statement, &mut found);
+            spelled(statement, starred, &mut found);
         }
     }
+    named_by_string(tokens, &mut found);
     found
 }
 
-/// The words of `statement` that read an attribute, call or decorate.
-fn spelled<'t>(statement: &[Token<'t>], found: &mut Vec<&'t str>) {
+/// The words of `statement` that read an attribute, call or decorate; in a file with a `starred`
+/// import also those that stand for a name it does not declare.
+fn spelled<'t>(statement: &[Token<'t>], starred: bool, found: &mut Vec<&'t str>) {
     for (at, token) in statement.iter().enumerate() {
+        let before = at.checked_sub(1).map(|before| statement[before]);
+        let after = statement.get(at + 1);
         if let Token::Word(word) = token
             && !KEYWORDS.contains(word)
-            && is_use(at.checked_sub(1).map(|before| statement[before]), statement.get(at + 1))
+            && (is_use(before, after) || starred && is_bare_use(before, after))
         {
             found.push(*word);
         }
     }
+}
+
+/// Whether the word between `before` and `after` is a name of its own that is not being declared:
+/// not after a type, `def`, `class` or `as`, unless it is itself a type before another word.
+fn is_bare_use(before: Option<Token>, after: Option<&Token>) -> bool {
+    match before {
+        Some(Token::Operator("." | "]")) => false,
+        Some(Token::Word(word)) => BEFORE_CALL.contains(&word) || matches!(after, Some(Token::Word(_))),
+        _ => true,
+    }
+}
+
+/// Adds the attributes that `getattr(x, "name")` and its like name.
+fn named_by_string<'t>(tokens: &[Token<'t>], found: &mut Vec<&'t str>) {
+    for (at, pair) in tokens.windows(2).enumerate() {
+        let [Token::Word(callee), Token::Operator("(")] = pair else { continue };
+        let method = at > 0 && matches!(tokens[at - 1], Token::Operator("."));
+        let Some((_, least, most)) = ATTRIBUTE_BUILTINS.iter().find(|(builtin, ..)| builtin == callee && !method) else { continue };
+        let arguments = arguments(&tokens[at + pair.len()..]);
+        if let [_, [Token::Literal(name)], ..] = arguments.as_slice()
+            && (*least..=*most).contains(&arguments.len())
+            && is_identifier(name)
+        {
+            found.push(name);
+        }
+    }
+}
+
+/// The arguments of the call whose `(` comes before `rest`.
+fn arguments<'a, 't>(rest: &'a [Token<'t>]) -> Vec<&'a [Token<'t>]> {
+    let (mut found, mut depth, mut start) = (Vec::new(), 0_usize, 0);
+    for (at, token) in rest.iter().enumerate() {
+        match token {
+            Token::Operator("(" | "[" | "{") => depth += 1,
+            Token::Operator(")" | "]" | "}") if depth > 0 => depth -= 1,
+            Token::Operator(")") => {
+                found.extend(Some(&rest[start..at]).filter(|last| !last.is_empty()));
+                return found;
+            }
+            Token::Operator(",") if depth == 0 => {
+                found.push(&rest[start..at]);
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    Vec::new()
+}
+
+fn is_identifier(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_alphabetic() || c == '_') && word.chars().all(|c| c.is_alphanumeric() || c == '_')
 }
 
 /// Whether the word between `before` and `after` reads an attribute, calls or decorates.
@@ -74,7 +136,7 @@ fn is_use(before: Option<Token>, after: Option<&Token>) -> bool {
             Some(Token::Word(word)) => BEFORE_CALL.contains(&word),
             // `double[:] name(` declares.
             Some(Token::Operator(operator)) => operator != "]",
-            Some(Token::End) | None => true,
+            Some(Token::Literal(_) | Token::End) | None => true,
         },
         _ => false,
     }
@@ -162,6 +224,9 @@ fn string<'t>(rest: &'t str, prefix: &str, tokens: &mut Vec<Token<'t>>) -> usize
     while at < rest.len() {
         let tail = &rest[at..];
         if tail.as_bytes().get(..width).is_some_and(|end| end.iter().all(|byte| *byte == quote.as_bytes()[0])) {
+            if !triple && prefix.is_empty() {
+                tokens.push(Token::Literal(&rest[width..at]));
+            }
             return at + width;
         }
         let Some(next) = tail.chars().next() else { break };
@@ -226,6 +291,32 @@ mod tests {
     fn comments_and_strings_use_nothing_but_the_fields_of_an_f_string_do() {
         let text = "# a.comment()\nx = 'a.single' \"b.double\" r'c.raw\\' d.still'\n\"\"\"\ne.doc()\n\"\"\"\ny = f'{self.port}:{{f.literal}} {get()!r}'\nz = 1.5\n";
         assert_eq!(used(text), ["port", "get"]);
+    }
+
+    #[test]
+    fn a_string_names_an_attribute_to_getattr_and_its_like_as_in_a_python_file() {
+        let text = "getattr(obj, 'got', None)\nhasattr(obj[1:2], \"held\")\nsetattr(obj, 'put', (1, 2))\ndelattr(obj,\n    'gone')\n";
+        assert_eq!(used(text), ["getattr", "hasattr", "setattr", "delattr", "got", "held", "put", "gone"]);
+        let other = "getattr(obj, f'{x}')\ngetattr(obj, 'a.b')\ngetattr(obj, 'few' + x)\nsetattr(obj, 'short')\nobj.getattr(o, 'method')\nshow(obj, 'plain')\n";
+        assert_eq!(used(other), ["getattr", "getattr", "getattr", "setattr", "getattr", "show"]);
+    }
+
+    #[test]
+    fn a_byte_order_mark_does_not_hide_the_first_import() {
+        assert_eq!(used("\u{feff}from pkg.m import helper\n"), ["helper"]);
+    }
+
+    #[test]
+    fn a_star_import_makes_every_name_that_is_not_declared_a_use() {
+        let text = "from m import *\ncb = helper\nmap(mapped, z)\nisinstance(x, Shape)\ncdef class Q(Base):\n    ...\nraise Problem\nMaker.create()\ncdef Typed item = other\ndef declared():\n    ...\ncdef int local = 0\n";
+        assert_eq!(used(text), ["cb", "helper", "map", "mapped", "z", "isinstance", "x", "Shape", "Base", "Problem", "Maker", "create", "Typed", "other", "int"]);
+        assert_eq!(used("cb = helper\nisinstance(x, Shape)\n"), ["isinstance"]);
+    }
+
+    #[test]
+    fn an_include_file_is_read_and_a_template_is_not() {
+        assert_eq!(names_used("m.pxi", "a.b\n"), ["b"]);
+        assert!(names_used("m.pyx.in", "a.b\n").is_empty());
     }
 
     #[test]
