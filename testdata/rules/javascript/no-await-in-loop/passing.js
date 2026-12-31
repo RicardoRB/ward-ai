@@ -234,3 +234,12 @@ test('cases', async (t) => {
     await t.test(`case ${item}`, async () => {});
   }
 });
+async function chunks(body) {
+  const reader = body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return value;
+    }
+  }
+}

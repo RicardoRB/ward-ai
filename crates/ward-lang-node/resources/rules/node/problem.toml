@@ -791,7 +791,7 @@ severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "node-empty-interface"
 kinds = ["interfaceDeclaration"]
 shape = [
   "(interfaceDeclaration .. (objectType '{' '}') ..)",

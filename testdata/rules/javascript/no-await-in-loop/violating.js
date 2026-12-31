@@ -127,3 +127,9 @@ async function subtests(items, t) {
     await t.test(item);
   }
 }
+async function files(paths, store) {
+  const source = store.open();
+  for (const path of paths) {
+    await source.read(path);
+  }
+}
