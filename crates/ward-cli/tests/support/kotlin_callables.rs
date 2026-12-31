@@ -64,8 +64,9 @@ fn follows(warm: &Project, edit: &Edit, name: &str, analysed: usize, findings: u
 /// the edited file is analysed again for a declaration that no other file names.
 #[test]
 fn a_declaration_is_read_again_only_by_the_files_that_write_its_name() {
-    let caller = "package shop\n\nfun use(v: Any) {\n    pour(v, v, v, v)\n}\n";
+    let caller = "package shop\n\nfun use(v: Any) {\n    pour(v, v, v, v)\n}\n\nclass Tin {\n    private fun seal(top: Any) {}\n    fun close(v: Any) = seal(v)\n}\n";
     let base = "package shop\n\nfun pour(a: Any, b: Any, c: Any, d: Any) {}\n\nclass Jar {\n    private fun seal(lid: Any) {}\n}\n";
+    // The caller declares a private function of the same name, which no other file can ask for.
     let warm = called(caller, base);
     assert_eq!(warm.check().0.len(), 1);
     let added = format!("{base}\nfun stir(spoon: Any) {{}}\n");

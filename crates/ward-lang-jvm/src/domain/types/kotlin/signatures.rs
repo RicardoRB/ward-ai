@@ -51,8 +51,8 @@ pub(in crate::domain::types) fn written_names(tree: &SyntaxNode) -> Vec<String> 
     words.collect::<BTreeSet<_>>().into_iter().map(str::to_owned).collect()
 }
 
-/// The top-level functions of `tree` that are not private, and the constructors and member
-/// functions of its top-level classes.
+/// The functions of `tree` that are not private, top-level or members of its top-level classes,
+/// and the constructors of those classes.
 pub(in crate::domain::types) fn declared_callables(tree: &SyntaxNode) -> Vec<DeclaredCallable> {
     let package = imports(tree).package;
     let mut found = Vec::new();
@@ -100,7 +100,8 @@ fn members(node: &SyntaxNode, holder: &str, found: &mut Vec<DeclaredCallable>) {
 fn body_members(node: &SyntaxNode, holder: &str, secondary: &mut usize, found: &mut Vec<DeclaredCallable>) {
     for part in &node.children {
         match part.kind.as_str() {
-            "functionDeclaration" => found.push(function(part, holder)),
+            // Another file cannot call a private member; the file of the class reads its own tree.
+            "functionDeclaration" if !has_word(part, "private") => found.push(function(part, holder)),
             "secondaryConstructor" => {
                 *secondary += 1;
                 let mut declared = function(part, holder);
