@@ -19,9 +19,20 @@ impl B<'_, '_> {
         )
     }
 
+    /// Whether the string `n` is the `""` of an empty interpolated string, whose `$` the parse
+    /// text left out (`recovery.rs`).
+    pub(super) fn is_empty_interpolated(&self, n: Node) -> bool {
+        self.text(n) == "\"\"" && self.src.text[..n.start_byte()].ends_with('$')
+    }
+
     /// The `interpolated_string_expression` rule, or a raw interpolated string's `literal`.
     pub(super) fn interpolated(&self, n: Node) -> J {
-        let text = self.text(n);
+        self.interpolated_between(n, n.start_byte())
+    }
+
+    /// [`Self::interpolated`] for the string of node `n` whose text starts at byte `from`.
+    pub(super) fn interpolated_between(&self, n: Node, from: usize) -> J {
+        let text = &self.src.text[from..n.end_byte()];
         let prefix: String = text.chars().take_while(|c| *c == '$' || *c == '@').collect();
         if text[prefix.len()..].starts_with("\"\"\"") {
             return r(self.src,
@@ -49,9 +60,9 @@ impl B<'_, '_> {
                 "regular_interpolation",
             )
         };
-        let body_start = n.start_byte() + prefix.len() + 1;
+        let body_start = from + prefix.len() + 1;
         let body_end = n.end_byte() - 1;
-        let mut out = vec![self.part(start, n.start_byte(), body_start)];
+        let mut out = vec![self.part(start, from, body_start)];
         let mut cursor = body_start;
         for c in ch(n).into_iter().filter(|c| c.kind() == "interpolation") {
             if c.start_byte() > cursor {

@@ -1,0 +1,2 @@
+/// <exclude/>
+public class A { }

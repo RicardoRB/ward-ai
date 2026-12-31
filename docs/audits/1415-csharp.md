@@ -466,3 +466,210 @@ variants that are still reported (the antiforgery filter in
 | `where-then-terminal-linq` | [IDE0120](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/ide0120) | none | the page gives no exception the code could show |
 | `write-only-property` | [CA1044](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1044) | taste | a judgement the code does not show |
 | `zero-length-array-allocation` | [CA1825](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1825) | taste | a judgement the code does not show |
+
+## StyleCop rules (#1415, second pass)
+
+The first pass covered the rules with a page on learn.microsoft.com only. This one reads the documentation of the StyleCop
+analyzers (MIT, `documentation/SA<id>.md`, one page per id, and `Configuration.md` for `topLevelTypes`; no code and no tests of
+the tool) for every implemented row of `testdata/catalog/stylecop.toml`. Each exception a page or its notes give was written
+as a small C# file and run through the release binary with only that rule selected.
+
+Verdicts: **covered** (the rule never looks at that shape), **handled** (the rule has code for it), **false positive**
+(Ward reported code where the finding is wrong), **taste** (the exception would only make the rule quieter), **none** (the
+page documents no exception the code could show, or the row names no page).
+
+108 rules, 145 rows: 44 false positive, fixed, 8 false positive, for #1421, 17 covered, 18 handled, 3 taste, 55 none.
+
+| Rule | Page | Verdict | Exception |
+|---|---|---|---|
+| `single-line-comment-spacing` | [SA1005](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1005.md) | covered | `////` for commented-out code |
+| `single-line-comment-spacing` | [SA1005](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1005.md) | false positive, fixed | `//--` and `//\` comments |
+| `single-line-comment-spacing` | [SA1005](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1005.md) | false positive, fixed | template directives `//-:cnd` and `//+:cnd` |
+| `single-line-comment-spacing` | [SA1005](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1005.md) | taste | `//language=` and `//NOSONAR` |
+| `stray-semicolon-statement` | [SA1106](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1106.md) | covered | the semicolon of a `using` declaration |
+| `block-header-comment` | [SA1108](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1108.md) | false positive, fixed | commented-out code (`////`) between a statement and its brace |
+| `region-directive` | [SA1109](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1109.md), [SA1123](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1123.md), [SA1124](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1124.md) | none | the page documents no exception |
+| `redundant-parentheses` | [SA1119](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1119.md) | covered | parentheses a `switch` or pattern expression needs |
+| `empty-single-line-comment` | [SA1120](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1120.md) | none | the page documents no exception |
+| `prefer-predefined-type` | [SA1121](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1121.md) | covered | `IntPtr` in a `cref`, or before C# 11 and .NET 7 (the rule never reports `IntPtr`) |
+| `prefer-predefined-type` | [SA1121](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1121.md) | false positive, for #1421 | the target of a `using` alias before C# 12 cannot be a keyword |
+| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | handled | attribute arguments, default values and `const` fields |
+| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | false positive, fixed | `case` labels, constant patterns and `const` locals |
+| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | covered | `""u8` and an interpolated string with content |
+| `string-empty-literal` | [SA1122](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1122.md) | covered | `$""` converted to `FormattableString` |
+| `nullable-shorthand` | [SA1125](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1125.md) | covered | nullable reference annotations and `typeof(Nullable<>)` |
+| `nullable-shorthand` | [SA1125](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1125.md) | false positive, for #1421 | the target of a `using` alias before C# 12 |
+| `default-value-type-constructor` | [SA1129](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1129.md) | none | the page documents no exception |
+| `anonymous-method-delegate` | [SA1130](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1130.md) | false positive, for #1421 | a lambda would be ambiguous with an `Expression<...>` overload |
+| `constant-on-left-of-comparison` | [SA1131](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1131.md) | false positive, for #1421 | both sides are constant (two literals, `const`, `static readonly`, `default`, `sizeof`) |
+| `combined-field-declaration` | [SA1132](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1132.md) | none | the page documents no exception |
+| `attribute-list-split` | [SA1133](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1133.md) | false positive, fixed | attributes on parameters and type parameters |
+| `literal-suffix-notation` | [SA1139](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1139.md) | none | the page documents no exception |
+| `tuple-syntax` | [SA1141](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1141.md) | none | the page documents no exception |
+| `using-outside-namespace` | [SA1200](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1200.md) | none | the page documents no exception |
+| `member-kind-order` | [SA1201](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1201.md) | covered | C# 14 extension blocks between interfaces and properties |
+| `member-access-order` | [SA1202](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1202.md) | false positive, fixed | static constructors count as public |
+| `member-access-order` | [SA1202](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1202.md) | false positive, fixed | explicit interface implementations count as public |
+| `member-access-order` | [SA1202](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1202.md) | false positive, fixed | a field whose initializer needs an earlier, less accessible field |
+| `member-access-order` | [SA1202](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1202.md) | covered | default interface members (same order as in a class) |
+| `static-member-order` | [SA1204](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1204.md) | none | the page documents no exception |
+| `partial-element-access` | [SA1205](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1205.md) | handled | partial methods without a modifier |
+| `partial-element-access` | [SA1205](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1205.md) | handled | `file partial` types |
+| `declaration-modifier-order` | [SA1206](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1206.md) | none | the page documents no exception |
+| `protected-internal-order` | [SA1207](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1207.md) | none | the page documents no exception |
+| `system-using-first` | [SA1208](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1208.md) | false positive, fixed | `global using` directives are ordered apart |
+| `alias-using-last` | [SA1209](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1209.md) | false positive, fixed | `global using` directives are ordered apart |
+| `using-namespace-alphabetical` | [SA1210](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1210.md) | handled | `System` namespaces come first |
+| `using-namespace-alphabetical` | [SA1210](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1210.md) | false positive, fixed | `global using` directives are ordered apart |
+| `using-alias-alphabetical` | [SA1211](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1211.md) | false positive, fixed | `global using` directives are ordered apart |
+| `property-accessor-order` | [SA1212](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1212.md) | none | the page documents no exception |
+| `event-accessor-order` | [SA1213](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1213.md) | none | the page documents no exception |
+| `readonly-field-order` | [SA1214](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1214.md) | none | the page documents no exception |
+| `static-using-before-namespace` | [SA1216](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1216.md) | false positive, fixed | `global using` directives are ordered apart |
+| `using-static-alphabetical` | [SA1217](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1217.md) | false positive, fixed | `global using` directives are ordered apart |
+| `using-static-alphabetical` | [SA1217](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1217.md) | false positive, fixed | `using static` of `System` types comes first |
+| `type-name-pascal-case` | [SA1300](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1300.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `extern-alias-name-lower-case` | [SA1301](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1301.md) | none | the page documents no exception |
+| `interface-name-prefix` | [SA1302](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1302.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `const-field-name-pascal-case` | [SA1303](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1303.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `readonly-field-name-pascal-case` | [SA1304](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1304.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `field-name-camel-case` | [SA1306](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1306.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `field-name-camel-case` | [SA1306](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1306.md) | false positive, fixed | a `private protected readonly` field starts with a capital (SA1304) |
+| `accessible-field-name-pascal-case` | [SA1307](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1307.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `accessible-field-name-pascal-case` | [SA1307](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1307.md) | false positive, fixed | a mutable `protected` or `private protected` field starts in lower case (SA1306) |
+| `field-name-prefix` | [SA1308](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1308.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `field-underscore-prefix` | [SA1309](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1309.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `field-underscore-prefix` | [SA1309](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1309.md) | covered | discards in patterns |
+| `field-name-underscore` | [SA1310](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1310.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `static-readonly-field-name-pascal-case` | [SA1311](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1311.md) | none | the page documents no exception |
+| `local-name-camel-case` | [SA1312](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1312.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `local-name-camel-case` | [SA1312](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1312.md) | covered | `_` names of `foreach` and `using` |
+| `parameter-name-camel-case` | [SA1313](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1313.md) | false positive, fixed | interop names inside a class whose name ends in `NativeMethods` |
+| `parameter-name-camel-case` | [SA1313](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1313.md) | covered | lambda parameters `_` and `__` |
+| `parameter-name-camel-case` | [SA1313](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1313.md) | handled | positional record parameters |
+| `type-parameter-name-prefix` | [SA1314](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1314.md) | none | the page documents no exception |
+| `tuple-element-name-pascal-case` | [SA1316](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1316.md) | covered | inferred element names |
+| `identifier-latin-letters` | [SA1317](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1317.md) | covered | digits and underscores; references to a name |
+| `access-modifier-declared` | [SA1400](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1400.md) | handled | interface members |
+| `field-not-private` | [SA1401](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1401.md) | handled | fields of a `struct`, and `static readonly` fields |
+| `field-not-private` | [SA1401](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1401.md) | false positive, fixed | fields of a `record struct` |
+| `one-class-per-file` | [SA1402](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1402.md) | taste | delegates, enums, structs and interfaces beside a class (StyleCop default) |
+| `one-class-per-file` | [SA1402](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1402.md) | false positive, for #1421 | parts of one partial type in one file |
+| `one-class-per-file` | [SA1402](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1402.md) | false positive, for #1421 | `file` types |
+| `one-class-per-file` | [SA1402](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1402.md) | taste | a file with top-level statements |
+| `one-namespace-per-file` | [SA1403](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1403.md) | none | the page documents no exception |
+| `suppression-justification` | [SA1404](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1404.md) | none | the page documents no exception |
+| `debug-message-required` | [SA1405](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1405.md), [SA1406](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1406.md) | none | the page documents no exception |
+| `arithmetic-precedence` | [SA1407](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1407.md) | none | the page documents no exception |
+| `conditional-precedence` | [SA1408](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1408.md) | none | the page documents no exception |
+| `delegate-parentheses` | [SA1410](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1410.md) | none | the page documents no exception |
+| `attribute-parentheses` | [SA1411](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1411.md) | none | the page documents no exception |
+| `multiline-trailing-comma` | [SA1413](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1413.md) | none | the page documents no exception |
+| `tuple-element-names-required` | [SA1414](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1414.md) | handled | tuples of locals and lambdas |
+| `braces-required` | [SA1503](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1503.md) | covered | `using` declarations |
+| `element-documentation-required` | [SA1600](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1600.md) | covered | explicit interface implementations and private members |
+| `element-documentation-required` | [SA1600](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1600.md) | handled | partial elements belong to SA1601 |
+| `partial-element-documentation-required` | [SA1601](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1601.md) | false positive, fixed | another part in the same file is documented |
+| `partial-element-documentation-required` | [SA1601](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1601.md) | false positive, for #1421 | another part in another file is documented |
+| `enum-member-documentation-required` | [SA1602](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1602.md) | none | the page documents no exception |
+| `documentation-valid-xml` | [SA1603](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1603.md) | none | the page documents no exception |
+| `documentation-summary-required` | [SA1604](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1604.md) | false positive, fixed | a top-level `<exclude/>` element |
+| `documentation-summary-required` | [SA1605](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1605.md) | false positive, fixed | `<content>` instead of `<summary>` on a partial element |
+| `documentation-summary-text-required` | [SA1606](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1606.md), [SA1607](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1607.md) | none | the page documents no exception |
+| `documentation-default-summary` | [SA1608](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1608.md) | none | the page documents no exception |
+| `property-value-documentation-required` | [SA1609](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1609.md) | none | the page documents no exception |
+| `property-value-text-required` | [SA1610](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1610.md) | none | the page documents no exception |
+| `parameter-documentation-required` | [SA1611](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1611.md) | none | the page documents no exception |
+| `parameter-documentation-order` | [SA1612](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1612.md) | none | the page documents no exception |
+| `parameter-documentation-name-required` | [SA1613](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1613.md) | none | the page documents no exception |
+| `parameter-documentation-text-required` | [SA1614](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1614.md) | none | the page documents no exception |
+| `return-documentation-required` | [SA1615](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1615.md) | none | the page documents no exception |
+| `return-documentation-text-required` | [SA1616](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1616.md) | none | the page documents no exception |
+| `void-return-documented` | [SA1617](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1617.md) | none | the page documents no exception |
+| `type-parameter-documentation-required` | [SA1618](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1618.md), [SA1619](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1619.md) | none | the page documents no exception |
+| `type-parameter-documentation-order` | [SA1620](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1620.md) | none | the page documents no exception |
+| `type-parameter-documentation-name-required` | [SA1621](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1621.md) | none | the page documents no exception |
+| `type-parameter-documentation-text-required` | [SA1622](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1622.md) | none | the page documents no exception |
+| `property-summary-accessors` | [SA1623](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1623.md) | false positive, fixed | `Gets` for a `get` and `init` property |
+| `property-summary-accessors` | [SA1623](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1623.md) | false positive, fixed | `Gets` when the `set` accessor is `internal` |
+| `property-summary-accessors` | [SA1623](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1623.md) | handled | `Gets` when the `set` accessor is `private` |
+| `property-summary-restricted-accessor` | [SA1624](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1624.md) | handled | an accessor with the same effective access |
+| `copied-parameter-documentation` | [SA1625](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1625.md) | false positive, fixed | the text "The parameter is not used." |
+| `documentation-slashes-in-code` | [SA1626](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1626.md) | handled | `////` for commented-out code |
+| `documentation-text-not-empty` | [SA1627](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1627.md) | none | the page documents no exception |
+| `documentation-text-capital-start` | [SA1628](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1628.md) | none | the page documents no exception |
+| `documentation-text-period-end` | [SA1629](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1629.md) | false positive, fixed | text that ends with `!` or `?` |
+| `documentation-text-period-end` | [SA1629](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1629.md) | false positive, fixed | closing quotes or a parenthesis after the mark |
+| `documentation-text-whitespace` | [SA1630](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1630.md) | none | the page documents no exception |
+| `documentation-text-letter-share` | [SA1631](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1631.md) | false positive, fixed | digits count like letters |
+| `documentation-text-minimum-length` | [SA1632](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1632.md) | none | the page documents no exception |
+| `file-header-required` | [SA1633](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1633.md) | handled | an `<auto-generated />` file (every rule leaves it out) |
+| `file-header-copyright-element` | [SA1634](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1634.md) | none | the page documents no exception |
+| `file-header-copyright-text-required` | [SA1635](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1635.md) | none | the page documents no exception |
+| `file-header-file-attribute-required` | [SA1637](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1637.md) | none | the page documents no exception |
+| `file-header-file-name-match` | [SA1638](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1638.md) | none | the page documents no exception |
+| `file-header-summary-required` | [SA1639](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1639.md) | none | the page documents no exception |
+| `file-header-company-required` | [SA1640](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1640.md) | none | the page documents no exception |
+| `constructor-summary-standard-text` | [SA1642](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1642.md) | handled | `Prevents a default instance` of a private constructor, and `<para>` |
+| `constructor-summary-standard-text` | [SA1642](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1642.md) | false positive, fixed | `<see langword="static"/>` for the keyword |
+| `destructor-summary-standard-text` | [SA1643](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1643.md) | covered | tags inside the text |
+| `documentation-blank-line` | [SA1644](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1644.md) | handled | blank lines of a `<code>` sample or CDATA |
+| `include-documentation-attributes` | [SA1647](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1647.md) | none | the page documents no exception |
+| `inheritdoc-without-inheritance` | [SA1648](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1648.md) | handled | `<inheritdoc cref>` |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, fixed | partial types are ignored: they ask for no name, and a file may carry their name |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, fixed | a class is considered before the other types (`topLevelTypes`) |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, fixed | a file with top-level statements |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, fixed | a generic type in ``Class1`1.cs`` |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, fixed | the `@` of a verbatim name |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | false positive, for #1421 | a Unicode escape in the name |
+| `file-name-first-type` | [SA1649](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md) | handled | `Class1{T}.cs` |
+| `placeholder-documentation-element` | [SA1651](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1651.md) | none | the page documents no exception |
+| `partial-summary-single` | [SA1653](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1653.md) | handled | only top-level `<summary>` elements count |
+| `cref-generic-braces` | [SA1654](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1654.md) | none | the page documents no exception |
+| `record-parameter-name-pascal-case` | — | none | no StyleCop page (the rule row names no id) |
+
+### Taste, for the owner (not changed)
+
+| Rule | Preset | Exception | Recommendation |
+|---|---|---|---|
+| `single-line-comment-spacing` | standard, strict | `//language=` and `//NOSONAR` markers | keep reporting: a space breaks neither marker in Ward |
+| `one-class-per-file` | strict | delegates, enums, structs and interfaces beside a class (StyleCop checks classes by default) | keep: the rule is stricter on purpose |
+| `one-class-per-file` | strict | a file with top-level statements | keep |
+
+### For #1421 (not fixed: they need a project fact, or the form is rare)
+
+- `prefer-predefined-type` reports the target of a `using` alias in a project before C# 12.
+- `nullable-shorthand` reports the same place before C# 12.
+- `anonymous-method-delegate` reports a `delegate` that a lambda cannot replace because of an `Expression<...>` overload.
+- `constant-on-left-of-comparison` reports a comparison of two constants.
+- `one-class-per-file` counts the parts of one partial type, and `file` types, as several types.
+- `partial-element-documentation-required` reports a part whose documented part is in another file.
+- `file-name-first-type` reports a type name written with a Unicode escape.
+
+### What the fixes change
+
+- The `NativeMethods` exemption is by the name of an enclosing class.
+- An `internal` accessor may or may not be visible to the callers, so both summaries are accepted.
+- `member-access-order` now counts static constructors and explicit interface implementations as public, so it also
+  reports one declared after a less accessible member. An unmarked interface member counts as public.
+- `accessible-field-name-pascal-case` leaves `protected` fields to SA1306; `protected` read-only fields stay with
+  `readonly-field-name-pascal-case`.
+- `using-static-alphabetical` now wants the `System` types first.
+
+### Corpus difference
+
+C# corpus limited to the changed rules, old binary against new. Every other changed rule kept its findings.
+
+| Rule | Before | After | Lost and gained |
+|---|---|---|---|
+| `accessible-field-name-pascal-case` | 138 | 133 | 5 lost: `protected` fields that can change; SA1307 names public and internal fields only |
+| `attribute-list-split` | 64 | 63 | 1 lost: attributes on a parameter |
+| `documentation-text-letter-share` | 1 | 0 | 1 lost: a summary with dates, whose digits count |
+| `documentation-text-period-end` | 381 | 380 | 1 lost: a summary that ends with `!` |
+| `file-name-first-type` | 117 | 85 | 33 lost: partial types (most are migrations) and files named after their class, not the type before it. 1 gained: the same file, now at its first type that is not partial |
+| `member-access-order` | 1996 | 1992 | 60 lost: members after an explicit implementation, and unmarked interface members. 56 gained: explicit implementations after a less accessible member |
+| `partial-element-documentation-required` | 106 | 105 | 1 lost: another part in the file is documented |
+| `property-summary-accessors` | 160 | 157 | 3 lost: properties with an `internal` setter |
+
+No lost finding is right by the rule's page. The labels of the lost findings are removed from the corpus labels; several
+had been labelled `tp` by the old reading of the rule.
