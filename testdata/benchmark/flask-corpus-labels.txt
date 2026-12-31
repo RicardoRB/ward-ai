@@ -194,7 +194,6 @@ ward:python/call-datetime-without-tzinfo | tests/utils/test_ctftime.py:217 | tp 
 ward:python/call-datetime-without-tzinfo | tests/utils/test_ctftime.py:218 | tp | naive DateTime(2017,1,1) as expected value in test
 ward:python/call-datetime-without-tzinfo | tests/utils/test_ctftime.py:224 | tp | naive DateTime passed to check TypeError path in test
 ward:python/call-datetime-without-tzinfo | tests/utils/test_ctftime.py:235 | tp | naive DateTime passed to isoformat in test
-ward:python/check-and-remove-from-set | CTFd/utils/exports/__init__.py:292 | fp | the collection is a list from the archive namelist, which has no discard
 ward:python/collapsible-else-if | CTFd/api/v1/hints.py:143 | tp | else holds only a comment and one if/else on the free-access config
 ward:python/collapsible-else-if | CTFd/api/v1/hints.py:170 | tp | else block is just an if/else on admin preview, so it could be elif
 ward:python/collapsible-else-if | CTFd/auth.py:328 | tp | else block contains only the bracket count check
@@ -817,7 +816,6 @@ ward:python/magic-number | CTFd/views.py:296 | tp | literal HTTP status 403 pass
 ward:python/magic-number | CTFd/views.py:459 | tp | literal HTTP status 403 passed to abort
 ward:python/magic-number | wsgi.py:14 | tp | dev server port 4000 passed inline as keyword
 ward:python/manual-dict-comprehension | CTFd/__init__.py:216 | tp | the loop only stores one dictionary entry per item
-ward:python/manual-dict-comprehension | CTFd/admin/__init__.py:196 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/admin/statistics.py:64 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/api/v1/statistics/progression.py:113 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/auth.py:289 | tp | the loop only stores one dictionary entry per item
@@ -1896,16 +1894,10 @@ ward:python/trailing-comment | CTFd/plugins/challenges/__init__.py:302 | tp | co
 ward:python/trailing-comment | CTFd/plugins/dynamic_challenges/__init__.py:74 | tp | comment trails the opening of the scripts dict
 ward:python/trailing-comment | CTFd/utils/decorators/__init__.py:75 | tp | comment trails the closing paren of the multi-line condition
 ward:python/trailing-comment | CTFd/utils/validators/__init__.py:44 | tp | a comment follows code on the same line
-ward:python/trailing-comment | migrations/1_2_0_upgrade_2_0_0.py:129 | tp | comment trails the closing paren of the pop call
-ward:python/trailing-comment | tests/api/v1/test_challenges.py:52 | tp | date note trails the closing paren of set_config
-ward:python/trailing-comment | tests/api/v1/test_challenges.py:623 | tp | date note trails the closing paren of set_config
 ward:python/trailing-comment | tests/api/v1/test_scoreboard.py:174 | tp | comment trails the for statement header
-ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:26 | tp | date note trails the closing paren of set_config
-ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:43 | tp | date note trails the closing paren of set_config
 ward:python/trailing-comment | tests/helpers.py:183 | tp | comment trails the client.get setup call
 ward:python/trailing-comment | tests/test_config.py:241 | tp | comment trails a status assertion
 ward:python/trailing-comment | tests/test_config.py:387 | tp | comment trails a status assertion
-ward:python/trailing-comment | tests/users/test_users.py:24 | tp | ID note trails the closing paren of register_user
 ward:python/true-false-comparison | tests/api/v1/test_challenges.py:274 | tp | a value compared with a boolean literal
 ward:python/true-false-comparison | tests/api/v1/test_challenges.py:447 | tp | a value compared with a boolean literal
 ward:python/true-false-comparison | tests/api/v1/test_challenges.py:879 | tp | a value compared with a boolean literal
@@ -2144,10 +2136,16 @@ ward:python/wrong-import-order | export.py:6 | tp | an import of an earlier grou
 ward:python/wrong-import-order | export.py:7 | tp | an import of an earlier group follows a later one
 ward:python/wrong-import-order | import.py:7 | tp | stdlib sys imported after first-party CTFd imports
 ward:python/wrong-import-order | populate.py:26 | tp | third-party faker import comes after first-party CTFd imports
-ward:python/trailing-comment | tests/api/v1/test_challenges.py:526 | tp | plain explanatory comment after code; it can sit on its own line
-ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:249 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | tests/challenges/test_standard_dynamic.py:517 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | tests/users/test_auth.py:144 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | CTFd/api/v1/challenges.py:820 | tp | a note on the branch follows the else on its line
+ward:python/trailing-comment | CTFd/plugins/dynamic_challenges/__init__.py:66 | tp | a description of the attribute follows the assignment on its line
+ward:python/trailing-comment | tests/api/v1/teams/test_team_members.py:98 | tp | the ID of the created user follows the call on its line
+ward:python/trailing-comment | tests/api/v1/test_challenges.py:201 | tp | a note on the expected order follows the assert on its line
+ward:python/trailing-comment | tests/api/v1/test_solutions.py:957 | tp | a note on the expected state follows the assert on its line
+ward:python/trailing-comment | tests/challenges/test_ratings.py:198 | tp | the name of the status code follows the assert on its line
+ward:python/trailing-comment | tests/challenges/test_ratings.py:461 | tp | a note on the step follows the list item on its line
+ward:python/trailing-comment | tests/users/test_submissions.py:33 | tp | the ID of the registered user follows the call on its line
 ward:python/unused-import | CTFd/constants/config.py:12 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/constants/config.py:7 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/constants/config.py:9 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
