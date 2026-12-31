@@ -33,3 +33,10 @@ fn not_strings(value: Custom, letter: char) {
     let lower = letter.to_lowercase();
     let _ = lower.as_str().len();
 }
+
+fn another_string_type(name: &SmolStr) {
+    let lower = name.to_lowercase();
+    let _ = lower.as_str().len();
+    let upper = name.to_uppercase();
+    let _ = upper.as_str().len();
+}

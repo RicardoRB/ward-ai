@@ -138,6 +138,10 @@ impl Declared {
             }
             "iteratorLoopExpression" => for_loop(self, node, names),
             "identifierPattern" => bind_pattern(Some(node), None, None, names),
+            "structPatternField" => {
+                shorthand(node, names);
+                None
+            }
             "expression" => {
                 offer_items(self, node, names, offered);
                 None
@@ -212,7 +216,7 @@ impl Declared {
             "len" | "capacity" | "count" => "usize",
             "to_string" => "String",
             "to_lowercase" | "to_uppercase"
-                if self.type_of(receiver, locals).is_none_or(|ty| head(&ty) != "char") => "String",
+                if self.type_of(receiver, locals).is_none_or(|ty| matches!(head(&ty), "str" | "String")) => "String",
             "replace" | "replacen" if self.type_of(receiver, locals).is_some_and(|ty| matches!(head(&ty), "str" | "String")) => {
                 "String"
             }
@@ -263,12 +267,20 @@ fn offer_items(declared: &Declared, node: &SyntaxNode, names: &Names, offered: &
     let [receiver, dot, segment, _, arguments, ..] = node.children.as_slice() else { return };
     let adapter = text(dot) == "."
         && find(segment, "identifier").is_some_and(|one| PER_ITEM.contains(&name(one).as_str()));
-    let Some(parameter) = find(arguments, "closureExpression").and_then(|one| find(one, "closureParam")) else {
+    let Some(parameter) = argument_closure(arguments).and_then(|one| child(child(one, "closureParameters")?, "closureParam")) else {
         return;
     };
     if adapter && let Some(item) = item_of(declared, receiver, names) {
         offered.insert(place(parameter), item);
     }
+}
+
+/// The closure that is itself an argument of the call, not one inside another call or closure of an argument.
+fn argument_closure(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
+    children(arguments, "expression").find_map(|argument| match argument.children.as_slice() {
+        [only] if only.kind == "closureExpression" => Some(only),
+        _ => None,
+    })
 }
 
 fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<String> {
@@ -397,6 +409,17 @@ fn number(written: &str) -> &str {
     suffix.unwrap_or(if float { "f64" } else { INTEGER })
 }
 
+/// The names that the field patterns below `node` without a `:` bind, such as `x` of `P { x }`, of no known type.
+fn shorthand(node: &SyntaxNode, names: &mut Names) {
+    if node.kind == "structPatternField" && !node.children.iter().any(|one| text(one) == ":") {
+        if let Some(bound) = find(node, "identifier") {
+            state(names, name(bound), None);
+        }
+        return;
+    }
+    node.children.iter().for_each(|below| shorthand(below, names));
+}
+
 /// Binds the names of `pattern` to `ty`, giving each part of a tuple pattern its part of a written tuple type.
 /// Returns the pattern, so that the walk does not bind it again as unknown.
 fn bind_pattern<'a>(
@@ -406,6 +429,7 @@ fn bind_pattern<'a>(
     names: &mut Names,
 ) -> Option<&'a SyntaxNode> {
     let pattern = pattern?;
+    shorthand(pattern, names);
     if let Some(tuple) = find(pattern, "tuplePattern") {
         let parts = child(tuple, "tuplePatternItems").map(|items| children(items, "pattern").collect::<Vec<_>>());
         let types = written.and_then(|ty| find(ty, "tupleType")).map(|ty| children(ty, "type_").collect::<Vec<_>>());
