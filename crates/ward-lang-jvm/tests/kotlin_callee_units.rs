@@ -1,6 +1,7 @@
 //! What the rules that ask for the callee of a call decide from the file alone, and what they read
 //! from the facts of a project of several files.
 use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -30,7 +31,11 @@ fn braces() -> TypedHitCheck {
 }
 
 fn lines(found: Vec<RuleMatch>) -> Vec<usize> {
-    found.into_iter().filter_map(|found| found.span).map(|span| span.start_line()).collect()
+    lines_of(found, Certainty::High)
+}
+
+fn lines_of(found: Vec<RuleMatch>, certainty: Certainty) -> Vec<usize> {
+    found.into_iter().filter(|found| found.certainty == certainty).filter_map(|found| found.span).map(|span| span.start_line()).collect()
 }
 
 /// The lines `check` reports in `source` with no type fact.
@@ -38,6 +43,13 @@ fn alone(check: &TypedHitCheck, source: &str) -> Vec<usize> {
     let main = unit("Main.kt", source);
     let tree = KotlinFrontend.parse(&main).tree;
     lines(check.matches_typed(&tree, &main, &UnitTypeFacts::default()))
+}
+
+/// The lines `check` reports with low certainty in `source` with no type fact.
+fn guessed(check: &TypedHitCheck, source: &str) -> Vec<usize> {
+    let main = unit("Main.kt", source);
+    let tree = KotlinFrontend.parse(&main).tree;
+    lines_of(check.matches_typed(&tree, &main, &UnitTypeFacts::default()), Certainty::Low)
 }
 
 /// The lines `check` reports in `source` beside the file `other`, with the native facts.
@@ -77,6 +89,17 @@ fn print_is_the_standard_one_unless_something_nearer_has_the_name() {
     assert_eq!(alone(&output(), other_arity), [2]);
     let receiver = "fun Sheet.dump() {\n    println(\"x\")\n}\n";
     assert_eq!(alone(&output(), receiver), Vec::<usize>::new());
+    // With no type fact at all, as without a JDK, nothing is guessed.
+    assert_eq!(guessed(&output(), receiver), Vec::<usize>::new());
+    let block = "fun g() {\n    client.get(\"/\").apply {\n        println(\"x\")\n    }\n}\n";
+    assert_eq!(guessed(&output(), block), Vec::<usize>::new());
+    // A receiver written under another name may have it: a bounded type parameter or an alias.
+    let renamed = "import a.Sheet as Page\ntypealias Out = a.Sheet\nfun Page.one() = print(1)\nfun Out.two() = print(2)\nfun <T : Sheet> T.three() = print(3)\nfun <T> T.four() where T : Sheet = print(4)\n";
+    assert_eq!(guessed(&output(), renamed), Vec::<usize>::new());
+    // A member of an own writer is the callee, inside `with` and `apply` too.
+    let writer = "class Out { fun print(a: String) {} }\nfun g(out: Out) {\n    with(out) { print(\"x\") }\n    out.apply { print(\"y\") }\n}\nfun Out.more() = print(\"z\")\n";
+    assert_eq!(alone(&output(), writer), Vec::<usize>::new());
+    assert_eq!(guessed(&output(), writer), Vec::<usize>::new());
 }
 
 #[test]
@@ -356,4 +379,13 @@ fn an_extension_of_another_file_is_not_what_a_call_without_a_receiver_reaches() 
     let both = "package lib\nfun pour(n: Int, a: Any, b: Any, c: Any) {}\nfun Sheet.pour(n: Int, vararg rest: Any) {}\n";
     let caller = "package shop\nimport lib.*\nclass Shop {\n    fun open() {\n        pour(1, 2, 3, 4)\n    }\n}\n";
     assert_eq!(beside(&arguments(), caller, both), [5]);
+}
+
+#[test]
+fn an_extension_on_a_project_type_of_another_file_or_on_a_jdk_type_is_silent_only_when_it_has_the_name() {
+    let other = "package shop\nopen class Printer {\n    fun println(x: String) {}\n}\nclass Journal : Printer()\nclass Plain\nclass Holder {\n    class Nested {\n        fun println(x: String) {}\n    }\n}\n";
+    let source = "package shop\nimport java.io.PrintWriter\nfun Printer.a() = println(\"x\")\nfun Journal?.b() = println(\"x\")\nfun shop.Printer.c() = println(\"x\")\nfun Holder.Nested.d() = println(\"x\")\nfun PrintWriter.e() = println(\"x\")\nobject Box { fun Journal.f() = println(\"x\") }\nfun Plain.g() = println(\"x\")\nfun Sheet.h() = println(\"x\")\n";
+    assert_eq!(beside(&output(), source, other), [9]);
+    let found = kotlin_project::beside(&output(), source, other, &[FactKind::Call, FactKind::Members, FactKind::Shape]);
+    assert_eq!(lines_of(found, Certainty::Low), [10]);
 }

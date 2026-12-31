@@ -1,6 +1,7 @@
 import java.io.OutputStream
 import java.io.PrintStream
 import java.io.PrintWriter
+import org.example.Sheet as Page
 
 class Printer {
     fun println(value: String) {}
@@ -81,4 +82,51 @@ fun <T> T.trace() {
 
 fun Gauge.read() {
     println("an unread receiver may have the name")
+}
+
+class Journal {
+    fun print(line: String) {}
+}
+
+fun record(journal: Journal) {
+    with(journal) { print("through with") }
+    journal.apply { print("through apply") }
+}
+
+// A receiver that is a value, with nothing known of it, may have the name.
+fun drain(sink: Drain) {
+    with(sink) { println("with a value") }
+    sink.apply { print("applied") }
+    Spool(sink).apply { println("a call") }
+    System.err.apply { println("a field path") }
+    with(sink.writer) { println("a property") }
+}
+
+// An extension whose receiver stands for another type may have the name.
+fun Page.flush() {
+    println("an import alias")
+}
+
+typealias Ledger = org.example.Ledger
+
+fun Ledger.flush() {
+    println("a type alias")
+}
+
+fun <T : Spool> T.flush() {
+    println("a bound")
+}
+
+fun <T> T.drain() where T : Spool {
+    println("a bound of a where clause")
+}
+
+fun Spool.Tray.flush() {
+    println("a nested type")
+}
+
+object Spooler {
+    fun Spool.flushed() {
+        println("an extension inside an object")
+    }
 }

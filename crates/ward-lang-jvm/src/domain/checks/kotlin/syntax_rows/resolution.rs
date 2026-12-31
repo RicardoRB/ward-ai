@@ -24,9 +24,13 @@ pub(super) enum Named {
 impl<'a> File<'a> {
     /// What the name of a call without a receiver, with `ancestors` around it, reaches.
     pub(super) fn resolve(&self, name: &str, args: &Args, ancestors: &[&'a SyntaxNode]) -> Callee {
-        let call = Lookup { name, args };
+        self.reached(&Lookup::new(name, args), ancestors)
+    }
+
+    /// As `resolve`, for a lookup that says how to take an unread receiver.
+    pub(super) fn reached(&self, call: &Lookup<'_>, ancestors: &[&'a SyntaxNode]) -> Callee {
         for (at, node) in ancestors.iter().enumerate().rev() {
-            if let Some(found) = self.level(node, &ancestors[..at], &call) {
+            if let Some(found) = self.level(node, &ancestors[..at], call) {
                 return found;
             }
         }
@@ -123,6 +127,9 @@ impl<'a> File<'a> {
             Named::Reaches(callee) => Some(callee),
             Named::Nothing => None,
             Named::Unknown => {
+                if call.past_unread && !self.has_facts(receiver) {
+                    return (!self.is_library_receiver(receiver, &name, (node, above))).then_some(Callee::Hidden);
+                }
                 let lacks = self.receiver_lacks(receiver, &name, (node, above), call.name);
                 (!lacks).then_some(Callee::Hidden)
             }
@@ -148,7 +155,7 @@ impl<'a> File<'a> {
             Some(Named::Nothing) => return None,
             Some(Named::Unknown) | None => {}
         }
-        let may_have = self.types.members_of(&expression.span).is_none_or(|members| self.may_have(members, call.name));
-        may_have.then_some(Callee::Hidden)
+        let Some(members) = self.types.members_of(&expression.span) else { return Some(Callee::Hidden) };
+        self.may_have(members, call.name).then_some(Callee::Hidden)
     }
 }

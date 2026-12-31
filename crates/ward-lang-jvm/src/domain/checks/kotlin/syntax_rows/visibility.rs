@@ -61,6 +61,14 @@ pub(super) struct File<'a> {
 pub(super) struct Lookup<'n> {
     pub(super) name: &'n str,
     pub(super) args: &'n Args,
+    /// Whether a written extension receiver that nothing describes is taken to lack the name.
+    pub(super) past_unread: bool,
+}
+
+impl<'n> Lookup<'n> {
+    pub(super) fn new(name: &'n str, args: &'n Args) -> Self {
+        Self { name, args, past_unread: false }
+    }
 }
 
 impl<'a> File<'a> {
@@ -125,7 +133,7 @@ impl<'a> File<'a> {
             }
             _ => Vec::new(),
         };
-        let call = Lookup { name, args };
+        let call = Lookup::new(name, args);
         let found = Self::matching(classes.into_iter().flat_map(members), &call);
         (!found.is_empty()).then_some(found)
     }
@@ -141,7 +149,7 @@ impl<'a> File<'a> {
             found.retain(|signature| signature.accepts(args));
             return found;
         }
-        Self::matching(classes.flat_map(members), &Lookup { name: &target.name, args })
+        Self::matching(classes.flat_map(members), &Lookup::new(&target.name, args))
     }
 
     /// The signatures of the extensions `name` that the file declares.

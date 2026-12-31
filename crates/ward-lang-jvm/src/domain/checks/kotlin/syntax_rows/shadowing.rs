@@ -12,7 +12,7 @@ impl<'a> File<'a> {
     /// receiver the file does not read only might take: they stand unless the facts show another
     /// function of that name that could take the call.
     pub(super) fn unshadowed(&self, name: &str, args: &Args, ancestors: &[&'a SyntaxNode]) -> Option<Vec<Signature>> {
-        let call = Lookup { name, args };
+        let call = Lookup::new(name, args);
         let declared = ancestors.iter().enumerate().rev().find_map(|(at, node)| {
             self.level(node, &ancestors[..at], &call).filter(|found| !matches!(found, Callee::Hidden))
         });

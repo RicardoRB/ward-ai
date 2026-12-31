@@ -4,9 +4,10 @@ use super::callee::Args;
 use super::instances::has_type_parameter;
 use super::scopes::declarations_of_file;
 use super::visibility::{File, Lookup};
+use super::child;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeMembers};
-use ward_analysis_engine::domain::check::visits;
+use ward_analysis_engine::domain::check::{text, visits};
 
 impl<'a> File<'a> {
     /// Whether the facts of `class` show that the supertypes `written`, which the file does not
@@ -42,8 +43,7 @@ impl<'a> File<'a> {
         let (extension, above) = place;
         // The facts are only asked for a type written at the top level, where no expression
         // around it can answer for it.
-        let nested = above.iter().any(|node| !matches!(node.kind.as_str(), "kotlinFile" | "topLevelObject"));
-        if nested || self.aliases.contains(simple) || has_type_parameter(extension, simple) {
+        if !is_top_level(above) || self.aliases.contains(simple) || has_type_parameter(extension, simple) {
             return false;
         }
         let Some(user) = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node) else { return false };
@@ -63,6 +63,24 @@ impl<'a> File<'a> {
             || members.methods.iter().chain(members.inherited_methods.iter()).any(|method| method.name == name)
     }
 
+    /// Whether the type `written`, called `name`, of an extension that the facts do not describe
+    /// can be taken for one of a library: the extension is at the top level, where the facts are
+    /// asked, and the type is written by the one name of its own, not as a nested type, a type
+    /// parameter with a bound, a type alias or an import alias.
+    pub(super) fn is_library_receiver(&self, written: &SyntaxNode, name: &str, place: (&SyntaxNode, &[&SyntaxNode])) -> bool {
+        let (extension, above) = place;
+        let renamed = |(simple, path): &(String, String)| simple == name && path.rsplit('.').next() != Some(name);
+        let user = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node);
+        let qualified = user.is_some_and(|user| user.children.iter().filter(|part| part.kind == "simpleUserType").count() > 1);
+        is_top_level(above) && !qualified && !self.aliases.contains(name) && !self.imports.iter().any(renamed) && !has_bound(extension, name)
+    }
+
+    /// Whether the facts describe the type `written` at all.
+    pub(super) fn has_facts(&self, written: &SyntaxNode) -> bool {
+        let user = visits(written, &|kind| kind == "userType").first().map(|visit| visit.node);
+        user.is_some_and(|user| self.types.members_of(&user.span).is_some())
+    }
+
     /// The call target of the facts at `call`, when it is the one of the name `callee`.
     pub(super) fn target_of(&self, call: &SyntaxNode, callee: &str) -> Option<&'a CallTarget> {
         let target = self.types.call_target(&call.span)?;
@@ -70,6 +88,19 @@ impl<'a> File<'a> {
         let constructed = target.name == "<init>" && declaring == Some(callee);
         (target.name == callee || constructed).then_some(target)
     }
+}
+
+/// Whether nothing but the file is around a declaration with the ancestors `above`.
+fn is_top_level(above: &[&SyntaxNode]) -> bool {
+    above.iter().all(|node| matches!(node.kind.as_str(), "kotlinFile" | "topLevelObject"))
+}
+
+/// Whether `name` is a type parameter of `node` that a bound, written there or in a `where`
+/// clause, gives the members of another type.
+fn has_bound(node: &SyntaxNode, name: &str) -> bool {
+    let parameters = visits(node, &|kind| kind == "typeParameter");
+    let declared = parameters.iter().find(|p| child(p.node, "simpleIdentifier").is_some_and(|n| text(n) == name));
+    declared.is_some_and(|p| child(p.node, "type").is_some() || child(node, "typeConstraints").is_some())
 }
 
 /// Whether there is a function, a field or a property getter that `name` may call.
