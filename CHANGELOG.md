@@ -21,6 +21,19 @@ still change behavior. Breaking changes are called out under **Changed**.
   older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
   be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
 - Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
+- `ward:csharp/utf8-string-literal`, `file-scoped-namespace`, `index-from-end`, `zero-length-array-allocation`,
+  `out-of-range-guard-throw-helper` and `enum-generic-overload` read the target frameworks and the C# version of the
+  project of each file. They report with high certainty only where every target that compiles the line has the form,
+  also inside an `#if` for newer targets, and nothing where Ward cannot tell; they no longer report with low certainty,
+  so a gate that passed can fail on them. Ward also reads the `Directory.Build.props` and `Directory.Build.targets`
+  nearest above each project, not only the one at the root (#1411).
+  `file-scoped-namespace` reports only the single namespace that holds every member of its file, and
+  `enum-generic-overload` reports `GetName` and `IsDefined` only for a member of the enum, a cast to it or a variable
+  the file declares with it, and no type parameter. `out-of-range-guard-throw-helper` reports only a numeric value,
+  `index-from-end` only a type known to take `^` or an unknown one read with `Length`, and neither `index-from-end`
+  nor `utf8-string-literal` reports inside an expression tree. Projects are found at any depth; linked sources, plain properties and a default written for an
+  empty property are read. `static-anonymous-function`, `primary-constructor-preferred` and `unbound-generic-in-nameof`
+  read the C# version the same way (#1411).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
@@ -187,6 +200,10 @@ still change behavior. Breaking changes are called out under **Changed**.
   `ward format --check` once.
 - `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
   built-in class (#1411).
+- The C# rules with a lowest language version (`ward:csharp/static-anonymous-function`,
+  `primary-constructor-preferred` and `unbound-generic-in-nameof`) read it as the rules above do:
+  they report nothing where a property or a condition decides the version, and a
+  `Directory.Build.props` above the project counts (#1411).
 - A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
   expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
   a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves

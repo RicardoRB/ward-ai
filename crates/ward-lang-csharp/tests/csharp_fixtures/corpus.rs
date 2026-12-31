@@ -61,7 +61,18 @@ pub fn corpus_files(corpus: &str, root: &Path, supports: &[FrontendSupport]) -> 
 /// The rules whose findings, or some of them, depend on the project having the version with what they
 /// suggest. One .NET 8 project for every file would answer that for them, so they read what the real
 /// project files say.
-const DECIDED_BY_PROJECT: [&str; 4] = ["ward:csharp/null-guard-throw-helper", "ward:csharp/primary-constructor-preferred", "ward:csharp/unbound-generic-in-nameof", "ward:csharp/single-character-string-argument"];
+const DECIDED_BY_PROJECT: [&str; 10] = [
+    "ward:csharp/null-guard-throw-helper",
+    "ward:csharp/primary-constructor-preferred",
+    "ward:csharp/unbound-generic-in-nameof",
+    "ward:csharp/single-character-string-argument",
+    "ward:csharp/utf8-string-literal",
+    "ward:csharp/file-scoped-namespace",
+    "ward:csharp/index-from-end",
+    "ward:csharp/zero-length-array-allocation",
+    "ward:csharp/out-of-range-guard-throw-helper",
+    "ward:csharp/enum-generic-overload",
+];
 
 /// The frameworks and the `LangVersion` that the check of `ward check` reads for each corpus: every
 /// library of Newtonsoft.Json sets its frameworks under a condition, which is not read, and C# 9;

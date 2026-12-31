@@ -53,6 +53,16 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project of a source file says it is built for: the target frameworks and the language
+/// version, read from its `.csproj` and the files MSBuild imports around it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildTargets {
+    /// The target framework monikers; none when they are not known.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written; one that is not known holds `$(`.
+    pub lang_version: Option<String>,
+}
+
 /// What the project file that builds a source file says about how it is built; a value the
 /// project does not write is none.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -342,9 +352,22 @@ pub struct SpanFacts {
     pub more: More,
 }
 
+/// What becomes of the code of a lambda given to a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lambdas {
+    /// It is compiled and run.
+    #[default]
+    Run,
+    /// A query provider translates it: the value is an `IQueryable` or a `DbSet` by the type
+    /// written for it.
+    Translated,
+}
+
 /// The facts that few spans have.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MoreFacts {
+    /// What becomes of the code of a lambda that the expression takes.
+    pub lambdas: Lambdas,
     /// What the compiler's resolution says about the span.
     pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
@@ -378,6 +401,7 @@ pub struct MoreFacts {
 pub struct More(Option<Box<MoreFacts>>);
 
 static NONE: MoreFacts = MoreFacts {
+    lambdas: Lambdas::Run,
     resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),

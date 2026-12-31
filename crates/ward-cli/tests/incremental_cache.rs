@@ -17,6 +17,8 @@ mod csharp_declarations;
 mod csharp_flag_summaries;
 #[path = "support/csharp_frame_summaries.rs"]
 mod csharp_frame_summaries;
+#[path = "support/csharp_target_forms.rs"]
+mod csharp_target_forms;
 #[path = "support/edited_project.rs"]
 mod edited_project;
 #[path = "support/demeter_cache.rs"]

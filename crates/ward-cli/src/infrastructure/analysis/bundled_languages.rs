@@ -96,7 +96,7 @@ fn taint_specs() -> SpecSource {
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(parse_swift_fragment), csharp_providers(), rust_providers(), node_providers(parse_fragment)];
+    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(parse_swift_fragment), csharp_providers(std::sync::Arc::new(ward_lang_csharp::infrastructure::conditional::FrontendConditionalCode::default())), rust_providers(), node_providers(parse_fragment)];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
