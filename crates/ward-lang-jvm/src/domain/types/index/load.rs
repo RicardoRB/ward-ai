@@ -13,7 +13,7 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, ProjectContext};
 
 /// The number of the entry format, raised when the encoding or what an entry holds changes.
-const FORMAT: &str = "11";
+const FORMAT: &str = "12";
 
 /// A Java or Kotlin file of the project and the digest of its text.
 pub(super) struct File<'a> {
@@ -152,6 +152,6 @@ fn joined(file: &File<'_>, seen: Seen, settled: Option<(FileEntry, Option<Syntax
         (Seen::Stored(_), Some((entry, tree))) => (entry, tree),
         (Seen::Parsed(..), None) => return None,
     };
-    let source = Source { dialect: file.dialect, text: Some(file.text.clone()), tree: Mutex::new(tree) };
+    let source = Source { dialect: file.dialect, text: Some(file.text.clone()), tree: Mutex::new(tree), written: Arc::new(entry.written.iter().cloned().collect()) };
     Some((file.unit.path().to_owned(), source, entry))
 }

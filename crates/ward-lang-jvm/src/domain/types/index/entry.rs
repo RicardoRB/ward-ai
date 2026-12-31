@@ -30,6 +30,8 @@ pub(super) struct FileEntry {
     pub package: Option<PackageInfo>,
     /// The functions and constructors of a Kotlin file that other files can call.
     pub callables: Vec<DeclaredCallable>,
+    /// The names a Kotlin file writes, which say what callables of other files it can ask for.
+    pub written: Vec<String>,
     /// The distinct questions reading the classes asked, with their answers, in the order first asked.
     pub asked: Vec<(String, bool)>,
 }
@@ -80,11 +82,12 @@ pub(super) fn read(dialect: Dialect, path: &str, tree: &SyntaxNode, names: Vec<S
     let package = package_info(dialect, path, tree);
     let asked = asked.into_inner().1;
     let callables = if dialect == Dialect::Kotlin { kotlin::signatures::declared_callables(tree) } else { Vec::new() };
+    let written = if dialect == Dialect::Kotlin { kotlin::signatures::written_names(tree) } else { Vec::new() };
     let declarations = match dialect {
         Dialect::Java => opaque::java_declarations(tree),
         Dialect::Kotlin => opaque::kotlin_declarations(tree),
     };
-    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), declarations, package, callables, asked }
+    FileEntry { names, classes: classes.into_values().map(StoredClass::new).collect(), declarations, package, callables, written, asked }
 }
 
 fn declared_classes(dialect: Dialect, tree: &SyntaxNode, exists: Exists<'_>) -> BTreeMap<String, Arc<JvmClass>> {

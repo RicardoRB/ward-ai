@@ -1,6 +1,6 @@
 //! The type facts of one file, looked up by span.
 
-use super::callables::ProjectCallables;
+use super::callables::AskableCallables;
 use super::asked::{AskedSpans, OwnSpans};
 use super::facts::{CallTarget, ConstantValue, FieldRef, More, BuildTargets, Lambdas, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
@@ -25,7 +25,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
-    pub(super) callables: Option<Arc<ProjectCallables>>,
+    pub(super) callables: Option<AskableCallables>,
     build: Option<Arc<BuildTargets>>,
     /// The spans these facts are restricted to, when they were asked for several rules at once.
     own: Option<OwnSpans>,

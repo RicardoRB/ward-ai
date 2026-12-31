@@ -16,8 +16,9 @@ pub(super) fn entry(body: &str) -> Decoded<FileEntry> {
     let declarations = reader.list(declaration)?;
     let package = reader.option(Reader::package)?;
     let callables = reader.list(Reader::callable)?;
+    let written = reader.strings_of()?;
     let asked = reader.list(|reader| Ok((reader.string()?, reader.cursor.flag()?)))?;
-    reader.cursor.at_end().then_some(FileEntry { names, classes, declarations, package, callables, asked }).ok_or(NotAnEntry)
+    reader.cursor.at_end().then_some(FileEntry { names, classes, declarations, package, callables, written, asked }).ok_or(NotAnEntry)
 }
 
 struct Reader<'a> {

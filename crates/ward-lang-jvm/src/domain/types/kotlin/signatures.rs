@@ -4,6 +4,7 @@ use super::names::imports;
 use crate::domain::types::model::CONSTRUCTOR;
 use crate::domain::types::scope::qualified;
 use crate::domain::types::syntax::{child, children, has_token, text};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
 use ward_analysis_engine::domain::check::{leaf_text, leaves};
@@ -41,6 +42,13 @@ pub(crate) fn value_parameters(list: &SyntaxNode) -> Vec<DeclaredParameter> {
             _ => None,
         })
         .collect()
+}
+
+/// Every name written in `tree`, sorted: a call asks only for the callables of names it writes, an
+/// import alias included, as the import names the declaration.
+pub(in crate::domain::types) fn written_names(tree: &SyntaxNode) -> Vec<String> {
+    let words = leaves(tree).into_iter().map(leaf_text).filter(|word| word.starts_with(|first: char| first.is_alphabetic() || matches!(first, '_' | '`')));
+    words.collect::<BTreeSet<_>>().into_iter().map(str::to_owned).collect()
 }
 
 /// The top-level functions of `tree` that are not private, and the constructors and member

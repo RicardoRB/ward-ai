@@ -104,6 +104,7 @@ fn entry() -> FileEntry {
             parameters: vec![DeclaredParameter { name: "rest".to_owned(), vararg: true, default: false }],
         }],
         names: vec!["a.B".to_owned(), "a.B$C".to_owned()],
+        written: vec!["pour".to_owned(), "`when`".to_owned()],
         classes,
         declarations: vec![
             Declaration { binary: "a.B".to_owned(), parent: "C".to_owned(), name: "B".to_owned(), textual: false, unshadowed: vec!["Entity".to_owned()] },
@@ -135,7 +136,7 @@ fn an_entry_comes_back_with_every_field_and_variant() {
 
 #[test]
 fn an_empty_entry_comes_back() {
-    let written = FileEntry { names: Vec::new(), classes: Vec::new(), declarations: Vec::new(), package: None, callables: Vec::new(), asked: Vec::new() };
+    let written = FileEntry { names: Vec::new(), classes: Vec::new(), declarations: Vec::new(), package: None, callables: Vec::new(), written: Vec::new(), asked: Vec::new() };
 
     assert_eq!(format!("{:?}", decode(&encode(&written))), format!("{:?}", Some(written)));
 }
