@@ -9,3 +9,9 @@ class Modes {
     return Cipher.getInstance("AES");
   }
 }
+
+class OtherPadding {
+  Cipher old() throws Exception {
+    return Cipher.getInstance("RSA/ECB/PKCS1Padding");
+  }
+}

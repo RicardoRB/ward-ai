@@ -5,3 +5,5 @@ fun f() {
     val b = Cipher.getInstance("AES")
     val c = Cipher.getInstance("DES/ecb/NoPadding")
 }
+
+fun old(): Cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")

@@ -23,3 +23,10 @@ object Tasks {
 
     fun stop() {}
 }
+
+/** A mode. */
+enum class Mode {
+  ON;
+
+  fun shared() {}
+}
