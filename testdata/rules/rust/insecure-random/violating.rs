@@ -38,3 +38,20 @@ fn other_file(dir: &Path, fixed: &Path) -> std::io::Result<File> {
     let lock = OpenOptions::new().create_new(true).open(fixed)?;
     File::create(&path)
 }
+
+fn captured_in_a_literal(dir: &Path) -> std::io::Result<String> {
+    let mut token = String::new();
+    token.push(fastrand::alphanumeric());
+    let path = dir.join(&token);
+    OpenOptions::new().write(true).create_new(true).open(&path)?;
+    Ok(format!("{token}"))
+}
+
+fn joined_twice(dir: &Path) {
+    let mut token = String::new();
+    token.push(fastrand::alphanumeric());
+    let path = dir.join(&token);
+    let url = base().join(&token);
+    send(url);
+    OpenOptions::new().write(true).create_new(true).open(&path);
+}

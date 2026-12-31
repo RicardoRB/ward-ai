@@ -18,6 +18,34 @@ impl Name {
     }
 }
 
+#[derive(Clone, Copy)]
+struct Meters(u32);
+
+impl Meters {
+    fn as_feet(self) -> u32 {
+        self.0 * 3
+    }
+}
+
+#[derive(Clone)]
+struct Label(String);
+
+impl Label {
+    fn to_upper(self) -> String {
+        self.0.to_uppercase()
+    }
+}
+
+mod other {
+    pub struct Meters(u32);
+
+    impl Meters {
+        fn to_yards(self) -> u32 {
+            self.0
+        }
+    }
+}
+
 struct Owned(String);
 
 impl Owned {

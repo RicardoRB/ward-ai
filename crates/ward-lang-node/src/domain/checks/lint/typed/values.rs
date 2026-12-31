@@ -4,10 +4,11 @@
 use super::conditions::conditions;
 use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, first_argument, is_any,
-    is_array, is_primitive, type_of, value_kind,
+    is_array, is_number_text, is_primitive, named_kind, type_of, value_kind,
 };
 use crate::domain::checks::lint::text::{children_of, is_token, nodes_of, text_of};
 use crate::domain::checks::type_text::split_outer;
+use crate::domain::types::NO_FUNCTION;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
@@ -72,7 +73,13 @@ fn is_base(types: &UnitTypeFacts, value: &SyntaxNode) -> bool {
         |methods: &[CallTarget]| methods.iter().any(|method| method.name == TO_STRING);
     type_of(types, value).is_some_and(|ty| value_kind(ty) == ValueKind::Object)
         && types.members_of(&value.span).is_some_and(|members| {
-            !has_to_string(&members.methods) && !has_to_string(&members.inherited_methods)
+            // a property that may hold a function is a `toString` of its own as a method is
+            let property = members
+                .fields
+                .iter()
+                .chain(&members.inherited_fields)
+                .any(|field| field.name == TO_STRING && !field.annotations.iter().any(|mark| mark == NO_FUNCTION));
+            !has_to_string(&members.methods) && !has_to_string(&members.inherited_methods) && !property
         })
 }
 
@@ -240,6 +247,15 @@ impl UnaryMinusCheck {
     }
 }
 
+/// Whether every member of the printed union is a number or a bigint, which `-` takes.
+fn is_numeric_union(ty: &TypeRef) -> bool {
+    ty.array_depth == 0
+        && ty.name.split('|').all(|member| {
+            let member = member.trim();
+            matches!(named_kind(member), Some(ValueKind::Number | ValueKind::Bigint)) || is_number_text(member)
+        })
+}
+
 impl TypedFind for UnaryMinusCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
         let unsafe_operand = |operand: &SyntaxNode| {
@@ -247,7 +263,7 @@ impl TypedFind for UnaryMinusCheck {
                 !matches!(
                     value_kind(ty),
                     ValueKind::Any | ValueKind::Number | ValueKind::Bigint | ValueKind::Never
-                )
+                ) && !is_numeric_union(ty)
             })
         };
         nodes_of(root, EXPRESSION)

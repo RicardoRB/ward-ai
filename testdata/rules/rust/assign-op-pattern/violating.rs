@@ -28,3 +28,24 @@ fn more(mut name: String, suffix: &str, mut total: Total, one: Total, mut count:
     total = total + one;
     count = count + 1;
 }
+
+fn counted(v: &[u32], words: &[&str]) {
+    let mut sum = 0;
+    for x in v {
+        sum = sum + x;
+    }
+    let mut ratio = 0.0;
+    ratio = ratio + half();
+    let mut next = 1;
+    next = next * step();
+    let mut all = true;
+    all = all & check();
+    let mut total = Duration::from_secs(0);
+    total = total + tick();
+    let mut deadline = Instant::now();
+    deadline = deadline + tick();
+    let mut first = words[0].to_string();
+    first = first + " ";
+    let mut label = format!("x");
+    label = label + tail();
+}

@@ -6,3 +6,4 @@ namespace Local {
     (code: number): void;
   }
 }
+

@@ -11,3 +11,10 @@ export class First {
 
 // @Input() name = '';
 export const text = '@Input() name = "";';
+class Panel {
+  @Input name = "";
+  @HostListener() onClick() {}
+}
+export class Inline {
+  @Input() name = '';
+}

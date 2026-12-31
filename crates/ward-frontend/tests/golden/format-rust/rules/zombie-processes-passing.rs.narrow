@@ -215,3 +215,14 @@ fn gathered_by_a_macro() -> std::io::Result<Vec<Child>> {
   let all = vec![child];
   Ok(all)
 }
+
+async fn killed() {
+  let mut child = tokio::process::Command::new("sleep").spawn().unwrap();
+  child.kill().await.unwrap();
+}
+
+#[test]
+#[should_panic(expected = "no reactor running")]
+fn spawned_outside_a_runtime() {
+  let _ = tokio::process::Command::new("true").spawn();
+}

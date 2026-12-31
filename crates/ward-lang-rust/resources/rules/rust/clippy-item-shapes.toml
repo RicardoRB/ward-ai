@@ -24,7 +24,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-from-over-into"
 kinds = ["traitImpl"]
 shape = [
   "(traitImpl 'impl' .. (typePath .. (typePathSegment #Into (genericArgs ..))) 'for' ..)",
@@ -188,6 +188,7 @@ message = "a type named Error that implements the Error trait is ambiguous at th
 
 [[rules]]
 id = "ward:rust/non-std-lazy-statics"
+min-target-version = "1.80"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

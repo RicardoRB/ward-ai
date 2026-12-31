@@ -17,6 +17,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
+  older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
+  be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
+- Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
 - A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
   minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
   checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
@@ -132,7 +136,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
-- 27 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
+- 26 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
   guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
 - Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
   knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
@@ -163,6 +167,12 @@ still change behavior. Breaking changes are called out under **Changed**.
   where a comprehension gives the same result, and the unused rules of Python count a name in a string as a use.
   `ward:csharp/missing-frame-protection` reports only a project that may serve a page. Some findings that were low
   certainty are now high, so a gate that passed can fail on them.
+- The Python rules now follow the exceptions that the language and the common style guides document (#1415), so code
+  written in one of those ways is no longer reported. For example, `ward:python/function-call-in-default-argument`
+  reports a call that gives another value on another run or machine, and no longer one that always gives the same.
+- The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
+  of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
+  `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
 - `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
   no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
   `ward format --check` once.
@@ -268,6 +278,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
   (#1406).
 - A long Rust file with many calls of standard macros such as `println!` or `assert_eq!` is read much faster (#1406).
+- A long file that declares many names in one scope, such as a Python module of constants, is checked much faster (#1406).
+- A long JavaScript or TypeScript file with many top-level constants that hold objects is read much faster (#1406).
 - `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
   `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
 - A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's

@@ -513,11 +513,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["decorated"]
-shape = [
-  "(decorated (| (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) ..) (decorators .. (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) ..) ..)) (classdef .. (block .. (simple_stmts (expr_stmt NAME (annassign ':' _ '=' (atom_expr !#field|tuple|frozenset|int|float|str|bytes|bool|complex|Decimal|Fraction|Path|PurePath (trailer '(' ..)))) NEWLINE) ..)))",
-]
+check = "call-in-dataclass-default"
 certainty = "low"
 message = "the default value of the dataclass field is a call, which runs once and is shared by every instance; use field(default_factory=...)"
 '''

@@ -35,3 +35,11 @@ pub fn shared(all: Arc<Vec<u32>>, slice: &mut [u8]) {
 pub fn last(v: &[u32]) -> u32 {
     v.get(0).unwrap()
 }
+
+fn element_of(g: &Vec<Vec<u8>>, s: &str) {
+    g[0].get(1).unwrap();
+    for r in g {
+        r.get(0).unwrap();
+    }
+    s.as_bytes().get(0).unwrap();
+}

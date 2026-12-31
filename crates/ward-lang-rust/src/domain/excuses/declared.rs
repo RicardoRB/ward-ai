@@ -15,6 +15,7 @@ pub(super) struct Declared {
     structs: HashMap<String, Names>,
     constants: Names,
     returns: Names,
+    aliases: Names,
 }
 
 /// The types of the expressions of a file, reading the names of each function once.
@@ -42,7 +43,8 @@ impl Typer {
                 names
             })
         });
-        self.declared.type_of(expression, names)
+        let ty = self.declared.type_of(expression, names)?;
+        Some(self.declared.aliased(ty))
     }
 }
 
@@ -61,7 +63,7 @@ fn state(names: &mut Names, key: String, ty: Option<String>) {
 
 impl Declared {
     pub(super) fn of(root: &SyntaxNode) -> Self {
-        let mut declared = Self { fields: Names::new(), structs: HashMap::new(), constants: Names::new(), returns: Names::new() };
+        let mut declared = Self { fields: Names::new(), structs: HashMap::new(), constants: Names::new(), returns: Names::new(), aliases: Names::new() };
         declared.collect(root);
         declared
     }
@@ -87,6 +89,11 @@ impl Declared {
                     (index.to_string(), child(field, "type_").map(text))
                 }));
             }
+            "typeAlias" => {
+                if let (Some(id), Some(ty)) = (child(node, "identifier"), child(node, "type_")) {
+                    state(&mut self.aliases, name(id), Some(text(ty)));
+                }
+            }
             "function_" => {
                 if let Some(id) = child(node, "identifier") {
                     let ty = child(node, "functionReturnType").and_then(|one| child(one, "type_")).map(text);
@@ -96,6 +103,11 @@ impl Declared {
             _ => {}
         }
         node.children.iter().for_each(|below| self.collect(below));
+    }
+
+    /// The type that a `type` alias of the file stands for, else the type as it is.
+    fn aliased(&self, ty: String) -> String {
+        self.aliases.get(head(&ty)).cloned().flatten().unwrap_or(ty)
     }
 
     fn structure(&mut self, node: &SyntaxNode, fields: impl Iterator<Item = (String, Option<String>)>) {
@@ -117,14 +129,14 @@ impl Declared {
     }
 
     /// Adds the names that the parameters and patterns below `node` bind.
-    fn bind(&self, node: &SyntaxNode, names: &mut Names) {
+    pub(super) fn bind(&self, node: &SyntaxNode, names: &mut Names) {
         let handled = match node.kind.as_str() {
             "letStatement" => self.let_statement(node, names),
             "functionParamPattern" | "closureParam" => {
                 let ty = child(node, "type_");
                 bind_pattern(child(node, "pattern"), ty, ty.map(text), names)
             }
-            "iteratorLoopExpression" => self.for_loop(node, names),
+            "iteratorLoopExpression" => for_loop(self, node, names),
             "identifierPattern" => bind_pattern(Some(node), None, None, names),
             _ => None,
         };
@@ -144,17 +156,6 @@ impl Declared {
         bind_pattern(pattern, written, ty, names)
     }
 
-    /// A loop over a range binds a value of the type of its bounds.
-    fn for_loop<'a>(&self, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
-        let pattern = child(node, "pattern");
-        let ty = child(node, "expression")
-            .filter(|source| source.children.iter().any(|one| matches!(text(one).as_str(), ".." | "..=")))
-            .and_then(|range| {
-                children(range, "expression").find_map(|bound| self.type_of(bound, names))
-            });
-        bind_pattern(pattern, None, ty, names)
-    }
-
     /// The type that the source states for `expression`, read with the names of its function.
     pub(super) fn type_of(&self, expression: &SyntaxNode, locals: &Names) -> Option<String> {
         let written = text(expression);
@@ -165,25 +166,19 @@ impl Declared {
             [only] => self.type_of_leaf(only, locals),
             [open, inner, close] if text(open) == "(" && text(close) == ")" => self.type_of(inner, locals),
             [first, rest @ ..] if matches!(text(first).as_str(), "&" | "*" | "-" | "!") => {
-                rest.iter().find(|one| one.kind == "expression").and_then(|one| self.type_of(one, locals))
+                operand(self, rest, locals)
             }
-            [base, dot, field] if text(dot) == "." && field.kind == "identifier" => {
-                self.field(base, &name(field), locals)
-            }
-            [base, dot, index] if text(dot) == "." && index.kind == "tupleIndex" => {
-                self.field(base, &text(index), locals)
+            [base, open, index, close] if text(open) == "[" && text(close) == "]" => indexed(self, base, index, locals),
+            [base, dot, member] if text(dot) == "." && matches!(member.kind.as_str(), "identifier" | "tupleIndex") => {
+                self.field(base, &name(member), locals)
             }
             [_, keyword, ty] if text(keyword) == "as" => Some(text(ty)),
             [receiver, dot, segment, ..] if text(dot) == "." && segment.kind == "pathExprSegment" => {
                 self.returned_by(receiver, segment, locals)
             }
-            [callee, open, ..] if text(open) == "(" => {
-                let callee = text(callee);
-                let own = callee.strip_prefix("Self::").unwrap_or(&callee);
-                created(&callee).or_else(|| self.returns.get(own).cloned().flatten())
-            }
+            [callee, open, ..] if text(open) == "(" => returned(self, &text(callee)),
             [left, operator, right] if matches!(text(operator).as_str(), "+" | "-" | "*" | "/" | "%") => {
-                self.type_of(left, locals).or_else(|| self.type_of(right, locals))
+                combined([self.type_of(left, locals), self.type_of(right, locals)])
             }
             _ => None,
         }
@@ -191,16 +186,17 @@ impl Declared {
 
     fn type_of_leaf(&self, node: &SyntaxNode, locals: &Names) -> Option<String> {
         match node.kind.as_str() {
-            "literalExpression" => suffixed(&text(node)),
+            "literalExpression" => literal(&text(node)),
             "pathExpression" => {
                 let key = text(node);
                 let last = key.rsplit("::").next().unwrap_or(&key);
                 match locals.get(&key) {
                     Some(local) => local.clone(),
+                    None if key.starts_with("Duration::") => Some("Duration".to_owned()),
                     None => self.constants.get(last).cloned().flatten(),
                 }
             }
-            "macroInvocation" => text(node).starts_with("vec!").then(|| "Vec<_>".to_owned()),
+            "macroInvocation" => made_by_macro(&text(node)),
             "expression" => self.type_of(node, locals),
             _ => text(node).starts_with('[').then(|| "[_]".to_owned()),
         }
@@ -209,13 +205,20 @@ impl Declared {
     fn returned_by(&self, receiver: &SyntaxNode, segment: &SyntaxNode, locals: &Names) -> Option<String> {
         let method = find(segment, "identifier").map(name)?;
         let ty = match method.as_str() {
-            "len" | "capacity" => "usize",
+            "len" | "capacity" | "count" => "usize",
+            "to_string" => "String",
+            "as_bytes" => "&[u8]",
+            "to_owned" => {
+                let ty = self.type_of(receiver, locals)?;
+                return Some(if head(&ty) == "str" { "String".to_owned() } else { ty });
+            }
             "count_ones" | "count_zeros" | "leading_zeros" | "trailing_zeros" | "subsec_nanos" | "subsec_millis" => "u32",
             "as_secs" => "u64",
             "as_millis" | "as_micros" | "as_nanos" => "u128",
             "to_vec" => "Vec<_>",
             "matches" if self.type_of(receiver, locals).is_some_and(|ty| head(&ty) == "RegexSet") => "SetMatches",
-            "wrapping_add" | "wrapping_sub" | "wrapping_mul" | "saturating_add" | "saturating_sub" | "clone" => {
+            "wrapping_add" | "wrapping_sub" | "wrapping_mul" | "saturating_add" | "saturating_sub" | "clone" | "max"
+            | "min" | "clamp" | "pow" => {
                 return self.type_of(receiver, locals);
             }
             "collect" => {
@@ -229,25 +232,139 @@ impl Declared {
     }
 }
 
-/// `Vec::new()` and its kin: a call of a constructor of a standard collection.
+/// A loop binds the items of what it runs over: a value of the bounds of a range, or an element of a collection.
+fn for_loop<'a>(declared: &Declared, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
+    let pattern = child(node, "pattern")?;
+    let source = child(node, "expression")?;
+    if let Some(counted) = enumerated(source)
+        && let Some(tuple) = find(pattern, "tuplePatternItems")
+    {
+        let types = [Some("usize".to_owned()), item_of(declared, counted, names)];
+        for (part, ty) in children(tuple, "pattern").zip(types) {
+            bind_pattern(Some(part), None, ty, names);
+        }
+        return Some(pattern);
+    }
+    bind_pattern(Some(pattern), None, item_of(declared, source, names), names)
+}
+
+fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<String> {
+    if source.children.iter().any(|one| matches!(text(one).as_str(), ".." | "..=")) {
+        let bound = children(source, "expression").find_map(|bound| {
+            declared.type_of(bound, locals).filter(|ty| ty != INTEGER)
+        });
+        return Some(bound.unwrap_or_else(|| INTEGER.to_owned()));
+    }
+    if let [receiver, dot, segment, ..] = source.children.as_slice()
+        && text(dot) == "."
+        && segment.kind == "pathExprSegment"
+    {
+        return match find(segment, "identifier").map(name)?.as_str() {
+            "iter" | "iter_mut" | "into_iter" => element(&declared.type_of(receiver, locals)?),
+            "copied" | "cloned" | "rev" | "skip" | "take" | "peekable" | "step_by" | "filter" => {
+                item_of(declared, receiver, locals)
+            }
+            "chars" => Some("char".to_owned()),
+            "bytes" => Some("u8".to_owned()),
+            _ => None,
+        };
+    }
+    element(&declared.type_of(source, locals)?)
+}
+
+/// The element that `base[index]` reads; a range reads a part of the sequence.
+fn indexed(declared: &Declared, base: &SyntaxNode, index: &SyntaxNode, locals: &Names) -> Option<String> {
+    let range = index.children.iter().any(|one| matches!(text(one).as_str(), ".." | "..="));
+    if range { None } else { element(&declared.type_of(base, locals)?) }
+}
+
+/// The type of an arithmetic of two operands: that of the one a literal does not leave open.
+fn combined(of: [Option<String>; 2]) -> Option<String> {
+    let settled = of.iter().flatten().find(|ty| *ty != INTEGER).cloned();
+    settled.or_else(|| of.into_iter().flatten().next())
+}
+
+/// What the call of a path returns: a constructor of the standard library, or a function of the file.
+fn returned(declared: &Declared, callee: &str) -> Option<String> {
+    let own = callee.strip_prefix("Self::").unwrap_or(callee);
+    created(callee).or_else(|| declared.returns.get(own).cloned().flatten())
+}
+
+/// The type of the operand after a prefix operator.
+fn operand(declared: &Declared, rest: &[SyntaxNode], locals: &Names) -> Option<String> {
+    rest.iter().find(|one| one.kind == "expression").and_then(|one| declared.type_of(one, locals))
+}
+
+/// The type of an integer literal without a suffix.
+pub(super) const INTEGER: &str = "{integer}";
+
+/// The receiver of the `enumerate` that a loop runs over.
+fn enumerated(source: &SyntaxNode) -> Option<&SyntaxNode> {
+    let [receiver, dot, segment, ..] = source.children.as_slice() else { return None };
+    let called = text(dot) == "." && find(segment, "identifier").is_some_and(|one| name(one) == "enumerate");
+    called.then_some(receiver)
+}
+
+/// The element of a sequence or set of a written type.
+fn element(ty: &str) -> Option<String> {
+    let ty = referred(ty);
+    let item = if let Some(slice) = ty.strip_prefix('[') {
+        let inner = slice.strip_suffix(']')?;
+        inner.rsplit_once(';').map_or(inner, |(item, _)| item)
+    } else {
+        matches!(head(ty), "Vec" | "VecDeque" | "HashSet" | "BTreeSet" | "BinaryHeap").then_some(())?;
+        ty.split_once('<')?.1.strip_suffix('>')?
+    };
+    (item != "_").then(|| item.to_owned())
+}
+
+fn made_by_macro(written: &str) -> Option<String> {
+    if written.starts_with("vec!") {
+        return Some("Vec<_>".to_owned());
+    }
+    written.starts_with("format!").then(|| "String".to_owned())
+}
+
+/// `Vec::new()` and its kin: a call of a constructor of a standard type.
 fn created(callee: &str) -> Option<String> {
     let mut path = callee.rsplit("::");
     let function = path.next()?;
     let owner = path.next()?.trim_end_matches('>').split('<').next()?;
+    if owner == "Duration" && (function == "new" || function.starts_with("from_")) || owner == "Instant" && function == "now" {
+        return Some(owner.to_owned());
+    }
     let made = matches!(function, "new" | "default" | "with_capacity" | "from" | "with_hasher") && is_collection(owner);
-    made.then(|| format!("{owner}<_>"))
+    made.then(|| if owner == "String" { owner.to_owned() } else { format!("{owner}<_>") })
 }
 
 fn is_collection(name: &str) -> bool {
     matches!(name, "Vec" | "VecDeque" | "HashMap" | "BTreeMap" | "IndexMap" | "String")
 }
 
-/// The type a literal states by its suffix.
-fn suffixed(literal: &str) -> Option<String> {
-    ["usize", "u128", "u64", "u32", "u16", "u8", "isize", "i128", "i64", "i32", "i16", "i8"]
+/// The type a literal states: by its suffix, or by its form.
+fn literal(written: &str) -> Option<String> {
+    let ty = if written.starts_with("b'") {
+        "u8"
+    } else if written.starts_with('\'') {
+        "char"
+    } else if written.starts_with('"') || written.starts_with("r\"") || written.starts_with("r#") {
+        "&str"
+    } else if matches!(written, "true" | "false") {
+        "bool"
+    } else if written.starts_with(|c: char| c.is_ascii_digit()) {
+        number(written)
+    } else {
+        return None;
+    };
+    Some(ty.to_owned())
+}
+
+fn number(written: &str) -> &str {
+    let suffix = ["usize", "u128", "u64", "u32", "u16", "u8", "isize", "i128", "i64", "i32", "i16", "i8", "f32", "f64"]
         .into_iter()
-        .find(|suffix| literal.ends_with(suffix))
-        .map(str::to_owned)
+        .find(|suffix| written.ends_with(suffix));
+    let float = written.contains('.') || !written.starts_with("0x") && written.contains(['e', 'E']);
+    suffix.unwrap_or(if float { "f64" } else { INTEGER })
 }
 
 /// Binds the names of `pattern` to `ty`, giving each part of a tuple pattern its part of a written tuple type.

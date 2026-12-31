@@ -47,6 +47,9 @@ pub struct NodeCondition {
     pub in_class_decorator: bool,
     /// A pattern no enclosing node's text may match, if present.
     pub not_inside_text: Option<JavaRegex>,
+    /// Whether a list of member names is allowed when the class extends another and declares none
+    /// of them, so each is an inherited one.
+    pub inherited_allowed: bool,
 }
 
 /// The conditions on the place of the node in the tree.
@@ -183,6 +186,33 @@ fn implements_name(class: Option<&SyntaxNode>, name: &str) -> bool {
     })
 }
 
+/// Whether `class` extends another and every string of `list`, a member name before an optional
+/// `:`, names a member the class does not declare itself.
+fn names_inherited_only(class: Option<&SyntaxNode>, list: &SyntaxNode) -> bool {
+    let Some(class) = class.filter(|class| extends(class)) else { return false };
+    let own: BTreeSet<String> = visits(class, &|kind| kind == "propertyName" || kind == "formalParameterArg")
+        .into_iter()
+        .filter_map(|visit| {
+            let name = visit.node.children.iter().find(|child| child.kind == "assignable");
+            if visit.node.kind == "propertyName" { Some(text(visit.node)) } else { name.map(text) }
+        })
+        .collect();
+    let listed: Vec<String> = leaves(list)
+        .into_iter()
+        .filter(|leaf| leaf.kind == "StringLiteral")
+        .map(|leaf| text(leaf).trim_matches(['\'', '"']).split(':').next().unwrap_or_default().trim().to_owned())
+        .collect();
+    !listed.is_empty() && listed.iter().all(|name| !own.contains(name))
+}
+
+fn extends(class: &SyntaxNode) -> bool {
+    class
+        .children
+        .iter()
+        .filter(|child| child.kind == "classHeritage")
+        .any(|heritage| heritage.children.iter().any(|child| child.kind == "classExtendsClause"))
+}
+
 /// Whether the ancestors place the node inside a decorator of its class.
 fn in_class_decorator(ancestors: &[&SyntaxNode]) -> bool {
     (2..ancestors.len()).any(|index| {
@@ -266,7 +296,8 @@ impl DecoratedFilters {
                 .iter()
                 .all(|ancestor| !pattern.is_match(&text(ancestor)))
         });
-        matched && !exempt && placed && outside
+        let inherited = condition.inherited_allowed && names_inherited_only(site.class, site.node);
+        matched && !exempt && placed && outside && !inherited
     }
 
     fn scope_ok(&self, site: &Site<'_>) -> bool {

@@ -6,3 +6,5 @@ console.log(value, present, absent);
 const quoted1032 = "let value = undefined;";
 const templated1032 = `let value = undefined;`; // ward #1032
 const nothing = undefined;
+using first = undefined;
+await using second = undefined;

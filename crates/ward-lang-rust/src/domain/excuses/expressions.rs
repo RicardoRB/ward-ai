@@ -1,5 +1,5 @@
 //! The excuses of the rules that suggest a shorter expression, which a fact of the source can rule out.
-use super::declared::{Typer, head};
+use super::declared::{Typer, head, referred};
 use super::{Place, at_places, attributes, place};
 use crate::domain::trees::{all, child, children, find, name, text};
 use std::collections::BTreeSet;
@@ -50,7 +50,7 @@ pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeS
         let primitive = |ty: &str| {
             matches!(
                 ty,
-                "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "f32" | "f64" | "bool"
+                "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "f32" | "f64" | "bool" | "{integer}" | "Duration" | "Instant"
             )
         };
         let number = find(operand, "literalExpression").is_some_and(|one| text(one) == text(operand));
@@ -73,7 +73,8 @@ pub fn assigning_clones(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSe
     let mut typer = Typer::of(root);
     leave_out(root, matched, |node, above| {
         let reuses = |ty: String| {
-            matches!(head(&ty), "String" | "Vec" | "VecDeque" | "HashMap" | "HashSet" | "BinaryHeap" | "PathBuf" | "OsString")
+            let held = referred(&ty).strip_prefix("Option<").and_then(|one| one.strip_suffix('>')).unwrap_or(&ty);
+            matches!(head(held), "String" | "Vec" | "VecDeque" | "HashMap" | "HashSet" | "BinaryHeap" | "PathBuf" | "OsString")
         };
         !node.children.first().is_some_and(|target| typer.type_of(target, above).is_some_and(reuses))
     })
@@ -170,6 +171,6 @@ fn without_debug(error: &str, above: &[&SyntaxNode]) -> bool {
         declares
             && !children(one, "genericParams")
                 .chain(children(one, "whereClause"))
-                .any(|bounds| text(bounds).contains("Debug"))
+                .any(|bounds| text(bounds).contains("Debug") || text(bounds).contains("Error"))
     }) && !above.iter().any(|one| attributes(one).any(|name| name == "derive"))
 }

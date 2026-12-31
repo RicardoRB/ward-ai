@@ -131,8 +131,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration"]
 parent = ["variableDeclarationList"]
-every-ancestor-kinds = ["variableStatement"]
-every-ancestor-not-shape = ["(variableStatement 'declare' ..)"]
+every-ancestor-kinds = ["variableStatement", "namespaceDeclaration"]
+# a variable of an ambient declaration takes no value
+every-ancestor-not-shape = ["(variableStatement 'declare' ..)", "(namespaceDeclaration .. 'declare' ..)"]
 shape = [
   "(variableDeclaration identifierOrKeyWord)",
   "(variableDeclaration identifierOrKeyWord typeAnnotation)",

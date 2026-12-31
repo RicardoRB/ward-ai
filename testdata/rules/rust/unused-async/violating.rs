@@ -31,3 +31,19 @@ pub async fn serve(peers: &Peers) {
 
 #[inline]
 async fn unused_elsewhere() {}
+
+async fn config(value: u32) -> u32 {
+    value
+}
+
+async fn load() -> u32 {
+    1
+}
+
+async fn caller(flag: &AtomicU32, holder: Holder) {
+    let config = config(1).await;
+    see(config);
+    see(holder.config);
+    flag.load(Ordering::SeqCst);
+    load().await;
+}

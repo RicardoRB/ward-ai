@@ -22,7 +22,7 @@ severity = "warning"
 category = "security"
 presets = []
 body = '''
-check = "rust-insecure-random"
+check = "forbidden-node"
 kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. #SmallRng '::' _) '(' ..)",

@@ -9,3 +9,10 @@ fn watched(ready: bool) {
         log!("waiting {}", ready);
     }
 }
+
+fn shadowed(running: bool) {
+    while running {
+        let running = poll();
+        see(running);
+    }
+}

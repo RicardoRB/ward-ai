@@ -49,6 +49,7 @@ fn node(body: &RuleBody) -> Result<NodeCondition, BodyError> {
         },
         in_class_decorator: body.boolean_or("in-class-decorator", false)?,
         not_inside_text: pattern(body, "not-inside-text")?,
+        inherited_allowed: body.boolean_or("inherited-allowed", false)?,
     })
 }
 

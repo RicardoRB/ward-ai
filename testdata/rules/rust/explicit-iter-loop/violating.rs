@@ -46,3 +46,14 @@ fn elsewhere(low: &LowArgs) {
         add(glob);
     }
 }
+
+type Items = Vec<u8>;
+
+fn aliased(items: &Items, rx: &std::sync::mpsc::Receiver<u8>) {
+    for item in items.iter() {
+        see(item);
+    }
+    for message in rx.iter() {
+        see(message);
+    }
+}

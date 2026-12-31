@@ -53,6 +53,7 @@ message = "truncating to zero empties the collection; call clear"
 
 [[rules]]
 id = "ward:rust/manual-split-once"
+min-target-version = "1.52"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

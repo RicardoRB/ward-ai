@@ -22,6 +22,10 @@ function name(kind) {
       } else {
         break;
       }
+    case 9: {
+      label = "nine";
+      // falls through
+    }
     case 8:
       label = "// no break here";
       break;

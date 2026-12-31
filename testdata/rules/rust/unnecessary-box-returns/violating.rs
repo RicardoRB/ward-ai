@@ -22,14 +22,30 @@ struct Sixteen {
     words: [u64; 16],
 }
 
+fn sixteen() -> Box<Sixteen> {
+    make()
+}
+
+mod small {
+    pub struct Big(u8);
+}
+
+struct Holder;
+
+mod wide {
+    pub struct Holder {
+        bytes: [u8; 512],
+    }
+}
+
+fn boxed() -> Box<Holder> {
+    Box::new(Holder)
+}
+
 enum Shape {
     Point,
     Line(u32, u32),
     Named { name: String, at: Option<(u8, &'static str)> },
-}
-
-fn sixteen() -> Box<Sixteen> {
-    make()
 }
 
 fn shape() -> Box<Shape> {

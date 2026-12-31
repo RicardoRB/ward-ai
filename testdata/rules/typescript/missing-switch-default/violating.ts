@@ -73,3 +73,8 @@ export class Parser {
     return text;
   }
 }
+export function partly(key: `to-${'left' | 'right'}`) {
+  switch (key) {
+    case 'to-left': return 1;
+  }
+}

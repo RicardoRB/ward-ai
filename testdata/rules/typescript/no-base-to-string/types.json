@@ -154,5 +154,25 @@
       "name": "{ x: number; }",
       "primitive": false
     }
+  },
+  "36:18-36:22": {
+    "members": {
+      "fields": [
+        {
+          "name": "toString",
+          "type": {
+            "name": "() => string",
+            "primitive": false
+          }
+        }
+      ],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ toString: () => string; }",
+      "primitive": false
+    }
   }
 }

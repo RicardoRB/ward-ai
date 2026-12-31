@@ -19,6 +19,7 @@ message = "the value is converted with as, which silently truncates, wraps or sa
 
 [[rules]]
 id = "ward:rust/cast-abs-to-unsigned"
+min-target-version = "1.51"
 language = "rust"
 capability = "SYNTAX"
 severity = "error"
@@ -180,6 +181,7 @@ message = "the value is compared with both infinities by hand; call is_infinite"
 
 [[rules]]
 id = "ward:rust/manual-str-repeat"
+min-target-version = "1.16"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -273,6 +275,8 @@ shape = [
 ]
 not-shape = [
   "(ifExpression .. 'else' ..)",
+  # The set takes its own copy of a borrowed value, which `contains` spares when the value is already there.
+  "(ifExpression 'if' (expression '!' (expression _ '.' #contains '(' (callParams (| $v@chain (expression '&' $v@chain))) ')')) (blockExpression '{' (statements (expressionStatement (expression _ '.' #insert '(' (callParams (| (expression $v '.' #to_owned|to_string|to_vec|to_path_buf|clone|into '(' ')') (expression (expression (pathInExpression .. #String '::' #from) ..) '(' (callParams $v) ')'))) ')') ';') ..) '}'))",
 ]
 certainty = "low"
 message = "the set is searched and then inserted into; insert returns whether the item was new, so test its result"
@@ -568,6 +572,7 @@ message = "the swap exchanges a value with a temporary that is dropped at once; 
 
 [[rules]]
 id = "ward:rust/manual-ilog2"
+min-target-version = "1.67"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

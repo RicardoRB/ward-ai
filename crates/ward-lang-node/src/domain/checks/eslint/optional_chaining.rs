@@ -73,7 +73,7 @@ impl UnsafeOptionalChainingCheck {
         if children.len() < PREFIX_SIZE || children[0].kind != SINGLE {
             return;
         }
-        if is_access(&children[1]) && is_parenthesized(&children[0]) {
+        if is_access(&children[1]) && !is_optional_call(&children[1]) && is_parenthesized(&children[0]) {
             check_operand(&children[0], &self.message, matches);
         }
     }
@@ -164,6 +164,11 @@ impl RuleCheck for UnsafeOptionalChainingCheck {
         self.collect(root, &mut matches);
         matches
     }
+}
+
+/// `value?.()`: the call itself takes the `undefined`.
+fn is_optional_call(access: &SyntaxNode) -> bool {
+    access.kind == "arguments" && access.children.iter().any(|child| leaf_text(child) == OPTIONAL)
 }
 
 /// A call's arguments, a tag's template, or a `.` or `[` member access.

@@ -38,6 +38,7 @@ shape = [
   "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' ..))) (selfParam (shorthandSelf '&' ..))) ..) ')' (functionReturnType '->' (referenceType '&' .. 'mut' ..)) ..)",
 ]
 not-shape = [
+  "(& (function_ .. (blockExpression ..)) (! (^ 'unsafe')))",
   "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' .. 'mut' ..))) (selfParam (shorthandSelf '&' .. 'mut' 'self'))) ..) ..)",
 ]
 message = "a shared reference is turned into a mutable one; take a mutable reference, or make the interior mutability explicit"
@@ -51,7 +52,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-trivially-copy-pass-by-ref"
 kinds = ["functionParam"]
 shape = [
   "(functionParam (functionParamPattern _ ':' (referenceType '&' .. #u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|char|usize|isize)))",

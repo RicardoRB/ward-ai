@@ -5,3 +5,9 @@ def test_f():
 
 # assert x > 0
 _quoted = 'assert x > 0'
+
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    assert isinstance(value, int)

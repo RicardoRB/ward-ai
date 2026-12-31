@@ -49,6 +49,7 @@ impl Unit {
             "ifExpression" => self.conditional(node),
             "matchExpression" => self.matching(node),
             "blockExpression" => self.block(node),
+            "unsafeBlockExpression" => find(node, "blockExpression").is_some_and(|one| self.block(one)),
             "loopExpression" => find(node, "infiniteLoopExpression").is_none(),
             "macroInvocation" | "macroInvocationSemi" => {
                 find(node, "simplePath").map(text).is_some_and(|path| {

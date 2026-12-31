@@ -4,11 +4,17 @@ mod arm_types;
 mod arms;
 mod array_commas;
 mod bindings;
+mod condvar;
+mod declared_paths;
+mod values;
+mod exact_arithmetic;
+mod float_bounds;
 mod branches;
 mod derives;
 mod doc_lists;
 mod doc_markup;
 mod doc_sections;
+mod doc_tests;
 mod docs;
 mod evaluation_order;
 mod format_args;
@@ -21,22 +27,33 @@ mod labels;
 mod macro_commas;
 mod masks;
 mod module_files;
+mod mixed_branches;
 mod modules;
+mod must_use_returns;
 mod numbers;
 mod operands;
+mod private_iterables;
 mod ranges;
 mod recursion;
 mod recursion_params;
 mod redundant_comparisons;
+mod returned_references;
+mod range_bounds;
+mod range_writes;
+mod rebinding;
 mod shadowing;
+mod shape_exemptions;
 mod similar_names;
 mod single_call;
 mod spacing;
 mod sql_format;
 mod struct_update;
 mod structs;
+mod trait_names;
 mod type_complexity;
+mod uninit_types;
 mod unsafe_blocks;
+mod versions;
 mod wakers;
 
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
@@ -97,7 +114,26 @@ fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> 
     Box::new(PathScan { message, scan })
 }
 
+pub use condvar::beside_condvar;
+pub use exact_arithmetic::exact_arithmetic;
+pub use float_bounds::float_constant_bounds;
+pub use mixed_branches::mixed_branches;
+pub use must_use_returns::must_use_returns;
+pub use private_iterables::private_iterables;
+pub use trait_names::trait_parameter_names;
+pub use returned_references::returned_references;
+pub use versions::{Need, clone_into, as_deref_of_result, duration_unit, from_of_foreign_type, map_or_predicate, rem_euclid_in_constant, inspect_of_value, into_keys, needing, question_mark_of_option, tau_constant, then_some};
+pub use range_writes::writes_that_leave;
+pub use rebinding::moves_into_blocks;
+pub use shape_exemptions::{Exempt, exempting};
+pub use uninit_types::arrays_of_uninit;
+pub use range_bounds::ranges_of_fixed_type;
 pub use sql_format::without_constant_text;
+
+/// A `#[test]` attribute in a documentation example that rustdoc runs.
+pub fn test_attr_in_doctest(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_tests::test_attr_in_doctest)
+}
 
 /// A link whose target breaks across two lines of a doc comment.
 pub fn doc_broken_link(message: String) -> Box<dyn RuleCheck> {

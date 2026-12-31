@@ -54,10 +54,31 @@ fn literal_misleading(node: &SyntaxNode) -> Option<usize> {
     let literal: Vec<char> = leaf_text(node).chars().collect();
     let end = last_index(&literal, '/').filter(|end| *end > 0)?;
     let flags = &literal[end + 1..];
-    misleading(
-        &literal[1..end],
-        flags.contains(&'u') || flags.contains(&'v'),
-    )
+    let mut pattern = literal[1..end].to_vec();
+    if flags.contains(&'v') {
+        blank_strings(&mut pattern);
+    }
+    misleading(&pattern, flags.contains(&'u') || flags.contains(&'v'))
+}
+
+/// Replaces each `\q{...}` of the `v` flag, which matches its strings whole, with spaces of the
+/// same length, so that what stands around it keeps its place.
+fn blank_strings(pattern: &mut [char]) {
+    let mut index = 0;
+    while index + 2 < pattern.len() {
+        if pattern[index] != '\\' {
+            index += 1;
+            continue;
+        }
+        if pattern[index + 1] == 'q' && pattern[index + 2] == '{' {
+            let close = (index + BRACED_START..pattern.len()).find(|at| pattern[*at] == '}' && pattern[at - 1] != '\\');
+            let end = close.map_or(pattern.len(), |close| close + 1);
+            pattern[index..end].fill(' ');
+            index = end;
+        } else {
+            index += ESCAPE_WIDTH;
+        }
+    }
 }
 
 /// The index in the pattern of the first character of a misleading sequence, if there is one.

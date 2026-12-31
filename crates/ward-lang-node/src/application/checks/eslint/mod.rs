@@ -8,7 +8,7 @@ use crate::domain::checks::eslint::empty::EmptyFunctionCheck;
 use crate::domain::checks::eslint::enums::MixedEnumsCheck;
 use crate::domain::checks::eslint::errors::{CatchParameterAssignCheck, PromiseRejectCheck};
 use crate::domain::checks::eslint::functions::{
-    InnerDeclarationsCheck, PreferRestParamsCheck, SetterReturnCheck,
+    InnerDeclarationsCheck, SetterReturnCheck,
 };
 use crate::domain::checks::eslint::imports::DuplicateImportsCheck;
 use crate::domain::checks::eslint::loops::{AwaitInLoopCheck, UnreachableLoopCheck};
@@ -125,10 +125,6 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-unsafe-negation".to_owned(),
             CheckFactory::new(unsafe_negation),
-        ),
-        (
-            "node-prefer-rest-params".to_owned(),
-            message_only(PreferRestParamsCheck::new),
         ),
         (
             "node-no-setter-return".to_owned(),

@@ -51,6 +51,7 @@ message = "skip_while followed by next is the first element that fails the test;
 
 [[rules]]
 id = "ward:rust/filter-map-next"
+min-target-version = "1.30"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

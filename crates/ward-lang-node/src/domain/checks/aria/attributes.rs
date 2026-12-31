@@ -127,6 +127,9 @@ pub struct JsxEmptyElementCheck {
     pub exempt: BTreeSet<String>,
     /// The message of each finding.
     pub message: String,
+    /// Whether an element that is the value of a prop, or of a property of an object that is, is
+    /// skipped: the component that takes it may give it its content.
+    pub skip_props: bool,
 }
 
 impl JsxEmptyElementCheck {
@@ -156,10 +159,52 @@ impl RuleCheck for JsxEmptyElementCheck {
             kind == jsx::ELEMENT || kind == jsx::SELF_CLOSING
         })
         .into_iter()
+        .filter(|visit| !(self.skip_props && is_prop_value(outer(visit.node, &visit.ancestors))))
         .map(|visit| visit.node)
         .filter(|node| self.reportable(node))
         .collect();
         all(nodes, &self.message)
+    }
+}
+
+/// The ancestors of the element of `node`, which is the whole element or its opening tag.
+fn outer<'a, 't>(node: &SyntaxNode, ancestors: &'a [&'t SyntaxNode]) -> &'a [&'t SyntaxNode] {
+    match ancestors {
+        [rest @ .., element] if node.kind == jsx::OPENING && element.kind == jsx::ELEMENT => rest,
+        _ => ancestors,
+    }
+}
+
+/// Whether only braces, parentheses and object properties stand between a node and the prop it
+/// is in: an element, a function, an array or an operator there makes the node a part of the value.
+fn is_prop_value(ancestors: &[&SyntaxNode]) -> bool {
+    let wraps = |index: usize| {
+        let node = ancestors[index];
+        // the node through which the anchor was reached; none for the anchor's own parent
+        let came_from = ancestors.get(index + 1).and_then(|child| node.children.iter().position(|own| std::ptr::eq(own, *child)));
+        match node.kind.as_str() {
+            "jsxExpressionContainer" | "objectLiteral" | "propertyAssignment" | "arrayLiteral" | "elementList" | "arrayElement" => true,
+            "jsxElement" | "expressionSequence" => node.children.len() == 1,
+            "singleExpression" => passes_value(node, came_from),
+            _ => false,
+        }
+    };
+    (0..ancestors.len()).rev().find(|&index| !wraps(index)).is_some_and(|index| ancestors[index].kind == "jsxAttributeValue")
+}
+
+/// Whether the value of the expression `node` can be that of its child at `from`: the only child,
+/// what parentheses hold, a branch of a conditional or the right side of `&&`, `||` or `??`.
+fn passes_value(node: &SyntaxNode, from: Option<usize>) -> bool {
+    let operator = node.children.get(1).map_or("", |token| token.kind.as_str());
+    match node.children.len() {
+        1 => true,
+        _ if node.children.first().is_some_and(|first| first.kind == "'('") => true,
+        // `value as Type` and `value!` are the value
+        3 if matches!(operator, "'as'" | "'satisfies'") => from == Some(0),
+        2 if operator == "'!'" => from == Some(0),
+        5 => operator == "'?'" && matches!(from, Some(2 | 4)),
+        3 => matches!(operator, "'&&'" | "'||'" | "'??'") && from == Some(2),
+        _ => false,
     }
 }
 
@@ -329,6 +374,79 @@ impl HandlerPair {
     }
 }
 
+/// The properties a spread of written objects gives: of one object, or of those a condition picks
+/// from, where a property that any of them gives counts; none when the content is unknown.
+fn spread_properties(value: &SyntaxNode) -> Option<Vec<(String, bool)>> {
+    if let Some(properties) = jsx::written_properties(value) {
+        return Some(properties);
+    }
+    let branches = match value.children.as_slice() {
+        [open, inner, _] if open.kind == "'('" => return spread_properties(picked(inner)),
+        [_, question, then, _, other] if question.kind == "'?'" => vec![then, other],
+        [_, and, then] if and.kind == "'&&'" => vec![then],
+        _ => return None,
+    };
+    let mut given = Vec::new();
+    for branch in branches {
+        given.extend(spread_properties(branch)?.into_iter().filter(|(_, null)| !null));
+    }
+    Some(given)
+}
+
+/// The expression inside parentheses.
+fn picked(inner: &SyntaxNode) -> &SyntaxNode {
+    match inner.children.as_slice() {
+        [only] if inner.kind == "expressionSequence" => only,
+        _ => inner,
+    }
+}
+
+/// What the attributes of an element give it, spreads of a written object included.
+#[derive(Default)]
+struct Given {
+    /// The attributes with a value; a handler set to null or undefined is no handler.
+    names: Vec<String>,
+    /// Whether a spread of unknown content gives something.
+    unknown: bool,
+    /// The attributes written as null after the last such spread.
+    removed: BTreeSet<String>,
+}
+
+impl Given {
+    fn by(element: &SyntaxNode) -> Self {
+        let mut given = Self::default();
+        for attribute in jsx::attributes(element) {
+            let Some(spread) = jsx::spread_value(attribute) else {
+                given.set(jsx::name(attribute), super::elements::null_value(attribute));
+                continue;
+            };
+            match spread_properties(spread) {
+                Some(properties) => properties.into_iter().for_each(|(name, null)| given.set(name, null)),
+                None => {
+                    given.unknown = true;
+                    given.removed.clear();
+                }
+            }
+        }
+        given
+    }
+
+    fn set(&mut self, name: String, null: bool) {
+        self.names.retain(|known| *known != name);
+        if null {
+            self.removed.insert(name);
+        } else {
+            self.removed.remove(&name);
+            self.names.push(name);
+        }
+    }
+
+    /// Whether a spread of unknown content may give a partner of `pair`.
+    fn may_give(&self, pair: &HandlerPair) -> bool {
+        self.unknown && pair.partners.iter().any(|partner| !self.removed.contains(partner))
+    }
+}
+
 /// Reports a DOM element with a handler and none of its partners, at the element.
 #[derive(Debug, Clone)]
 pub struct JsxHandlerPairCheck {
@@ -336,28 +454,51 @@ pub struct JsxHandlerPairCheck {
     pub pairs: Vec<HandlerPair>,
     /// The elements that need no partner.
     pub exempt: Vec<ElementSpec>,
+    /// Whether an element with a spread is skipped: it may carry the partner.
+    pub silent_on_spread: bool,
+    /// Whether an element hidden by `aria-hidden` is skipped.
+    pub skip_hidden: bool,
     /// The message of each finding.
     pub message: String,
 }
 
 impl RuleCheck for JsxHandlerPairCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let nodes = jsx::tag_nodes(root)
             .into_iter()
             .filter(|element| jsx::is_dom_element(element))
             .filter(|element| !selected_by(&self.exempt, element))
             .filter(|element| {
-                // a handler set to null or undefined is no handler
-                let names: Vec<String> = jsx::attributes(element)
-                    .into_iter()
-                    .filter(|attribute| !super::elements::null_value(attribute))
-                    .map(jsx::name)
-                    .collect();
-                self.pairs.iter().any(|pair| pair.unpaired(&names))
+                !(self.skip_hidden && surely_hidden(element, unit.text()))
+            })
+            .filter(|element| {
+                let given = Given::by(element);
+                self.pairs.iter().any(|pair| pair.unpaired(&given.names) && !(self.silent_on_spread && given.may_give(pair)))
             })
             .collect();
         all(nodes, &self.message)
     }
+}
+
+/// Whether the value of an attribute is written as an empty string.
+fn empty_value(attribute: &SyntaxNode) -> bool {
+    jsx::value(attribute).is_some_and(|value| {
+        let written = text(value);
+        let written = written.trim_matches(['{', '}', ' ']);
+        ['"', '\'', '`']
+            .iter()
+            .any(|&quote| written.strip_prefix(quote).and_then(|rest| rest.strip_suffix(quote)).is_some_and(|inner| inner.trim().is_empty()))
+    })
+}
+
+/// Whether the element is written as hidden: `aria-hidden` alone or with `true`. A value that is
+/// computed may be false.
+fn surely_hidden(element: &SyntaxNode, source: &str) -> bool {
+    jsx::truthy_attribute(element, "aria-hidden", source).is_some_and(|attribute| {
+        jsx::value(attribute).is_none_or(|value| {
+            text(value).trim_matches(['{', '}', ' ', '"', '\'']) == "true"
+        })
+    })
 }
 
 /// What a required attribute's static value must be: one of `values` when given, and not found
@@ -384,12 +525,21 @@ pub struct JsxRequiredAttributeCheck {
     pub rule: ValueRule,
     /// The message of each finding.
     pub message: String,
+    /// The elements that `aria-label` or `aria-labelledby` name instead of the attribute.
+    pub named_by_aria: Vec<ElementSpec>,
+    /// Whether an element without the attribute and with a spread is skipped.
+    pub missing_on_spread: bool,
 }
 
 impl JsxRequiredAttributeCheck {
     fn violation<'t>(&self, element: &'t SyntaxNode) -> Option<&'t SyntaxNode> {
         let Some(present) = jsx::attribute_named(element, &self.attribute) else {
-            return Some(element);
+            let named = selected_by(&self.named_by_aria, element)
+                && ["aria-label", "aria-labelledby"]
+                    .iter()
+                    .any(|name| jsx::attribute_named(element, name).is_some_and(|label| !empty_value(label)));
+            let spread = self.missing_on_spread && jsx::has_spread(element);
+            return (!named && !spread).then_some(element);
         };
         let literal = jsx::literal(present)?;
         if self

@@ -54,6 +54,14 @@ struct Wide {
     last: u8,
 }
 
+fn page() -> Box<Page> {
+    make()
+}
+
+fn wide() -> Box<Wide> {
+    make()
+}
+
 // A field of a type that another file declares leaves the size unknown.
 struct Core {
     driver: Driver,
@@ -61,14 +69,6 @@ struct Core {
 
 struct Holds<T> {
     value: T,
-}
-
-fn page() -> Box<Page> {
-    make()
-}
-
-fn wide() -> Box<Wide> {
-    make()
 }
 
 fn core() -> Box<Core> {

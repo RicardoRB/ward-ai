@@ -25,3 +25,18 @@ impl Counter {
         Duration::from_millis(ticks)
     }
 }
+
+struct Left;
+struct Right;
+
+impl Left {
+    fn describe(&self) {
+        print();
+    }
+}
+
+impl Right {
+    fn describe(&self) {
+        print();
+    }
+}

@@ -61,7 +61,9 @@ pub fn of<'m>(files: &ProjectFiles, manifests: impl IntoIterator<Item = &'m Mani
     commands
 }
 
-fn command(directory: &str, line: &str) -> Command {
+/// The command of `line`, whose relative paths start from `directory`.
+#[must_use]
+pub fn command(directory: &str, line: &str) -> Command {
     Command {
         directory: directory.to_owned(),
         tokens: line.split_whitespace().map(str::to_owned).collect(),

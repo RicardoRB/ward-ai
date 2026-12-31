@@ -71,7 +71,7 @@ fn documented(source: &str) -> BTreeSet<String> {
         }
         let expected = *entry_indent.get_or_insert(here);
         if let Some(entry) = ENTRY_NAME
-            .captures(line.trim())
+            .captures(&line.trim().replace("\\_", "_"))
             .filter(|_| here == expected)
         {
             names.insert(entry.text(1).to_owned());
@@ -96,6 +96,18 @@ fn parameters(function: &SyntaxNode) -> Vec<String> {
                 .find(|t| !t.is_empty() && t.chars().all(|c| c.is_alphanumeric() || c == '_'))
         })
         .collect()
+}
+
+/// Whether the docstring has a section of its own for keyword arguments.
+fn lists_keywords(source: &str) -> bool {
+    source.split('\n').any(|line| matches!(line.trim(), "Keyword Args:" | "Keyword Arguments:"))
+}
+
+/// The name of the `**` parameter.
+fn keywords_parameter(function: &SyntaxNode) -> Option<String> {
+    let tokens = leaves(function);
+    let star = tokens.iter().position(|token| text(token) == "**")?;
+    tokens.get(star + 1).map(|name| text(name))
 }
 
 fn is_private(scope: &SyntaxNode) -> bool {
@@ -167,7 +179,10 @@ fn undocumented_params(root: &SyntaxNode) -> Vec<Hit> {
         if !source.contains("Args:") {
             continue;
         }
-        let names = documented(&source);
+        let mut names = documented(&source);
+        if lists_keywords(&source) {
+            names.extend(keywords_parameter(visit.node));
+        }
         found.extend(
             parameters(visit.node)
                 .iter()

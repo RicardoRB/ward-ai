@@ -243,7 +243,7 @@ fn collect_names(node: &SyntaxNode, found: &mut Vec<Structural>) {
 /// The names a declaration introduces; in an object pattern, the name after each colon.
 fn declared_names(declaration: &SyntaxNode) -> Vec<Option<&SyntaxNode>> {
     let Some(pattern) = object_pattern(declaration) else {
-        return vec![first_identifier(declaration)];
+        return vec![renamed_first(declaration).or_else(|| first_identifier(declaration))];
     };
     pattern
         .children
@@ -257,6 +257,14 @@ fn declared_names(declaration: &SyntaxNode) -> Vec<Option<&SyntaxNode>> {
 fn object_pattern(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     let first = declaration.children.first().filter(|first| first.kind == "assignable")?;
     first.children.first().filter(|literal| literal.kind == "objectLiteral")
+}
+
+/// The new name of the first property of a pattern that stands without `assignable`, when that
+/// property renames what it reads: `{ source_name: name }` declares `name`.
+fn renamed_first(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
+    let pattern = declaration.children.first().filter(|first| first.kind == "objectLiteral")?;
+    let property = pattern.children.iter().find(|child| child.kind == "propertyAssignment")?;
+    property.children.iter().any(|child| child.kind == "':'").then(|| property.children.last()).flatten().and_then(first_identifier)
 }
 
 fn underscored(name: &str) -> bool {

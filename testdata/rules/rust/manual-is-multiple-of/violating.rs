@@ -23,3 +23,17 @@ impl Worker {
         first && second && third && fourth && cast
     }
 }
+
+fn typed_by_their_source(v: &[u32], s: &str, a: u64) {
+    for (i, x) in v.iter().enumerate() {
+        check(i % 2 == 0, x);
+    }
+    for x in v {
+        check(x % 3 == 0, x);
+    }
+    let j = 1;
+    check(v[j] % 2 == 0, j);
+    check(s.chars().count() % 2 == 0, s);
+    let larger = a.max(3);
+    check(larger % 4 == 0, a);
+}

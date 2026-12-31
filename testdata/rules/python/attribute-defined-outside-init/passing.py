@@ -31,3 +31,26 @@ class Typed:
         self.site = value
         self.topic = value
         self.address = value
+
+
+class Sized:
+    def __init__(self):
+        self._size = 0
+
+    def _get(self):
+        return self._size
+
+    def _set(self, value):
+        self.cached = value
+
+    size = property(_get, _set)
+
+
+class Named:
+    def _read(self):
+        return 1
+
+    def _write(self, value):
+        self.written = value
+
+    name = property(_read, fset=_write)

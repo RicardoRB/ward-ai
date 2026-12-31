@@ -98,11 +98,12 @@ pub fn pytest_warns_with_multiple_statements(root: &SyntaxNode, unit: &SourceUni
     pytest_with_many_statements(root, unit, "pytest.warns")
 }
 
-fn too_broad(root: &SyntaxNode, unit: &SourceUnit, callee: &str, broad: &[&str]) -> Vec<Hit> {
+/// A call of `callee` with a broad class and none of the keywords that narrow what it accepts.
+fn too_broad(root: &SyntaxNode, unit: &SourceUnit, callee: &str, narrowing: &[&str], broad: &[&str]) -> Vec<Hit> {
     calls_in(root, unit, |at, call, name| {
         name == callee
             && no_splat(call)
-            && !keyword_named(call, &["match"])
+            && !keyword_named(call, narrowing)
             && call.arguments.first().is_some_and(|a| broad.contains(&a.concat().as_str()))
             && !bound_and_inspected(at)
     })
@@ -130,17 +131,17 @@ fn bound_and_inspected(at: &Visit) -> bool {
     })
 }
 
-/// `pytest.raises` of a broad exception class without a `match` pattern.
+/// `pytest.raises` of a broad exception class without a `match` pattern or a `check` function.
 #[must_use]
 pub fn pytest_raises_too_broad(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let broad = ["BaseException", "Exception", "ValueError", "OSError", "IOError", "EnvironmentError", "socket.error"];
-    too_broad(root, unit, "pytest.raises", &broad)
+    too_broad(root, unit, "pytest.raises", &["match", "check"], &broad)
 }
 
 /// `pytest.warns` of a broad warning class without a `match` pattern.
 #[must_use]
 pub fn pytest_warns_too_broad(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    too_broad(root, unit, "pytest.warns", &["Warning", "UserWarning", "DeprecationWarning"])
+    too_broad(root, unit, "pytest.warns", &["match"], &["Warning", "UserWarning", "DeprecationWarning"])
 }
 
 fn starts_with_lambda(argument: Option<&Vec<String>>) -> bool {

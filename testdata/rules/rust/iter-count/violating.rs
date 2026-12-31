@@ -27,3 +27,7 @@ impl Matcher for RegexSet {
         found.iter().count() == self.len()
     }
 }
+
+fn rows(v: &Vec<Vec<u8>>) -> usize {
+    v[0].iter().count()
+}

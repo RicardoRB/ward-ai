@@ -16,3 +16,7 @@ where
 fn unknown(socket: &Socket) {
     socket.connect().ok().expect("connected");
 }
+
+fn standard<T, E: std::error::Error>(result: Result<T, E>) -> T {
+    result.ok().expect("value")
+}

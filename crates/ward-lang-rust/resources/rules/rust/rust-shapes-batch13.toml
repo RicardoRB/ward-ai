@@ -121,6 +121,7 @@ message = "the division by an integer drops the remainder; use a float, rem_eucl
 
 [[rules]]
 id = "ward:rust/ptr-as-ptr"
+min-target-version = "1.38"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

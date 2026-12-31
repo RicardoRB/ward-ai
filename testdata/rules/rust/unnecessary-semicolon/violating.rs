@@ -42,3 +42,13 @@ fn arms(x: u32, seen: &mut u32) {
 }
 
 fn note(_x: u32) {}
+
+fn unsafe_branches(a: bool) {
+    if a {
+        unsafe {
+            f();
+        }
+    } else {
+        unsafe { f() }
+    };
+}

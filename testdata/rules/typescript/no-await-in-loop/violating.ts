@@ -123,3 +123,8 @@ class Store {
     }
   }
 }
+async function subtests(items, t) {
+  for (const item of items) {
+    await t.test(item);
+  }
+}

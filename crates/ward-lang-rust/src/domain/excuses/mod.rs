@@ -9,7 +9,6 @@ mod iterators;
 mod loops;
 mod multiple_of;
 mod processes;
-mod randomness;
 mod receivers;
 mod semicolon;
 mod types;
@@ -24,7 +23,6 @@ pub use items::{explicit_outlives_requirements, macro_metavars_in_unsafe, used_u
 pub use loops::{explicit_iter_loop, needless_range_loop, while_immutable_condition, while_let_on_iterator};
 pub use multiple_of::is_multiple_of;
 pub use processes::zombie_processes;
-pub use randomness::insecure_random;
 pub use receivers::{iter_count, redundant_as_str, seek_to_start};
 pub use semicolon::unnecessary_semicolon;
 pub use types::{unnecessary_box_returns, wrong_self_convention};

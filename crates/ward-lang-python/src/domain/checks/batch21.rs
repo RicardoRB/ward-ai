@@ -242,6 +242,19 @@ fn snake_case(stem: &str) -> bool {
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
+/// Django writes its migrations as `0001_initial.py` in a `migrations` package and loads them by
+/// that name.
+fn is_migration(path: &str, stem: &str) -> bool {
+    let in_migrations = path.rsplit('/').nth(1) == Some("migrations");
+    let numbered = stem.split_once('_').is_some_and(|(number, name)| {
+        !number.is_empty()
+            && number.chars().all(|c| c.is_ascii_digit())
+            && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+    });
+    in_migrations && numbered
+}
+
 /// A module file whose name is not lower-case words joined with underscores, so that `import`
 /// cannot name it or PEP 8 would not.
 #[must_use]
@@ -249,7 +262,7 @@ pub fn invalid_module_name(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let Some((_, stem)) = module_file(unit) else { return Vec::new() };
     let named_by_the_language = stem.starts_with("__") && stem.ends_with("__");
     // a script that starts with a shebang line is run by its path, never imported
-    if named_by_the_language || snake_case(stem) || unit.text().starts_with("#!") {
+    if named_by_the_language || snake_case(stem) || unit.text().starts_with("#!") || is_migration(unit.path(), stem) {
         return Vec::new();
     }
     vec![file_start(unit)]

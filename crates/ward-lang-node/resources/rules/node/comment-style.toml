@@ -150,7 +150,8 @@ presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*[^@\s*/][^\n]*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
+# a tag inside an inline tag such as {@code ..} is text
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*(?:\{[^\n{}]*\}|[^@\s*/{])(?:[^\n{}]|\{[^\n{}]*\})*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
 message = "a block tag must start its line in the comment"
 '''
 
@@ -164,6 +165,7 @@ presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*[^@\s*/][^\n]*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
+# a tag inside an inline tag such as {@code ..} is text
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*(?:\{[^\n{}]*\}|[^@\s*/{])(?:[^\n{}]|\{[^\n{}]*\})*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
 message = "a block tag must start its line in the comment"
 '''

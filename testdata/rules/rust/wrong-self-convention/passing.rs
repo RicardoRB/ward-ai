@@ -42,15 +42,11 @@ fn text() -> &'static str {
 }
 
 #[derive(Clone, Copy)]
-struct Flags(u8);
+struct Meters(u32);
 
-impl Flags {
-    fn is_empty(self) -> bool {
-        self.0 == 0
-    }
-
-    fn to_bits(self) -> u8 {
-        self.0
+impl Meters {
+    fn to_feet(self) -> u32 {
+        self.0 * 3
     }
 }
 
@@ -65,8 +61,21 @@ impl Clone for Seconds {
 impl Copy for Seconds {}
 
 impl Seconds {
-    fn is_zero(self) -> bool {
+    fn to_minutes(self) -> u32 {
+        self.0 / 60
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Flags(u8);
+
+impl Flags {
+    fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    fn to_bits(self) -> u8 {
+        self.0
     }
 }
 

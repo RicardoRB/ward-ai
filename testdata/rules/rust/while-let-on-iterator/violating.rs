@@ -13,3 +13,18 @@ fn drained(items: Vec<u32>, more: Vec<u32>) {
     let other = more.into_iter();
     record(other);
 }
+
+fn bound_again(mut chars: Chars, s: &str) {
+    while let Some(c) = chars.next() {
+        see(c);
+    }
+    let chars = s.len();
+    see(chars);
+}
+
+fn named_as_a_method(mut chars: Chars, s: &str) {
+    while let Some(c) = chars.next() {
+        see(c);
+    }
+    see(s.chars());
+}
