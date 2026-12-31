@@ -5821,3 +5821,23 @@ ward:java/unnecessary-static-import | jsoup/src/main/java/org/jsoup/select/Query
 ward:java/unnecessary-static-import | jsoup/src/test/java/org/jsoup/nodes/EntitiesTest.java:9 | tp | OutputSettings is a nested class of Document, importable without static
 ward:java/unnecessary-static-import | jsoup/src/test/java/org/jsoup/parser/XmlTreeBuilderTest.java:17 | tp | the imported Syntax is a nested enum, which an ordinary import replaces
 ward:java/unnecessary-static-import | jsoup/src/test/java/org/jsoup/select/QueryParserTest.java:14 | tp | SelectorParseException is a nested class of Selector, importable without static
+ward:java/duplicate-code | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:4278 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/main/java/org/apache/commons/lang3/builder/CompareToBuilder.java:969 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:1867 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:4501 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:5384 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:5536 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:813 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/FunctionsTest.java:124 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/StreamsTest.java:154 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/SystemUtilsTest.java:1000 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/SystemUtilsTest.java:1617 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/SystemUtilsTest.java:405 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderTest.java:526 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/compare/ComparableUtilsTest.java:99 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/locks/LockingVisitorsTest.java:164 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/text/WordUtilsTest.java:217 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1652 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:1622 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:704 | tp | the same statements or declarations appear again in the project and could be shared
+ward:java/duplicate-code | spring-data-examples/jpa/example/src/test/java/example/springdata/jpa/compositions/ComposedRepositoryTests.java:80 | tp | the same statements or declarations appear again in the project and could be shared

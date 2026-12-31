@@ -3604,3 +3604,23 @@ ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:158 | tp | Z
 ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:1635 | tp | ZodBigInt declares about 13 non-accessor methods (gte, gt, lte, lt, positive, ...), above the limit of 10
 ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:2452 | tp | ZodObject declares about 15 non-accessor methods (strict, strip, extend, merge, partial, required, keyof, ...), above the limit of 10
 ward:typescript/too-many-methods | zod/packages/zod/src/v3/types.ts:731 | tp | ZodString declares about 30 non-accessor methods (email, url, uuid, regex, min, max, ...), above the limit of 10
+ward:typescript/duplicate-code | hono/adapters/lambda-edge/test/index.test.ts:245 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/runtime-tests/bun/index.test.tsx:61 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/runtime-tests/deno-jsx/jsx.test.tsx:83 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/helper/css/index.test.tsx:439 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/jsx/dom/index.test.tsx:2823 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/jsx/streaming.test.tsx:116 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/middleware/cache/index.test.ts:365 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/types.test.ts:2952 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/types.test.ts:3522 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | hono/src/utils/jwt/jwt.test.ts:1311 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v3/tests/catch.test.ts:5 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v3/tests/instanceof.test.ts:5 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v3/tests/partials.test.ts:191 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v3/tests/string.test.ts:758 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v3/tests/transformer.test.ts:210 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v4/classic/tests/apply.test.ts:49 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v4/classic/tests/index.test.ts:228 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:162 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/packages/zod/src/v4/locales/nn.ts:104 | tp | the same statements or written text appear again in the project and could be shared
+ward:typescript/duplicate-code | zod/scripts/triage-signal.ts:217 | tp | the same statements or written text appear again in the project and could be shared

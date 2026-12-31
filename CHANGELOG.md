@@ -17,6 +17,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Changed
 
+- `duplicate-code` in TypeScript and JavaScript no longer compares the text that a test tool writes into an inline snapshot (#1414).
 - `ward:swift/redundant-public-accessibility` no longer reports the targets of a library product, or a declaration that
   stays public for another: one its interface writes, a witness, an override or what inlinable code uses (#1414).
 - `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with

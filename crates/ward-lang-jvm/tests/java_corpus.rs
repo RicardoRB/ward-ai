@@ -37,9 +37,6 @@ use ward_lang_jvm::infrastructure::support::java_support;
 use ward_lang_jvm::infrastructure::types::jdk_for_release;
 
 const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fastapi-template", "nest", "vapor"];
-/// Rules added after the committed report was written (the Java commit that added them did not
-/// regenerate it): the report does not list them, so the test leaves them out of the comparison.
-const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
 const CORPUS: Corpus = Corpus {
     variable: "WARD_CORPUS_JAVA",
     language: AnalysisLanguage::Java,
@@ -68,7 +65,7 @@ fn rule_files() -> Vec<PathBuf> {
 
 /// The Java rules of the strict preset and the Java security rules, in id order.
 fn selected() -> Vec<RuleDefinition> {
-    CORPUS.selected(&rule_files(), |rule| !NOT_IN_REPORT.contains(&rule.id()))
+    CORPUS.selected(&rule_files(), |_| true)
 }
 
 /// An engine over the Java frontend and its control flow. As the gate does for a project with no

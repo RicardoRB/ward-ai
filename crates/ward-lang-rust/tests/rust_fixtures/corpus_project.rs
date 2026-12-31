@@ -35,6 +35,8 @@ pub struct WithoutFacts {
 /// What one project gave.
 pub struct ProjectRun {
     pub result: RuleRunResult,
+    /// The findings of the duplicate code rule, which reads the whole project at once.
+    pub duplicates: Vec<AnalysisFinding>,
     pub edges: usize,
     /// The files that no frontend could parse.
     pub not_analysed: usize,
@@ -121,11 +123,13 @@ impl CorpusProject {
         let (dependencies, edges) = self.linking(&frontends[0]);
         let started = Instant::now();
         let support = frontends[0].clone().with_cache(Arc::new(MemoryCache::default())).for_units(&self.units, &self.manifests, &limit);
+        let duplicates = engine.clone().with_work_limit(Arc::clone(&limit)).run_duplicates(&self.units, std::slice::from_ref(&support), rules);
         let result = engine.with_work_limit(limit).with_dependencies(vec![dependencies]).run(&self.units, std::slice::from_ref(&support), rules);
         let seconds = started.elapsed().as_secs_f64();
         let with_facts: Vec<bool> = self.units.iter().map(|unit| has_facts(&support, unit)).collect();
         ProjectRun {
             result,
+            duplicates,
             edges,
             not_analysed: self.units.iter().filter(|unit| support.parse(unit).is_none()).count(),
             files_with_facts: with_facts.iter().filter(|found| **found).count(),
