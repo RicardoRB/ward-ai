@@ -37,6 +37,33 @@ pub(super) fn shown(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
         || subject.bodies.iter().any(|body| has_companion(body))
         || subject.bodies.iter().rev().skip(1).any(|body| around_uses_threads(body))
         || threaded(field, subject)
+        || is_one_object(field, subject)
+}
+
+/// Whether the class that declares the field has one object for the whole program: an enum, or a
+/// class that a static field of the file keeps and whose constructors, if it writes any, are private.
+fn is_one_object(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
+    let Some(declaration) = declaration_of(field, subject) else { return false };
+    if declaration.kind == "enumDeclaration" {
+        return true;
+    }
+    let class = name(declaration);
+    let kept = |member: &SyntaxNode| static_field(member).and_then(|field| kid(field, "typeType")).is_some_and(|ty| simple_type(&text(ty)) == class);
+    subject.bodies.first().is_some_and(|outer| all_descendants(outer).into_iter().any(kept)) && !kids(subject.body, "classBodyDeclaration").into_iter().any(open_constructor)
+}
+
+/// The field that a member of a class declares with `static`.
+fn static_field(member: &SyntaxNode) -> Option<&SyntaxNode> {
+    let field = (member.kind == "classBodyDeclaration").then(|| kid(member, "memberDeclaration")).flatten().and_then(|m| kid(m, "fieldDeclaration"))?;
+    has_modifier(member, "static").then_some(field)
+}
+
+fn open_constructor(member: &SyntaxNode) -> bool {
+    kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some()) && !has_modifier(member, "private")
+}
+
+fn has_modifier(member: &SyntaxNode, written: &str) -> bool {
+    holder_modifiers(member).iter().any(|modifier| modifier == written)
 }
 
 /// Whether a member of the class body, its member types apart, uses threads.
@@ -56,7 +83,7 @@ fn simple_type(written: &str) -> &str {
 fn has_companion(body: &SyntaxNode) -> bool {
     kids(body, "classBodyDeclaration")
         .into_iter()
-        .filter(|member| !kids(member, "modifier").into_iter().any(|modifier| text(modifier) == "static"))
+        .filter(|member| !has_modifier(member, "static"))
         .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")))
         .any(|field| kid(field, "typeType").is_some_and(|ty| is_companion(&text(ty))) || all_descendants(field).into_iter().any(creates_companion))
 }
@@ -107,10 +134,14 @@ fn singleton(declaration: &SyntaxNode) -> bool {
     })
 }
 
+/// The declaration whose body declares the field.
+fn declaration_of<'a>(field: &Visit<'a>, subject: &Subject<'_>) -> Option<&'a SyntaxNode> {
+    field.ancestors.iter().rev().copied().find(|a| a.children.iter().any(|c| std::ptr::eq(c, subject.body)))
+}
+
 /// Whether the class that declares the field has a supertype of [`THREADED`].
 fn threaded(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
-    let declaration = field.ancestors.iter().rev().find(|a| a.children.iter().any(|c| std::ptr::eq(c, subject.body)));
-    declaration.is_some_and(|declaration| {
+    declaration_of(field, subject).is_some_and(|declaration| {
         declaration
             .children
             .iter()

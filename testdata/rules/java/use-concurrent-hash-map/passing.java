@@ -573,3 +573,32 @@ class Counting {
         return held.get(key);
     }
 }
+
+class Options {
+    static final Options DEFAULTS = new Options();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    public Options() {
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Linked {
+    private Linked parent;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}

@@ -1202,3 +1202,77 @@ class Copied {
         return held.get(key);
     }
 }
+
+class Eager {
+    private static final Eager INSTANCE = new Eager();
+    private final Map<String, Integer> held = new HashMap<>();
+
+    static Eager getInstance() {
+        return INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Lazy {
+    private static Lazy instance;
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private Lazy() {
+    }
+
+    static Lazy getInstance() {
+        if (instance == null) {
+            instance = new Lazy();
+        }
+        return instance;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+enum Only {
+    INSTANCE;
+
+    private final Map<String, Integer> held = new HashMap<>();
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
+
+class Held {
+    private final Map<String, Integer> held = new HashMap<>();
+
+    private static class Holder {
+        static final Held INSTANCE = new Held();
+    }
+
+    static Held getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    void put(String key) {
+        held.put(key, 1);
+    }
+
+    Integer get(String key) {
+        return held.get(key);
+    }
+}
