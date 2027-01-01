@@ -52,7 +52,8 @@ pub(super) struct Asked<'a> {
 impl Narrowing {
     /// Whether the body names the subject `text` before the switch, in a function around it.
     pub(super) fn named_before(&self, asked: &Asked, text: &str) -> bool {
-        let Some(named) = self.places(asked.root, asked.view, asked.body).get(text).cloned() else { return false };
+        let places = self.places(asked.root, asked.view, asked.body);
+        let Some(named) = places.get(text) else { return false };
         let before = asked.switch.span.start_offset();
         let around = asked.ancestors.iter().map(|node| Some(extent(node))).chain([None]);
         around.into_iter().any(|function| named.get(&function).is_some_and(|first| *first < before))
