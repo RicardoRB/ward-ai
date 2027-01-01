@@ -40,6 +40,8 @@ still change behavior. Breaking changes are called out under **Changed**.
   `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
   `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
 - A test class with many stubs is checked much faster by `ward:java/mockito-do-setup`, with the same findings (#1414).
+- The check of a long Kotlin file with many calls is faster, with the same findings: the declarations that a call can reach
+  and the types around a place are looked up, not searched for each call. Long Java files gain from the second too (#1406).
 - `ward:kotlin/named-arguments` and `ward:kotlin/unnecessary-braces-around-trailing-lambda` read the parameters of the
   functions and constructors that other files of the project declare, so they report calls into them again, with high
   certainty. Where Ward cannot tell which function a call reaches they stay silent, so they report fewer calls than in

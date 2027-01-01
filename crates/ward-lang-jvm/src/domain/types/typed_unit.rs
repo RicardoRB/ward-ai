@@ -1,9 +1,10 @@
 //! A unit that was typed, kept with what its facts were read into while its rules ask about it.
 use super::jtype::JType;
-use super::typer::{Key, Typer};
+use super::enclosing::Enclosing;
+use super::typer::Typer;
 use std::collections::HashMap;
 use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread::ThreadId;
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_analysis_api::domain::types::TypeMembers;
@@ -38,13 +39,13 @@ pub(super) struct TypedUnit {
     /// The members of each type with arguments and of each array asked for so far, which hold a
     /// copy of the members of the class.
     pub generic_members: Remembered<JType, Option<Arc<TypeMembers>>>,
-    /// The narrowest typed expression around each span that is no expression itself.
-    pub around: Remembered<Key, Option<Key>>,
+    /// The typed expressions by place, for the spans that are no expression themselves.
+    pub around: OnceLock<Enclosing>,
 }
 
 impl TypedUnit {
     pub(super) fn new(typer: Typer) -> Self {
-        Self { typer, members: Remembered::default(), generic_members: Remembered::default(), around: Remembered::default() }
+        Self { typer, members: Remembered::default(), generic_members: Remembered::default(), around: OnceLock::new() }
     }
 }
 
