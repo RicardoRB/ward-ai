@@ -186,6 +186,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - Every run takes less memory: Ward no longer holds the compiled rules of languages that the project has no file of,
   and the flow of the unchanged files that a check follows data into takes less room, so the check after an edit of a
   large project gains too (#1395).
+- A TypeScript or JavaScript file that uses a class or interface with many members in many places no longer takes memory
+  with the square of its length, with the same findings: a class of 1,200 methods goes from about 5 to 0.3 GB (#1395).
 - The compiler facts of a Rust project cover its tests, benches and examples too, so the typed Rust rules report there as
   in the rest of the code. Before, only libraries and binaries were loaded and those files gave no such findings. An
   edit below `src` still loads none of them (#1359).

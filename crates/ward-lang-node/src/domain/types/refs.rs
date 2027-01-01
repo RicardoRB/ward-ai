@@ -177,13 +177,22 @@ struct Own {
     fields: Vec<FieldRef>,
 }
 
-/// The members of a type: its own, and those its bases add; none when a base is not known.
-pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
-    let own = declared(ty)?;
+/// The members of an object type that is written in place, which has no bases.
+pub fn object_members(ty: &TsType) -> Option<TypeMembers> {
+    declared(ty).and_then(|own| with_inherited(own, Vec::new()))
+}
+
+/// The members of the type that `located` declares, whatever its type arguments: its own, and those
+/// its bases add; none when a base is not known.
+pub fn declared_members(located: &Located) -> Option<TypeMembers> {
+    with_inherited(own(&located.decl.members, &located.decl.name), bases(&located.decl, &located.scope))
+}
+
+fn with_inherited(own: Own, bases: Vec<TsType>) -> Option<TypeMembers> {
     let mut ancestors = Vec::new();
     let mut methods = Vec::new();
     let mut fields = Vec::new();
-    for base in type_bases(ty) {
+    for base in bases {
         let inherited = flattened(&base, 1).or_else(|| builtin_error(&base))?;
         ancestors.extend(ancestor_ref(&base));
         collect_ancestors(&base, 1, &mut ancestors);
@@ -285,7 +294,8 @@ fn type_bases(ty: &TsType) -> Vec<TsType> {
     declaration_of(ty).map(|located| bases(&located.decl, &located.scope)).unwrap_or_default()
 }
 
-fn declaration_of(ty: &TsType) -> Option<Located> {
+/// The class, interface or enum that `ty` names.
+pub fn declaration_of(ty: &TsType) -> Option<Located> {
     sym_of_type(ty)?.types().into_iter().find(|located| matches!(located.decl.kind, DeclKind::Class | DeclKind::Interface | DeclKind::Enum)).cloned()
 }
 

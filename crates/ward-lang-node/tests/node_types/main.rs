@@ -10,6 +10,7 @@ mod number_literals;
 mod outside_reads;
 mod recorded_reads;
 mod scenarios;
+mod shared_members;
 mod sort_and_catch;
 mod typed_rules;
 mod bound_chains;
