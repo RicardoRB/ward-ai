@@ -78,3 +78,72 @@ export function partly(key: `to-${'left' | 'right'}`) {
     case 'to-left': return 1;
   }
 }
+
+type Verb = 'add' | 'remove' | 'clear';
+interface Action { type: Verb; id: number }
+
+export const count = (state: number, action: Action): number => {
+  switch (action.type) {
+    case 'add': return state + 1;
+    case 'remove': return state - 1;
+  }
+  return state;
+};
+
+export const last = (state: number, action: Action): number => {
+  switch (action.type) {
+    case 'add': return action.id;
+  }
+  return state;
+};
+
+export const first = (verb: Verb): number => {
+  switch (verb) {
+    case 'add': return 1;
+  }
+  return 0;
+};
+
+export const expressed = function (verb: Verb): number {
+  switch (verb) {
+    case 'add': return 1;
+  }
+  return 0;
+};
+
+export const reducers = {
+  first(verb: Verb): number {
+    switch (verb) {
+      case 'add': return 1;
+    }
+    return 0;
+  },
+  second(verb: Verb): number {
+    switch (verb) {
+      case 'add': return 2;
+    }
+    return 0;
+  },
+  get third(): number {
+    const verb: Verb = 'add';
+    switch (verb) {
+      case 'add': return 3;
+    }
+    return 0;
+  },
+};
+
+export const destructured = ({ action }: { action: Action }): number => {
+  switch (action.type) {
+    case 'add': return 1;
+  }
+  return 0;
+};
+
+export const local = (load: () => Verb): number => {
+  const verb: Verb = load();
+  switch (verb) {
+    case 'add': return 1;
+  }
+  return 0;
+};

@@ -170,3 +170,51 @@ export function templated(key: `to-${Side}`) {
     case 'to-right': return 2;
   }
 }
+
+type Mode = 'on' | 'off' | 'idle';
+
+export const narrowedOutside = (mode: Mode, items: number[]) => {
+  if (mode === 'idle') return [];
+  return items.map(() => {
+    switch (mode) {
+      case 'on': return 1;
+      case 'off': return 0;
+    }
+  });
+};
+
+export const narrowedInArrow = (mode: Mode) => {
+  if (mode === 'idle') return 2;
+  switch (mode) {
+    case 'on': return 1;
+    case 'off': return 0;
+  }
+};
+
+export const steps = {
+  go(mode: Mode) {
+    if (mode === 'idle') return 2;
+    const run = function () {
+      switch (mode) {
+        case 'on': return 1;
+        case 'off': return 0;
+      }
+    };
+    return run();
+  },
+};
+
+export class Machine {
+  private state: Mode = 'on';
+
+  run(): number {
+    if (this.state === 'idle') return 2;
+    const next = () => {
+      switch (this.state) {
+        case 'on': return 1;
+        case 'off': return 0;
+      }
+    };
+    return next() ?? 0;
+  }
+}

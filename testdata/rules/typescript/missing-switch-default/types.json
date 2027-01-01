@@ -1,4 +1,28 @@
 {
+  "137:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "86:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "94:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
   "104:11": {
     "type": {
       "name": "\"left\" | \"right\"",
