@@ -7,6 +7,7 @@ mod classes;
 mod bytecode;
 mod classfile;
 pub(crate) mod equality;
+mod enclosing;
 mod equals_facts;
 mod facts;
 pub(crate) mod held;

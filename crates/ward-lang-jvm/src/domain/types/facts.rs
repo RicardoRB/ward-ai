@@ -1,5 +1,6 @@
 //! Reads what typing a unit found as the facts asked for, span by span.
 use super::classes::Classes;
+use super::enclosing::Enclosing;
 use super::equals_facts::equals_body;
 use super::hierarchy::Found;
 use super::jtype::{Bindings, JType, OBJECT};
@@ -7,8 +8,8 @@ use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
 use super::signature_match::Declared;
 use super::typed_unit::TypedUnit;
-use super::typer::{DeclInfo, Key, Typed, key};
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use super::typer::{DeclInfo, Typed, key};
+use std::collections::{BTreeSet, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, MoreFacts, Nullness, SpanFacts, TypeComponent, TypeInstances, TypeKind, TypeMembers, TypeReach, TypeRef, UnitTypeFacts};
@@ -100,7 +101,8 @@ impl FactTable<'_> {
     fn typed_at(&self, span: &Span) -> Option<&Typed> {
         let expressions = &self.unit.typer.expressions;
         expressions.get(&key(span)).or_else(|| {
-            let around = self.unit.around.get(&key(span), || narrowest_around(expressions, span));
+            let index = self.unit.around.get_or_init(|| Enclosing::of(expressions.keys().copied()));
+            let around = index.narrowest(span.start_offset(), span.end_offset());
             around.and_then(|found| expressions.get(&found))
         })
     }
@@ -382,13 +384,4 @@ fn overrides(method: &JvmMethod, candidate: &JvmMethod, bound: &Bindings) -> boo
 /// there.
 fn reachable(candidate: &JvmMethod, declaring: &JvmClass, packages: &HashSet<String>) -> bool {
     candidate.access & (PUBLIC | PROTECTED) != 0 || packages.contains(declaring.package())
-}
-
-/// The key of the narrowest entry that contains a span.
-fn narrowest_around<T>(entries: &HashMap<Key, T>, span: &Span) -> Option<Key> {
-    entries
-        .keys()
-        .filter(|(start, end)| *start <= span.start_offset() && *end >= span.end_offset())
-        .min_by_key(|(start, end)| end - start)
-        .copied()
 }
