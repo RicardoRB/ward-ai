@@ -1,6 +1,7 @@
 //! Whether a file gives the name of a library type a meaning of its own, so that a match of the
 //! name alone proves nothing about the library.
 use super::support::all_descendants;
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -34,21 +35,32 @@ pub fn redefines(root: &SyntaxNode, name: &str, packages: &[&str]) -> bool {
 /// an array as `[]`.
 #[must_use]
 pub fn declared_types(root: &SyntaxNode, name: &str) -> Vec<String> {
-    all_descendants(root)
-        .into_iter()
-        .filter_map(|node| {
-            let declares = |id: &SyntaxNode| id.kind == "variableDeclaratorId" && text(id) == name;
-            let named = match node.kind.as_str() {
-                "formalParameter" => node.children.iter().any(declares),
-                "localVariableDeclaration" | "fieldDeclaration" => all_descendants(node)
-                    .iter()
-                    .any(|n| n.kind == "variableDeclarator" && n.children.first().is_some_and(declares)),
-                _ => false,
-            };
-            let ty = node.children.iter().find(|c| c.kind == "typeType").filter(|_| named)?;
-            Some(simple_type(&text(ty)))
-        })
-        .collect()
+    typed_names(root).into_iter().filter(|(declared, _)| declared == name).map(|(_, ty)| ty).collect()
+}
+
+/// Every variable that a parameter, a local or a field declaration of the file names, each once for
+/// a declaration, with the simple name of its type there.
+#[must_use]
+pub fn typed_names(root: &SyntaxNode) -> Vec<(String, String)> {
+    let mut pairs = Vec::new();
+    for node in all_descendants(root) {
+        let id = |id: &&SyntaxNode| id.kind == "variableDeclaratorId";
+        let names: BTreeSet<String> = match node.kind.as_str() {
+            "formalParameter" => node.children.iter().filter(id).map(text).collect(),
+            "localVariableDeclaration" | "fieldDeclaration" => all_descendants(node)
+                .into_iter()
+                .filter(|n| n.kind == "variableDeclarator")
+                .filter_map(|n| n.children.first().filter(id).map(text))
+                .collect(),
+            _ => continue,
+        };
+        let Some(ty) = node.children.iter().find(|c| c.kind == "typeType") else {
+            continue;
+        };
+        let ty = simple_type(&text(ty));
+        pairs.extend(names.into_iter().map(|name| (name, ty.clone())));
+    }
+    pairs
 }
 
 fn simple_type(written: &str) -> String {

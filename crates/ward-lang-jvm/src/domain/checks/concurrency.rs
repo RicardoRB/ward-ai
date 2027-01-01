@@ -2,10 +2,11 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const STATEMENT: &str = "statement";
 const EXPRESSION: &str = "expression";
@@ -288,10 +289,16 @@ const FORMATTERS: [&str; 6] = [
 /// A static formatter field, unless it is private and every use of it holds one same lock.
 pub fn unsynchronized_static_formatter() -> FindBoxed {
     Box::new(|root, _| {
+        // The expressions of the file as written, gathered once when a private field first asks.
+        let expressions = OnceCell::<Vec<(String, Visit<'_>)>>::new();
+        let written = || {
+            let read = || visits(root, &|k| k == EXPRESSION).into_iter().map(|v| (text(v.node), v)).collect();
+            expressions.get_or_init(read).as_slice()
+        };
         visits(root, &|k| k == "fieldDeclaration")
             .into_iter()
             .filter(|visit| is_static_formatter(visit.node, &visit.ancestors))
-            .filter(|visit| !guarded(root, visit.node, &visit.ancestors))
+            .filter(|visit| !guarded(&written, visit.node, &visit.ancestors))
             .map(|visit| Hit::at(visit.node.span))
             .collect()
     })
@@ -315,20 +322,23 @@ fn holds_word(ancestors: &[&SyntaxNode], word: &str) -> bool {
 /// Whether each use of each declared name calls a method on the field while it holds the lock of
 /// the field, or each does so in a static synchronized method of the class. A field that nothing
 /// uses is not guarded.
-fn guarded(root: &SyntaxNode, field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+fn guarded<'e, 'a: 'e>(
+    written: &dyn Fn() -> &'e [(String, Visit<'a>)],
+    field: &SyntaxNode,
+    ancestors: &[&SyntaxNode],
+) -> bool {
     let Some(class) = ancestors.iter().rfind(|a| a.kind == "classBody") else {
         return false;
     };
-    if !holds_word(ancestors, "private") || referred_by_method(root, field) {
+    if !holds_word(ancestors, "private") || referred_by_method(written(), field) {
         return false;
     }
     field_names(field).iter().all(|name| {
-        let uses: Vec<Vec<&SyntaxNode>> = visits(root, &|k| k == EXPRESSION)
-            .into_iter()
-            .filter(|v| names_field(v.node, name))
-            .filter(|v| !is_lock(&v.ancestors))
-            .map(|v| {
-                let mut chain = v.ancestors;
+        let uses: Vec<Vec<&SyntaxNode>> = written()
+            .iter()
+            .filter(|(written, v)| names_field(written, name) && !is_lock(&v.ancestors))
+            .map(|(_, v)| {
+                let mut chain = v.ancestors.clone();
                 chain.push(v.node);
                 chain
             })
@@ -340,8 +350,7 @@ fn guarded(root: &SyntaxNode, field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> 
     })
 }
 
-fn names_field(node: &SyntaxNode, name: &str) -> bool {
-    let written = text(node);
+fn names_field(written: &str, name: &str) -> bool {
     written == name || written.split_once('.').is_some_and(|(_, member)| member == name)
 }
 
@@ -353,10 +362,9 @@ fn is_lock(ancestors: &[&SyntaxNode]) -> bool {
 }
 
 /// Whether a method reference takes one of the fields as its receiver and so hands it on.
-fn referred_by_method(root: &SyntaxNode, field: &SyntaxNode) -> bool {
+fn referred_by_method(expressions: &[(String, Visit<'_>)], field: &SyntaxNode) -> bool {
     field_names(field).iter().any(|name| {
-        visits(root, &|k| k == EXPRESSION).iter().any(|v| {
-            let written = text(v.node);
+        expressions.iter().any(|(written, _)| {
             written
                 .split_once("::")
                 .is_some_and(|(owner, _)| owner.rsplit('.').next() == Some(name.as_str()))

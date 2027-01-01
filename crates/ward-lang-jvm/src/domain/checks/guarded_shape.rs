@@ -4,7 +4,7 @@ use super::clone_refusal::refuses_to_clone;
 use super::closed_type::cannot_be_subclassed;
 use super::privileged_block::privileged;
 use super::corrected_remainder::corrected;
-use super::non_negative::non_negative_operand;
+use super::non_negative::{Declarations, non_negative_operand};
 use super::one_time_guard::filled_once;
 use super::jnodes::modifiers;
 use super::support::{FindBoxed, Hit};
@@ -51,13 +51,13 @@ impl Guard {
         }
     }
 
-    fn holds(self, root: &SyntaxNode, visit: &Visit<'_>) -> bool {
+    fn holds(self, root: &SyntaxNode, visit: &Visit<'_>, declarations: &Declarations) -> bool {
         match self {
             Self::ClosedType => cannot_be_subclassed(&visit.ancestors),
             Self::RefusedClone => refuses_to_clone(visit.node),
             Self::Privileged => privileged(root, visit),
             Self::CorrectedRemainder => corrected(visit),
-            Self::NonNegativeOperand => non_negative_operand(visit),
+            Self::NonNegativeOperand => non_negative_operand(visit, declarations),
             Self::FilledOnce => filled_once(visit),
             Self::SynchronizedElsewhere => synchronized_elsewhere(visit),
             Self::FrameworkBuilt => framework_built(root, visit),
@@ -89,10 +89,11 @@ impl Forbidden {
 /// The nodes that `forbidden` picks, unless `guard` holds.
 pub fn guarded_shape(forbidden: Forbidden, guard: Guard) -> FindBoxed {
     Box::new(move |root, _| {
+        let declarations = Declarations::default();
         visits(root, &|_| true)
             .into_iter()
             .filter(|visit| forbidden.picks(visit))
-            .filter(|visit| !guard.holds(root, visit))
+            .filter(|visit| !guard.holds(root, visit, &declarations))
             .map(|visit| Hit::at(visit.node.span))
             .collect()
     })

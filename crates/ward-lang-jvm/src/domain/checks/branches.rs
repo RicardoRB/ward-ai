@@ -4,7 +4,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use super::scope::library_type;
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 
@@ -469,13 +469,13 @@ fn pure(written: &str) -> bool {
 /// Whether an expression in the statement can do more than compute a value: it indexes an array,
 /// reads a member of a class other than its own, which may load that class, or casts a reference.
 /// A member of the class itself or of a value that `own` names is only read.
-fn may_act(statement: &SyntaxNode, own: &BTreeSet<String>) -> bool {
+fn may_act(statement: &SyntaxNode, own: &dyn Fn(&str) -> bool) -> bool {
     all_descendants(statement)
         .into_iter()
         .filter(|node| node.kind == EXPRESSION)
         .any(|node| match node.children.as_slice() {
             [_, open, ..] if open.kind == "'['" => true,
-            [owner, dot, _] if dot.kind == "'.'" => !own.contains(&chain_root(owner)),
+            [owner, dot, _] if dot.kind == "'.'" => !own(&chain_root(owner)),
             [open, .., _] if open.kind == "'('" => node.children.iter().any(|c| c.kind == "typeType" && !is_primitive_type(c)),
             _ => false,
         })
@@ -493,7 +493,7 @@ fn is_primitive_type(ty: &SyntaxNode) -> bool {
     matches!(text(ty).as_str(), "int" | "long" | "double" | "float" | "short" | "byte" | "char" | "boolean")
 }
 
-fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, own: &BTreeSet<String>, update: &Builtin) -> bool {
+fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, own: &dyn Fn(&str) -> bool, update: &Builtin) -> bool {
     let written = text(statement);
     if written == "return;" {
         return true;
@@ -510,43 +510,54 @@ fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, own: &BTreeSe
         .is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
 }
 
-fn is_useless(method: &SyntaxNode, members: &BTreeSet<String>, update: &Builtin) -> bool {
+/// The names whose members are only read, besides the method's and the class's own.
+const OWNED: [&str; 9] = ["this", "Integer", "Long", "Short", "Byte", "Character", "Float", "Double", "Math"];
+
+/// Whether the method is `void`, has a statement besides `return;` and only works on its own;
+/// `members` is asked only about such a method.
+fn is_useless<'m>(method: &SyntaxNode, members: impl FnOnce() -> &'m BTreeSet<String>, update: &Builtin) -> bool {
     let is_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
     let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
         .and_then(|body| kid(body, "block"))
         .map(|block| kids(block, BLOCK_STATEMENT))
         .unwrap_or_default();
+    if !is_void || statements.iter().all(|s| text(s) == "return;") {
+        return false;
+    }
     let names: BTreeSet<String> = all_descendants(method)
         .into_iter()
         .filter(|n| n.kind == "variableDeclaratorId")
         .map(text)
         .collect();
-    let mut own = &names | members;
-    own.extend(["this", "Integer", "Long", "Short", "Byte", "Character", "Float", "Double", "Math"].map(str::to_owned));
-    is_void
-        && statements.iter().any(|s| text(s) != "return;")
-        && statements.iter().all(|s| is_local_work(s, &names, &own, update))
+    let members = members();
+    let own = |name: &str| names.contains(name) || members.contains(name) || OWNED.contains(&name);
+    statements.iter().all(|s| is_local_work(s, &names, &own, update))
 }
 
-/// The names of the class around a method and of its fields.
-fn own_members(ancestors: &[&SyntaxNode]) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    if let Some(class) = ancestors.iter().rev().find(|a| a.kind == "classDeclaration") {
-        names.insert(name(class));
-        let fields = kid(class, "classBody")
-            .map(|body| kids(body, "classBodyDeclaration"))
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")));
-        names.extend(fields.flat_map(all_descendants).filter(|n| n.kind == "variableDeclaratorId").map(text));
-    }
+/// The names of a class and of its fields.
+fn own_members(class: &SyntaxNode) -> BTreeSet<String> {
+    let fields = kid(class, "classBody")
+        .map(|body| kids(body, "classBodyDeclaration"))
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")));
+    let mut names = BTreeSet::from([name(class)]);
+    names.extend(fields.flat_map(all_descendants).filter(|n| n.kind == "variableDeclaratorId").map(text));
     names
+}
+
+/// [`own_members`] of the class around a method, listed once for all its methods, by where it starts.
+fn members_around<'m>(listed: &'m mut BTreeMap<usize, BTreeSet<String>>, ancestors: &[&SyntaxNode]) -> &'m BTreeSet<String> {
+    let class = ancestors.iter().rev().find(|a| a.kind == "classDeclaration");
+    let at = class.map_or(usize::MAX, |class| class.span.start_offset());
+    listed.entry(at).or_insert_with(|| class.map(|class| own_members(class)).unwrap_or_default())
 }
 
 /// A void method that only works on its own parameters and locals.
 pub fn useless_void_method() -> FindBoxed {
     let update = Builtin::new("^(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)(.*))?;$");
     Box::new(move |root, _| {
+        let mut listed = BTreeMap::new();
         visits(root, &|k| k == "methodDeclaration")
             .into_iter()
             .filter(|visit| {
@@ -556,9 +567,25 @@ pub fn useless_void_method() -> FindBoxed {
                         .children
                         .iter()
                         .any(|c| text(c).starts_with("@Override"));
-                is_useless(visit.node, &own_members(up), &update) && !overrides
+                !overrides && is_useless(visit.node, || members_around(&mut listed, up), &update)
             })
             .map(|visit| Hit::with(visit.node.span, name(visit.node)))
             .collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::checks::non_negative::tests::node;
+
+    #[test]
+    fn the_members_of_a_class_are_listed_once() {
+        let mut class = node("classDeclaration", "", vec![node("identifier", "A", Vec::new())]);
+        let mut listed = BTreeMap::new();
+        let first: BTreeSet<String> = ["A".to_owned()].into();
+        assert_eq!(members_around(&mut listed, &[&class]), &first);
+        class.children = Vec::new().into();
+        assert_eq!(members_around(&mut listed, &[&class]), &first);
+    }
 }
