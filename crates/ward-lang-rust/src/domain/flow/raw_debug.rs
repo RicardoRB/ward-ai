@@ -3,11 +3,12 @@
 //! a type with a hand-written `Debug`, and what an unknown macro makes. Names are judged by every
 //! binding of the enclosing function, without telling its scopes apart.
 
+use super::accesses::contains;
 use crate::domain::trees::{all, child, find, is_token, leaves, name, text};
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The macros whose value holds no message that is written raw.
 const PLAIN_MACROS: [&str; 7] = ["format", "format_args", "vec", "concat", "stringify", "env", "include_str"];
@@ -21,13 +22,15 @@ pub(super) struct RawDebug<'a> {
     tree: &'a SyntaxNode,
     /// The types with a hand-written `Debug`.
     written: OnceCell<HashSet<String>>,
+    /// The `impl` blocks of a raw type.
+    impls: OnceCell<Vec<Span>>,
     /// The raw names of each function, by where it starts.
     names: HashMap<usize, Rc<HashSet<String>>>,
 }
 
 impl<'a> RawDebug<'a> {
     pub(super) fn of(tree: &'a SyntaxNode) -> Self {
-        Self { tree, written: OnceCell::new(), names: HashMap::new() }
+        Self { tree, written: OnceCell::new(), impls: OnceCell::new(), names: HashMap::new() }
     }
 
     /// Whether the value spelled by the tokens `words`, inside `function`, may be written raw.
@@ -81,12 +84,11 @@ impl<'a> RawDebug<'a> {
     }
 
     fn in_raw_impl(&self, function: &SyntaxNode) -> bool {
-        ["inherentImpl", "traitImpl"]
-            .iter()
-            .flat_map(|kind| all(self.tree, kind))
-            .filter(|i| i.span.start_offset() <= function.span.start_offset() && function.span.end_offset() <= i.span.end_offset())
-            .filter_map(implemented)
-            .any(|of| self.raw_type(&of))
+        let impls = self.impls.get_or_init(|| {
+            let blocks = ["inherentImpl", "traitImpl"].iter().flat_map(|kind| all(self.tree, kind));
+            blocks.filter(|block| implemented(block).is_some_and(|of| self.raw_type(&of))).map(|block| block.span).collect()
+        });
+        impls.iter().any(|i| contains(*i, function.span))
     }
 
     fn bindings(&self, node: &SyntaxNode, found: &mut HashSet<String>) {
@@ -166,4 +168,127 @@ fn debug_of(block: &SyntaxNode) -> Option<String> {
     let written = text(block.children.get(at.checked_sub(1)?)?);
     let last = written.rsplit("::").next()?;
     (last == "Debug").then(|| implemented(block)).flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RawDebug;
+    use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+    fn node(kind: &'static str, (start, end): (usize, usize), children: Vec<SyntaxNode>) -> SyntaxNode {
+        let span = Span::new(1, start + 1, 1, end + 1, start, end).expect("span");
+        let mut node = SyntaxNode::leaf(kind, span);
+        node.children = children.into();
+        node
+    }
+
+    fn token(kind: &'static str, written: &str) -> SyntaxNode {
+        let mut leaf = node(kind, (0, 0), vec![]);
+        leaf.fields.insert("text", written.to_owned());
+        leaf
+    }
+
+    fn for_type(name: &str) -> SyntaxNode {
+        let identifier = node("identifier", (0, 0), vec![token("IDENTIFIER", name)]);
+        node("type_", (0, 0), vec![node("typePathSegment", (0, 0), vec![identifier])])
+    }
+
+    fn inherent(of: &str, at: (usize, usize), mut body: Vec<SyntaxNode>) -> SyntaxNode {
+        body.insert(0, for_type(of));
+        node("inherentImpl", at, body)
+    }
+
+    fn of_trait(written: &str, of: &str, at: (usize, usize), mut body: Vec<SyntaxNode>) -> SyntaxNode {
+        body.splice(0..0, [token("path", written), token("'for'", "for"), for_type(of)]);
+        node("traitImpl", at, body)
+    }
+
+    fn function(at: (usize, usize), body: Vec<SyntaxNode>) -> SyntaxNode {
+        node("function_", at, body)
+    }
+
+    fn file(items: Vec<SyntaxNode>) -> SyntaxNode {
+        node("crate", (0, 1000), items)
+    }
+
+    /// Whether `self` is raw in each function of `tree`, in source order.
+    fn raw_self(tree: &SyntaxNode) -> Vec<bool> {
+        fn functions<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+            if node.kind == "function_" {
+                found.push(node);
+            }
+            node.children.iter().for_each(|c| functions(c, found));
+        }
+        let mut found = Vec::new();
+        functions(tree, &mut found);
+        let mut raw = RawDebug::of(tree);
+        found.into_iter().map(|f| raw.holds(&["self".to_owned()], Some(f))).collect()
+    }
+
+    #[test]
+    fn self_is_raw_in_a_method_of_an_error_or_of_a_type_with_a_written_debug() {
+        let error = file(vec![inherent("MyError", (0, 20), vec![function((5, 15), vec![])])]);
+        assert_eq!(raw_self(&error), [true]);
+        let written_later = file(vec![
+            inherent("Raw", (0, 20), vec![function((5, 15), vec![])]),
+            of_trait("fmt::Debug", "Raw", (30, 50), vec![]),
+        ]);
+        assert_eq!(raw_self(&written_later), [true]);
+    }
+
+    #[test]
+    fn self_is_raw_in_every_impl_block_of_a_raw_type() {
+        let tree = file(vec![
+            inherent("MyError", (0, 20), vec![function((5, 15), vec![])]),
+            of_trait("Display", "MyError", (30, 50), vec![function((35, 45), vec![])]),
+            inherent("MyError", (60, 80), vec![function((65, 75), vec![])]),
+        ]);
+        assert_eq!(raw_self(&tree), [true, true, true]);
+    }
+
+    #[test]
+    fn self_is_raw_wherever_a_raw_impl_is_around_the_function() {
+        let plain_in_raw = file(vec![inherent(
+            "MyError",
+            (0, 100),
+            vec![function((10, 90), vec![inherent("Plain", (20, 80), vec![function((30, 70), vec![])])])],
+        )]);
+        assert_eq!(raw_self(&plain_in_raw), [true, true]);
+        let raw_in_plain = file(vec![inherent(
+            "Plain",
+            (0, 100),
+            vec![function((10, 90), vec![of_trait("Display", "MyError", (20, 80), vec![function((30, 70), vec![])])])],
+        )]);
+        assert_eq!(raw_self(&raw_in_plain), [false, true]);
+    }
+
+    #[test]
+    fn self_is_not_raw_outside_a_raw_impl() {
+        let tree = file(vec![
+            function((0, 10), vec![]),
+            inherent("Plain", (20, 40), vec![function((25, 35), vec![])]),
+            of_trait("Display", "Plain", (50, 70), vec![function((55, 65), vec![])]),
+            inherent("MyError", (80, 90), vec![]),
+        ]);
+        assert_eq!(raw_self(&tree), [false, false, false]);
+    }
+
+    #[test]
+    fn the_impl_blocks_are_searched_once_for_the_file_and_the_kept_answer_is_read() {
+        let method = function((5, 15), vec![]);
+        let free = function((30, 40), vec![]);
+        let tree = file(vec![inherent("MyError", (0, 20), vec![method.clone()]), free.clone()]);
+        let words = ["self".to_owned()];
+        let mut raw = RawDebug::of(&tree);
+        assert!(raw.impls.get().is_none());
+        assert!(raw.holds(&words, Some(&method)));
+        let kept = raw.impls.get().map(|impls| impls.as_ptr());
+        assert!(!raw.holds(&words, Some(&free)));
+        assert_eq!(raw.impls.get().map(|impls| impls.as_ptr()), kept);
+
+        // an answer that the tree does not give shows that the question does not search it again
+        let mut seeded = RawDebug::of(&tree);
+        assert_eq!(seeded.impls.set(vec![free.span]), Ok(()));
+        assert!(seeded.holds(&words, Some(&free)));
+    }
 }

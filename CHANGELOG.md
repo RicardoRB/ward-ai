@@ -76,6 +76,8 @@ still change behavior. Breaking changes are called out under **Changed**.
 - A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
   with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
   unresolved one at a time (#1406).
+- The injection rules of Rust, and the others that follow data, check a file with many functions much faster, with the
+  same findings (#1414).
 - The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
   of the file's length (#1406).
 - The check of a very long C# file is faster, with the same findings: the time of `ward:csharp/identifier-underscore` and
