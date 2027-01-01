@@ -7,7 +7,7 @@ use super::super::nullness_markers::TYPE_USE;
 use super::super::scope::foreign_annotation;
 use super::members;
 use super::syntax::{self, Notes, TYPES, annotations, first, simple_name};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
@@ -33,6 +33,8 @@ pub(super) struct Shared {
     pub nullable_calls: BTreeSet<String>,
     /// Each method without parameters that only returns a field, as that field and the call of it.
     pub getters: Vec<(String, String)>,
+    /// What [`super::null_kept::kept`] reads from the methods.
+    pub kept: BTreeMap<(String, usize), Vec<usize>>,
 }
 
 /// A field declarator.

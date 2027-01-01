@@ -193,7 +193,7 @@ fn shared(ty: &Type<'_>) -> Shared {
     let getters = ty.methods.iter().filter(|getter| getter.params.is_empty()).filter_map(|getter| {
         returned_field(getter).map(|field| (field, format!("{}()", getter.name)))
     });
-    Shared { nullable_calls: nullable_calls(ty), getters: getters.collect() }
+    Shared { nullable_calls: nullable_calls(ty), getters: getters.collect(), kept: super::null_kept::kept(ty) }
 }
 
 /// The names a method looks at, and the calls it can know to return null.
@@ -208,7 +208,7 @@ pub(super) struct Known<'t, 'a> {
     unchecked: BTreeSet<String>,
     /// The nullable methods that a `@Contract` says give a value for arguments that are not null,
     /// by name and number of parameters, with the positions of those arguments.
-    kept: BTreeMap<(String, usize), Vec<usize>>,
+    kept: &'t BTreeMap<(String, usize), Vec<usize>>,
 }
 
 impl<'t, 'a> Known<'t, 'a> {
@@ -229,7 +229,7 @@ impl<'t, 'a> Known<'t, 'a> {
             calls: shared.nullable_calls.clone(),
             checked,
             unchecked,
-            kept: super::null_kept::kept(ty),
+            kept: &shared.kept,
         }
     }
 
@@ -371,4 +371,42 @@ pub(super) fn declared(method: &Method<'_>) -> BTreeSet<String> {
             .map(|visit| text(visit.node))
             .collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::checks::non_negative::tests::node;
+    use crate::domain::checks::nullness::model::Returns;
+
+    #[test]
+    fn the_methods_of_a_type_share_one_answer_of_what_contracts_keep() {
+        let root = node("classDeclaration", "", Vec::new());
+        let method = |name: &str| Method {
+            name: name.to_owned(),
+            node: &root,
+            body: None,
+            params: Vec::new(),
+            notes: Notes::default(),
+            constructor: false,
+            returns: Returns::Nothing,
+            is_private: false,
+        };
+        let ty = Type {
+            name: "A".to_owned(),
+            node: &root,
+            marked: false,
+            supertypes: Vec::new(),
+            fields: Vec::new(),
+            methods: vec![method("a"), method("b")],
+            initializers: Vec::new(),
+            annotations: BTreeSet::new(),
+            type_use: false,
+            shared: Default::default(),
+        };
+        let facts = UnitTypeFacts::default();
+        let first = Known::of(&ty, &ty.methods[0], &facts);
+        let second = Known::of(&ty, &ty.methods[1], &facts);
+        assert!(std::ptr::eq(first.kept, second.kept));
+    }
 }
