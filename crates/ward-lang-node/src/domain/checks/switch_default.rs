@@ -7,12 +7,14 @@
 
 mod domain;
 mod labels;
+mod narrowing;
 
 use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
 use crate::domain::checks::written::syntax::{child, joined, unwrap};
 use domain::{Domain, Types};
+use narrowing::Narrowing;
 use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -74,6 +76,7 @@ struct Context<'u> {
     types: &'u UnitTypeFacts,
     javascript: bool,
     written: OnceCell<Written<'u>>,
+    narrowing: Narrowing,
 }
 
 impl<'u> Context<'u> {
@@ -85,7 +88,7 @@ impl<'u> Context<'u> {
 impl SwitchDefaultCheck {
     fn undefaulted(&self, root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews, types: &UnitTypeFacts) -> Vec<RuleMatch> {
         let javascript = unit.language() == AnalysisLanguage::JavaScript;
-        let context = Context { root, view: views.scopes.as_ref(), types, javascript, written: OnceCell::new() };
+        let context = Context { root, view: views.scopes.as_ref(), types, javascript, written: OnceCell::new(), narrowing: Narrowing::default() };
         let mut found = Vec::new();
         for visit in visits(root, &|kind| kind == "switchStatement") {
             let Some(block) = child(visit.node, "caseBlock") else { continue };
@@ -96,6 +99,11 @@ impl SwitchDefaultCheck {
         sort_by_start(&mut found);
         found
     }
+}
+
+/// The subject of a `switch`.
+fn subject_of(switch: &SyntaxNode) -> Option<&SyntaxNode> {
+    child(switch, "expressionSequence").and_then(value_of)
 }
 
 /// The value of a comma expression is its last part.
@@ -115,7 +123,7 @@ fn case_labels(block: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
 
 /// Whether the cases of the switch, which has no `default`, leave a value of its subject out.
 fn misses_a_value(context: &Context, switch: &SyntaxNode, block: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let Some(subject) = child(switch, "expressionSequence").and_then(value_of) else { return false };
+    let Some(subject) = subject_of(switch) else { return false };
     let labels: Vec<Option<String>> = case_labels(block).map(labels::key).collect();
     // `switch (true)` compares conditions, which no set of values covers
     if matches!(joined(unwrap(subject)).as_str(), "true" | "false") {
@@ -129,7 +137,7 @@ fn misses_a_value(context: &Context, switch: &SyntaxNode, block: &SyntaxNode, an
         (Domain::Open, _) => true,
         (Domain::Unknown, _) => context.javascript,
         (Domain::Finite(values), written) => {
-            leaves_out(&values, &labels) && !(!context.javascript && may_be_narrowed(switch, subject, ancestors, written))
+            leaves_out(&values, &labels) && !(!context.javascript && may_be_narrowed(context, switch, subject, ancestors, written))
         }
     }
 }
@@ -151,18 +159,12 @@ fn typeof_operand(subject: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// Whether statements before the switch may have ruled values out that the type read does not
 /// show. The type facts follow narrowing of a name, not of a member, and written types follow none.
-fn may_be_narrowed(switch: &SyntaxNode, subject: &SyntaxNode, ancestors: &[&SyntaxNode], written: bool) -> bool {
+fn may_be_narrowed(context: &Context, switch: &SyntaxNode, subject: &SyntaxNode, ancestors: &[&SyntaxNode], written: bool) -> bool {
     let name = unwrap(subject);
     let member = leaves(name).len() > 1;
     if !written && !member {
         return false;
     }
-    let text = joined(name);
     let body = ancestors.iter().rev().find(|node| BODIES.contains(&node.kind.as_str())).or_else(|| ancestors.first());
-    let before = switch.span.start_offset();
-    body.is_some_and(|body| {
-        visits(body, &|kind| kind == EXPRESSION)
-            .into_iter()
-            .any(|visit| visit.node.span.start_offset() < before && joined(visit.node) == text)
-    })
+    body.is_some_and(|body| context.narrowing.named_before(context.root, body, &joined(name), switch.span.start_offset()))
 }
