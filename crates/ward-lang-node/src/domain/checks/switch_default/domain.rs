@@ -43,7 +43,8 @@ impl Types<'_, '_> {
         if fact != Domain::Unknown {
             return (fact, false);
         }
-        let written = self.context.written().type_of(expression, self.ancestors);
+        let file = self.context.written();
+        let written = file.type_of(expression, self.ancestors).or_else(|| file.bound_type(expression));
         (written.map_or(Domain::Unknown, |ty| self.text(&ty)), true)
     }
 
