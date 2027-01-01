@@ -125,7 +125,8 @@ fn places(findings: &[serde_json::Value]) -> Vec<(u64, String)> {
 }
 
 /// The findings of a check of `project` that finds no JDK: no `JAVA_HOME` and no `java` on the
-/// `PATH`.
+/// `PATH`. On macOS Ward also asks `/usr/libexec/java_home`, which a test cannot hide.
+#[cfg(not(target_os = "macos"))]
 fn without_a_jdk(project: &Project) -> Vec<serde_json::Value> {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_ward"))
         .args(["check", "--format", "json"])
@@ -139,22 +140,32 @@ fn without_a_jdk(project: &Project) -> Vec<serde_json::Value> {
     report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).clone()
 }
 
-/// End to end: an extension on a type that the project declares in another file, or on a JDK type,
-/// is silent when that type has a `println`; only the types nothing describes leave the call to
-/// the standard output in doubt.
-#[test]
-fn a_kotlin_println_in_an_extension_reads_the_receiver_of_another_file() {
+/// A project whose extensions print: on types of another file, of the JDK and of nobody.
+fn printing_extensions() -> Project {
     let lib = "package shop\n\nopen class Printer {\n    fun println(x: String) {}\n}\n\nclass Journal : Printer()\n\nclass Plain\n";
     let caller = "package shop\n\nimport java.io.PrintWriter\n\nfun Printer.a() {\n    println(\"x\")\n}\nfun Journal?.b() {\n    println(\"x\")\n}\nfun PrintWriter.c() {\n    println(\"x\")\n}\nfun Sheet.d() {\n    println(\"x\")\n}\nfun Plain.e() {\n    println(\"x\")\n}\nfun free() = println(\"x\")\n";
     let project = Project::new(&[(USE, caller), (LIB, lib)]);
     for (path, text) in &configuration("**/*.kt", "kotlin.forbidden-method-call") {
         project.write(path, text);
     }
-    let (found, _) = project.check();
+    project
+}
+
+/// End to end: an extension on a type that the project declares in another file, or on a JDK type,
+/// is silent when that type has a `println`; only the types nothing describes leave the call to
+/// the standard output in doubt.
+#[test]
+fn a_kotlin_println_in_an_extension_reads_the_receiver_of_another_file() {
+    let (found, _) = printing_extensions().check();
     let found: Vec<serde_json::Value> = found.iter().map(|finding| serde_json::from_str(finding).expect("a finding")).collect();
     let high = |line| (line, "high".to_owned());
     assert_eq!(places(&found), [(15, "low".to_owned()), high(18), high(20)], "{found:?}");
-    // Without a JDK the run has no facts, so only the call that needs none is reported.
-    let found = without_a_jdk(&project.cold());
-    assert_eq!(places(&found), [high(20)], "{found:?}");
+}
+
+/// Without a JDK the run has no facts, so only the call that needs none is reported.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn a_kotlin_println_in_an_extension_is_silent_without_a_jdk() {
+    let found = without_a_jdk(&printing_extensions());
+    assert_eq!(places(&found), [(20, "high".to_owned())], "{found:?}");
 }

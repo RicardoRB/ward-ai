@@ -452,11 +452,6 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
-    fn unit_digest_of(root: &Path, path: &str, language: AnalysisLanguage) -> String {
-        let unit = SourceUnit::new(path, language, "").unwrap();
-        NodeTypeFactsAdapters::default().for_project(root)[0].1.unit_digest(&unit)
-    }
-
     #[cfg(unix)]
     #[test]
     fn the_unit_digest_follows_what_is_installed_linked_and_configured() {
@@ -468,10 +463,14 @@ mod tests {
         write(&root, "node_modules/.pnpm/kept/package.json", "{\"version\": \"1.0.0\"}");
         std::os::unix::fs::symlink("../packages/ui", root.join("node_modules/ui")).unwrap();
         std::os::unix::fs::symlink(".pnpm/kept", root.join("node_modules/kept")).unwrap();
-        let digest = || unit_digest_of(&root, "src/app.ts", AnalysisLanguage::TypeScript);
+        let digest_of = |path: &str, language: AnalysisLanguage| {
+            let unit = SourceUnit::new(path, language, "").unwrap();
+            NodeTypeFactsAdapters::default().for_project(&root)[0].1.unit_digest(&unit)
+        };
+        let digest = || digest_of("src/app.ts", AnalysisLanguage::TypeScript);
         let mut seen = vec![digest()];
         assert_eq!(digest(), seen[0], "nothing changed");
-        assert_eq!(unit_digest_of(&root, "a.py", AnalysisLanguage::Python), "");
+        assert_eq!(digest_of("a.py", AnalysisLanguage::Python), "");
         for (path, text) in [
             ("node_modules/@s/dep/package.json", "{\"version\": \"1.0.1\"}"),
             ("node_modules/.pnpm/kept/package.json", "{\"version\": \"1.0.1\"}"),
