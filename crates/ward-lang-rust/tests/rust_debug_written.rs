@@ -50,3 +50,13 @@ fn only_an_unknown_macro_makes_a_raw_value() {
         assert_eq!(marked(&format!("fn f() {{ let v = {made}; error!(\"{{v:?}}\"); }}")), 1, "{made}");
     }
 }
+
+#[test]
+fn self_follows_every_impl_around_the_function() {
+    let show = "fn show(&self) { error!(\"{self:?}\"); }";
+    let inside = |outer: &str, inner: &str| format!("impl {outer} {{ fn a(&self) {{ impl {inner} {{ {show} }} }} }}");
+    assert_eq!(marked(&inside("MyError", "Plain")), 0);
+    assert_eq!(marked(&inside("Plain", "fmt::Display for MyError")), 0);
+    assert_eq!(marked(show), 1);
+    assert_eq!(marked(&format!("{show}\nimpl MyError {{}}")), 1);
+}
