@@ -1,13 +1,16 @@
 //! What a Kotlin file declares and imports, which a call without a receiver may reach from where
 //! it stands.
 use super::callee::{Args, Signature, constructors, function_signature, name_of};
+use super::tables::Table;
 use super::scopes::{
-    CLASS_LIKE, Extension, declarations_of_file, declares_under, enclosing_class, extension_receiver, holds_statics, imports_of,
-    members, package_of, wildcard_imports,
+    CLASS_LIKE, Extension, declarations_of_file, enclosing_class, extension_receiver, holds_statics, imports_of,
+    package_of, wildcard_imports,
 };
 use super::variables::{Variable, variable};
 use super::{declared, operand};
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::{OnceCell, RefCell};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -55,6 +58,10 @@ pub(super) struct File<'a> {
     /// The packages and objects that the file imports all of, read once: a call that nothing in the
     /// file declares asks for them.
     pub(super) stars: Vec<String>,
+    /// The declarations of the scopes that a call has asked, by the address of the scope.
+    pub(super) tables: RefCell<HashMap<usize, Rc<Table<'a>>>>,
+    /// The signatures of the extensions of the file by name.
+    extensions: OnceCell<HashMap<String, Vec<Signature>>>,
 }
 
 /// The call that is looked up.
@@ -89,36 +96,7 @@ impl<'a> File<'a> {
             .collect();
         let aliases = declared(root, &["typeAlias"]);
         let functions = declared(root, &["functionDeclaration"]);
-        Self { root, types, package, classes, holders, functions, aliases, own, imports: imports_of(root), stars: wildcard_imports(root) }
-    }
-
-    /// The signatures of the file that accept `args` among the members `name` of the classes
-    /// `holders`; the constructors of a class named `name` count too.
-    fn matching<'n>(holders: impl Iterator<Item = &'n SyntaxNode>, call: &Lookup<'_>) -> Vec<Signature> {
-        let mut found = Vec::new();
-        for declaration in holders.filter(|d| name_of(d) == call.name) {
-            match declaration.kind.as_str() {
-                "functionDeclaration" => found.push(function_signature(declaration)),
-                _ => found.extend(constructors(declaration)),
-            }
-        }
-        found.retain(|signature| signature.accepts(call.args));
-        found
-    }
-
-    /// What `declarations` say the call reaches, if they say.
-    pub(super) fn among<'n>(declarations: impl Iterator<Item = &'n SyntaxNode> + Clone, call: &Lookup<'_>) -> Option<Callee> {
-        let found = Self::matching(declarations.clone(), call);
-        if !found.is_empty() {
-            return Some(Callee::Declared(found));
-        }
-        let mut declarations = declarations;
-        let value = declarations.any(|d| match d.kind.as_str() {
-            "propertyDeclaration" => declares_under(d, call.name),
-            "objectDeclaration" => name_of(d) == call.name,
-            _ => false,
-        });
-        value.then_some(Callee::Value)
+        Self { root, types, package, classes, holders, functions, aliases, own, imports: imports_of(root), stars: wildcard_imports(root), tables: RefCell::default(), extensions: OnceCell::new() }
     }
 
     /// The signatures that accept `args` among the members `name` of the class or object that the
@@ -128,13 +106,13 @@ impl<'a> File<'a> {
         let head = operand(head);
         let classes: Vec<&SyntaxNode> = match head.kind.as_str() {
             "thisExpression" if text(head) == "this" => enclosing_class(ancestors).into_iter().collect(),
-            "simpleIdentifier" if matches!(variable(head, ancestors).0, Variable::Absent) => {
+            "simpleIdentifier" if matches!(variable(self, head, ancestors).0, Variable::Absent) => {
                 self.class_named(&text(head), ancestors).filter(|class| holds_statics(class)).into_iter().collect()
             }
             _ => Vec::new(),
         };
         let call = Lookup::new(name, args);
-        let found = Self::matching(classes.into_iter().flat_map(members), &call);
+        let found = self.matching_members(classes.into_iter(), &call);
         (!found.is_empty()).then_some(found)
     }
 
@@ -149,15 +127,21 @@ impl<'a> File<'a> {
             found.retain(|signature| signature.accepts(args));
             return found;
         }
-        Self::matching(classes.flat_map(members), &Lookup::new(&target.name, args))
+        self.matching_members(classes, &Lookup::new(&target.name, args))
     }
 
     /// The signatures of the extensions `name` that the file declares.
-    pub(super) fn extensions<'n>(&'n self, name: &'n str) -> impl Iterator<Item = Signature> + 'n {
-        visits(self.root, &|kind| kind == "functionDeclaration")
-            .into_iter()
-            .filter(move |visit| name_of(visit.node) == name && !matches!(extension_receiver(visit.node), Extension::Not))
-            .map(|visit| function_signature(visit.node))
+    pub(super) fn extensions(&self, name: &str) -> impl Iterator<Item = &Signature> {
+        let all = self.extensions.get_or_init(|| {
+            let mut named: HashMap<String, Vec<Signature>> = HashMap::new();
+            for visit in visits(self.root, &|kind| kind == "functionDeclaration") {
+                if !matches!(extension_receiver(visit.node), Extension::Not) {
+                    named.entry(name_of(visit.node)).or_default().push(function_signature(visit.node));
+                }
+            }
+            named
+        });
+        all.get(name).into_iter().flatten()
     }
 
     /// Whether the file declares the top-level class of this full name.

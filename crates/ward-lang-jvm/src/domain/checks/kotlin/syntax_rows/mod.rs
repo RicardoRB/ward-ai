@@ -27,6 +27,7 @@ mod nullable;
 mod properties;
 mod public_modifier;
 mod suspensions;
+mod tables;
 mod variables;
 mod visibility;
 

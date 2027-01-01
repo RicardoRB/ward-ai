@@ -1,5 +1,5 @@
 //! The naming checks of functions, members and properties.
-use super::factory::{is_factory, is_test};
+use super::factory::{Subtypes, is_factory, is_test};
 use super::{child, fill, words_of};
 use crate::domain::checks::kotlin::support::children_of;
 use std::collections::BTreeSet;
@@ -79,6 +79,7 @@ impl RuleCheck for KotlinFunctionNameCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let skip = owned(&FUNCTION_SKIP);
         let mut found = Vec::new();
+        let subtypes = Subtypes::default();
         for visit in visits(root, &|kind| kind == FUNCTION) {
             let Some(name) = first_descendant(visit.node, SIMPLE, &skip) else {
                 continue;
@@ -87,7 +88,7 @@ impl RuleCheck for KotlinFunctionNameCheck {
             if !self.matches_pattern(visit.node, &text)
                 && !is_override(visit.node)
                 && !has_fixed_name(visit.node, &visit.ancestors)
-                && !is_factory(root, visit.node, &text)
+                && !is_factory(&subtypes, root, visit.node, &text)
             {
                 found.push(RuleMatch::at(name.span, fill(&self.message, &text, "")));
             }

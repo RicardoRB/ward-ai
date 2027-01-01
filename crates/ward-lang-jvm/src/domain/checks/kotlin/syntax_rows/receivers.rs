@@ -84,12 +84,12 @@ fn range_operator(node: &SyntaxNode) -> Option<String> {
 }
 
 /// The type written for the name that `head` is, when the declaration it names writes one.
-fn declared_of(head: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<String> {
+fn declared_of<'a>(file: &File<'a>, head: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<String> {
     let value = operand(head);
     if value.kind != "simpleIdentifier" {
         return None;
     }
-    match variable(value, ancestors).0 {
+    match variable(file, value, ancestors).0 {
         Variable::Typed(ty) => plain_type(ty),
         Variable::Absent | Variable::Unread | Variable::SetFrom(_) => None,
     }
@@ -118,7 +118,7 @@ impl<'a> File<'a> {
         if is_literal(head) || self.is_integer_range(head) {
             return self.extends_standard(call);
         }
-        if declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty)) {
+        if declared_of(self, head, above).is_some_and(|ty| self.is_standard_type(&ty)) {
             return self.extends_standard(call);
         }
         let members = self.types.members_of(&head.span);
@@ -169,7 +169,7 @@ impl<'a> File<'a> {
     fn is_standard_value(&self, ancestors: &[&'a SyntaxNode]) -> bool {
         match written(ancestors) {
             Written::Head(head, above) => {
-                is_literal(head) || self.is_integer_range(head) || declared_of(head, above).is_some_and(|ty| self.is_standard_type(&ty))
+                is_literal(head) || self.is_integer_range(head) || declared_of(self, head, above).is_some_and(|ty| self.is_standard_type(&ty))
             }
             Written::Call(postfix, above) => self.yields_standard(postfix, above),
             Written::Other => false,
