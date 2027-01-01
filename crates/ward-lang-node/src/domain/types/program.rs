@@ -54,6 +54,16 @@ impl Lookup {
             Self::Globals(program) => program.upgrade().and_then(|program| program.globals.find(name)),
         }
     }
+
+    /// Whether names resolve here as in `other`: the same module, or the same namespace in one.
+    pub fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Module(one), Self::Module(two)) => Arc::ptr_eq(one, two),
+            (Self::Namespace(one), Self::Namespace(two)) => Arc::ptr_eq(&one.decl, &two.decl) && one.parent.is(&two.parent),
+            (Self::Globals(one), Self::Globals(two)) => Weak::ptr_eq(one, two),
+            _ => false,
+        }
+    }
 }
 
 /// One declaration and the scope its names resolve in.

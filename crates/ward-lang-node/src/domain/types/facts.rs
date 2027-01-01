@@ -3,16 +3,18 @@
 
 use super::exprs::{self, SINGLE, token};
 use super::members::Found;
-use super::model::{DeclKind, Sig, TsType};
-use super::program::Sym;
+use super::model::{Decl, DeclKind, Sig, TsType};
+use super::program::{Located, Sym};
 use super::read::decorators;
-use super::refs::{bases, constant, members_of, shape_of, sym_of_type, target, type_ref};
+use super::refs::{bases, constant, declaration_of, declared_members, object_members, shape_of, sym_of_type, target, type_ref};
 use super::tree::{child, has_token, parts, text, variable_name};
 use super::takes_any::Takes;
 use super::typer::{Call, Typer};
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeRef, TypeShape};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeMembers, TypeRef, TypeShape};
 
 const CLASS: &str = "classDeclaration";
 const CLASS_ELEMENT: &str = "classElement";
@@ -23,7 +25,11 @@ const DECORATORS: &str = "decoratorList";
 pub struct FactBuilder<'t> {
     typer: &'t Typer<'t>,
     path: &'t str,
+    members: DeclaredMembers,
 }
+
+/// The members of each declaration asked about, by the declaration and the scope it is seen in.
+type DeclaredMembers = RefCell<HashMap<*const Decl, Vec<(Located, Option<Arc<TypeMembers>>)>>>;
 
 fn first<'t, T>(nodes: &[&'t SyntaxNode], fact: impl Fn(&'t SyntaxNode) -> Option<T>) -> Option<T> {
     nodes.iter().find_map(|node| fact(node))
@@ -34,8 +40,8 @@ fn first_list<'t, T>(nodes: &[&'t SyntaxNode], facts: impl Fn(&'t SyntaxNode) ->
 }
 
 impl<'t> FactBuilder<'t> {
-    pub const fn new(typer: &'t Typer<'t>, path: &'t str) -> Self {
-        Self { typer, path }
+    pub fn new(typer: &'t Typer<'t>, path: &'t str) -> Self {
+        Self { typer, path, members: RefCell::default() }
     }
 
     /// The facts of `kinds` at `span`, none when there are none.
@@ -45,7 +51,7 @@ impl<'t> FactBuilder<'t> {
         let ty = if asked(FactKind::Type) { first(nodes, |node| self.type_fact(node)) } else { None };
         let shape = if asked(FactKind::Shape) { first(nodes, |node| self.shape(node)).or_else(|| first(nodes, |node| self.shape_of_type(node))) } else { None };
         let call = if asked(FactKind::Call) { first(nodes, |node| self.call(node)) } else { None };
-        let members = if asked(FactKind::Members) { first(nodes, |node| self.expression(node).and_then(|ty| members_of(&ty))) } else { None };
+        let members = if asked(FactKind::Members) { first(nodes, |node| self.expression(node).and_then(|ty| self.members(&ty))) } else { None };
         let constant_value = if asked(FactKind::Constant) { first(nodes, |node| self.expression(node).and_then(|ty| constant(&ty))) } else { None };
         let annotations = if asked(FactKind::Annotations) { first_list(nodes, |node| self.decorators(node)) } else { Vec::new() };
         let scopes = match (annotations.is_empty(), nodes.last()) {
@@ -59,7 +65,20 @@ impl<'t> FactBuilder<'t> {
             return None;
         }
         let more = MoreFacts { scopes, overrides, function_result: declared, ..MoreFacts::default() }.into();
-        Some(SpanFacts { ty, shape: shape.map(Box::new), call: call.map(Box::new), annotations, constant: constant_value, members: members.map(std::sync::Arc::new), more })
+        Some(SpanFacts { ty, shape: shape.map(Box::new), call: call.map(Box::new), annotations, constant: constant_value, members, more })
+    }
+
+    /// The members of `ty`, one value for every span whose type has the same declaration.
+    fn members(&self, ty: &TsType) -> Option<Arc<TypeMembers>> {
+        let Some(located) = declaration_of(ty) else { return object_members(ty).map(Arc::new) };
+        let mut declarations = self.members.borrow_mut();
+        let known = declarations.entry(Arc::as_ptr(&located.decl)).or_default();
+        if let Some((_, members)) = known.iter().find(|(seen, _)| seen.scope.is(&located.scope)) {
+            return members.clone();
+        }
+        let members = declared_members(&located).map(Arc::new);
+        known.push((located, members.clone()));
+        members
     }
 
     fn expression(&self, node: &'t SyntaxNode) -> Option<TsType> {
