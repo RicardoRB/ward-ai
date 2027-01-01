@@ -9,3 +9,9 @@ class Sender(Base):
             return userName
 
         return keep(body)
+
+
+class B[T: int]:
+    @override
+    def handle(self, requestBody):
+        return requestBody
