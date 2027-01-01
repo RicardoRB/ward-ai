@@ -1,7 +1,6 @@
 //! Calls against signatures, class hierarchies, method bodies and class limits.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, THREE_PARTS};
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
-use super::scope_checks::own_methods;
 use super::scope_names::{FileNames, base_names};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
@@ -366,8 +365,7 @@ fn changes_default<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], funct
     base_names(ancestors[at])
         .iter()
         .filter_map(|base| file.class_named(&ancestors[..at], base))
-        .flat_map(|base| own_methods(base, &name))
-        .any(|base| written_defaults(base) != written_defaults(function))
+        .any(|base| file.methods.of(base).get(&name).is_some_and(|methods| methods.iter().any(|method| written_defaults(method) != written_defaults(function))))
 }
 
 fn own_leaves<'t>(node: &'t SyntaxNode, top: bool, out: &mut Vec<&'t SyntaxNode>) {
