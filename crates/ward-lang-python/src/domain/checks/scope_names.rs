@@ -55,6 +55,31 @@ pub(super) struct FileNames<'t> {
     /// The ancestors of each class, by the class node.
     classes: OnceCell<HashMap<usize, Vec<&'t SyntaxNode>>>,
     lineages: RefCell<HashMap<usize, Rc<[&'t SyntaxNode]>>>,
+    pub methods: ClassMethods<'t>,
+}
+
+/// The methods a class body defines, by name.
+type Methods<'t> = HashMap<String, Vec<&'t SyntaxNode>>;
+
+/// The methods of each class by name, by the class node, read once for a class however many
+/// methods ask for one of them.
+#[derive(Default)]
+pub(super) struct ClassMethods<'t>(RefCell<HashMap<usize, Rc<Methods<'t>>>>);
+
+impl<'t> ClassMethods<'t> {
+    pub(super) fn of(&self, class: &'t SyntaxNode) -> Rc<Methods<'t>> {
+        Rc::clone(self.0.borrow_mut().entry(key(class)).or_insert_with(|| Rc::new(methods_by_name(class))))
+    }
+}
+
+fn methods_by_name(class: &SyntaxNode) -> Methods<'_> {
+    let mut found = Methods::new();
+    for function in own_scope(class, &["funcdef"]) {
+        if let Some(name) = defined_name(function) {
+            found.entry(name).or_default().push(function);
+        }
+    }
+    found
 }
 
 fn key(node: &SyntaxNode) -> usize {
@@ -63,7 +88,7 @@ fn key(node: &SyntaxNode) -> usize {
 
 impl<'t> FileNames<'t> {
     pub(super) fn new(root: &'t SyntaxNode) -> Self {
-        Self { root, scopes: RefCell::default(), classes: OnceCell::new(), lineages: RefCell::default() }
+        Self { root, scopes: RefCell::default(), classes: OnceCell::new(), lineages: RefCell::default(), methods: ClassMethods::default() }
     }
 
     fn scope(&self, scope: &'t SyntaxNode) -> Rc<ScopeNames<'t>> {
@@ -315,7 +340,8 @@ pub(super) fn base_names(class: &SyntaxNode) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::base_names;
+    use super::{ClassMethods, base_names};
+    use std::rc::Rc;
     use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
     fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
@@ -389,5 +415,12 @@ mod tests {
             class.children.push(part);
         }
         assert!(base_names(&class).is_empty());
+    }
+
+    #[test]
+    fn the_methods_of_a_class_are_read_once_however_many_methods_ask_for_them() {
+        let class = node("classdef", Vec::new());
+        let methods = ClassMethods::default();
+        assert!(Rc::ptr_eq(&methods.of(&class), &methods.of(&class)));
     }
 }

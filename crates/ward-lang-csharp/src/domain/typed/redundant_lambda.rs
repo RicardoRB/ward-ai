@@ -9,7 +9,7 @@
 //! the method group needs no conversion. Where any of this is unknown, nothing is reported.
 
 use super::library::{call_parts, core, positional, type_of};
-use super::redundant_lambda_callee::{Callee, method_fits, stable_delegate, written_as};
+use super::redundant_lambda_callee::{Callee, Known, Written, method_fits, stable_delegate, written_as};
 use super::redundant_lambda_constructor::{creation, creation_target, initializer_target};
 use super::tree::{TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, name_text, text};
@@ -54,12 +54,17 @@ pub(super) struct Target {
 }
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    let (written, known) = (Written::default(), Known::default());
     let declared = type_declarations(root);
     let mut targets = Vec::new();
     collect(root, &Ctx { types, declared: &declared }, &mut targets);
     targets
         .into_iter()
-        .filter(|(lambda, target)| replaceable(lambda, target, types, &declared))
+        .filter(|(lambda, target)| {
+            let Some((callee_node, name)) = forwarded_call(lambda) else { return false };
+            let callee = Callee { name: &name, lambda: lambda.span, declared: &declared, written: &written, known: &known };
+            replaceable(&callee, callee_node, target, types)
+        })
         .map(|(lambda, _)| lambda.span)
         .collect()
 }
@@ -69,15 +74,13 @@ pub(super) struct Ctx<'c, 'a> {
     pub declared: &'c [TypeDecl<'a>],
 }
 
-fn replaceable(lambda: &SyntaxNode, target: &Target, types: &UnitTypeFacts, declared: &[TypeDecl<'_>]) -> bool {
-    let Some((callee_node, name)) = forwarded_call(lambda) else { return false };
-    let callee = Callee { name: &name, lambda: lambda.span, declared };
+fn replaceable<'a>(callee: &Callee<'_, 'a>, callee_node: &SyntaxNode, target: &Target, types: &'a UnitTypeFacts) -> bool {
     let value = type_of(types, callee_node);
-    let same = value.is_some_and(|value| same_delegate(value, target)) || target.written.as_ref().is_some_and(|written| written_as(&callee, written));
+    let same = value.is_some_and(|value| same_delegate(value, target)) || target.written.as_ref().is_some_and(|written| written_as(callee, written));
     if same {
-        return stable_delegate(&callee);
+        return stable_delegate(callee);
     }
-    value.is_none() && target.signature.as_ref().is_some_and(|signature| method_fits(&callee, signature, types))
+    value.is_none() && target.signature.as_ref().is_some_and(|signature| method_fits(callee, signature, types))
 }
 
 /// The callee and its name of `x => F(x)`: one untyped parameter handed on unchanged.
