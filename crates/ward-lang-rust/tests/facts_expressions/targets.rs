@@ -204,7 +204,7 @@ fn a_use_in_test_code_is_no_use_of_code_that_is_shipped() {
     let user = "fn t() { super::helper(); let _ = super::LIMIT; let _ = super::Held; assert_eq!(super::LIMIT, 1); }\n";
     let shapes = [
         format!("{items}#[cfg(test)]\nmod tests {{\n    #[test]\n    {user}}}\n"),
-        format!("{items}#[cfg(all(test, not(windows)))]\nmod tests {{\n    {user}}}\n"),
+        format!("{items}#[cfg(all(test, not(target_os = \"none\")))]\nmod tests {{\n    {user}}}\n"),
         format!("{items}#[cfg_attr(test, cfg(test))]\nmod tests {{\n    {user}}}\n"),
         format!("{items}mod tests {{\n    #![cfg(test)]\n    {user}}}\n"),
         format!("{items}mod tests {{\n    #[test]\n    {user}}}\n"),

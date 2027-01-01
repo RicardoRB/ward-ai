@@ -31,7 +31,7 @@ fn a_file_no_crate_takes_in_has_no_facts() {
 #[test]
 fn a_file_of_another_package_taken_in_by_path_has_facts() {
     assert!(taken_by_the_first("#[path = \"../../bb/src/shared.rs\"]\nmod shared;\n"));
-    assert!(taken_by_the_first("#[cfg_attr(unix, path = \"../../bb/src/shared.rs\")]\nmod shared;\n"));
+    assert!(taken_by_the_first("#[cfg_attr(any(unix, windows), path = \"../../bb/src/shared.rs\")]\nmod shared;\n"));
     assert!(taken_by_the_first("#[path = \"../../bb/src\"]\nmod inner { mod shared; }\n"));
     assert!(taken_by_the_first("mod inner { #[path = \"../../../bb/src/shared.rs\"] mod shared; }\n"));
 }

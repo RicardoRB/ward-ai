@@ -62,8 +62,8 @@ const REPO: &str = "src/main/java/lib/Repo.java";
 const RES: &str = "src/main/java/lib/Res.java";
 const TOOLS: &str = "src/main/java/lib/Tools.java";
 const COPY: &str = "src/main/java/other/Copy.java";
-const CALLER: &str = "src/main/java/nul/Caller.java";
-const INFO: &str = "src/main/java/nul/package-info.java";
+const CALLER: &str = "src/main/java/nulls/Caller.java";
+const INFO: &str = "src/main/java/nulls/package-info.java";
 
 const USE_TEXT: &str = "package shop;\n\nimport lib.*;\n\npublic class Use {\n    void run(Repo repo) {\n        Res res = new Res();\n        repo.save();\n    }\n}\n";
 const HOLDER_TEXT: &str = "package shop;\n\nimport lib.*;\n\npublic class Holder {\n    Res held;\n}\n";
@@ -79,10 +79,10 @@ const RES_GONE: &str = "package lib;\n\nclass Spare {\n}\n";
 const TOOLS_TEXT: &str = "package lib;\n\nclass Tools {\n}\n";
 const TOOLS_WITH_RES: &str = "package lib;\n\nclass Tools {\n}\n\nclass Res implements java.io.Closeable {\n    public void close() {\n    }\n}\n";
 const TOOLS_WITH_PLAIN_RES: &str = "package lib;\n\nclass Tools {\n}\n\nclass Res {\n}\n";
-const CALLER_TEXT: &str = "package nul;\n\nclass Caller {\n    int run() {\n        return length(null);\n    }\n\n    int length(String text) {\n        return text.length();\n    }\n}\n";
-const INFO_TEXT: &str = "package nul;\n";
-const INFO_MARKED: &str = "@org.jspecify.annotations.NullMarked\npackage nul;\n";
-const INFO_UNMARKED: &str = "// no default\npackage nul;\n";
+const CALLER_TEXT: &str = "package nulls;\n\nclass Caller {\n    int run() {\n        return length(null);\n    }\n\n    int length(String text) {\n        return text.length();\n    }\n}\n";
+const INFO_TEXT: &str = "package nulls;\n";
+const INFO_MARKED: &str = "@org.jspecify.annotations.NullMarked\npackage nulls;\n";
+const INFO_UNMARKED: &str = "// no default\npackage nulls;\n";
 
 // The Kotlin project.
 const KUSE: &str = "src/main/kotlin/shop/Use.kt";
