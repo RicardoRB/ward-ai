@@ -1,19 +1,5 @@
 # The python rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
 # One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
-# #1218: libraries report these where the shape is fixed by an interface, a protocol or a project convention, below the minimum of their preset
-ward:python/variable-declaration-usage-distance
-ward:python/first-word-uncapitalized
-ward:python/while-used
-ward:python/type-check-without-type-error
-ward:python/misplaced-bare-raise
-ward:python/private-member-access
-ward:python/zip-without-explicit-strict
-ward:python/unused-async
-ward:python/math-constant
-ward:python/try-except-in-loop
-ward:python/unused-method
-ward:python/float-equality-comparison
-ward:python/unused-argument
 # incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
 ward:python/incorrect-blank-line-before-class
 # the import and API rules of a project list its own modules and calls, so none is on until a ward-rules.toml gives the list
@@ -23,7 +9,7 @@ ward:python/banned-import-from
 ward:python/banned-module-level-imports
 ward:python/illegal-import
 ward:python/missing-required-import
-# unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
+# one rule for each kind of callable; unused-argument, opt-in too, reports only the arguments of undecorated functions outside a class
 ward:python/unused-function-argument
 ward:python/unused-method-argument
 ward:python/unused-class-method-argument
@@ -37,13 +23,40 @@ ward:python/airflow3-suggested-to-move-to-provider
 ward:python/airflow3-suggested-update
 # taste: restricts a pattern that pytest allows, a mock target style, and a compile used once (#1222)
 ward:python/pytest-fixture-autouse
-# the taint cannot see that a query string method percent-encodes its text, so a preset would report an encoded value (#1235)
-ward:python/html-injection
 ward:python/shared-clock-mock
 ward:python/unnecessary-regular-expression-compile
-# #1233: these need the project's own module index and report where a project's import style or its annotation handling is a convention, so a project turns them on by naming them
-ward:python/custom-import-order
-ward:python/typing-only-first-party-import
-ward:python/typing-only-third-party-import
 # consider-ternary-expression asks for the conditional expression this rule forbids
 ward:python/avoid-inline-conditionals
+# opt-in (#1375): fixed: a urlencode() with no argument cleans the object it is called on; the one labelled finding, which was wrong, is gone and the corpora have no finding left, so no precision can be shown
+ward:python/html-injection
+# opt-in (#1375): fixed: nothing is reported under a target version before 3.10, nor for zip over an endless iterator of itertools; no corpus project is measured, as none declares 3.10 (9 findings without the version condition, not labelled), so no precision can be shown
+ward:python/zip-without-explicit-strict
+# opt-in (#1375): fixed: an object of the enclosing class (built from it, annotated with it or tested with isinstance) and _get_current_object are not reported; 36 of 48 labelled findings right (75 %); wrong: the documented _state and _name_ attributes and a marker set on a function
+ward:python/private-member-access
+# opt-in (#1375): fixed: a bare raise under a test of sys.exc_info() or sys.exception() is not reported; 0 of 1 labelled findings right: a helper that raises again the exception its caller handles
+ward:python/misplaced-bare-raise
+# opt-in (#1375): fixed: a docstring that opens with an assignment is not reported; 5 of 6 labelled findings right (83 %); wrong: a first line that is a command
+ward:python/first-word-uncapitalized
+# opt-in (#1375): fixed: reported only when every handler ends in break, return or raise, and not from a target version of 3.11 on; 11 of 11 labelled findings right, too few to show a precision
+ward:python/try-except-in-loop
+# opt-in (#1375): fixed: a test for a sentinel of the file is not reported; 8 findings left, whose labels disagree: the first review held all 8 right, a second one only 1, since six ask whether an object is synchronous or asynchronous and one checks parsed syntax; until that is settled no precision can be shown
+ward:python/type-check-without-type-error
+# blocked (#1375): needs whether any file passes the function as a value, and whether a fixture is requested only for its effect, since the caller then fixes the parameters; 29 of 40 labelled findings right
+ward:python/unused-argument
+# blocked (#1375): needs whether a caller awaits the function: passed as a value in any file, or the method of an interface that a class follows without naming it; 0 of 9 labelled findings right
+ward:python/unused-async
+# blocked (#1375): needs whether a method is public API of a package the project distributes, which a caller outside the project uses; 2 of 3 labelled findings right
+ward:python/unused-method
+# opt-in for good (#1375): a distance limit is a style choice, and whether a statement may move past others depends on their effects (a saved state, a timer); 36 of 40 labelled findings right
+ward:python/variable-declaration-usage-distance
+# opt-in for good (#1375): a taste: a while over a changing state has no for form; 22 of 35 labelled findings right
+ward:python/while-used
+# opt-in for good (#1375): whether a number means pi or is sample data is intent; 0 of 3 labelled findings right
+ward:python/math-constant
+# opt-in for good (#1375): whether a float went through arithmetic is not visible at the comparison; 0 of 1 labelled finding right, too few for a precision
+ward:python/float-equality-comparison
+# opt-in for good (#1375): the module index it lacked exists; blank lines between import sections and order within one are a project's style; no labelled findings on the corpora
+ward:python/custom-import-order
+# opt-in for good (#1375): the module index they lacked exists; moving an import under TYPE_CHECKING is a project's convention; no labelled findings on the corpora
+ward:python/typing-only-first-party-import
+ward:python/typing-only-third-party-import

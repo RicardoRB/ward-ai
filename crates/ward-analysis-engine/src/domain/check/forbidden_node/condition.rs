@@ -1,7 +1,8 @@
 //! [`Condition`]: what else a node must have to be reported, and the dispatch over its families.
 use super::super::shape::Shape;
 use super::super::walk::Visit;
-use super::position::Position;
+use super::position::{AncestorAnswers, Position};
+use super::scope::ScopeNodes;
 use crate::domain::regex::JavaRegex;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,6 +18,10 @@ pub struct ScopeFilter {
     /// scope shapes repeat (`scope-binding-shape`); with no such ancestor, `not-scope-shape` does
     /// not apply.
     pub binding_shapes: Vec<Shape>,
+    /// Shapes that say where a name is declared (`scope-declaration-shape`). The scope of the scope
+    /// shapes is then the nearest ancestor of `kinds` that has one, and with no such ancestor
+    /// `not-scope-shape` does not apply.
+    pub declaring_shapes: Vec<Shape>,
     /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
     pub shape_for: BTreeSet<String>,
     /// The kinds of node that form the scope of the scope shapes and scope texts; empty means the
@@ -111,13 +116,13 @@ impl Condition {
         }
     }
 
-    pub(super) fn holds(&self, visit: &Visit<'_>, root_clear: Option<bool>) -> bool {
+    pub(super) fn holds<'a>(&self, visit: &Visit<'a>, root_clear: Option<bool>, nodes: &ScopeNodes<'a>, answers: &AncestorAnswers) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.
         self.structure_ok(visit, root_clear)
             && self.own_text_ok(visit)
-            && self.surrounding_text_ok(visit)
-            && self.position.holds(visit, &self.bound_by_shape(visit))
+            && self.surrounding_text_ok(visit, nodes)
+            && self.position.holds(visit, &self.bound_by_shape(visit), answers)
     }
 
     /// The `$name` captures of the shape that matched the node, which the ancestor shapes repeat (#1031).

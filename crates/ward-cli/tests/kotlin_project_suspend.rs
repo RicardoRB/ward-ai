@@ -26,7 +26,7 @@ fn sources(directory: &Path, prefix: &str, units: &mut Vec<SourceUnit>) {
             sources(&entry.path(), &format!("{name}/"), units);
         } else {
             let text = fs::read_to_string(entry.path()).expect("fixture source");
-            units.push(SourceUnit::new(&name, AnalysisLanguage::Kotlin, &text).expect("unit"));
+            units.push(SourceUnit::new(&name, AnalysisLanguage::Kotlin, text).expect("unit"));
         }
     }
 }
@@ -37,7 +37,7 @@ fn findings(name: &str) -> Vec<String> {
     let toolkit = bundled_toolkit();
     let rules: Vec<_> = toolkit.catalog.iter().filter(|rule| rule.id() == RULE).cloned().collect();
     assert_eq!(rules.len(), 1, "the rule is in the catalog");
-    let typed = JvmTypeFactsAdapters.for_project(&project(name));
+    let typed = JvmTypeFactsAdapters::default().for_project(&project(name));
     let frontends: Vec<_> = toolkit
         .frontends
         .iter()
@@ -46,7 +46,7 @@ fn findings(name: &str) -> Vec<String> {
             None => support.clone(),
         })
         .collect();
-    let result = toolkit.engine.clone().run(&units, &frontends, &rules);
+    let result = toolkit.engine.run(&units, &frontends, &rules);
     result
         .findings()
         .iter()

@@ -58,6 +58,7 @@ ward:rust/bool-to-int-with-if | tokio/tokio-stream/src/stream_ext/chunks_timeout
 ward:rust/bool-to-int-with-if | tokio/tokio-stream/src/stream_ext/peekable.rs:79 | tp | peek_len = if peek.is_some() {1} else {0} is a bool-to-usize conversion
 ward:rust/boolean-flag-parameter | fd/src/exec/command.rs:62 | tp | public function of 35 body lines; enable_output_buffering is only ever used as an if condition
 ward:rust/boolean-flag-parameter | ripgrep/crates/ignore/src/types.rs:264 | tp | public method of 35 body lines; is_dir is only read in one early-return if condition (borderline: a guard rather than a two-way branch, but matches the rule's definition)
+ward:rust/branches-sharing-code | ripgrep/crates/core/flags/doc/help.rs:200 | tp | both branches end with the same `new = textwrap::indent(&new, &indent);`, which reads nothing that a branch binds
 ward:rust/collapsible-else-if | ripgrep/crates/printer/src/standard.rs:1329 | tp | the else block of the if holds only another if/else, so it can be written as else if
 ward:rust/collapsible-else-if | ripgrep/crates/printer/src/standard.rs:930 | tp | the else block of the if holds only another if/else, so it can be written as else if
 ward:rust/collapsible-if | ripgrep/crates/globset/src/glob.rs:919 | tp | outer if has no else and its only statement is an inner if with no else; the conditions can be joined with &&
@@ -142,7 +143,6 @@ ward:rust/expect-used | tokio/tokio/src/sync/barrier.rs:172 | tp | expect on sen
 ward:rust/expect-used | tokio/tokio/src/sync/broadcast.rs:965 | tp | expect on checked_add for the receiver count; panics on overflow
 ward:rust/expect-used | tokio/tokio/src/time/interval.rs:121 | tp | expect on the optional location under cfg tracing; panics if absent
 ward:rust/expect-used | tokio/tokio/src/time/sleep.rs:255 | tp | expect on the optional location under cfg tracing; panics if absent
-ward:rust/explicit-outlives-requirements | ripgrep/crates/searcher/src/searcher/core.rs:21 | fp | M is stored by value in a field, so M: 's is not inferred from any field and the explicit bound is required
 ward:rust/file-length | ripgrep/crates/core/flags/hiargs.rs:5 | tp | file has 1476 counted lines from its first token to its last, over the limit of 1000 (physical file is at least that long)
 ward:rust/file-length | ripgrep/crates/ignore/src/dir.rs:16 | tp | file has 1593 counted lines from its first token to its last, over the limit of 1000 (physical file is at least that long)
 ward:rust/file-length | ripgrep/crates/matcher/src/lib.rs:37 | tp | file has 1343 counted lines from its first token to its last, over the limit of 1000 (physical file is at least that long)
@@ -167,21 +167,7 @@ ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:357 | tp | tokens.get(0
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:467 | tp | tokens.get(0)? on a Vec of tokens can be first()
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:514 | tp | tokens.get(0)? on a Vec of tokens can be first()
 ward:rust/get-first | ripgrep/crates/searcher/src/line_buffer.rs:546 | tp | bytes.get(0) on a byte slice can be first()
-ward:rust/get-unwrap | ripgrep/crates/globset/src/lib.rs:1091 | fp | get_mut on a HashMap value that is then pushed to; HashMap has no IndexMut, so indexing cannot replace it
 ward:rust/get-unwrap | ripgrep/crates/ignore/src/types.rs:470 | tp | types.get(name).unwrap() on a HashMap with a &String key; types[name] indexes the same way
-ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:398 | fp | get is the Captures trait method returning a Match, there is no Index to use
-ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:840 | fp | get is the Captures trait method, not a slice or map lookup
-ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:961 | fp | get is the Captures trait method, not a slice or map lookup
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:103 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:104 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:105 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:118 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:119 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:120 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:138 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:139 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:140 | fp | get is the Captures trait method on the matcher's captures, not indexable
-ward:rust/get-unwrap | ripgrep/crates/printer/src/util.rs:572 | fp | get is the Captures trait method on the matcher's captures, not indexable
 ward:rust/get-unwrap | tokio/tokio/tests/fs_uring.rs:111 | tp | paths is a Vec<PathBuf>, so paths[i % NUM_FILES] replaces get().unwrap()
 ward:rust/get-unwrap | tokio/tokio/tests/fs_uring_read.rs:113 | tp | paths is a Vec<PathBuf>, so indexing replaces get().unwrap()
 ward:rust/get-unwrap | tokio/tokio/tests/fs_uring_statx.rs:114 | tp | paths is a Vec<PathBuf>, so indexing replaces get().unwrap()
@@ -277,12 +263,6 @@ ward:rust/items-after-statements | tokio/benches/sync_notify.rs:33 | tp | a cons
 ward:rust/items-after-statements | tokio/benches/sync_notify.rs:64 | tp | a const item follows a for loop statement and let statements in the same block; the loop is not a macro call
 ward:rust/items-after-statements | tokio/benches/sync_rwlock.rs:62 | tp | an async fn item is declared after a let statement ending in a semicolon
 ward:rust/items-after-statements | tokio/tokio-util/tests/framed_read.rs:230 | tp | a struct item follows let statements and a semicolon-terminated call statement; the one before it is not a brace macro call
-ward:rust/iter-count | ripgrep/crates/globset/benches/bench.rs:112 | tp | GlobSet::matches returns Vec<usize>, so `.iter().count()` is `.len()`
-ward:rust/iter-count | tokio/tokio-macros/src/select.rs:9 | fp | receiver is a proc_macro TokenStream, which has no len(); counting is the only way
-ward:rust/iter-count | tokio/tokio/src/runtime/io/driver.rs:396 | fp | mio::Events offers iter() but no len(), so count() is needed
-ward:rust/iter-count | tokio/tokio/src/runtime/io/driver.rs:400 | fp | mio::Events offers iter() but no len(), so count() is needed
-ward:rust/iter-count | tokio/tokio/tests/dump.rs:338 | fp | tokio's dump Tasks has only iter(), no len(), so count() is needed
-ward:rust/iter-count | tokio/tokio/tests/dump.rs:369 | fp | same dump Tasks receiver with no len()
 ward:rust/iter-nth-zero | ripgrep/crates/ignore/src/gitignore.rs:484 | tp | `line.chars().nth(0)` on a &str is `.next()`
 ward:rust/let-and-return | ripgrep/crates/regex/src/config.rs:171 | tp | location: the then-branch ends with `let hir = Hir::alternation(alts); hir`, flagged line is the block's first statement
 ward:rust/let-and-return | ripgrep/crates/searcher/src/searcher/core.rs:198 | tp | location: block ends with `let consumed = max(..); consumed`
@@ -409,10 +389,8 @@ ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:290 | tp | `pu
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:296 | tp | `pub(self) fn process_at_time` is just a private fn
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:380 | tp | `pub(self) unsafe fn clear_entry` is just a private fn
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:400 | tp | `pub(self) unsafe fn reregister` is just a private fn
-ward:rust/needless-range-loop | ripgrep/crates/globset/src/pathutil.rs:70 | fp | the body writes through `path.to_mut()[i]` on a Cow while reading `path[i]`, so iterating the items would conflict with the borrow
 ward:rust/needless-range-loop | tokio/tokio-stream/src/stream_map.rs:476 | tp | index used to read `entries[i]` and then swap_remove(i) before returning, so `iter().enumerate()` fits (returning right after keeps the borrow valid)
 ward:rust/needless-range-loop | tokio/tokio-test/src/io.rs:263 | tp | `self.actions[i]` is matched and mutated with `ref mut` while only self.name is read besides, `iter_mut().enumerate()` fits
-ward:rust/needless-range-loop | tokio/tokio-util/tests/sync_cancellation_token.rs:286 | fp | the body assigns `child_tokens[i]` and also `child_tokens[len - 1 - i]`, a mirrored write that item iteration cannot express
 ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:224 | tp | `histogram.buckets[i].store(self.buckets[i])` reads and stores by the same index over two slices; zip/enumerate fits
 ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:448 | tp | test loop indexes `h.buckets[i]` and `b.buckets[i]` only to compare, zip fits
 ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:454 | tp | same index-only comparison loop over the buckets
@@ -426,7 +404,6 @@ ward:rust/needless-range-loop | tokio/tokio/src/runtime/scheduler/multi_thread/i
 ward:rust/needless-return | ripgrep/crates/cli/src/decompress.rs:487 | tp | final statement of the fn is `return Err(..);`, the return is needless
 ward:rust/needless-return | tokio/tests-build/tests/fail/macros_type_mismatch.rs:10 | tp | `return Ok(());` as the last statement of the fn; the keyword adds nothing (it is a compile-fail fixture but the claim holds)
 ward:rust/needless-return | tokio/tests-build/tests/pass/macros_main_return.rs:5 | tp | `return Ok(());` as the last statement of the fn
-ward:rust/ok-expect | tokio/tokio-stream/src/stream_ext/collect.rs:316 | fp | the error type E is an unconstrained type parameter without Debug, so `expect` on the Result itself would not compile; ok() is needed
 ward:rust/panic | ripgrep/crates/ignore/src/dir.rs:206 | tp | panic! in a branch reached only when the matcher is not root, so a caller bug aborts instead of returning an error; the macro the rule names
 ward:rust/panic | ripgrep/crates/matcher/src/lib.rs:507 | tp | panic! in the Display impl of the uninhabited-by-design NoError type; still a panic! call the rule reports
 ward:rust/panic | tokio/stress-test/examples/simple_echo_tcp.rs:54 | tp | panic! on a closed channel in a stress-test example; the call is what the rule reports
@@ -542,7 +519,6 @@ ward:rust/search-is-some | ripgrep/crates/regex/src/strip.rs:64 | tp | lit.iter(
 ward:rust/seek-from-current | tokio/tokio/tests/io_buf_reader.rs:252 | tp | seek(SeekFrom::Current(0)) is stream_position(), which tokio's AsyncSeekExt provides; the test asserts on seek on purpose but the call still has the shape the rule names
 ward:rust/seek-from-current | tokio/tokio/tests/io_buf_writer.rs:149 | tp | w.seek(SeekFrom::Current(0)) on a tokio BufWriter is stream_position(), available on AsyncSeekExt
 ward:rust/seek-from-current | tokio/tokio/tests/io_buf_writer.rs:281 | tp | w.seek(SeekFrom::Current(0)) on a tokio BufWriter is stream_position(), available on AsyncSeekExt
-ward:rust/seek-to-start-instead-of-rewind | tokio/tokio-util/tests/compat.rs:40 | fp | file is a futures_util AsyncSeekExt (SeekFrom is futures_io's), and that trait has no rewind method, only seek, so the suggested change does not exist
 ward:rust/seek-to-start-instead-of-rewind | tokio/tokio/src/fs/file/tests.rs:699 | tp | seek(SeekFrom::Start(0)) on a tokio File through AsyncSeekExt, which has rewind(); the test targets seek-while-pending but the call has the named shape
 ward:rust/seek-to-start-instead-of-rewind | tokio/tokio/src/fs/file/tests.rs:731 | tp | seek(SeekFrom::Start(0)) on a tokio File through AsyncSeekExt, which has rewind(); the test targets seek-while-pending but the call has the named shape
 ward:rust/seek-to-start-instead-of-rewind | tokio/tokio/tests/fs_file.rs:144 | tp | seek(SeekFrom::Start(0)) on a tokio File with AsyncSeekExt in scope; rewind() does the same
@@ -624,12 +600,6 @@ ward:rust/struct-excessive-bools | tokio/tokio/src/net/windows/named_pipe.rs:174
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/builder.rs:55 | tp | 9 bool fields, no derive of Parser or Args; independent option flags rather than one state, but the rule counts fields only
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/driver.rs:37 | tp | exactly 4 bool fields, no derive of Parser or Args; independent option flags rather than one state, but the rule counts fields only
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:114 | tp | 5 bool fields, one cfg-gated field between them does not matter, no derive of Parser or Args; independent option flags rather than one state, but the rule counts fields only
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:436 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:461 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:485 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:509 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:534 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
-ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:583 | tp | /// #[test] inside a doctest: the example gets a test attribute that never runs (no_run block in tokio-macros docs)
 ward:rust/too-many-fields | fd/src/cli.rs:39 | tp | struct declares 58 fields by my count, over the limit of 25
 ward:rust/too-many-fields | fd/src/config.rs:14 | tp | struct declares 35 fields by my count, over the limit of 25
 ward:rust/too-many-fields | ripgrep/crates/core/flags/hiargs.rs:36 | tp | struct declares 69 fields by my count, over the limit of 25
@@ -818,7 +788,6 @@ ward:rust/upper-case-acronyms | ripgrep/crates/matcher/src/lib.rs:205 | tp | enu
 ward:rust/upper-case-acronyms | ripgrep/crates/printer/src/json.rs:487 | tp | struct JSON is all capitals
 ward:rust/upper-case-acronyms | ripgrep/crates/searcher/src/sink.rs:540 | tp | struct UTF8 is all capitals plus a digit
 ward:rust/useless-format | ripgrep/crates/searcher/examples/search-stdin.rs:21 | tp | format! with only a literal and no arguments; a plain to_string or String::from would do
-ward:rust/while-let-on-iterator | ripgrep/crates/printer/src/jsont.rs:237 | fp | the iterator is used again after the loop for it.remainder(), which a for loop would consume
 ward:rust/wildcard-imports | tokio/tokio/src/net/windows/named_pipe.rs:43 | tp | use self::doc::* glob import of a child module in non-test code
 ward:rust/wildcard-imports | tokio/tokio/src/process/mod.rs:1664 | tp | use super::* glob import in a non-test cfg module
 ward:rust/wildcard-imports | tokio/tokio/src/sync/oneshot.rs:384 | tp | use self::error::* glob import of a child module in non-test code
@@ -869,7 +838,6 @@ ward:rust/unreadable-literal | zoxide/src/db/mod.rs:373 | tp | 946684800 is a ni
 ward:rust/unreadable-literal | zoxide/src/db/mod.rs:398 | tp | 946684800 is a nine-digit literal without separators
 ward:rust/unreadable-literal | zoxide/src/db/mod.rs:419 | tp | 946684800 is a nine-digit literal without separators
 ward:rust/wildcard-imports | fd/src/regex_helper.rs:60 | tp | use regex_syntax::hir::* glob import inside a function
-ward:rust/as-ptr-cast-mut | tokio/tokio/src/signal/reusable_box.rs:90 | fp | NonNull::as_ptr already yields *mut F, the cast to *mut F is a no-op and not a shared-borrow pointer made mutable
 ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_async_fd.rs:905 | tp | as_ptr of a shared slice cast to *mut c_void for an iovec; writes through it would be UB
 ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_poll_aio.rs:294 | tp | as_ptr of a shared constant buffer cast to *mut for aio_buf; the const-to-mut cast is what the rule flags
 ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_poll_aio.rs:315 | tp | as_ptr of a shared constant buffer cast to *mut for aio_buf; same shape as the other site
@@ -895,10 +863,6 @@ ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_semaphore.rs:190 
 ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_semaphore.rs:416 | tp | assert!(..blocking_acquire_owned().is_err()) on a Result in a test
 ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_set_once.rs:49 | tp | assert!(prev.is_ok()) on a Result in a test
 ward:rust/assign-op-pattern | ripgrep/crates/globset/src/fnv.rs:26 | tp | self.0 = self.0 ^ x on a u64 can be written self.0 ^= x
-ward:rust/assign-op-pattern | tokio/tokio/src/io/async_fd.rs:1098 | fp | Ready implements Sub but not SubAssign, so the -= form would not compile
-ward:rust/assign-op-pattern | tokio/tokio/src/io/async_fd.rs:1326 | fp | Ready implements Sub but not SubAssign, so the -= form would not compile
-ward:rust/assigning-clones | ripgrep/crates/ignore/src/walk.rs:1155 | fp | Ignore derives Clone, so clone_from is the default and reuses nothing
-ward:rust/assigning-clones | ripgrep/crates/searcher/src/searcher/mod.rs:799 | fp | BinaryDetection derives Clone, so clone_from is the default and reuses nothing
 ward:rust/borrow-as-ptr | tokio/tokio/src/net/unix/ucred.rs:131 | tp | &mut ucred as *mut _ creates a reference first; &raw mut ucred avoids it
 ward:rust/borrow-as-ptr | tokio/tokio/src/net/unix/ucred.rs:177 | tp | &mut unpcbid as *mut _ creates a reference first; &raw mut avoids it
 ward:rust/borrow-as-ptr | tokio/tokio/tests/io_async_fd.rs:848 | tp | &options as *const _ makes a reference then casts; &raw const options avoids it
@@ -1006,30 +970,28 @@ ward:rust/explicit-into-iter-loop | tokio/tokio/src/sync/tests/loom_semaphore_ba
 ward:rust/explicit-into-iter-loop | tokio/tokio/tests/task_join_set.rs:236 | tp | for loop over res.into_iter() on a Vec; the call is redundant
 ward:rust/explicit-iter-loop | fd/src/exec/command.rs:46 | tp | for loop over self.outputs.iter() on a Vec; &self.outputs iterates the same
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7658 | tp | for flag in FLAGS.iter() over a static slice; for flag in FLAGS works
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7699 | tp | FLAGS is a constant slice reference, so the loop can take FLAGS itself instead of calling iter
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7716 | tp | FLAGS is a constant slice reference, so the loop can take FLAGS itself instead of calling iter
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7749 | tp | for flag in FLAGS.iter() over a static slice in a test
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7765 | tp | for flag in FLAGS.iter() over a static slice in a test
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/doc/help.rs:39 | tp | for loop over cats.iter() on a BTreeMap, &cats iterates the same
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/hiargs.rs:1222 | tp | for loop over low.globs.iter() on a Vec; &low.globs iterates the same
 ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/parse.rs:428 | tp | for &flag in FLAGS.iter() over a static slice; for &flag in FLAGS works
 ward:rust/explicit-iter-loop | ripgrep/crates/globset/src/glob.rs:377 | tp | for t in slice.iter() on a subslice; &self.tokens[..] iterates the same
-ward:rust/explicit-iter-loop | ripgrep/crates/globset/src/lib.rs:1008 | fp | PatternSet has an iter() method but no IntoIterator for a reference, so the loop cannot name the collection
 ward:rust/explicit-iter-loop | ripgrep/crates/ignore/src/default_types.rs:371 | tp | for loop over DEFAULT_TYPES.iter() on a static slice; the call is redundant
 ward:rust/explicit-iter-loop | ripgrep/crates/printer/src/hyperlink/mod.rs:659 | tp | for loop over parts.iter() on a Vec; &parts iterates the same
 ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/config.rs:172 | tp | for loop over patterns.iter() on a slice; the call is redundant
-ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/literal.rs:341 | fp | ClassUnicode has iter() but no IntoIterator for a reference; the loop cannot drop the call
-ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/literal.rs:367 | fp | ClassUnicode has iter() but no IntoIterator for a reference; the loop cannot drop the call
 ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/non_matching.rs:44 | tp | for &b in lit.iter() on a boxed byte slice behind a reference; the call can go on current toolchains
+ward:rust/explicit-iter-loop | tokio/examples/tinyhttp.rs:200 | tp | headers is a local array, which a loop over a reference to it walks the same way
 ward:rust/explicit-iter-loop | tokio/tokio-util/tests/mpsc.rs:40 | tp | for vi in v.iter() on a Vec; &v iterates the same
 ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/io/driver.rs:212 | tp | for event in events.iter() on mio Events, which implements IntoIterator for a reference
 ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/metrics/histogram.rs:498 | tp | for bucket in h.buckets.iter() on a boxed slice; &h.buckets iterates the same on current toolchains
 ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/metrics/histogram.rs:572 | tp | for bucket in h.buckets.iter() on a boxed slice; &h.buckets iterates the same on current toolchains
 ward:rust/explicit-iter-loop | tokio/tokio/src/util/linked_list.rs:518 | tp | for entry in entries.iter() on a slice; the call is redundant
 ward:rust/filetype-is-file | ripgrep/crates/grep/examples/simplegrep.rs:55 | tp | !dent.file_type().is_file() is true for symlinks as well as directories, so the skip is wider than a regular-file test
-ward:rust/filter-map-bool-then | tokio/tokio-stream/tests/stream_accessors.rs:73 | fp | the receiver is a tokio Stream and the test exists to exercise the FilterMap adapter's accessors, so filter-then-map would change what is tested; the rule means iterator chains
 ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:120 | tp | the first if branch and the next else-if branch both only return None
 ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:122 | tp | this else-if branch and the next one both only return None
 ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:124 | tp | this else-if branch and the following one both only return None
-ward:rust/insecure-random | zoxide/src/util.rs:208 | fp | the fastrand character only fills a temp file name that is then claimed with create_new; nothing secret depends on it
 ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:487 | tp | `io::Error::new(io::ErrorKind::Other, msg)` where `io::Error::other(msg)` is available
 ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:60 | tp | `io::Error::new(ErrorKind::Other, err)` mapping a glob error; `io::Error::other(err)` says it directly
 ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:66 | tp | same ErrorKind::Other construction in the decompression command builder
@@ -1062,14 +1024,11 @@ ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:5
 ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:57 | tp | `Some(*self).into_iter()` is std::iter::once(*self)
 ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:97 | tp | `Some(SocketAddr::from(*self)).into_iter()` is std::iter::once(..)
 ward:rust/iter-on-single-items | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump.rs:69 | tp | `[task].into_iter()` single-item array passed to push_back, once(task) states it
-ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1408 | fp | the variable is written with {:?}, which prints a string with its line breaks escaped
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:954 | un | the current directory is written with display(); a directory name with a line break is possible but the input is local
 ward:rust/log-forging | ripgrep/crates/core/flags/config.rs:47 | un | the path of the configuration file comes from an environment variable and is written with display(), so a line break in it reaches the log, but the input is local
 ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1282 | un | the prefix holds the value of an environment variable, written into the log line unescaped by the format capture, but the input is local
+ward:rust/log-forging | ripgrep/crates/ignore/src/gitignore.rs:383 | un | the path is built from an environment variable by a helper of the file and passed to add, which writes it with display(), so a line break in it reaches the log, but the input is local
 ward:rust/log-forging | tokio/examples/chat.rs:82 | tp | the address from the first command line argument is written into the log line by the format capture
-ward:rust/macro-metavars-in-unsafe | tokio/tokio-util/src/either.rs:73 | fp | all metavariables are idents ($self, $method, $args) naming the receiver, a method and arguments; no caller expression is spliced into the unsafe block
-ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/addr_of.rs:18 | fp | flagged line is an unsafe fn header; the only metavariables inside the unsafe block are ident field names in addr_of_mut
-ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/pin.rs:126 | fp | pin! rebinds ident `$x` first and only takes `&mut $x` in the unsafe block, an ident cannot carry caller code
 ward:rust/manual-assert | fd/tests/testenv/mod.rs:243 | tp | `if !output.status.success() { panic!(..) }` is assert!
 ward:rust/manual-assert | fd/tests/testenv/mod.rs:289 | tp | `if expected != actual { panic!(..) }` is assert_eq-style assertion
 ward:rust/manual-assert | fd/tests/testenv/mod.rs:298 | tp | `if status.success() { panic!(..) }` is assert!(!status.success(), ..)
@@ -1127,20 +1086,12 @@ ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:66 | tp | `asse
 ward:rust/manual-assert-eq | tokio/tokio/tests/sync_set_once.rs:127 | tp | `assert!(result_first != result_two)` compares two bools, so it is assert_ne
 ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:589 | tp | `mem::size_of::<UnsignedShort>() * 8` where UnsignedShort is an alias of u32/u16, so UnsignedShort::BITS
 ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:596 | tp | same size_of * 8 on an unsigned alias, BITS states it
-ward:rust/manual-bit-width | tokio/tokio/src/runtime/task/core.rs:592 | fp | `8 * size_of::<*const ()>()` counts words of a cache line, not bits of an unsigned integer; pointer types have no BITS
 ward:rust/manual-ilog2 | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:290 | tp | `63 - value.leading_zeros()` on a nonzero u64 (zero returns early) is value.ilog2()
-ward:rust/manual-inspect | tokio/tokio-stream/src/stream_ext/take.rs:71 | fp | the receiver of map is a Poll<Option<_>>, and Poll has no inspect method (only Option and Result do), so the map closure cannot become inspect
-ward:rust/manual-is-multiple-of | tokio/tokio-stream/tests/stream_fuse.rs:20 | fp | `val` is an i32, and is_multiple_of exists only on unsigned integers
-ward:rust/manual-is-multiple-of | tokio/tokio-stream/tests/stream_timeout.rs:10 | fp | `idx` is an i32 parameter, is_multiple_of is unsigned only
-ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_map.rs:220 | fp | the loop variable is an unconstrained integer literal (i32 by default, used with `as u64` casts), no is_multiple_of
-ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_map.rs:258 | fp | key is a reference to an i32 JoinMap key, is_multiple_of is unsigned only
-ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_queue.rs:166 | fp | `i` has no type constraint and defaults to i32 (compared with a default-typed counter), no is_multiple_of
 ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:336 | tp | `self.tick` is a u32 and global_queue_interval a u32, so `tick.is_multiple_of(interval)` applies
 ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:1092 | tp | worker tick is u32 and the interval is u32, is_multiple_of applies
 ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:811 | tp | core.tick is u32 and event_interval is u32, is_multiple_of applies
 ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/tests/queue.rs:262 | tp | `i` ranges over 0..NUM_TASKS where NUM_TASKS is usize, is_multiple_of(128) applies
 ward:rust/manual-is-multiple-of | tokio/tokio/src/task/local.rs:784 | tp | tick is a u8 and REMOTE_FIRST_INTERVAL a u8 constant, is_multiple_of applies
-ward:rust/manual-is-multiple-of | tokio/tokio/tests/task_join_set.rs:187 | fp | `i` defaults to i32 (only cast with `as u64`), no is_multiple_of
 ward:rust/manual-is-multiple-of | tokio/tokio/tests/time_interval.rs:413 | tp | `this.counter` is a u32 field, `% 4 == 0` is is_multiple_of(4)
 ward:rust/manual-noop-waker | tokio/tokio/src/future/maybe_done.rs:120 | tp | the Wake impl of DummyWaker is empty and nothing keeps its Arc, so Waker::noop() does the same
 ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:486 | tp | `if line.starts_with("!") { .. line = &line[1..]; }` is strip_prefix
@@ -1214,11 +1165,10 @@ ward:rust/new-without-default | ripgrep/crates/printer/src/path.rs:39 | tp | pub
 ward:rust/new-without-default | ripgrep/crates/printer/src/standard.rs:105 | tp | pub `StandardBuilder::new()` takes no arguments and has no Default impl
 ward:rust/new-without-default | ripgrep/crates/printer/src/summary.rs:153 | tp | pub `SummaryBuilder::new()` takes no arguments and has no Default impl
 ward:rust/new-without-default | ripgrep/crates/searcher/src/searcher/mod.rs:632 | tp | pub `Searcher::new()` takes no arguments and Searcher has no Default impl (only SearcherBuilder does)
-ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/process/windows.rs:70 | tp | Waiting holds a raw `*mut` pointer and a HANDLE yet gets `unsafe impl Send`
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:59 | tp | the impl claims Send for any T, but the buffer holds notified tasks that are Send only when T is a scheduler
 ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/runtime/task/core.rs:200 | tp | Header holds NonNull links in UnsafeCell fields and gets `unsafe impl Send`
 ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/signal/reusable_box.rs:132 | tp | ReusableBoxFuture holds a NonNull to a boxed future and gets `unsafe impl Send`
-ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/sync/mutex.rs:263 | tp | MappedMutexGuard holds raw pointers and gets `unsafe impl Send` (with a T: Send bound)
-ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/sync/mutex.rs:271 | tp | OwnedMappedMutexGuard holds raw pointers and gets `unsafe impl Send`
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/util/idle_notified_set.rs:120 | tp | the impl claims Send for any T, while the entry holds a T by value in an UnsafeCell; a safety comment argues for it, but the field is not Send
 ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/util/linked_list.rs:34 | tp | LinkedList holds `Option<NonNull<..>>` head and tail and gets `unsafe impl Send`
 ward:rust/nonnull-unchecked-on-box-ptr | tokio/tokio/src/sync/mpsc/block.rs:360 | tp | `NonNull::new_unchecked(Box::into_raw(..))` where Box::into_raw is never null, NonNull::from(Box::leak) states it
 ward:rust/op-ref | ripgrep/crates/ignore/src/pathutil.rs:126 | tp | `&path[..] == &b".."[..]` borrows both sides of == for nothing
@@ -1231,7 +1181,6 @@ ward:rust/range-plus-one | tokio/tokio/src/sync/tests/loom_notify.rs:232 | tp | 
 ward:rust/range-plus-one | tokio/tokio/src/sync/tests/loom_notify.rs:297 | tp | range 0..WAKE_LIST_SIZE + 1 feeding map, which 0..=WAKE_LIST_SIZE states directly
 ward:rust/range-plus-one | tokio/tokio/tests/rt_threaded.rs:683 | tp | for loop over 0..(BUDGET + 1), which 0..=BUDGET states directly
 ward:rust/redundant-allocation | tokio/tokio/src/sync/tests/loom_broadcast.rs:53 | tp | Arc<&'static str> in a loom test: Arc around a reference adds a pointer for no gain, so Arc<str> or the reference would do
-ward:rust/redundant-as-str | tokio/examples/tinyhttp.rs:115 | fp | k comes from http's HeaderMap iteration, so it is a &HeaderName whose own as_str is the only conversion; HeaderName has no as_bytes, so this is not a String::as_str().as_bytes() chain
 ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:233 | tp | guard ch == 'h' on a bound char can be written as the pattern Short('h')
 ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:239 | tp | guard ch == 'V' on a bound char can be written as the pattern Short('V')
 ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:246 | tp | guard name == "help" on a bound &str can be written as the pattern Long("help")
@@ -1254,7 +1203,6 @@ ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:146 | tp | builder-
 ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:155 | tp | builder-style with_exists(mut self, ..) -> Self on StreamOptions, no must_use
 ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:160 | tp | builder-style with_resolve_symlinks(mut self, ..) -> Self on StreamOptions, no must_use
 ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:165 | tp | builder-style with_base_dir(mut self, ..) -> Self on StreamOptions, no must_use
-ward:rust/set-contains-or-insert | ripgrep/crates/core/flags/hiargs.rs:1020 | tp | if !seen.contains(&pat) { seen.insert(pat.clone()); .. } is if seen.insert(pat.clone()), since insert reports newness
 ward:rust/should-implement-trait | tokio/tokio/src/io/interest.rs:166 | tp | location: finding starts at the #[must_use] attribute line of the associated item; the method is pub const fn add(self, other) -> Interest, the name and shape of std::ops::Add (an inherent const fn is deliberate for const contexts, but the rule's claim holds)
 ward:rust/single-char-pattern | ripgrep/crates/core/flags/complete/fish.rs:23 | tp | replace("'", ..) with a one-char string; a char pattern works
 ward:rust/single-char-pattern | ripgrep/crates/core/flags/complete/powershell.rs:46 | tp | replace("'", ..) with a one-char string; a char pattern works
@@ -1306,15 +1254,6 @@ ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:766 | tp 
 ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:786 | tp | where clause bounds F twice in separate items (F: Future<..>, F: Send + 'static); one item joined with + says the same
 ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:812 | tp | where clause bounds F twice in separate items (F: Future<..>, F: Send + 'static); one item joined with + says the same
 ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:830 | tp | where clause bounds F twice in separate items (F: Future<..>, F: Send + 'static); one item joined with + says the same
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:288 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:382 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:408 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:446 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:467 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:810 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:840 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:870 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
-ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:874 | fp | Box<Core> is the runtime's scheduler core, a large struct (queues, driver, metrics) stored and passed as a Box between park/run steps; the rule's own message excepts large types, and returning Core would move it by value and re-box it
 ward:rust/unnecessary-filter-map | tokio/tokio-stream/tests/stream_fused.rs:93 | tp | filter_map(|x| Some(x * 10)) always yields Some, so map does the same; the test exists for filter_map's fused behavior, but the call has the flagged shape
 ward:rust/unnecessary-map-or | ripgrep/crates/core/haystack.rs:158 | tp | Option<FileType>.map_or(false, ..) is is_some_and
 ward:rust/unnecessary-map-or | ripgrep/crates/ignore/src/dir.rs:1062 | tp | Option<FileType>.map_or(false, ..) is is_some_and
@@ -1334,59 +1273,40 @@ ward:rust/unnecessary-map-or | ripgrep/crates/searcher/src/searcher/core.rs:711 
 ward:rust/unnecessary-map-or | ripgrep/tests/util.rs:509 | tp | Option<String>.map_or(false, ..) is is_some_and
 ward:rust/unnecessary-map-or | tokio/tokio/src/task/local.rs:1269 | fp | thread_id() returns Result<ThreadId, AccessError>, and Result::map_or(true, ..) has no is_none_or form (an Err must count as true); the existing MSRV reason is wrong, tokio's MSRV is 1.85 and already uses is_none_or elsewhere
 ward:rust/unnecessary-safety-comment | tokio/tokio/src/task/local.rs:1035 | tp | // Safety comment sits above a block that calls only safe fns (assert_called_from_owner_thread and the safe bind), so there is no unsafe for it to explain
-ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:422 | fp | the match arms return &mut builder, so without the semicolon the match would be a non-unit value in statement position; the semicolon is required
-ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:468 | fp | the match arms return &mut builder, so without the semicolon the match would be a non-unit value in statement position; the semicolon is required
-ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:474 | fp | the match arms return &mut builder, so without the semicolon the match would be a non-unit value in statement position; the semicolon is required
+ward:rust/unnecessary-semicolon | ripgrep/crates/regex/src/ban.rs:12 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
 ward:rust/unnecessary-semicolon | tokio/tests-integration/tests/process_stdio.rs:51 | tp | every arm is unit or panics, so the semicolon after the match does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio-stream/src/stream_ext/timeout.rs:50 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
 ward:rust/unnecessary-semicolon | tokio/tokio-stream/src/stream_ext/timeout_repeating.rs:37 | tp | arms are a returning block and `{}`, so the match is unit and the semicolon does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio-util/src/task/join_map.rs:402 | tp | both arms are unit blocks, so the semicolon after the match does nothing
-ward:rust/unnecessary-semicolon | tokio/tokio-util/tests/task_join_map.rs:22 | fp | the arms return the AbortHandle from spawn_local(_on), so removing the semicolon would make the loop body end in a non-unit value; the semicolon is required
-ward:rust/unnecessary-semicolon | tokio/tokio-util/tests/task_join_map.rs:46 | fp | the arms return the AbortHandle from spawn_local(_on), so removing the semicolon would make the loop body end in a non-unit value; the semicolon is required
 ward:rust/unnecessary-semicolon | tokio/tokio/src/future/maybe_done.rs:48 | tp | arms are `{}` and a return, so the match is unit and the semicolon does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/src/process/unix/pidfd_reaper.rs:106 | tp | all arms are unit blocks or returns, so the semicolon does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/runtime/driver/op.rs:184 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/runtime/io/driver/uring.rs:178 | tp | the statement ends a if let whose value is (), so the semicolon after its closing brace changes nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/src/runtime/io/driver/uring.rs:338 | tp | arms are `()`, a unit block and a panic, so the semicolon does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/src/sync/batch_semaphore.rs:420 | tp | arms are a return and an assignment, so the match is unit and the semicolon does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/src/sync/watch.rs:1199 | tp | arms are unit blocks and a diverging resume_unwind, so the semicolon does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_dir_all.rs:33 | tp | arms are assert! and println!, both unit, so the semicolon after the match does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_dir_all.rs:39 | tp | arms are assert! and println!, both unit, so the semicolon after the match does nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_file.rs:32 | tp | arms are assert! and println!, both unit, so the semicolon after the match does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_rename.rs:36 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/sync_mpsc.rs:804 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/sync_mpsc.rs:822 | tp | the statement ends a match whose value is (), so the semicolon after its closing brace changes nothing
 ward:rust/unnecessary-semicolon | tokio/tokio/tests/sync_mpsc.rs:837 | tp | arms are `{}` and panic!(), so the semicolon after the match does nothing
-ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_join_set.rs:29 | fp | the arms return the AbortHandle from spawn_local(_on), so removing the semicolon would make the loop body end in a non-unit value; the semicolon is required
-ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_join_set.rs:54 | fp | the arms return the AbortHandle from spawn_local(_on), so removing the semicolon would make the loop body end in a non-unit value; the semicolon is required
 ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_trace_self.rs:195 | tp | if let with a returning block and no else is unit, so the semicolon after it does nothing
-ward:rust/unused-async | tokio/benches/time_timeout.rs:10 | fp | bench helper async fn is passed to timeout() as a future; a plain fn would not be awaitable there
 ward:rust/unused-async | tokio/examples/chat.rs:145 | tp | Peers::broadcast has no await in its body (sends on unbounded channels), so async adds nothing
 ward:rust/unused-async | tokio/examples/tinyhttp.rs:62 | tp | respond only builds a response synchronously and has no await; async is unnecessary
-ward:rust/unused-async | tokio/tests-integration/tests/macros_pin.rs:3 | fp | helper async fn exists to produce a future for the pin! macro test; a plain fn would not be a future
-ward:rust/unused-async | tokio/tokio-test/tests/block_on.rs:11 | fp | helper async fn is passed to block_on(five()) as a future; changing it to a plain fn breaks the test
-ward:rust/unused-async | tokio/tokio/tests/macros_pin.rs:10 | fp | helper async fn exists to produce a future for the pin! macro test
-ward:rust/unused-async | tokio/tokio/tests/macros_pin.rs:9 | fp | helper async fn exists to produce a future for the pin! macro test
-ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:508 | fp | helper async fn produces a future used inside select!; a plain fn would not be one
-ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:512 | fp | helper async fn is a future source for select!; plain fn would not fit
-ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:513 | fp | helper async fn is a future source for select!; plain fn would not fit
-ward:rust/unused-async | tokio/tokio/tests/rt_threaded.rs:167 | fp | local async fn is passed to tokio::spawn(my_fn()) as a future
-ward:rust/unused-async | tokio/tokio/tests/rt_unstable_metrics.rs:305 | fp | local async fn is passed to tokio::spawn(task()) as a future
-ward:rust/unused-async | tokio/tokio/tests/sync_mpsc.rs:654 | fp | test entry marked by the maybe_tokio_test attribute macro, which requires an async fn
-ward:rust/unused-async | tokio/tokio/tests/sync_mpsc.rs:801 | fp | test entry marked by the maybe_tokio_test attribute macro, which requires an async fn
-ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:101 | fp | async fn is passed to get_or_try_init, which needs a function returning a future
-ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:105 | fp | async fn is passed to get_or_try_init, which needs a function returning a future
-ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:92 | fp | async fn is passed to get_or_init, which needs a function returning a future
 ward:rust/unused-self | tokio/tokio-util/src/codec/length_delimited.rs:560 | tp | decode_data uses only n and src, never self
-ward:rust/unused-self | tokio/tokio/src/io/async_fd.rs:1111 | fp | public guard method kept as a method so callers can call guard.retain_ready() to satisfy must_use; an associated fn would break that API
-ward:rust/unused-self | tokio/tokio/src/io/async_fd.rs:1339 | fp | public guard method kept as a method so callers can call guard.retain_ready() to satisfy must_use; an associated fn would break that API
-ward:rust/unused-self | tokio/tokio/src/macros/join.rs:280 | fp | stub BiasedRotator::num_skip mirrors Rotator::num_skip, whose &mut self is read; the signature must match
-ward:rust/unused-self | tokio/tokio/src/runtime/blocking/sharded.rs:96 | fp | the cfg(not(loom)) variant must keep &self because the cfg(loom) variant reads self.push_index
+ward:rust/unused-self | tokio/tokio/src/runtime/io/driver.rs:175 | tp | the body never reads self; it works only on the handle passed in, so it could be an associated function
+ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:116 | tp | the body never reads self; it works only on the synced state and the entry passed in, so it could be an associated function
 ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:47 | tp | is_shutdown only reads the passed Synced, never self
 ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:56 | tp | allocate only uses the passed Synced, never self
 ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:82 | tp | shutdown only uses the passed Synced, never self
-ward:rust/unused-self | tokio/tokio/src/runtime/metrics/mock.rs:14 | fp | metrics mock stub must keep the signature of the real inc_remote_schedule_count
-ward:rust/unused-self | tokio/tokio/src/runtime/metrics/schedule_latency_mock.rs:15 | fp | mock ScheduleLatencyInstant::prepare must keep the signature of the real method that reads self
 ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/inject/shared.rs:42 | tp | is_closed only reads the passed Synced, never self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/inject/shared.rs:48 | tp | the body never reads self; it works only on the synced state passed in, so it could be an associated function
 ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/idle.rs:152 | tp | is_parked only reads the shared state passed in, never self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/mod.rs:85 | tp | the body never reads self; it works only on the handle and the future passed in, so it could be an associated function
 ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:121 | tp | max_capacity returns a constant and never reads self
-ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump_mock.rs:4 | fp | taskdump mock stub must keep the signature of the real trace_core
 ward:rust/unused-self | tokio/tokio/src/runtime/time/source.rs:32 | tp | tick_to_duration just builds a Duration from t and never reads self
-ward:rust/unused-self | tokio/tokio/src/task/builder.rs:74 | fp | public builder method Builder::name must stay a method for the fluent API; self is unused only because the builder holds one field
 ward:rust/unused-self | ripgrep/crates/printer/src/hyperlink/mod.rs:676 | tp | finish takes &self but only uses its status and writer arguments; crate-private so no API reason to keep self
 ward:rust/unused-self | tokio/tokio/src/runtime/context/blocking.rs:59 | tp | block_on on the guard builds its own park thread and never reads self; crate-private
 ward:rust/unused-self | tokio/tokio/src/runtime/context/blocking.rs:73 | tp | block_on_timeout never reads self; crate-private
@@ -1394,51 +1314,149 @@ ward:rust/unused-self | tokio/tokio/src/runtime/time/mod.rs:341 | tp | process_a
 ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:410 | tp | _prev_hash is read in debug_assert_eq!, which type-checks its arguments in every build, so the underscore is not needed to silence a warning
 ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:414 | tp | _prev is read in debug_assert!, which is still compiled in release, so the underscore is unnecessary
 ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:426 | tp | _prev is read in debug_assert!, which is still compiled in release, so the underscore is unnecessary
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/handle.rs:369 | fp | _meta is a parameter read only under cfg(tokio_unstable, tracing); renaming it would warn as unused in other builds
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/local_runtime/runtime.rs:255 | fp | _meta is a parameter read only under cfg(tokio_unstable, tracing); renaming it would warn as unused in other builds
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/runtime.rs:372 | fp | _meta is a parameter read only under cfg(tokio_unstable, tracing); renaming it would warn as unused in other builds
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:389 | fp | _task_schedule_latency is read only under cfg(tokio_unstable); renaming would warn as unused otherwise
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:690 | fp | _task_schedule_latency is read only under cfg(tokio_unstable); renaming would warn as unused otherwise
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:783 | fp | _task_schedule_latency is read only under cfg(tokio_unstable); renaming would warn as unused otherwise
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/task/mod.rs:458 | fp | _schedule_latency is a parameter read only under a cfg for the schedule-latency feature
-ward:rust/used-underscore-binding | tokio/tokio/src/runtime/task/raw.rs:227 | fp | _spawned_at is a parameter read only under cfg(tokio_unstable); the underscore silences the unused warning elsewhere
-ward:rust/used-underscore-binding | tokio/tokio/src/sync/batch_semaphore.rs:367 | fp | _assigned is read only under cfg(tokio_unstable, tracing)
-ward:rust/used-underscore-binding | tokio/tokio/src/sync/batch_semaphore.rs:543 | fp | _assigned is read only under cfg(tokio_unstable, tracing)
-ward:rust/used-underscore-binding | tokio/tokio/src/util/idle_notified_set.rs:187 | fp | _old_waker is only assigned, never read; the binding keeps the old waker alive so it drops after the lock
-ward:rust/used-underscore-binding | tokio/tokio/src/util/ptr_expose.rs:66 | fp | _ptr is a parameter read only under cfg(miri)
-ward:rust/used-underscore-binding | tokio/tokio/tests/task_hooks.rs:61 | fp | _data is read only under cfg(feature = "schedule-latency")
-ward:rust/used-underscore-items | ripgrep/crates/cli/src/hostname.rs:41 | fp | libc::_SC_HOST_NAME_MAX is a constant of the external libc crate and cannot be renamed
 ward:rust/used-underscore-items | tokio/tokio/tests/net_named_pipe.rs:332 | tp | local fn named _named_pipe_mode_message is called, so the underscore prefix is misleading and it can be renamed
 ward:rust/used-underscore-items | tokio/tokio/tests/net_named_pipe.rs:333 | tp | local fn named _named_pipe_mode_message is called, so the underscore prefix is misleading and it can be renamed
 ward:rust/useless-let-if-seq | fd/src/walk.rs:443 | tp | location: reported at the first statement of the closure; the actual pattern is let mut limit = 0x100 followed by if { limit = 1 } a few lines below
 ward:rust/useless-let-if-seq | fd/src/walk.rs:564 | tp | let mut matched = false then set in a plain if let; can be bound to the if expression
 ward:rust/useless-let-if-seq | tokio/tokio/src/runtime/tests/task_combinations.rs:70 | tp | let mut rt = &[...] then reassigned in a single if cfg!(miri) branch; can be one if expression
-ward:rust/while-immutable-condition | tokio/tokio/tests/macros_select.rs:171 | fp | rem is set to false in the else arm of select! inside the loop body, so the condition does change
 ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:107 | tp | private from_ast_class_set_item takes &mut self but a from_ method should have no self
 ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:134 | tp | private from_ast_literal takes &mut self but a from_ method should have no self
 ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:56 | tp | private from_ast_impl takes &mut self but a from_ method should have no self
 ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:92 | tp | private from_ast_class_set takes &mut self but a from_ method should have no self
 ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:234 | tp | as_usize takes self by value; the as_ convention is a borrow, even though the type is Copy
 ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1590 | tp | as_usize takes self by value; the as_ convention is a borrow, even though the type is Copy
-ward:rust/wrong-self-convention | fd/src/exit_codes.rs:26 | fp | ExitCode is Copy, so is_error(self) is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:103 | fp | Interest is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:125 | fp | Interest is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:130 | fp | Interest is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:149 | fp | Interest is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:206 | fp | Interest is Copy, so to_mio(self) is the accepted form
-ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:86 | fp | Interest is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:111 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:127 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:143 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:158 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:173 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:190 | fp | Ready is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/runtime/context/runtime.rs:97 | fp | EnterRuntime is Copy, so is_entered(self) is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:590 | fp | Snapshot is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:599 | fp | Snapshot is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:603 | fp | Snapshot is Copy, so is_ taking self is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1565 | fp | State is Copy, so is_closed(self) is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1586 | fp | State is Copy, so is_tx_task_set(self) is accepted
-ward:rust/wrong-self-convention | tokio/tokio/src/sync/watch.rs:478 | fp | StateSnapshot is Copy, so is_closed(self) is accepted
-ward:rust/zombie-processes | tokio/tokio/tests/process_issue_2174.rs:22 | fp | tokio Child::kill is awaited and waits for the child, so the process is reaped
-ward:rust/zombie-processes | tokio/tokio/tests/process_change_of_runtime.rs:30 | fp | the test expects spawn to panic outside a runtime, so no child is left behind
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1431 | tp | assert_eq!(false, args.crlf); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1451 | tp | assert_eq!(false, args.null_data); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2330 | tp | assert_eq!(true, args.fixed_strings); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2394 | tp | assert_eq!(true, args.follow); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2646 | tp | assert_eq!(true, args.glob_case_insensitive); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:3428 | tp | assert_eq!(true, args.invert_match); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4200 | tp | assert_eq!(false, args.multiline); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4374 | tp | assert_eq!(false, args.no_ignore_vcs); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4484 | tp | assert_eq!(false, args.no_ignore_exclude); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4578 | tp | assert_eq!(false, args.no_ignore_global); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4881 | tp | assert_eq!(false, args.no_require_git); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5006 | tp | assert_eq!(true, args.null); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5059 | tp | assert_eq!(false, args.null_data); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5127 | tp | assert_eq!(false, args.one_file_system); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6567 | tp | assert_eq!(false, args.stats); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6625 | tp | assert_eq!(false, args.multiline); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6851 | tp | assert_eq!(false, args.trim); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6857 | tp | assert_eq!(false, args.trim); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7285 | tp | assert_eq!(true, args.hidden); the field is a plain bool of LowArgs
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7401 | tp | assert_eq!(true, args.vimgrep); the field is a plain bool of LowArgs
+ward:rust/cast-lossless | fd/src/exit_codes.rs:18 | tp | bool cast to Self = i32; i32::from(bool) exists
+ward:rust/cast-lossless | ripgrep/crates/printer/src/hyperlink/mod.rs:921 | tp | byte is u8, the shifted or masked u8 cast to usize; From exists, not a const context
+ward:rust/cast-lossless | ripgrep/crates/printer/src/hyperlink/mod.rs:922 | tp | byte is u8, the shifted or masked u8 cast to usize; From exists, not a const context
+ward:rust/cast-lossless | ripgrep/crates/printer/src/util.rs:385 | tp | subsec_nanos is u32; f64::from(u32) exists
+ward:rust/cast-lossless | ripgrep/crates/regex/src/non_matching.rs:108 | tp | b is u8 (from &[u8]); u8 to usize has From
+ward:rust/cast-lossless | ripgrep/crates/regex/src/non_matching.rs:113 | tp | b is u8 (mapped from the range); u8 to usize has From
+ward:rust/cast-lossless | tokio/benches/sync_broadcast.rs:27 | tp | c is u8 from as_bytes; u32::from(c) is the same
+ward:rust/cast-lossless | tokio/benches/sync_watch.rs:25 | tp | c is u8 from as_bytes; u32::from(c) is the same
+ward:rust/cast-lossless | tokio/tokio-stream/src/stream_map.rs:790 | tp | fastrand returns u32 and n is u32; u64::from applies to the cast on this line
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:552 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:623 | tp | self.path_terminator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:634 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:661 | tp | self.path_terminator is Option<u8>, which is Copy
+ward:rust/clone-on-copy | ripgrep/crates/core/flags/hiargs.rs:663 | tp | self.path_separator is Option<u8>, which is Copy
+ward:rust/cloned-instead-of-copied | tokio/tokio-util/tests/sync_cancellation_token.rs:239 | tp | items of a [bool; 2] iterator; copied() is older than the MSRV 1.85
+ward:rust/explicit-auto-deref | ripgrep/crates/searcher/src/searcher/mod.rs:990 | tp | buf is a RefMut<Vec<u8>>; &mut buf coerces to the &mut Vec<u8> of read_to_end
+ward:rust/ignored-unit-patterns | ripgrep/crates/cli/src/process.rs:263 | tp | close returns io::Result<()>, so the closure parameter _ is the unit value
+ward:rust/implicit-clone | ripgrep/crates/cli/src/decompress.rs:475 | tp | abs_prog is a PathBuf, so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/cli/src/decompress.rs:481 | tp | abs_prog is a PathBuf, so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/ignore/src/walk.rs:602 | tp | p is &PathBuf (self.paths is Vec<PathBuf>), so to_path_buf() is a clone
+ward:rust/implicit-clone | ripgrep/crates/ignore/src/walk.rs:627 | tp | p is &PathBuf (self.paths is Vec<PathBuf>), so to_path_buf() is a clone
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:47 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:48 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/exec/command.rs:53 | tp | write_all on a locked std stream returns io::Result, dropped
+ward:rust/let-underscore-must-use | fd/src/walk.rs:260 | tp | the inherent flush returns Result<(), ExitCode>, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/cli/src/decompress.rs:107 | tp | try_associate returns a Result, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/core/main.rs:148 | tp | print_stats returns std::io::Result<()>, dropped
+ward:rust/let-underscore-must-use | ripgrep/crates/core/main.rs:225 | tp | print_stats returns std::io::Result<()>, dropped
+ward:rust/let-underscore-must-use | ripgrep/tests/util.rs:203 | tp | fs::remove_file returns a Result, dropped
+ward:rust/let-underscore-must-use | tokio/benches/net_accept.rs:204 | tp | JoinHandle::join returns a thread Result, dropped
+ward:rust/let-underscore-must-use | tokio/benches/net_accept.rs:280 | tp | write on a std TcpStream returns io::Result, dropped
+ward:rust/let-underscore-must-use | tokio/tokio-test/tests/task.rs:103 | tp | poll_until_idle returns Poll, which is must_use
+ward:rust/let-underscore-must-use | tokio/tokio-util/tests/spawn_pinned.rs:40 | tp | std mpsc Sender::send returns a Result, dropped
+ward:rust/let-underscore-must-use | tokio/tokio/src/task/coop/mod.rs:151 | tp | context::budget returns Result<R, AccessError>, dropped
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/cli/src/process.rs:36 | tp | CommandErrorKind has Io and Stderr only; the wildcard is only Io
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/pcre2/src/matcher.rs:497 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Candidate
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/regex/src/matcher.rs:644 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Candidate
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/regex/src/matcher.rs:650 | tp | LineMatchKind is exhaustive with two variants; the wildcard is only Confirmed
+ward:rust/match-wildcard-for-single-variants | ripgrep/crates/searcher/src/searcher/core.rs:226 | tp | line_buffer::BinaryDetection has None, Quit, Convert; the wildcard is only None
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:26 | tp | long is &'static str, so &long is &&str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:67 | tp | negated is &'static str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/core/flags/complete/fish.rs:69 | tp | long is &'static str; the parameter is &str
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:1022 | tp | self.glob is already &str, the parameter type
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:581 | tp | self.glob is already &'a str, the type of Parser.glob
+ward:rust/needless-borrow | ripgrep/crates/globset/src/glob.rs:687 | tp | self is &Tokens already and coerces to &[Token] without another &
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:382 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:383 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:398 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:412 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/ignore/src/dir.rs:428 | tp | dir is the &Path parameter and create_gitignore takes &Path
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:111 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:156 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:165 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:537 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:567 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:598 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:628 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/searcher/core.rs:657 | tp | self.searcher is &Searcher already, the parameter type of the Sink method
+ward:rust/needless-borrow | ripgrep/crates/searcher/src/sink.rs:566 | tp | in the UTF8 sink matched is the &str of from_utf8, so &matched is &&str where the FnMut takes &str
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:1463 | tp | cwd is not used again, PathBuf: AsRef<Path>, and the result borrows td only
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:1525 | tp | cwd is not used again, PathBuf: AsRef<Path>, and the result borrows td only
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:668 | tp | path is the &Path parameter here (the PathBuf shadow ended), Copy and AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/dir.rs:673 | tp | path is the &Path parameter here (the PathBuf shadow ended), Copy and AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2244 | tp | custom_ignore is a Copy &str that satisfies AsRef<OsStr>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2264 | tp | custom_ignore is a Copy &str that satisfies AsRef<OsStr>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2533 | tp | dir_path is a Copy &Path that satisfies AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/ignore/src/walk.rs:2538 | tp | dir_path is a Copy &Path that satisfies AsRef<Path>
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/examples/search-stdin.rs:26 | tp | matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:1513 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:674 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/crates/searcher/src/searcher/glue.rs:695 | tp | the test matcher is not used again and search_reader takes M: Matcher by value
+ward:rust/needless-borrows-for-generic-args | ripgrep/tests/util.rs:81 | tp | the temporary String of format! satisfies AsRef<Path> by value
+ward:rust/needless-pass-by-value | ripgrep/crates/globset/src/lib.rs:287 | tp | pats is only borrowed by build_many; &[String] would do
+ward:rust/needless-pass-by-value | ripgrep/crates/ignore/src/walk.rs:1813 | tp | fs_dent is only borrowed once, by from_entry
+ward:rust/needless-pass-by-value | ripgrep/crates/printer/src/hyperlink/mod.rs:677 | un | only status.active is read, but the status is a non-Clone token of begin and taking it may be there to stop a second finish
+ward:rust/needless-pass-by-value | ripgrep/crates/printer/src/util.rs:56 | tp | Range<usize> is not Copy; only range.end and range.clone() are used
+ward:rust/redundant-clone | ripgrep/crates/ignore/src/walk.rs:640 | tp | second and last clone of the local ig_root; it can be moved
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:571 | tp | last use of expected_reader on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:572 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:573 | tp | last use of builder on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:574 | tp | last use of matcher on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:609 | tp | last use of expected_reader on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:610 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:611 | tp | last use of builder on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:612 | tp | last use of matcher on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:638 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:646 | tp | the outer builder is not used after this last block
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:670 | tp | last use of expected_slice on every path after this line
+ward:rust/redundant-clone | ripgrep/crates/searcher/src/testutil.rs:672 | tp | last use of matcher on every path after this line
+ward:rust/ref-binding-to-reference | ripgrep/crates/core/flags/hiargs.rs:786 | tp | sort_by passes &Haystack to both ref h1 and ref h2, making &&Haystack (two findings, one line)
+ward:rust/ref-binding-to-reference | ripgrep/crates/globset/src/glob.rs:872 | tp | branches.last() is Option<&Tokens>, so ref pat is &&Tokens
+ward:rust/stable-sort-primitive | ripgrep/crates/globset/src/lib.rs:454 | tp | into is &mut Vec<usize>, then deduped
+ward:rust/stable-sort-primitive | ripgrep/crates/searcher/src/testutil.rs:476 | tp | Vec<usize> sorted with sort()
+ward:rust/stable-sort-primitive | ripgrep/tests/util.rs:41 | tp | Vec<&str>, compared by content and joined, so equal elements cannot be told apart
+ward:rust/useless-asref | ripgrep/crates/printer/src/path.rs:151 | tp | path is &Path and PrinterPath::new takes &Path, so as_ref() changes nothing
+ward:rust/duplicate-code | ripgrep/crates/globset/src/glob.rs:1145 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | ripgrep/crates/printer/src/standard.rs:2177 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | ripgrep/tests/json.rs:157 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/benches/sync_notify.rs:16 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-stream/tests/stream_collect.rs:48 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-util/src/time/wheel/mod.rs:271 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-util/tests/io_write_all_vectored.rs:63 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-util/tests/io_write_all_vectored.rs:65 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-util/tests/sync_cancellation_token.rs:28 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio-util/tests/task_join_map.rs:226 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/fs/file/tests.rs:814 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/net/tcp/split_owned.rs:320 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/net/tcp/split_owned.rs:438 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/net/udp.rs:1361 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/runtime/handle.rs:239 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/runtime/metrics/histogram.rs:328 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/src/runtime/time/wheel/mod.rs:303 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/tests/tcp_socket.rs:84 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/tests/tcp_stream.rs:357 | tp | the same statements are written again in the project and could be shared
+ward:rust/duplicate-code | tokio/tokio/tests/uds_datagram.rs:26 | tp | the same statements are written again in the project and could be shared

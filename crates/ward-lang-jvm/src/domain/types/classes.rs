@@ -2,9 +2,10 @@
 //! the project sources, and those the unit being typed declares itself.
 use super::classfile;
 use super::model::{JvmClass, JvmMethod, RawEquals};
-use std::collections::HashMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::{Arc, Mutex, PoisonError};
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 /// Where the compiled classes of a JDK or a library are read from.
 pub trait JvmLibrary: Send + Sync {
@@ -19,6 +20,12 @@ pub trait JvmLibrary: Send + Sync {
 
     /// Whether the library holds a class of this binary name.
     fn exists(&self, binary: &str) -> bool;
+
+    /// A digest of what the classes are read from, which the cached result of a file typed against
+    /// them depends on; the same for a library that cannot change.
+    fn digest(&self) -> u64 {
+        0
+    }
 }
 
 type Cache = Mutex<HashMap<String, Option<Arc<JvmClass>>>>;
@@ -32,16 +39,22 @@ pub(super) struct Classes {
     /// What the `equals(Object)` of the library classes read for their code does.
     code: Arc<Mutex<HashMap<String, Option<RawEquals>>>>,
     local: Arc<HashMap<String, Arc<JvmClass>>>,
+    /// The digest of the project classes.
+    digest: Arc<str>,
+    /// The interfaces that a concrete project class implements together, built on first use.
+    co_implemented: Arc<OnceLock<HashMap<String, BTreeSet<String>>>>,
 }
 
 impl Classes {
-    pub(super) fn new(library: Arc<dyn JvmLibrary>, project: HashMap<String, Arc<JvmClass>>) -> Self {
+    pub(super) fn new(library: Arc<dyn JvmLibrary>, project: HashMap<String, Arc<JvmClass>>, digest: String) -> Self {
         Self {
+            digest: digest.into(),
             library,
             project: Arc::new(project),
             cache: Arc::new(Mutex::new(HashMap::new())),
             code: Arc::new(Mutex::new(HashMap::new())),
             local: Arc::new(HashMap::new()),
+            co_implemented: Arc::new(OnceLock::new()),
         }
     }
 
@@ -63,6 +76,22 @@ impl Classes {
         read
     }
 
+    /// The other interfaces that a concrete class of the project implements beside `interface`.
+    /// `interfaces_of` gives the interfaces above a class.
+    pub(super) fn co_implemented(&self, interface: &str, interfaces_of: impl Fn(&JvmClass) -> Vec<String>) -> Vec<String> {
+        let together = self.co_implemented.get_or_init(|| {
+            let mut together: HashMap<String, BTreeSet<String>> = HashMap::new();
+            for class in self.project.values().filter(|class| class.is_concrete()) {
+                let interfaces = interfaces_of(class);
+                for one in interfaces.iter().filter(|_| interfaces.len() > 1) {
+                    together.entry(one.clone()).or_default().extend(interfaces.iter().cloned());
+                }
+            }
+            together
+        });
+        together.get(interface).map_or_else(Vec::new, |others| others.iter().filter(|name| *name != interface).cloned().collect())
+    }
+
     /// What the `equals(Object)` of a library class does, read from the class file with its code;
     /// for a class whose [`Classes::find`] gives no code.
     pub(super) fn equals_code(&self, name: &str) -> Option<RawEquals> {
@@ -78,20 +107,27 @@ impl Classes {
         class.methods.into_iter().find(JvmMethod::is_object_equals)?.equals
     }
 
+    /// Whether the project's sources or the unit itself declare the class, which a library class
+    /// of the same name does not.
+    pub(super) fn declares(&self, name: &str) -> bool {
+        self.local.contains_key(name) || self.project.contains_key(name)
+    }
+
     pub(super) fn exists(&self, name: &str) -> bool {
         self.local.contains_key(name) || self.project.contains_key(name) || self.library.exists(name)
     }
 
     /// The digest of the project classes as the files that use them read them: names, kinds,
-    /// supertypes, members with their types, constants and annotations. A file's cached facts
-    /// depend on it, and an edit of a method body leaves it as it was.
+    /// supertypes, members with their types, constants and annotations; and of what the library
+    /// is read from (the JDK, its release and the classpath). A file's cached facts depend on it,
+    /// and an edit of a method body leaves it as it was.
     pub(super) fn project_digest(&self) -> String {
-        let mut names: Vec<&String> = self.project.keys().collect();
-        names.sort();
-        let mut hasher = DefaultHasher::new();
-        for name in names {
-            (name, format!("{:?}", self.project[name])).hash(&mut hasher);
-        }
-        format!("{:x}", hasher.finish())
+        self.digest.to_string()
+    }
+
+    /// The project classes as text, by name.
+    #[cfg(test)]
+    pub(super) fn project_models(&self) -> BTreeMap<String, String> {
+        self.project.iter().map(|(name, class)| (name.clone(), format!("{class:?}"))).collect()
     }
 }

@@ -1,16 +1,18 @@
 //! Reads what typing a unit found as the facts asked for, span by span.
 use super::classes::Classes;
+use super::enclosing::Enclosing;
 use super::equals_facts::equals_body;
 use super::hierarchy::Found;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::refs::{class_ref, display, display_all, field_ref, kind_of, reference, shape, target, visible};
+use super::signature_match::Declared;
 use super::typed_unit::TypedUnit;
-use super::typer::{DeclInfo, Key, Typed, key};
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use super::typer::{DeclInfo, Typed, key};
+use std::collections::{BTreeSet, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{BodyFacts, CallTarget, FactKind, FieldRef, MoreFacts, Nullness, SpanFacts, TypeComponent, TypeInstances, TypeKind, TypeMembers, TypeReach, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -47,8 +49,9 @@ impl FactTable<'_> {
         let declaration = self.unit.typer.declarations.get(&key(span));
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
+        let mut more = MoreFacts::default();
         if wants(FactKind::Type) {
-            facts.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
+            more.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
             facts.ty = typed
                 .ty
                 .as_ref()
@@ -56,31 +59,34 @@ impl FactTable<'_> {
                 .or_else(|| self.declared_class_type(declaration));
         }
         if wants(FactKind::Shape) {
-            facts.shape = self.class_of(typed, declaration).map(|class| shape(&class));
+            let class = self.class_of(typed, declaration);
+            more.reach = class.as_ref().filter(|class| self.classes().declares(&class.name)).map(|_| unsettled_reach());
+            facts.shape = class.map(|class| Box::new(shape(&class)));
         }
         if wants(FactKind::Call) {
-            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration));
-            facts.varargs_array_needed = typed.varargs_array_needed;
+            facts.call = typed.call.as_ref().and_then(|found| self.called(found)).or_else(|| declared_target(declaration)).map(Box::new);
+            more.varargs_array_needed = typed.varargs_array_needed;
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();
             facts.annotations.extend(self.nullness_marker(span, typed));
-            facts.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
+            more.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
         }
         if wants(FactKind::Overrides) {
-            facts.overrides = self.overrides(declaration);
+            more.overrides = self.overrides(declaration);
         }
         if wants(FactKind::Throws) {
-            facts.thrown = self.thrown(typed, declaration);
-            facts.thrown_complete = self.thrown_complete(typed, declaration);
+            more.thrown = self.thrown(typed, declaration);
+            more.thrown_complete = self.thrown_complete(typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
         }
         if wants(FactKind::Members) {
             facts.members = self.members(typed, declaration);
-            facts.field = self.field_at(span);
+            more.field = self.field_at(span);
         }
+        facts.more = more.into();
         facts
     }
 
@@ -95,7 +101,8 @@ impl FactTable<'_> {
     fn typed_at(&self, span: &Span) -> Option<&Typed> {
         let expressions = &self.unit.typer.expressions;
         expressions.get(&key(span)).or_else(|| {
-            let around = self.unit.around.get(&key(span), || narrowest_around(expressions, span));
+            let index = self.unit.around.get_or_init(|| Enclosing::of(expressions.keys().copied()));
+            let around = index.narrowest(span.start_offset(), span.end_offset());
             around.and_then(|found| expressions.get(&found))
         })
     }
@@ -103,6 +110,7 @@ impl FactTable<'_> {
     /// The target of a resolved call, with what its result holds.
     fn called(&self, found: &Found<JvmMethod>) -> Option<CallTarget> {
         let mut called = target(&found.owner, &found.member)?;
+        called.body.declared_by_project = self.classes().declares(&found.owner.name);
         called.body.result_holds = self.classes().result_holds(found);
         Some(called)
     }
@@ -195,6 +203,30 @@ impl FactTable<'_> {
         Some(CallTarget { body, ..found })
     }
 
+    fn unresolved_names(&self, class: &JvmClass, ancestors: &[String]) -> Vec<String> {
+        let inherited = ancestors.iter().filter_map(|name| self.classes().find(name));
+        let mut names: Vec<String> = class.unresolved.iter().map(|member| member.name.clone()).collect();
+        names.extend(inherited.flat_map(|owner| owner.unresolved.iter().map(|member| member.name.clone()).collect::<Vec<_>>()));
+        names
+    }
+
+    /// The interfaces that some concrete class of the project implements beside the interface
+    /// `class`, as the references to them name them.
+    fn co_implemented(&self, class: &JvmClass) -> Vec<String> {
+        if kind_of(class) != TypeKind::Interface {
+            return Vec::new();
+        }
+        let interfaces_of = |found: &JvmClass| {
+            self.ancestor_names(found)
+                .iter()
+                .filter(|name| self.classes().find(name).is_some_and(|above| kind_of(&above) == TypeKind::Interface))
+                .map(|name| class_ref(name).name)
+                .collect()
+        };
+        let own = class_ref(&class.name).name;
+        self.classes().co_implemented(&own, interfaces_of)
+    }
+
     fn members_of(&self, class: &JvmClass) -> TypeMembers {
         let names = self.ancestor_names(class);
         let mut inherited_methods = Vec::new();
@@ -206,7 +238,9 @@ impl FactTable<'_> {
         }
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| self.member_target(class, method)).collect(),
-            unresolved_methods: class.unresolved_methods,
+            unresolved_methods: class.unresolved.len(),
+            unresolved_names: self.unresolved_names(class, &names),
+            project_ancestors: names.iter().filter(|name| self.classes().declares(name)).map(|name| display(name)).collect(),
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
@@ -215,55 +249,12 @@ impl FactTable<'_> {
             annotation_values: class.annotation_values.clone(),
             inherited_methods: inherited_methods.into(),
             inherited_fields,
-            own_data_methods: self.own_data_methods(class, &names),
             unreadable_ancestor: class.unresolved_supertype || names.iter().any(|name| self.classes().find(name).is_none_or(|found| found.unresolved_supertype)),
             generated_equals: generates_equals(&class.annotations) || names.iter().any(|name| self.classes().find(name).is_some_and(|found| generates_equals(&found.annotations))),
+            co_implemented: self.co_implemented(class),
             ..TypeMembers::default()
         }
     }
-}
-
-/// The methods that hand out only what is the object's own.
-impl FactTable<'_> {
-    /// Them by name and parameter count, over the class and its supertypes, where the nearest
-    /// declaration decides and every overload of that count must qualify.
-    fn own_data_methods(&self, class: &JvmClass, ancestors: &[String]) -> Vec<(String, usize)> {
-        let mut decided: HashMap<(String, usize), bool> = HashMap::new();
-        let inherited: Vec<Arc<JvmClass>> = ancestors.iter().filter_map(|name| self.classes().find(name)).collect();
-        for owner in std::iter::once(class).chain(inherited.iter().map(Arc::as_ref)) {
-            let mut here: HashMap<(String, usize), bool> = HashMap::new();
-            for method in owner.methods.iter().filter(|m| m.access & STATIC == 0) {
-                let own = method.hands_out_own || (method.params.is_empty() && (reads_its_field(owner, method) || has_setter_twin(owner, method)));
-                *here.entry((method.name.clone(), method.params.len())).or_insert(true) &= own;
-            }
-            here.into_iter().for_each(|(key, own)| {
-                decided.entry(key).or_insert(own);
-            });
-        }
-        let mut found: Vec<(String, usize)> = decided.into_iter().filter_map(|(key, own)| own.then_some(key)).collect();
-        found.sort();
-        found
-    }
-}
-
-/// Whether the class also declares a method of the same name that takes what this one returns and
-/// gives the class back, by its name or by a type parameter bound to it: the two are the accessors
-/// of a property written without `get` and `set`.
-fn has_setter_twin(class: &JvmClass, method: &JvmMethod) -> bool {
-    let own = |ty: &JType| super::hierarchy::erasure(ty);
-    let gives_class = |ty: &JType| match ty {
-        JType::Var(name) => class.type_params.iter().any(|param| param.name == *name && param.bounds.iter().any(|bound| own(bound) == class.name)),
-        other => own(other) == class.name,
-    };
-    class.methods.iter().any(|twin| {
-        twin.name == method.name && twin.params.len() == 1 && own(&twin.params[0]) == own(&method.returns) && gives_class(&twin.returns)
-    })
-}
-
-/// Whether the method is named and typed as a field of the class that declares it, which is all a
-/// class without source shows of an accessor.
-fn reads_its_field(class: &JvmClass, method: &JvmMethod) -> bool {
-    class.fields.iter().any(|field| field.name == method.name && field.access & STATIC == 0 && field.ty == method.returns)
 }
 
 /// The hierarchy of a class and what its methods throw.
@@ -305,7 +296,17 @@ impl FactTable<'_> {
             }
             let bound = self.classes().bindings(&parent, args);
             let matching = parent.methods.iter().filter(|candidate| overrides(method, candidate, &bound) && reachable(candidate, &parent, &packages));
-            let added: Vec<CallTarget> = matching.filter_map(|candidate| target(&parent, candidate)).collect();
+            let mine = Declared { class: owner, method };
+            let unread = [owner.name.as_str(), parent.name.as_str()].iter().any(|class| self.unit.typer.has_unread_bound(class));
+            let added: Vec<CallTarget> = matching
+                .filter_map(|candidate| {
+                    let same = !unread && self.classes().same_signature(mine, Declared { class: &parent, method: candidate }, &bound);
+                    target(&parent, candidate).map(|found| {
+                        let body = BodyFacts { same_signature: same, ..found.body };
+                        CallTarget { body, ..found }
+                    })
+                })
+                .collect();
             if !added.is_empty() {
                 packages.insert(parent.package().to_owned());
                 found.extend(added);
@@ -334,6 +335,17 @@ impl FactTable<'_> {
         // needs "throws nothing checked" must not read a missing class as nothing.
         let unchecked = self.classes().is_subclass(name, "java.lang.RuntimeException") || self.classes().is_subclass(name, "java.lang.Error");
         (!unchecked).then(|| class_ref(name))
+    }
+}
+
+/// What a project type shows when Ward has not looked at how the project derives from it or makes
+/// instances of it: the answers that silence the rules that would read them. A JVM rule reads only
+/// that the reach is there, which says that the project declares the type.
+fn unsettled_reach() -> TypeReach {
+    TypeReach {
+        instances: TypeInstances { derived: true, constructed: true },
+        internals_visible: true,
+        ..TypeReach::default()
     }
 }
 
@@ -372,13 +384,4 @@ fn overrides(method: &JvmMethod, candidate: &JvmMethod, bound: &Bindings) -> boo
 /// there.
 fn reachable(candidate: &JvmMethod, declaring: &JvmClass, packages: &HashSet<String>) -> bool {
     candidate.access & (PUBLIC | PROTECTED) != 0 || packages.contains(declaring.package())
-}
-
-/// The key of the narrowest entry that contains a span.
-fn narrowest_around<T>(entries: &HashMap<Key, T>, span: &Span) -> Option<Key> {
-    entries
-        .keys()
-        .filter(|(start, end)| *start <= span.start_offset() && *end >= span.end_offset())
-        .min_by_key(|(start, end)| end - start)
-        .copied()
 }

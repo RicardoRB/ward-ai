@@ -29,9 +29,14 @@ impl Written<'_> {
         Some(child(node, "typeType").and_then(|written| self.ty(written)).unwrap_or_else(|| JType::primitive("void")))
     }
 
+    /// The names a `classType` node writes, such as `java`, `util` and `List`.
+    pub(super) fn segments(&self, node: &SyntaxNode) -> Vec<String> {
+        node.children.iter().flat_map(segments_of).collect()
+    }
+
     /// The type a `classType` node writes.
     pub(super) fn class_type(&self, node: &SyntaxNode) -> Option<JType> {
-        let segments: Vec<String> = node.children.iter().flat_map(segments_of).collect();
+        let segments = self.segments(node);
         let names: Vec<&str> = segments.iter().map(String::as_str).collect();
         if matches!(names.as_slice(), [only] if self.scope.is_variable(only)) {
             return Some(JType::Var(names[0].to_owned()));

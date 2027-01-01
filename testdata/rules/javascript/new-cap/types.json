@@ -1,0 +1,12 @@
+{
+  "81:15-81:19": {"type":{"name":"typeof Build","args":[],"array":0,"primitive":false}},
+  "81:15-81:22": {"call":{"declaring":{"name":"x"},"name":"Build","params":[{"name":"number","args":[],"array":0,"primitive":false}],"returns":{"name":"Widget","args":[],"array":0,"primitive":false}}},
+  "83:16-83:19": {"type":{"name":"typeof Load","args":[],"array":0,"primitive":false}},
+  "83:16-83:22": {"call":{"declaring":{"name":"x"},"name":"Load","params":[{"name":"number","args":[],"array":0,"primitive":false}],"returns":{"name":"string","args":[],"array":0,"primitive":false}}},
+  "91:11-91:18": {"type":{"name":"typeof Fragment","args":[],"array":0,"primitive":false}},
+  "91:11-91:36": {"call":{"declaring":{"name":"x"},"name":"Fragment","params":[{"name":"{ children?: Node[]; }","args":[],"array":0,"primitive":false}]}},
+  "93:11-93:15": {"type":{"name":"typeof Badge","args":[],"array":0,"primitive":false}},
+  "93:11-93:17": {"call":{"declaring":{"name":"x"},"name":"Badge","params":[],"returns":{"name":"JSX.Element","args":[],"array":0,"primitive":false}}},
+  "95:11-95:15": {"type":{"name":"typeof Frame","args":[],"array":0,"primitive":false}},
+  "95:11-95:33": {"call":{"declaring":{"name":"x"},"name":"Frame","params":[{"name":"{ children?: Node[]; }","args":[],"array":0,"primitive":false}]}}
+}

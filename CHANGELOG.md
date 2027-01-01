@@ -6,6 +6,447 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in beta, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
+## [0.14.1] - 2027-01-01
+
+### Added
+
+- Ward can be installed and updated with Homebrew (`brew install ward-ai-hq/tap/ward`) and Scoop, and each release has
+  `.deb` and `.rpm` packages for Linux on x86_64 and ARM64 (#1405).
+- With `--verbose`, each debug event line says how many milliseconds after the start of the run it was written, and a
+  line says how long a slow lowering of a file for its rules took (#1406).
+
+### Changed
+
+- Fourteen Java rules no longer report code their documentation allows or that is not the mistake they name, such as
+  `ZoneId.of("UT")`, `Objects.equals` on `double`, a reachability fence in `finally` and a `catch` that calls `fail()`.
+  `ward:java/j-unit-use-expected` now proposes `assertThrows` (#1415).
+- `duplicate-code` in TypeScript and JavaScript counts the text that a test tool writes into an inline snapshot as one token (#1414).
+- `duplicate-code` in Kotlin counts an `actual` function or property that only calls or reads one thing as one token (#1414).
+- `ward:swift/redundant-public-accessibility` no longer reports the targets of a library product, or a declaration that
+  stays public for another: one its interface writes, a witness, an override or what inlinable code uses (#1414).
+- `ward:kotlin/forbidden-method-call` reports a `println` in an extension of a library type that Ward cannot read, with
+  low certainty. Such a finding needs a Java installation (#1414).
+- Several C# style, naming, ordering and documentation rules no longer report code their StyleCop documentation allows,
+  such as names in a `NativeMethods` class, `global using` directives or a partial type in `file-name-first-type`;
+  `member-access-order` and `using-static-alphabetical` now also report some members and directives they missed (#1415).
+- `no-base-to-string` no longer reports a value a tagged template receives, which nothing turns into text there;
+  `String.raw` converts it and is still reported (#1415).
+- `no-await-in-loop` no longer reports a read of a stream reader made outside the loop, which takes the chunk
+  after the one before (#1415).
+- `no-empty-interface` no longer reports an exported interface, which another file may add members to by module
+  augmentation; `no-empty-object-type` reports its empty body as before, so a project that selects only
+  `no-empty-interface` no longer hears about exported ones (#1415).
+- The check of a file with many classes or methods is much faster, with the same findings, for
+  `ward:java/use-concurrent-hash-map`, `ward:java/pass-nullable`, `ward:java/assign-field-nullable`,
+  `ward:java/unbox-nullable` and `ward:kotlin/class-fan-out-complexity` (#1414).
+- A test class with many stubs is checked much faster by `ward:java/mockito-do-setup`, with the same findings (#1414).
+- The check of a long Kotlin file with many calls is faster, with the same findings: the declarations that a call can reach
+  and the types around a place are looked up, not searched for each call. Long Java files gain from the second too (#1406).
+- `ward:kotlin/named-arguments` and `ward:kotlin/unnecessary-braces-around-trailing-lambda` read the parameters of the
+  functions and constructors that other files of the project declare, so they report calls into them again, with high
+  certainty. Where Ward cannot tell which function a call reaches they stay silent, so they report fewer calls than in
+  0.14.0, right ones among them (#1421). A top-level function of another file is read by the package or import that names it. The first run after
+  the update reads the Kotlin declarations of the project again (#1414).
+- Three Java rules report less: `ward:java/use-concurrent-hash-map` only where the code shows that threads share the
+  map, `ward:java/interruption` no longer the future of a static factory of another type, and
+  `ward:java/thread-local-usage` no longer a field that its methods fill for each instance (#1414).
+- `ward:java/log-forging` reports nothing for a logged object that is proven to write only its class name and hash: a
+  class of the project where neither it, a superclass nor a subclass declares `toString()` or carries an annotation that
+  may generate one. A field, a getter, a concatenation or an object Ward cannot prove is reported as before (#1414).
+- The Rust rules that advise an API or a syntax of a later release report nothing in a package whose `rust-version` is
+  older than that release; a package that states no `rust-version` is reported as before. A `rust-version` that cannot
+  be read now counts as not stated for the hints of inline format arguments and `as_chunks` too (#1415).
+- Fewer false positives in 32 Rust rules, which now leave out the exceptions their documentation lists (#1415).
+- `ward:csharp/utf8-string-literal`, `file-scoped-namespace`, `index-from-end`, `zero-length-array-allocation`,
+  `out-of-range-guard-throw-helper` and `enum-generic-overload` read the target frameworks and the C# version of the
+  project of each file. They report with high certainty only where every target that compiles the line has the form,
+  also inside an `#if` for newer targets, and nothing where Ward cannot tell; they no longer report with low certainty,
+  so a gate that passed can fail on them. Ward also reads the `Directory.Build.props` and `Directory.Build.targets`
+  nearest above each project, not only the one at the root (#1411).
+  `file-scoped-namespace` reports only the single namespace that holds every member of its file, and
+  `enum-generic-overload` reports `GetName` and `IsDefined` only for a member of the enum, a cast to it or a variable
+  the file declares with it, and no type parameter. `out-of-range-guard-throw-helper` reports only a numeric value,
+  `index-from-end` only a type known to take `^` or an unknown one read with `Length`, and neither `index-from-end`
+  nor `utf8-string-literal` reports inside an expression tree. Projects are found at any depth; linked sources, plain properties and a default written for an
+  empty property are read. `static-anonymous-function`, `primary-constructor-preferred` and `unbound-generic-in-nameof`
+  read the C# version the same way (#1411).
+- A check after an edit no longer lists the whole analysis cache at its end: it does so when the last listing is ten
+  minutes old or when it wrote more than 16 MiB itself, so until then the entries can pass `max-size-mib` by what those
+  checks wrote. A full check prunes to the limit as before, and the findings are the same (#1406).
+- `ward:rust/branches-sharing-code` is in the `strict` preset. It judges a whole `if` / `else if` chain at once, and no
+  longer reports a statement that names what an `if let` binds, or one that runs while a branch holds a guard (#1375).
+- A check after an edit of a Rust project that uses attributes of libraries or of its own macro crates is much faster,
+  with the same findings: the attributes that Ward cannot expand are told to its analyzer once, in place of being found
+  unresolved one at a time (#1406).
+- The injection rules of Rust, and the others that follow data, check a file with many functions much faster, with the
+  same findings (#1414).
+- The check of a very long Swift file is much faster, with the same findings: the time of some rules grew with the square
+  of the file's length (#1406).
+- The check of a very long C# file is faster, with the same findings: the time of `ward:csharp/identifier-underscore` and
+  `ward:csharp/span-instead-of-readonly-span` grew with the square of the file's length (#1406).
+- A class with many members is checked much faster by rules that look at the shape of what encloses a node, above all
+  `ward:csharp/magic-number`, with the same findings: each enclosing node is searched once, not once per finding
+  candidate (#1406).
+- `ward doctor` and the update notice show the update command of the package manager that installed Ward; other
+  installations still get the install script (#1405).
+- The update check keeps finding the latest release after the Ward repository moves to another GitHub owner (#1404).
+- Swift files parse more than four times as fast, and a run keeps no syntax tree of the whole project in memory, so
+  every run of a Swift project is faster and takes less memory (#1361).
+- A warm run of a Swift project reads what each unchanged file declares from the cache, and an edit analyses only the
+  edited file and the files that use a type whose declaration changed (#1361).
+- `ward check --verbose` names the files that a warm run analysed again (`event=files-analysed-again`) (#1361).
+- The full check of a Swift project after an edit parses only the edited file for the Swift project rules and holds no
+  syntax tree of the others, so it is faster and takes less memory, and so does a first run (#1361).
+- In every language, the duplicate code check reads what it needs of each unchanged file from the cache and parses only
+  the edited files. The cache takes more disk space for it (#1361).
+- A run after an edit parses only the edited C# files for `ward:csharp/flag-parameter-only-selects-branch`, so it is
+  faster, and a first run of a C# project takes less memory, because it no longer keeps the type facts of every file
+  (#1362).
+- A run after an edit of a TypeScript, JavaScript or Vue file analyses again only the files that read what the edit
+  changed. A comment, an indentation or a function body that no other file reads no longer analyses every file that
+  depends on the edited one (#1399).
+- A first run of a TypeScript or JavaScript project takes less memory, because it no longer keeps the syntax tree of
+  every file (#1395).
+- In a project of Swift or Rust and JavaScript, a comment in a file that others use analyses only that file (#1399).
+- A source file over the work limit of 1,000,000 syntax nodes adds little memory to a run: Ward counts it in pieces and
+  stops reading it once the limit is passed. A file that passes the limit before its first syntax error is now reported
+  as `too-complex`, not as a syntax error (#1299).
+- A check no longer waits for the memory of the run to be freed before it reports and ends, so a check of a large
+  project ends sooner (#1406).
+- A check after an edit of a Rust file that is new or changed starts to load what it knows of the project's types
+  sooner and works out right after what the rules ask about that file, so it ends sooner, with the same findings. Such a
+  check uses somewhat more memory at its peak (#1406).
+- By default the check after an edit (the `edit` profile) analyses only the edited files, also without a `paths`
+  table. Duplicate code, project checks, unused definitions, import cycles and architecture rules wait for the full
+  check; the summary and the JSON field `projectRulesNotRun` count them. An edit of a configuration file runs the
+  whole check, and an edit of a file that no rule reads passes (#1406).
+- `ward:java/law-of-demeter`, still in no preset, now measures how far a value is: it reports a method call or a field
+  read on a value more than `limit` (new option, default 2) getters or fields of other objects of the project away,
+  once, where the chain first goes over the limit. It leaves test code out (#1375).
+- The Git hooks run the `ward` check in full, with the project rules; with a `paths` table they report the findings
+  of the changed files (#1406).
+- A run reads a stored entry of each unchanged file in place of parsing it; the entries count toward the cache's size
+  limit. Adding or removing a file no longer analyses the files of other languages again, and a language without files
+  is no longer indexed (#1406).
+- A run of a Python project reads from the cache what each unchanged file declares for the others (exception classes,
+  enum classes, functions that never return, imports). An edit parses only the edited file for it, and a first run
+  parses each file once in place of twice (#1406).
+- A run of a C# project reads from the cache what each unchanged file declares (types, their members, global
+  usings), and an edit parses only the edited file for it (#1406, #1362).
+- A run of a TypeScript project reads from the cache which functions of each unchanged file never return. An edit parses
+  only the edited file for it, a first run parses on all its threads, and no file is parsed a second time with the
+  JavaScript parser for it (#1406).
+- Seven Python rules, among them `ward:python/no-self-use`, `ward:python/method-hidden` and
+  `ward:python/simplify-boolean-expression`, take less CPU on long files, with the same findings (#1406).
+- Python rules that placed each finding by counting from the start of the file, and `ward:python/redefined-while-unused`,
+  no longer take four times as long on a file twice as long, and the three rules about variables read before they are
+  assigned share one pass. The findings are the same (#1406).
+- `ward:rust/borrow-interior-mutable-const` and `ward:rust/manual-noop-waker` search a file once in place of once for
+  each match, and `ward:rust/nonsensical-open-options` no longer slows down on a long chain of calls, so both the first
+  run and the run after an edit of a Rust project are faster, with the same findings (#1406).
+- The taint rules that read the same files share one pass over the whole project, so a run with several of them takes
+  less processor time (#1406).
+- The check after an edit of a long Rust file takes less processor time: the edited file is parsed once, and the checks
+  that match shapes of the syntax tree copy and visit less of it. Preparing the flow of a Swift function with many
+  local names, or of a Rust file with many functions and `use` names, no longer copies those names again and again
+  (#1406).
+- A check after an edit takes what each taint rule found about the project's methods from the last full check and
+  analyses only the methods that the edit can change, with the same findings (#1406).
+- After an edit, each taint rule reads only the methods that can hold one of its sources, not every method of the
+  project, so the check is faster in a large project, with the same findings (#1406).
+- To know the types of a Java or Kotlin project, a run after an edit parses only the edited files, and the files that
+  name a class the edit added or removed; it reads the classes of the others from the cache. A project with both
+  languages reads each file once for the two, and a run takes less memory (#1406).
+- The project rules of TypeScript and JavaScript, such as unused exports and unlisted dependencies, share one stored
+  summary of each file. A run after an edit parses only the edited files for them, and no run holds the syntax trees of
+  the whole project (#1395).
+- An edit inside a Rust method no longer analyses every Rust file again, only the edited file and the files that read
+  what the edit changes (#1406).
+- A check after editing a Rust file takes less CPU and time: the rules that ask for the compiler's facts of one file
+  at the same moment now work them out once (#1406).
+- A check after editing a long Rust file takes less CPU for the compiler's facts: each fact is placed by a line index
+  of the file in place of counting from its start (#1406).
+- The Rust rules about a parameter passed by value or by `&mut` search the project for the uses of a function only
+  when its body allows a finding, so a check after an edit takes less CPU, with the same findings (#1406).
+- Those rules read the calls of a function from the syntax and ask the compiler facts only about its mentions that
+  are not calls, so a check after an edit no longer reads the bodies of every caller, with the same findings (#1406).
+- The compiler facts of a Cargo workspace keep each package apart unless one holds a file of another, so a check
+  after an edit reads only the crates of the edited package and those they depend on, with the same findings (#1406).
+- With two or more jobs, a run that analyses an edited Rust file starts to load the compiler facts beside the
+  preparation of the files in place of after it, so it is faster, with the same findings (#1406).
+- After an edit of a Rust file, the two kinds of compiler facts of the file are worked out at the same time, with the
+  same findings (#1406).
+- After an edit of a Rust file, its compiler facts are worked out from the moment the file is parsed, beside the rest
+  of its preparation, with the same findings (#1406).
+- A check after an edit reads only the files of the languages that the edited files can read, so in a project of
+  several languages it is faster, with the same findings (#1406).
+- A first run takes less memory and less time on very long TypeScript, JavaScript and Vue files: the type facts of a file
+  are worked out once and dropped after the last rule that reads them, and a function with thousands of assignments to
+  one variable no longer takes memory with the square of its length (#1395).
+- Every run takes less memory: Ward no longer holds the compiled rules of languages that the project has no file of,
+  and the flow of the unchanged files that a check follows data into takes less room, so the check after an edit of a
+  large project gains too (#1395).
+- A TypeScript or JavaScript file that uses a class or interface with many members in many places no longer takes memory
+  with the square of its length, with the same findings: a class of 1,200 methods goes from about 5 to 0.3 GB (#1395).
+- The compiler facts of a Rust project cover its tests, benches and examples too, so the typed Rust rules report there as
+  in the rest of the code. Before, only libraries and binaries were loaded and those files gave no such findings. An
+  edit below `src` still loads none of them (#1359).
+- The Rust compiler facts release what they keep between questions, so a first run of a large Rust project takes less
+  memory, for a few percent more processor time. A check after an edit does not release anything (#1359).
+
+### Fixed
+
+- `ecb-mode` (Java and Kotlin) no longer reports `RSA/ECB/OAEP`, the Rust `weak-tls-protocol` no longer reports a
+  version that is only matched or compared, and the Kotlin missing KDoc rules skip the body of an enum entry
+  (#1415).
+- The Java `ecb-mode` also reports a call that names a provider, such as `Cipher.getInstance("AES/ECB/PKCS5Padding",
+  "BC")` (#1415).
+- A C# file with an empty interpolated string (`$""`) is analysed; it was reported as a syntax error and no rule read it.
+- The Python rules for unused code no longer report a name that only a `.pyx`, `.pxd` or `.pxi` file of the project reads,
+  calls or imports (#1417).
+- The Swift rules follow the exceptions that the documentation of the language and of Apple's frameworks lists (#1415),
+  so code written in one of those ways is no longer reported. The injection rules are unchanged.
+- `ward:swift/unsafe-public-function` leaves out unchecked memory that only a C callback uses (#1415).
+- The check of a long Swift file is faster under `variable-declaration-usage-distance` and `typesafe-array-init`
+  (#1415).
+- Ward reads Swift that it reported as a syntax error: an attribute after a modifier (`public @objc func`), `#warning`
+  in a type body, `case (let f as () -> T)?`, `<let n: Int>`, `init` accessors, `;` after an enum or protocol member and a
+  byte order mark (#1415).
+- `ward:csharp/missing-frame-protection` no longer reports a web application whose every page is a view of a
+  controller that carries an `ActionFilterAttribute` of the project whose `OnResultExecuting` writes
+  `X-Frame-Options` or `frame-ancestors` for each view (#1415). Any other page, a controller without the attribute
+  or any other form of the filter keeps the finding.
+- C# rules no longer report places where the reported form is not a fault (#1415):
+  - `ward:csharp/dispose-without-base-call`: a method of the class that the override calls calls `base.Dispose`.
+  - `weak-cipher` and `weak-tls-protocol`: the mode or protocol is only compared, tested as a flag or removed.
+  - `action-missing-antiforgery`: the project adds an antiforgery filter to the filters of the whole application,
+    outside any condition.
+  - `unsafe-dll-search-path` and `platform-invoke-search-paths-missing`: imports from `user32.dll`.
+  - `sql-built-from-parameter`: the text is made of string literals and constants of the file, and the file gives no
+    `CommandText` anything else.
+  - `exception-standard-constructors-missing`: the three constructors exist with another access level.
+  - `visible-nested-type`: `protected` types and nested classes named `Builder`.
+  - `property-name-matches-get-method`: the `Get` method is `[Obsolete]`.
+  - `unsealed-public-attribute`: another class of the project derives from the attribute.
+  - `array-property`: properties of attribute classes.
+  - `single-character-string-argument` and `case-conversion-before-comparison`: lambdas and queries that are
+    translated, on an `IQueryable` or `DbSet`, or declared as `Expression<...>`.
+  - `constant-array-argument`: static initializers and static constructors, which run once.
+- `ward:rust/insecure-random` leaves out a generated character that only names a file which the same function creates
+  with `create_new`; the path may also be returned with that file and named in the error of that call, and any other
+  use of the name or the path is still reported (#1414).
+- 26 Rust rules leave out matches that the source shows to be wrong, or where a fact they need is unknown and the
+  guess was mostly wrong, such as `ward:rust/unused-async`, `ward:rust/get-unwrap` and `ward:rust/unused-self` (#1414).
+- Three Java and three Kotlin rules decide from the types and declarations that Ward knows and report nothing when it
+  knows none (#1412): `ward:java/useless-overriding-method` reports only an override with the inherited signature, not
+  one that widens the access or half of an `equals` and `hashCode` pair. `ward:java/unnecessary-static-import` no longer
+  reports a constant that is named like a class. `ward:java/optional-map-to-optional` reports only `Optional.map`.
+  `ward:kotlin/named-arguments` no longer counts the elements of a `vararg`. `ward:kotlin/forbidden-method-call` no
+  longer reports a member with the name of a forbidden top-level function.
+  `ward:kotlin/unnecessary-braces-around-trailing-lambda` reports only a lambda that is the last parameter. Some findings
+  that were low certainty are now high, so a gate that passed can fail on them. The first run after the update reads the
+  Java and Kotlin types of the project again.
+- C#, Python and Swift rules that guessed when a type was unknown now report only what the code or the type facts show,
+  with high certainty: `settable-collection-property`, `single-character-string-argument`, `redundant-lambda`,
+  `check-and-remove-from-set`, `manual-list-copy`, `attribute-defined-outside-init` and `redundant-nil-coalescing`. An
+  attribute that a set-up method of a test defines is no longer reported, and a Python class whose base the file does
+  not declare is not judged. Some findings that were low certainty are now high, so a gate that passed can fail on
+  them (#1412).
+- Six TypeScript and JavaScript rules decide from the types that Ward knows, or from what the file declares, and report
+  nothing when it knows none (#1412): `no-unsafe-argument`, `require-array-sort-compare`,
+  `use-unknown-in-catch-callback-variable`, `new-cap`, `no-unnecessary-type-assertion` and `missing-switch-default`. The
+  types behind the `no-unsafe-*` rules follow more of what the compiler does, among them guards, later assignments,
+  optional chains, generic overloads and `strictBindCallApply`. A project that sets neither that option nor `strict`
+  loses the findings that rest on it. Some findings that were low certainty are now high, so a gate that passed can fail
+  on them. The first run after the update reads the TypeScript types of the project again.
+- Rules that reported code written that way on purpose now read the code that shows it (#1413). `no-await-in-loop` leaves
+  a loop that waits between its steps alone. `ward:java/use-concurrent-hash-map` follows the writes of the map,
+  `ward:java/interruption` leaves a `CompletableFuture` alone, and `ward:java/thread-local-usage` a field that could not
+  be static. `ward:python/manual-list-copy`, `manual-list-comprehension` and `manual-dict-comprehension` report only
+  where a comprehension gives the same result, and the unused rules of Python count a name in a string as a use.
+  `ward:csharp/missing-frame-protection` reports only a project that may serve a page. Some findings that were low
+  certainty are now high, so a gate that passed can fail on them.
+- The Python rules now follow the exceptions that the language and the common style guides document (#1415), so code
+  written in one of those ways is no longer reported. For example, `ward:python/function-call-in-default-argument`
+  reports a call that gives another value on another run or machine, and no longer one that always gives the same.
+- The TypeScript, JavaScript and React rules follow the exceptions that the documentation of the language, of React and
+  of the test tools lists (#1415), so code written in one of those ways is no longer reported. For example,
+  `no-await-in-loop` accepts the subtests of `node:test`, which run one after another by design.
+- The Java and Kotlin rules follow the exceptions that the documentation of the language, of the JDK and of the common
+  libraries lists (#1415), so code written in one of those ways is no longer reported. A Kotlin value that a check
+  compares with a literal counts as safe only while nothing assigns it again, so no injection finding is lost.
+- `ward format` keeps the space of a Rust operator that follows a comment, such as `&& !b`, which it wrote as `&&!b`, and
+  no longer puts one into `&a` after an attribute. Code that an earlier version formatted that way is reported by
+  `ward format --check` once.
+- `ward:python/timeout-error-alias` reports an alias only when the project's minimum Python version already makes it the
+  built-in class (#1411).
+- The C# rules with a lowest language version (`ward:csharp/static-anonymous-function`,
+  `primary-constructor-preferred` and `unbound-generic-in-nameof`) read it as the rules above do:
+  they report nothing where a property or a condition decides the version, and a
+  `Directory.Build.props` above the project counts (#1411).
+- A Rust function whose body holds thousands of integer literals without a type suffix, most often a test that macros
+  expand, no longer keeps a check busy for minutes: a first run on a package with one of them went from eight minutes to
+  a few seconds. Over a fixed limit, 2,000 such literals under operators or fewer with many closures, Ward leaves
+  that function without types. The rules that need them report nothing in it, the rest of the file keeps its types, and
+  what the function names counts as used, so an unused item that shares a name with something in it is not reported.
+  `--verbose` names each one when the run is not served from the cache (`event=rust_facts_body_left_out`) (#1406).
+- The Rust rules that read types or uses, among them `ward:rust/dead-code`, `ward:rust/unused-imports` and
+  `ward:rust/needless-pass-by-value`, no longer miss findings in a file with Windows line ends (`\r\n`). Ward looked its
+  types and uses up at the wrong places there. Such files can get new findings with high certainty (#1406).
+- `ward:rust/log-forging` no longer reports a value that a log macro writes only with `{:?}` or with tracing's `?`,
+  which escape its line breaks, nor the headers of a request, which cannot hold one. An error, a report and a type
+  with a hand-written `Debug` are still reported (#1375).
+- `ward:rust/literal-string-with-formatting-args` reports a string only when every name in its braces is a local or
+  parameter in scope, so a route or a template that the code fills itself is no longer reported (#1375).
+- `ward:rust/iter-with-drain`, `ward:rust/missing-asserts-for-indexing` and `ward:rust/uninlined-format-args` read the
+  types of the compiler, are certain and stay silent where a type is unknown. The first reports only an owned local
+  `Vec`, `VecDeque` or `BinaryHeap` that nothing uses after the loop; the second only a slice, a `Vec` or a boxed slice
+  whose length the function never looks at; the third only a macro of the standard library, in a package whose
+  `rust-version` and edition have inline arguments (#1375).
+- `ward:rust/dead-code` and `ward:rust/unused-imports` tell tests from the code that ships: an item or import of a
+  library or binary that only tests use is reported, and an item of a test is alive when any test uses it. A name counts
+  as used in code that a `cfg` leaves out, such as a Cargo feature or another platform, and where a macro that Ward does
+  not expand can read it (#1359).
+- `ward:rust/unused-peekable` reports an iterator that is given to a function or adapter that takes any iterator, and
+  stays silent for a trait or macro whose use of the iterator it cannot see (#1359).
+- `ward:rust/inefficient-to-string` no longer reports `to_string` on a `&&str` (#1359).
+- `ward:rust/explicit-auto-deref` no longer reports `&*value` given to a method whose trait decides its parameter by a
+  type argument or `Self`, as `From::from` and `PartialEq::eq` do: without the `*` the call would not compile or would
+  reach another implementation. `ward:rust/unnecessary-fallible-conversions` no longer reports `try_from` or `try_into`
+  when the conversion has an error of its own (#1359).
+- `ward:rust/needless-pass-by-value` no longer reports a parameter that an `async move` block takes, nor one of an
+  `async fn` or of a function returning `impl Trait` when some call does not await the result on the spot: a reference
+  would not live long enough there (#1359).
+- `ward:rust/redundant-clone` no longer reports a clone of a value that a closure, such as the one of a lazy iterator,
+  still borrows (#1359).
+- A check could lose findings in silence when the system could start no thread; the calling thread now does that work.
+- An edit inside a Rust function that returns `impl Trait` no longer leaves the findings of other files that read the
+  hidden type, such as whether it is `Send`, as they were before the edit (#1406).
+- The Rust injection rules no longer take a `Query` or another generic type of an extractor's name for request data
+  when it has two or more type arguments, or when the file takes it from a crate that is no web framework, such as the
+  `Query` of an entity component system (#1406).
+- An edit inside a Rust function that only changes what a name means there, such as another local `use`, a binding
+  that shadows it or another path in front of it, or that adds its use as a capture of a format string, no longer
+  leaves the findings of the file that declares or imports the name as they were before the edit (#1406).
+- `knip-enum-members` treats an enum that a package publishes as public, also through `export { a } from`, and reads
+  the importers of a module that passes an enum or namespace on, so `knip-namespace-members` does too. An entry file
+  that `package.json` names in the build folder now leads to its source through `outDir` and `rootDir` of the
+  tsconfig, for every rule that reads entry files (#1375).
+- The unused dependency rules count the commands of the `lint-staged` key, and a command that a source file starts
+  with `child_process`, `execa` or `cross-spawn` as they count a command of a script (#1375).
+- `ward:typescript/no-extend-native` and `ward:javascript/no-extend-native` no longer report a write of a saved
+  original back to its native prototype (#1375).
+- `ward:typescript/use-expect` and `ward:javascript/use-expect` count `expect` and `assert` members such as `t.assert`,
+  names imported from `node:assert` and calls of a function of the file that asserts; in TypeScript also
+  `@ts-expect-error` and `satisfies` (#1375).
+- `ward:typescript/use-tailwind-shorthand-classes` and `ward:javascript/use-tailwind-shorthand-classes` report only
+  where `package.json` declares Tailwind 3.4 or later, and never `w-screen h-screen`. Like other rules that read
+  `package.json`, they now run in the full check, not in the check after an edit (#1375).
+- `ward:typescript/no-common-js` is silent in a file that TypeScript takes as CommonJS under `verbatimModuleSyntax`,
+  and for a `require` that the file declares, as with `createRequire` (#1375).
+- `ward:csharp/null-guard-throw-helper` reports only when every target framework is `net6.0` or later, and now with
+  high certainty. A project whose target is not read gets no findings, and neither does a guard
+  on a value whose project type, or base class, declares `operator ==` (#1375).
+- `ward:csharp/primary-constructor-preferred` reports only from C# 12 and only for a public constructor, not when the
+  constructor sets a static member or a property with its own accessor (#1375).
+- `ward:csharp/unbound-generic-in-nameof` reports only from C# 14 (#1375).
+- C# rules that need a version stay silent where the project writes it under a `Condition` or `Choose`, or computes
+  it with `$(...)`, in the `.csproj` or in the root `Directory.Build.props`. A condition that only adds targets to
+  `TargetFrameworks` is read: the rules then ask every target of both (#1375).
+- `ward:swift/async-without-await` no longer reports a function that the project uses as a value, such as one passed by
+  name to another function, a requirement of a Swift Package Manager plugin, or a function of an enum that a protocol
+  requires (#1375).
+- `ward:swift/unused-setter-value` no longer reports an empty setter that a `{ get set }` requirement of a protocol of
+  the project asks for. It reads the whole project, so it now runs in the full check and not after each edit (#1375).
+- `ward:swift/unhandled-throwing-task` no longer reports a `Task` that a `map`, `compactMap` or `flatMap` closure
+  returns (#1375).
+- `ward:java/np-nonnull-param-violation`, `ward:java/null-argument-for-non-null-parameter` and
+  `ward:java/pass-nullable` no longer read the parameters of the wrong overload: when a method of the same name has a
+  parameter or result type that does not resolve, such as a class of a library that is not on the classpath, or an
+  argument of unknown type fits overloads that are annotated differently, nothing is reported for the parameters
+  (#1375).
+- `ward:kotlin/ignored-return-value` reports a dropped result of a method with `@CheckReturnValue` or `@CheckResult`
+  declared in Kotlin, in the same file or another one. Java rules also see the annotations of Kotlin classes and
+  methods; a function deprecated at the `HIDDEN` level is no call target (#1375).
+- `ward:java/pass-nullable` reports a `null` passed to a parameter of a `@NullMarked` method or constructor that
+  another source file declares. A `@Nullable` parameter and a type variable with a `@Nullable` bound take a `null`,
+  `@NullMarked` and `@NullUnmarked` on a method are read, and a member class takes the marker of the class around it.
+  The nullness rules read `StringUtil.isBlank` and `StringUtil.isEmpty` as null checks (#1375).
+- `ward:java/np-method-parameter-tightens-annotation` reads the annotations of the parameter itself, not those of a type
+  argument such as `List<@Nullable String>` (#1375).
+- The Swift and Rust injection rules follow data into other files also when no rule of another language is
+  selected, and also through a free function of another file, called by a path or an imported name in Rust and
+  by its name in Swift (#1406).
+- The Swift and Rust taint rules no longer take a call of a method or function that the project declares for a
+  library's call of the same name, such as an `Interpreter::query(path)` of your own reported as SQL injection; what
+  its body does is still reported. Rust also follows a value into a method that takes `self` (#1406).
+- A Swift or Rust finding is no longer lost because the value passes through a call on a value of unknown type,
+  such as `Bundle.module.url(..)` or `std::env::temp_dir().join(..)`, whose name a method of the project also has
+  (#1406).
+- A long Rust file with many calls of standard macros such as `println!` or `assert_eq!` is read much faster (#1406).
+- A long file that declares many names in one scope, such as a Python module of constants, is checked much faster (#1406).
+- A long JavaScript or TypeScript file with many top-level constants that hold objects is read much faster (#1406).
+- `ward:swift/server-side-request-forgery` no longer reports the file URL that a bundle gives for a resource, as
+  `Bundle.main.url(forResource:withExtension:)` or `Bundle.module.url(..)`, read with `Data(contentsOf:)` (#1406).
+- A Kotlin star import (`import b.*`) is read, so the type facts resolve the classes it brings; before, the header's
+  line end hid the star and the import resolved nothing (#1375).
+- `ward:kotlin/class-data-abstraction-coupling` counts only a concrete class that the file declares or a call that the
+  type facts resolve to a constructor, so an imported function with a capitalized name is not counted, and it reports
+  no `low` findings (#1375).
+- `ward:kotlin/function-name` allows underscores in the name of a test function, and a factory that returns the object
+  or a subtype declared in its file of its name, and is now in the `strict` preset (#1375).
+- `ward:kotlin/method-overloading` counts overloads by receiver type and name, so extensions of one name on different
+  types are not overloads of each other (#1375).
+- `ward:kotlin/k-doc-references-non-public-property` skips a link that also names a public function, class or object of
+  the class (#1375).
+- `ward:kotlin/illegal-block-tag` reads the tags only of a KDoc that documents a declaration, so a KDoc that a build
+  plugin reads before a call is left alone. A KDoc before a `companion object` counts as one of a declaration (#1375).
+- `ward:java/return-missing-nullable` skips a `return null` after a call that never returns, and reads type facts for
+  it. A method of a `final` class that always throws counts as never returning, also for `ward:java/return-nullable`
+  (#1375).
+- A warm run of a TypeScript or JavaScript project no longer misses a change that types depend on: a global `.d.ts`
+  file or a script it references, the declarations of an installed or linked package, the target of a `tsconfig.json`
+  path, `noUncheckedIndexedAccess`, and the file that a `require` of a workspace package names (#1399).
+- A warm run of a TypeScript or JavaScript project no longer misses a change of a file that is not analysed but that an
+  analysed file imports, directly or through others, such as one that `[exclude] paths` leaves out (#1399).
+- A file that joins several recent or rare forms of TypeScript, JavaScript, Vue, C#, Python, Java or Rust is read where
+  one form used to make the other a syntax error, such as a C# `union` next to an `allows ref struct` constraint, or a
+  Rust file with more than 16 closure parameters that have an attribute. A Java `final` after a comment that
+  ends in the word `case` is read, so `ward:java/final-local-variable` no longer reports that variable (#1398).
+- A file over the work limit that is one long chain of operators no longer ends the run with a stack overflow, and a
+  dense Swift file over the limit is listed as `too-complex`, not reported as "syntax nests too deeply to parse" (#1299).
+- A warm run of a Java or Kotlin project no longer misses a change of the Java release, of the JDK or of the list, jars
+  and class directories of `java-classpath` (#1406).
+- `ward:python/html-injection` treats `urlencode()` with no argument as encoding the object it is called on, so a
+  copied `request.GET` encoded and marked safe is not reported (#1375).
+- `ward:python/zip-without-explicit-strict` reports only from Python 3.10, and not `zip` over `itertools.count`,
+  `cycle` or `repeat` without `times`. A project that declares no Python version gets no findings (#1375).
+- `ward:python/try-except-in-loop` reports only when every handler ends in `break`, `return` or `raise`, and only up
+  to Python 3.10. A project that declares no Python version gets no findings (#1375).
+- `ward:python/private-member-access` accepts an object of the enclosing class and `_get_current_object` (#1375).
+- `ward:python/misplaced-bare-raise` accepts a bare `raise` under a test of `sys.exc_info()` (#1375).
+- `ward:python/first-word-uncapitalized` accepts a docstring that opens with an assignment (#1375).
+- `ward:python/type-check-without-type-error` accepts a test for a sentinel of the file (#1375).
+- A crash of the Swift parser, or a parser thread that could not start, was reported as a syntax error of the file; it
+  now fails the check like a crash of any other parser.
+- After a parser crashed on a file, later checks could take that failure, or findings made without the file, from the
+  cache instead of parsing it again.
+- A parser that crashed only while the rules over the whole project read a file left the file out of a check that
+  could pass; the check now fails.
+- A parser that crashed on a file while the project was being indexed ended the whole check with exit code 101 and no
+  report. The file is now an error of the check, the other files are analysed, and nothing made without it is read by
+  a later check that can parse it. A TypeScript or JavaScript project with a file that always crashes the parser
+  analyses every file again in each check.
+- `ward:csharp/reserved-exception-type` no longer reports a general exception built as the inner exception of another
+  exception, such as `new OrderException("m", new Exception("x"))` (#1409).
+- `ward:typescript/abbreviation-as-word-in-name` and `ward:javascript/abbreviation-as-word-in-name` accept an
+  upper-case constant name with leading underscores or `$`, such as `__BUILD_LABEL` (#1409).
+- `ward:python/magic-number` accepts a single digit compared with a local variable that only ever holds `len(..)`, as
+  it accepts `len(value) == 3` (#1409).
+- The Swift naming rules, such as `ward:swift/local-final-variable-name`, read an escaped name without its backticks, and
+  `ward:swift/discouraged-optional-boolean` is silent on a `Bool?` that a protocol of the Swift standard library requires
+  in the signature of a method, such as `encodeIfPresent(_:forKey:)` (#1409).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

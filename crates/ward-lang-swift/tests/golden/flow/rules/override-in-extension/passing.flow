@@ -2,3 +2,11 @@
 graph Base#describe(0)
 B0 [expression@2] -> B1
 B1 [exit]
+== Outer.Badge#layoutSubviews(0)
+graph Outer.Badge#layoutSubviews(0)
+B0 [entry] -> B1
+B1 [exit]
+== Card#layoutSubviews(0)
+graph Card#layoutSubviews(0)
+B0 [entry] -> B1
+B1 [exit]

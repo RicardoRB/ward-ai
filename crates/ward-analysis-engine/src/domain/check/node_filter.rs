@@ -2,7 +2,7 @@
 use super::declaration;
 use super::modifier::ModifierTable;
 use super::sources::Sources;
-use super::walk::{Visit, visits};
+use super::walk::{Visit, visits_where};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -88,15 +88,18 @@ impl NodeFilter {
     /// The nodes of the kinds that pass the filters, each with its ancestors.
     #[must_use]
     pub fn select<'a>(&self, root: &'a SyntaxNode, path: &str) -> Vec<Visit<'a>> {
+        self.select_where(root, path, &|_| true)
+    }
+
+    /// The nodes of [`Self::select`] that `keep` accepts, asked as the tree is walked.
+    #[must_use]
+    pub fn select_where<'a>(&self, root: &'a SyntaxNode, path: &str, keep: &dyn Fn(&Visit<'a>) -> bool) -> Vec<Visit<'a>> {
         if !self.sources.admits(path) {
             return Vec::new();
         }
-        visits(root, &|kind| self.plain.iter().any(|plain| plain == kind))
-            .into_iter()
-            .filter(|visit| self.is_kind(visit.node))
-            .filter(|visit| self.context_admits(visit))
-            .filter(|visit| self.modifiers_admit(visit))
-            .collect()
+        visits_where(root, &|kind| self.plain.iter().any(|plain| plain == kind), &|visit| {
+            self.is_kind(visit.node) && self.context_admits(visit) && self.modifiers_admit(visit) && keep(visit)
+        })
     }
 
     fn is_kind(&self, node: &SyntaxNode) -> bool {

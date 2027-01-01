@@ -17,3 +17,11 @@ class Holder {
 
 val text = "@return the limit"
 // @return the limit
+
+fun local(): Int {
+    /**
+     * @return not a property, so nothing reads this
+     */
+    val value = 1
+    return value
+}

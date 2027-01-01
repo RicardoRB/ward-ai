@@ -3,7 +3,8 @@ use super::super::shape::Shape;
 use super::super::walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, spaced_text, text};
 use super::text::found;
 use crate::domain::regex::JavaRegex;
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// An ancestor that stands directly in the body of a declaration of kind `in_kind` passes when its
@@ -54,10 +55,43 @@ pub struct Position {
     pub implicit: Option<Implicit>,
 }
 
+/// What `every_ancestor_text` and the ancestor shapes said of each ancestor of one tree, so that the
+/// text of a class is built, and its members are searched, once and not once for each of them, which
+/// would take time quadratic in the size of the file. A shape with a `$name` capture depends on the
+/// visited node too, so only its answer with every capture free is kept.
+/// One lives for one check of one tree and serves one [`Position`].
+#[derive(Default)]
+pub(in super::super) struct AncestorAnswers {
+    texts: RefCell<HashMap<*const SyntaxNode, bool>>,
+    shapes: RefCell<HashMap<(*const SyntaxNode, *const Shape), bool>>,
+}
+
+impl AncestorAnswers {
+    /// Whether `ancestor` has `shape`, as [`Shape::matches_with`] answers it. An ancestor that does
+    /// not fit with the captures free is not searched for the values of each match.
+    fn matches(&self, shape: &Shape, ancestor: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        if bound.is_empty() || !shape.has_captures() {
+            return self.free(shape, ancestor);
+        }
+        (!shape.fits_free_when_bound() || self.free(shape, ancestor)) && shape.matches_with(ancestor, bound)
+    }
+
+    /// Whether `ancestor` has `shape` with every capture free, asked once.
+    fn free(&self, shape: &Shape, ancestor: &SyntaxNode) -> bool {
+        let asked = (std::ptr::from_ref(ancestor), std::ptr::from_ref(shape));
+        if let Some(&kept) = self.shapes.borrow().get(&asked) {
+            return kept;
+        }
+        let answer = shape.matches_with(ancestor, &[]);
+        self.shapes.borrow_mut().insert(asked, answer);
+        answer
+    }
+}
+
 impl Position {
-    pub(in super::super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
+    pub(in super::super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)], answers: &AncestorAnswers) -> bool {
         self.spaced_ok(visit.node)
-            && self.ancestors_ok(visit, bound)
+            && self.ancestors_ok(visit, bound, answers)
             && (self.last_in.is_empty() || self.is_last(visit))
             && (self.previous_of.is_empty() || self.previous_ok(visit))
             && (self.next_of.is_empty() || self.next_ok(visit))
@@ -69,22 +103,29 @@ impl Position {
             .is_none_or(|p| p.is_match(&spaced_text(node)))
     }
 
-    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
+    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)], answers: &AncestorAnswers) -> bool {
         (0..visit.ancestors.len())
             .filter(|at| {
                 self.every_ancestor_kinds
                     .contains(visit.ancestors[*at].kind.as_str())
             })
             .all(|at| {
-                self.ancestor_text_ok(&visit.ancestors, at)
-                    && self.ancestor_shape_ok(visit.ancestors[at], bound)
+                self.ancestor_text_ok(&visit.ancestors, at, answers)
+                    && self.ancestor_shape_ok(visit.ancestors[at], bound, answers)
             })
     }
 
-    fn ancestor_text_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
-        if self.every_ancestor_text.is_none() {
-            return true;
-        }
+    /// The answer depends on the ancestor and its grandparent only, which one tree fixes for a node.
+    fn ancestor_text_ok(&self, ancestors: &[&SyntaxNode], at: usize, answers: &AncestorAnswers) -> bool {
+        self.every_ancestor_text.is_none()
+            || *answers
+                .texts
+                .borrow_mut()
+                .entry(std::ptr::from_ref(ancestors[at]))
+                .or_insert_with(|| self.text_of_ancestor_ok(ancestors, at))
+    }
+
+    fn text_of_ancestor_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
         let own = text(ancestors[at]);
         found(self.every_ancestor_text.as_ref(), &own)
             || self.implicit.as_ref().is_some_and(|rule| {
@@ -92,10 +133,10 @@ impl Position {
             })
     }
 
-    fn ancestor_shape_ok(&self, ancestor: &SyntaxNode, bound: &[(String, String)]) -> bool {
-        (self.every_ancestor_shapes.is_empty()
-            || self.every_ancestor_shapes.iter().any(|s| s.matches_with(ancestor, bound)))
-            && !self.every_ancestor_not_shapes.iter().any(|s| s.matches_with(ancestor, bound))
+    fn ancestor_shape_ok(&self, ancestor: &SyntaxNode, bound: &[(String, String)], answers: &AncestorAnswers) -> bool {
+        let matches = |shape: &Shape| answers.matches(shape, ancestor, bound);
+        (self.every_ancestor_shapes.is_empty() || self.every_ancestor_shapes.iter().any(matches))
+            && !self.every_ancestor_not_shapes.iter().any(matches)
     }
 
     fn is_last(&self, visit: &Visit<'_>) -> bool {
@@ -182,4 +223,66 @@ impl Position {
 /// The index of the nearest node of `kind` in the chain.
 fn index_of(chain: &[&SyntaxNode], kind: &str) -> Option<usize> {
     chain.iter().rposition(|node| node.kind == kind)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::test_nodes::node;
+    use super::*;
+
+    fn class_of(member: &str) -> SyntaxNode {
+        node("class", "", vec![node("identifier", member, Vec::new())])
+    }
+
+    fn shapes(text: &str) -> Vec<Shape> {
+        vec![Shape::parse(text).expect("shape")]
+    }
+
+    #[test]
+    fn an_ancestor_shape_with_a_capture_answers_for_the_captures_of_each_node() {
+        let class = class_of("a");
+        let has = Position { every_ancestor_shapes: shapes("(class $n)"), ..Position::default() };
+        let has_not = Position { every_ancestor_not_shapes: shapes("(class $n)"), ..Position::default() };
+        for (position, answers_for) in [(has, [true, false]), (has_not, [false, true])] {
+            let answers = AncestorAnswers::default();
+            for (name, expected) in ["a", "b"].into_iter().zip(answers_for) {
+                let bound = [("n".to_owned(), name.to_owned())];
+                assert_eq!(position.ancestor_shape_ok(&class, &bound, &answers), expected, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_ancestor_that_fits_no_value_is_searched_once() {
+        let mut class = class_of("a");
+        let position = Position { every_ancestor_shapes: shapes("(class #b $n)"), ..Position::default() };
+        let answers = AncestorAnswers::default();
+        let bound = [("n".to_owned(), "x".to_owned())];
+        assert!(!position.ancestor_shape_ok(&class, &bound, &answers));
+        class.children = vec![node("identifier", "b", Vec::new()), node("identifier", "x", Vec::new())].into();
+        assert!(!position.ancestor_shape_ok(&class, &bound, &answers));
+    }
+
+    #[test]
+    fn an_ancestor_shape_that_fits_only_bound_values_is_not_skipped() {
+        let class = class_of("a");
+        // with the capture free the negation fails, and with another name bound it holds
+        let position = Position { every_ancestor_shapes: shapes("(class (! $n:identifier))"), ..Position::default() };
+        let answers = AncestorAnswers::default();
+        for (name, expected) in [("a", false), ("b", true)] {
+            let bound = [("n".to_owned(), name.to_owned())];
+            assert_eq!(position.ancestor_shape_ok(&class, &bound, &answers), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_ancestor_shape_without_a_capture_is_matched_once_for_an_ancestor() {
+        let mut class = class_of("a");
+        let position = Position { every_ancestor_shapes: shapes("(class #a)"), ..Position::default() };
+        let answers = AncestorAnswers::default();
+        assert!(position.ancestor_shape_ok(&class, &[], &answers));
+        // A second match of the same ancestor would not find the name any more.
+        class.children = Vec::new().into();
+        assert!(position.ancestor_shape_ok(&class, &[], &answers));
+    }
 }

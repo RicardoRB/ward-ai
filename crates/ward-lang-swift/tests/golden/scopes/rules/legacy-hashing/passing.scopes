@@ -1,10 +1,29 @@
 module
   class Key @1:8
   constant ward1032_0 @5:5
+  variable hashValue @6:5
+  class Label @7:8
+  class Shared @10:8
+  function local @14:6
   class @1:1
     function hash @2:10
     function @2:5
       parameter hasher @2:20
       block @2:42
+  block @6:20
+  class @7:1
+    variable hashValue @8:9
+    block @8:27
+  class @10:1
+    variable hashValue @11:16
+    variable other @12:15
+    block @11:31
+    block @12:26
+  function @14:1
+    block @14:14
+      constant hashValue @15:9
 references
   5:5 ward1032_0 write -> module constant ward1032_0 @5:5
+  15:9 hashValue write -> block constant hashValue @15:9
+  16:5 _ write -> unresolved
+  16:9 hashValue read -> block constant hashValue @15:9

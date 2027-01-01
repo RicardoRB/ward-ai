@@ -29,6 +29,12 @@ kinds = ["parameter_list"]
 shape = [
   "(parameter_list .. (parameter .. default_argument_clause) ',' (& parameter (! (^ default_argument_clause)) (! (^ function_type)) (! (^ #escaping))) ..)",
 ]
+# an override keeps the order of the declaration it overrides
+ancestor-kinds = ["function_declaration", "initializer_declaration"]
+not-ancestor-shape = [
+  "(function_declaration (function_head .. (^ 'override') ..) ..)",
+  "(initializer_declaration (initializer_head .. (^ 'override') ..) ..)",
+]
 message = "put the parameters with default values at the end of the parameter list"
 '''
 
@@ -94,8 +100,20 @@ kinds = ["if_statement"]
 shape = [
   "(if_statement 'if' condition_list (code_block '{' (| return_statement throw_statement break_statement continue_statement) '}') else_clause)",
 ]
+# availability is only refined in the else branch of #unavailable
+not-shape = [
+  "(if_statement 'if' (condition_list (^ '#unavailable')) ..)",
+]
+# an if that is a value needs its else: a branch of an expression, or the implicit return of its body
 not-parent-shape = [
   "else_clause",
+  "primary_expression",
+]
+ancestor-kinds = ["function_declaration", "variable_declaration", "subscript_declaration"]
+not-ancestor-shape = [
+  "(function_declaration .. (function_signature .. (& function_result (! (^ #Void))) ..) (function_body (code_block '{' (statements (statements_impl (statement (branch_statement (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') (else_clause 'else' (| (code_block '{' (statements (statements_impl (statement expression))) '}') (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') ..)))))))) '}')))",
+  "(variable_declaration .. (code_block '{' (statements (statements_impl (statement (branch_statement (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') (else_clause 'else' (| (code_block '{' (statements (statements_impl (statement expression))) '}') (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') ..)))))))) '}'))",
+  "(subscript_declaration .. (code_block '{' (statements (statements_impl (statement (branch_statement (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') (else_clause 'else' (| (code_block '{' (statements (statements_impl (statement expression))) '}') (if_statement 'if' condition_list (code_block '{' (statements (statements_impl (statement (| expression (control_transfer_statement (throw_statement ..)))))) '}') ..)))))))) '}'))",
 ]
 message = "the if block already leaves the scope; remove the else and unindent its body"
 '''
@@ -130,6 +148,9 @@ kinds = ["pattern_initializer"]
 shape = [
   "(pattern_initializer (pattern _ (type_annotation ':' $T:Identifier)) (initializer assignment_operator (postfix_expression $T:Identifier function_call_argument_clause)))",
 ]
+# Interface Builder reads the written type of an inspectable property
+ancestor-kinds = ["variable_declaration"]
+not-ancestor-shape = ["(variable_declaration (variable_declaration_head (^ #IBInspectable) ..) ..)"]
 message = "the initializer already names the type; remove the type annotation"
 '''
 
@@ -160,15 +181,7 @@ severity = "warning"
 category = "correctness"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(& (statement (postfix_expression #Task trailing_closure)) (^ (try_operator 'try')))",
-  "(& (statement (postfix_expression (postfix_expression #Task function_call_argument_clause) trailing_closure)) (^ (try_operator 'try')))",
-]
-not-shape = [
-  "(^ do_statement)",
-]
+check = "swift-unhandled-throwing-task"
 message = "the task is dropped, so an error thrown in it is lost; catch the error inside the task"
 '''
 
@@ -188,6 +201,8 @@ shape = [
 every-ancestor-kinds = ["postfix_expression"]
 every-ancestor-not-shape = [
   "(^ #accessibilityLabel|accessibilityHidden)",
+  # the older spelling of the same two modifiers
+  "(postfix_expression (postfix_expression .. '.' #accessibility) (function_call_argument_clause '(' (function_call_argument #label|hidden ':' _) ')'))",
   "(postfix_expression (postfix_expression (primary_expression (declaration_identifier #Label))) ..)",
 ]
 ancestor-kinds = ["closure_expression"]
@@ -205,15 +220,7 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfix_expression"]
-shape = [
-  "(postfix_expression (postfix_expression _ '.' #onTapGesture) ..)",
-]
-every-ancestor-kinds = ["postfix_expression"]
-every-ancestor-not-shape = [
-  "(^ #accessibilityAddTraits|accessibilityRemoveTraits|accessibilityElement|accessibilityHidden)",
-]
+check = "swift-accessibility-trait-for-button"
 message = "a tap gesture on a view needs the button trait for accessibility"
 '''
 

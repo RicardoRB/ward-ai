@@ -1,4 +1,8 @@
 module
   constant value @1:5
+  constant text @2:5
+  constant other @5:5
 references
   1:5 value write -> module constant value @1:5
+  2:5 text write -> module constant text @2:5
+  5:5 other write -> module constant other @5:5

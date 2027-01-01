@@ -1,3 +1,3 @@
 # False positives of the TypeScript corpus run that are known and open: rule | file:line | reason | #issue (#1218).
 # rule | file:line | reason | open issue. A finding labelled fp fails the corpus test unless it is listed here.
-ward:typescript/abbreviation-as-word-in-name | hono/adapters/cloudflare-workers/src/utils.ts:2 | an upper-case constant name in a declare statement, which a constant naming rule does not apply to | #1218
+ward:typescript/no-unsafe-return | zod/packages/zod/src/v3/types.ts:3889 | what is returned is the OK wrapper around a function, an object of a known type; only the function inside takes and gives any | #1421

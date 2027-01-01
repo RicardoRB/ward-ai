@@ -819,3 +819,47 @@ def after_a_generator_that_exits_first(flag):
     else:
         yields_after_the_exit()
     return value
+
+
+def either(flag, other):
+    if flag:
+        value = 1
+    if flag or other:
+        return value
+    return 0
+
+
+def moved(flag, other, ready):
+    if flag:
+        value = 1
+    flag = other
+    if flag and ready:
+        return value
+    return 0
+
+
+def swapped(flag, other):
+    if flag:
+        value = 1
+    flag = other
+    if flag:
+        return value
+    return 0
+
+
+def kept_true(ready):
+    if ready:
+        value = 1
+        ready = True
+    if ready:
+        return value
+    return 0
+
+
+def notes_kept(flag):
+    notes = True
+    if flag:
+        value = 1
+    if notes:
+        return value
+    return 0

@@ -30,5 +30,130 @@
       "args": [],
       "array": 0
     }
+  },
+  "62:11-62:23": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    },
+    "call": {
+      "name": "f",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [
+        {
+          "name": "unknown",
+          "primitive": false,
+          "args": [],
+          "array": 0
+        }
+      ]
+    }
+  },
+  "63:12-63:24": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    },
+    "call": {
+      "name": "f",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [
+        {
+          "name": "unknown",
+          "primitive": false,
+          "args": [],
+          "array": 0
+        }
+      ]
+    }
+  },
+  "63:11-63:25": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "64:33-64:46": {
+    "type": {
+      "name": "unknown",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "202:11-202:17": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    },
+    "call": {
+      "name": "f",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [],
+      "returns": {
+        "name": "any",
+        "primitive": false,
+        "args": [],
+        "array": 0
+      }
+    }
+  },
+  "203:11-203:22": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    },
+    "call": {
+      "name": "f",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [],
+      "returns": {
+        "name": "any",
+        "primitive": false,
+        "args": [],
+        "array": 0
+      }
+    }
+  },
+  "204:33-204:50": {
+    "type": {
+      "name": "unknown",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "204:40-204:49": {
+    "call": {
+      "name": "f",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [],
+      "returns": {
+        "name": "Promise<unknown>",
+        "primitive": false,
+        "args": [],
+        "array": 0
+      }
+    }
   }
 }

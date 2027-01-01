@@ -75,3 +75,19 @@ B0 [expression@82] -> B1
   s:call print(1)
   s:call fetch(1)
 B1 [exit]
+== banner(0)
+graph banner(0)
+B0 [declaration@90, declaration@91, declaration@92, declaration@93, declaration@94, return_statement@95] -> B1
+  w:major w:minor w:name r:major r:minor w:single r:name w:double r:single r:double
+B1 [exit]
+== block(0)
+graph block(0)
+B0 [declaration@99, return_statement@100] -> B1
+  w:total r:total
+B1 [exit]
+== skip(0)
+graph skip(0)
+B0 [declaration@106, declaration@107, declaration@108] -> B1
+  w:first w:_ r:first w:_ w:_unused
+  s:call pair(0)
+B1 [exit]

@@ -65,7 +65,7 @@ pub fn method_outside_scope(annotations: BTreeSet<String>, scopes: BTreeSet<Stri
                 let facts = types.at(&visit.node.span);
                 declaration_of(visit.node).kind == METHOD
                     && facts.annotations.iter().any(|a| annotations.contains(a))
-                    && !facts.scopes.iter().any(|s| scopes.contains(s))
+                    && !facts.more.scopes.iter().any(|s| scopes.contains(s))
             })
             .map(|visit| visit.node.span)
             .collect()

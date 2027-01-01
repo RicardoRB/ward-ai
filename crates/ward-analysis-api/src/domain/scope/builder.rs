@@ -7,7 +7,7 @@ use super::model::{
 use super::resolver::ScopeResolver;
 use super::unit::{BUILTIN_ID, MODULE_ID, UnitScopes};
 use crate::domain::ir::Span;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 struct Pending {
     name: String,
@@ -30,6 +30,8 @@ pub struct ScopeBuilder {
     parents: Vec<Option<usize>>,
     open: Vec<bool>,
     bindings: Vec<Vec<Binding>>,
+    /// Where the latest binding of each name of a scope is in `bindings`.
+    latest: Vec<HashMap<String, usize>>,
 }
 
 // Opening, closing and building scopes.
@@ -46,6 +48,7 @@ impl ScopeBuilder {
             parents: Vec::new(),
             open: Vec::new(),
             bindings: Vec::new(),
+            latest: Vec::new(),
         };
         builder.add(ScopeKind::Builtin, None, unit);
         builder.add(ScopeKind::Module, Some(BUILTIN_ID), unit);
@@ -58,6 +61,7 @@ impl ScopeBuilder {
         self.parents.push(parent);
         self.spans.push(span);
         self.bindings.push(Vec::new());
+        self.latest.push(HashMap::new());
         self.open.push(false);
         self.kinds.len() - 1
     }
@@ -140,7 +144,7 @@ impl ScopeBuilder {
     /// The latest binding of `name` declared in scope `id`.
     #[must_use]
     pub fn declared(&self, id: usize, name: &str) -> Option<&Binding> {
-        self.bindings[id].iter().rev().find(|binding| binding.name == name)
+        self.latest[id].get(name).map(|&at| &self.bindings[id][at])
     }
 
     /// Whether scope `id` declares `name`.
@@ -217,6 +221,7 @@ impl ScopeBuilder {
             scope: id,
             origin,
         };
+        self.latest[id].insert(binding.name.clone(), self.bindings[id].len());
         self.bindings[id].push(binding.clone());
         binding
     }

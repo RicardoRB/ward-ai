@@ -21,13 +21,16 @@ use crate::domain::checks::private_outer_access;
 use crate::domain::checks::int_limit_comparison;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
-use crate::domain::checks::law_of_demeter;
+use crate::domain::checks::law_of_demeter::LawOfDemeterCheck;
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
+
+/// The distance a value may be away unless the project says otherwise.
+const DEMETER_LIMIT: usize = 2;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
@@ -144,6 +147,7 @@ fn annotation_structure(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         class_has,
         class_lacks: optional_pattern(body, "class-lacks")?,
         enclosing: body.boolean_or("enclosing", false)?,
+        inherited: body.boolean_or("inherited", false)?,
         members: optional_pattern(body, "members")?,
         member_kind: body.string_or("member-kind", "")?,
         least: body.integer_or("least", 0)?,
@@ -254,6 +258,7 @@ fn enclosing_method(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         methods: body.optional_strings("methods")?,
         annotation: optional_pattern(body, "annotation")?,
         child: (!child.is_empty()).then_some(child),
+        outside_throw: body.boolean_or("outside-throw", false)?,
     };
     built(body, enclosing_method::enclosing_method(criteria))
 }
@@ -380,11 +385,11 @@ fn law_of_demeter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
                 .map_err(|error| BodyError::Invalid(format!("trusted-types: {}", error.reason())))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let check = TypedHitCheck::new(
-        body.required("message")?,
-        law_of_demeter::need(),
-        law_of_demeter::finder(trusted),
-    );
+    let limit = body.integer_or("limit", DEMETER_LIMIT)?;
+    if limit == 0 {
+        return Err(BodyError::Invalid("limit: must be at least 1".to_owned()));
+    }
+    let check = LawOfDemeterCheck::new(body.required("message")?, limit, trusted);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 

@@ -3,5 +3,5 @@
 mod cached;
 mod digest;
 
-pub use cached::{CachedScopes, CachedTypeFacts, LastScopes};
-pub use digest::{DigestHasher, sha256};
+pub use cached::{CachedScopes, LastScopes};
+pub use digest::{DigestHasher, sha256, sha256_bytes};

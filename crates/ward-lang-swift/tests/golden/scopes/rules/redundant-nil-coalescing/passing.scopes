@@ -3,6 +3,40 @@ module
   constant ward1032_0 @3:5
   function doubles @4:6
   class Store @9:13
+  constant value @20:5
+  function unknown @21:6
+  function firsts @29:6
+  type Maybe @45:11 [type_only]
+  type Again @46:11 [type_only]
+  function aliased @47:6
+  function text @58:6
+  function rebound @59:6
+  function elsewhere @69:6
+  function holder @70:6
+  class Variadic @71:8
+  function twin @75:6
+  function twin @76:6
+  class Other @77:8
+  function generic @80:6
+  function shadowed @81:6
+  function calls @82:6
+  function inherited @88:6
+  class Child @89:13
+  function own @93:6
+  function wrapped @101:6
+  function overridden @106:6
+  class Shadowed @108:8
+  function unwritten @112:6
+  function closureShadow @115:6
+  function branches @118:6
+  function produce @126:6
+  function replaced @127:6
+  class Failing @132:13
+  constant shared @139:5
+  class Derived @140:13
+  function bodies @144:6
+  constant early @149:5
+  function ordering @150:6
   function @4:1
     parameter settings @4:14
     parameter once @4:40
@@ -21,6 +55,182 @@ module
         constant first @13:13
         constant second @14:13
         constant third @15:13
+  function @21:1
+    parameter box @21:14
+    parameter any @21:25
+    block @21:35
+      constant d @22:9
+      constant e @23:9
+      constant f @24:9
+      constant g @25:9
+      constant h @26:9
+  function @29:1
+    parameter errors @29:13
+    parameter other @29:31
+    parameter numbers @29:54
+    parameter lookup @29:76
+    parameter box @29:110
+    block @29:121
+      variable queue @30:9
+      constant a @31:9
+      constant b @32:9
+      constant c @33:9
+      constant d @34:9
+      constant e @35:9
+      constant f @36:9
+      constant g @37:9
+      constant h @38:9
+      constant i @39:9
+      constant j @40:9
+      constant first @41:9
+      constant k @42:9
+      lambda @37:33 open
+  function @47:1
+    parameter one @47:14
+    parameter two @47:27
+    parameter table @47:40
+    parameter list @47:64
+    parameter unwrapped @47:79
+    block @47:97
+      constant a @48:9
+      constant b @49:9
+      constant c @50:9
+      constant d @51:9
+      constant e @52:9
+  class @54:1 open
+    function pick @55:10
+    function @55:5
+      parameter head @55:15
+      block @55:31
+  function @58:1
+    parameter label @58:11
+    block @58:27
+  function @59:1
+    parameter rows @59:14
+    parameter source @59:29
+    block @59:45
+      constant label @63:26
+      block @60:5
+        variable label @60:9
+        block @60:23
+      lambda @61:18
+        parameter label @61:20
+      block @62:5
+        constant label @62:12
+        block @62:33
+      block @63:53
+      block @64:5
+        constant label @64:17
+        block @64:39
+      lambda @65:8
+  function @69:1
+    block @69:18
+  function @70:1
+    parameter hidden @70:13
+    block @70:27
+  class @71:1
+    function all @72:10
+    function @72:5
+      parameter parts @72:14
+      block @72:33
+  function @75:1
+    block @75:21
+  function @76:1
+    parameter of @76:11
+    block @76:29
+  class @77:1
+    function twin @78:10
+    function @78:5
+      block @78:26
+  function @80:1
+    block @80:25
+  function @81:1
+    block @81:25
+  function @82:1
+    parameter shadowed @82:12
+    block @82:35
+  function @88:1
+    block @88:26
+  class @89:1 open
+    function read @90:10
+    function @90:5
+      block @90:17
+  function @93:1
+    parameter playlist @93:10
+    parameter seen @93:30
+    parameter nested @93:46
+    parameter deep @93:76
+    parameter spelled @93:98
+    block @93:122
+  function @101:1
+    parameter spelled @101:14
+    block @101:39
+  class @103:1 open
+    function min @104:10
+    function @104:5
+      block @104:25
+  function @106:1
+    parameter scores @106:17
+    block @106:32
+  class @108:1
+    variable mark @109:9
+    function read @110:10
+    function @110:5
+      parameter mark @110:15
+      block @110:28
+  function @112:1
+    parameter count @112:16
+    parameter source @112:29
+    block @112:45
+      block @113:5
+        block @113:21
+          constant count @113:27
+  function @115:1
+    parameter total @115:20
+    parameter source @115:33
+    block @115:49
+      lambda @116:17
+        parameter total @116:19
+  function @118:1
+    block @118:17
+      constant flagged @120:9
+      constant flagged @122:9
+  function @126:1
+    block @126:24
+  function @127:1
+    parameter source @127:15
+    block @127:31
+      constant produce @128:9
+      lambda @128:19 open
+  class @132:1
+    variable error @133:9
+    function run @134:10
+    function @134:5
+      block @134:16
+        block @135:12
+        block @135:27
+          parameter error @135:27
+          block @135:33
+  class @140:1 open
+    function read @141:10
+    function @141:5
+      block @141:17
+  function @144:1
+    parameter amount @144:13
+    parameter source @144:27
+    block @144:43
+      block @145:5
+        constant amount @145:12
+        block @145:35
+      block @146:5
+        variable amount @146:9
+        block @146:34
+  function @150:1
+    block @150:17
+      function peek @151:10
+      constant early @152:9
+      function @151:5
+        block @151:17
 references
   1:5 value write -> module constant value @1:5
   1:13 name read -> unresolved
@@ -44,3 +254,146 @@ references
   16:16 first read -> block constant first @13:13
   16:25 second read -> block constant second @14:13
   16:35 third read -> block constant third @15:13
+  20:5 value write -> module constant value @20:5
+  20:13 lookup read -> unresolved
+  22:9 d write -> block constant d @22:9
+  22:13 remote read -> unresolved
+  22:20 key read -> unresolved
+  23:9 e write -> block constant e @23:9
+  23:13 fetch read -> unresolved
+  24:9 f write -> block constant f @24:9
+  24:13 box read -> function parameter box @21:14
+  25:9 g write -> block constant g @25:9
+  25:13 any read -> function parameter any @21:25
+  26:9 h write -> block constant h @26:9
+  26:19 decode read -> unresolved
+  30:9 queue write -> block variable queue @30:9
+  30:25 numbers read -> function parameter numbers @29:54
+  31:9 a write -> block constant a @31:9
+  31:13 errors read -> function parameter errors @29:13
+  32:9 b write -> block constant b @32:9
+  32:13 other read -> function parameter other @29:31
+  33:9 c write -> block constant c @33:9
+  33:13 numbers read -> function parameter numbers @29:54
+  34:9 d write -> block constant d @34:9
+  34:13 numbers read -> function parameter numbers @29:54
+  35:9 e write -> block constant e @35:9
+  35:13 errors read -> function parameter errors @29:13
+  36:9 f write -> block constant f @36:9
+  36:13 queue read -> block variable queue @30:9
+  37:9 g write -> block constant g @37:9
+  37:13 errors read -> function parameter errors @29:13
+  37:35 $0 read -> unresolved open
+  38:9 h write -> block constant h @38:9
+  38:13 lookup read -> function parameter lookup @29:76
+  39:9 i write -> block constant i @39:9
+  39:13 box read -> function parameter box @29:110
+  40:9 j write -> block constant j @40:9
+  40:13 lookup read -> function parameter lookup @29:76
+  41:9 first write -> block constant first @41:9
+  41:17 errors read -> function parameter errors @29:13
+  42:9 k write -> block constant k @42:9
+  42:13 first read -> block constant first @41:9
+  48:9 a write -> block constant a @48:9
+  48:13 one read -> function parameter one @47:14
+  49:9 b write -> block constant b @49:9
+  49:13 two read -> function parameter two @47:27
+  50:9 c write -> block constant c @50:9
+  50:13 table read -> function parameter table @47:40
+  51:9 d write -> block constant d @51:9
+  51:13 list read -> function parameter list @47:64
+  52:9 e write -> block constant e @52:9
+  52:13 unwrapped read -> function parameter unwrapped @47:79
+  55:33 _ write -> unresolved open
+  55:37 head read -> function parameter head @55:15
+  60:9 label write -> block variable label @60:9
+  60:18 rows read -> function parameter rows @59:14
+  60:25 _ write -> unresolved
+  60:29 label read -> block variable label @60:9
+  61:5 rows read -> function parameter rows @59:14
+  61:29 _ write -> unresolved
+  61:33 label read -> lambda parameter label @61:20
+  62:12 label write -> block constant label @62:12
+  62:20 source read -> function parameter source @59:29
+  62:35 _ write -> unresolved
+  62:39 label read -> block constant label @62:12
+  63:26 label write -> block constant label @63:26
+  63:35 source read -> function parameter source @59:29
+  64:17 label write -> block constant label @64:17
+  64:26 source read -> function parameter source @59:29
+  64:41 _ write -> unresolved
+  64:45 label read -> block constant label @64:17
+  65:5 go read -> unresolved
+  65:11 label write -> block constant label @63:26
+  65:19 source read -> function parameter source @59:29
+  65:36 _ write -> unresolved
+  65:40 label read -> block constant label @63:26
+  66:5 _ write -> unresolved
+  66:9 label read -> block constant label @63:26
+  69:20 _ write -> unresolved
+  69:24 hidden read -> unresolved
+  72:35 _ write -> unresolved
+  72:39 parts read -> function parameter parts @72:14
+  83:5 _ write -> unresolved
+  83:9 twin read -> module function twin @76:6
+  84:5 _ write -> unresolved
+  84:9 generic read -> module function generic @80:6
+  85:5 _ write -> unresolved
+  85:9 shadowed read -> function parameter shadowed @82:12
+  86:5 _ write -> unresolved
+  86:9 client read -> unresolved
+  90:19 _ write -> unresolved open
+  90:23 inherited read -> module function inherited @88:6
+  94:5 _ write -> unresolved
+  94:9 playlist read -> function parameter playlist @93:10
+  95:5 _ write -> unresolved
+  95:9 playlist read -> function parameter playlist @93:10
+  96:5 _ write -> unresolved
+  96:9 seen read -> function parameter seen @93:30
+  97:5 _ write -> unresolved
+  97:9 seen read -> function parameter seen @93:30
+  98:5 _ write -> unresolved
+  98:9 nested read -> function parameter nested @93:46
+  99:5 _ write -> unresolved
+  99:9 deep read -> function parameter deep @93:76
+  101:41 _ write -> unresolved
+  101:45 spelled read -> function parameter spelled @101:14
+  106:34 _ write -> unresolved
+  106:38 scores read -> function parameter scores @106:17
+  110:30 _ write -> unresolved
+  110:34 mark read -> function parameter mark @110:15
+  113:8 source read -> function parameter source @112:29
+  113:27 count write -> block constant count @113:27
+  113:35 source read -> function parameter source @112:29
+  113:49 _ write -> unresolved
+  113:53 count read -> block constant count @113:27
+  116:5 source read -> function parameter source @115:33
+  116:28 _ write -> unresolved
+  116:32 total read -> lambda parameter total @116:19
+  120:9 flagged write -> block constant flagged @120:9
+  120:9 flagged read -> block constant flagged @120:9
+  122:9 flagged write -> block constant flagged @122:9
+  124:5 _ write -> unresolved
+  124:9 flagged read -> block constant flagged @122:9
+  128:9 produce write -> block constant produce @128:9
+  128:21 source read -> function parameter source @127:15
+  129:5 _ write -> unresolved
+  129:9 produce read -> block constant produce @128:9
+  135:18 work read -> unresolved
+  135:35 _ write -> unresolved
+  135:39 error read -> block parameter error @135:27
+  139:5 shared write -> module constant shared @139:5
+  141:19 _ write -> unresolved open
+  141:23 shared read -> module constant shared @139:5
+  145:12 amount write -> block constant amount @145:12
+  145:21 source read -> function parameter source @144:27
+  145:37 _ write -> unresolved
+  145:41 amount read -> block constant amount @145:12
+  146:9 amount write -> block variable amount @146:9
+  146:19 source read -> function parameter source @144:27
+  146:36 _ write -> unresolved
+  146:40 amount read -> block variable amount @146:9
+  149:5 early write -> module constant early @149:5
+  151:19 _ write -> unresolved
+  151:23 early read -> block constant early @152:9
+  152:9 early write -> block constant early @152:9

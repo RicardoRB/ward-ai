@@ -1,18 +1,16 @@
 //! Docstrings that are missing, empty, unfinished or silent about a parameter.
 use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::class_index::{Info, classes, enclosing_class};
-use super::helpers::of_kinds;
+use super::helpers::{of_kinds, token_leaves};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaves, text};
+use ward_analysis_engine::domain::check::{leaf_text, leaves, text};
 
 static ENTRY_NAME: Pattern = Pattern::new(|| java_pattern("^\\*{0,2}(\\w+)"));
 
 fn first_leaf(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    leaves(node)
-        .into_iter()
-        .find(|leaf| !text(leaf).trim().is_empty() && leaf.kind != "EOF")
+    token_leaves(node).find(|leaf| !leaf_text(leaf).trim().is_empty() && leaf.kind != "EOF")
 }
 
 pub(super) fn docstring(scope: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -73,7 +71,7 @@ fn documented(source: &str) -> BTreeSet<String> {
         }
         let expected = *entry_indent.get_or_insert(here);
         if let Some(entry) = ENTRY_NAME
-            .captures(line.trim())
+            .captures(&line.trim().replace("\\_", "_"))
             .filter(|_| here == expected)
         {
             names.insert(entry.text(1).to_owned());
@@ -98,6 +96,18 @@ fn parameters(function: &SyntaxNode) -> Vec<String> {
                 .find(|t| !t.is_empty() && t.chars().all(|c| c.is_alphanumeric() || c == '_'))
         })
         .collect()
+}
+
+/// Whether the docstring has a section of its own for keyword arguments.
+fn lists_keywords(source: &str) -> bool {
+    source.split('\n').any(|line| matches!(line.trim(), "Keyword Args:" | "Keyword Arguments:"))
+}
+
+/// The name of the `**` parameter.
+fn keywords_parameter(function: &SyntaxNode) -> Option<String> {
+    let tokens = leaves(function);
+    let star = tokens.iter().position(|token| text(token) == "**")?;
+    tokens.get(star + 1).map(|name| text(name))
 }
 
 fn is_private(scope: &SyntaxNode) -> bool {
@@ -169,7 +179,10 @@ fn undocumented_params(root: &SyntaxNode) -> Vec<Hit> {
         if !source.contains("Args:") {
             continue;
         }
-        let names = documented(&source);
+        let mut names = documented(&source);
+        if lists_keywords(&source) {
+            names.extend(keywords_parameter(visit.node));
+        }
         found.extend(
             parameters(visit.node)
                 .iter()

@@ -27,7 +27,9 @@ they can run constantly; outer layers are stricter and slower.
 After the agent edits or writes a file, its hook runs `ward check` on the edited files and returns
 the result to the agent. A failure lists each finding as `path:line rule message` (up to 20, then "and N more"), and a failed command gate such as the tests ends with the tail of its output, so the agent can fix it in the
 same turn without you explaining the rule. Only fast checks belong here, such as formatting
-and the Ward rules. See [Claude Code](/integrations/claude-code/), [OpenCode](/integrations/opencode/),
+and the Ward rules. Rules that need the whole project, such as duplicate code, wait for the full check: at the end of the
+turn, in the Git hook and in CI. OpenCode, Cline and Windsurf have no turn-end check, so there only the Git hook and
+CI show them. See [Claude Code](/integrations/claude-code/), [OpenCode](/integrations/opencode/),
 and [other agents](/integrations/native-harnesses/).
 
 ### 2. Commit

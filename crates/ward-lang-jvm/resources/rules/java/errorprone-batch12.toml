@@ -65,17 +65,12 @@ message = "the calling identity is restored outside a finally block, so an excep
 [[rules]]
 id = "ward:java/optional-map-to-optional"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-certainty = "low"
-shape = [
-  "(expression _ '.' (methodCall #map|transform (arguments '(' (expressionList (lambdaExpression .. '->' (lambdaBody (expression #Optional '.' (methodCall #of|ofNullable|empty (arguments ..)))))) ')')))",
-]
+check = "mapped-to-optional"
 message = "the mapping function returns an Optional, so the result is an Optional of an Optional; use flatMap"
 '''
 
@@ -95,8 +90,8 @@ ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #sun '.' #source '.' #tree ..) ..) ..)",
 ]
 shape = [
-  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '==' (expression _ '.' IDENTIFIER/^[A-Z][A-Z_]*$/))",
-  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '!=' (expression _ '.' IDENTIFIER/^[A-Z][A-Z_]*$/))",
+  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '==' (expression _ '.' IDENTIFIER/^(METHOD|VARIABLE|BLOCK|IF|FOR_LOOP|ENHANCED_FOR_LOOP|WHILE_LOOP|DO_WHILE_LOOP|TRY|CATCH|SWITCH|SWITCH_EXPRESSION|SYNCHRONIZED|RETURN|THROW|BREAK|CONTINUE|YIELD|ASSERT|EXPRESSION_STATEMENT|LABELED_STATEMENT|EMPTY_STATEMENT|METHOD_INVOCATION|NEW_CLASS|NEW_ARRAY|LAMBDA_EXPRESSION|MEMBER_REFERENCE|MEMBER_SELECT|IDENTIFIER|ASSIGNMENT|CONDITIONAL_EXPRESSION|PARENTHESIZED|TYPE_CAST|INSTANCE_OF|ARRAY_ACCESS|PRIMITIVE_TYPE|ARRAY_TYPE|PARAMETERIZED_TYPE|UNION_TYPE|TYPE_PARAMETER|MODIFIERS|IMPORT|PACKAGE|COMPILATION_UNIT|CASE|MODULE|EXPORTS|ERRONEOUS|BINDING_PATTERN|ANNOTATED_TYPE|INTERSECTION_TYPE)$/))",
+  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '!=' (expression _ '.' IDENTIFIER/^(METHOD|VARIABLE|BLOCK|IF|FOR_LOOP|ENHANCED_FOR_LOOP|WHILE_LOOP|DO_WHILE_LOOP|TRY|CATCH|SWITCH|SWITCH_EXPRESSION|SYNCHRONIZED|RETURN|THROW|BREAK|CONTINUE|YIELD|ASSERT|EXPRESSION_STATEMENT|LABELED_STATEMENT|EMPTY_STATEMENT|METHOD_INVOCATION|NEW_CLASS|NEW_ARRAY|LAMBDA_EXPRESSION|MEMBER_REFERENCE|MEMBER_SELECT|IDENTIFIER|ASSIGNMENT|CONDITIONAL_EXPRESSION|PARENTHESIZED|TYPE_CAST|INSTANCE_OF|ARRAY_ACCESS|PRIMITIVE_TYPE|ARRAY_TYPE|PARAMETERIZED_TYPE|UNION_TYPE|TYPE_PARAMETER|MODIFIERS|IMPORT|PACKAGE|COMPILATION_UNIT|CASE|MODULE|EXPORTS|ERRONEOUS|BINDING_PATTERN|ANNOTATED_TYPE|INTERSECTION_TYPE)$/))",
 ]
 message = "this tests the kind of a tree node with getKind(); check the node type with instanceof, which also gives the typed node"
 '''
@@ -130,6 +125,15 @@ not-shape = [
   "(^ (statement 'do' ..))",
   "(statement 'try' (block '{' .. (_ (^ (methodCall IDENTIFIER/^assert/ (arguments ..)))) '}') ..)",
 ]
+next-of = "blockStatement"
+every-ancestor-kinds = ["methodDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(methodDeclaration _ #main|setUp|tearDown ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Before|After|BeforeClass|AfterClass|BeforeEach|AfterEach|BeforeAll|AfterAll) ..))) ..)",
+]
+not-next-shape = [
+  "(blockStatement (statement (expression .. (methodCall IDENTIFIER/^fail$/ (arguments ..))) ';'))",
+]
 message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
 '''
 
@@ -141,15 +145,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-shape = [
-  "(methodDeclaration _ #equals (formalParameters '(' (formalParameter .. (variableDeclaratorId $p)) ')') .. (^ (expression $p '.' (methodCall #getClass (arguments '(' ')')))))",
-]
-not-shape = [
-  "(^ 'null')",
-  "(^ 'instanceof')",
-]
+check = "equals-broken-for-null"
 message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
 '''
 

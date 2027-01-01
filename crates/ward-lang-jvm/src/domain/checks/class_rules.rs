@@ -1,10 +1,12 @@
 //! Checks on statement counts, caught exceptions, qualifiers, EJB fields, casts and logging.
 use crate::domain::tree_shapes::CAST_PARTS;
+use super::dominance::{dominated, member_start, written_targets};
 use super::call_match::call_arguments;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, simple_name};
 use super::imports;
 use super::jsyntax::{assignment_target, is_assignment};
 use super::members;
+use super::replaced_field::replaced_by_call;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -180,70 +182,6 @@ fn declares(owner: &SyntaxNode, name: &str) -> bool {
     all_descendants(owner)
         .into_iter()
         .any(|n| n.kind == "variableDeclaratorId" && text(n) == name)
-}
-
-// ---- delegating-override ----
-
-/// A method whose body only calls `super.<same name>` with its own parameters, in order. A public
-/// one may widen the visibility of a protected super method, which needs types to tell, so it has
-/// low certainty; an annotated parameter is changed by the override, so it is not reported.
-pub fn delegating_override() -> FindBoxed {
-    Box::new(|root, _| {
-        visits(root, &|k| k == "classBodyDeclaration")
-            .into_iter()
-            .filter(|visit| visit.node.children.iter().any(is_delegating_method))
-            .map(|visit| {
-                let public = visit.node.children.iter().any(|c| c.kind == "modifier" && text(c) == "public");
-                let hit = Hit::at(visit.node.span);
-                if public { hit.low() } else { hit }
-            })
-            .collect()
-    })
-}
-
-fn is_delegating_method(member: &SyntaxNode) -> bool {
-    let Some(method) = member.children.iter().find(|c| c.kind == "methodDeclaration").or_else(|| {
-        member.children.iter().find(|c| c.kind == "memberDeclaration").and_then(|m| m.children.iter().find(|c| c.kind == "methodDeclaration"))
-    }) else {
-        return false;
-    };
-    let [_, name, params, .., body] = method.children.as_slice() else {
-        return false;
-    };
-    if all_descendants(params).iter().any(|n| n.kind == "annotation") {
-        return false;
-    }
-    let names: Vec<String> = all_descendants(params)
-        .into_iter()
-        .filter(|n| n.kind == "variableDeclaratorId")
-        .map(text)
-        .collect();
-    delegated_arguments(body, &text(name)).is_some_and(|args| args == names)
-}
-
-/// The arguments of the one `super.<name>(...)` statement that makes up `body`.
-fn delegated_arguments(body: &SyntaxNode, name: &str) -> Option<Vec<String>> {
-    let block = body.children.iter().find(|c| c.kind == "block")?;
-    let [_, wrapper, _] = block.children.as_slice() else {
-        return None;
-    };
-    let statement = wrapper.children.first().filter(|c| c.kind == "statement")?;
-    let expression = statement.children.iter().find(|c| c.kind == "expression")?;
-    let [sup, dot, call] = expression.children.as_slice() else {
-        return None;
-    };
-    let [callee, arguments] = call.children.as_slice() else {
-        return None;
-    };
-    let plain = statement.children.len() == 2 || statement.children.first().is_some_and(|c| c.kind == "'return'");
-    (text(sup) == "super" && dot.kind == "'.'" && call.kind == "methodCall" && text(callee) == name && plain).then(|| {
-        arguments
-            .children
-            .iter()
-            .filter(|c| c.kind == "expressionList")
-            .flat_map(|list| list.children.iter().filter(|c| c.kind != "','").map(text))
-            .collect()
-    })
 }
 
 // ---- pattern-compile-in-loop ----
@@ -430,14 +368,40 @@ pub fn cast_need() -> FactNeed {
     FactNeed::of(&["expression"], &[FactKind::Type])
 }
 
+/// Whether an `instanceof` of the same value and the type of the cast dominates the cast, and
+/// nothing in the member, nor a method it calls in between, assigns the value.
+fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
+    let [_, ty, _, value] = cast.children.as_slice() else {
+        return false;
+    };
+    let raw = |written: &str| simple_name(written.split('<').next().unwrap_or_default()).to_owned();
+    let target = raw(&text(ty));
+    let subject = text(value);
+    let assigned = member_start(ancestors).is_some_and(|at| {
+        written_targets(ancestors[at]).iter().any(|(written, _)| text(written) == subject)
+    });
+    let named = match value.children.as_slice() {
+        [primary] => primary.kind == "primary" && kid(primary, "identifier").is_some(),
+        [owner, _, member] => text(owner) == "this" && member.kind == "identifier",
+        _ => false,
+    };
+    named
+        && !assigned
+        && dominated(ancestors, cast, &|condition, truth| {
+            truth
+                && matches!(condition.children.as_slice(), [tested, word, checked, ..]
+                    if text(word) == "instanceof" && text(tested) == subject && raw(&text(checked)) == target)
+                && !replaced_by_call(ancestors, cast, &subject, condition.span.end_offset())
+        })
+}
+
 /// A cast between two listed types.
 pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|k| k == "expression")
             .into_iter()
-            .map(|visit| visit.node)
-            .filter(|cast| {
-                let parts = &cast.children;
+            .filter(|visit| {
+                let parts = &visit.node.children;
                 parts.len() == CAST_PARTS
                     && parts[1].kind == "typeType"
                     && to.contains(simple_name(
@@ -447,7 +411,9 @@ pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
                         .type_of(&parts[3].span)
                         .is_some_and(|ty| ty.array_depth == 0 && from.contains(&ty.name))
             })
-            .map(|cast| cast.span)
+            // Asked of the listed casts alone: it reads the member around the node.
+            .filter(|visit| !narrowed(&visit.ancestors, visit.node))
+            .map(|visit| visit.node.span)
             .collect()
     })
 }

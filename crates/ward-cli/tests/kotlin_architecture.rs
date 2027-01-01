@@ -21,7 +21,7 @@ impl Project {
     fn new() -> Project {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!("ward-kotlin-architecture-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(dir.join(".git")).expect("create");
         let project = Project(dir);
         project.write("build.gradle.kts", "");
@@ -58,7 +58,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 

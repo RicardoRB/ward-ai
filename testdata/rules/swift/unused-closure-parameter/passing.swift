@@ -21,3 +21,12 @@ let adapter = Adapter { request, _ in
     request.retries += 1
     return request
 }
+List($names) { $name in Text(name) }
+List($names) { $name in TextField($name) }
+let ignored = { `foo` in _ = foo }
+let again = { foo in _ = `foo` }
+let meta = { `class` in `class`.name }
+let typed = { (count: Int) in count + 1 }
+let owned = { [unowned self] value in self.use(value) }
+let text = { name in "hello \(name)" }
+let outer = { item in run { item.send() } }

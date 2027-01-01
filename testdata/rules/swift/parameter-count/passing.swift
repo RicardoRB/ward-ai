@@ -7,3 +7,13 @@ struct Client {
         return first
     }
 }
+
+final class Screen: Base {
+    override func draw(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) {}
+    override init(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) {
+        super.init()
+    }
+    public required init?(a: Int, b: Int, c: Int, d: Int, e: Int, g: Int) {
+        nil
+    }
+}

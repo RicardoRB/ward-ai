@@ -15,3 +15,11 @@ func note(_ req: Request) -> String {
   let next = req.query["next"] ?? "/"
   return "req.redirect(to: next)" + next
 }
+
+let allowedPaths = ["/a", "/b"]
+let namedPages = ["help": "/help", "terms": "/terms"]
+
+func testedOnly(_ req: Request) -> Response {
+  if req.query["beta"] == "yes" { return req.redirect(to: "/beta") }
+  return req.redirect(to: "/")
+}

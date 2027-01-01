@@ -5,6 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_lang_jvm::domain::checks::concurrency::unsynchronized_static_formatter;
 use ward_lang_jvm::domain::checks::inconsistent_sync::inconsistent_sync;
 use ward_lang_jvm::domain::checks::support::FindCheck;
 
@@ -88,4 +89,23 @@ fn classes_the_check_cannot_read_are_left_out() {
     assert!(with("void set(int a) { n = a; } void bad() { n = 5; } void set(String b) { }").is_empty());
     assert!(with("void bad() { n = 5; synchronized (make()) { } }").is_empty());
     assert!(with("void bad() { try { } finally { n = 5; } }").is_empty());
+}
+
+#[test]
+fn private_static_formatters_are_each_judged_by_their_own_uses() {
+    let source = "class Sample {
+    private static final DateFormat LOCKED = new SimpleDateFormat();
+    private static final DateFormat OPEN = new SimpleDateFormat();
+    private static final DateFormat HANDED = new SimpleDateFormat();
+    private static final DateFormat REFERRED = new SimpleDateFormat();
+    String a(Date d) { synchronized (LOCKED) { return Sample.LOCKED.format(d); } }
+    String b(Date d) { return OPEN.format(d); }
+    void c() { synchronized (HANDED) { take(HANDED); } }
+    void e(List<Date> d) { synchronized (REFERRED) { d.forEach(REFERRED::format); } }
+}
+";
+    let unit = SourceUnit::new("Sample.java", AnalysisLanguage::Java, source).expect("unit");
+    let tree = JavaFrontend.parse(&unit).tree;
+    let lines: Vec<usize> = unsynchronized_static_formatter()(&tree, &unit).iter().map(|hit| hit.span.start_line()).collect();
+    assert_eq!(vec![3, 4, 5], lines);
 }

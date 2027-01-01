@@ -1,6 +1,7 @@
 //! Finds the binding a name refers to.
 
 use super::model::{Binding, BindingFlag, BindingKind, ClassScopes, Scope, ScopeKind};
+use std::collections::HashMap;
 
 pub(super) struct Found<'a> {
     pub(super) binding: &'a Binding,
@@ -9,13 +10,17 @@ pub(super) struct Found<'a> {
 
 pub(super) struct ScopeResolver<'a> {
     scopes: &'a [Scope],
+    /// The bindings of each scope by name, in the order they were declared: a file asks for one at
+    /// every name it reads.
+    named: Vec<HashMap<&'a str, Vec<&'a Binding>>>,
     class_scopes: ClassScopes,
 }
 
 impl<'a> ScopeResolver<'a> {
-    pub(super) const fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
+    pub(super) fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
         Self {
             scopes,
+            named: scopes.iter().map(by_name).collect(),
             class_scopes,
         }
     }
@@ -83,10 +88,12 @@ impl<'a> ScopeResolver<'a> {
         if scope.kind == ScopeKind::Class && self.class_scopes == ClassScopes::Skipped && !own {
             return Vec::new();
         }
-        scope
-            .bindings
-            .iter()
-            .filter(|binding| binding.name == name && !(in_type && is_value_only(binding)))
+        self.named[scope.id]
+            .get(name)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|binding| !(in_type && is_value_only(binding)))
             .collect()
     }
 
@@ -125,6 +132,14 @@ impl<'a> ScopeResolver<'a> {
         }
         None
     }
+}
+
+fn by_name(scope: &Scope) -> HashMap<&str, Vec<&Binding>> {
+    let mut named: HashMap<&str, Vec<&Binding>> = HashMap::new();
+    for binding in &scope.bindings {
+        named.entry(&binding.name).or_default().push(binding);
+    }
+    named
 }
 
 fn is_alias(binding: &Binding, scope: &Scope) -> bool {

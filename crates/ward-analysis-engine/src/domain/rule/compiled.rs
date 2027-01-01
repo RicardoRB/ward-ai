@@ -1,12 +1,50 @@
 //! A rule ready to run, and the port that builds it.
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
-use crate::domain::flow::taint::FileSurface;
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore};
 use crate::domain::views::UnitViews;
 use std::hash::Hasher;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
+
+/// A project check that reads a small summary of each file instead of every tree. The engine keeps
+/// the summaries of a file in the analysis cache by its path and text, so a run parses only the
+/// files that have none yet, and holds no tree once it has summarized it. The checks that read the
+/// same languages share one parse and one entry for each file.
+pub trait FileSummaries: Send + Sync {
+    /// What the check reads from the file whose tree is `root`, as text. It depends on nothing but
+    /// the tree.
+    fn summarize(&self, root: &SyntaxNode) -> String;
+
+    /// Whether `summary`, read from the cache, is one that this version of the check writes; one
+    /// that is not is built again.
+    fn is_readable(&self, summary: &str) -> bool;
+
+    /// The matches over the summary of every file of the rule's languages, by path.
+    fn join(&self, summaries: &BTreeMap<String, String>) -> Vec<ProjectMatch>;
+
+    /// Like [`Self::join`], given the manifest files of the project; a check that reads none
+    /// ignores them.
+    fn join_with_files(&self, summaries: &BTreeMap<String, String>, _files: &ProjectFiles) -> Vec<ProjectMatch> {
+        self.join(summaries)
+    }
+
+    /// Like [`Self::join_with_files`], with how sure each match is; a check whose matches are all
+    /// certain, the default, ignores it. The engine calls this one.
+    fn join_certain(&self, summaries: &BTreeMap<String, String>, files: &ProjectFiles) -> Vec<(ProjectMatch, Certainty)> {
+        self.join_with_files(summaries, files).into_iter().map(|found| (found, Certainty::High)).collect()
+    }
+
+    /// The name of the summary that this check reads, when other checks read the same one: the
+    /// checks that give one name write the same text for a file, and the engine builds and keeps
+    /// it once. By default a check's summary is its own.
+    fn shared_as(&self) -> Option<&'static str> {
+        None
+    }
+}
 
 /// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.
 pub trait CompiledRule: Send + Sync {
@@ -76,7 +114,13 @@ pub trait CompiledRule: Send + Sync {
 
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
-    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
+    fn prepare_project(&self, _shared: &ProjectShared, _rounds: Option<&RoundStore<'_>>) {}
+
+    /// Verify mode: panics, naming the rule and what differs, when [`Self::prepare_project`] made
+    /// of the slim graphs what it does not make of `full`, the same graphs with all their nodes;
+    /// a rule that prepares nothing has nothing to compare.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn assert_project_pass(&self, _full: &[ControlFlowGraph]) {}
 
     /// Writes what the rule reads from the graphs of another file, `surface`, for the cache key of
     /// every unit that depends on it; nothing by default.
@@ -106,6 +150,11 @@ pub trait CompiledRule: Send + Sync {
     ) -> Vec<ProjectMatch> {
         self.project(trees)
     }
+
+    /// The summaries a project rule reads in place of the trees; none by default.
+    fn summaries(&self) -> Option<&dyn FileSummaries> {
+        None
+    }
 }
 
 /// Turns a declarative rule body into a runnable rule. Adapters own the body format, so the
@@ -117,6 +166,14 @@ pub trait RuleMatcher: Send + Sync {
     /// Fails when the body is malformed.
     fn compile(&self, definition: &RuleDefinition)
         -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+
+    /// Like `compile`, for a rule that the run will hold: what equal rules hold may be shared.
+    ///
+    /// # Errors
+    /// Fails as `compile` does.
+    fn compile_held(&self, definition: &RuleDefinition) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        self.compile(definition)
+    }
 }
 
 #[cfg(test)]

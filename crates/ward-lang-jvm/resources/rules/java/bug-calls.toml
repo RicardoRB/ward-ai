@@ -132,7 +132,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.util.Objects"]
 names = ["equals"]
-argument-types = ["int", "long", "short", "byte", "char", "boolean", "float", "double"]
+argument-types = ["int", "long", "short", "byte", "char", "boolean"]
 message = "Objects.equals boxes primitive operands; compare them with =="
 '''
 

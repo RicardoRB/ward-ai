@@ -145,9 +145,16 @@ A file over the limit is reported, never dropped quietly:
 
 A file can be under the size limit and still be dense: a generated file of nested expressions or
 long literal lists, under 1 MiB, can cost about 3 GB of memory and minutes. The `ward` gate also
-counts the syntax nodes of a file while it parses it, stops building the tree as soon as the count
-passes 1,000,000 and frees what it built, and does not analyse a file whose tree has more nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
-the limit, so most files cost nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
+counts the syntax nodes of a file, and does not analyse a file that has more than 1,000,000. Only a
+file of 64 KiB or more is measured, because a smaller one cannot reach the limit, so most files cost
+nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the
+first run reads a large file to measure it.
+
+In a source file, Ward counts one piece at a time and stops reading once the limit is passed, so a
+dense file adds little memory to the run. A piece can end between two statements, two elements of a
+list or two operands. The whole file is still parsed when it has a syntax error before the limit is
+passed, when a long stretch has no such place, such as thousands of nested `else if`, or when its
+count is very close to the limit.
 
 The limit comes from measuring the corpora Ward is tested on (37 open-source projects of every
 language, no file skipped). The most nodes of one file were C# 176,501, Java 197,043, JavaScript
@@ -163,6 +170,9 @@ A file over the limit is reported like one over the size limit, never dropped qu
 - When `--path` names it, or an agent edited it, the gate **fails** with the status
   `EXECUTION_ERROR` and a line `<file>: not analysed: over the limit of
   <limit> syntax nodes`.
+
+A file that passes the limit before its first syntax error is reported as over the limit, and not as
+a syntax error, because Ward does not read the rest of it.
 
 ### Skipped files in the summary
 
@@ -305,32 +315,69 @@ Repeat `--path <path>` to check only what an edit can affect, as the agent integ
 each edit. Paths are resolved against the working directory. Without `--profile`, a partial check
 runs the `edit` profile; with `--profile`, it runs the checks of the profiles you name.
 
-Each check with a [`paths` table](/configuration/ward-toml/#partial-checks) is handled this way:
+Each check with a [`paths` table](/configuration/ward-toml/#partial-checks) is handled this way. In the
+`edit` profile, the `ward` check is also handled this way without a table: see
+[below](#the-ward-check-after-an-edit).
 
 | The edited paths | The check |
 |---|---|
 | Include none relevant to the check | Is skipped and does not affect the verdict |
 | Include relevant files, and the check declares `args` | Runs on the edited files only |
-| Include relevant files, and the check is the `ward` analysis (`uses = "ward"`) | Runs on the whole project's analysis, and reports only the findings of the edited files and of the files whose edges touch them |
+| Include relevant files, and the check is the `ward` analysis (`uses = "ward"`) | In the `edit` profile, analyses the edited files only. In other profiles, analyses the whole project and reports the findings in the edited files |
 | Include one of the check's `full` files | Runs in full |
 
-The `ward` check always analyzes the whole project through its incremental cache, so an unchanged
-file is not re-analyzed. With a cold cache, `--path` does not make it faster: these stages still run
-over every file of the project, and only the final report is narrowed: reading the sources, the
-parse and dependency summaries of all files, the taint summaries, the cache keys of all units, the
-rules over every file the cache does not hold, and the project-wide rules. Run the check once
-without `--path` to warm the cache, and use [`--verbose`](#verbose-diagnostics) to see where the
-time goes. A narrowed `ward` check reports the structural findings of the edited files,
-and the dependency findings of the edited files and of the files that depend on them. Each of its
-findings is one a full run reports too, and an analysis error anywhere in the project still fails it.
+### The `ward` check after an edit
 
-Checks without a `paths` table run in full. Skipped checks are listed as
+The check after an edit (the `edit` profile, which `--path` alone selects) analyses the edited files
+only. It needs no `paths` table. A table that you write applies as written. Without one:
+
+- An edit of a configuration file runs the whole check: `ward.toml`, the rule file,
+  `ward-architecture.toml`, the `java-classpath` file, and the build and type configuration that the
+  analysis reads (`pom.xml`, Gradle build and settings files, `package.json`, `tsconfig*.json`,
+  `pnpm-workspace.yaml`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Cargo.toml`, `Package.swift`,
+  `project.pbxproj`, `*.csproj` and `Directory.Build.props`).
+- An edit of files that no rule reads, such as a README or an image, analyses nothing and passes.
+
+The check after an edit runs every rule that reports on
+a single file, including the rules that follow data into other files. It does not analyse the other
+files: it reads what the cache holds about each of them, and builds it for a file that is new or has
+changed. A first run with an empty cache still reads every file, so run `ward check` once without
+`--path` to warm the cache, and use [`--verbose`](#verbose-diagnostics) to see where the time goes.
+
+Each of its findings is one a full run reports too. Unanalysed code is never a pass: a file that the
+parser fails on altogether fails the check, whether you edited it or not, and every check after an edit
+tries it again. Two things in files you did not edit wait for the full check: their findings, syntax
+errors included, and the failure of a rule on them.
+
+Other checks without a `paths` table run in full. Skipped checks are listed as
 `– Ward rules — Not affected by the edited files`. The JSON report adds the edited paths and each
 check's `scope`; see [JSON output](/reference/json-output/).
 
-Checks without `--path`, including Git hooks and CI, never apply `paths` settings. `--profile edit`
+A `ward check` without `--path`, such as CI, never applies `paths` settings. `--profile edit`
 without `--path` is the exception: checks with a `paths` table are skipped, the others run in full,
 and Ward warns on stderr that the `edit` profile expects edited paths.
+
+### Rules that wait for the full check
+
+A check after an edit does not run the rules that need the whole project:
+
+- duplicate code;
+- the rules that need what all the files say, such as a public field that no file writes;
+- unused definitions and import cycles;
+- the architecture rules of `ward.toml` and `ward-architecture.toml`.
+
+The [rule reference](/reference/rules/#rules-that-wait-for-the-full-check) lists the bundled ones by id.
+When at least one waits, the summary of the `ward` check ends with
+`, N project rule(s) wait for the full check`, and the JSON report gives the number in
+[`projectRulesNotRun`](/reference/json-output/).
+
+The project rules wait for the check at the end of the agent's turn, the Git hook and CI. Claude Code
+and most [other integrations](/integrations/native-harnesses/) have a turn-end check; OpenCode, Cline
+and Windsurf have none, so there only the Git hook and CI show them.
+
+The [Git hooks](/integrations/quality-hooks/) that Ward installs run other profiles, so their `ward`
+check analyses the whole project, with these rules. Without a `paths` table it reports every finding;
+with one it reports those in the changed files.
 
 ## Output formats
 
@@ -419,6 +466,7 @@ that Ward ships and for rule files that extend it.
 | `forbidden-node` | `without-child` | Kinds of which the node must have no direct child. The kind `comment` keeps a commented block out of the findings. |
 | `forbidden-node` | `scope-shape-for` | The kinds of node that `scope-shape` and `not-scope-shape` limit. A node of another kind is not limited by them. Empty means every node. |
 | `forbidden-node` | `scope-binding-shape` | Shapes of an ancestor of the node whose `$name` captures `scope-shape` and `not-scope-shape` repeat, such as the name of the declaration that holds the node. With no such ancestor, `not-scope-shape` does not apply. |
+| `forbidden-node` | `scope-declaration-shape` | Shapes that say where a captured name is declared. The scope of `scope-shape` and `not-scope-shape` is then the nearest ancestor of `scope-kinds` that has one, so another declaration of the same name elsewhere does not count. With no such ancestor, `not-scope-shape` does not apply. |
 | `forbidden-node` | `scope-kinds` | The kinds of node that form the scope of `scope-shape`, `not-scope-shape`, `scope-text` and `not-scope-text`: the nearest ancestor of one of them, else the file. Empty means the function kinds of the other languages, and a Rust rule lists `function_`. |
 | `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
 | `forbidden-node` | `not-line-end-token` | A pattern that no token of the node may match when that token ends a line, so `return (` followed by a line break keeps its parentheses. |

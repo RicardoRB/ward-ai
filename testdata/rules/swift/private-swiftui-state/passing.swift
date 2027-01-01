@@ -8,3 +8,17 @@ struct Model {
 }
 // @State var count = 0
 let ward1032_0 = "@State var count = 0"
+struct Meter: View {
+    var reading: Int {
+        @State
+        var local: Int = 3
+        return local
+    }
+
+    var body: some View {
+        content { @State var inner = 0 }
+    }
+}
+#Preview {
+    @Previewable @State var on = true
+}

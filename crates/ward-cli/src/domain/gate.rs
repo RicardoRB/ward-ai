@@ -77,6 +77,8 @@ pub struct GateResult {
     pub files: Option<FileCounts>,
     /// The findings the project suppressed itself, which never fail the gate.
     pub suppressed: Vec<SuppressedFinding>,
+    /// How many rules over the whole project a check after an edit left to the full check.
+    pub project_rules_not_run: usize,
 }
 
 /// How many files a run analysed and how many it took from the cache.
@@ -169,6 +171,7 @@ impl GateResult {
             skipped_files: Vec::new(),
             files: None,
             suppressed: Vec::new(),
+            project_rules_not_run: 0,
         }
     }
 

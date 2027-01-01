@@ -12,3 +12,7 @@ func labels() {
     print("")
     // "welcome" "welcome" "welcome" "welcome"
 }
+@available(*, deprecated, message: "use other") func first() {}
+@available(*, deprecated, message: "use other") func second() {}
+@available(*, deprecated, message: "use other") func third() {}
+@available(*, deprecated, message: "use other") func fourth() {}

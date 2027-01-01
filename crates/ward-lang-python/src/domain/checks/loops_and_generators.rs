@@ -1,10 +1,10 @@
 //! Checks of `yield` in loops and constructors, and of `while 1`.
 use super::bodies::own_scope;
-use super::helpers::of_kinds;
+use super::helpers::{of_kinds, spells};
 use super::statements::{words, body, block_of, has_token};
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Visit, text};
+use ward_analysis_engine::domain::check::Visit;
 
 fn in_async_function(visit: &Visit<'_>) -> bool {
     visit
@@ -40,7 +40,7 @@ pub fn yield_in_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|v| {
-            v.node.children.iter().any(|c| c.kind == "name" && text(c) == "__init__")
+            v.node.children.iter().any(|c| c.kind == "name" && spells(c, "__init__"))
                 && v.ancestors.iter().rev().find(|a| matches!(a.kind.as_str(), "funcdef" | "classdef")).is_some_and(|a| a.kind == "classdef")
         })
         .flat_map(|v| own_scope(v.node, &["yield_expr"]).into_iter().map(|y| Hit::at(y.span)).collect::<Vec<_>>())

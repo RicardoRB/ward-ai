@@ -5,3 +5,11 @@ class WithOverload implements Cloneable {
     return this;
   }
 }
+
+class Delegating implements Cloneable { // hit
+  static class Part {
+    Object copy() throws CloneNotSupportedException {
+      return super.clone();
+    }
+  }
+}

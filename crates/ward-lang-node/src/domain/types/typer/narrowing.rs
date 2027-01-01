@@ -9,6 +9,7 @@ use super::{FUNCTION_KINDS, Typer};
 use crate::domain::types::exprs::SINGLE;
 use crate::domain::types::model::TsType;
 use crate::domain::types::tree::{child, parts, text};
+use crate::domain::types::unit::UnitModel;
 use crate::domain::syntax::always_holds;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, NameReference, ReferenceAccess};
@@ -33,6 +34,12 @@ impl<'t> Typer<'t> {
         if !named && !matches!(&declared, TsType::Union(_)) {
             return declared;
         }
+        let any = declared.name() == Some("any");
+        if any && self.model.uses_of(binding).assigned()
+            && let Some(assigned) = self.after_assignment(node, binding)
+        {
+            return assigned;
+        }
         if let Some(computed) = self.computed(node, binding, &declared) {
             return computed;
         }
@@ -47,26 +54,32 @@ impl<'t> Typer<'t> {
     /// The references to the name before `node` that test it for what holds there.
     fn earlier_tests(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> impl Iterator<Item = &'t SyntaxNode> {
         let any = declared.name() == Some("any");
-        self.model
-            .references_to(binding)
-            .filter(|earlier| earlier.span.start_offset() < node.span.start_offset())
-            .filter_map(|earlier| self.model.nodes_at(&earlier.span).into_iter().find(|found| self.guards(found, node, binding)))
+        // only a use that is part of a test can guard, so the others are left out once
+        let testing = self.model.uses_of(binding).testing(|reference| self.model.nodes_at(&reference.span).iter().any(|found| in_a_test(self.model, found)));
+        testing
+            .filter(move |earlier| earlier.span.start_offset() < node.span.start_offset())
+            .filter_map(|earlier| self.model.nodes_at(&earlier.span).iter().copied().find(|found| self.guards(found, node, binding)))
             .filter(move |found| !any || self.narrows_any(found))
     }
 
     /// The type that the tests over `node` leave, when every test of the name is one of them, each
     /// can be read and the name is never written.
     fn computed(&self, node: &'t SyntaxNode, binding: &'t Binding, declared: &TsType) -> Option<TsType> {
-        let assigned = self.model.references_to(binding).any(|reference| {
-            reference.access == ReferenceAccess::Write && reference.span != binding.declaration
-        });
-        if assigned {
+        // a declared `any` stays `any` whatever is assigned to it, so only a test after the last
+        // assignment narrows it, which `after_assignment` has settled
+        if self.model.uses_of(binding).assigned() && declared.name() != Some("any") {
             return None;
         }
         let all = self.expand(declared, 0);
         let tests = self.tests_over(node);
+        // a test that an assignment undid is left out, so the later ones read `any`
+        let reassigned = declared.name() == Some("any") && self.model.uses_of(binding).assigned();
         let mut kept = all.clone();
-        for test in &tests {
+        let holds = |test: &&Test<'t>| {
+            let (Test::Condition(condition, _) | Test::Cases(condition, ..)) = test;
+            !(reassigned && self.assigned_since(node, binding, condition.span.end_offset()))
+        };
+        for test in tests.iter().filter(holds) {
             kept = match test {
                 Test::Condition(condition, outcome) => self.keep(kept, condition, *outcome, binding)?,
                 Test::Cases(subject, values, equal) => self.cases(kept, (subject, values), *equal, binding)?,
@@ -165,7 +178,7 @@ impl<'t> Typer<'t> {
             (true, true) => true,
             (true, false) => holds(false),
             (false, true) => holds(true),
-            (false, false) => [then, other].into_iter().flatten().any(|branch| writes(self.model.references_to(binding), branch)),
+            (false, false) => [then, other].into_iter().flatten().any(|branch| writes(self.model.uses_of(binding).within(&branch.span))),
         }
     }
 
@@ -227,28 +240,44 @@ fn left(declared: &TsType, all: &[TsType], mut kept: Vec<TsType>) -> Option<TsTy
     Some(if kept.len() == 1 { kept.remove(0) } else { TsType::Union(kept) })
 }
 
-/// Whether one of the references writes the name inside `branch`.
-fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>, branch: &SyntaxNode) -> bool {
-    references.any(|reference| reference.access == ReferenceAccess::Write && contains_span(branch, &reference.span))
+/// Whether `name` or a node above it, up to its function, is what its parent tests. A name
+/// that is not guards nothing, wherever the later use is.
+fn in_a_test(model: &UnitModel<'_>, name: &SyntaxNode) -> bool {
+    let mut current = name;
+    while let Some(parent) = model.parent(current) {
+        if FUNCTION_KINDS.contains(&parent.kind.as_str()) {
+            return false;
+        }
+        if tests(parent, current) {
+            return true;
+        }
+        current = parent;
+    }
+    false
+}
+
+/// Whether one of the references writes the name.
+fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>) -> bool {
+    references.any(|reference| reference.access == ReferenceAccess::Write)
 }
 
 fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {
     outer.span.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.span.end_offset()
 }
 
-fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
+pub(super) fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     contains_span(outer, &inner.span)
 }
 
 /// Whether `node` holds a jump of its own, outside the functions nested in it.
-fn jumps(node: &SyntaxNode) -> bool {
+pub(super) fn jumps(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "returnStatement" | "throwStatement" | "breakStatement" | "continueStatement")
         || (!FUNCTION_KINDS.contains(&node.kind.as_str()) && node.children.iter().any(jumps))
 }
 
 /// Whether a loop is written to run for ever: `while (true)`, `do ... while (true)` or a `for`
 /// without a test.
-fn endless(statement: &SyntaxNode) -> bool {
+pub(super) fn endless(statement: &SyntaxNode) -> bool {
     let inner = parts(statement);
     let is_true = |at: usize| inner.get(at).is_some_and(|test| always_holds(test));
     match inner.first().map(|first| text(first)).as_deref() {
@@ -264,7 +293,7 @@ fn endless(statement: &SyntaxNode) -> bool {
 }
 
 /// The kind of what a `statement` node holds.
-fn kind_of(statement: &SyntaxNode) -> &str {
+pub(super) fn kind_of(statement: &SyntaxNode) -> &str {
     parts(statement).first().map_or("", |inner| inner.kind.as_str())
 }
 

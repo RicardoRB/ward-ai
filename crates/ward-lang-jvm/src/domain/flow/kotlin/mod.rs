@@ -5,6 +5,7 @@
 mod accesses;
 mod calls;
 mod constructs;
+mod equality;
 mod file_types;
 mod guards;
 mod lowering;
@@ -182,7 +183,7 @@ impl Collector<'_> {
         let mut entry: Vec<VariableAccess> = body
             .receiver
             .map(|written| VariableAccess {
-                name: this_reads::THIS.to_owned(),
+                name: this_reads::THIS.into(),
                 kind: AccessKind::Parameter,
                 span: written,
                 declaration: written,

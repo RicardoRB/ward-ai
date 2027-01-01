@@ -12,10 +12,11 @@ mod preset;
 mod preset_version;
 mod project_files;
 mod result;
+pub mod rust_version;
 pub mod target_version;
 
 pub use capability::RuleCapability;
-pub use compiled::{CompiledRule, RuleMatcher};
+pub use compiled::{CompiledRule, FileSummaries, RuleMatcher};
 pub use definition::{RuleConfigurationError, RuleDefinition};
 pub use fact_need::FactNeed;
 pub use glob::{capture_glob, capture_names, exclude_glob, substitute_captures};

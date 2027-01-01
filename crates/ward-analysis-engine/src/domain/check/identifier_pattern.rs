@@ -1,8 +1,9 @@
 //! `identifier-pattern`: the name inside a declaration must match a pattern.
-use super::forbidden_node::Position;
+use super::forbidden_node::{AncestorAnswers, Position};
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
-use super::walk::text;
+use super::shape::Shape;
+use super::walk::{Visit, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
@@ -21,6 +22,18 @@ pub struct NameSite {
     pub skip: BTreeSet<String>,
     /// Where the declaration stands.
     pub position: Position,
+    /// The character that may wrap a name without being part of it, such as a Swift backtick.
+    pub escape: Option<char>,
+}
+
+impl NameSite {
+    /// `written` without the escape character that wraps it, or `written` itself.
+    fn unescaped<'a>(&self, written: &'a str) -> &'a str {
+        self.escape
+            .and_then(|escape| written.strip_prefix(escape)?.strip_suffix(escape))
+            .filter(|inner| !inner.is_empty())
+            .unwrap_or(written)
+    }
 }
 
 /// Checks the name of each selected declaration against a pattern the whole name must match.
@@ -31,6 +44,7 @@ pub struct IdentifierPatternCheck {
     pattern: JavaRegex,
     message: String,
     exempt: Option<JavaRegex>,
+    not_shapes: Vec<Shape>,
 }
 
 impl IdentifierPatternCheck {
@@ -50,7 +64,14 @@ impl IdentifierPatternCheck {
             pattern,
             message,
             exempt,
+            not_shapes: Vec::new(),
         }
+    }
+
+    /// The same check, leaving out each declaration that has one of `not_shapes` (`not-shape`).
+    #[must_use]
+    pub fn without_shapes(self, not_shapes: Vec<Shape>) -> Self {
+        Self { not_shapes, ..self }
     }
 
     fn exempted(&self, chain: &[&SyntaxNode]) -> bool {
@@ -61,6 +82,26 @@ impl IdentifierPatternCheck {
                 .filter(|child| child.kind.ends_with(ATTRIBUTE) || child.kind == ATTRIBUTE_SECTION)
                 .any(|child| exempt.is_match(&text(child)))
         })
+    }
+
+    /// The match for the name of `node`, when it has one that breaks the pattern.
+    fn broken_name(&self, node: &SyntaxNode) -> Option<RuleMatch> {
+        let name = first_descendant(node, &self.name.kind, &self.name.skip)?;
+        let written = text(name);
+        let own = self.name.unescaped(&written);
+        (!self.pattern.is_whole_match(own)).then(|| {
+            RuleMatch::at(
+                name.span,
+                self.message.replace("{value}", own).replace("{max}", ""),
+            )
+        })
+    }
+
+    /// Whether the rule applies to the declaration at `visit`.
+    fn applies(&self, visit: &Visit<'_>, answers: &AncestorAnswers) -> bool {
+        !self.exempted(&visit.chain())
+            && self.name.position.holds(visit, &[], answers)
+            && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
     }
 }
 
@@ -91,19 +132,14 @@ impl RuleCheck for IdentifierPatternCheck {
     }
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let answers = AncestorAnswers::default();
+        // The name is tested first: only a declaration whose name breaks the pattern pays for the rest.
         self.filter
             .select(root, unit.path())
             .into_iter()
-            .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit, &[]))
-            .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
-            .filter_map(|name| {
-                let own = text(name);
-                (!self.pattern.is_whole_match(&own)).then(|| {
-                    RuleMatch::at(
-                        name.span,
-                        self.message.replace("{value}", &own).replace("{max}", ""),
-                    )
-                })
+            .filter_map(|visit| {
+                self.broken_name(visit.node)
+                    .filter(|_| self.applies(&visit, &answers))
             })
             .collect()
     }

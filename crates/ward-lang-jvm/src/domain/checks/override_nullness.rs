@@ -61,11 +61,11 @@ fn broken(
     match mode {
         Mode::ReturnRelaxes => {
             facts.annotations.iter().any(|note| nullable.contains(note))
-                && facts.overrides.iter().any(|target| {
+                && facts.more.overrides.iter().any(|target| {
                     target.annotations.iter().any(|note| non_null.contains(note))
                 })
         }
-        Mode::ParameterTightens => tightens(visit.node, &facts.overrides, nullable, non_null),
+        Mode::ParameterTightens => tightens(visit.node, &facts.more.overrides, nullable, non_null),
     }
 }
 
@@ -90,8 +90,12 @@ fn tightens(
     })
 }
 
+/// Whether the parameter itself is annotated non-null; an annotation of a type argument says
+/// nothing of it.
 fn is_non_null(parameter: &SyntaxNode, non_null: &BTreeSet<String>) -> bool {
-    visits(parameter, &|kind| kind == "annotation").iter().any(|visit| {
+    let annotations = visits(parameter, &|kind| kind == "annotation");
+    let mut own = annotations.iter().filter(|visit| visit.ancestors.iter().all(|above| above.kind != "typeArguments"));
+    own.any(|visit| {
         let name = crate::domain::checks::null_flow::syntax::simple_name(visit.node);
         non_null.iter().any(|full| full.ends_with(&format!(".{name}")))
     })

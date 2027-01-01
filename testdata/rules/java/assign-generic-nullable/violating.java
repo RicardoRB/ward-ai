@@ -14,3 +14,11 @@ class Lists {
     target = maybe;
   }
 }
+
+@NullMarked
+class Wildcards {
+  void bounded(List<@Nullable String> maybe, List<? extends @Nullable String> upper) {
+    List<? extends CharSequence> narrow = maybe;
+    List<String> strict = upper;
+  }
+}

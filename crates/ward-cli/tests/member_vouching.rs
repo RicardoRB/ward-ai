@@ -23,13 +23,13 @@ fn findings(name: &str) -> Vec<String> {
         .iter()
         .map(|path| {
             let text = fs::read_to_string(root.join(path)).expect("fixture source");
-            SourceUnit::new(*path, AnalysisLanguage::TypeScript, &text).expect("unit")
+            SourceUnit::new(*path, AnalysisLanguage::TypeScript, text).expect("unit")
         })
         .collect();
     let toolkit = bundled_toolkit();
     let rules: Vec<_> = toolkit.catalog.iter().filter(|rule| rule.id() == RULE).cloned().collect();
     assert_eq!(rules.len(), 1, "the rule is in the catalog");
-    let dependencies = NodeDependencyAdapters.for_project(&root, &units);
+    let dependencies = NodeDependencyAdapters::default().for_project(&root, &units);
     let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &toolkit.frontends, &rules);
     result
         .findings()

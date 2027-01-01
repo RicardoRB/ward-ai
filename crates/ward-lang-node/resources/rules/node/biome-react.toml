@@ -234,7 +234,8 @@ shape = [
   "(jsxOpeningElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
   "(jsxSelfClosingElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
 ]
-not-shape = ["(^ (jsxAttribute #async|defer ..))"]
+# a module script is deferred by itself
+not-shape = ["(^ (jsxAttribute #async|defer ..))", "(^ (jsxAttribute #type .. (jsxAttributeValue JsxStringLiteral/^.module.$/)))"]
 message = "load the script with the async or defer attribute so it does not block rendering"
 '''
 
@@ -252,6 +253,7 @@ shape = [
   "(jsxOpeningElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
   "(jsxSelfClosingElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
 ]
-not-shape = ["(^ (jsxAttribute #async|defer ..))"]
+# a module script is deferred by itself
+not-shape = ["(^ (jsxAttribute #async|defer ..))", "(^ (jsxAttribute #type .. (jsxAttributeValue JsxStringLiteral/^.module.$/)))"]
 message = "load the script with the async or defer attribute so it does not block rendering"
 '''

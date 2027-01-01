@@ -15,3 +15,87 @@ B0 [expression@8] -> B1
   s:call Text(1)
   s:call Wrapper(1)
 B1 [exit]
+== Panel#badge(0)
+graph Panel#badge(0)
+B0 [declaration@22, expression@23] -> B1
+  w:_
+  s:call Text(1)
+B1 [exit]
+== Panel#scenes(0)
+graph Panel#scenes(0)
+B0 [declaration@26, expression@27] -> B1
+  w:_
+  s:call Window(0)
+B1 [exit]
+== Panel#page(0)
+graph Panel#page(0)
+B0 [declaration@31, expression@32] -> B1
+  w:_
+  s:call Heading(0)
+B1 [exit]
+== Panel#body(1)
+graph Panel#body(1)
+B0 [declaration@35, expression@36] -> B1
+  p:content w:_ r:content
+  s:param content @#parameter(0)
+B1 [exit]
+== Panel#makeBody(1)
+graph Panel#makeBody(1)
+B0 [declaration@39, expression@40] -> B1
+  p:configuration w:_ r:configuration
+  s:param configuration @#parameter(0)
+  s:member label@configuration:Configuration(1)
+B1 [exit]
+== others(0)
+graph others(0)
+B0 [condition@49] -> B4:true B3:false
+  w:_
+  s:call compute(0)
+B1 [exit]
+B2 [condition@50] -> B6:true B5:false
+  w:_
+  s:call compute(0)
+B3 [empty] -> B2
+B4 [empty] -> B2
+B5 [return_statement@50] -> B1
+B6 [empty] -> B7
+B7 [condition@51] -> B9:true B8:false
+  w:_
+  s:call compute(0)
+B8 [declaration@52] -> B1
+  w:_
+  s:call compute(0)
+B9 [empty] -> B7
+== later(0)
+graph later(0)
+B0 [declaration@55] -> B1
+  w:_
+  s:call compute(0)
+B1 [exit]
+== RowMaker#buildBlock(1)
+graph RowMaker#buildBlock(1)
+B0 [expression@60] -> B1
+  p:rows r:rows
+  s:param rows @#parameter(0)
+  s:member count@rows:Int(1)
+B1 [exit]
+== builtRows(0)
+graph builtRows(0)
+B0 [declaration@64, expression@65] -> B1
+  w:_
+  s:call warmUp(0)
+B1 [exit]
+== qualifiedRows(0)
+graph qualifiedRows(0)
+B0 [declaration@69, expression@70] -> B1
+  w:_
+  s:call warmUp(0)
+  s:call Text(1)
+B1 [exit]
+== Framed#body(1)
+graph Framed#body(1)
+B0 [declaration@75, expression@76] -> B1
+  p:content w:_ r:content
+  s:param content @#parameter(0)
+  s:call warmUp(0)
+B1 [exit]

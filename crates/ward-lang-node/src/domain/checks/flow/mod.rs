@@ -5,7 +5,7 @@ mod array_receiver;
 mod completion;
 mod constructor_super;
 mod getter_return;
-mod support;
+pub(in crate::domain::checks) mod support;
 mod unreachable_super;
 mod unsafe_value;
 

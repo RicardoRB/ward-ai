@@ -1,6 +1,6 @@
 //! The sources, sinks, sanitizers and propagators of one or more taint specification files.
 
-use super::entry::TaintEntry;
+use super::entry::{Halves, TaintEntry};
 use super::overlay::Overlay;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, OnceLock};
@@ -37,6 +37,28 @@ impl Clone for TaintSpec {
             lookup: Arc::default(),
         }
     }
+}
+
+fn marks_every_parameter(entry: &TaintEntry) -> bool {
+    entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER
+}
+
+impl TaintSpec {
+    /// Hashes every entry of the lists; the overlay is what a run derives and is left out.
+    pub(super) fn hash_entries(&self, state: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        for list in [&self.sources, &self.sinks, &self.sanitizers, &self.propagators] {
+            list.len().hash(state);
+            list.iter().for_each(|entry| entry.hash_fields(state));
+        }
+    }
+}
+
+/// The specification with no entry but, with `parameters`, the source that marks every parameter
+/// of a function: what the shared pass of a project runs with, the specification of no rule.
+pub(super) fn baseline(parameters: bool) -> TaintSpec {
+    let every = parameters.then(|| TaintEntry::new(FlowSiteKind::Parameter, ANY_PARAMETER, None, None, Vec::new()));
+    TaintSpec::new(every.into_iter().collect(), Vec::new(), Vec::new(), Vec::new())
 }
 
 /// One list of entries of a specification.
@@ -78,14 +100,19 @@ impl TaintSpec {
         widened
     }
 
+    /// Whether every source that marks every parameter is the one of `baseline`: it gives no
+    /// assumption and both halves.
+    pub(super) fn has_plain_parameter_sources(&self) -> bool {
+        self.sources.iter().filter(|entry| marks_every_parameter(entry)).all(|entry| entry.assumptions.is_empty() && entry.halves == Halves::Both)
+    }
+
     /// The specification without the sources that mark every parameter of a function, or `None` when it has none.
     /// A parameter holds what the caller passes, so a method whose return derives from its own parameters
     /// does not give back a source of its own: the argument of each call is followed instead.
     pub(super) fn without_parameter_sources(&self) -> Option<Self> {
-        let marks = |entry: &TaintEntry| entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER;
-        self.sources.iter().any(marks).then(|| {
+        self.sources.iter().any(marks_every_parameter).then(|| {
             let mut own = self.clone();
-            own.sources.retain(|entry| !marks(entry));
+            own.sources.retain(|entry| !marks_every_parameter(entry));
             own
         })
     }
@@ -176,6 +203,18 @@ impl TaintSpec {
             Merged { lists: [&[], &[], &[]], rest: 0..list.len() }
         };
         candidates.map(move |index| &list[index]).filter(move |entry| entry.matches(site))
+    }
+
+    /// Every source entry that `matching` can give for some site, listed and derived.
+    pub(super) fn all_sources(&self) -> impl Iterator<Item = &TaintEntry> {
+        self.sources.iter().chain(self.overlay.iter().flat_map(Overlay::sources))
+    }
+
+    /// Whether an entry of some list matches `site`.
+    pub(super) fn matches_any(&self, site: &FlowSite) -> bool {
+        [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]
+            .into_iter()
+            .any(|entries| self.first(entries, site).is_some())
     }
 
     /// The first entry of one list that matches `site`.
@@ -271,11 +310,11 @@ mod tests {
     fn site(kind: FlowSiteKind, name: &str, arguments: usize) -> FlowSite {
         FlowSite {
             kind,
-            name: name.to_owned(),
-            qualifier: String::new(),
+            name: name.into(),
+            qualifier: Default::default(),
             receiver_type: None,
-            annotations: vec!["Body".to_owned()],
-            arguments: vec![Span::NOWHERE; arguments],
+            annotations: vec!["Body".to_owned()].into(),
+            arguments: vec![Span::NOWHERE; arguments].into(),
             span: Span::NOWHERE,
         }
     }
@@ -319,7 +358,7 @@ mod tests {
         let mut sinks: Vec<TaintEntry> = (0..50).map(|at| owned(&format!("Owner{at}"))).collect();
         sinks.insert(7, entry(FlowSiteKind::Call, "run"));
         let spec = TaintSpec::new(Vec::new(), sinks, Vec::new(), Vec::new());
-        let typed = FlowSite { receiver_type: Some("Owner20".to_owned()), ..site(FlowSiteKind::Call, "run", 1) };
+        let typed = FlowSite { receiver_type: Some("Owner20".into()), ..site(FlowSiteKind::Call, "run", 1) };
         let read = |site: &FlowSite| {
             let lookup = spec.lookup.get_or_init(|| [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|e| Lookup::of(spec.list(e))));
             lookup[Entries::Sinks as usize].candidates(site).count()
@@ -336,13 +375,13 @@ mod tests {
     fn a_name_that_ends_in_a_star_matches_any_member_written_but_only_a_member_read_without_arguments() {
         let wild = |kind| TaintEntry::new(kind, "*", None, Some("=process.env".to_owned()), vec![0]);
         let spec = TaintSpec::new(Vec::new(), vec![wild(FlowSiteKind::MemberWrite)], Vec::new(), vec![wild(FlowSiteKind::MemberRead)]);
-        let written = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberWrite, "HOME", 1) };
+        let written = FlowSite { qualifier: "process.env".into(), ..site(FlowSiteKind::MemberWrite, "HOME", 1) };
         assert!(spec.first(Entries::Sinks, &written).is_some());
-        let elsewhere = FlowSite { qualifier: "other".to_owned(), ..written.clone() };
+        let elsewhere = FlowSite { qualifier: "other".into(), ..written.clone() };
         assert!(spec.first(Entries::Sinks, &elsewhere).is_none());
-        let read_with_arguments = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 1) };
+        let read_with_arguments = FlowSite { qualifier: "process.env".into(), ..site(FlowSiteKind::MemberRead, "HOME", 1) };
         assert!(spec.first(Entries::Propagators, &read_with_arguments).is_none());
-        let read = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 0) };
+        let read = FlowSite { qualifier: "process.env".into(), ..site(FlowSiteKind::MemberRead, "HOME", 0) };
         assert!(spec.first(Entries::Propagators, &read).is_some());
     }
 }

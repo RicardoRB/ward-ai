@@ -17,3 +17,13 @@ final class Names {
   // length(null) is only a comment
   String text = "length(null)";
 }
+
+final class Lenient {
+  int length(@Nullable Optional<String> name) {
+    return name == null ? 0 : 1;
+  }
+
+  int run() {
+    return length(null);
+  }
+}

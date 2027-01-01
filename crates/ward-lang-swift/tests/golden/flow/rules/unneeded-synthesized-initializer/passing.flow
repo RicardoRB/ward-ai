@@ -56,3 +56,74 @@ B0 [expression@49] -> B1
   s:param a @#parameter(0)
   s:write a@this(1)
 B1 [exit]
+== Wrapped#init(1)
+graph Wrapped#init(1)
+B0 [expression@55] -> B1
+  p:b r:b
+  s:param b @#parameter(0)
+  s:write b@this(1)
+B1 [exit]
+== Built#init(1)
+graph Built#init(1)
+B0 [expression@61] -> B1
+  p:content r:content
+  s:param content @#parameter(0)
+  s:write content@this(1)
+B1 [exit]
+== Deferred#init(1)
+graph Deferred#init(1)
+B0 [expression@67] -> B1
+  p:make r:make
+  s:param make @#parameter(0)
+  s:write make@this(1)
+B1 [exit]
+== Checked#init(1)
+graph Checked#init(1)
+B0 [expression@73] -> B1
+  p:a r:a
+  s:param a @#parameter(0)
+  s:write a@this(1)
+B1 [exit]
+== Logged#init(1)
+graph Logged#init(1)
+B0 [expression@79, expression@80] -> B1
+  p:a r:a r:a
+  s:param a @#parameter(0)
+  s:write a@this(1)
+  s:call log(1)
+B1 [exit]
+== Ordered#init(2)
+graph Ordered#init(2)
+B0 [expression@87, expression@88] -> B1
+  p:b p:a r:a r:b
+  s:param b @#parameter(0)
+  s:param a @#parameter(0)
+  s:write a@this(1)
+  s:write b@this(1)
+B1 [exit]
+== Two#init(1)
+graph Two#init(1)
+B0 [expression@94] -> B1
+  p:a r:a
+  s:param a @#parameter(0)
+  s:write a@this(1)
+B1 [exit]
+== Two#init(0)
+graph Two#init(0)
+B0 [expression@97] -> B1
+  s:write a@this(1)
+B1 [exit]
+== Inline#init(1)
+graph Inline#init(1)
+B0 [expression@104] -> B1
+  p:a r:a
+  s:param a @#parameter(0)
+  s:write a@this(1)
+B1 [exit]
+== Gone#init(1)
+graph Gone#init(1)
+B0 [expression@111] -> B1
+  p:a r:a
+  s:param a @#parameter(0)
+  s:write a@this(1)
+B1 [exit]

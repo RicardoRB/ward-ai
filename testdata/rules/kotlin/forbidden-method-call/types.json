@@ -1,0 +1,18 @@
+{
+  "24:1": {
+    "members": {
+      "ancestors": [{"name": "java.lang.Thread"}, {"name": "java.lang.Object"}, {"name": "java.lang.Runnable"}]
+    }
+  },
+  "59:1": {
+    "members": {
+      "ancestors": [{"name": "java.io.PrintStream"}, {"name": "java.io.FilterOutputStream"}, {"name": "java.lang.Object"}],
+      "inheritedMethods": [{"declaring": {"name": "java.io.PrintStream"}, "name": "println", "params": [{"name": "java.lang.String"}]}]
+    }
+  },
+  "38:5": {
+    "members": {
+      "ancestors": [{"name": "java.lang.Object"}]
+    }
+  }
+}

@@ -5,3 +5,9 @@ class Violating {
     boolean isNotEmpty = true;
   }
 }
+
+class Declares {
+  public boolean isNotEmpty() {
+    return true;
+  }
+}

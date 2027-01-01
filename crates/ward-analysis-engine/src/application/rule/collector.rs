@@ -1,4 +1,5 @@
 //! Gathers the outcomes of one run and returns them in the stable order.
+use super::trees::unparsed_error;
 use crate::domain::rule::{RuleExecutionError, RuleNotRun, RuleRunResult};
 use ward_analysis_api::domain::ir::{AnalysisFinding, sorted_distinct};
 
@@ -8,6 +9,8 @@ pub struct RuleRunCollector {
     pub(super) findings: Vec<AnalysisFinding>,
     pub(super) errors: Vec<RuleExecutionError>,
     pub(super) not_run: Vec<RuleNotRun>,
+    /// Whether a frontend panicked while this was made, so it is not kept for another run.
+    pub(super) panicked: bool,
 }
 
 impl RuleRunCollector {
@@ -28,6 +31,18 @@ impl RuleRunCollector {
         self.findings.extend(other.findings);
         self.errors.extend(other.errors);
         self.not_run.extend(other.not_run);
+        self.panicked |= other.panicked;
+    }
+
+    /// Records the files at `paths`, whose frontend panicked when other files read them, unless the
+    /// run of their own rules has already: they were left out of what those files were read with.
+    pub(super) fn unread(&mut self, paths: &[String]) {
+        for path in paths {
+            let error = unparsed_error(path);
+            if !self.errors.contains(&error) {
+                self.record_error(error);
+            }
+        }
     }
 
     /// The result: findings sorted and distinct, errors by path, rule and reason, skipped rules by id.

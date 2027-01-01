@@ -108,28 +108,6 @@ ward:python/assert | hc/lib/s3.py:121 | tp | assert S3_BUCKET configured before 
 ward:python/assert | hc/lib/s3.py:31 | tp | assert S3_BUCKET configured with message as the only check in client(); removed under -O
 ward:python/assert | hc/lib/s3.py:35 | tp | assert S3_ENDPOINT configured before building the client
 ward:python/assert | hc/lib/signing.py:18 | tp | isinstance assert on salt in a signing helper; production code
-ward:python/attribute-defined-outside-init | hc/accounts/forms.py:107 | tp | the attribute is first assigned in another method than __init__
-ward:python/attribute-defined-outside-init | hc/accounts/forms.py:88 | tp | the attribute is first assigned in another method than __init__
-ward:python/attribute-defined-outside-init | hc/accounts/forms.py:90 | tp | the attribute is first assigned in another method than __init__
-ward:python/attribute-defined-outside-init | hc/accounts/tests/test_admin.py:34 | tp | the attribute is first assigned in another method than __init__
-ward:python/attribute-defined-outside-init | hc/accounts/tests/test_remove_totp.py:31 | tp | the attribute is first assigned in another method than __init__
-ward:python/attribute-defined-outside-init | hc/accounts/tests/test_signup.py:63 | tp | self.alice assigned inside a test method, not in __init__
-ward:python/attribute-defined-outside-init | hc/api/management/commands/sendreports.py:105 | tp | handle sets self.shutdown first time outside __init__
-ward:python/attribute-defined-outside-init | hc/api/management/commands/sendreports.py:98 | tp | on_signal sets self.shutdown; no __init__ declares it
-ward:python/attribute-defined-outside-init | hc/api/tests/test_notify.py:16 | tp | self.project created in _setup_data helper, not setUp or __init__
-ward:python/attribute-defined-outside-init | hc/api/tests/test_notify.py:19 | tp | self.channel created in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/api/tests/test_notify.py:26 | tp | self.flip created in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/googlechat/tests/test_notify.py:38 | tp | self.flip first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/opsgenie/tests/test_notify.py:18 | tp | self.check first set in _setup_data helper (base setUp does not define it)
-ward:python/attribute-defined-outside-init | hc/integrations/pd/tests/test_notify.py:18 | tp | self.check is first set in a helper method, not in __init__ or setUp, and the class declares no such attribute
-ward:python/attribute-defined-outside-init | hc/integrations/pd/tests/test_notify.py:27 | tp | self.ping first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/po/tests/test_notify.py:20 | tp | self.check first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/po/tests/test_notify.py:33 | tp | self.channel first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/po/tests/test_notify.py:40 | tp | self.flip first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_notify.py:25 | tp | self.channel first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/shell/tests/test_notify.py:32 | tp | self.flip first set in _setup_data helper
-ward:python/attribute-defined-outside-init | hc/integrations/slack/tests/test_notify.py:39 | tp | self.flip is first set in a helper method, not in __init__ or setUp, and the class declares no such attribute
-ward:python/attribute-defined-outside-init | hc/integrations/webhook/tests/test_notify.py:26 | tp | self.ping first set in a helper, not __init__ or setUp
 ward:python/avoid-star-import | hc/settings.py:452 | tp | star import of an optional local settings module
 ward:python/bad-builtin | hc/api/management/commands/pruneobjects.py:21 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-classmethod-argument | hc/integrations/telegram/views.py:42 | tp | a class method names its first parameter self
@@ -980,26 +958,6 @@ ward:python/import-private-name | hc/test.py:17 | tp | a name that starts with a
 ward:python/line-contains-fixme | hc/payments/models.py:22 | tp | the comment holds FIXME
 ward:python/line-contains-fixme | hc/payments/views.py:10 | tp | the comment holds FIXME
 ward:python/line-contains-fixme | hc/payments/views.py:16 | tp | the comment holds FIXME
-ward:python/invalid-module-name | hc/accounts/migrations/0010_profile_team_limit.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0016_remove_profile_bill_to.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0026_auto_20190204_2042.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0027_profile_deletion_notice_date.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0028_auto_20191119_1346.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0033_member_rw.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0036_fill_profile_reports.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0038_profile_theme.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/accounts/migrations/0047_profile_over_limit_date.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0012_auto_20150930_1922.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0026_auto_20160415_1824.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0048_auto_20190102_0737.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0074_auto_20200803_1411.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0077_auto_20210506_0755.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0096_check_start_kw_alter_channel_kind.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0102_alter_check_kind.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/api/migrations/0110_delete_hipchat_pagerteam_zendesk.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/payments/migrations/0003_subscription_address_id.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
-ward:python/invalid-module-name | hc/payments/migrations/0006_subscription_invoice_email.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
 ward:python/literal-membership | hc/accounts/views.py:938 | tp | membership in a tuple of literal values
 ward:python/literal-membership | hc/api/admin.py:77 | tp | membership in a tuple of literal values
 ward:python/literal-membership | hc/api/models.py:1297 | tp | membership in a tuple of literal values
@@ -1153,8 +1111,6 @@ ward:python/parameter-assignment | hc/lib/curl.py:172 | tp | a parameter name is
 ward:python/parameter-assignment | hc/lib/signing.py:28 | tp | a parameter name is assigned a new value in the body
 ward:python/permissive-cors | hc/api/decorators.py:112 | un | the response allows any origin on an endpoint reached with a key header or no login; whether that is too open depends on the project's authentication convention
 ward:python/permissive-cors | hc/api/views.py:243 | un | the response allows any origin on an endpoint reached with a key header or no login; whether that is too open depends on the project's authentication convention
-ward:python/raise-vanilla-args | hc/api/models.py:1141 | tp | the exception is raised with a message written at the raise site
-ward:python/raise-vanilla-args | hc/api/models.py:1405 | tp | the exception is raised with a message written at the raise site
 ward:python/raise-vanilla-args | hc/api/views.py:338 | tp | the exception is raised with a message written at the raise site
 ward:python/raise-vanilla-args | hc/front/templatetags/asciitable.py:54 | tp | the exception is raised with a message written at the raise site
 ward:python/raise-vanilla-args | hc/front/views.py:1050 | tp | the exception is raised with a message written at the raise site
@@ -1173,6 +1129,8 @@ ward:python/raise-vanilla-args | hc/lib/curl.py:191 | tp | the exception is rais
 ward:python/raise-vanilla-args | hc/lib/curl.py:199 | tp | the exception is raised with a message written at the raise site
 ward:python/raise-vanilla-args | hc/lib/signing.py:38 | tp | the exception is raised with a message written at the raise site
 ward:python/raise-vanilla-args | hc/settings.py:63 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/github/transport.py:29 | tp | TransportError is raised with a sentence written at the raise site
+ward:python/raise-vanilla-args | hc/lib/curl.py:195 | tp | CurlError is raised with a sentence written at the raise site
 ward:python/read-whole-file | hc/front/management/commands/pygmentize.py:18 | tp | the file is opened only to read it whole with read()
 ward:python/redefined-loop-name | hc/front/forms.py:41 | tp | the loop variable is assigned a new value in the body
 ward:python/redefined-loop-name | hc/integrations/github/forms.py:13 | tp | the loop variable is assigned a new value in the body
@@ -1282,4 +1240,4 @@ ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the
 ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()
 ward:python/trailing-comment | hc/front/tests/test_update_timeout.py:123 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | hc/integrations/prometheus/views.py:58 | tp | plain explanatory comment after code; it can sit on its own line
-ward:python/html-injection | hc/front/templatetags/hc_extras.py:322 | fp | the text is the percent-encoded query string of the request, which holds no markup
+ward:python/invalid-module-name | docker/gunicorn.conf.py:1 | un | the dot keeps the name from being imported, but the server loads this settings file by path under its default name; keeping that name is a choice of the project

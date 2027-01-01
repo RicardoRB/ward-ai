@@ -2,6 +2,7 @@
 //! `MemberFacts` and `ConstantFacts` give it.
 
 use super::instantiate::{Subst, apply};
+use super::members::substitution;
 use super::model::{Decl, DeclKind, Member, Sig, TsType, needs_parentheses};
 use super::program::{Located, Lookup, Sym};
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, TypeKind, TypeMembers, TypeRef, TypeShape};
@@ -42,11 +43,21 @@ fn settle(ty: &TsType, depth: usize) -> Option<TsType> {
             let Some(sym) = reference.sym() else {
                 return reference.is_declared().then(|| ty.clone());
             };
-            match sym.of(DeclKind::Alias).first() {
-                Some(alias) if args.is_empty() && alias.decl.header.type_params.is_empty() && depth < MAX_DEPTH => {
-                    settle(&apply(&alias.decl.ty, &Subst::new(), Some(&alias.scope)), depth + 1)
-                }
-                _ => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, Some(reference.clone()))),
+            let mut generic = false;
+            let named = sym.of(DeclKind::Alias).first().filter(|alias| depth < MAX_DEPTH && args.len() >= alias.decl.header.type_params.len()).and_then(|alias| {
+                let params = &alias.decl.header.type_params;
+                let named = apply(&alias.decl.ty, &substitution(params, args), Some(&alias.scope));
+                // a generic alias of a union or an intersection, such as `L | (B & {})`, is what it
+                // names; one of any other type, such as a mapped type, stays the name it is
+                generic = !args.is_empty() || !params.is_empty();
+                (!generic || matches!(named, TsType::Union(_) | TsType::Inter(_))).then_some(named)
+            });
+            let kept = || settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, Some(reference.clone())));
+            match named {
+                // a generic alias with a part that is not read keeps its name
+                Some(named) if generic => settle(&named, depth + 1).or_else(kept),
+                Some(named) => settle(&named, depth + 1),
+                None => kept(),
             }
         }
         TsType::Named(name, args, reference) => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, reference.clone())),
@@ -73,6 +84,7 @@ pub fn target(owner: &str, name: &str, sig: &Sig, is_static: bool) -> CallTarget
         return_type: type_ref(&sig.returns),
         is_static,
         is_varargs: sig.is_varargs(),
+        type_parameters: sig.type_params.clone(),
         ..CallTarget::default()
     }
 }
@@ -165,13 +177,22 @@ struct Own {
     fields: Vec<FieldRef>,
 }
 
-/// The members of a type: its own, and those its bases add; none when a base is not known.
-pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
-    let own = declared(ty)?;
+/// The members of an object type that is written in place, which has no bases.
+pub fn object_members(ty: &TsType) -> Option<TypeMembers> {
+    declared(ty).and_then(|own| with_inherited(own, Vec::new()))
+}
+
+/// The members of the type that `located` declares, whatever its type arguments: its own, and those
+/// its bases add; none when a base is not known.
+pub fn declared_members(located: &Located) -> Option<TypeMembers> {
+    with_inherited(own(&located.decl.members, &located.decl.name), bases(&located.decl, &located.scope))
+}
+
+fn with_inherited(own: Own, bases: Vec<TsType>) -> Option<TypeMembers> {
     let mut ancestors = Vec::new();
     let mut methods = Vec::new();
     let mut fields = Vec::new();
-    for base in type_bases(ty) {
+    for base in bases {
         let inherited = flattened(&base, 1).or_else(|| builtin_error(&base))?;
         ancestors.extend(ancestor_ref(&base));
         collect_ancestors(&base, 1, &mut ancestors);
@@ -247,18 +268,34 @@ fn own(members: &[Member], owner: &str) -> Own {
     for member in members {
         if member.is_method() {
             methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
-        } else {
-            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations: Vec::new(), accessibility: None });
+        }
+        // a method that reads no receiver is also a value that can be handed on, as a field is
+        if !member.is_method() || member.has(Member::THIS_VOID) {
+            let annotations = if holds_no_function(&member.ty, 0) { vec![NO_FUNCTION.to_owned()] } else { Vec::new() };
+            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), is_final: false, annotations, accessibility: None });
         }
     }
     Own { methods, fields }
+}
+
+/// The mark of a field whose value is surely no function; no decorator is spelled so.
+pub const NO_FUNCTION: &str = "#no-function";
+
+/// Whether every value of `ty` is a primitive, a literal or a list.
+fn holds_no_function(ty: &TsType, depth: usize) -> bool {
+    match settle(ty, depth).as_ref().unwrap_or(ty) {
+        TsType::Arr(_) | TsType::Tuple(_) => true,
+        TsType::Union(parts) => depth <= MAX_DEPTH && parts.iter().all(|part| holds_no_function(part, depth + 1)),
+        other => other.is_primitive() || constant(other).is_some(),
+    }
 }
 
 fn type_bases(ty: &TsType) -> Vec<TsType> {
     declaration_of(ty).map(|located| bases(&located.decl, &located.scope)).unwrap_or_default()
 }
 
-fn declaration_of(ty: &TsType) -> Option<Located> {
+/// The class, interface or enum that `ty` names.
+pub fn declaration_of(ty: &TsType) -> Option<Located> {
     sym_of_type(ty)?.types().into_iter().find(|located| matches!(located.decl.kind, DeclKind::Class | DeclKind::Interface | DeclKind::Enum)).cloned()
 }
 

@@ -94,11 +94,7 @@ severity = "error"
 category = "error-handling"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["if_stmt"]
-shape = [
-  "(if_stmt 'if' (| (atom_expr #isinstance|issubclass|callable (trailer '(' ..)) (not_test 'not' (atom_expr #isinstance|issubclass|callable (trailer '(' ..)))) ':' (block NEWLINE INDENT (simple_stmts (raise_stmt 'raise' (| (atom_expr !#TypeError (trailer '(' ..)) NAME/^(?!TypeError$)/)) NEWLINE) DEDENT) ..)",
-]
+check = "python-type-check-without-type-error"
 message = "the condition checks a type and the branch raises something other than TypeError; raise TypeError"
 '''
 

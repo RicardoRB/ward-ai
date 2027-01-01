@@ -4,9 +4,10 @@
 //! unknown. Only the bodies of classes are walked.
 use super::model::UnitModel;
 use super::names;
+use super::signatures::spells;
 use super::nullness::{self, State};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::syntax::{child, children};
+use crate::domain::types::syntax::{child, children, text};
 use crate::domain::types::typer::{DeclInfo, Typed, Typer};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -37,6 +38,27 @@ impl KotlinTyper {
             }
         }
         Self { typer, references, variables: HashMap::new(), nullness: State::default() }
+    }
+
+    /// Records the class that each extension at the top level of the file writes as its receiver,
+    /// for the rules that ask what its members are. A type parameter or a type that does not
+    /// resolve records nothing.
+    pub(super) fn note_receivers(&mut self, node: &SyntaxNode) {
+        for part in &node.children {
+            match part.kind.as_str() {
+                "functionDeclaration" | "propertyDeclaration" => self.note_receiver(part),
+                "kotlinFile" | "topLevelObject" => self.note_receivers(part),
+                _ => {}
+            }
+        }
+    }
+
+    fn note_receiver(&mut self, declaration: &SyntaxNode) {
+        let Some(dot) = declaration.children.iter().position(|part| spells(part, ".")) else { return };
+        let Some(user) = declaration.children[..dot].last().and_then(names::user_type) else { return };
+        if let Some(ty @ JType::Class { .. }) = self.written(user) {
+            self.typer.record(user, &Typed::of(ty));
+        }
     }
 
     /// Types the classes of the unit and gives back what typing found.
@@ -158,7 +180,7 @@ impl KotlinTyper {
     /// Records the class the exception type of a catch clause names.
     fn record_catch_type(&mut self, catch_block: &SyntaxNode) {
         let Some(user) = child(catch_block, "userType") else { return };
-        let names: Vec<String> = children(user, "simpleUserType").into_iter().map(|simple| crate::domain::types::syntax::text(child(simple, SIMPLE).unwrap_or(simple))).collect();
+        let names: Vec<String> = children(user, "simpleUserType").into_iter().map(|simple| text(child(simple, SIMPLE).unwrap_or(simple))).collect();
         let exists = |name: &str| self.typer.classes.exists(name);
         if let Some(ty) = names::named(&names, Vec::new(), false, &self.typer.scope, &exists) {
             self.typer.record(user, &Typed::of(ty));

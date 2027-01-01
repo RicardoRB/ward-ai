@@ -237,6 +237,7 @@ pub(super) fn equals_summary<'a>(code: &[u8], owners: &[&str], resolve: &Resolve
         },
         compares_class: compares_class(&all, resolve),
         requires_super: requires_super(&all, resolve),
+        accepts: Vec::new(),
         accessors: accessors.into_iter().collect(),
     })
 }

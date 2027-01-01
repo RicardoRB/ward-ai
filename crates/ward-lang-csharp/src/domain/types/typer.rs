@@ -8,6 +8,7 @@ mod constants;
 mod elements;
 mod exprs;
 mod operators;
+mod queries;
 
 use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
@@ -19,7 +20,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{SpanFacts, TypeMembers, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, Lambdas, More, MoreFacts, SpanFacts, TypeMembers, TypeReach, UnitTypeFacts};
 
 const SHAPES: [&str; 7] = ["union_declaration", "class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 const WRAPPERS: [&str; 11] = [
@@ -107,6 +108,8 @@ pub(super) struct Typer<'a> {
     out: HashMap<String, SpanFacts>,
     /// The calls resolved, by span, so that a chain of calls is read once.
     calls: RefCell<HashMap<String, Resolved>>,
+    /// Whether the expression of a span is a query, once asked.
+    queries: RefCell<HashMap<Span, bool>>,
     shared: HashMap<String, Option<Arc<TypeMembers>>>,
     /// The spans of the expressions read, so that a chain of nodes with one span is read once.
     seen: HashSet<Span>,
@@ -116,9 +119,14 @@ pub(super) struct Typer<'a> {
 
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
-    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
+    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), queries: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
     typer.visit(tree, Ctx { ty: None, member: None, setter: false });
     typer.out
+}
+
+/// The rare facts of a span that only says how far a type reaches.
+fn reached(reach: Option<TypeReach>) -> More {
+    MoreFacts { reach, ..MoreFacts::default() }.into()
 }
 
 impl Typer<'_> {
@@ -129,8 +137,13 @@ impl Typer<'_> {
         known.call = known.call.take().or(facts.call);
         known.members = known.members.take().or(facts.members);
         known.constant = known.constant.take().or(facts.constant);
-        known.reach = known.reach.take().or(facts.reach);
-        known.hidden_cast |= facts.hidden_cast;
+        known.more = MoreFacts {
+            reach: known.more.reach.or(facts.more.reach),
+            hidden_cast: known.more.hidden_cast || facts.more.hidden_cast,
+            lambdas: if facts.more.lambdas == Lambdas::Translated { Lambdas::Translated } else { known.more.lambdas },
+            ..MoreFacts::default()
+        }
+        .into();
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -159,7 +172,7 @@ impl Typer<'_> {
             return node.children.iter().for_each(|c| self.visit(c, ctx));
         };
         let inner = Ctx { ty: Some(TypeCtx { key, part }), member: None, setter: false };
-        let facts = SpanFacts { shape: shape(self.index, key), members: self.members_of(key), reach: self.index.reach(key), ..SpanFacts::default() };
+        let facts = SpanFacts { shape: shape(self.index, key).map(Box::new), members: self.members_of(key), more: reached(self.index.reach(key)), ..SpanFacts::default() };
         self.put(node, facts);
         node.children.iter().for_each(|c| self.visit(c, inner));
     }
@@ -180,9 +193,9 @@ impl Typer<'_> {
                 let shaped = typed.as_ref().and_then(|t| t.decl.clone());
                 let facts = SpanFacts {
                     ty: typed.map(|t| t.ty),
-                    shape: shaped.as_deref().and_then(|k| shape(self.index, k)),
+                    shape: shaped.as_deref().and_then(|k| shape(self.index, k)).map(Box::new),
                     members: shaped.as_deref().and_then(|k| self.members_of(k)),
-                    reach: shaped.as_deref().and_then(|k| self.index.use_reach(k)),
+                    more: reached(shaped.as_deref().and_then(|k| self.index.use_reach(k))),
                     ..SpanFacts::default()
                 };
                 self.put(node, facts);
@@ -234,7 +247,7 @@ impl Typer<'_> {
         if let (Some(from), Some(to)) = (source, target)
             && self.index.hidden_cast(&from, &to)
         {
-            self.put(node, SpanFacts { hidden_cast: true, ..SpanFacts::default() });
+            self.put(node, SpanFacts { more: MoreFacts { hidden_cast: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() });
         }
         self.expression_facts(node, ctx);
     }
@@ -250,11 +263,15 @@ impl Typer<'_> {
             }
         }
         self.dictionary_facts(node, ctx);
+        self.equality_facts(node, ctx);
+        if matches!(node.kind.as_str(), "primary_expression" | "expression") && self.is_query(node, ctx, DEPTH) {
+            self.put(node, SpanFacts { more: MoreFacts { lambdas: Lambdas::Translated, ..MoreFacts::default() }.into(), ..SpanFacts::default() });
+        }
         if node.kind == "primary_expression"
             && node.children.get(1).is_some_and(|open| text(open) == "(")
             && let Some(resolved) = self.invocation(node, ctx, DEPTH)
         {
-            self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
+            self.put(node, SpanFacts { call: Some(Box::new(resolved.target)), ..SpanFacts::default() });
         }
     }
 
@@ -361,6 +378,21 @@ impl Typer<'_> {
     }
 }
 
+/// The facts of a comparison.
+impl Typer<'_> {
+    /// A call on `x == y` where the project's type of `x` has an `==` of its own, so the
+    /// comparison is not one of references. The declarations of the type do not list it.
+    fn equality_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        let [left, operator, _] = node.children.as_slice() else { return };
+        if node.kind != "operator_expression" || text(operator) != "==" {
+            return;
+        }
+        let Some(owner) = self.expression(left, ctx, DEPTH).and_then(|typed| self.index.equality_operator(&typed.decl?)) else { return };
+        let call = CallTarget { declaring_type: Some(owner), name: "op_Equality".to_owned(), is_static: true, ..CallTarget::default() };
+        self.put(node, SpanFacts { call: Some(Box::new(call)), ..SpanFacts::default() });
+    }
+}
+
 /// The types of the names used on their own.
 impl Typer<'_> {
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {
@@ -435,6 +467,9 @@ impl<'a> MemberCtx<'a> {
     }
 
     fn scan(&mut self, node: &'a SyntaxNode, parent: &SyntaxNode) {
+        if is_product(node) {
+            return;
+        }
         if node.kind == "identifier" && !USES.contains(&parent.kind.as_str()) {
             *self.declared.entry(text(node)).or_default() += 1;
         }
@@ -535,6 +570,17 @@ impl<'a> MemberCtx<'a> {
             self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
+}
+
+/// Whether the node is `a * b`, which the grammar holds as the declaration of `b` as a pointer to
+/// the type `a`. Only unsafe code declares such a pointer, and there with `out`, mostly of a
+/// predefined type, which no product starts with.
+fn is_product(node: &SyntaxNode) -> bool {
+    node.kind == "declaration_expression"
+        && child(node, "local_variable_type")
+            .and_then(|declared| child(declared, "type_"))
+            .and_then(|ty| child(ty, "pointer_type"))
+            .is_some_and(|pointer| pointer.children.first().is_some_and(|base| base.kind == "type_name"))
 }
 
 /// The names of a `var (a, b)` target, or none.

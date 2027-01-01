@@ -9,7 +9,7 @@ const RETURN_S: &str = "    return s;\n";
 
 fn run(body: &str) -> Vec<String> {
     let source = format!("final class C {{\n  String t(String s, int n) {{\n{body}  }}\n}}\n");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     inverted_length_guard()(&tree, &unit)
         .iter()

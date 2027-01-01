@@ -31,31 +31,36 @@ impl<'a> Visit<'a> {
 
 /// The nodes whose kind `wanted` accepts, in source order, each with its ancestors.
 pub fn visits<'a>(root: &'a SyntaxNode, wanted: &dyn Fn(&str) -> bool) -> Vec<Visit<'a>> {
+    visits_where(root, wanted, &|_| true)
+}
+
+/// The visits of [`visits`] that `keep` accepts. A node that it turns down costs no copy of its ancestors.
+pub fn visits_where<'a>(root: &'a SyntaxNode, wanted: &dyn Fn(&str) -> bool, keep: &dyn Fn(&Visit<'a>) -> bool) -> Vec<Visit<'a>> {
     let mut found = Vec::new();
-    collect(root, &mut Vec::new(), wanted, &mut found);
+    collect(root, &mut Vec::new(), (wanted, keep), &mut found);
     found
 }
 
-fn collect<'a>(
-    node: &'a SyntaxNode,
-    ancestors: &mut Vec<&'a SyntaxNode>,
-    wanted: &dyn Fn(&str) -> bool,
-    found: &mut Vec<Visit<'a>>,
-) {
-    if wanted(&node.kind) {
-        found.push(Visit {
-            node,
-            ancestors: ancestors.clone(),
-        });
+/// Which kinds are looked at, and which of their visits are wanted.
+type Wanted<'f, 'a> = (&'f dyn Fn(&str) -> bool, &'f dyn Fn(&Visit<'a>) -> bool);
+
+fn collect<'a>(node: &'a SyntaxNode, ancestors: &mut Vec<&'a SyntaxNode>, asked: Wanted<'_, 'a>, found: &mut Vec<Visit<'a>>) {
+    if (asked.0)(&node.kind) {
+        // the visit borrows the stack for the question, and only a kept one copies it
+        let visit = Visit { node, ancestors: std::mem::take(ancestors) };
+        if (asked.1)(&visit) {
+            found.push(visit.clone());
+        }
+        *ancestors = visit.ancestors;
     }
     ancestors.push(node);
     for child in &node.children {
-        collect(child, ancestors, wanted, found);
+        collect(child, ancestors, asked, found);
     }
     ancestors.pop();
 }
 
-fn is_token(node: &SyntaxNode) -> bool {
+pub(super) fn is_token(node: &SyntaxNode) -> bool {
     node.children.is_empty() && node.fields.contains_key("text") && node.kind != COMMENT_KIND
 }
 

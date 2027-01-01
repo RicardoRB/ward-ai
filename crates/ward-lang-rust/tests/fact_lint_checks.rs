@@ -203,7 +203,7 @@ fn an_enum_is_large_when_its_two_largest_variants_differ_by_the_limit_or_more() 
 }
 
 fn with_call(target: Option<CallTarget>) -> SpanFacts {
-    SpanFacts { call: target, ..SpanFacts::default() }
+    SpanFacts { call: target.map(Box::new), ..SpanFacts::default() }
 }
 
 fn target(declaring: Option<&str>, notes: &[&str]) -> CallTarget {
@@ -244,7 +244,8 @@ fn a_to_string_on_two_or_more_references_to_a_type_with_its_own_to_string_is_rep
     let cow_bytes = ty_of("Cow", vec![ty("[]")]);
     let rows: Vec<(TypeRef, Option<&str>, bool)> = vec![
         (refs(2, ty("String")), Some("std_method"), true),
-        (refs(2, ty("str")), Some("std_method"), true),
+        (refs(2, ty("str")), Some("std_method"), false),
+        (refs(3, ty("str")), Some("std_method"), false),
         (refs(2, cow_str.clone()), Some("std_method"), true),
         (refs(3, ty("String")), Some("std_method"), true),
         (refs(2, cow_bytes), Some("std_method"), false),

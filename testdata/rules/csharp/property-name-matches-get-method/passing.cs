@@ -26,3 +26,11 @@ public class Strange : Vendor.Base
 {
     public string Owner { get; }
 }
+
+public class Migrated
+{
+    public string Title { get; }
+
+    [System.Obsolete("Use Title")]
+    public string GetTitle() => Title;
+}

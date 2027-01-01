@@ -16,3 +16,11 @@ impl Slot {
     unsafe { &mut *self.raw }
   }
 }
+
+trait Source {
+  fn take(&self) -> &mut u32;
+}
+
+unsafe fn raw(slot: &Slot) -> &mut u32 {
+  &mut *slot.raw
+}

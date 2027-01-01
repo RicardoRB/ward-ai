@@ -22,3 +22,18 @@ class Level(int):
         obj = int.__new__(cls, value)
         obj._value_ = value
         return obj
+
+
+from passing_peer import Labelled, Parsing, current, loaded
+
+
+Parsing.optionxform_copy = str
+Parsing().delimiter_copy = "="
+current.session_copy = 1
+loaded.session_copy = 1
+Labelled.set_by_name_elsewhere = True
+
+
+class Parser:
+    def __init__(self):
+        self._offsets = []

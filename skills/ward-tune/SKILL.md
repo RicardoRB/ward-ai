@@ -41,7 +41,8 @@ Compare the version with this skill's minimum, **0.6.0**, numerically. If `ward`
 older, stop. Point the user to the `ward-init` skill or the installer
 (`curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh`; on Windows
 PowerShell, `irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex`), and run
-the installer only after an explicit yes.
+the installer only after an explicit yes. Update a Ward that Homebrew, Scoop or a Linux package installed
+with that package manager instead.
 
 Read `ward.toml` as text. If it does not exist, stop and suggest `ward-init`.
 
@@ -89,7 +90,10 @@ Load only the references for the gates in scope.
 
 Also review each enabled gate's optional `[checks.<name>.paths]` table when tuning per-edit
 checks. `match` and `full` control relevance, while `args`, `item`, and `separator` control safe
-path narrowing. Narrowing `match` is a **weakening of the per-edit check only**; it does not weaken
+path narrowing. The `ward` check needs no table: after an edit it analyses only the edited files, and
+duplicate code, project checks, unused definitions, cycles and architecture rules wait for the check at the
+end of the turn, the Git hook and CI. A table of your own replaces the default, so keep the configuration
+files in `full`. Narrowing `match` is a **weakening of the per-edit check only**; it does not weaken
 the full check or the turn-end check, so propose it separately with evidence and a reason. Verify
 custom path rendering against the real tool because an unsupported argument can falsely pass.
 

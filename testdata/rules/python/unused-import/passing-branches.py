@@ -18,3 +18,9 @@ def parse(text):
     if fastjson is None:
         return toml_reader.loads(text)
     return fastjson.loads(text)
+
+
+import datetime
+from typing import TypeAlias
+
+Moment: TypeAlias = "datetime.datetime"

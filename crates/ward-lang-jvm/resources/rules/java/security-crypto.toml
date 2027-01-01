@@ -44,7 +44,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (| #Cipher (expression (expression (expression #javax) '.' #crypto) '.' #Cipher)) '.' (methodCall #getInstance (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\/]+\\/(?i:ECB)\\/[^\"]*|(?i:AES|AES_128|AES_192|AES_256))\"$/) ')')))",
+  "(expression (| #Cipher (expression (expression (expression #javax) '.' #crypto) '.' #Cipher)) '.' (methodCall #getInstance (arguments '(' (expressionList STRING_LITERAL/^\"(?!(?i:RSA\\/ECB\\/OAEP))(?:[^\"\\/]+\\/(?i:ECB)\\/[^\"]*|(?i:AES|AES_128|AES_192|AES_256))\"$/ ..) ')')))",
 ]
 message = "ECB mode, which a bare AES name selects, encrypts equal blocks to equal output; use AES-GCM"
 '''

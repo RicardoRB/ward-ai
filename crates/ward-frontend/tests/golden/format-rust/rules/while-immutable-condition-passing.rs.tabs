@@ -29,3 +29,12 @@ fn compare(count: u8) {
 }
 // while ready { work(); } in a comment
 const NOTE: &str = "while ready { work(); }";
+async fn drain(mut rx: Receiver) {
+	let mut open = true;
+	while open {
+		tokio::select! {
+			Some(x) = rx.recv() => record(x),
+			else => { open = false; }
+		}
+	}
+}

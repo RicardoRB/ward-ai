@@ -3,3 +3,50 @@ graph Watcher#stop(0)
 B0 [expression@3] -> B1
   s:call removeObserver@center(1)
 B1 [exit]
+== Watching#stop(0)
+graph Watching#stop(0)
+B0 [expression@11, expression@12, expression@13, expression@14, expression@15, expression@16] -> B1
+  s:member default@NotificationCenter:NotificationCenter(1)
+  s:call removeObserver@NotificationCenter.default:NotificationCenter(1)
+  s:call removeObserver@center(1)
+  s:call removeObserver@bus(1)
+  s:call removeObserver@relay(1)
+  s:member shared@NSWorkspace:NSWorkspace(1)
+  s:member notificationCenter@NSWorkspace.shared:NSWorkspace(1)
+  s:call removeObserver@NSWorkspace.shared.notificationCenter(1)
+  s:call removeObserver@unknown(1)
+B1 [exit]
+== Stopper#stop(0)
+graph Stopper#stop(0)
+B0 [expression@23, expression@24, expression@25, condition@26] -> B4:true B3:false
+  w:listeners
+  s:member center@Dependencies:Dependencies(1)
+  s:call removeObserver@Dependencies.center(1)
+  s:member current@AppEnvironment:AppEnvironment(1)
+  s:member hubs@AppEnvironment.current:AppEnvironment(1)
+  s:call removeObserver@AppEnvironment.current.hubs(1)
+  s:member hubs@this(1)
+  s:call removeObserver@this.hubs(1)
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@26] -> B2
+  r:listeners
+  s:call removeObserver@listeners(1)
+== Aliased#stop(1)
+graph Aliased#stop(1)
+B0 [expression@39, expression@40, expression@41, expression@42, expression@43, expression@44] -> B1
+  p:center r:center
+  s:param center @#parameter(0)
+  s:member center@Env:Env(1)
+  s:call removeObserver@Env.center(1)
+  s:member shared@Services:Services(1)
+  s:call removeObserver@Services.shared:Services(1)
+  s:member default@NC:NC(1)
+  s:call removeObserver@NC.default:NC(1)
+  s:call removeObserver@hub(1)
+  s:call removeObserver@center:NC(1)
+  s:member shared@Holder:Holder(1)
+  s:member center@Holder.shared:Holder(1)
+  s:call removeObserver@Holder.shared.center(1)
+B1 [exit]

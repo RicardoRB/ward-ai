@@ -59,6 +59,11 @@ pub fn dependencies() -> Vec<DependencySupport> {
 
 /// The lines `ward:python/<rule>` reports on `source`.
 pub fn lines(rule: &str, source: &str) -> Vec<usize> {
+    positions(rule, source).into_iter().map(|(line, _)| line).collect()
+}
+
+/// The `(line, column)` places `ward:python/<rule>` reports on `source`, in the order reported.
+pub fn positions(rule: &str, source: &str) -> Vec<(usize, usize)> {
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
     let units = [SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit")];
@@ -72,7 +77,7 @@ pub fn lines(rule: &str, source: &str) -> Vec<usize> {
     result
         .findings()
         .iter()
-        .filter_map(|finding| finding.line())
+        .filter_map(|finding| Some((finding.line()?, finding.column()?)))
         .collect()
 }
 

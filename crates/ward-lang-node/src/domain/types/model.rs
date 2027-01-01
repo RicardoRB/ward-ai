@@ -195,6 +195,8 @@ impl Member {
     pub const ABSTRACT: u32 = 4;
     pub const READONLY: u32 = 8;
     pub const HIDDEN: u32 = 16;
+    /// A method written with `this: void`, which reads no receiver.
+    pub const THIS_VOID: u32 = 32;
 
     pub fn new(name: impl Into<String>, ty: TsType, sigs: Vec<Sig>, flags: u32, decorators: Vec<String>) -> Self {
         Self { name: name.into(), ty, sigs, flags, decorators }
@@ -252,6 +254,9 @@ impl Decl {
     pub const MODULE: u32 = 16;
     /// A function declaration that has a body, which is not one of its overloads.
     pub const IMPLEMENTATION: u32 = 32;
+    /// An alias of a type that the parser does not read and that is certainly neither `any` nor
+    /// `unknown`.
+    pub const NOT_ANY: u32 = 64;
 
     pub const fn has(&self, flag: u32) -> bool {
         self.flags & flag != 0

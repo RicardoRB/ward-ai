@@ -41,29 +41,24 @@ body = ""
 [[rules]]
 id = "ward:typescript/missing-switch-default"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "required-node"
-kinds = ["caseBlock"]
-child = ["defaultClause"]
-certainty = "low"
+check = "node-switch-default-typed"
 message = "switch statement has no default clause"
 '''
 
 [[rules]]
 id = "ward:javascript/missing-switch-default"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "required-node"
-kinds = ["caseBlock"]
-child = ["defaultClause"]
+check = "node-switch-default"
 message = "switch statement has no default clause"
 '''
 
@@ -75,7 +70,7 @@ severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "count"
+check = "node-declaration-count"
 kinds = ["variableDeclarationList"]
 counted = ["variableDeclaration"]
 skip = ["variableDeclaration"]
@@ -91,7 +86,7 @@ severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "count"
+check = "node-declaration-count"
 kinds = ["variableDeclarationList"]
 counted = ["variableDeclaration"]
 skip = ["variableDeclaration"]

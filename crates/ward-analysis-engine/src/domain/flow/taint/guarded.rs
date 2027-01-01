@@ -76,7 +76,7 @@ impl<'a> GuardedArgument<'a> {
             .max_by_key(|site| site.span.end_offset());
         let clean = longest
             .filter(|site| entry.exempts(site))
-            .map(|site| site.arguments.clone())
+            .map(|site| site.arguments.to_vec())
             .unwrap_or_default();
         Self { block, span, clean }
     }
@@ -152,12 +152,11 @@ impl<'a> GuardedArgument<'a> {
     ) -> Option<Taint> {
         best(
             reaching
-                .uses()
+                .uses_in(self.block.id)
                 .iter()
                 .filter(|use_| {
                     let read = use_.access.span;
-                    use_.block == self.block.id
-                        && use_.access.kind == AccessKind::Read
+                    use_.access.kind == AccessKind::Read
                         && !self.is_clean(read)
                         && contains(self.span, read)
                         && !cleaned(read)
@@ -167,7 +166,6 @@ impl<'a> GuardedArgument<'a> {
                     best(
                         reaching
                             .reaching(use_)
-                            .iter()
                             .filter_map(|definition| origins.get(&definition.key()).cloned()),
                     )
                     .map(|found| {
@@ -184,7 +182,7 @@ fn other_calls(block: &BasicBlock, span: Span, text_calls: &[String]) -> Vec<Spa
         .iter()
         .filter(|site| site.kind == FlowSiteKind::Call)
         .filter(|site| contains(span, site.span))
-        .filter(|site| !text_calls.contains(&site.name))
+        .filter(|site| !text_calls.iter().any(|call| *call == site.name))
         .flat_map(|site| std::iter::once(site.span).chain(site.arguments.iter().copied()))
         .collect()
 }

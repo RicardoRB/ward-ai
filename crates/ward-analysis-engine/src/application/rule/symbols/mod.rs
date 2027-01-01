@@ -5,7 +5,11 @@
 mod accessibility;
 pub mod architecture;
 mod cyclic;
+mod exceptions;
 mod general;
+mod interface;
+mod owners;
+mod reads;
 pub(in crate::application::rule) mod summary_cache;
 mod unique_annotation;
 mod unused;
@@ -13,10 +17,10 @@ mod unused;
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, OutsideReads};
 
 /// Whether `rule` reads the summaries of the project: its check is `unused-definition` or
 /// `cyclic-import`.
@@ -71,7 +75,8 @@ fn join(
         .copied()
         .filter(|r| unused::is_rule(r))
         .collect();
-    let mut findings = unused::findings(&unused, summaries, files);
+    let named = if unused.is_empty() { HashSet::new() } else { names_of(files, dependencies) };
+    let mut findings = unused::findings(&unused, summaries, files, &named);
     let module_of = |path: &str| {
         let language = units.iter().find(|unit| unit.path() == path)?.language();
         dependencies.iter().find(|support| support.language == language)?.resolver.module_of(path)
@@ -92,6 +97,25 @@ fn join(
         errors.extend(general::errors(rule, &project));
     }
     (findings, errors)
+}
+
+/// The names that the files among `files` which no rule analyses use, as each language reads them.
+fn names_of<'f>(files: &'f BTreeMap<String, String>, dependencies: &[DependencySupport]) -> HashSet<&'f str> {
+    dependencies
+        .iter()
+        .flat_map(|support| files.iter().flat_map(|(path, text)| support.summarizer.names_used(path, text)))
+        .collect()
+}
+
+/// The patterns of the files that no rule analyses but that `rules` read the used names of: only a
+/// rule that asks whether a name is used reads them.
+#[must_use]
+pub fn name_only_patterns(rules: &[RuleDefinition], dependencies: &[DependencySupport]) -> BTreeSet<&'static str> {
+    dependencies
+        .iter()
+        .filter(|support| rules.iter().any(|rule| unused::is_rule(rule) && has_check(rule) && rule.languages().contains(&support.language)))
+        .flat_map(|support| support.summarizer.name_only_patterns().iter().copied())
+        .collect()
 }
 
 /// The rule body names a check that is one of the symbols checks; Swift names its own.
@@ -119,7 +143,7 @@ pub(in crate::application::rule) fn summaries(
 
 /// The summary of one unit: none when its language has no dependency support or it does not parse.
 /// This is the per-file work of the stage.
-pub(in crate::application::rule) fn summary_of(
+fn summary_of(
     unit: &SourceUnit,
     frontends: &[FrontendSupport],
     dependencies: &[DependencySupport],
@@ -149,6 +173,41 @@ pub(in crate::application::rule) fn flow_edges(
     edges_of(units, dependencies, summaries, |resolver, found| resolver.flow_edges(found))
 }
 
+/// [`DependencyResolver::outside_reads`] of every resolver, over the summaries of its languages;
+/// only for the units at `wanted` when it is given.
+pub(in crate::application::rule) fn outside_reads(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+    wanted: Option<&BTreeSet<String>>,
+) -> OutsideReads {
+    let mut found = OutsideReads::default();
+    for (resolver, languages) in resolver_groups(dependencies) {
+        let summaries = summaries_of(units, &languages, summaries);
+        let read = match wanted {
+            Some(wanted) => resolver.outside_reads_of(&summaries, wanted),
+            None => resolver.outside_reads(&summaries),
+        };
+        found.files.extend(read.files);
+        found.record.push_str(&read.record);
+    }
+    found
+}
+
+/// Whether what every resolver recorded in `record` still holds.
+pub(in crate::application::rule) fn outside_unchanged(dependencies: &[DependencySupport], record: &str) -> bool {
+    resolver_groups(dependencies).into_iter().all(|(resolver, _)| resolver.outside_unchanged(record))
+}
+
+/// The summaries of the units of `languages`.
+fn summaries_of(units: &[SourceUnit], languages: &[AnalysisLanguage], summaries: &BTreeMap<String, FileSummary>) -> Vec<FileSummary> {
+    units
+        .iter()
+        .filter(|unit| languages.contains(&unit.language()))
+        .filter_map(|unit| summaries.get(unit.path()).cloned())
+        .collect()
+}
+
 fn edges_of(
     units: &[SourceUnit],
     dependencies: &[DependencySupport],
@@ -157,19 +216,12 @@ fn edges_of(
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
     resolver_groups(dependencies)
         .into_iter()
-        .flat_map(|(resolver, languages)| {
-            let of_languages: Vec<FileSummary> = units
-                .iter()
-                .filter(|unit| languages.contains(&unit.language()))
-                .filter_map(|unit| summaries.get(unit.path()).cloned())
-                .collect();
-            link(resolver.as_ref(), &of_languages)
-        })
+        .flat_map(|(resolver, languages)| link(resolver.as_ref(), &summaries_of(units, &languages, summaries)))
         .collect()
 }
 
 /// Each distinct resolver with the languages it is registered for, in registration order.
-fn resolver_groups(
+pub(in crate::application::rule) fn resolver_groups(
     dependencies: &[DependencySupport],
 ) -> Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> {
     let mut groups: Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> = Vec::new();
@@ -185,8 +237,9 @@ fn resolver_groups(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::rule::RuleCapability;
     use std::sync::Mutex;
-    use ward_analysis_api::domain::ir::{DependencyEdge, SyntaxNode};
+    use ward_analysis_api::domain::ir::{AnalysisSeverity, DependencyEdge, SyntaxNode};
     use ward_analysis_api::domain::port::FileSummarizer;
 
     /// Records the paths of each call.
@@ -199,6 +252,31 @@ mod tests {
             self.0.lock().expect("calls").push(paths);
             Vec::new()
         }
+    }
+
+    struct Compiled;
+
+    impl FileSummarizer for Compiled {
+        fn summarize(&self, unit: &SourceUnit, _tree: &SyntaxNode) -> FileSummary {
+            FileSummary::declarations(unit.path(), Vec::new(), Vec::new(), Vec::new())
+        }
+
+        fn name_only_patterns(&self) -> &'static [&'static str] {
+            &["*.pyx"]
+        }
+    }
+
+    #[test]
+    fn only_a_rule_that_asks_whether_a_name_is_used_reads_the_files_that_no_rule_analyses() {
+        let supports = [DependencySupport { language: AnalysisLanguage::Python, summarizer: Arc::new(Compiled), resolver: Arc::new(Recording::default()) }];
+        let rule = |id: &str, check: &str| {
+            let body = format!("check = \"{check}\"");
+            RuleDefinition::new(id, [AnalysisLanguage::Python], RuleCapability::Symbols, AnalysisSeverity::Error, body).expect("rule")
+        };
+        let unused = rule("ward:python/unused-attribute", "unused-definition");
+        let cyclic = rule("ward:python/cyclic-import", "cyclic-import");
+        assert_eq!(name_only_patterns(&[unused], &supports), BTreeSet::from(["*.pyx"]));
+        assert!(name_only_patterns(&[cyclic], &supports).is_empty());
     }
 
     struct Nothing;

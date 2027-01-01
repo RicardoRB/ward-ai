@@ -171,7 +171,7 @@ mod tests {
     fn project(files: &[(&str, &str)]) -> PathBuf {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-req-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).unwrap();
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
@@ -182,7 +182,7 @@ mod tests {
     fn pins(files: &[(&str, &str)]) -> Result<Vec<String>, String> {
         let root = project(files);
         let result = read(&root, &root.join(files[0].0));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         result.map(|pins| pins.iter().map(|pin| format!("{} {} {} {}", pin.name, pin.version, pin.file, pin.transitive)).collect())
     }
 
@@ -223,7 +223,7 @@ mod tests {
     fn an_unreadable_file_is_named() {
         let root = project(&[]);
         let error = read(&root, &root.join("none.txt")).unwrap_err();
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         assert_eq!(error, "none.txt cannot be read");
     }
 }

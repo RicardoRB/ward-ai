@@ -6,10 +6,11 @@ mod builder;
 mod casts;
 mod expressions;
 mod frontend;
+mod lexer;
 mod members;
 mod names;
 mod newer;
-mod rejected;
+mod recovery;
 mod node;
 mod patterns;
 mod preprocess;
@@ -23,3 +24,5 @@ mod types;
 mod units;
 
 pub use frontend::CSharpFrontend;
+pub use preprocess::{Directive, DirectiveKind, directives, evaluate};
+pub(crate) use recovery::repair_examples;

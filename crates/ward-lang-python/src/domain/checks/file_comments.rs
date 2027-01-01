@@ -151,12 +151,17 @@ pub fn shebang_leading_whitespace(root: &SyntaxNode, unit: &SourceUnit) -> Vec<H
     comments(root, unit).iter().filter(|c| c.line == 1 && c.text.starts_with("#!") && c.column > 1).map(Comment::hit).collect()
 }
 
+/// Whether the shebang names Python, or a tool that runs the file with it.
+fn runs_python(shebang: &str) -> bool {
+    ["python", "pytest", "uv run"].iter().any(|runner| shebang.contains(runner))
+}
+
 /// A shebang line that names no Python interpreter.
 #[must_use]
 pub fn shebang_missing_python(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     comments(root, unit)
         .iter()
-        .filter(|c| c.line == 1 && c.column == 1 && c.text.starts_with("#!") && !c.text.contains("python"))
+        .filter(|c| c.line == 1 && c.column == 1 && c.text.starts_with("#!") && !runs_python(&c.text))
         .map(Comment::hit)
         .collect()
 }

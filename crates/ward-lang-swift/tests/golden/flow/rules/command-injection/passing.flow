@@ -34,3 +34,19 @@ B0 [declaration@21, expression@22, declaration@23, expression@24] -> B1
   s:call Task(0)
   s:write arguments@task:Task(1)
 B1 [exit]
+== mappedArgument(1)
+graph mappedArgument(1)
+B0 [declaration@35, expression@36] -> B3:true B4:true
+  p:url r:url
+  s:param url @#parameter(0)
+  s:member query@url:URL(1)
+B1 [exit]
+B2 [declaration@40, expression@41, expression@42] -> B1
+  w:process r:process r:option r:process
+  s:call Process(0)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B3 [case_label@37, expression@37] -> B2
+  w:option
+B4 [default_label@38, expression@38] -> B2
+  w:option

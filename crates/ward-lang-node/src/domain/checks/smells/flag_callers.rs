@@ -9,9 +9,9 @@
 
 use super::flag_parameter::{DEFAULT, EQUALS, EXPRESSION, alias};
 use super::tree::{child, children_of, words};
+use crate::domain::checks::project::facts::{Callee, FileFacts, Passed};
 use crate::domain::checks::project::symbols::Project;
-use crate::domain::project::imports::{ImportedName, imported_names};
-use crate::domain::project::occurrences::{occurrences, other_counts};
+use crate::domain::project::imports::ImportedName;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
@@ -24,29 +24,20 @@ const NAMES: [&str; 4] = ["identifierOrKeyWord", "identifierOrPattern", "assigna
 /// What a call reaches: a file, the name it exports and, for a method of a class, the method.
 type Target = (String, String, Option<String>);
 
-/// Whether the call passes a literal `true` or `false` at `index`.
-pub(super) fn passes_literal(call: &SyntaxNode, index: usize) -> bool {
-    let Some(arguments) = child(call, "arguments").and_then(|arguments| child(arguments, "argumentList")) else { return false };
-    let list: Vec<&SyntaxNode> = children_of(arguments, "argument").collect();
-    let spread = list.iter().take(index + 1).any(|argument| words(argument).first() == Some(&"..."));
-    !spread && list.get(index).is_some_and(|argument| matches!(words(argument).as_slice(), ["true"] | ["false"]))
+/// The positions at which the call passes a literal `true` or `false`, up to its first spread.
+pub(super) fn literal_positions(call: &SyntaxNode) -> BTreeSet<usize> {
+    let Some(arguments) = child(call, "arguments").and_then(|arguments| child(arguments, "argumentList")) else { return BTreeSet::new() };
+    children_of(arguments, "argument")
+        .map(words)
+        .take_while(|argument| argument.first() != Some(&"..."))
+        .enumerate()
+        .filter(|(_, argument)| matches!(argument.as_slice(), ["true"] | ["false"]))
+        .map(|(index, _)| index)
+        .collect()
 }
 
-/// The calls of every file that reach a function or method of another file.
-pub(super) struct Calls<'t> {
-    found: BTreeMap<Target, Vec<&'t SyntaxNode>>,
-}
-
-/// The names a file passes on from another module: `(as, member, specifier)`, and the modules of
-/// its `export * from`.
-#[derive(Default)]
-struct Passed {
-    named: Vec<(String, String, String)>,
-    stars: Vec<String>,
-}
-
-fn passed_on(root: &SyntaxNode) -> Passed {
-    let imports = imported_names(root);
+/// The names the file passes on from another module, given what it imports.
+pub(crate) fn passed_on(root: &SyntaxNode, imports: &[ImportedName]) -> Passed {
     let mut passed = Passed::default();
     for visit in visits(root, &|kind| kind == "exportStatement") {
         let Some(block) = child(visit.node, "exportFromBlock") else { continue };
@@ -54,6 +45,10 @@ fn passed_on(root: &SyntaxNode) -> Passed {
         let items = child(block, "exportModuleItems").into_iter().flat_map(|items| children_of(items, "exportAliasName")).filter_map(alias);
         match &from {
             Some(specifier) if child(block, "importNamespace").is_some_and(|star| words(star) == [NAMESPACE]) => passed.stars.push(specifier.clone()),
+            Some(specifier) if child(block, "importNamespace").is_some() => {
+                let name = child(block, "importNamespace").and_then(|star| words(star).last().map(|word| (*word).to_owned()));
+                passed.namespaces.extend(name.map(|name| (name, specifier.clone())));
+            }
             Some(specifier) => passed.named.extend(items.map(|(member, exported)| (exported, member, specifier.clone()))),
             None => passed.named.extend(items.filter_map(|(local, exported)| {
                 let import = imports.iter().find(|import| import.local == local)?;
@@ -62,91 +57,6 @@ fn passed_on(root: &SyntaxNode) -> Passed {
         }
     }
     passed
-}
-
-/// The import bindings of one file that it does not declare again, and the project they name.
-struct Reader<'p, 't> {
-    project: &'p Project<'t>,
-    passed: &'p BTreeMap<&'t str, Passed>,
-    path: &'t str,
-    imports: Vec<ImportedName>,
-    declared: BTreeMap<String, Vec<&'t SyntaxNode>>,
-}
-
-impl<'t> Reader<'_, 't> {
-    /// The file and export name that `member` of `file` stands for, and those it passes on.
-    fn origins(&self, file: &'t str, member: &str) -> BTreeSet<(String, String)> {
-        let mut found = BTreeSet::new();
-        let mut waiting = vec![(file, member.to_owned())];
-        while let Some((file, member)) = waiting.pop() {
-            if !found.insert((file.to_owned(), member.clone())) {
-                continue;
-            }
-            let Some(passed) = self.passed.get(file) else { continue };
-            let named = passed.named.iter().filter(|(exported, ..)| *exported == member).map(|(_, inner, specifier)| (specifier, inner.clone()));
-            let stars = passed.stars.iter().filter(|_| member != DEFAULT).map(|specifier| (specifier, member.clone()));
-            waiting.extend(named.chain(stars).filter_map(|(specifier, inner)| Some((self.project.target(file, specifier)?, inner))));
-        }
-        found
-    }
-
-    /// What the local name `local` stands for when it is an import of another project file.
-    fn imported(&self, local: &str) -> Option<(&ImportedName, &'t str)> {
-        let import = self.imports.iter().find(|import| import.local == local)?;
-        let target = self.project.target(self.path, &import.specifier).filter(|target| *target != self.path)?;
-        Some((import, target))
-    }
-
-    /// The targets of `name(..)`.
-    fn direct(&self, name: &str) -> Vec<Target> {
-        let Some((import, target)) = self.imported(name) else { return Vec::new() };
-        let mut found: Vec<Target> = self.origins(target, &import.member).into_iter().map(|(file, export)| (file, export, None)).collect();
-        if import.member == DEFAULT || import.member == NAMESPACE {
-            found.push((target.to_owned(), EQUALS.to_owned(), None));
-        }
-        found
-    }
-
-    /// The targets of `receiver.method(..)`.
-    fn member(&self, receiver: &SyntaxNode, method: &str) -> Vec<Target> {
-        let spelled = words(receiver);
-        if let [name] = spelled.as_slice()
-            && let Some((import, target)) = self.imported(name)
-        {
-            let namespace = import.member == NAMESPACE;
-            let origins = self.origins(target, if namespace { method } else { &import.member });
-            return origins.into_iter().map(|(file, export)| (file, export, (!namespace).then(|| method.to_owned()))).collect();
-        }
-        let Some(class) = self.class_of(receiver, &spelled) else { return Vec::new() };
-        let Some((import, target)) = self.imported(class) else { return Vec::new() };
-        self.origins(target, &import.member).into_iter().map(|(file, export)| (file, export, Some(method.to_owned()))).collect()
-    }
-
-    /// The class of `new C(..)`, or of the `x` or `this.x` whose every declaration says it.
-    fn class_of<'w>(&'w self, receiver: &'w SyntaxNode, spelled: &[&'w str]) -> Option<&'w str> {
-        if child(receiver, "'new'").is_some() {
-            return spelled.get(1).copied();
-        }
-        let name = match spelled {
-            [name] | ["this", ".", name] => *name,
-            _ => return None,
-        };
-        let mut classes = self.declared.get(name)?.iter().map(|declaration| declared_class(declaration));
-        let first = classes.next()??;
-        classes.all(|class| class == Some(first)).then_some(first)
-    }
-
-    fn targets(&self, call: &'t SyntaxNode) -> Vec<Target> {
-        let Some(callee) = call.children.first().filter(|node| node.kind == EXPRESSION) else { return Vec::new() };
-        if callee.children.len() == 1 {
-            return self.direct(&words(callee).concat());
-        }
-        let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
-        match (dotted, callee.children.first(), child(callee, "identifierName")) {
-            (true, Some(receiver), Some(method)) => self.member(receiver, &words(method).concat()),
-            _ => Vec::new(),
-        }
-    }
 }
 
 /// The class a declaration says: its annotation `: C`, else its value `new C(..)`.
@@ -173,33 +83,153 @@ fn declarations(root: &SyntaxNode) -> BTreeMap<String, Vec<&SyntaxNode>> {
     found
 }
 
-/// The imports of the file that bind a name it declares nowhere else.
-fn unshadowed(root: &SyntaxNode) -> Vec<ImportedName> {
-    let mut imports = imported_names(root);
-    if !imports.is_empty() {
-        let seen = occurrences(root);
-        let others = other_counts(&seen);
-        // the name of `import x = ..` is written as a declaration, those of an import list are not
-        let equals: Vec<String> = visits(root, &|kind| kind == "importEqualsDeclaration").iter().filter_map(|visit| words(visit.node).get(1).map(|name| (*name).to_owned())).collect();
-        imports.retain(|import| others.get(import.local.as_str()).is_none_or(|count| *count <= usize::from(equals.contains(&import.local))));
-    }
-    imports
+/// What one file tells about its calls: the import locals it does not declare again and its
+/// declarations.
+struct Caller<'t> {
+    locals: BTreeSet<&'t str>,
+    declared: BTreeMap<String, Vec<&'t SyntaxNode>>,
 }
 
-impl<'t> Calls<'t> {
-    pub(super) fn of(trees: &'t BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Self {
-        let project = Project::new(trees, files);
-        let passed: BTreeMap<&str, Passed> = trees.iter().map(|(path, root)| (path.as_str(), passed_on(root))).collect();
-        let mut found: BTreeMap<Target, Vec<&SyntaxNode>> = BTreeMap::new();
-        for (path, root) in trees {
-            let imports = unshadowed(root);
-            if imports.is_empty() {
+impl<'t> Caller<'t> {
+    /// The class of `new C(..)`, or of the `x` or `this.x` whose every declaration says it.
+    fn class_of<'w>(&'w self, receiver: &'w SyntaxNode, spelled: &[&'w str]) -> Option<&'w str> {
+        if child(receiver, "'new'").is_some() {
+            return spelled.get(1).copied();
+        }
+        let name = match spelled {
+            [name] | ["this", ".", name] => *name,
+            _ => return None,
+        };
+        let mut classes = self.declared.get(name)?.iter().map(|declaration| declared_class(declaration));
+        let first = classes.next()??;
+        classes.all(|class| class == Some(first)).then_some(first)
+    }
+
+    fn direct(&self, name: String) -> Option<Callee> {
+        self.locals.contains(name.as_str()).then(|| Callee { receiver: Some(name), ..Callee::default() })
+    }
+
+    /// `receiver.method(..)`, when the receiver or its class is an import.
+    fn member(&self, receiver: &SyntaxNode, method: String) -> Option<Callee> {
+        let spelled = words(receiver);
+        let name = match spelled.as_slice() {
+            [name] => Some(*name),
+            _ => None,
+        };
+        let receiver_name = name.filter(|name| self.locals.contains(name));
+        let class = self.class_of(receiver, &spelled).filter(|class| self.locals.contains(class));
+        (receiver_name.is_some() || class.is_some())
+            .then(|| Callee { receiver: receiver_name.map(str::to_owned), class: class.map(str::to_owned), method: Some(method) })
+    }
+
+    fn callee(&self, call: &SyntaxNode) -> Option<Callee> {
+        let callee = call.children.first().filter(|node| node.kind == EXPRESSION)?;
+        if callee.children.len() == 1 {
+            return self.direct(words(callee).concat());
+        }
+        let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
+        match (dotted, callee.children.first(), child(callee, "identifierName")) {
+            (true, Some(receiver), Some(method)) => self.member(receiver, words(method).concat()),
+            _ => None,
+        }
+    }
+}
+
+/// The argument positions at which the calls of the file pass a literal, for the calls that name
+/// one of `imports`, the imports it does not declare again.
+pub(crate) fn calls(root: &SyntaxNode, imports: &[&ImportedName]) -> BTreeMap<Callee, BTreeSet<usize>> {
+    let mut found: BTreeMap<Callee, BTreeSet<usize>> = BTreeMap::new();
+    if imports.is_empty() {
+        return found;
+    }
+    let caller = Caller { locals: imports.iter().map(|import| import.local.as_str()).collect(), declared: declarations(root) };
+    for visit in visits(root, &|kind| kind == EXPRESSION) {
+        let positions = literal_positions(visit.node);
+        if !positions.is_empty()
+            && let Some(callee) = caller.callee(visit.node)
+        {
+            found.entry(callee).or_default().extend(positions);
+        }
+    }
+    found
+}
+
+/// The import bindings of one file that it does not declare again, and the project they name.
+struct Reader<'p, 't> {
+    project: &'p Project<'t>,
+    path: &'t str,
+    file: &'t FileFacts,
+}
+
+impl<'t> Reader<'_, 't> {
+    /// The file and export name that `member` of `file` stands for, and those it passes on.
+    fn origins(&self, file: &'t str, member: &str) -> BTreeSet<(String, String)> {
+        let mut found = BTreeSet::new();
+        let mut waiting = vec![(file, member.to_owned())];
+        while let Some((file, member)) = waiting.pop() {
+            if !found.insert((file.to_owned(), member.clone())) {
                 continue;
             }
-            let reader = Reader { project: &project, passed: &passed, path, imports, declared: declarations(root) };
-            for visit in visits(root, &|kind| kind == EXPRESSION) {
-                if child(visit.node, "arguments").is_some() {
-                    reader.targets(visit.node).into_iter().for_each(|target| found.entry(target).or_default().push(visit.node));
+            let Some(passed) = self.project.files.get(file).map(|facts| &facts.passed) else { continue };
+            let named = passed.named.iter().filter(|(exported, ..)| *exported == member).map(|(_, inner, specifier)| (specifier, inner.clone()));
+            let stars = passed.stars.iter().filter(|_| member != DEFAULT).map(|specifier| (specifier, member.clone()));
+            waiting.extend(named.chain(stars).filter_map(|(specifier, inner)| Some((self.project.target(file, specifier)?, inner))));
+        }
+        found
+    }
+
+    /// What the local name `local` stands for when it is an import of another project file.
+    fn imported(&self, local: &str) -> Option<(&'t ImportedName, &'t str)> {
+        let import = self.file.imports.iter().find(|import| import.local == local && !self.file.shadowed.contains(local))?;
+        let target = self.project.target(self.path, &import.specifier).filter(|target| *target != self.path)?;
+        Some((import, target))
+    }
+
+    /// The targets of `name(..)`.
+    fn direct(&self, name: &str) -> Vec<Target> {
+        let Some((import, target)) = self.imported(name) else { return Vec::new() };
+        let mut found: Vec<Target> = self.origins(target, &import.member).into_iter().map(|(file, export)| (file, export, None)).collect();
+        if import.member == DEFAULT || import.member == NAMESPACE {
+            found.push((target.to_owned(), EQUALS.to_owned(), None));
+        }
+        found
+    }
+
+    /// The targets of `receiver.method(..)`.
+    fn member(&self, callee: &Callee, method: &str) -> Vec<Target> {
+        if let Some((import, target)) = callee.receiver.as_deref().and_then(|name| self.imported(name)) {
+            let namespace = import.member == NAMESPACE;
+            let origins = self.origins(target, if namespace { method } else { &import.member });
+            return origins.into_iter().map(|(file, export)| (file, export, (!namespace).then(|| method.to_owned()))).collect();
+        }
+        let Some((import, target)) = callee.class.as_deref().and_then(|class| self.imported(class)) else { return Vec::new() };
+        self.origins(target, &import.member).into_iter().map(|(file, export)| (file, export, Some(method.to_owned()))).collect()
+    }
+
+    fn targets(&self, callee: &Callee) -> Vec<Target> {
+        match (&callee.method, &callee.receiver) {
+            (Some(method), _) => self.member(callee, method),
+            (None, Some(name)) => self.direct(name),
+            (None, None) => Vec::new(),
+        }
+    }
+}
+
+/// The argument positions at which the files of the project pass a literal to what another file
+/// exports.
+pub(super) struct Calls {
+    found: BTreeMap<Target, BTreeSet<usize>>,
+}
+
+impl Calls {
+    pub(super) fn of(facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Self {
+        let project = Project::new(facts, files);
+        let mut found: BTreeMap<Target, BTreeSet<usize>> = BTreeMap::new();
+        for (path, file) in facts {
+            let reader = Reader { project: &project, path, file };
+            for (callee, positions) in &file.calls {
+                for target in reader.targets(callee) {
+                    found.entry(target).or_default().extend(positions);
                 }
             }
         }
@@ -211,7 +241,7 @@ impl<'t> Calls<'t> {
     pub(super) fn pass_literal(&self, path: &str, exports: &[String], method: Option<&str>, index: usize) -> bool {
         exports.iter().any(|export| {
             let target = (path.to_owned(), export.clone(), method.map(str::to_owned));
-            self.found.get(&target).is_some_and(|calls| calls.iter().any(|call| passes_literal(call, index)))
+            self.found.get(&target).is_some_and(|positions| positions.contains(&index))
         })
     }
 }

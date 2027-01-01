@@ -2,6 +2,7 @@
 //! project targets. A value the project does not write, or one this module cannot read, is unknown
 //! and the rule that needs it reports nothing.
 
+use crate::domain::newer::lowest_language;
 use ward_analysis_api::domain::types::{ProjectProperties, UnitTypeFacts};
 
 /// C# language majors that rules gate on.
@@ -26,7 +27,8 @@ const NET_TO_CSHARP_OFFSET: u32 = 4;
 
 /// The major version of C# the file is compiled with: the `LangVersion` the project writes, else
 /// the default of the lowest framework it targets. None when the project, the version or a
-/// framework is not known (`latest` and `preview` depend on the compiler that builds it).
+/// framework is not known (`latest` and `preview` depend on the compiler that builds it, and a
+/// value with `$(` is one the build computes or a condition decides).
 pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
     let project = types.project()?;
     match project.lang_version.as_deref() {
@@ -35,8 +37,18 @@ pub(super) fn lang_major(types: &UnitTypeFacts) -> Option<u32> {
     }
 }
 
+/// The same as [`lang_major`] by what every project that compiles the file is built for, linked
+/// sources included, as the rules that propose a newer form read it.
+pub(super) fn built_lang_major(types: &UnitTypeFacts) -> Option<u32> {
+    types.build().and_then(lowest_language)
+}
+
 fn written_version(written: &str) -> Option<u32> {
-    written.trim().split('.').next()?.parse().ok()
+    let written = written.trim();
+    if written.contains("$(") {
+        return None;
+    }
+    written.split('.').next()?.parse().ok()
 }
 
 fn default_version(project: &ProjectProperties) -> Option<u32> {
@@ -121,6 +133,8 @@ mod tests {
         assert_eq!(lang_major(&types(&["net8.0", "netstandard2.0"], None)), Some(7));
         assert_eq!(lang_major(&types(&["net8.0"], Some("7.3"))), Some(7));
         assert_eq!(lang_major(&types(&["net8.0"], Some("latest"))), None);
+        assert_eq!(lang_major(&types(&["net8.0"], Some("$(Lang)"))), None);
+        assert_eq!(lang_major(&types(&["net8.0"], Some("12.$(Minor)"))), None);
         assert_eq!(lang_major(&types(&["net9.0-windows"], None)), Some(13));
         assert_eq!(lang_major(&types(&["net48"], None)), Some(7));
         assert_eq!(lang_major(&types(&["unknown1"], None)), None);

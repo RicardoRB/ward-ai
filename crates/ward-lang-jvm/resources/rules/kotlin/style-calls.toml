@@ -17,7 +17,7 @@ message = "the annotation {value} has a Kotlin counterpart or a modifier that re
 [[rules]]
 id = "ward:kotlin/forbidden-method-call"
 language = "kotlin"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
@@ -57,7 +57,7 @@ message = "{value} operations in a row each build a collection; call asSequence(
 [[rules]]
 id = "ward:kotlin/named-arguments"
 language = "kotlin"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "complexity"
 presets = ["strict"]

@@ -6,13 +6,14 @@
 //! anywhere the walk does not read (a macro call, a closure that moves it, a path of another shape)
 //! leaves the place without a note, so the rules stay silent there.
 use super::constants;
+use super::large::File as LeftFile;
+use super::lines::Lines;
 use super::writers;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::ast::{HasArgList, HasAttrs, HasName, HasVisibility};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, TextRange, ast};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// How many levels of macro expansion are followed when the traits a body calls are collected.
@@ -31,9 +32,13 @@ pub(super) const READONLY_WRITE_LOCK: &str = "usage:readonly-write-lock";
 pub(super) const REDUNDANT_ITER_CLONED: &str = "usage:redundant-iter-cloned";
 pub(super) const UNUSED_TRAIT_NAME: &str = "usage:unused-trait-name";
 
-/// The notes of the unit whose text is `text`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, text: &'a str, root: &SyntaxNode, iterator: Option<hir::Trait>, elsewhere: &'a dyn Fn(&str) -> bool) -> BTreeMap<String, Vec<String>> {
-    let mut usage = Usage { sema, db, text, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere };
+/// What the file itself does not show: whether another file spells a name, and the bodies of the file
+/// that the database does not hold.
+type Unseen<'a> = (&'a dyn Fn(&str) -> bool, Option<&'a LeftFile>);
+
+/// The notes of the unit whose lines are `lines`, by the key of the span they are given at.
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, lines: &'a Lines<'a>, root: &SyntaxNode, iterator: Option<hir::Trait>, (elsewhere, left_out): Unseen<'a>) -> BTreeMap<String, Vec<String>> {
+    let mut usage = Usage { sema, db, lines, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere, left_out };
     for node in root.descendants() {
         if let Some(function) = ast::Fn::cast(node.clone()) {
             usage.in_function(&function);
@@ -53,7 +58,7 @@ pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDataba
 struct Usage<'a> {
     sema: &'a Semantics<'a, RootDatabase>,
     db: &'a RootDatabase,
-    text: &'a str,
+    lines: &'a Lines<'a>,
     iterator: Option<hir::Trait>,
     notes: BTreeMap<String, Vec<String>>,
     file: SyntaxNode,
@@ -61,6 +66,17 @@ struct Usage<'a> {
     traits_called: Option<Vec<hir::Trait>>,
     /// Whether a file other than this one spells a name.
     elsewhere: &'a dyn Fn(&str) -> bool,
+    /// The bodies of the file that the database does not hold, where a mention is not seen.
+    left_out: Option<&'a LeftFile>,
+}
+
+/// The outermost closure or `async` block without `move` around `mention` that `call` is not in: it
+/// borrows what it names.
+fn borrowing_past(mention: &SyntaxNode, call: &SyntaxNode) -> Option<SyntaxNode> {
+    mention.ancestors().take_while(|up| !up.text_range().contains_range(call.text_range())).filter(|up| {
+        ast::ClosureExpr::cast(up.clone()).is_some_and(|closure| closure.move_token().is_none())
+            || ast::BlockExpr::cast(up.clone()).is_some_and(|block| block.async_token().is_some() && block.move_token().is_none())
+    }).last()
 }
 
 /// The identifier tokens spelled `name` at or below `node`, in code and in macro calls alike.
@@ -73,6 +89,26 @@ pub(super) fn spelled(node: &SyntaxNode, name: &str) -> Vec<SyntaxToken> {
 pub(super) fn captured_in_text(node: &SyntaxNode, name: &str) -> bool {
     let opens = [format!("{{{name}}}"), format!("{{{name}:"), format!("{{{name} ")];
     node.descendants_with_tokens().filter_map(|element| element.into_token()).any(|token| token.kind() == SyntaxKind::STRING && opens.iter().any(|open| token.text().contains(open.as_str())))
+}
+
+/// The names `{name}`, `{name:?}` and the like that a format string captures.
+pub(super) fn captured_names(literal: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = literal;
+    while let Some(open) = rest.find('{') {
+        let after = &rest[open + 1..];
+        if let Some(escaped) = after.strip_prefix('{') {
+            rest = escaped;
+            continue;
+        }
+        let length = after.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(after.len());
+        let name = &after[..length];
+        if name.starts_with(|c: char| c.is_alphabetic() || c == '_') && after[length..].starts_with(['}', ':']) {
+            found.push(name.to_owned());
+        }
+        rest = after;
+    }
+    found
 }
 
 /// The path expression a token is the only segment of, such as the `x` of `x.len()`.
@@ -200,7 +236,7 @@ fn exclusive(first: &SyntaxNode, second: &SyntaxNode) -> bool {
 impl Usage<'_> {
     fn note(&mut self, range: TextRange, note: &str) {
         let bytes = usize::from(range.start())..usize::from(range.end());
-        if let Ok(span) = Span::from_byte_range(self.text, bytes) {
+        if let Ok(span) = self.lines.span(bytes) {
             self.notes.entry(UnitTypeFacts::key(&span)).or_default().push(note.to_owned());
         }
     }
@@ -236,7 +272,8 @@ impl Usage<'_> {
 impl Usage<'_> {
     // --- redundant-clone
     /// The last `x.clone()` of a local `x` whose every other mention is another `x.clone()`: after
-    /// it nothing reads `x`, so it could be moved.
+    /// it nothing reads `x`, so it could be moved. An earlier clone in a closure or `async` block that
+    /// keeps a borrow of `x` leaves the call to the flow of the function, which knows how long it lives.
     fn redundant_clone(&mut self, function: &ast::Fn, body: &ast::BlockExpr, name: &str) {
         let found = bindings(function.syntax(), name);
         let [binding] = found.as_slice() else { return };
@@ -262,10 +299,19 @@ impl Usage<'_> {
         // The clones of one branch end a path when no later clone of another path follows them.
         for call in &calls {
             let followed = calls.iter().any(|other| other.syntax().text_range().start() > call.syntax().text_range().start() && !exclusive(call.syntax(), other.syntax()));
-            if !followed && !repeated_between(call.syntax(), &scope) && self.clones_owned_value(call) && (binding.mut_token().is_some() || !self.used_mutably(call)) {
+            let borrowed = calls.iter().any(|other| self.still_borrows(other.syntax(), call.syntax()));
+            if !followed && !borrowed && !repeated_between(call.syntax(), &scope) && self.clones_owned_value(call) && (binding.mut_token().is_some() || !self.used_mutably(call)) {
                 self.note(call.syntax().text_range(), REDUNDANT_CLONE);
             }
         }
+    }
+
+    /// Whether a closure around `mention` may still borrow the value at `call`: it does unless an
+    /// earlier `let` consumed it into a number, a `bool` or a `char`, which keeps no borrow.
+    fn still_borrows(&self, mention: &SyntaxNode, call: &SyntaxNode) -> bool {
+        let Some(borrower) = borrowing_past(mention, call) else { return false };
+        let consumed = borrower.ancestors().find_map(ast::LetStmt::cast).filter(|statement| !statement.syntax().text_range().contains_range(call.text_range()));
+        !consumed.and_then(|statement| self.sema.type_of_expr(&statement.initializer()?)).is_some_and(|info| info.original.as_builtin().is_some())
     }
 
     /// Whether `call` is `Clone::clone` of a value that is not a reference or `Copy`, giving a
@@ -334,7 +380,7 @@ impl Usage<'_> {
         let uses = uses_of(function.syntax(), &name, pattern);
         let only_writes = uses.iter().all(|token| {
             let call = local_path(token).and_then(|path| receiver_of(&path));
-            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call)) || writers::handed_to_a_writer(self.sema, self.db, token)
+            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call)) || writers::handed_to_a_writer(self.sema, self.db, token, self.left_out)
         });
         if only_writes && !uses.is_empty() && let Some(binding) = pattern.name() {
             self.note(binding.syntax().text_range(), COLLECTION_NEVER_READ);
@@ -395,6 +441,9 @@ impl Usage<'_> {
     /// the file when nothing outside it can name it.
     fn needless_cast_of_item(&mut self, item: &SyntaxNode, name: Option<ast::Name>, ty: Option<ast::Type>, value: Option<ast::Expr>, public: bool) {
         let Some(label) = name.as_ref().map(|name| name.text().to_string()) else { return };
+        if self.left_out.is_some_and(|bodies| bodies.mentions(&label)) {
+            return;
+        }
         let enclosing = item.ancestors().skip(1).find_map(ast::Fn::cast);
         let scope = match enclosing {
             Some(function) => function.syntax().clone(),
@@ -495,6 +544,9 @@ impl Usage<'_> {
         let Some(name) = path.segment().and_then(|segment| segment.name_ref()).map(|name| name.text().to_string()) else { return false };
         // A module of another file sees this file's imports through `super`, so no file may spell the name.
         if self.has_child_files() && (self.elsewhere)(&name) {
+            return false;
+        }
+        if self.left_out.is_some_and(|bodies| bodies.mentions(&name) || bodies.comments(&name)) {
             return false;
         }
         let spelled_once = spelled(&self.file, &name).len() == 1;

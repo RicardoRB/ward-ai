@@ -115,7 +115,8 @@ fn is_identifier_part(c: char, first: bool) -> bool {
     c == '_' || if first { c.is_alphabetic() } else { c.is_alphanumeric() }
 }
 
-fn inside(literal: Span, text: &[char], from: usize, to: usize) -> Span {
+/// The span of the characters `from..to` of the literal at `literal`, whose text is `text`.
+pub(crate) fn inside(literal: Span, text: &[char], from: usize, to: usize) -> Span {
     let lines = text[..from].iter().filter(|c| **c == '\n').count();
     let column = match text[..from].iter().rposition(|c| *c == '\n') {
         None => literal.start_column() + from,

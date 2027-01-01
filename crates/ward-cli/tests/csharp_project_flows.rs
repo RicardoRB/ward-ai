@@ -32,7 +32,7 @@ fn check(name: &str) {
     };
     let cold = findings();
     let warm = findings();
-    let _ = fs::remove_dir_all(&project);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project));
     let expected: Vec<String> = fs::read_to_string(case.join("expected.txt")).expect("expected.txt").lines().map(str::to_owned).collect();
     assert_eq!(cold, expected, "{name}");
     assert_eq!(warm, cold, "{name}: a warm run reports what a cold one does");

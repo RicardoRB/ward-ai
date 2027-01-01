@@ -1,0 +1,8 @@
+== check(3)
+graph check(3)
+B0 [expression@9, expression@10, expression@11] -> B1
+  p:flags p:bag p:payload r:flags r:bag r:payload
+  s:param flags @#parameter(0)
+  s:param bag @#parameter(0)
+  s:param payload @#parameter(0)
+B1 [exit]

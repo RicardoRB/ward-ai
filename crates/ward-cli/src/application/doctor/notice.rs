@@ -2,7 +2,7 @@
 //! automatic notice of 0.12.x (`UpdateNoticeService#automaticNotice`).
 
 use super::{outdated, release, shown};
-use crate::domain::doctor::{CachedCheck, ReleaseLookup, UpdateCheckCache};
+use crate::domain::doctor::{CachedCheck, InstallationInspection, ReleaseLookup, UpdateCheckCache};
 
 const THROTTLE_SECONDS: u64 = 24 * 60 * 60;
 
@@ -15,18 +15,6 @@ pub struct UpdateHost {
     pub ci: bool,
     /// `WARD_NO_UPDATE_CHECK` is set and not empty.
     pub opted_out: bool,
-    /// Which installer the notice names.
-    pub platform: Platform,
-}
-
-/// The installer a notice names: `install.sh`, or `install.ps1` on Windows.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Platform {
-    /// `install.sh`.
-    #[default]
-    Unix,
-    /// `install.ps1`.
-    Windows,
 }
 
 /// Whether a newer release exists, from the cache when the last lookup is younger than a day.
@@ -36,12 +24,13 @@ pub struct UpdateNotice {
     cache: Box<dyn UpdateCheckCache>,
     now: Box<dyn Fn() -> u64>,
     host: UpdateHost,
+    installation: Box<dyn InstallationInspection>,
 }
 
 impl UpdateNotice {
     /// `now` gives the current time in seconds since the Unix epoch.
-    pub fn new(running: &str, lookup: Box<dyn ReleaseLookup>, cache: Box<dyn UpdateCheckCache>, now: Box<dyn Fn() -> u64>, host: UpdateHost) -> UpdateNotice {
-        UpdateNotice { running: running.to_owned(), lookup, cache, now, host }
+    pub fn new(running: &str, lookup: Box<dyn ReleaseLookup>, cache: Box<dyn UpdateCheckCache>, now: Box<dyn Fn() -> u64>, host: UpdateHost, installation: Box<dyn InstallationInspection>) -> UpdateNotice {
+        UpdateNotice { running: running.to_owned(), lookup, cache, now, host, installation }
     }
 
     /// The line to print on stderr after an interactive command; none when no newer release is
@@ -62,7 +51,7 @@ impl UpdateNotice {
             }
             None => self.look_up(now, running),
         };
-        (latest > running).then(|| format!("ward: {}", outdated(latest, running, self.host.platform == Platform::Windows)))
+        (latest > running).then(|| format!("ward: {}", outdated(latest, running, self.installation.installation())))
     }
 
     fn skip(&self, development: bool) -> Option<&'static str> {
@@ -90,6 +79,7 @@ impl UpdateNotice {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::doctor::Installation;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -117,6 +107,14 @@ mod tests {
         }
     }
 
+    struct Installed(Installation);
+
+    impl InstallationInspection for Installed {
+        fn installation(&self) -> Installation {
+            self.0
+        }
+    }
+
     struct Run {
         lookups: Rc<Cell<u32>>,
         stored: Rc<RefCell<Option<CachedCheck>>>,
@@ -127,8 +125,12 @@ mod tests {
     }
 
     fn notice(running: &str, latest: Option<&'static str>, cached: Option<CachedCheck>, host: UpdateHost) -> (Option<String>, Run) {
+        notice_of(Installation::UnixScript, running, latest, cached, host)
+    }
+
+    fn notice_of(installation: Installation, running: &str, latest: Option<&'static str>, cached: Option<CachedCheck>, host: UpdateHost) -> (Option<String>, Run) {
         let run = Run { lookups: Rc::new(Cell::new(0)), stored: Rc::new(RefCell::new(cached)) };
-        let service = UpdateNotice::new(running, Box::new(Lookup(latest, Rc::clone(&run.lookups))), Box::new(Cache(Rc::clone(&run.stored))), Box::new(|| NOW), host);
+        let service = UpdateNotice::new(running, Box::new(Lookup(latest, Rc::clone(&run.lookups))), Box::new(Cache(Rc::clone(&run.stored))), Box::new(|| NOW), host, Box::new(Installed(installation)));
         (service.automatic_notice(), run)
     }
 
@@ -137,8 +139,21 @@ mod tests {
         let (line, run) = notice("0.12.4", Some("v0.13.0"), None, interactive());
         assert_eq!(line.as_deref(), Some("ward: v0.13.0 is available (you have v0.12.4). Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh"));
         assert_eq!(*run.stored.borrow(), Some(CachedCheck { checked_at: NOW, latest: "0.13.0".to_owned() }));
-        let windows = UpdateHost { platform: Platform::Windows, ..interactive() };
-        assert!(notice("0.12.4", Some("v0.13.0"), None, windows).0.is_some_and(|line| line.ends_with("Update: irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex")));
+    }
+
+    #[test]
+    fn the_notice_names_the_command_of_the_installation() {
+        let commands = [
+            (Installation::WindowsScript, "irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex"),
+            (Installation::Homebrew, "brew update && brew upgrade ward-ai-hq/tap/ward"),
+            (Installation::Scoop, "scoop update ward"),
+            (Installation::Deb("aarch64"), "(cd \"$(mktemp -d)\" && curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/download/v0.13.0/ward-linux-aarch64.deb && sudo apt install ./ward-linux-aarch64.deb)"),
+            (Installation::Rpm("x86_64"), "sudo dnf install https://github.com/RicardoRB/ward-ai/releases/download/v0.13.0/ward-linux-x86_64.rpm"),
+        ];
+        for (installation, command) in commands {
+            let (line, _) = notice_of(installation, "0.12.4", Some("v0.13.0"), None, interactive());
+            assert_eq!(line, Some(format!("ward: v0.13.0 is available (you have v0.12.4). Update: {command}")), "{installation:?}");
+        }
     }
 
     #[test]

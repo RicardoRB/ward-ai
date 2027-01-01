@@ -2,7 +2,7 @@
 //! that comes after a member of a later content kind (cases, aliases, nested types, properties,
 //! initializers, methods, subscripts, deinitializer). The classification is `SwiftTypeMember` and
 //! the head helpers `SwiftDeclarationHeads`.
-use super::trees::{child, compact, token};
+use super::trees::{attribute_name, child, compact, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The content kinds in the order a type should list them, with the label of each.
@@ -201,7 +201,7 @@ fn has_attribute(head: &SyntaxNode, name: &str) -> bool {
             .children
             .iter()
             .filter(|c| c.kind == "attribute")
-            .any(|attribute| child(attribute, "attribute_name").is_some_and(|found| compact(found) == name))
+            .any(|attribute| child(attribute, "attribute_name").is_some_and(|found| attribute_name(found) == name))
     })
 }
 

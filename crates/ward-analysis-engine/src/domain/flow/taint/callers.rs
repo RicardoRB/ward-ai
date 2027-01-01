@@ -15,8 +15,9 @@ use super::entry::TaintEntry;
 use super::fields::{self, Fields};
 use super::file::TaintFinding;
 use super::local::{LocalMethod, MARK};
-use super::spec::{Entries, TaintSpec};
+use super::spec::TaintSpec;
 use super::summary::{MethodSummary, ProjectSummaries, sink_entries, with_parameter_source};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowStep};
 
@@ -51,7 +52,7 @@ impl Targets {
     /// The methods that the sink of `finding` is a call of, for the argument it holds.
     fn reached<'t>(&'t self, finding: &'t TaintFinding) -> impl Iterator<Item = &'t str> {
         self.0
-            .get(&finding.sink.name)
+            .get(finding.sink.name.as_str())
             .into_iter()
             .flatten()
             .filter(|(_, entries)| entries.iter().any(|entry| entry.matches(&finding.sink) && entry.arguments.contains(&finding.argument)))
@@ -60,11 +61,14 @@ impl Targets {
 }
 
 /// The callers of every method of `methods` that a value from a source of `spec` reaches, by
-/// following each graph of `graphs` and then each method that a value reached. `summaries` tell
-/// which parameters of a method reach a sink.
-pub(super) fn of(
-    graphs: &[ControlFlowGraph],
+/// following each graph of `graphs` (which may leave out, but not reorder, graphs with no source)
+/// and then each method that a value reached. `summaries` tell
+/// which parameters of a method reach a sink. A method of `changed` is read in place of the one of
+/// its key in `methods`.
+pub(super) fn of<'g>(
+    graphs: impl IntoIterator<Item = Cow<'g, ControlFlowGraph>>,
     methods: &BTreeMap<String, LocalMethod>,
+    changed: &BTreeMap<&str, &LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
     spec: &TaintSpec,
     fields: &Fields,
@@ -76,9 +80,13 @@ pub(super) fn of(
     }
     let mut pending: VecDeque<(String, usize)> = VecDeque::new();
     for graph in graphs {
-        let by = describe(graph);
-        let widened = fields::spec_for(graph, spec, fields);
-        for finding in analysis::run(graph, &widened) {
+        let widened = fields::spec_for(&graph, spec, fields);
+        let findings = analysis::run(&graph, &widened);
+        if findings.is_empty() {
+            continue;
+        }
+        let by = describe(&graph);
+        for finding in findings {
             let caller = Caller { source: finding.source.clone(), by: by.clone(), assumptions: finding.assumptions.clone() };
             for key in targets.reached(&finding) {
                 record(&mut found, &mut pending, key, finding.argument, caller.clone());
@@ -87,7 +95,7 @@ pub(super) fn of(
     }
     let seeded = with_parameter_source(spec);
     while let Some((key, index)) = pending.pop_front() {
-        let Some(method) = methods.get(&key) else { continue };
+        let Some(method) = changed.get(key.as_str()).copied().or_else(|| methods.get(&key)) else { continue };
         let parameters = method.parameters();
         let Some(parameter) = parameters.get(index).filter(|_| parameters.len() == method.arity) else { continue };
         let Some(passed) = found.get(&key).and_then(|at| at.get(&index)).cloned() else { continue };
@@ -143,6 +151,12 @@ pub(super) fn key_of(graph: &ControlFlowGraph) -> Option<String> {
     Some(format!("{}#{}", signature.owner, signature.name_key()))
 }
 
+/// The lines that already have a finding, and which findings are reported at all.
+pub(super) struct Reporting<'a> {
+    pub(super) reported: &'a mut BTreeSet<usize>,
+    pub(super) reportable: &'a dyn Fn(&TaintFinding) -> bool,
+}
+
 /// The findings at the sinks of the methods of `graphs` that callers pass a tainted value to,
 /// except on a line in `reported`, which they add to. `own` are the graphs marked for the rule, in
 /// the same order, and `spec` the specification the file runs with; the sink must be one of
@@ -154,7 +168,7 @@ pub(super) fn findings(
     spec: &TaintSpec,
     fields: &Fields,
     project: &ProjectSummaries,
-    reported: &mut BTreeSet<usize>,
+    reporting: Reporting<'_>,
 ) -> Vec<TaintFinding> {
     let mut found = Vec::new();
     if !project.has_callers() {
@@ -173,19 +187,13 @@ pub(super) fn findings(
             let Some(parameter) = parameters.get(*index) else { continue };
             let widened = fields::spec_for(graph, seeded, fields);
             for finding in analysis::run(&method.with_tainted_parameter(parameter), &widened) {
-                if finding.source == MARK && at_declared_sink(declared, &finding) && reported.insert(finding.sink.span.start_line()) {
+                if finding.source == MARK && finding.is_at_sink_of(declared) && (reporting.reportable)(&finding) && reporting.reported.insert(finding.sink.span.start_line()) {
                     found.push(at_sink(finding, caller));
                 }
             }
         }
     }
     found
-}
-
-fn at_declared_sink(declared: &TaintSpec, finding: &TaintFinding) -> bool {
-    declared
-        .matching(Entries::Sinks, &finding.sink)
-        .any(|entry| finding.sink.kind == ward_analysis_api::domain::ir::FlowSiteKind::StringBuild || entry.arguments.contains(&finding.argument))
 }
 
 /// `finding`, a flow from a parameter, as the flow from the source that `caller` passes.

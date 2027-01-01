@@ -1,42 +1,5 @@
 # The rust rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
 # One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
-# #1218: a test of a trait impl for the list names the type the rule asks to avoid
-ward:rust/linkedlist
-# pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
-ward:rust/into-iter-without-iter
-ward:rust/iter-without-into-iter
-ward:rust/iter-with-drain
-ward:rust/missing-asserts-for-indexing
-ward:rust/same-name-method
-ward:rust/branches-sharing-code
-# restriction, pedantic and nursery shapes that report idiomatic code or decide from a name alone
-ward:rust/use-self
-ward:rust/semicolon-if-nothing-returned
-ward:rust/unnecessary-wraps
-ward:rust/unchecked-time-subtraction
-ward:rust/suboptimal-flops
-ward:rust/decimal-bitwise-operands
-ward:rust/clone-on-ref-ptr
-ward:rust/iter-over-hash-type
-ward:rust/lossy-float-literal
-ward:rust/implicit-hasher
-ward:rust/insecure-random
-# restriction and heuristic rules that report idiomatic code or decide from a variable name alone
-ward:rust/must-use-candidate
-ward:rust/significant-drop-tightening
-ward:rust/rest-pattern-accessible-field
-ward:rust/multiple-unsafe-ops-per-block
-ward:rust/non-zero-suggestions
-ward:rust/unused-async-trait-impl
-ward:rust/unused-trait-names
-ward:rust/volatile-composites
-ward:rust/coerce-container-to-any
-ward:rust/assert-is-empty
-ward:rust/arithmetic-side-effects
-ward:rust/literal-string-with-formatting-args
-ward:rust/hard-coded-password
-ward:rust/hard-coded-secret
-ward:rust/missing-trait-methods
 # each of these asks for the opposite of a rule that a preset enables (rule-conflicts.txt), or repeats one
 ward:rust/separated-literal-suffix
 ward:rust/pub-without-shorthand
@@ -61,8 +24,6 @@ ward:rust/map-err-ignore
 ward:rust/non-ascii-literal
 ward:rust/str-to-string
 ward:rust/empty-drop
-# cipher block chaining is idiomatic when the message is authenticated apart from the cipher, which the shape cannot see
-ward:rust/unauthenticated-cbc
 ward:rust/impl-trait-in-params
 ward:rust/error-impl-error
 ward:rust/big-endian-bytes
@@ -82,10 +43,6 @@ ward:rust/shadow-same
 ward:rust/as-conversions
 ward:rust/let-underscore-untyped
 ward:rust/string-add
-# nursery rules whose fix depends on what the callee costs or what the fields hold
-ward:rust/or-fun-call
-ward:rust/redundant-test-prefix
-ward:rust/derive-partial-eq-without-eq
 # restriction rules about visibility and about panics and unwraps in functions that return a Result
 ward:rust/exhaustive-structs
 ward:rust/field-scoped-visibility-modifiers
@@ -101,15 +58,9 @@ ward:rust/absolute-paths
 ward:rust/min-ident-chars
 ward:rust/pointer-format
 ward:rust/use-debug
-ward:rust/precedence-bits
-ward:rust/pathbuf-init-then-push
-ward:rust/imprecise-flops
-ward:rust/equatable-if-let
 # restriction rules about indexing and the assembly syntax, which most code uses freely
 ward:rust/indexing-slicing
 ward:rust/inline-asm-x86-intel-syntax
-# the inlined format argument needs Rust 1.58, and older code writes the names after the string
-ward:rust/uninlined-format-args
 # restriction rules about the annotation of a typed let and the place of a block's semicolon, where either style is common
 ward:rust/redundant-type-annotations
 # the two rules ask for opposite places of the semicolon (rule-conflicts.txt)
@@ -172,14 +123,77 @@ ward:rust/missing-fields-in-debug
 ward:rust/similar-names
 ward:rust/single-call-fn
 ward:rust/unnecessary-trailing-comma
-# pedantic, restriction and nursery rules over doc links, lifetimes, evaluation order, recursion and names; out of the presets until a corpus run gives their precision (#681)
+# opt-in (#1375): Debug placeholders no longer count, but most findings are a value of the local environment or command line, which only the project can call untrusted; 1 right, 0 wrong, 4 undecided on the corpora, and on 486 published packages 2 wrong (the name of an HTTP header, which holds no line break; fixed since) and 11 undecided
+ward:rust/log-forging
+# opt-in (#1375): reports only a string whose every braced name is a local or parameter in scope; no findings on the corpora and 3 on 486 published packages, all right: too few to prove 90 %, and always low confidence
+ward:rust/literal-string-with-formatting-args
+# opt-in (#1375): reports only an owned local Vec, VecDeque or BinaryHeap that nothing names after the loop (type facts); no findings on the corpora nor on 486 published packages, so nothing proves its precision
+ward:rust/iter-with-drain
+# opt-in (#1375): reports only a slice, a Vec or a boxed slice (type facts); no findings on the corpora; on 486 published packages 10 right and 3 wrong, all three fixed since, so no fresh sample proves 90 % yet
+ward:rust/missing-asserts-for-indexing
+# opt-in (#1375): a matter of style, so the owner decides on a preset; it reads the rust-version, the edition and the standard macro from the facts; all 49 findings on the corpora and 1,046 on 486 published packages are right
+ward:rust/uninlined-format-args
+# blocked (#1375): needs whether a MAC covers the ciphertext the cipher reads, often in another function; no findings on the corpora
+ward:rust/unauthenticated-cbc
+# blocked (#1375): needs repr(transparent) noted on a struct's type facts, since such a wrapper of a primitive is one access; no labelled findings on the corpora
+ward:rust/volatile-composites
+# opt-in (#1375): it decides from types, and no wrong shape was found in its code; measured with type facts, it has no findings on the corpora nor on 486 published packages, so nothing proves its precision
+ward:rust/coerce-container-to-any
+# blocked (#1375): needs a labelled corpus run; no wrong shape was found in their code; no labelled findings on the corpora
+ward:rust/suspicious-operation-groupings
+ward:rust/self-only-used-in-recursion
 ward:rust/doc-link-code
+# blocked (#1375): needs whether the type has `iter`, or `&Type` implements IntoIterator, in any file or through Deref (type facts record neither; the rules read one file); no labelled findings on the corpora
+ward:rust/into-iter-without-iter
+ward:rust/iter-without-into-iter
+# blocked (#1375): needs whether the function is used as a value, which fixes its signature; no labelled findings on the corpora
+ward:rust/unnecessary-wraps
+# blocked (#1375): needs whether the compared type implements PartialEq, without which `==` does not compile; no labelled findings on the corpora
+ward:rust/equatable-if-let
+# blocked (#1375): needs whether the callee is a const fn or otherwise costs nothing, as `Vec::new`; no labelled findings on the corpora
+ward:rust/or-fun-call
+# blocked (#1375): needs whether every field type implements Eq; no labelled findings on the corpora
+ward:rust/derive-partial-eq-without-eq
+# opt-in for good (#1375): a test that collects into the list, to exercise a trait impl for it, names it on purpose; the impls themselves are skipped now; 0 of 7 labelled findings right before that change
+ward:rust/linkedlist
+# opt-in for good (#1375): whether a value is a secret is not shown by the name it has, and a literal under such a name can be a field or variable name; the preset rule hard-coded-credential reports a literal that a call signs in with; no findings on the corpora
+ward:rust/hard-coded-password
+ward:rust/hard-coded-secret
+# opt-in for good (#1375): whether a random value must be unpredictable is intent; 0 of 1 labelled findings right
+ward:rust/insecure-random
+# opt-in for good (#1375): whether the order of the entries, or holding the lock for the statements that follow, matters is intent; significant-drop-tightening also reports a guard already passed to drop(..) and one a later value borrows from; no labelled findings on the corpora
+ward:rust/iter-over-hash-type
+ward:rust/significant-drop-tightening
+# opt-in for good (#1375): correct code where the value stays in range (a short time back from now, ordinary arithmetic), which the code cannot promise; arithmetic-side-effects reports floats and string `+` too; no labelled findings on the corpora
+ward:rust/unchecked-time-subtraction
+ward:rust/arithmetic-side-effects
+# opt-in for good (#1375): the plain float formula is often chosen for speed, and the two rules overlap; no labelled findings on the corpora
+ward:rust/suboptimal-flops
+ward:rust/imprecise-flops
+# opt-in for good (#1375): repeats most of what the preset rule excessive-precision reports
+ward:rust/lossy-float-literal
+# opt-in for good (#1375): a way of writing that is correct either way, a matter of taste; no labelled findings on the corpora
+ward:rust/use-self
+ward:rust/semicolon-if-nothing-returned
+ward:rust/decimal-bitwise-operands
+ward:rust/clone-on-ref-ptr
+ward:rust/precedence-bits
+ward:rust/pathbuf-init-then-push
+ward:rust/redundant-test-prefix
 ward:rust/elidable-lifetime-names
+# opt-in for good (#1375): Rust evaluates the operands left to right, so what it reports is correct code that is hard to read; no labelled findings on the corpora
 ward:rust/mixed-read-write-in-expression
+# opt-in for good (#1375): restriction and pedantic conventions that idiomatic code does not follow (forwarding inherent methods, a generic hasher, must_use, one operation per unsafe block, every trait method written, the trait's parameter names, shadowing); no labelled findings on the corpora
+ward:rust/same-name-method
+ward:rust/implicit-hasher
+ward:rust/must-use-candidate
+ward:rust/rest-pattern-accessible-field
+ward:rust/multiple-unsafe-ops-per-block
+ward:rust/non-zero-suggestions
+ward:rust/unused-async-trait-impl
+ward:rust/unused-trait-names
+ward:rust/assert-is-empty
+ward:rust/missing-trait-methods
 ward:rust/pattern-type-mismatch
 ward:rust/renamed-function-params
-ward:rust/self-only-used-in-recursion
 ward:rust/shadow-unrelated
-ward:rust/suspicious-operation-groupings
-# the rule does not read the {:?} format specifier, which escapes line breaks, so it is opt-in (#1235)
-ward:rust/log-forging

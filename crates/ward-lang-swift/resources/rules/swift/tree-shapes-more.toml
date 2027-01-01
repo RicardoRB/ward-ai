@@ -31,11 +31,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["condition"]
-shape = [
-  "(condition parenthesized_expression)",
-]
+check = "swift-unnecessary-parentheses"
 message = "remove the parentheses around the condition"
 '''
 
@@ -148,8 +144,11 @@ kinds = ["closure_expression"]
 shape = [
   "(closure_expression '{' (postfix_expression Identifier/^\\$0$/ '.' _) '}')",
 ]
+# a key path cannot be called where it stands, and a macro reads the closure itself
+not-parent-path = "primary_expression>postfix_expression>postfix_expression"
 ancestor-kinds = ["postfix_expression"]
 not-ancestor-shape = [
+  "(postfix_expression (primary_expression '#' ..) ..)",
   "(postfix_expression (postfix_expression .. '.' #withLock|withLockUnchecked) ..)",
 ]
 every-ancestor-kinds = ["function_declaration", "initializer_declaration"]
@@ -220,9 +219,9 @@ category = "correctness"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["superclass_method_expression"]
+kinds = ["postfix_expression"]
 shape = [
-  "(superclass_method_expression 'super' '.' #loadView)",
+  "(postfix_expression (postfix_expression (primary_expression (superclass_expression (superclass_method_expression 'super' '.' #loadView)))) (function_call_argument_clause '(' ')'))",
 ]
 message = "do not call super in loadView"
 '''
@@ -255,12 +254,7 @@ severity = "warning"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement (postfix_expression (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')) trailing_closure))",
-  "(statement (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')))",
-]
+check = "swift-discarded-observer"
 message = "keep the token that addObserver(forName:) returns, or the observer cannot be removed"
 '''
 

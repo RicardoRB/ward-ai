@@ -3,6 +3,8 @@ module
   class Foo @4:7
   class Foo @7:7
   class Foo @10:7
+  class Qualified @13:7
+  class Observed @25:7
   class @1:1
     variable x @2:30
   class @4:1
@@ -11,6 +13,25 @@ module
     variable count @8:30
   class @10:1
     variable notInspectable @11:15
+  class @13:1
+    variable count @14:22
+    variable width @15:22
+    variable title @16:22
+    variable tint @17:22
+  class @19:1 open
+    variable computed @20:22
+    block @21:9
+    function @22:5
+      parameter newValue @22:5
+      block @22:9
+  class @25:1
+    variable tint @26:22
+    variable image @29:22
+    block @26:37
+      lambda @27:12 open
 references
   8:30 count write -> class variable count @8:30
   11:15 notInspectable write -> class variable notInspectable @11:15
+  14:22 count write -> class variable count @14:22
+  15:22 width write -> class variable width @15:22
+  27:5 didSet read -> unresolved

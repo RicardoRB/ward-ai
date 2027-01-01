@@ -1,6 +1,9 @@
-//! `__slots__` rules and attributes defined outside the initializer.
+//! `__slots__` rules.
 use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::of_kinds;
+use super::returns::statement_leaves;
+use super::scope_checks::own_methods;
+use super::scope_names::sites;
 use super::support::{Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -165,11 +168,31 @@ pub fn slots_declare(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     })
 }
 
+/// Whether the class has a `__setattr__` that does more than hand the write on under its own name,
+/// so it decides where a write goes.
+fn redirects_writes(body: &SyntaxNode) -> bool {
+    own_methods(body, "__setattr__").into_iter().any(|method| !forwards_write(method))
+}
+
+fn forwards_write(method: &SyntaxNode) -> bool {
+    let parameters: Vec<String> = of_kinds(method, &["tfpdef"]).iter().map(|v| text(v.node)).collect();
+    let [receiver, name, value] = parameters.as_slice() else {
+        return false;
+    };
+    let last = method.children.last().and_then(|block| statement_leaves(block).pop()).map(text);
+    let last = last.unwrap_or_default();
+    let forwards = last == format!("super().__setattr__({name},{value})")
+        || last == format!("object.__setattr__({receiver},{name},{value})");
+    let unchanged = [name, value].into_iter().all(|written| sites(method, written).len() == 1);
+    // an early return can leave before the write is handed on
+    forwards && unchanged && of_kinds(method, &["return_stmt"]).is_empty()
+}
+
 /// A `self.x = ...` in a method where `x` is not a slot.
 #[must_use]
 pub fn slots_assign(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     each_class(root, |class, slots| {
-        if slots.names.contains("__dict__") || has_bases(class) {
+        if slots.names.contains("__dict__") || has_bases(class) || redirects_writes(slots.body) {
             return Vec::new();
         }
         visits(slots.body, &|k| k == "expr_stmt")
@@ -193,167 +216,6 @@ pub fn slots_assign(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             })
             .collect()
     })
-}
-
-// ---- attribute-outside-init ----
-
-static ACCESSOR: Pattern = Pattern::new(|| java_pattern("@\\w+\\.(setter|deleter)"));
-const DEFINING: [&str; 5] = [
-    "__init__",
-    "__new__",
-    "setUp",
-    "asyncSetUp",
-    "__post_init__",
-];
-
-struct Assignment<'t> {
-    attribute: String,
-    node: &'t SyntaxNode,
-    method: String,
-    defining: bool,
-}
-
-/// The target of `target = value` or `target: type = value`; without `with_value`, also of
-/// `target: type`, which only declares the name.
-fn assigned_target(statement: &SyntaxNode, with_value: bool) -> Option<&SyntaxNode> {
-    let kids = &statement.children;
-    if kids.len() >= ASSIGNMENT_PARTS && text(&kids[1]) == "=" {
-        return Some(&kids[0]);
-    }
-    let annotation = kids.get(1).filter(|c| kids.len() == 2 && c.kind == "annassign")?;
-    (!with_value || annotation.children.iter().any(|c| text(c) == "=")).then_some(&kids[0])
-}
-
-fn assignment_of<'t>(
-    statement: &'t SyntaxNode,
-    method: &str,
-    defining: bool,
-) -> Option<Assignment<'t>> {
-    let target = SELF_TARGET.captures(&text(assigned_target(statement, true)?))?;
-    Some(Assignment {
-        attribute: target.text(1).to_owned(),
-        node: statement,
-        method: method.to_owned(),
-        defining,
-    })
-}
-
-struct Layout<'t> {
-    methods: Vec<(&'t SyntaxNode, bool)>,
-    class_level: BTreeSet<String>,
-}
-
-fn layout(class: &SyntaxNode) -> Layout<'_> {
-    let mut found = Layout {
-        methods: Vec::new(),
-        class_level: BTreeSet::new(),
-    };
-    for block in class.children.iter().filter(|c| c.kind == "block") {
-        for visit in visits(block, &|k| {
-            matches!(k, "funcdef" | "classdef" | "expr_stmt")
-        }) {
-            if in_scope(&visit.ancestors, 0) {
-                continue;
-            }
-            let node = visit.node;
-            match node.kind.as_str() {
-                "funcdef" => {
-                    let accessor = visit
-                        .parent()
-                        .is_some_and(|p| p.kind == "decorated" && ACCESSOR.is_match(&text(p)));
-                    found.methods.push((node, accessor));
-                    found.class_level.extend(definition_name(node));
-                }
-                "classdef" => found.class_level.extend(definition_name(node)),
-                _ => {
-                    if let Some(target) = assigned_target(node, false) {
-                        found.class_level.insert(text(target));
-                    }
-                }
-            }
-        }
-    }
-    found
-}
-
-struct ClassFacts<'t> {
-    name: String,
-    bases: Vec<String>,
-    names: BTreeSet<String>,
-    defining_text: String,
-    assignments: Vec<Assignment<'t>>,
-}
-
-fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
-    let found_layout = layout(class);
-    let source = text(class);
-    let mut facts = ClassFacts {
-        name: super::shapes::class_name_of(&source),
-        bases: super::class_index::bases_of(&source),
-        names: found_layout.class_level,
-        defining_text: String::new(),
-        assignments: Vec::new(),
-    };
-    for (method, accessor) in &found_layout.methods {
-        let name = definition_name(method).unwrap_or_default();
-        let defining = DEFINING.contains(&name.as_str()) || *accessor;
-        if defining {
-            facts.defining_text.push_str(&text(method));
-        }
-        for visit in visits(method, &|k| k == "expr_stmt") {
-            if in_scope(&visit.ancestors, 1) {
-                continue;
-            }
-            if let Some(assignment) = assignment_of(visit.node, &name, defining) {
-                if defining {
-                    facts.names.insert(assignment.attribute.clone());
-                }
-                facts.assignments.push(assignment);
-            }
-        }
-    }
-    facts
-}
-
-/// Whether a base declared in this file, or one of its own bases, holds the name.
-fn base_holds(
-    classes: &[ClassFacts<'_>],
-    bases: &[String],
-    attribute: &str,
-    seen: &mut BTreeSet<String>,
-) -> bool {
-    bases.iter().any(|base| {
-        let base = base.split('[').next().unwrap_or(base);
-        let base = base.rsplit('.').next().unwrap_or(base);
-        classes.iter().find(|c| c.name == base).is_some_and(|parent| {
-            seen.insert(base.to_owned())
-                && (parent.names.contains(attribute)
-                    || base_holds(classes, &parent.bases, attribute, seen))
-        })
-    })
-}
-
-/// A `self.x = ...` outside the initializers, when `x` is defined nowhere they reach, in the
-/// class or in a base declared in the same file. A base from another file is not read, so the
-/// rule has low certainty.
-#[must_use]
-pub fn attribute_outside_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let classes: Vec<ClassFacts<'_>> = of_kinds(root, &["classdef"])
-        .into_iter()
-        .map(|class| class_facts(class.node))
-        .collect();
-    classes
-        .iter()
-        .flat_map(|class| {
-            class.assignments.iter().filter_map(|a| {
-                let accounted = a.defining
-                    || class.names.contains(&a.attribute)
-                    || class.defining_text.contains(&format!("self.{}(", a.method))
-                    || base_holds(&classes, &class.bases, &a.attribute, &mut BTreeSet::new());
-                (!accounted).then(|| Hit::with(a.node.span, a.attribute.clone()))
-            })
-        })
-        .collect()
 }
 
 // ---- redefined-slots-in-subclass ----

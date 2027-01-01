@@ -3,6 +3,7 @@
 #[path = "common/fixtures.rs"]
 mod fixtures;
 
+use ward_lang_jvm::domain::checks::declaration_rules::incorrect_main_method;
 use fixtures::assert_typed;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
@@ -81,4 +82,15 @@ fn a_condition_the_guards_already_decide_is_reported() {
     assert!(plain(&find, free).is_empty());
     let untracked = "class A { void m(double x) { if (x > 10) { if (x > 5) { go(); } } } }";
     assert!(plain(&find, untracked).is_empty());
+}
+
+#[test]
+fn a_main_that_is_only_not_public_static_is_reported_before_release_21() {
+    let source = "class A {\n  static void main(String[] args) {}\n}\nclass B {\n  public static int main(String[] args) { return 0; }\n}\n";
+    let lines = |release| {
+        plain(&incorrect_main_method(release), source).iter().map(|(line, _)| *line).collect::<Vec<_>>()
+    };
+    assert_eq!(lines(0), [5], "the release is unknown");
+    assert_eq!(lines(17), [2, 5]);
+    assert_eq!(lines(21), [5]);
 }

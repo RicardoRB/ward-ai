@@ -19,12 +19,23 @@ fn collect(node: &SyntaxNode, aliases: &mut Aliases, path: Option<&str>) {
     match node.kind.as_str() {
         "import_name" => import_name(node, aliases),
         "import_from" => import_from(node, aliases, path),
+        kind if holds_no_statement(kind) => {}
         _ => {
             for child in &node.children {
                 collect(child, aliases, path);
             }
         }
     }
+}
+
+/// The kinds of expressions and their parts, below which no import can stand.
+fn holds_no_statement(kind: &str) -> bool {
+    matches!(
+        kind,
+        "expr_stmt" | "testlist_star_expr" | "testlist_comp" | "testlist" | "exprlist" | "test" | "or_test"
+            | "and_test" | "not_test" | "comparison" | "expr" | "atom_expr" | "atom" | "trailer" | "arglist"
+            | "argument" | "namedexpr_test" | "parameters" | "decorators" | "with_item" | "except_clause"
+    )
 }
 
 fn import_name(statement: &SyntaxNode, aliases: &mut Aliases) {

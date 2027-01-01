@@ -48,6 +48,9 @@ impl B<'_, '_> {
                     vec![self.ident(parts[0]), self.type_argument_list(parts[1])],
                 )
             }
+            "string_literal" if self.is_empty_interpolated(n) => {
+                self.interpolated_between(n, n.start_byte() - 1)
+            }
             "integer_literal" | "real_literal" | "character_literal" | "string_literal"
             | "verbatim_string_literal" | "raw_string_literal" => r(self.src, "literal", vec![self.t(n)]),
             "boolean_literal" => r(self.src, "literal", vec![r(self.src, "boolean_literal", vec![self.t(n)])]),

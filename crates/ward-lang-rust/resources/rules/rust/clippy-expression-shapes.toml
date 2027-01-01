@@ -3,6 +3,7 @@
 
 [[rules]]
 id = "ward:rust/io-other-error"
+min-target-version = "1.74"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -38,6 +39,7 @@ message = "the address has a named constant; use LOCALHOST, UNSPECIFIED or BROAD
 
 [[rules]]
 id = "ward:rust/legacy-numeric-constants"
+min-target-version = "1.43"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -80,7 +82,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unnecessary-map-or"
 kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #map_or '(' (callParams 'false' ',' (closureExpression ..)) ')')",
@@ -117,7 +119,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-unnecessary-lazy-evaluations"
 kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #unwrap_or_else|ok_or_else|then '(' (callParams (closureExpression '||' (| INTEGER_LITERAL FLOAT_LITERAL STRING_LITERAL CHAR_LITERAL 'true' 'false' #None))) ')')",
@@ -168,7 +170,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-uninit-assumed-init"
 kinds = ["expression"]
 shape = [
   "(expression (expression (pathInExpression .. #MaybeUninit '::' #uninit) '(' ')') '.' #assume_init '(' ')')",
@@ -349,6 +351,7 @@ message = "format allocates a String that is appended and dropped; write into th
 
 [[rules]]
 id = "ward:rust/if-then-some-else-none"
+min-target-version = "1.50"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -487,6 +490,7 @@ message = "NaN cast to an integer is always zero; write the zero or handle the N
 
 [[rules]]
 id = "ward:rust/manual-bits"
+min-target-version = "1.53"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -537,6 +541,7 @@ message = "a single set bit is a power of two; call is_power_of_two on the unsig
 
 [[rules]]
 id = "ward:rust/manual-ignore-case-cmp"
+min-target-version = "1.23"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -689,6 +694,7 @@ message = "zipping with a range of the length is enumerate; call enumerate"
 
 [[rules]]
 id = "ward:rust/map-with-unused-argument-over-ranges"
+min-target-version = "1.28"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -711,7 +717,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-on-empty-collections"
 kinds = ["expression"]
 shape = [
   "(expression (expression '[' ']') '.' #iter|iter_mut|into_iter '(' ')')",
@@ -728,7 +734,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-on-single-items"
 kinds = ["expression"]
 shape = [
   "(expression (expression '[' (arrayElements _) ']') '.' #iter|iter_mut|into_iter '(' ')')",
@@ -864,6 +870,7 @@ message = "the unit value is compared, which is always the same answer; compare 
 
 [[rules]]
 id = "ward:rust/deprecated-cfg-attr"
+min-target-version = "1.30"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -952,6 +959,7 @@ message = "slicing the whole value is a dereference; write the dereference or as
 
 [[rules]]
 id = "ward:rust/borrow-as-ptr"
+min-target-version = "1.82"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

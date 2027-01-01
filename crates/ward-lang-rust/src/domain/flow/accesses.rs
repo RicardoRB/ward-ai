@@ -119,7 +119,7 @@ impl RustAccesses {
             start
         };
         let access = VariableAccess {
-            name: reference.name.clone(),
+            name: reference.name.clone().into(),
             kind,
             span: reference.span,
             declaration: binding.declaration,
@@ -141,14 +141,15 @@ impl RustAccesses {
     }
 }
 
-/// The parameters declared inside `parameters`, as the accesses of the entry block.
+/// The parameters declared inside `parameters`, as the accesses of the entry block. A `self`
+/// receiver is none: a call passes it no argument, and the graph's arity does not count it.
 pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableAccess> {
     scopes
         .bindings()
         .into_iter()
-        .filter(|b| b.kind == BindingKind::Parameter && contains(parameters, b.declaration))
+        .filter(|b| b.kind == BindingKind::Parameter && b.name != "self" && contains(parameters, b.declaration))
         .map(|b| VariableAccess {
-            name: b.name.clone(),
+            name: b.name.clone().into(),
             kind: AccessKind::Parameter,
             span: b.declaration,
             declaration: b.declaration,

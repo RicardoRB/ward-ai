@@ -1,7 +1,9 @@
 //! What a control-flow block does: variable accesses, call sites and the edges between blocks.
 
+use super::name::FlowName;
 use super::span::Span;
 use super::syntax::SyntaxNode;
+use super::thin_list::ThinList;
 
 /// How a variable is used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -22,7 +24,7 @@ pub enum AccessKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct VariableAccess {
     /// The variable.
-    pub name: String,
+    pub name: FlowName,
     /// How it is used.
     pub kind: AccessKind,
     /// Where it is used.
@@ -63,6 +65,18 @@ pub const SUCCESS_VALUE: &str = "ward:success-value";
 /// method whose tainted returns are all success values gives it no taint.
 pub const ERROR_VALUE: &str = "ward:error-value";
 
+/// The start of the annotation of a call that may be of a method of the project: what follows is the
+/// type or module that the source names, or [`DECLARED_IN_SELF`]. When the project declares that
+/// method there, the call is that method and no taint entry by name alone matches it.
+pub const DECLARED_IN: &str = "ward:declared-in:";
+
+/// What [`DECLARED_IN`] names for a call with no receiver but the enclosing type.
+pub const DECLARED_IN_SELF: &str = "self";
+
+/// On a call on a value whose type the lowering does not know: a type that a declaration of that
+/// value in the file gives, or nothing when none does.
+pub const ON_VALUE: &str = "ward:on-value:";
+
 /// The name of the site that marks a value that one half of a returned result comes from: the site's
 /// qualifier is that half, its first annotation the half of the value it takes, its span the value.
 pub const RESULT_VALUE: &str = "ward:result-value";
@@ -80,15 +94,15 @@ pub struct FlowSite {
     /// What the site is.
     pub kind: FlowSiteKind,
     /// The name of the callee or member.
-    pub name: String,
+    pub name: FlowName,
     /// The text before the name, empty when there is none.
-    pub qualifier: String,
+    pub qualifier: FlowName,
     /// The type of the receiver, when known.
-    pub receiver_type: Option<String>,
+    pub receiver_type: Option<FlowName>,
     /// The annotations on the site.
-    pub annotations: Vec<String>,
+    pub annotations: ThinList<FlowName>,
     /// The spans of the arguments.
-    pub arguments: Vec<Span>,
+    pub arguments: Box<[Span]>,
     /// Where the site is.
     pub span: Span,
 }
@@ -149,5 +163,16 @@ pub trait FlowSites {
 impl<F: Fn(&SyntaxNode) -> Vec<FlowSite>> FlowSites for F {
     fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
         self(node)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_site_and_an_access_stay_small_because_a_project_holds_millions_of_them() {
+        assert!(std::mem::size_of::<FlowSite>() <= 80, "{}", std::mem::size_of::<FlowSite>());
+        assert!(std::mem::size_of::<VariableAccess>() <= 64, "{}", std::mem::size_of::<VariableAccess>());
     }
 }

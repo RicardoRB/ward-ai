@@ -5,3 +5,13 @@ final class HttpClient {
     int count = 0;
   }
 }
+
+final class Sender extends Base {
+  @Override
+  public void printCOUNTER() {}
+
+  @java.lang.Override
+  public String toXMLString() {
+    return "";
+  }
+}

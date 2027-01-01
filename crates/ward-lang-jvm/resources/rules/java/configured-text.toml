@@ -180,6 +180,7 @@ check = "preceding-comment"
 kinds = ["fieldDeclaration"]
 modifiers = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"]
 required = "public"
+local-scopes = ["block", "classCreatorRest", "enumConstant"]
 message = "public field has no Javadoc comment"
 '''
 

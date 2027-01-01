@@ -65,23 +65,20 @@ message = "the property name is a single character; give it a name that says wha
 [[rules]]
 id = "ward:kotlin/unnecessary-braces-around-trailing-lambda"
 language = "kotlin"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["postfixUnaryExpression"]
-# Without the signature of the callee a lambda argument may stand before another parameter, so the
-# finding is certain only for the standard functions that take the lambda last.
-certainty = "low"
-shape = [
-  "(postfixUnaryExpression _ (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))) ..)",
-  "(postfixUnaryExpression _ (postfixUnaryOperation (callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))) ..)",
-]
-high-shape = [
-  "(postfixUnaryExpression #map|mapIndexed|mapNotNull|flatMap|filter|filterNot|forEach|forEachIndexed|onEach|any|all|none|count|first|firstOrNull|last|find|sortedBy|sortedByDescending|sumOf|groupBy|associate|associateBy|associateWith|partition|takeWhile|dropWhile|let|run|apply|also|with|use|repeat|fold|foldIndexed|reduce|lazy|runCatching|buildList|buildString|synchronized (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))) ..)",
-  "(postfixUnaryExpression #map|mapIndexed|mapNotNull|flatMap|filter|filterNot|forEach|forEachIndexed|onEach|any|all|none|count|first|firstOrNull|last|find|sortedBy|sortedByDescending|sumOf|groupBy|associate|associateBy|associateWith|partition|takeWhile|dropWhile|let|run|apply|also|with|use|repeat|fold|foldIndexed|reduce|lazy|runCatching|buildList|buildString|synchronized (postfixUnaryOperation (callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))) ..)",
+check = "kotlin-unnecessary-braces-around-trailing-lambda"
+# The functions of the standard library that take their lambda last.
+names = [
+  "map", "mapIndexed", "mapNotNull", "flatMap", "filter", "filterNot", "forEach", "forEachIndexed",
+  "onEach", "any", "all", "none", "count", "first", "firstOrNull", "last",
+  "find", "sortedBy", "sortedByDescending", "sumOf", "groupBy", "associate", "associateBy", "associateWith",
+  "partition", "takeWhile", "dropWhile", "let", "run", "apply", "also", "with",
+  "use", "repeat", "fold", "foldIndexed", "reduce", "lazy", "runCatching", "buildList",
+  "buildString", "synchronized",
 ]
 message = "the last argument is a lambda inside the parentheses; write it after them as a trailing lambda"
 '''

@@ -56,12 +56,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["function_declaration"]
-shape = [
-  "(function_declaration (function_head .. (declaration_modifiers .. (declaration_modifier (access_level_modifier 'public'|'open')) ..) 'func') .. (function_body (code_block .. (^ #unsafeBitCast|withUnsafePointer|withUnsafeMutablePointer|withUnsafeBytes|withUnsafeMutableBytes|withMemoryRebound|assumingMemoryBound|bindMemory|unsafeDowncast|takeUnretainedValue|takeRetainedValue|fromOpaque|unsafelyUnwrapped|withUnsafeTemporaryAllocation|withUnsafeBufferPointer|withUnsafeMutableBufferPointer) ..)))",
-]
+check = "swift-unsafe-public-function"
 message = "a public function uses unchecked memory, so its callers rely on checks the compiler does not make; keep that code in a private function and check the arguments first"
 '''
 

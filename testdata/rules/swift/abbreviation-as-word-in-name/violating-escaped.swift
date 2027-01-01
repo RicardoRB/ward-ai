@@ -1,0 +1,1 @@
+let `XMLHTTPRequest` = 1

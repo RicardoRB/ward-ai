@@ -21,3 +21,15 @@ final class Denials {
 }
 
 interface C {}
+
+interface Named {}
+
+interface Stored {}
+
+final class Record implements Named, Stored {}
+
+final class Shared {
+  boolean test(Named left, Stored right) {
+    return left.equals(right);
+  }
+}

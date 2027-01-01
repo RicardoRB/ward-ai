@@ -21,7 +21,7 @@ fn fixtures() -> PathBuf {
 
 fn project(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("ward-node-types-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     root
 }
 
@@ -39,7 +39,7 @@ fn span(text: &str, token: &str) -> Span {
 fn ask(root: &Path, path: &str, text: &str, spans: &[Span]) -> std::sync::Arc<UnitTypeFacts> {
     let kinds: BTreeSet<FactKind> = [FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Annotations, FactKind::Overrides, FactKind::Throws, FactKind::Constant, FactKind::Members].into();
     let unit = SourceUnit::new(path, AnalysisLanguage::TypeScript, text).unwrap();
-    NodeTypeFactsAdapters.for_project(root)[0].1.facts_of(&unit, spans, &kinds)
+    NodeTypeFactsAdapters::default().for_project(root)[0].1.facts_of(&unit, spans, &kinds)
 }
 
 #[test]
@@ -65,8 +65,8 @@ fn answers_the_same_facts_as_the_fixture_json() {
     assert!(actual.shape_of(&base).is_some());
     assert_eq!(actual.shape_of(&base), expected.shape_of(&base));
     assert_eq!(actual.shape_of(&implementation), expected.shape_of(&implementation));
-    assert_eq!(actual.at(&run).overrides.len(), 1);
-    assert_eq!(actual.at(&run).overrides, expected.at(&run).overrides);
+    assert_eq!(actual.at(&run).more.overrides.len(), 1);
+    assert_eq!(actual.at(&run).more.overrides, expected.at(&run).more.overrides);
     assert!(actual.type_of(&nope).is_none());
     fs::remove_dir_all(root).unwrap();
 }

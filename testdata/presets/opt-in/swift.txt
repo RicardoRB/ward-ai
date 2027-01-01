@@ -14,20 +14,25 @@ ward:swift/extension-access-modifier
 ward:swift/object-literal
 # the opposite of no-array-trailing-comma, which the strict preset of Swift enables
 ward:swift/array-trailing-comma
-# below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
-# below the precision of its preset on the pinned Swift corpora, and no sound syntax-only fix (#1218)
-# a bare `do` block is the only scope Swift has, and the rule reports every one
+# opt-in for good (#1375): a bare `do` block is the only bare scope Swift has, and whether a lifetime or a name needs it is intent; 0 of 20 labelled findings right
 ward:swift/avoid-nested-blocks
-# these need the type of an operand, a protocol requirement or an API signature that the syntax does not show
+# opt-in for good (#1375): repeats ward:swift/typesafe-array-init (standard and strict), which reports the same call only on a sequence; 0 of 1 labelled findings right
 ward:swift/array-init
+# decision (#1375): a function passed as a value, the PackagePlugin requirements and the async requirements of enums are not reported; still opt-in: what a function witnesses for an SDK or package protocol, and an overload that only `async` tells apart, are not read; 40 of 44 labelled findings right (37 of 37 on the four swift corpora, 3 of 7 on the swiftdiff one)
 ward:swift/async-without-await
+# blocked (#1375): needs the type of the value before `.count`, also a property of another type or a call result, and whether it has isEmpty; Ward records written annotations, literals and constructor calls only; 9 of 20 labelled findings right
 ward:swift/empty-count
+# blocked (#1375): needs the signatures of the SDK APIs a bridged value goes to, which Ward does not read; right and wrong findings are both casts; 4 of 14 labelled findings right
 ward:swift/legacy-objc-type
+# blocked (#1375): needs the declared type of the compared member on its receiver's type, to tell a Bool? from a Bool; Ward records no member types; 28 of 35 labelled findings right
 ward:swift/simplify-boolean-expression
+# blocked (#1375): needs the requirements of SDK and package protocols, which a witness cannot mark unavailable; 0 of 7 labelled findings right
 ward:swift/unavailable-function
+# blocked (#1375): needs the requirements of SDK and package protocols, whose witnesses may ignore a parameter (an `isolated` or metatype parameter shows in the syntax); 5 of 10 labelled findings right, before later changes to the Swift scopes
 ward:swift/unused-parameter
+# decision (#1375): an empty setter that a `{ get set }` requirement of a project protocol asks for is not reported; still opt-in: a setter can be required by a package protocol or by mutating calls on the value, which Ward does not read; 0 of 5 labelled findings right (4 wrong, 1 undetermined)
 ward:swift/unused-setter-value
-# a Task returned from a closure is not dropped, which only the type of the closure shows
+# decision (#1375): a Task that is the only statement of a map, compactMap or flatMap closure is not reported; still opt-in: 4 of 4 labelled findings right, too few to show a precision
 ward:swift/unhandled-throwing-task
-# whether an image is decorative depends on how another view uses it (a Label icon, a label style), which the file of the image does not show (#1031)
+# blocked (#1375): needs how other views show the view that holds the image (a Label icon, a label style, a parent's accessibility modifier), which no fact records; no labelled findings on the corpora
 ward:swift/accessibility-label-for-image

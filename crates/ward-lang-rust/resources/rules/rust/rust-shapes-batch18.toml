@@ -197,7 +197,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-must-use-candidate"
 kinds = ["item", "associatedItem"]
 shape = [
   "(item .. (visItem (visibility 'pub') (function_ _ 'fn' _ '(' .. ')' (functionReturnType ..) ..)))",
@@ -298,12 +298,20 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "rust-arithmetic-side-effects"
 kinds = ["expression"]
 shape = [
   "(expression _ '+'|'-'|'*'|'/'|'%'|'<<'|'>>'|'+='|'-='|'*='|'/='|'%='|'<<='|'>>=' _)",
 ]
 not-shape = [
+  # These cannot overflow or panic: a division by a literal other than zero, adding zero, multiplying by one.
+  "(expression _ '/'|'%'|'/='|'%=' (expression (literalExpression INTEGER_LITERAL/^(?!0[xob]?[0_]*([ui][0-9a-z]*)?$)/)))",
+  "(expression _ '+'|'-'|'+='|'-=' (expression (literalExpression INTEGER_LITERAL/^0$/)))",
+  "(expression (expression (literalExpression INTEGER_LITERAL/^0$/)) '+' _)",
+  "(expression _ '*'|'*=' (expression (literalExpression INTEGER_LITERAL/^1$/)))",
+  "(expression (expression (literalExpression INTEGER_LITERAL/^1$/)) '*' _)",
+  "(expression _ _ (expression (literalExpression FLOAT_LITERAL)))",
+  "(expression (expression (literalExpression FLOAT_LITERAL)) _ _)",
   "(expression INTEGER_LITERAL '+'|'-'|'*'|'/'|'%'|'<<'|'>>' INTEGER_LITERAL)",
 ]
 certainty = "low"
@@ -337,19 +345,7 @@ severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-kinds = ["literalExpression"]
-shape = [
-  "(literalExpression STRING_LITERAL/\\{[a-z_][a-z_0-9]*(:[^}]*)?\\}/)",
-]
-every-ancestor-kinds = ["macroInvocation", "macroInvocationSemi", "outerAttribute", "innerAttribute"]
-every-ancestor-not-shape = [
-  "(macroInvocation ..)",
-  "(macroInvocationSemi ..)",
-  "(outerAttribute ..)",
-  "(innerAttribute ..)",
-]
-certainty = "low"
+check = "rust-literal-string-with-formatting-args"
 message = "the text names a format argument in braces, but it is not the format string of a macro, so the braces stay as they are; pass it to format! or remove the braces"
 '''
 
@@ -364,15 +360,8 @@ body = '''
 check = "rust-unused-peekable"
 kinds = ["letStatement"]
 shape = [
-  "(& (letStatement 'let' (identifierPattern $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
-  "(& (letStatement 'let' (identifierPattern 'mut' $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
-]
-not-scope-shape = [
-  "(^ (expression $p '.' #peek|peek_mut|next_if|next_if_eq ..))",
-  "(^ (callParams .. $p ..))",
-  "(^ (structExprField $p))",
-  "(^ (expression 'return' $p))",
-  "(^ (statements .. $p))",
+  "(& (letStatement 'let' (identifierPattern @chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' @chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
 ]
 message = "the iterator is made peekable, but the code never peeks at it; drop the call to peekable"
 '''

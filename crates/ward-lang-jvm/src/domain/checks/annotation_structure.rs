@@ -5,8 +5,11 @@
 //! `class-lacks` pattern matches an annotation of it (or of an enclosing type, when asked), and the
 //! number of members whose annotations match `members` lies within the bounds. The patterns run
 //! over the compact annotation text, such as `@RunWith(Theories.class)`.
+use super::jnodes::name as declared_name;
 use super::jsyntax::modifier_texts;
+use super::junit_serial::superclass;
 use super::support::{FindBoxed, Hit};
+use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -37,6 +40,9 @@ pub struct Criteria {
     pub class_lacks: Option<JavaRegex>,
     /// Whether the annotations of enclosing types count for `class_lacks`.
     pub enclosing: bool,
+    /// Whether an abstract class and a class whose superclass the file does not declare are left
+    /// alone: the annotation that `class_lacks` looks for is inherited.
+    pub inherited: bool,
     /// A pattern an annotation of a member matches, `None` for no condition.
     pub members: Option<JavaRegex>,
     /// Part of the kind of the member's declaration, such as `method`.
@@ -60,10 +66,15 @@ fn keyword(kind: &str) -> Option<&'static str> {
 
 fn find(root: &SyntaxNode, criteria: &Criteria) -> Vec<Hit> {
     let mut hits = Vec::new();
+    let classes = if criteria.inherited { visits(root, &|k| k == "classDeclaration") } else { Vec::new() };
+    let mut named: HashMap<String, Vec<&Visit<'_>>> = HashMap::new();
+    for class in &classes {
+        named.entry(declared_name(class.node)).or_default().push(class);
+    }
     for visit in visits(root, &|kind| keyword(kind).is_some()) {
         let selected = keyword(&visit.node.kind)
             .is_some_and(|w| criteria.types.is_empty() || criteria.types.iter().any(|t| t == w));
-        if selected && own_annotations_meet(&visit, criteria) {
+        if selected && own_annotations_meet(&visit, criteria) && !(criteria.inherited && may_inherit(&named, &visit, criteria)) {
             report(
                 visit.node,
                 &counted(visit.node, criteria),
@@ -73,6 +84,29 @@ fn find(root: &SyntaxNode, criteria: &Criteria) -> Vec<Hit> {
         }
     }
     hits
+}
+
+/// Whether the class is abstract, or has a superclass that is not declared here or that has the
+/// annotation itself.
+fn may_inherit(named: &HashMap<String, Vec<&Visit<'_>>>, visit: &Visit<'_>, criteria: &Criteria) -> bool {
+    if visit.ancestors.iter().rev().take(2).any(|holder| modifier_texts(holder).iter().any(|m| m == "abstract")) {
+        return true;
+    }
+    let mut class = visit.node;
+    // No chain is longer than the file has classes; one that is goes in a circle of names.
+    for _ in 0..named.values().map(Vec::len).sum() {
+        let Some(extended) = superclass(class) else {
+            return false;
+        };
+        let Some(base) = named.get(&extended).and_then(|all| all.iter().find(|c| !std::ptr::eq(c.node, class))) else {
+            return true;
+        };
+        if criteria.class_lacks.as_ref().is_some_and(|p| any_match(&annotations_of(&base.ancestors, false), p)) {
+            return true;
+        }
+        class = base.node;
+    }
+    true
 }
 
 fn own_annotations_meet(visit: &Visit<'_>, criteria: &Criteria) -> bool {

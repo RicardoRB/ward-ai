@@ -4,11 +4,11 @@ use super::support::Probe;
 use ward_analysis_api::domain::types::Resolved;
 
 fn resolved_in(files: &[(&str, &str)], at: &str, wanted: &str) -> Vec<Resolved> {
-    Probe::of(files, at).facts(wanted).into_iter().flat_map(|found| found.resolved).collect()
+    Probe::of(files, at).facts(wanted).into_iter().flat_map(|found| found.more.resolved.clone()).collect()
 }
 
 fn marks(probe: &Probe, wanted: &str, fact: &Resolved) -> bool {
-    probe.facts(wanted).iter().any(|found| found.resolved.contains(fact))
+    probe.facts(wanted).iter().any(|found| found.more.resolved.contains(fact))
 }
 
 fn unused_import(source: &str, wanted: &str) -> bool {
@@ -157,7 +157,7 @@ fn a_clone_of_a_copy_value_is_marked() {
         fn f(a: u8, r: &u8, rr: &&u8, p: P, q: Q, s: &String, m: Missing, mut b: u8) {\n\
         a.clone(); r.clone(); rr.clone(); p.clone(); q.clone(); s.clone(); m.clone(); b.clone_from(&a); Clone::clone(&a); }";
     let probe = Probe::new(source);
-    let marked = |wanted: &str| probe.facts(wanted).iter().any(|found| found.resolved.contains(&Resolved::CloneOnCopy));
+    let marked = |wanted: &str| probe.facts(wanted).iter().any(|found| found.more.resolved.contains(&Resolved::CloneOnCopy));
     assert!(marked("a.clone()"));
     assert!(marked("r.clone()"));
     assert!(marked("rr.clone()"));
@@ -172,5 +172,5 @@ fn a_clone_of_a_copy_value_is_marked() {
 fn a_clone_method_that_is_not_the_one_of_clone_is_not_marked() {
     let source = "#[derive(Clone, Copy)] struct Z; impl Z { fn clone(&self) -> u8 { 1 } }\nfn f(z: Z) { z.clone(); }";
     let probe = Probe::new(source);
-    assert!(probe.facts("z.clone()").iter().all(|found| found.resolved.is_empty()));
+    assert!(probe.facts("z.clone()").iter().all(|found| found.more.resolved.is_empty()));
 }

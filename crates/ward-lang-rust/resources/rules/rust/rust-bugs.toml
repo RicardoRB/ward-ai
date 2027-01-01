@@ -150,7 +150,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-question-mark"
 kinds = ["ifExpression", "letStatement"]
 shape = [
   "(ifExpression 'if' (expression 'let' (tupleStructPattern #Err '(' $e@chain ')') '=' _) (blockExpression '{' (statements (expressionStatement (expression 'return' (expression #Err '(' $e ')')) ';')) '}'))",
@@ -164,6 +164,7 @@ message = "the code returns the None or the error as it is; use the ? operator"
 
 [[rules]]
 id = "ward:rust/manual-let-else"
+min-target-version = "1.65"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

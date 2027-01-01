@@ -1,6 +1,6 @@
 //! The KDoc checks that read the prose of a comment: the end of its first sentence and the
 //! properties its text names between square brackets.
-use super::super::support::{KotlinDocs, first_name, has_no_modifier, is_kdoc, text_of};
+use super::super::support::{KotlinDocs, first_name, has_no_modifier, is_kdoc, is_public, text_of};
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, visits};
@@ -84,7 +84,26 @@ fn private_property_names<'a>(root: &'a SyntaxNode, class: &SyntaxNode) -> Vec<&
         .collect()
 }
 
-/// Each reference in the KDoc of a class to a private property of that class, as `[name]`.
+/// The kinds that declare a type, whose members are their own. A companion object is not one of them:
+/// the class names its members without a qualifier.
+const OWNERS: [&str; 3] = ["classDeclaration", "objectDeclaration", "objectLiteral"];
+
+/// The names of the public functions, classes and objects that are members of `class`.
+fn public_member_names<'a>(root: &'a SyntaxNode, class: &SyntaxNode) -> Vec<&'a str> {
+    ["functionDeclaration", "classDeclaration", "objectDeclaration"]
+        .iter()
+        .flat_map(|kind| visits_of(root, kind))
+        .filter(|visit| {
+            let owner = visit.ancestors.iter().rev().find(|a| OWNERS.contains(&a.kind.as_str()) || a.kind == "functionBody");
+            owner.is_some_and(|a| a.kind == "classDeclaration" && a.span.start_offset() == class.span.start_offset())
+                && is_public(visit.node)
+        })
+        .filter_map(|visit| first_name(visit.node).map(text_of))
+        .collect()
+}
+
+/// Each reference in the KDoc of a class to a private property of that class, as `[name]`. A name that
+/// a public member has too may mean that member, so it is not reported.
 #[must_use]
 pub fn kdoc_references_private_property(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
     let docs = KotlinDocs::new(root);
@@ -92,8 +111,9 @@ pub fn kdoc_references_private_property(root: &SyntaxNode, _unit: &SourceUnit, m
     for visit in visits_of(root, "classDeclaration") {
         let Some(kdoc) = docs.documenting(visit.node) else { continue };
         let private = private_property_names(root, visit.node);
+        let public = public_member_names(root, visit.node);
         for name in bracketed_names(&body_lines(kdoc)) {
-            if private.contains(&name.as_str()) {
+            if private.contains(&name.as_str()) && !public.contains(&name.as_str()) {
                 matches.push(RuleMatch::at(kdoc.span, with_value(message, &name)));
             }
         }

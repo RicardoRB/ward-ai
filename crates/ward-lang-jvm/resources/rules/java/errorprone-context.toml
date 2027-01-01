@@ -71,6 +71,8 @@ body = '''
 check = "enclosing-method"
 kinds = ["creator"]
 annotation = '^@(?:[\w.]*\.)?NoAllocation\b'
+# The contract allows an allocation that only happens when the method throws.
+outside-throw = true
 message = "a method annotated @NoAllocation must not allocate; this creates an object"
 '''
 
@@ -95,11 +97,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement 'try' (block '{' .. (statement (expression (| (methodCall #fail (arguments ..)) (expression #Assert '.' (methodCall #fail (arguments ..))))) ';') '}') (catchClause 'catch' '(' .. (catchType (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable))) _ ')' _) ..)",
-]
+check = "fail-swallowed-by-throwable"
 message = "fail() throws an AssertionError that this catch of Throwable swallows; catch a narrower type or use assertThrows"
 '''
 

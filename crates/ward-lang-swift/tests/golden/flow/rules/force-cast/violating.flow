@@ -1,0 +1,16 @@
+== Bridge#run(1)
+graph Bridge#run(1)
+B0 [expression@4] -> B1
+  p:value r:value
+  s:param value @#parameter(0)
+B1 [exit]
+== pick(1)
+graph pick(1)
+B0 [expression@21] -> B3:true B4:true
+  p:block r:block
+  s:param block @#parameter(0)
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@22, expression@22] -> B2
+  w:call r:block
+B4 [default_label@23, break_statement@23] -> B2

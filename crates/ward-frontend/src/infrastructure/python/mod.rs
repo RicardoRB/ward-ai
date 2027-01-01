@@ -6,8 +6,10 @@ mod defaults;
 mod expressions;
 mod frontend;
 mod layout;
+mod lexer;
 mod patterns;
 mod statements;
 mod tree;
 
+pub(crate) use defaults::repair_examples;
 pub use frontend::PythonFrontend;

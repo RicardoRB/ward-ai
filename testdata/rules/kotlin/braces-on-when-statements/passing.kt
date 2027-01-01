@@ -13,3 +13,11 @@ fun f(x: Int) {
     val text = "when (x) { 1 -> { println(1) } }"
     // 1 -> { println(1) }
 }
+
+fun declare(x: Int) {
+    when (x) {
+        1 -> { val a = 2 }
+        2 -> { fun helper() = 1 }
+        else -> { class Local }
+    }
+}

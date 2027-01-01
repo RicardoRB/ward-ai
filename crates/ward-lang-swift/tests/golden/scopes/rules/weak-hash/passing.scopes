@@ -1,9 +1,21 @@
 module
   import CryptoKit @1:8 from CryptoKit
   function digest @3:6
+  function note @8:6
+  function old @16:6
   function @3:1
     parameter data @3:15
     block @3:44
+  function @8:1
+    block @8:23
+      constant plain @10:7
+      constant raw @11:7
+  function @15:1
+    block @16:12
 references
   4:12 SHA256 read -> unresolved
   4:30 data read -> function parameter data @3:15
+  10:7 plain write -> block constant plain @10:7
+  11:7 raw write -> block constant raw @11:7
+  12:10 plain read -> block constant plain @10:7
+  12:18 raw read -> block constant raw @11:7

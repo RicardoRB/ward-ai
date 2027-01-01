@@ -9,9 +9,11 @@ mod generic_args;
 mod generics;
 mod init;
 mod library;
+mod lifecycle;
 mod members;
 mod misc;
 mod model;
+mod null_kept;
 mod optional_receivers;
 mod private_guards;
 mod regex_group;
@@ -22,6 +24,8 @@ mod set_up;
 mod syntax;
 mod tokens;
 mod values;
+
+pub(super) use values::{after_failure, holds};
 
 use super::support::{Hit, TypedHitFind};
 use model::Type;
@@ -94,6 +98,12 @@ pub fn need(name: &str) -> FactNeed {
             &["classDeclaration", "interfaceDeclaration", "expression"],
             &[FactKind::Annotations, FactKind::Call],
         )
+    } else if matches!(name, "field-no-init" | "method-no-init") {
+        // The supertypes of a class tell which of its methods a framework calls.
+        FactNeed::of(
+            &["classDeclaration", "interfaceDeclaration"],
+            &[FactKind::Annotations, FactKind::Members],
+        )
     } else {
         FactNeed::of(
             &["classDeclaration", "interfaceDeclaration"],
@@ -122,7 +132,7 @@ fn package_marked(root: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
     visits(root, &|kind| syntax::TYPES.contains(&kind))
         .first()
         .is_some_and(|visit| {
-            let scopes = &facts.at(&visit.node.span).scopes;
+            let scopes = &facts.at(&visit.node.span).more.scopes;
             scopes.iter().any(|scope| scope == MARKED) && !scopes.iter().any(|scope| scope == UNMARKED)
         })
 }

@@ -5,14 +5,15 @@ use super::bodies::{assigned_names, parameter_names};
 use super::builtin_names::BUILTINS;
 use super::dunders::CORE;
 use super::helpers::{
-    MethodSignature, bare_name, binding_targets, binding_value, module_definitions, of_kinds, unwrap_any,
+    MethodSignature, bare_name, binding_targets, binding_value, module_definitions, of_kinds, token_leaves,
+    unwrap_any,
 };
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::{identifier, is_identifier};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Visit, callback_names, leaves, text};
+use ward_analysis_engine::domain::check::{Visit, callback_names, leaf_text, leaves, text};
 
 /// The children of `assert condition, message`: the keyword, the condition, the comma and the message.
 const ASSERT_MESSAGE_PARTS: usize = 4;
@@ -28,7 +29,7 @@ pub struct CallSpec {
     pub callees: BTreeSet<String>,
     /// Report only a call with fewer positional arguments than this and none named `keyword`.
     pub positional_below: Option<usize>,
-    /// The keyword argument that fills the same parameter as the missing positional one.
+    /// The keyword arguments, separated by `|`, that make the missing positional one fine.
     pub keyword: Option<String>,
     /// The text the first positional argument must be.
     pub first_argument: Option<String>,
@@ -55,14 +56,21 @@ pub(super) fn tokens(node: &SyntaxNode) -> Vec<String> {
     leaves(node).into_iter().map(text).collect()
 }
 
-fn dotted_prefix(words: &[String]) -> Option<(Vec<String>, usize)> {
-    let mut path = vec![words.first().filter(|w| is_identifier(w))?.clone()];
-    let mut at = 1;
-    while words.get(at).is_some_and(|w| w == ".") {
-        path.push(words.get(at + 1).filter(|w| is_identifier(w))?.clone());
-        at += 2;
+/// The dotted name that the words start with, when `(` follows it.
+fn dotted_prefix<'w>(words: impl Iterator<Item = &'w str>) -> Option<Vec<String>> {
+    let mut words = words.peekable();
+    let mut path = vec![words.next().filter(|w| is_identifier(w))?.to_owned()];
+    while words.next_if_eq(&".").is_some() {
+        path.push(words.next().filter(|w| is_identifier(w))?.to_owned());
     }
-    words.get(at).is_some_and(|w| w == "(").then_some((path, at))
+    (words.next() == Some("(")).then_some(path)
+}
+
+/// The path of the call at `node`, read from its first tokens alone.
+pub(super) fn callee_path(node: &SyntaxNode) -> Option<Vec<String>> {
+    let mut words = token_leaves(node).map(leaf_text).peekable();
+    words.next_if_eq(&"await");
+    dotted_prefix(words)
 }
 
 pub(super) fn split_arguments(words: &[String]) -> Option<(Vec<Vec<String>>, usize)> {
@@ -96,7 +104,9 @@ pub(super) fn split_arguments(words: &[String]) -> Option<(Vec<Vec<String>>, usi
 pub(super) fn parse_call(node: &SyntaxNode) -> Option<Call> {
     let all = tokens(node);
     let words = all.strip_prefix(&["await".to_owned()]).unwrap_or(&all);
-    let (path, open) = dotted_prefix(words)?;
+    let path = dotted_prefix(words.iter().map(String::as_str))?;
+    // each name but the first stands after a dot
+    let open = 2 * path.len() - 1;
     let (arguments, close) = split_arguments(&words[open..])?;
     Some(Call {
         awaited: words.len() != all.len(),
@@ -182,7 +192,9 @@ impl CallSpec {
             return false;
         }
         if let Some(below) = self.positional_below {
-            let named = self.keyword.as_ref().is_some_and(|k| call.arguments.iter().any(|a| is_keyword(a) && &a[0] == k));
+            let named = self.keyword.as_ref().is_some_and(|keywords| {
+                call.arguments.iter().any(|a| is_keyword(a) && keywords.split('|').any(|k| a[0] == k))
+            });
             if positional.len() >= below || named {
                 return false;
             }
@@ -207,15 +219,20 @@ impl CallSpec {
             && self.exempt_chain.iter().any(|m| *m == call.after[1])
     }
 
+    /// The conditions are read from the cheapest: most calls have another callee.
     fn holds(&self, visit: &Visit<'_>, aliases: &Aliases, defined: &BTreeSet<String>) -> bool {
-        let Some(call) = parse_call(visit.node) else { return false };
-        resolve(&call.path, aliases, defined).is_some_and(|name| self.callees.contains(&name))
-            && !rebound(visit, &call.path)
-            && self.arguments_match(&call)
-            && !self.chain_exempt(&call)
+        let wanted = |path: Vec<String>| resolve(&path, aliases, defined).is_some_and(|name| self.callees.contains(&name));
+        callee_path(visit.node).is_some_and(wanted)
+            && parse_call(visit.node).is_some_and(|call| self.call_holds(visit, &call))
+    }
+
+    fn call_holds(&self, visit: &Visit<'_>, call: &Call) -> bool {
+        self.arguments_match(call)
+            && !self.chain_exempt(call)
             && (!self.in_async || in_async_function(visit))
             && (!self.as_statement || (!call.awaited && is_statement(visit)))
             && self.in_class_base.as_ref().is_none_or(|base| in_class_with_base(visit, base))
+            && !rebound(visit, &call.path)
     }
 }
 
@@ -560,14 +577,7 @@ pub fn local_variable_name(pattern: ward_analysis_engine::domain::regex::JavaReg
 /// A function parameter named like a builtin.
 #[must_use]
 pub fn builtin_argument_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    of_kinds(root, &["parameters"])
-        .into_iter()
-        .flat_map(|v| of_kinds(v.node, &["tfpdef"]))
-        .filter(|p| {
-            p.node.children.first().is_some_and(|n| BUILTINS.contains(&identifier(n).as_str()))
-        })
-        .map(|p| Hit::at(p.node.span))
-        .collect()
+    super::documented::builtin_parameters(root, BUILTINS)
 }
 
 /// The special methods that numeric, buffer and markup libraries and the class machinery add.
@@ -580,13 +590,15 @@ const MORE_DUNDERS: &[&str] = &[
 /// A method with a double-underscore name that Python does not define.
 #[must_use]
 pub fn bad_dunder_method_name(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = super::scope_names::FileNames::new(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter_map(|v| {
             let name = identifier(v.node.children.iter().find(|c| c.kind == "name")?);
             let in_class = nearest(&v, &["funcdef", "classdef"]).is_some_and(|(_, a)| a.kind == "classdef");
             let dunder = name.len() > DUNDER_MARKERS_LEN && name.starts_with("__") && name.ends_with("__");
-            (in_class && dunder && !CORE.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str()))
+            (in_class && dunder && !CORE.contains(&name.as_str()) && !MORE_DUNDERS.contains(&name.as_str())
+                && !super::documented::overrides(&file, &v.ancestors))
                 .then(|| Hit::at(v.node.span))
         })
         .collect()

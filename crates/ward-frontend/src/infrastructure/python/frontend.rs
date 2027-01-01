@@ -5,8 +5,9 @@ use super::defaults;
 use super::layout::{layout, leaves};
 use super::tree::convert;
 use crate::infrastructure::syntax_error::{parse_result, position};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
-use tree_sitter::{Node, Parser};
+use crate::infrastructure::measure::{PYTHON, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
+use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
@@ -30,21 +31,8 @@ impl PythonFrontend {
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the
     /// builder stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-        let mut parser = Parser::new();
-        if parser
-            .set_language(&tree_sitter_python::LANGUAGE.into())
-            .is_err()
-        {
-            return Err((1, 1));
-        }
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-        let parsed = text.replace('\0', "\u{1}");
-        let Some(mut tree) = parser.parse(&parsed, None) else {
-            return Err((1, 1));
-        };
-        if tree.root_node().has_error() {
-            tree = defaults::reparse(&mut parser, &parsed, tree);
-        }
+        let tree = defaults::parse(text.replace('\0', "\u{1}")).ok_or((1, 1))?.tree;
         let root = tree.root_node();
         if root.has_error() {
             return Err(first_error(root, text));
@@ -84,9 +72,16 @@ pub(super) fn first_error_node(node: Node) -> Node {
     node
 }
 
+impl PythonFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &PYTHON, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for PythonFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

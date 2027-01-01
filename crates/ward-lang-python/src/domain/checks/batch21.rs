@@ -1,6 +1,7 @@
 //! Rules read from the text of a file, its comments and its path: line endings, form feeds, the
 //! lookalike characters of strings, docstrings and comments, over-long documentation lines, and
 //! the names a module file may carry.
+use crate::domain::places::Places;
 use crate::domain::syntax::DUNDER_MARKERS_LEN;
 use super::statements::body;
 use super::docstring::docstrings;
@@ -9,6 +10,7 @@ use super::helpers::unwrap_any;
 use super::stdlib::is_standard;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use std::collections::HashSet;
 use ward_analysis_engine::domain::check::{leaves, text};
 
 fn span_of(unit: &SourceUnit, from: usize, to: usize) -> Option<Span> {
@@ -21,16 +23,11 @@ fn file_start(unit: &SourceUnit) -> Hit {
     Hit::at(span_of(unit, 0, first).unwrap_or(Span::NOWHERE))
 }
 
-/// Where the token starts in the bytes of the file; a span counts code points.
-fn byte_start(unit: &SourceUnit, span: Span) -> Option<usize> {
-    span.byte_range(unit.text()).map(|range| range.start)
-}
-
-fn string_ranges(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, usize)> {
+fn string_ranges(root: &SyntaxNode, places: &Places<'_>) -> Vec<(usize, usize)> {
     leaves(root)
         .into_iter()
         .filter(|leaf| leaf.kind == "STRING")
-        .filter_map(|leaf| leaf.span.byte_range(unit.text()).map(|range| (range.start, range.end)))
+        .filter_map(|leaf| places.range(&leaf.span).map(|range| (range.start, range.end)))
         .collect()
 }
 
@@ -39,8 +36,16 @@ fn string_ranges(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, usize)> {
 /// A form feed that follows blanks on its line, where it makes the indentation unclear.
 #[must_use]
 pub fn indented_form_feed(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    indented_form_feeds(root, unit, &Places::new(unit.text()))
+}
+
+/// The finder with the places of the file.
+pub fn indented_form_feeds(root: &SyntaxNode, unit: &SourceUnit, places: &Places<'_>) -> Vec<Hit> {
     let source = unit.text();
-    let strings = string_ranges(root, unit);
+    if !source.contains('\u{c}') {
+        return Vec::new();
+    }
+    let strings = string_ranges(root, places);
     source
         .match_indices('\u{c}')
         .filter(|(at, _)| {
@@ -49,7 +54,7 @@ pub fn indented_form_feed(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
                 && before.chars().all(|c| c == ' ' || c == '\t')
                 && !strings.iter().any(|(from, to)| (*from..*to).contains(at))
         })
-        .filter_map(|(at, _)| span_of(unit, at, at + 1))
+        .filter_map(|(at, _)| places.span(at..at + 1))
         .map(Hit::at)
         .collect()
 }
@@ -107,71 +112,84 @@ fn ambiguous_offsets(words: &str) -> Vec<usize> {
     found
 }
 
-fn ambiguous_in(unit: &SourceUnit, start: usize, token: &str) -> Vec<Hit> {
-    ambiguous_offsets(token)
+/// A hit at each of the byte offsets `found` of a token that starts at the byte `start`.
+fn ambiguous_in(places: &Places<'_>, start: usize, token: &str, found: Vec<usize>) -> Vec<Hit> {
+    found
         .into_iter()
         .filter_map(|at| {
             let c = token[at..].chars().next()?;
-            let span = span_of(unit, start + at, start + at + c.len_utf8())?;
+            let span = places.span(start + at..start + at + c.len_utf8())?;
             Some(Hit::with(span, format!("U+{:04X}", c as u32)))
         })
         .collect()
 }
 
-fn docstring_starts(root: &SyntaxNode) -> Vec<usize> {
-    docstrings(root).into_iter().map(|leaf| leaf.span.start_offset()).collect()
+/// The hits of a string token, which is placed only when it has one.
+fn ambiguous_in_leaf(places: &Places<'_>, leaf: &SyntaxNode) -> Vec<Hit> {
+    let token = text(leaf);
+    let found = ambiguous_offsets(&token);
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let Some(range) = places.range(&leaf.span) else { return Vec::new() };
+    ambiguous_in(places, range.start, &token, found)
 }
 
 /// A lookalike character in a string that is not a docstring.
 #[must_use]
 pub fn ambiguous_character_in_string(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    let docs = docstring_starts(root);
+    ambiguous_in_strings(root, &Places::new(unit.text()))
+}
+
+/// The finder with the places of the file.
+pub fn ambiguous_in_strings(root: &SyntaxNode, places: &Places<'_>) -> Vec<Hit> {
+    let docs: HashSet<usize> = docstrings(root).into_iter().map(|leaf| leaf.span.start_offset()).collect();
     leaves(root)
         .into_iter()
         .filter(|leaf| leaf.kind == "STRING" && !docs.contains(&leaf.span.start_offset()))
-        .filter_map(|leaf| Some(ambiguous_in(unit, byte_start(unit, leaf.span)?, &text(leaf))))
-        .flatten()
+        .flat_map(|leaf| ambiguous_in_leaf(places, leaf))
         .collect()
 }
 
 /// A lookalike character in a docstring.
 #[must_use]
 pub fn ambiguous_character_in_docstring(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    docstrings(root)
-        .into_iter()
-        .filter_map(|leaf| Some(ambiguous_in(unit, byte_start(unit, leaf.span)?, &text(leaf))))
-        .flatten()
-        .collect()
+    let places = Places::new(unit.text());
+    docstrings(root).into_iter().flat_map(|leaf| ambiguous_in_leaf(&places, leaf)).collect()
 }
 
 /// A lookalike character in a comment.
 #[must_use]
 pub fn ambiguous_character_in_comment(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
-    comments(root, unit).iter().flat_map(|comment| ambiguous_in(unit, comment.offset, &comment.text)).collect()
+    let places = Places::new(unit.text());
+    comments(root, unit)
+        .iter()
+        .flat_map(|comment| ambiguous_in(&places, comment.offset, &comment.text, ambiguous_offsets(&comment.text)))
+        .collect()
 }
 
 // ---- documentation lines that are too long ----
 
 /// The span from the character `from` of a line to its end, when the line has that many.
-fn rest_of_line(unit: &SourceUnit, line_start: usize, line: &str, from: usize) -> Option<Span> {
+fn rest_of_line(places: &Places<'_>, line_start: usize, line: &str, from: usize) -> Option<Span> {
     let skipped = line.char_indices().nth(from).map(|(at, _)| at)?;
-    span_of(unit, line_start + skipped, line_start + line.trim_end_matches('\r').len())
+    places.span(line_start + skipped..line_start + line.trim_end_matches('\r').len())
 }
 
 fn has_blank(content: &str) -> bool {
     content.trim().contains(char::is_whitespace)
 }
 
-fn long_docstring_lines(unit: &SourceUnit, leaf: &SyntaxNode, max: usize) -> Vec<Hit> {
+fn long_docstring_lines(places: &Places<'_>, leaf: &SyntaxNode, max: usize) -> Vec<Hit> {
     let token = text(leaf);
-    let Some(mut offset) = byte_start(unit, leaf.span) else { return Vec::new() };
+    let Some(mut offset) = places.range(&leaf.span).map(|range| range.start) else { return Vec::new() };
     let mut found = Vec::new();
     for (index, line) in token.split('\n').enumerate() {
         let indent = if index == 0 { leaf.span.start_column() - 1 } else { 0 };
         let shown = line.trim_end_matches('\r');
         if indent + shown.chars().count() > max
             && has_blank(shown)
-            && let Some(span) = rest_of_line(unit, offset, line, max.saturating_sub(indent))
+            && let Some(span) = rest_of_line(places, offset, line, max.saturating_sub(indent))
         {
             found.push(Hit::at(span));
         }
@@ -190,21 +208,24 @@ fn pragma(comment: &str) -> bool {
 /// A docstring or comment line longer than `max` characters, except a line of one word such as a
 /// link and a comment that a tool reads.
 pub fn doc_line_too_long(max: usize) -> FindBoxed {
-    Box::new(move |root, unit| {
-        let mut found: Vec<Hit> =
-            docstrings(root).into_iter().flat_map(|leaf| long_docstring_lines(unit, leaf, max)).collect();
-        for comment in comments(root, unit) {
-            let indent = comment.column - 1;
-            if indent + comment.text.chars().count() > max
-                && has_blank(comment.text.trim_start_matches('#'))
-                && !pragma(&comment.text)
-                && let Some(span) = rest_of_line(unit, comment.offset, &comment.text, max.saturating_sub(indent))
-            {
-                found.push(Hit::at(span));
-            }
+    Box::new(move |root, unit| long_doc_lines(root, unit, &Places::new(unit.text()), max))
+}
+
+/// The finder with the places of the file.
+pub fn long_doc_lines(root: &SyntaxNode, unit: &SourceUnit, places: &Places<'_>, max: usize) -> Vec<Hit> {
+    let mut found: Vec<Hit> =
+        docstrings(root).into_iter().flat_map(|leaf| long_docstring_lines(places, leaf, max)).collect();
+    for comment in comments(root, unit) {
+        let indent = comment.column - 1;
+        if indent + comment.text.chars().count() > max
+            && has_blank(comment.text.trim_start_matches('#'))
+            && !pragma(&comment.text)
+            && let Some(span) = rest_of_line(places, comment.offset, &comment.text, max.saturating_sub(indent))
+        {
+            found.push(Hit::at(span));
         }
-        found
-    })
+    }
+    found
 }
 
 // ---- what the path of a file says ----
@@ -221,6 +242,19 @@ fn snake_case(stem: &str) -> bool {
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
+/// Django writes its migrations as `0001_initial.py` in a `migrations` package and loads them by
+/// that name.
+fn is_migration(path: &str, stem: &str) -> bool {
+    let in_migrations = path.rsplit('/').nth(1) == Some("migrations");
+    let numbered = stem.split_once('_').is_some_and(|(number, name)| {
+        !number.is_empty()
+            && number.chars().all(|c| c.is_ascii_digit())
+            && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+    });
+    in_migrations && numbered
+}
+
 /// A module file whose name is not lower-case words joined with underscores, so that `import`
 /// cannot name it or PEP 8 would not.
 #[must_use]
@@ -228,7 +262,7 @@ pub fn invalid_module_name(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     let Some((_, stem)) = module_file(unit) else { return Vec::new() };
     let named_by_the_language = stem.starts_with("__") && stem.ends_with("__");
     // a script that starts with a shebang line is run by its path, never imported
-    if named_by_the_language || snake_case(stem) || unit.text().starts_with("#!") {
+    if named_by_the_language || snake_case(stem) || unit.text().starts_with("#!") || is_migration(unit.path(), stem) {
         return Vec::new();
     }
     vec![file_start(unit)]

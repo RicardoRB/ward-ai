@@ -161,11 +161,11 @@ message = "empty character class in regular expression"
 [[rules]]
 id = "ward:typescript/no-new-native-nonconstructor"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "correctness"
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
 shape = [
@@ -177,11 +177,11 @@ message = "Symbol and BigInt cannot be used with new"
 [[rules]]
 id = "ward:javascript/no-new-native-nonconstructor"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "ERROR"
 category = "correctness"
 body = '''
-check = "forbidden-node"
+check = "node-built-in-name"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
 shape = [
@@ -669,8 +669,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
+# reading the cookies is not judged, only writing them
 shape = [
-  "(singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) '=' _)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) assignmentOperator _)",
 ]
 message = "use a cookie library or the Cookie Store API instead of document.cookie"
 '''
@@ -685,8 +687,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
+# reading the cookies is not judged, only writing them
 shape = [
-  "(singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) '=' _)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) assignmentOperator _)",
 ]
 message = "use a cookie library or the Cookie Store API instead of document.cookie"
 '''
@@ -787,14 +791,12 @@ severity = "ERROR"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "node-empty-interface"
 kinds = ["interfaceDeclaration"]
 shape = [
   "(interfaceDeclaration .. (objectType '{' '}') ..)",
 ]
-not-shape = [
-  "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
-]
+not-shape = ["(interfaceDeclaration .. (interfaceExtendsClause ..) ..)"]
 ancestor-kinds = ["namespaceDeclaration"]
 not-ancestor-shape = ["(namespaceDeclaration .. 'declare' ..)"]
 message = "an empty interface is the same as {}; remove it or add members"

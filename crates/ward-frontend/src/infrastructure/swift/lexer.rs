@@ -2,6 +2,9 @@
 //! rule declared first. Token kinds are ANTLR's display names: the quoted literal of a literal rule
 //! (`'if'`, `'('`), the rule name otherwise (`Identifier`, `Decimal_literal`).
 
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
 /// `\xNN`: the backslash, the letter and the two digits of a byte escape.
 const HEX_ESCAPE_LEN: usize = 4;
 /// `\u{`: the characters before the digits of a braced unicode escape.
@@ -169,6 +172,15 @@ const PLATFORMS: &[&str] = &[
     "macCatalyst",
 ];
 
+/// The literals by their first character, each list in the order of the rules.
+static LITERALS_BY_START: LazyLock<BTreeMap<char, Vec<&str>>> = LazyLock::new(|| {
+    let mut by_start: BTreeMap<char, Vec<&str>> = BTreeMap::new();
+    for literal in LITERALS {
+        by_start.entry(literal.chars().next().unwrap_or_default()).or_default().push(literal);
+    }
+    by_start
+});
+
 /// The single-character punctuation rules, `DOT` to `TILDE`.
 const PUNCTUATION: &str = ".{([})],:;<>_!?@&-=|/+*%^~";
 
@@ -214,7 +226,8 @@ pub(crate) fn lex(source: &str) -> (Vec<Token>, Vec<LexError>) {
     };
     let mut tokens = Vec::new();
     let mut errors = Vec::new();
-    let mut i = 0;
+    // a byte order mark is no text of the first line: it is no token and takes no column
+    let mut i = usize::from(chars.first() == Some(&'\u{feff}'));
     while i < chars.len() {
         match lexer.longest(i) {
             Some((len, kind, channel)) => {
@@ -279,7 +292,7 @@ impl Lexer<'_> {
                 best = Some((len, kind(), channel));
             }
         };
-        for literal in LITERALS {
+        for literal in self.at(i).and_then(|c| LITERALS_BY_START.get(&c)).into_iter().flatten() {
             if self.starts(i, literal) {
                 offer(literal.chars().count(), &|| format!("'{literal}'"), Channel::Default);
             }

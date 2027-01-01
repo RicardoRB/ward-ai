@@ -6,6 +6,8 @@
 //! A file with no `turbo.json` above it, the usual system variables, `NODE_ENV` and the prefixes
 //! that frameworks expose to the client are never findings.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported;
 use crate::domain::project::jsonc;
 use crate::domain::project::manifest::{NodeManifest, Value};
@@ -13,7 +15,6 @@ use crate::domain::project::manifests::directory_of;
 use crate::domain::project::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 /// The offset from the dot of `.get(` to its argument.
@@ -42,29 +43,25 @@ pub struct UndeclaredEnvVarCheck {
 impl UndeclaredEnvVarCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
-impl ProjectCheck for UndeclaredEnvVarCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(&self, trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> Vec<ProjectMatch> {
+impl FactsCheck for UndeclaredEnvVarCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let declared = declared_by_directory(files);
         if declared.is_empty() {
             return Vec::new();
         }
-        trees
+        facts
             .iter()
-            .filter_map(|(path, tree)| Some((path, tree, declared_above(path, &declared)?)))
-            .flat_map(|(path, tree, patterns)| {
-                reads(tree)
-                    .into_iter()
+            .filter_map(|(path, file)| Some((path, file, declared_above(path, &declared)?)))
+            .flat_map(|(path, file, patterns)| {
+                file.env_reads
+                    .iter()
                     .filter(|(name, _)| !is_allowed(name) && !patterns.iter().any(|pattern| matches(pattern, name)))
-                    .map(|(name, span)| reported(path, span, &self.message, &name))
+                    .map(|(name, span)| reported(path, *span, &self.message, name))
                     .collect::<Vec<_>>()
             })
             .collect()
@@ -124,7 +121,7 @@ fn matches(pattern: &str, name: &str) -> bool {
 }
 
 /// The variable names the tokens of `tree` read, with the span of each name.
-fn reads(tree: &SyntaxNode) -> Vec<(String, Span)> {
+pub(crate) fn reads(tree: &SyntaxNode) -> Vec<(String, Span)> {
     let tokens = Tokens::of(tree);
     (0..signed(tokens.len()))
         .filter_map(|i| read_at(&tokens, i).filter(|(.., next)| !is_write(&tokens, i, *next)))

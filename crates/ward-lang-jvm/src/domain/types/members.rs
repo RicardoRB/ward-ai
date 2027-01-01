@@ -4,7 +4,7 @@ use super::equality;
 use super::holds::{self, Declared};
 use super::jtype::{JType, STRING};
 use super::literals;
-use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS};
+use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS, Arity, Unresolved};
 use super::modifiers;
 use super::scope::{Exists, TypeScope};
 use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
@@ -113,12 +113,25 @@ pub(super) struct Member<'a> {
     pub body: Option<&'a SyntaxNode>,
 }
 
+/// What is known of a method or constructor whose signature did not resolve: what it is called and
+/// how many arguments it takes.
+pub(super) fn unresolved_of(member: &Member<'_>) -> Unresolved {
+    let core = member.node;
+    let name = if core.kind == "constructorDeclaration" { CONSTRUCTOR.to_owned() } else { name_of(core) };
+    let formals = formal_parameters(core);
+    let varargs = formals.last().is_some_and(|formal| has_token(formal, "..."));
+    let least = formals.len() - usize::from(varargs);
+    Unresolved { name, arity: Arity { least, most: (!varargs).then_some(formals.len()) } }
+}
+
 /// Reads the members of one type.
 pub(super) struct MemberReader<'a> {
     pub scope: &'a TypeScope,
     pub exists: Exists<'a>,
     pub owner: &'a str,
     pub kind: Kind,
+    /// Whether the type is `final`, so no subclass overrides a method of it.
+    pub final_type: bool,
 }
 
 impl MemberReader<'_> {
@@ -179,12 +192,15 @@ impl MemberReader<'_> {
         let node = entry.declaration;
         let core = unwrap(node)?;
         let params_of = if node.kind.starts_with("generic") { self.written(self.scope).type_params(node) } else { Vec::new() };
-        let inner = self.scope.with_type_params(&params_of);
+        let outer = self.scope.with_type_params(&params_of);
+        let admitting = modifiers::null_admitting(node, &outer);
+        let inner = outer.admitting_null(admitting);
         let reader = self.written(&inner);
         let constructor = core.kind == "constructorDeclaration";
         let formals = formal_parameters(core);
         let mut variables = Vec::new();
         let mut compatible_with = Vec::new();
+        let mut param_annotations = Vec::new();
         let mut varargs = false;
         for formal in formals {
             compatible_with.push(modifiers::compatible_with(&children(formal, "variableModifier"), &inner, self.exists));
@@ -192,6 +208,7 @@ impl MemberReader<'_> {
             varargs = has_token(formal, "...");
             let extra = dimensions(id) + usize::from(varargs);
             let ty = child(formal, "typeType").and_then(|written| reader.ty(written)).map(|found| JType::array_of(found, extra));
+            param_annotations.push(modifiers::parameter_annotations(formal, ty.as_ref(), &inner, self.exists));
             variables.push(Variable { name: name_of(id), ty });
         }
         let returns = if constructor {
@@ -213,7 +230,7 @@ impl MemberReader<'_> {
         if varargs {
             flags |= VARARGS;
         }
-        if closed(self.kind, flags) && body.is_some_and(always_throws) {
+        if (self.final_type || closed(self.kind, flags)) && body.is_some_and(always_throws) {
             flags |= NEVER_RETURNS;
         }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();
@@ -234,7 +251,6 @@ impl MemberReader<'_> {
             .and_then(|declared| holds::summary(&declared, returns.as_ref().filter(|_| !constructor)))
             .map(Arc::new);
         let method = types.zip(returns).map(|(params, returns)| JvmMethod {
-            hands_out_own: false,
             name,
             access: flags,
             type_params: params_of,
@@ -242,7 +258,7 @@ impl MemberReader<'_> {
             returns,
             thrown,
             annotations: modifiers::annotations(&mods, &inner, self.exists),
-            param_annotations: Vec::new(),
+            param_annotations,
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
             param_names,
@@ -289,7 +305,7 @@ impl MemberReader<'_> {
     /// The methods of the members and those the language adds.
     pub(super) fn methods(&self, members: &[Member<'_>], default_constructor: bool) -> Vec<JvmMethod> {
         let mut methods: Vec<JvmMethod> = members.iter().filter_map(|member| member.method.clone()).collect();
-        equality::read_bodies(members, &mut methods);
+        equality::read_bodies(members, &mut methods, self.exists);
         if default_constructor && methods.iter().all(|m| !m.is_constructor()) {
             methods.push(implicit(CONSTRUCTOR, 0, Vec::new(), JType::primitive("void")));
         }
@@ -306,7 +322,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { hands_out_own: false, name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None, holds: None }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new(), equals: None, holds: None }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

@@ -16,12 +16,15 @@ mod bounds;
 mod call_target;
 mod dependent;
 mod expressions;
+mod pointers;
 mod spelling;
 
 use call_target::target;
 use spelling::{is_library, path_of, type_ref};
 
 use super::imports::Imports;
+use super::large::{File as LeftFile, LeftOut};
+use super::lines::Lines;
 use super::{uninhabited, unsafe_ops};
 use ra_ap_hir::{self as hir, HasAttrs, HasVisibility, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, base_db::EditionedFileId, famous_defs::FamousDefs};
@@ -29,7 +32,6 @@ use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, SpanFacts, TypeMembers, TypeRef, UnitTypeFacts};
 
 /// How deep a macro expansion may sit inside another before the walk stops.
@@ -37,31 +39,46 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-/// `spelled_elsewhere` tells whether a file other than this one spells a name; `minimum` is the least Rust version the package supports.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelled_elsewhere: &dyn Fn(&str) -> bool, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+/// `project` is the file of each unit, the root files of the libraries and the bodies the database
+/// does not hold; `spelling` gives the
+/// files that spell a name; `manifests` say which Rust version and edition the file's package supports.
+pub(super) fn answer(db: &RootDatabase, project: (&BTreeMap<String, FileId>, &BTreeSet<FileId>, &LeftOut), path: &str, text: &str, spelling: &dyn Fn(&str) -> Vec<FileId>, manifests: &super::gate::msrv::Parsed) -> Option<BTreeMap<String, SpanFacts>> {
+    let (files, libs, left_out) = project;
     let file = files.get(path)?;
+    let has_as_chunks = super::gate::msrv::allows(manifests, path, super::gate::msrv::AS_CHUNKS_VERSION);
+    let captures = super::gate::msrv::captures(manifests, path);
+    // Before `sema`, which borrows it for as long as it lives.
+    let lines = Lines::new(text);
+    let spelled_elsewhere = |name: &str| spelling(name).iter().any(|other| other != file);
     hir::attach_db(db, || {
         let sema = Semantics::new(db);
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
+        if super::queries::left_out(&sema, db, tree.syntax()) {
+            return None;
+        }
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let root = krate.root_file(db);
-        let binary = files.iter().any(|(name, id)| *id == root && name.ends_with("main.rs"));
-        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, binary, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let binary = !libs.contains(&krate.root_file(db));
+        let own = left_out.file(*file);
+        let mut reader = Reader { sema: &sema, db, lines: &lines, file: editioned, iterator, binary, pointers: pointers::Pointers::new(spelling, left_out), left_out: own, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new(), captures };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator, spelled_elsewhere) {
+        for (key, notes) in super::usage::read(&sema, db, &lines, tree.syntax(), iterator, (&spelled_elsewhere, own)) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
-        for (key, notes) in super::liveness::read(&sema, db, text, tree.syntax()) {
+        for (key, notes) in super::liveness::read(&sema, db, &lines, tree.syntax()) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
-        for (key, notes) in super::gate::read(&sema, db, text, tree.syntax(), minimum) {
+        for (key, notes) in super::gate::read(&sema, db, &lines, tree.syntax(), has_as_chunks) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
         reader.drop_tainted();
         reader.drop_dependent();
+        super::tested::drop_left_out(&sema, tree.syntax(), &lines, &mut reader.facts);
+        if let Some(bodies) = own {
+            bodies.drop_facts(&lines, &mut reader.facts);
+        }
         Some(reader.facts)
     })
 }
@@ -69,11 +86,14 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
 struct Reader<'a> {
     sema: &'a Semantics<'a, RootDatabase>,
     db: &'a RootDatabase,
-    text: &'a str,
+    lines: &'a Lines<'a>,
     file: EditionedFileId,
     iterator: Option<hir::Trait>,
     /// Whether the crate is a binary, whose items nothing outside it can name.
     binary: bool,
+    pointers: pointers::Pointers<'a>,
+    /// The bodies of the file that the database does not hold.
+    left_out: Option<&'a LeftFile>,
     imports: Imports,
     facts: BTreeMap<String, SpanFacts>,
     /// The body each fact was read in, by where the body starts and ends.
@@ -84,6 +104,8 @@ struct Reader<'a> {
     tainted: BTreeSet<Body>,
     /// The patterns that bind names of a type that does not resolve, by body: only what depends on them is dropped.
     narrow: BTreeMap<Body, Vec<SyntaxNode>>,
+    /// The format macros of the file that may capture their arguments inline.
+    captures: super::gate::msrv::Captures,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -112,6 +134,9 @@ impl Reader<'_> {
         }
         if depth == 0 {
             self.captured_paths(call, node);
+        }
+        if let Some(path) = super::gate::capturing_macro(self.sema, self.db, call, self.captures) {
+            self.annotate(path.syntax(), super::gate::INLINE_CAPTURES);
         }
         let Some(expanded) = self.sema.expand_macro_call(call) else { return };
         if asm::nomem_with_pointer(self.sema, &expanded.value) {
@@ -188,7 +213,7 @@ impl Reader<'_> {
     fn free_key(&self, node: &SyntaxNode) -> Option<String> {
         let original = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file)?;
         let range = original.range;
-        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok()?;
+        let span = self.lines.span(usize::from(range.start())..usize::from(range.end())).ok()?;
         let key = UnitTypeFacts::key(&span);
         (!self.facts.contains_key(&key)).then_some(key)
     }
@@ -206,7 +231,7 @@ impl Reader<'_> {
     /// node's own; none for an item an expansion spells.
     fn put_range(&mut self, owner: &SyntaxNode, range: TextRange, facts: SpanFacts) {
         let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
-        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok();
+        let span = self.lines.span(usize::from(range.start())..usize::from(range.end())).ok();
         if let Some(span) = span.filter(|_| in_file) {
             self.facts.entry(UnitTypeFacts::key(&span)).or_insert(facts);
         }
@@ -228,8 +253,8 @@ impl Reader<'_> {
     /// The function a call reaches, or the constructor a path names.
     fn reached(&self, expr: &ast::Expr, facts: &mut SpanFacts) {
         match expr {
-            ast::Expr::CallExpr(call) => facts.call = self.called(call),
-            ast::Expr::MethodCallExpr(call) => facts.call = self.sema.resolve_method_call(call).map(|function| target(self.db, function, false)),
+            ast::Expr::CallExpr(call) => facts.call = self.called(call).map(Box::new),
+            ast::Expr::MethodCallExpr(call) => facts.call = self.sema.resolve_method_call(call).map(|function| target(self.db, function, false)).map(Box::new),
             ast::Expr::PathExpr(path) => facts.annotations.extend(self.tuple_variant(path)),
             _ => {}
         }
@@ -269,7 +294,7 @@ impl Reader<'_> {
     fn annotate(&mut self, node: &SyntaxNode, note: &str) {
         let Some(original) = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file) else { return };
         let range = original.range;
-        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        let Ok(span) = self.lines.span(usize::from(range.start())..usize::from(range.end())) else { return };
         self.facts.entry(UnitTypeFacts::key(&span)).or_default().annotations.push(note.to_owned());
     }
 

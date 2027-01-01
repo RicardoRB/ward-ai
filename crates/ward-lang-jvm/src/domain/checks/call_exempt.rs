@@ -1,14 +1,16 @@
 //! The shapes of a call that meet the criteria of a rule and are still proven harmless. A rule
 //! names its shape with the `exempt` key.
 use super::buffer_bounds::{TYPE_DECLARATIONS, accounted_array};
+use super::closed_type::cannot_be_subclassed;
 use super::compared_charset::harmless_default_charset;
-use super::computed_charset::computed_charset_name;
+use super::computed_charset::{computed_charset_name, constant_argument};
 use super::conditional_trace::conditional_trace;
 use super::date_boundary::date_boundary;
 use super::discards::run_for_its_work;
 use super::locale_overload::locale_overload_delegate;
 use super::support::descendants;
 use super::trusted_stream::trusted_stream;
+use super::unused_on_purpose::unused_on_purpose;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::Visit;
@@ -39,6 +41,18 @@ pub enum Exempt {
     ComputedCharsetName,
     /// Deserialization from the stream of a `readObject` or `readExternal` hook or of bytes serialized here.
     TrustedStream,
+    /// A call in a type that can have no subclass.
+    ClosedType,
+    /// `super.run()` in a `run` method, which is the running thread's own work.
+    SuperRun,
+    /// A call on what a `ThreadLocal` hands out, which only one thread holds.
+    ThreadConfined,
+    /// A result that programs a mock, belongs to a call expected to throw, or has no value.
+    UnusedOnPurpose,
+    /// A call whose only argument is a constant.
+    ConstantArgument,
+    /// A call in a `finally` block.
+    InFinally,
 }
 
 impl Exempt {
@@ -55,6 +69,12 @@ impl Exempt {
             "locale-overload" => Some(Self::LocaleOverload),
             "computed-charset-name" => Some(Self::ComputedCharsetName),
             "trusted-stream" => Some(Self::TrustedStream),
+            "closed-type" => Some(Self::ClosedType),
+            "super-run" => Some(Self::SuperRun),
+            "thread-confined" => Some(Self::ThreadConfined),
+            "unused-on-purpose" => Some(Self::UnusedOnPurpose),
+            "constant-argument" => Some(Self::ConstantArgument),
+            "in-finally" => Some(Self::InFinally),
             _ => None,
         }
     }
@@ -68,13 +88,20 @@ impl Exempt {
                     .extend(TYPE_DECLARATIONS.map(str::to_owned));
                 need.facts.insert(FactKind::Members);
             }
-            Self::ComputedCharsetName | Self::HarmlessDefaultCharset => {
+            Self::ComputedCharsetName
+            | Self::HarmlessDefaultCharset
+            | Self::ConstantArgument => {
                 need.facts.insert(FactKind::Constant);
             }
             Self::Nothing
             | Self::DeliberateDiscard
             | Self::ConditionalTrace
-            | Self::DateBoundary => {}
+            | Self::DateBoundary
+            | Self::ClosedType
+            | Self::SuperRun
+            | Self::ThreadConfined
+            | Self::UnusedOnPurpose
+            | Self::InFinally => {}
         }
         need
     }
@@ -84,6 +111,7 @@ impl Exempt {
     pub fn covers(self, visit: &Visit, types: &UnitTypeFacts) -> bool {
         match self {
             Self::Nothing => false,
+            Self::InFinally => visit.ancestors.iter().any(|node| node.kind == "finallyBlock"),
             Self::AccountedArray => accounted_array(visit, types),
             Self::DeliberateDiscard => types.call_target(&visit.node.span).is_some_and(run_for_its_work),
             Self::ConditionalTrace => conditional_trace(visit),
@@ -92,8 +120,62 @@ impl Exempt {
             Self::LocaleOverload => locale_overload_delegate(visit, types),
             Self::ComputedCharsetName => computed_charset_name(visit, types),
             Self::TrustedStream => trusted_stream(visit, types),
+            Self::ClosedType => constructed_type_is_closed(visit),
+            Self::SuperRun => super_run(visit),
+            Self::ThreadConfined => thread_confined(visit, types),
+            Self::UnusedOnPurpose => unused_on_purpose(visit, types),
+            Self::ConstantArgument => constant_argument(visit, types),
         }
     }
+}
+
+/// Whether the type under construction around the call, or else the type that holds it, can have
+/// no subclass. An anonymous class inside a constructor does not finish that constructor.
+fn constructed_type_is_closed(visit: &Visit) -> bool {
+    let constructor = visit.ancestors.iter().rposition(|node| node.kind == "constructorDeclaration");
+    cannot_be_subclassed(&visit.ancestors[..constructor.unwrap_or(visit.ancestors.len())])
+}
+
+/// Whether the call is `super.run()` written in a method named `run` that takes nothing.
+fn super_run(visit: &Visit) -> bool {
+    let on_super = visit
+        .node
+        .children
+        .first()
+        .is_some_and(|receiver| ward_analysis_engine::domain::check::text(receiver) == "super");
+    on_super
+        && visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|node| node.kind == "methodDeclaration")
+            .is_some_and(|method| {
+                method.children.iter().any(|c| c.kind == "identifier" && ward_analysis_engine::domain::check::text(c) == "run")
+                    && method.children.iter().any(|c| c.kind == "formalParameters" && c.children.len() == 2)
+            })
+}
+
+/// Whether the receiver of the call is what a `ThreadLocal` of this file returns, one that makes
+/// a new object for each thread and is never set to another.
+fn thread_confined(visit: &Visit, types: &UnitTypeFacts) -> bool {
+    let Some(receiver) = visit.node.children.first() else {
+        return false;
+    };
+    let from_thread_local = types
+        .call_target(&receiver.span)
+        .and_then(|source| source.declaring_type.as_ref())
+        .is_some_and(|owner| owner.name == "java.lang.ThreadLocal");
+    let holder = receiver.children.first().map(written).unwrap_or_default();
+    let name = holder.rsplit('.').next().unwrap_or_default();
+    from_thread_local
+        && visit
+            .ancestors
+            .first()
+            .is_some_and(|root| super::per_thread::per_thread(root, name))
+}
+
+fn written(node: &SyntaxNode) -> String {
+    ward_analysis_engine::domain::check::text(node)
 }
 
 /// The argument expressions of a method call or of a `new` expression, in order.

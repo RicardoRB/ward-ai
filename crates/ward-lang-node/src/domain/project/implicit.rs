@@ -10,7 +10,7 @@
 
 use super::commands::packages_of;
 use super::config_text::{QUOTED, add_angular, add_mdx, add_packages, add_stylesheet, add_tsconfig, add_tsconfig_types, all_matches, gate_commands};
-use super::manifests::{Manifest, binary_providers, directory_of, names, scripts};
+use super::manifests::{Manifest, binary_providers, command_lines, directory_of, names};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::domain::rule::ProjectFiles;
 
@@ -159,8 +159,8 @@ pub fn implied(
         }
     }
     let providers = binary_providers(installed);
-    for script in scripts(&owner.manifest) {
-        implied.extend(packages_of(script, &providers));
+    for line in command_lines(&owner.manifest) {
+        implied.extend(packages_of(&line, &providers));
     }
     gate_commands_of(&owner.directory, files, &providers, &mut implied);
     implied

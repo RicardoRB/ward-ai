@@ -51,6 +51,7 @@ message = "skip_while followed by next is the first element that fails the test;
 
 [[rules]]
 id = "ward:rust/filter-map-next"
+min-target-version = "1.30"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
@@ -210,7 +211,7 @@ severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-iter-count"
 kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #iter|iter_mut|into_iter '(' ')') '.' #count '(' ')')",

@@ -637,15 +637,15 @@ ward:javascript/new-cap | fastify/test/router-options.test.js:1121 | tp | Fastif
 ward:javascript/new-cap | fastify/test/schema-special-usage.test.js:374 | tp | Fastify is a factory imported under a capitalized name and called without new, which is the capitalized-call shape the rule reports
 ward:javascript/new-cap | fastify/test/schema-validation.test.js:1600 | tp | Fastify is a factory imported under a capitalized name and called without new, which is the capitalized-call shape the rule reports
 ward:javascript/new-cap | fastify/test/web-api.test.js:281 | tp | Fastify is a factory imported under a capitalized name and called without new, which is the capitalized-call shape the rule reports
-ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:120 | fp | GitHub requests are sequential on purpose, a sleep between them keeps under the rate limit
-ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:124 | fp | this await is the pacing delay itself, it only works inside the loop
 ward:javascript/no-await-in-loop | fastify/test/content-parser.test.js:410 | tp | each iteration injects an independent request and awaits it, the requests could be started together
 ward:javascript/no-await-in-loop | fastify/test/custom-parser.3.test.js:206 | tp | each iteration fetches an independent case and awaits the body in sequence, could be gathered
 ward:javascript/no-await-in-loop | fastify/test/custom-parser.4.test.js:37 | tp | each iteration injects an independent request and awaits it, the requests could be started together
+ward:javascript/no-await-in-loop | fastify/test/decorator.test.js:127 | tp | each endpoint is fetched and checked on its own, so the two requests could run together
 ward:javascript/no-await-in-loop | fastify/test/decorator.test.js:130 | tp | independent fetches per path with the body awaited one at a time, could run together
-ward:javascript/no-await-in-loop | fastify/test/http2/plain.test.js:120 | fp | node:test subtests are awaited one by one by design, each opens and closes its own server
 ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:105 | tp | one independent fetch per resolved localhost address awaited in sequence, could be gathered
+ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:127 | tp | one independent fetch per resolved localhost address awaited in sequence, could be gathered
 ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:133 | tp | one independent fetch per resolved localhost address awaited in sequence, could be gathered
+ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:99 | tp | one independent fetch per resolved localhost address awaited in sequence, could be gathered
 ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:50 | fp | the handler asserts against a shared currentMethod updated each iteration, so the requests must be sequential
 ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:53 | fp | the handler asserts against a shared currentMethod updated each iteration, so the requests must be sequential
 ward:javascript/no-await-in-loop | fastify/test/router-compile.test.js:207 | tp | independent inject per HTTP method awaited in sequence, no shared state between requests
@@ -1361,15 +1361,6 @@ ward:javascript/radix | fastify/test/internals/request-validate.test.js:1348 | t
 ward:javascript/radix | fastify/test/internals/request-validate.test.js:587 | tp | `parseInt(params.id)` with no radix
 ward:javascript/radix | fastify/test/internals/request-validate.test.js:636 | tp | `parseInt(params.id)` with no radix
 ward:javascript/radix | fastify/test/internals/request-validate.test.js:686 | tp | `parseInt(params.id)` with no radix
-ward:javascript/require-array-sort-compare | express/test/app.router.js:308 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:324 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:340 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:356 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:372 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:388 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | express/test/app.router.js:412 | fp | `Object.keys(req.params)` is an array of strings, the default sort already orders strings and that is what the test wants; the rule's claim is about non-string elements
-ward:javascript/require-array-sort-compare | fastify/test/listen.4.test.js:154 | fp | the array holds JSON.stringify strings, default string order is the intent
-ward:javascript/require-array-sort-compare | fastify/test/listen.4.test.js:159 | fp | the array holds JSON.stringify strings, default string order is the intent
 ward:javascript/require-await | fastify/test/async-await.test.js:509 | tp | async handler only throws, no `await`
 ward:javascript/require-await | fastify/test/async-await.test.js:542 | tp | async error handler asserts and throws, no `await`
 ward:javascript/require-await | fastify/test/content-parser.test.js:479 | tp | async handler just returns 'ok', no `await`
@@ -1632,11 +1623,11 @@ ward:javascript/use-top-level-regex | express/test/res.jsonp.js:127 | tp | regex
 ward:javascript/use-top-level-regex | express/test/res.jsonp.js:268 | tp | regex literal written inside a function body, not hoisted: .expect(200, /foo\({"\\u0026":"\\u2028\\u003cscript\\u003e\\u2029"}\)/
 ward:javascript/use-top-level-regex | express/test/res.jsonp.js:74 | tp | regex literal written inside a function body, not hoisted: .expect(200, /callbacks\[123\]\(\{"count":1\}\);/, done);
 ward:javascript/use-top-level-regex | fastify/test/constrained-routes.test.js:412 | tp | regex literal written inside a function body, not hoisted: /^Error: There already exists a custom constraint with the name secret
+ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:202 | tp | a regex literal with no g or y flag is written inside the test function and could be a module constant
 ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:348 | tp | regex literal written inside a function body, not hoisted: t.assert.ok(contentTypeParser.remove(/^text\/*/))
 ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:350 | tp | regex literal written inside a function body, not hoisted: t.assert.ok(!contentTypeParser.parserRegExpList.find(parser => parser.
 ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:561 | tp | regex literal written inside a function body, not hoisted: fastify.addContentTypeParser(/application\/json; charset="utf8"/, func
 ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:58 | tp | regex literal written inside a function body, not hoisted: fastify.addContentTypeParser(/^image\/.*/, first)
-ward:javascript/use-top-level-regex | fastify/test/content-parser.test.js:584 | tp | regex literal written inside a function body, not hoisted: fastify.addContentTypeParser(/^application\/.+\+xml$/g, { parseAs: 'st
 ward:javascript/use-top-level-regex | fastify/test/pretty-print.test.js:245 | tp | regex literal written inside a function body, not hoisted: t.assert.match(tree, /foo/)
 ward:javascript/use-top-level-regex | fastify/test/request-header-host.test.js:334 | tp | regex literal written inside a function body, not hoisted: /^HTTP\/1.1 200 OK/
 ward:javascript/use-valid-test-title | express/test/app.locals.js:16 | tp | test title ends with a space: it('should contain app settings ', function () {
@@ -1831,3 +1822,23 @@ ward:javascript/commented-out-code | fastify/test/hooks-async.test.js:674 | tp |
 ward:javascript/commented-out-code | fastify/test/hooks.test.js:1753 | tp | two consecutive comment lines are disabled statements (stream.pipe(res), res.once('finish', done)) left inside the hook
 ward:javascript/commented-out-code | fastify/test/schema-serialization.test.js:1137 | tp | a commented-out t.assert.deepStrictEqual(...) call, a disabled assertion
 ward:javascript/swallowed-rejection | fastify/test/internals/reply.test.js:32 | un | the catch returns undefined on purpose so a non-JSON body gives body undefined in a test helper; true by the letter, of no consequence
+ward:javascript/duplicate-code | fastify/test/404s.test.js:754 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/decorator.test.js:1046 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/decorator.test.js:910 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/diagnostics-channel/sync-delay-request.test.js:1 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/encapsulated-error-handler.test.js:14 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/fluent-schema.test.js:178 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/helper.js:428 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks-async.test.js:393 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks-async.test.js:436 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/hooks.test.js:318 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/http-methods/mkcalendar.test.js:49 | fp | the repeated lines are markup of a response body written out in a string, which the format repeats
+ward:javascript/duplicate-code | fastify/test/internals/reply.test.js:1583 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/internals/request-validate.test.js:530 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/internals/request.test.js:132 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/request-header-host.test.js:96 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/route-prefix.test.js:530 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/route-prefix.test.js:767 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/router-options.test.js:996 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/skip-reply-send.test.js:252 | tp | the same statements are written again in the project and could be shared
+ward:javascript/duplicate-code | fastify/test/versioned-routes.test.js:185 | tp | the same statements are written again in the project and could be shared

@@ -105,13 +105,8 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["if_stmt"]
-shape = [
-  "(if_stmt 'if' (comparison $x 'in' $s@chain) ':' (| (block NEWLINE INDENT (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE) DEDENT) (block (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE))))",
-]
-certainty = "low"
-message = "the membership test before remove can be replaced by discard when the collection is a set"
+check = "check-and-remove-from-set"
+message = "the membership test before remove can be replaced by discard"
 '''
 
 [[rules]]
@@ -141,14 +136,9 @@ capability = "SYNTAX"
 severity = "error"
 category = "performance"
 presets = []
+max-target-version = "3.10"
 body = '''
-check = "forbidden-node"
-kinds = ["try_stmt"]
-shape = [
-  "(try_stmt .. (except_clause ..) ..)",
-  "(try_stmt .. 'except' ':' ..)",
-]
-inside = ["for_stmt", "while_stmt"]
+check = "python-try-except-in-loop"
 message = "the try statement is set up on each iteration of the loop; move it outside the loop when the loop can stop at the first error"
 '''
 
@@ -266,19 +256,7 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["lambdef"]
-shape = [
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '(' $a@chain ')')))",
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' $a@chain ')')))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
-]
-not-shape = [
-  "(lambdef 'lambda' $a@chain ':' (atom_expr $a@chain ..))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $a@chain ..))",
-  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $b@chain ..))",
-]
+check = "unnecessary-lambda"
 message = "the lambda only passes its arguments on to another callable; use the callable itself"
 '''
 

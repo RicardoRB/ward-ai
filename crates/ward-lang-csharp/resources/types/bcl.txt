@@ -971,6 +971,8 @@ T System.Collections.Generic.Dictionary<TKey,TValue> class open : System.Object,
   m TryAdd(TKey, TValue) -> bool [since=3]
   m TryGetAlternateLookup<TAlternateKey>(out System.Collections.Generic.Dictionary<TKey,TValue>.AlternateLookup<TAlternateKey>) -> bool [since=9]
   m TryGetValue(TKey, out TValue) -> bool
+T System.Collections.ObjectModel.Collection<T> class : System.Object, System.Collections.Generic.IList<T>, System.Collections.Generic.ICollection<T>, System.Collections.Generic.IEnumerable<T>, System.Collections.IList, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.Generic.IReadOnlyList<T>, System.Collections.Generic.IReadOnlyCollection<T>
+T System.Collections.ObjectModel.ObservableCollection<T> class open : System.Collections.ObjectModel.Collection<T>, System.Collections.Generic.IList<T>, System.Collections.Generic.ICollection<T>, System.Collections.Generic.IEnumerable<T>, System.Collections.IList, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.Generic.IReadOnlyList<T>, System.Collections.Generic.IReadOnlyCollection<T>
 T System.Collections.Generic.HashSet<T> class open : System.Object, System.Collections.Generic.ISet<T>
   c ()
   c (System.Collections.Generic.IEnumerable<T>)

@@ -209,15 +209,15 @@ severity = "WARNING"
 category = "naming"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-inherited-name"
 kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "interfaceDeclaration", "enumDeclaration", "propertyMemberDeclaration"]
 shape = [
-  '(variableDeclaration (identifierOrKeyWord (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
-  '(functionDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(classDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(interfaceDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(enumDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/))) ..)',
+  '(variableDeclaration (identifierOrKeyWord (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
+  '(functionDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(classDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(interfaceDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(enumDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/))) ..)',
 ]
 message = "a name holds a run of five or more capital letters; write an abbreviation as a word, such as parseHtml"
 '''
@@ -230,14 +230,14 @@ severity = "WARNING"
 category = "naming"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-inherited-name"
 kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "fieldDefinition", "methodDefinition"]
 shape = [
-  '(variableDeclaration (assignable (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
-  '(functionDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(classDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
-  '(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
-  '(methodDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
+  '(variableDeclaration (assignable (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
+  '(functionDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(classDeclaration .. (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
+  '(methodDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![_$]*[A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
 ]
 message = "a name holds a run of five or more capital letters; write an abbreviation as a word, such as parseHtml"
 '''

@@ -122,3 +122,55 @@ class Bean {
     loaded = "y";
   }
 }
+
+@NullMarked
+class Screen extends android.app.Activity {
+  private String title;
+  private String body;
+
+  @Override
+  protected void onCreate(android.os.Bundle state) {
+    title = "";
+    bind();
+  }
+
+  private void bind() {
+    body = "";
+  }
+}
+
+@NullMarked
+class Generator extends javax.annotation.processing.AbstractProcessor {
+  private String options;
+
+  @Override
+  public void init(javax.annotation.processing.ProcessingEnvironment environment) {
+    options = "";
+  }
+}
+
+@NullMarked
+class Stage extends org.apache.flink.api.common.functions.AbstractRichFunction {
+  private String state;
+
+  @Override
+  public void open(org.apache.flink.configuration.Configuration configuration) {
+    state = "";
+  }
+}
+
+@NullMarked
+class Component {
+  private String sink;
+  private String source;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  void setSink(String value) {
+    sink = value;
+  }
+
+  @javax.inject.Inject
+  void setSource(String value) {
+    source = value;
+  }
+}

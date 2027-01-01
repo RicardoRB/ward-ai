@@ -22,6 +22,9 @@ pub(super) struct B<'s, 'a> {
     pub(super) toks: Vec<Lexeme>,
     hidden: Vec<Hidden>,
     placed: RefCell<Vec<bool>>,
+    /// The bytes that the parser of macro arguments was given to read.
+    #[cfg(test)]
+    pub(super) handed_to_parser: std::cell::Cell<usize>,
 }
 
 /// The children of `n` without comments.
@@ -86,7 +89,14 @@ impl<'s, 'a> B<'s, 'a> {
 
     fn with(src: &'s Src<'a>, toks: Vec<Lexeme>, hidden: Vec<Hidden>) -> Self {
         let placed = RefCell::new(vec![false; hidden.len()]);
-        Self { src, toks, hidden, placed }
+        Self {
+            src,
+            toks,
+            hidden,
+            placed,
+            #[cfg(test)]
+            handed_to_parser: std::cell::Cell::default(),
+        }
     }
 
     fn attribute_of(&self, root: Node) -> Option<J> {

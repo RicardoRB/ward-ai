@@ -119,6 +119,26 @@ pub trait UpdateCheckCache {
     fn write(&self, check: &CachedCheck);
 }
 
+/// How the running binary was installed, which decides the command that updates it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Installation {
+    /// `install.sh`, and any installation Ward does not recognize outside Windows.
+    UnixScript,
+    /// `install.ps1`, and any installation Ward does not recognize on Windows.
+    WindowsScript,
+    Homebrew,
+    Scoop,
+    /// A `.deb` package of the architecture, as release assets name it.
+    Deb(&'static str),
+    /// An `.rpm` package of the architecture, as release assets name it.
+    Rpm(&'static str),
+}
+
+/// Finds out how the running binary was installed.
+pub trait InstallationInspection {
+    fn installation(&self) -> Installation;
+}
+
 pub const MINIMUM_JDK: u32 = 8;
 pub const MAXIMUM_JDK: u32 = 25;
 const MINIMUM_NODE: u32 = 22;

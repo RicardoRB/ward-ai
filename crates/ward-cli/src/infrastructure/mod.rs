@@ -9,6 +9,7 @@ pub mod config;
 pub mod format;
 pub mod hotspots;
 pub mod init;
+pub mod installation;
 pub mod learning;
 pub mod openapi;
 pub mod process;

@@ -57,7 +57,7 @@ impl Accesses {
         [AccessKind::Write, AccessKind::Read]
             .into_iter()
             .map(|kind| VariableAccess {
-                name: name.to_owned(),
+                name: name.into(),
                 kind,
                 span: at,
                 declaration,
@@ -65,11 +65,29 @@ impl Accesses {
             .collect()
     }
 
+    /// The clean write of a `name` that is one of a few literals. None when the variable is
+    /// assigned besides its declaration: a nested body may do so at any time.
+    pub(super) fn fixed_clean(&self, name: &str, within: Span, at: Span) -> Vec<VariableAccess> {
+        let found = self.clean(name, within, at);
+        if found.first().is_some_and(|access| self.reassigned(access)) {
+            return Vec::new();
+        }
+        found
+    }
+
+    fn reassigned(&self, access: &VariableAccess) -> bool {
+        self.scopes.references().iter().any(|reference| {
+            reference.access == ReferenceAccess::Write
+                && reference.span != access.declaration
+                && reference.resolved.as_ref().is_some_and(|binding| binding.declaration == access.declaration)
+        })
+    }
+
     fn keyed(&self, reference: &NameReference) -> Option<(usize, VariableAccess)> {
         let binding = reference.resolved.as_ref()?;
         let write = reference.access == ReferenceAccess::Write;
         let access = VariableAccess {
-            name: reference.name.clone(),
+            name: reference.name.clone().into(),
             kind: if write { AccessKind::Write } else { AccessKind::Read },
             span: reference.span,
             declaration: binding.declaration,
@@ -140,7 +158,7 @@ pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableA
         .into_iter()
         .filter(|binding| binding.kind == BindingKind::Parameter && contains(parameters, binding.declaration))
         .map(|binding| VariableAccess {
-            name: binding.name.clone(),
+            name: binding.name.clone().into(),
             kind: AccessKind::Parameter,
             span: binding.declaration,
             declaration: binding.declaration,
@@ -151,7 +169,7 @@ pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableA
 /// The write of a catch clause's parameter.
 pub(super) fn catch_parameter(name: &SyntaxNode) -> VariableAccess {
     VariableAccess {
-        name: text(name),
+        name: text(name).into(),
         kind: AccessKind::Write,
         span: name.span,
         declaration: name.span,

@@ -1,6 +1,7 @@
 //! Creates one gate per configured check: command gates here, in-process gates through a port.
 
 use crate::application::command_gate::CommandQualityGate;
+use crate::domain::partial::Focus;
 use crate::domain::config::{GateConfiguration, WardConfiguration, WardError};
 use crate::application::member_checks;
 use crate::domain::finding::GateFindings;
@@ -20,8 +21,8 @@ pub trait GatePreflight {
 /// The gates that run inside Ward (`ward`, `ward-format`, `secrets` and the other native types).
 /// The rule engine, the Python checks and the formatter plug in behind this port.
 pub trait NativeGates {
-    /// The gate of `check`, narrowed to the root-relative `focus` paths when it is not empty.
-    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate>;
+    /// The gate of `check`, narrowed as `focus` says.
+    fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate>;
 }
 
 /// Types that Ward runs itself, whatever the command says.
@@ -128,15 +129,15 @@ impl GateFactory {
     }
 
     /// One gate per configured check, in declaration order; a disabled check becomes a skipped
-    /// gate. `focus` names the paths of an in-process gate, by check name.
-    pub fn create(&self, configuration: &WardConfiguration, focus: &[(String, Vec<String>)]) -> Vec<Box<dyn QualityGate>> {
+    /// gate. `focus` says how an in-process gate narrows, by check name.
+    pub fn create(&self, configuration: &WardConfiguration, focus: &[(String, Focus)]) -> Vec<Box<dyn QualityGate>> {
         configuration.checks.iter().map(|check| self.typed(check, focus)).collect()
     }
 
-    fn typed(&self, check: &GateConfiguration, focus: &[(String, Vec<String>)]) -> Box<dyn QualityGate> {
+    fn typed(&self, check: &GateConfiguration, focus: &[(String, Focus)]) -> Box<dyn QualityGate> {
         let inner: Box<dyn QualityGate> = if check.enabled {
-            let paths = focus.iter().find(|(name, _)| *name == check.name).map(|(_, paths)| paths.as_slice());
-            let gate = self.gate(check, paths.unwrap_or(&[]));
+            let narrowed = focus.iter().find(|(name, _)| *name == check.name).map(|(_, narrowed)| narrowed);
+            let gate = self.gate(check, narrowed.unwrap_or(&Focus::Project));
             match &check.directory {
                 Some(directory) => Box::new(InDirectory { directory: directory.clone(), inner: gate }),
                 None => gate,
@@ -147,7 +148,7 @@ impl GateFactory {
         Box::new(TypedQualityGate::new(&check.gate_type, inner))
     }
 
-    fn gate(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+    fn gate(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
         if is_native(check) {
             return self.native.create(check, focus);
         }
@@ -185,8 +186,8 @@ mod tests {
     struct Native;
 
     impl NativeGates for Native {
-        fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
-            let summary = format!("native {} {}", check.name, focus.join(","));
+        fn create(&self, check: &GateConfiguration, focus: &Focus) -> Box<dyn QualityGate> {
+            let summary = format!("native {} {}", check.name, focus.paths().join(","));
             Box::new(SkippedQualityGate::new(&check.name, &summary))
         }
     }
@@ -243,7 +244,7 @@ mod tests {
     struct Reporting;
 
     impl NativeGates for Reporting {
-        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+        fn create(&self, check: &GateConfiguration, _: &Focus) -> Box<dyn QualityGate> {
             struct Gate(String);
             impl QualityGate for Gate {
                 fn name(&self) -> &str {
@@ -291,7 +292,7 @@ mod tests {
             max_findings: 50,
             cache: Default::default(),
         };
-        let focus = vec![("fmt".to_owned(), vec!["a.py".to_owned()])];
+        let focus = vec![("fmt".to_owned(), Focus::Analyse(vec!["a.py".to_owned()]))];
         let results: Vec<GateResult> = factory.create(&configuration, &focus).iter().map(|g| g.execute(&project())).collect();
         assert_eq!(results.iter().map(|r| r.status).collect::<Vec<_>>(), [GateStatus::Passed, GateStatus::Skipped, GateStatus::Skipped]);
         assert_eq!(results.iter().map(|r| r.gate_type.as_str()).collect::<Vec<_>>(), ["pytest", "pytest", "ward-format"]);

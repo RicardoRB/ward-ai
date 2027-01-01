@@ -5,4 +5,17 @@ module
     function describe @3:19
     function @3:5
       block @3:40
+  class @5:1 open
+    class Badge @6:11
+    function describe @9:19
+    class @6:5 open
+      function layoutSubviews @7:23
+      function @7:9
+        block @7:40
+    function @9:5
+      block @9:40
+  class @11:1 open
+    function layoutSubviews @12:19
+    function @12:5
+      block @12:36
 references

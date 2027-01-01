@@ -93,7 +93,7 @@ fn parameter_names(function: &SyntaxNode) -> HashSet<String> {
     Parameters::of(function, &[], &Default::default())
         .accesses
         .into_iter()
-        .map(|access| access.name)
+        .map(|access| access.name.into())
         .collect()
 }
 

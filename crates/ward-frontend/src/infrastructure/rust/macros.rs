@@ -4,7 +4,7 @@
 use super::builder::{B, named};
 use super::readable::arguments;
 use crate::infrastructure::java::node::{J, UNPLACED, r};
-use tree_sitter::{Node, Parser};
+use tree_sitter::{Node, Parser, Point, Range, Tree};
 
 /// The tokens of `macro_rules! name` before the opening delimiter of the definition.
 const MACRO_RULES_HEAD: usize = 3;
@@ -193,19 +193,8 @@ impl B<'_, '_> {
             return None;
         }
         let _ = n;
-        let mut text = String::with_capacity(self.src.text.len() + 2);
-        text.push_str(WRAP);
-        text.push_str(&" ".repeat(open - WRAP.len()));
-        text.push('[');
-        text.push_str(&self.src.text[open + 1..close]);
-        text.push(']');
-        text.push_str(";}");
-        let text = arguments(text);
-        let mut parser = Parser::new();
-        parser
-            .set_language(&tree_sitter_rust::LANGUAGE.into())
-            .ok()?;
-        let tree = parser.parse(&text, None)?;
+        let text = arguments(format!("[{}];}}", &self.src.text[open + 1..close]));
+        let tree = self.parse_in_place(&text, open)?;
         if tree.root_node().has_error() {
             return None;
         }
@@ -218,6 +207,24 @@ impl B<'_, '_> {
         out.extend(self.macro_arguments(array));
         out.push(self.tok_at(close));
         Some(out)
+    }
+
+    /// The tree of `fn f(){` followed by `text`, which stands at byte `at` of the file. Only these
+    /// two parts are read, so a call costs as much as its arguments, and the nodes have the
+    /// offsets of the file. They are on the first line, as if only blanks stood before them.
+    fn parse_in_place(&self, text: &str, at: usize) -> Option<Tree> {
+        let ranges = [placed(WRAP, 0), placed(text, at)];
+        #[cfg(test)]
+        self.handed_to_parser.set(self.handed_to_parser.get() + ranges.iter().map(|range| range.end_byte - range.start_byte).sum::<usize>());
+        let mut parser = Parser::new();
+        parser.set_language(&tree_sitter_rust::LANGUAGE.into()).ok()?;
+        parser.set_included_ranges(&ranges).ok()?;
+        // the lexer goes from one range to the next and reads nothing between them
+        let mut read = |offset: usize, _: Point| -> &[u8] {
+            let (part, start) = if offset < WRAP.len() { (WRAP, 0) } else { (text, at) };
+            offset.checked_sub(start).and_then(|from| part.as_bytes().get(from..)).unwrap_or_default()
+        };
+        parser.parse_with_options(&mut read, None, None)
     }
 
     /// The children of `macroArguments`: expressions, named arguments, `,` and `;`.
@@ -247,6 +254,18 @@ impl B<'_, '_> {
 
     fn named_argument(&self, c: Node) -> bool {
         c.child_by_field_name("left").is_some_and(|l| l.kind() == "identifier")
+    }
+}
+
+/// The range that `text` takes at byte and column `at` of the first line.
+fn placed(text: &str, at: usize) -> Range {
+    let lines = text.bytes().filter(|byte| *byte == b'\n').count();
+    let column = text.rfind('\n').map_or(at + text.len(), |newline| text.len() - newline - 1);
+    Range {
+        start_byte: at,
+        end_byte: at + text.len(),
+        start_point: Point { row: 0, column: at },
+        end_point: Point { row: lines, column },
     }
 }
 
@@ -369,5 +388,19 @@ impl B<'_, '_> {
             J::R("macroRepOp", mut kids) => kids.remove(0),
             other => other,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::frontend::RustFrontend;
+
+    #[test]
+    fn what_the_macro_parser_reads_grows_with_the_arguments_and_not_with_the_file() {
+        let source = |calls: usize| format!("fn f() {{\n{}}}\n", "    println!(\"{}\", value);\n".repeat(calls));
+        let few = RustFrontend::handed_to_the_macro_parser(&source(200));
+        let many = RustFrontend::handed_to_the_macro_parser(&source(400));
+        assert!(few > 0 && few < source(200).len(), "{few}");
+        assert_eq!(many, 2 * few);
     }
 }

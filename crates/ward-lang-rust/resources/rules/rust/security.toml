@@ -6,7 +6,7 @@
 [[rules]]
 id = "ward:rust/command-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -14,14 +14,14 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-command-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-command-injection.toml"]
 message = "untrusted data from {source} reaches {sink}, which decides the program or the arguments of a process; run a fixed program and check the value against a list"
 '''
 
 [[rules]]
 id = "ward:rust/sql-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -29,14 +29,14 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-sql-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-sql-injection.toml"]
 message = "untrusted data from {source} is part of the SQL text that {sink} runs, for instance built with format!; bind it as a parameter instead"
 '''
 
 [[rules]]
 id = "ward:rust/path-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -44,7 +44,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input-assumed.toml", "taint/rust/ward-path-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input-assumed.toml", "taint/rust/ward-path-injection.toml"]
 message = "untrusted data from {source} is part of the file path that {sink} opens; keep the last path component only and join it to a fixed directory"
 '''
 
@@ -86,7 +86,7 @@ message = "a public function holds an unsafe block, so its callers rely on check
 [[rules]]
 id = "ward:rust/regex-injection"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -94,14 +94,14 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-regex-injection.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-regex-injection.toml"]
 message = "untrusted data from {source} is part of the pattern that {sink} compiles, so the sender chooses what it matches and how large it grows; escape the text with regex::escape"
 '''
 
 [[rules]]
 id = "ward:rust/server-side-request-forgery"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "error"
 category = "security"
 presets = ["standard", "strict"]
@@ -109,14 +109,14 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-ssrf.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-ssrf.toml"]
 message = "untrusted data from {source} is the URL that {sink} requests, so the sender picks the server the program calls, including internal ones; check the host against a list"
 '''
 
 [[rules]]
 id = "ward:rust/untrusted-redirect"
 language = "rust"
-capability = "DATAFLOW"
+capability = "TAINT"
 severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
@@ -124,6 +124,6 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/rust/sources.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-redirect.toml"]
+specs = ["taint/rust/sources.toml", "taint/rust/ward-request-headers.toml", "taint/rust/ward-process-input.toml", "taint/rust/ward-redirect.toml"]
 message = "untrusted data from {source} is the target that {sink} sends the browser to, so a link can lead visitors to any site; redirect only to paths of this site or to a list of hosts"
 '''

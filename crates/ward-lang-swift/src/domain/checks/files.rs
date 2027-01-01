@@ -1,5 +1,5 @@
 //! Checks of what a file declares and of how a statement or a call is laid out over its lines.
-use super::trees::{child, compact, descendants, end_line, has_token, leaves};
+use super::trees::{attribute_name, child, compact, descendants, end_line, has_token, leaves};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -182,9 +182,21 @@ pub fn convenience_type(root: &SyntaxNode) -> Vec<Span> {
         .filter(|declaration| child(declaration, "type_inheritance_clause").is_none())
         // An actor cannot be a caseless enum.
         .filter(|declaration| !declaration.children.iter().any(|part| part.kind == "'actor'"))
+        // An enum cannot hold what Objective-C reads from a class.
+        .filter(|declaration| !marked(declaration, &["objc", "objcMembers"]))
         .filter(|declaration| only_static_members(declaration))
         .map(|declaration| declaration.span)
         .collect()
+}
+
+/// Whether an attribute of the declaration itself, in it or in its head, has one of the names.
+fn marked(declaration: &SyntaxNode, names: &[&str]) -> bool {
+    let heads = declaration.children.iter().filter(|part| part.kind.ends_with("_head"));
+    std::iter::once(declaration)
+        .chain(heads)
+        .filter_map(|owner| child(owner, "attributes"))
+        .flat_map(|attributes| descendants(attributes, "attribute_name"))
+        .any(|name| names.contains(&attribute_name(name).as_str()))
 }
 
 fn only_static_members(declaration: &SyntaxNode) -> bool {
@@ -201,7 +213,7 @@ fn is_static_member(member: &SyntaxNode) -> bool {
     };
     let modifiers = child(inner, "declaration_modifiers")
         .or_else(|| inner.children.iter().find(|part| part.kind.ends_with("_head")).and_then(|head| child(head, "declaration_modifiers")));
-    modifiers.is_some_and(|all| has_token(all, "static") || has_token(all, "class"))
+    modifiers.is_some_and(|all| has_token(all, "static") || has_token(all, "class")) && !marked(inner, &["objc"])
 }
 
 /// `swift-operator-usage-whitespace`: a binary operator that is not set off by one space on each

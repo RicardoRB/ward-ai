@@ -6,14 +6,18 @@
 //! - `text.rs`: the conditions on the text of the node, its parent, the file and an ancestor.
 //! - `scope.rs`: the conditions on the nearest enclosing function, or the file.
 //! - `position.rs`: [`Position`], the conditions on where a node stands among its siblings and ancestors.
+//! - `test_nodes.rs`: the syntax nodes that the tests of the conditions build.
 mod condition;
 mod position;
 mod scope;
 mod structure;
+#[cfg(test)]
+mod test_nodes;
 mod text;
 
 pub use condition::{AncestorFilter, Condition, ScopeFilter};
 pub use position::{Implicit, Position};
+pub(super) use position::AncestorAnswers;
 
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
@@ -91,10 +95,11 @@ impl RuleCheck for ForbiddenNodeCheck {
 
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let root_clear = self.condition.root_clear_for_file(root);
+        let nodes = scope::ScopeNodes::default();
+        let answers = AncestorAnswers::default();
         self.filter
-            .select(root, unit.path())
+            .select_where(root, unit.path(), &|visit| self.condition.holds(visit, root_clear, &nodes, &answers) && self.condition.source_ok(visit.node, unit.text()))
             .into_iter()
-            .filter(|visit| self.condition.holds(visit, root_clear) && self.condition.source_ok(visit.node, unit.text()))
             .map(|visit| {
                 RuleMatch::at(
                     self.condition.reported(&visit).span,

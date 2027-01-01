@@ -6,3 +6,5 @@ d = other.float
 
 # a = np.float(1)
 _quoted = 'a = np.float(1)'
+
+width = np.long

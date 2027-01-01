@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, Resolved, SpanFacts, TypeMembers, TypeRef};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, MoreFacts, Resolved, SpanFacts, TypeMembers, TypeRef};
 
 /// Where the flag of a primitive type sits in the stored form of a type: after the name, the arguments and the array depth.
 const PRIMITIVE_AT: usize = 3;
@@ -26,9 +26,9 @@ pub(super) fn decode(text: &str) -> Option<BTreeMap<String, SpanFacts>> {
 fn span(facts: &SpanFacts) -> Value {
     json!({
         "t": facts.ty.as_ref().map(type_ref),
-        "c": facts.call.as_ref().map(call),
+        "c": facts.call.as_deref().map(call),
         "a": facts.annotations,
-        "r": facts.resolved.iter().filter_map(|resolved| RESOLVED.iter().find(|(known, _)| known == resolved).map(|(_, name)| name)).collect::<Vec<_>>(),
+        "r": facts.more.resolved.iter().filter_map(|resolved| RESOLVED.iter().find(|(known, _)| known == resolved).map(|(_, name)| name)).collect::<Vec<_>>(),
         "m": facts.members.as_ref().map(|members| members.fields.iter().map(field).collect::<Vec<_>>()),
         "k": facts.constant.as_ref().and_then(number),
     })
@@ -70,12 +70,16 @@ fn field(field: &FieldRef) -> Value {
     json!({ "n": field.name, "t": field.ty.as_ref().map(type_ref), "a": field.annotations })
 }
 
+fn read_resolved(value: &Value) -> Option<Vec<Resolved>> {
+    value.as_array()?.iter().map(|name| RESOLVED.iter().find(|(_, known)| name.as_str() == Some(*known)).map(|(resolved, _)| *resolved)).collect()
+}
+
 fn read_span(value: &Value) -> Option<SpanFacts> {
     Some(SpanFacts {
         ty: read_optional(value.get("t")?, read_type).ok()?,
-        call: read_optional(value.get("c")?, read_call).ok()?,
+        call: read_optional(value.get("c")?, read_call).ok()?.map(Box::new),
         annotations: read_texts(value.get("a")?)?,
-        resolved: value.get("r")?.as_array()?.iter().map(|name| RESOLVED.iter().find(|(_, known)| name.as_str() == Some(*known)).map(|(resolved, _)| *resolved)).collect::<Option<_>>()?,
+        more: MoreFacts { resolved: read_resolved(value.get("r")?)?, ..MoreFacts::default() }.into(),
         members: read_optional(value.get("m")?, |fields| {
             let fields = fields.as_array()?.iter().map(read_field).collect::<Option<_>>()?;
             Some(Arc::new(TypeMembers { fields, ..TypeMembers::default() }))
@@ -140,7 +144,7 @@ mod tests {
     fn what_the_facts_of_a_file_hold_comes_back_as_it_was() {
         let call = CallTarget { declaring_type: Some(named("a::B")), name: "run".to_owned(), parameters: vec![named("c")], return_type: Some(named("d")), is_static: true, annotations: vec!["async".to_owned()], ..CallTarget::default() };
         let members = TypeMembers { fields: vec![FieldRef { name: "x".to_owned(), ty: Some(named("e")), annotations: vec!["pub".to_owned()], ..FieldRef::default() }], ..TypeMembers::default() };
-        let facts = SpanFacts { ty: Some(named("f")), call: Some(call), annotations: vec!["note".to_owned()], resolved: vec![Resolved::UnusedItem, Resolved::CloneOnCopy], members: Some(Arc::new(members)), constant: Some(ConstantValue::Long(-3)), ..SpanFacts::default() };
+        let facts = SpanFacts { ty: Some(named("f")), call: Some(Box::new(call)), annotations: vec!["note".to_owned()], more: MoreFacts { resolved: vec![Resolved::UnusedItem, Resolved::CloneOnCopy], ..MoreFacts::default() }.into(), members: Some(Arc::new(members)), constant: Some(ConstantValue::Long(-3)), ..SpanFacts::default() };
         let answer = BTreeMap::from([("1:1-1:2".to_owned(), facts), ("2:1".to_owned(), SpanFacts::default()), ("3:1".to_owned(), SpanFacts { constant: Some(ConstantValue::Double(2.0)), ..SpanFacts::default() })]);
         let text = encode(&answer).expect("text");
         assert_eq!(decode(&text), Some(answer));
@@ -148,7 +152,7 @@ mod tests {
 
     #[test]
     fn a_fact_the_text_does_not_keep_is_not_stored() {
-        let facts = SpanFacts { hidden_cast: true, ..SpanFacts::default() };
+        let facts = SpanFacts { more: MoreFacts { hidden_cast: true, ..MoreFacts::default() }.into(), ..SpanFacts::default() };
         assert_eq!(encode(&BTreeMap::from([("1:1".to_owned(), facts)])), None);
         assert_eq!(decode("not json"), None);
         assert_eq!(decode("{\"1:1\":{}}"), None);

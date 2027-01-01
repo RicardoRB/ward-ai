@@ -5,15 +5,17 @@ use super::rule_files_bundled::{
     ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES,
     RUST_RULE_FILES, SECRET_RULE_FILES, SWIFT_RULE_FILES,
 };
-use ward_analysis_engine::application::rule::{require_unique, RuleFile};
+use std::collections::BTreeSet;
+use ward_analysis_engine::application::rule::{claim_ids, RuleFile};
 use ward_analysis_engine::domain::rule::RuleDefinition;
 
 /// Every rule of `files` in file order, and a message for each file that cannot be used.
 pub fn load(files: &[(&str, &str)]) -> (Vec<RuleDefinition>, Vec<String>) {
     let mut rules: Vec<RuleDefinition> = Vec::new();
     let mut errors = Vec::new();
+    let mut ids = BTreeSet::new();
     for (name, text) in files {
-        match RuleFile::read(name, text).and_then(|file| require_unique(&rules, &file).map(|()| file)) {
+        match RuleFile::read(name, text).and_then(|file| claim_ids(&mut ids, &file).map(|()| file)) {
             Ok(file) => rules.extend(file),
             Err(error) => errors.push(error.to_string()),
         }
@@ -46,6 +48,15 @@ pub fn bundled_catalog() -> (Vec<RuleDefinition>, Vec<String>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_file_that_repeats_an_id_of_an_earlier_file_adds_none_of_its_rules() {
+        let rule = |id: &str| format!("[[rules]]\nid = \"{id}\"\nlanguage = \"rust\"\ncapability = \"SYNTAX\"\nseverity = \"warning\"\ncategory = \"style\"\nbody = '''\ncheck = \"forbidden-node\"\n'''\n");
+        let (first, second, third) = (rule("ward:rust/one"), rule("ward:rust/two") + &rule("ward:rust/one"), rule("ward:rust/two"));
+        let (rules, errors) = super::load(&[("1.toml", &first), ("2.toml", &second), ("3.toml", &third)]);
+        assert_eq!(errors, ["Analysis rule id 'ward:rust/one' is defined more than once. Each rule needs its own id."]);
+        assert_eq!(rules.iter().map(|rule| rule.id()).collect::<Vec<_>>(), ["ward:rust/one", "ward:rust/two"]);
+    }
+
     use super::*;
     use std::path::Path;
 

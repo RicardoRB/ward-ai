@@ -88,13 +88,13 @@ mod tests {
     fn read_project(files: &[(&str, &str)]) -> Result<DependencyInventory, InventoryError> {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!("ward-cargosrc-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         fs::create_dir_all(&root).unwrap();
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
         }
         let result = CargoDependencySource.read(&Project::new(root.clone(), BuildTool::Cargo, false));
-        let _ = fs::remove_dir_all(&root);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
         result
     }
 
@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn a_lockfile_in_a_folder_above_the_project_is_read_up_to_the_repository_root() {
         let repo = std::env::temp_dir().join(format!("ward-cargowalk-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         fs::create_dir_all(repo.join("crate")).unwrap();
         fs::write(repo.join("crate/Cargo.toml"), MANIFEST.1).unwrap();
         fs::write(repo.join("Cargo.lock"), "[").unwrap();
@@ -142,7 +142,7 @@ mod tests {
         assert!(CargoDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
         project.repository_root = repo.clone();
         let error = CargoDependencySource.read(&project).unwrap_err();
-        let _ = fs::remove_dir_all(&repo);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&repo));
         assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../Cargo.lock", "it is not valid TOML"));
     }
 }

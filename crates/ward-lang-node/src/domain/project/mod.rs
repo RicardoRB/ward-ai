@@ -3,6 +3,7 @@
 //! declares and uses. Each fact is read from the syntax tree of one file or from the text of one
 //! manifest; the project checks join them over the files.
 pub mod aliases;
+pub mod build_output;
 pub mod catalogs;
 pub mod commands;
 pub mod config_text;
@@ -13,12 +14,15 @@ pub mod implicit;
 pub mod imports;
 pub mod jsdoc;
 pub mod jsonc;
+pub mod loads;
 pub mod manifest;
 pub mod manifests;
+pub mod version_range;
 pub mod members;
 pub mod modules;
 pub mod occurrences;
 pub mod paths;
+pub mod started;
 pub mod svelte_aliases;
 pub(crate) mod tokens;
 pub mod tool_commands;

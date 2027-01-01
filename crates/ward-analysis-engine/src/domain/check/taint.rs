@@ -6,11 +6,13 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_viewed};
+use crate::domain::flow::taint::{FileSurface, ProjectShared, RoundStore, ProjectSummaries, TaintFinding, TaintSpec, run_viewed};
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
-use ward_analysis_api::domain::ir::{Certainty, Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
+#[cfg(any(test, feature = "verify-shared"))]
+use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{Certainty, Confidence, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
@@ -29,6 +31,7 @@ pub struct TaintCheck {
     server_only: bool,
     project_flows: bool,
     certainty: Certainty,
+    identity_text_is_clean: bool,
     /// The project's summaries, one for each pass.
     project: OnceLock<Vec<ProjectSummaries>>,
 }
@@ -51,6 +54,14 @@ impl TaintCheck {
         self
     }
 
+    /// The check that, when `clean` holds, leaves out a value that a sink writes as its identity
+    /// alone (see `TypeFacts::text_is_identity`): an object whose text shows nothing it holds.
+    #[must_use]
+    pub const fn identity_text_is_clean(mut self, clean: bool) -> Self {
+        self.identity_text_is_clean = clean;
+        self
+    }
+
     /// A check over `spec` that reports flows at least as sure as `minimum`.
     #[must_use]
     pub fn new(spec: &TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
@@ -61,6 +72,7 @@ impl TaintCheck {
             server_only: false,
             project_flows: false,
             certainty: Certainty::High,
+            identity_text_is_clean: false,
             project: OnceLock::new(),
         }
     }
@@ -91,17 +103,27 @@ fn is_browser_file(root: &SyntaxNode) -> bool {
 impl RuleCheck for TaintCheck {
     /// The summaries of the methods of the project, which every unit then reads instead of
     /// computing them again.
-    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+    fn prepare_project(&self, shared: &ProjectShared, rounds: Option<&RoundStore<'_>>) {
         self.project.get_or_init(|| {
             self.passes
                 .iter()
-                .map(|spec| {
-                    let summaries = ProjectSummaries::following(graphs, spec, self.project_flows);
+                .enumerate()
+                .map(|(at, spec)| {
+                    let summaries = ProjectSummaries::stored(shared, spec, self.project_flows, rounds.map(|store| (store, at)));
                     log::debug!("event=taint-project-summaries methods={}", summaries.len());
                     summaries
                 })
                 .collect()
         });
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn project_difference(&self, full: &[ControlFlowGraph]) -> Option<String> {
+        let kept = self.project.get()?;
+        self.passes.iter().zip(kept).enumerate().find_map(|(at, (spec, kept))| {
+            let found = ProjectSummaries::alone(full, spec, self.project_flows);
+            kept.difference(&found).map(|part| format!("pass {at}: {part}"))
+        })
     }
 
     fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
@@ -126,7 +148,7 @@ impl RuleCheck for TaintCheck {
     fn matches_viewed(
         &self,
         root: &SyntaxNode,
-        _unit: &SourceUnit,
+        unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
         if self.server_only && is_browser_file(root) {
@@ -135,11 +157,18 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
+        let types = views.types.as_deref().filter(|_| self.identity_text_is_clean);
+        // Asked of the facts only about the arguments that a finding is for.
+        // A method of the project that logs may write a field of the object it is given.
+        let reportable = |spec: &TaintSpec, finding: &TaintFinding| {
+            let argument = finding.sink.arguments.get(finding.argument).filter(|_| finding.is_at_sink_of(spec));
+            !types.zip(argument).is_some_and(|(types, argument)| types.text_is_identity(unit, Some(root), *argument))
+        };
         let mut found: Vec<RuleMatch> = self
             .passes
             .iter()
             .enumerate()
-            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec))
+            .flat_map(|(at, spec)| run_viewed(&flow.graphs, &flow.related, &flow.taint, self.summaries(at), spec, &|finding| reportable(spec, finding)))
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {
                 span: Some(finding.sink.span),
@@ -190,16 +219,55 @@ mod tests {
         assert!(!is_browser_file(&tokens(&["fetch", "req"])));
     }
 
+    /// A method `lib#given(0)` that returns what `src` gives, and a method that calls it. The
+    /// return is the node `return src ;`.
+    fn returning_a_source() -> Vec<ControlFlowGraph> {
+        use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
+        let at = |start: usize, end: usize| Span::new(1, start + 1, 1, end + 1, start, end).expect("span");
+        let leaf = |text: &str, span: Span| SyntaxNode { fields: [("text".to_owned(), text.to_owned())].into(), ..SyntaxNode::leaf("", span) };
+        let call = |name: &str, span: Span| FlowSite { kind: FlowSiteKind::Call, name: name.into(), qualifier: Default::default(), receiver_type: None, annotations: Default::default(), arguments: Default::default(), span };
+        let graph = |body: &str, nodes: Vec<SyntaxNode>, site: FlowSite| {
+            let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+            blocks[0].nodes = nodes.into();
+            blocks[0].sites = vec![site];
+            ControlFlowGraph::new(body, at(0, 14), blocks, 0, 1).expect("graph")
+        };
+        let returned = SyntaxNode { children: vec![leaf("return", at(0, 6)), leaf("src", at(7, 10)), leaf(";", at(11, 12))].into(), ..SyntaxNode::leaf("returnStatement", at(0, 12)) };
+        vec![graph("lib#given(0)", vec![returned], call("src", at(7, 10))), graph("app#run(0)", Vec::new(), call("given", at(0, 5)))]
+    }
+
+    #[test]
+    fn verify_mode_names_the_summary_that_differs_when_slim_graphs_drop_a_node_it_needs() {
+        use crate::domain::flow::taint::{TaintEntry, slim};
+        use ward_analysis_api::domain::ir::{BasicBlock, FlowSiteKind};
+        let entry = |name: &str| TaintEntry::new(FlowSiteKind::Call, name, None, None, Vec::new());
+        let spec = TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new());
+        let full = returning_a_source();
+        let kept = TaintCheck::new(&spec, "flow", Confidence::Proven);
+        kept.prepare_project(&ProjectShared::of(slim(&full)), None);
+        assert_eq!(kept.project_difference(&full), None, "slim graphs keep what the summaries read");
+        let without_nodes: Vec<ControlFlowGraph> = full
+            .iter()
+            .map(|graph| {
+                let blocks = graph.blocks().iter().map(|block| BasicBlock { nodes: Vec::new().into(), ..block.clone() }).collect();
+                ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).expect("graph")
+            })
+            .collect();
+        let dropped = TaintCheck::new(&spec, "flow", Confidence::Proven);
+        dropped.prepare_project(&ProjectShared::of(without_nodes), None);
+        assert_eq!(dropped.project_difference(&full), Some("pass 0: summary of lib#given/0".to_owned()));
+    }
+
     /// The digest of what the check reads of a file whose one method calls `callee`.
     fn surface_digest(check: &TaintCheck, callee: &str) -> u64 {
         use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
         let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
-        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.to_owned(), qualifier: String::new(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span };
+        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.into(), qualifier: Default::default(), receiver_type: None, annotations: Default::default(), arguments: Default::default(), span };
         let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
         blocks[0].sites = vec![site];
         let graphs = [ControlFlowGraph::new("lib#run(0)", span, blocks, 0, 1).expect("graph")];
         let mut hasher = std::hash::DefaultHasher::new();
-        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default()), &mut hasher);
+        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default(), |bytes| format!("{bytes:?}")), &mut hasher);
         hasher.finish()
     }
 

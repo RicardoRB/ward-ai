@@ -5,7 +5,8 @@ use super::lexer::{Lexeme, PUNCTUATION, lex};
 use super::recovery::{Parsed, parse};
 use crate::infrastructure::java::node::{Comment, comment};
 use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
+use crate::infrastructure::measure::{RUST, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 use crate::infrastructure::syntax_error::parse_result;
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -26,6 +27,16 @@ impl RustFrontend {
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
         let shaped = Self::shape_within(text, u64::MAX, false)?;
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("crate", Span::NOWHERE)))
+    }
+
+    /// How many bytes the parser of macro arguments reads to shape `text`.
+    #[cfg(test)]
+    pub(super) fn handed_to_the_macro_parser(text: &str) -> usize {
+        let Parsed { tree, hidden, .. } = parse(text).expect("parsed");
+        let src = Src::within(text, Budget::of(u64::MAX, false));
+        let b = B::hiding(&src, lex(text).tokens, text, &hidden).expect("built");
+        b.crate_(tree.root_node());
+        b.handed_to_parser.get()
     }
 
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
@@ -130,9 +141,16 @@ fn byte_position(text: &str, at: usize) -> (usize, usize) {
     (before.matches('\n').count() + 1, before[line_start..].chars().count() + 1)
 }
 
+impl RustFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &RUST, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for RustFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

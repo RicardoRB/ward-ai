@@ -2,6 +2,8 @@
 //! does, deciding on tokens so that no comment or string is touched. The shaped tree takes its
 //! token text from the original source, which tells the builder what was written.
 
+use super::lexer::Tokens;
+use crate::infrastructure::repair::Edit;
 use tree_sitter::{Node, Parser};
 
 /// The words a tuple type of a pattern or a conversion, not a call, may follow directly.
@@ -14,36 +16,23 @@ const BEFORE_A_UNION: [&str; 13] = [
     "readonly", "partial",
 ];
 
-/// The tokens of a file without its comments, as the parser read them.
-struct Tokens<'a> {
-    words: Vec<&'a str>,
-    spans: &'a [(usize, usize)],
-}
+/// The words that open a block of declarations when a name follows them.
+const DECLARING: [&str; 7] = ["class", "struct", "interface", "record", "namespace", "extension", "union"];
 
-impl<'a> Tokens<'a> {
-    fn new(text: &'a str, spans: &'a [(usize, usize)]) -> Self {
-        let words = spans.iter().map(|&(start, end)| &text[start..end]).collect();
-        Self { words, spans }
-    }
-
-    fn at(&self, index: usize) -> &str {
-        self.words.get(index).copied().unwrap_or_default()
-    }
-
-    /// The token that closes the bracket at `open`.
-    fn closing(&self, open: usize) -> Option<usize> {
-        let mut depth = 0;
-        for (index, word) in self.words.iter().enumerate().skip(open) {
-            if matches!(*word, ";" | "{" | "}") {
-                return None;
-            }
-            depth += nesting(word);
-            if depth == 0 {
-                return Some(index);
-            }
+/// The token that closes the bracket at `open`.
+fn closing(tokens: &Tokens, open: usize) -> Option<usize> {
+    let mut depth = 0;
+    for index in open..tokens.count() {
+        let word = tokens.at(index);
+        if matches!(word, ";" | "{" | "}") {
+            return None;
         }
-        None
+        depth += nesting(word);
+        if depth == 0 {
+            return Some(index);
+        }
     }
+    None
 }
 
 /// How many brackets a token opens, less those it closes.
@@ -60,30 +49,65 @@ fn is_name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '@')
 }
 
-/// `text` with each C# 15 union written as a class and each tuple type before `[]` as a name, or
-/// none when it has neither. `spans` are the tokens of `text`.
-pub(super) fn rewrite(text: &str, spans: &[(usize, usize)]) -> Option<String> {
-    let tokens = Tokens::new(text, spans);
-    let mut out = text.as_bytes().to_vec();
-    swap_unions(&tokens, &mut out);
-    name_tuple_arrays(&tokens, &mut out);
-    (out != text.as_bytes()).then(|| String::from_utf8(out).ok()).flatten()
+/// An overwrite of token `at`.
+fn over(tokens: &Tokens, at: usize, with: String) -> Edit {
+    let start = tokens.span(at).0;
+    Edit { range: start..start + with.len(), replacement: with }
 }
 
-/// Each `union Name<T>(A, B) : I` written as `class Name<T>:A, B , I`.
-fn swap_unions(tokens: &Tokens, out: &mut [u8]) {
-    for at in 0..tokens.words.len() {
-        let Some((open, close)) = union_cases(tokens, at) else {
-            continue;
-        };
-        let start = tokens.spans[at].0;
-        out[start..start + "union".len()].copy_from_slice(b"class");
-        out[tokens.spans[open].0] = b':';
-        out[tokens.spans[close].0] = b' ';
-        if tokens.at(close + 1) == ":" {
-            out[tokens.spans[close + 1].0] = b',';
-        }
+/// The union declared at token `at` written as a class: `union Name<T>(A, B) : I` as
+/// `class Name<T>:A, B , I`.
+pub(super) fn union_as_class(tokens: &Tokens, at: usize) -> Vec<Edit> {
+    let Some((open, close)) = union_cases(tokens, at) else {
+        return Vec::new();
+    };
+    let mut edits = vec![
+        over(tokens, at, "class".to_owned()),
+        over(tokens, open, ":".to_owned()),
+        over(tokens, close, " ".to_owned()),
+    ];
+    if tokens.at(close + 1) == ":" {
+        edits.push(over(tokens, close + 1, ",".to_owned()));
     }
+    edits
+}
+
+/// Whether the union at token `at` has no base list and only names as its cases: tree-sitter
+/// reads that one without an error, as a method whose parameters have no type.
+pub(super) fn reads_as_a_method(tokens: &Tokens, at: usize) -> bool {
+    union_cases(tokens, at).is_some_and(|(open, close)| {
+        let names = (open + 1..close).all(|i| {
+            if (i - open) % 2 == 1 { is_name(tokens.at(i)) } else { tokens.at(i) == "," }
+        });
+        names && tokens.at(close + 1) != ":"
+    })
+}
+
+/// For each token, whether it stands where a type can be declared: in the file or in the block of
+/// a namespace or of a type, not among the statements of a member.
+pub(super) fn declaring_places(tokens: &Tokens) -> Vec<bool> {
+    let mut blocks = Vec::new();
+    (0..tokens.count())
+        .map(|at| {
+            let declaring = blocks.last() != Some(&false);
+            match tokens.at(at) {
+                "{" => blocks.push(opens_declarations(tokens, at)),
+                "}" => {
+                    blocks.pop();
+                }
+                _ => {}
+            }
+            declaring
+        })
+        .collect()
+}
+
+/// Whether the header before the `{` at token `open` declares a namespace or a type.
+fn opens_declarations(tokens: &Tokens, open: usize) -> bool {
+    (0..open)
+        .rev()
+        .take_while(|&at| !matches!(tokens.at(at), ";" | "{" | "}"))
+        .any(|at| DECLARING.contains(&tokens.at(at)) && is_name(tokens.at(at + 1)))
 }
 
 /// The parentheses of the case list of the union declared at token `at`. The list holds types
@@ -96,14 +120,15 @@ fn union_cases(tokens: &Tokens, at: usize) -> Option<(usize, usize)> {
     }
     let mut open = at + 2;
     if tokens.at(open) == "<" {
-        open = tokens.closing(open)? + 1;
+        open = closing(tokens, open)? + 1;
     }
     if tokens.at(open) != "(" {
         return None;
     }
-    let close = tokens.closing(open)?;
+    let close = closing(tokens, open)?;
     let ends = matches!(tokens.at(close + 1), ";" | "{" | ":" | "where");
-    (ends && types_alone(&tokens.words[open + 1..close])).then_some((open, close))
+    let list: Vec<&str> = (open + 1..close).map(|i| tokens.at(i)).collect();
+    (ends && types_alone(&list)).then_some((open, close))
 }
 
 /// Whether each element of a list is one type: outside brackets a name starts the element or
@@ -127,21 +152,17 @@ fn types_alone(list: &[&str]) -> bool {
     !matches!(previous, "," | "." | "::")
 }
 
-/// Each tuple type in `(A, B)[]` and `(A, B)?[]` where a pattern or a type may stand written as
-/// the name `T`: the other tokens of the tuple are blanked, so comments and line breaks stay.
-fn name_tuple_arrays(tokens: &Tokens, out: &mut [u8]) {
-    for close in 0..tokens.words.len() {
-        if tokens.at(close) != ")" || !opens_array(tokens, close + 1) {
-            continue;
-        }
-        let Some(open) = tuple_open(tokens, close) else {
-            continue;
-        };
-        for &(start, end) in &tokens.spans[open..=close] {
-            out[start..end].fill(b' ');
-        }
-        out[tokens.spans[open].0] = b'T';
+/// The tuple type that ends at token `close`, before `[]` or `?[]` where a pattern or a type may
+/// stand, written as the name `T`: its other tokens are blanked, so comments and line breaks stay.
+pub(super) fn tuple_array_as_name(tokens: &Tokens, close: usize) -> Vec<Edit> {
+    if tokens.at(close) != ")" || !opens_array(tokens, close + 1) {
+        return Vec::new();
     }
+    let Some(open) = tuple_open(tokens, close) else {
+        return Vec::new();
+    };
+    let blank = |at: usize| over(tokens, at, " ".repeat(tokens.at(at).len()));
+    std::iter::once(over(tokens, open, "T".to_owned())).chain((open + 1..=close).map(blank)).collect()
 }
 
 /// Whether `[]`, `[,]` or one of them after `?` starts at token `at`.

@@ -1,11 +1,13 @@
 //! The declarations of one Java file as the nullness checks read them: types, their fields and
 //! methods, and which of those are annotated as nullable. Everything is read from the syntax of
 //! the one file, so a declaration in another file is unknown and a check reports nothing about it.
+use std::cell::OnceCell;
 use super::super::jnodes::imported;
 use super::super::nullness_markers::TYPE_USE;
+use super::super::scope::foreign_annotation;
 use super::members;
 use super::syntax::{self, Notes, TYPES, annotations, first, simple_name};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
@@ -21,6 +23,18 @@ pub(super) struct Type<'a> {
     pub annotations: BTreeSet<String>,
     /// Whether the file imports a type-use `Nullable`, which before an array marks its elements.
     pub type_use: bool,
+    /// What the methods of the type give every one of them, read when the first one asks.
+    pub shared: OnceCell<Shared>,
+}
+
+/// What every method of a type sees of the others.
+pub(super) struct Shared {
+    /// The names of the methods annotated to return null.
+    pub nullable_calls: BTreeSet<String>,
+    /// Each method without parameters that only returns a field, as that field and the call of it.
+    pub getters: Vec<(String, String)>,
+    /// What [`super::null_kept::kept`] reads from the methods.
+    pub kept: BTreeMap<(String, usize), Vec<usize>>,
 }
 
 /// A field declarator.
@@ -134,9 +148,11 @@ fn type_of<'a>(visit: &Visit<'a>, default_marked: bool) -> Type<'a> {
         initializers,
         annotations: held(&visit.chain(), visit.chain().len() - 1)
             .iter()
+            .filter(|note| !foreign_annotation(visit.chain()[0], &text(note)))
             .map(|note| simple_name(note))
             .collect(),
         type_use: false,
+        shared: OnceCell::new(),
     }
 }
 

@@ -9,14 +9,15 @@ use ward_lang_jvm::domain::flow::JavaControlFlow;
 
 fn loop_lines(body: &str) -> Vec<usize> {
     let text = format!("class A {{\n{body}\n}}\n");
-    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     let views = UnitViews {
+        types: None,
         scopes: None,
         flow: Some(FlowView {
             graphs: JavaControlFlow.lower(&unit, &tree).graphs,
             related: Default::default(),
-            files: std::sync::Arc::default(),
+            files: Default::default(),
             taint: std::sync::Arc::default(),
         }),
         ..UnitViews::default()

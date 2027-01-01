@@ -21,6 +21,15 @@ pub(crate) fn statement(node: &SyntaxNode) -> &SyntaxNode {
     }
 }
 
+/// The statements a statement or block holds: the block's own, or the statement itself.
+pub(crate) fn statements_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let node = statement(node);
+    match node.kind.as_str() {
+        "block" => children(node, "statement_list").flat_map(|list| list.children.iter()).map(statement).collect(),
+        _ => vec![node],
+    }
+}
+
 /// The name and the declarator of a declaration statement that declares one variable.
 pub(crate) fn single_variable(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     let declaration = child(node, "local_variable_declaration")?;

@@ -78,10 +78,12 @@ severity = "WARNING"
 category = "experimental"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "tailwindcss"
+framework-version = "3.4"
 kinds = ["jsxAttribute"]
 shape = [
-  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-(?!screen[\\s\"'])([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-(?!screen[\\s\"'])([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
 ]
 message = "the width and height classes have the same value; use the size class"
 '''
@@ -94,10 +96,12 @@ severity = "WARNING"
 category = "experimental"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "tailwindcss"
+framework-version = "3.4"
 kinds = ["jsxAttribute"]
 shape = [
-  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-(?!screen[\\s\"'])([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-(?!screen[\\s\"'])([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
 ]
 message = "the width and height classes have the same value; use the size class"
 '''
@@ -105,12 +109,12 @@ message = "the width and height classes have the same value; use the size class"
 [[rules]]
 id = "ward:typescript/use-expect"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "experimental"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-use-expect"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression #it|test) (arguments '(' (argumentList (argument _) ',' (argument (singleExpression anonymousFunction)) ..) ..))",
@@ -129,12 +133,12 @@ message = "the test calls no expect or assert, so it passes whatever the code do
 [[rules]]
 id = "ward:javascript/use-expect"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "experimental"
 presets = []
 body = '''
-check = "forbidden-node"
+check = "node-use-expect"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression #it|test) (arguments '(' (argumentList (argument _) ',' (argument (singleExpression anonymousFunction)) ..) ..))",
@@ -234,7 +238,12 @@ shape = [
   "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' (propertyAssignment (propertyName #providedIn) ':' (singleExpression (literal StringLiteral/^.root.$/))) ..))) ..) ..)))",
 ]
 not-shape = [
-  "(^ (propertyAssignment (propertyName #useClass|useExisting|useValue|deps) ..))",
+  "(^ (propertyAssignment (propertyName #useClass|useExisting|useValue|useFactory|deps) ..))",
+]
+# `@Service` takes its dependencies only from `inject()`, so a constructor with parameters keeps `@Injectable`.
+every-ancestor-kinds = ["classDeclaration"]
+every-ancestor-not-shape = [
+  "(classDeclaration .. (classTail .. (classElement (constructorDeclaration .. (formalParameterList ..) ..)) ..))",
 ]
 message = "an injectable that is provided in root and has no other provider option takes the shorter @Service() decorator"
 '''

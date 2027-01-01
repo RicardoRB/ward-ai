@@ -8,7 +8,7 @@ use super::model::{Decl, Level, Library, Member, MemberKind, Part, Using, join, 
 use super::read::Declared;
 use super::usage::Usage;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::sync::{OnceLock, Mutex};
 use ward_analysis_api::domain::types::{TypeInstances, TypeKind, TypeReach, TypeRef};
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
@@ -89,6 +89,8 @@ pub(super) struct Index {
     bases: BTreeSet<String>,
     /// The last names of the bases of project types that no declaration answers.
     unresolved_bases: BTreeSet<String>,
+    /// The names of the members that some project type declares with a query type.
+    pub(super) query_members: OnceLock<BTreeSet<String>>,
 }
 
 impl Index {
@@ -113,6 +115,7 @@ impl Index {
             usage: declared.usage,
             bases: BTreeSet::new(),
             unresolved_bases: BTreeSet::new(),
+            query_members: OnceLock::new(),
         };
         index.extensions = index.types.iter().filter(|(_, decl)| decl.parts.iter().any(|part| part.members.iter().any(|m| m.params.first().is_some_and(|p| p.is_this)))).map(|(k, _)| k.clone()).collect();
         index.constants = index.types.values().flat_map(|decl| decl.parts.iter().flat_map(|part| part.members.iter())).filter(|member| member.mods.contains("const")).map(|member| member.name.clone()).collect();
@@ -207,15 +210,20 @@ impl Index {
     /// What the index holds, as counts: files with a declaration, declared types, their parts, and
     /// the library types known, and the base names of project types that no declaration answers.
     pub fn counts(&self) -> IndexCounts {
+        let (resolved_references, unresolved_references) = self.references();
+        IndexCounts { resolved_references, unresolved_references, ..self.sizes() }
+    }
+
+    /// The counts that cost no resolving: all but those of the references, which stay 0.
+    pub fn sizes(&self) -> IndexCounts {
         let files: BTreeSet<&str> = self.sites.keys().map(|(path, _)| path.as_str()).collect();
         let types = self.types.values().filter(|decl| decl.library == Library::Project).count();
-        let (resolved_references, unresolved_references) = self.references();
-        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references, unresolved_references }
+        IndexCounts { files: files.len(), types, library_types: self.types.len() - types, parts: self.sites.len(), unresolved_bases: self.unresolved_bases.len(), resolved_references: 0, unresolved_references: 0 }
     }
 
     /// How many of the written type references of the project's declarations resolve, and how
     /// many do not.
-    fn references(&self) -> (usize, usize) {
+    pub fn references(&self) -> (usize, usize) {
         let mut counted = (0, 0);
         let project = self.types.iter().filter(|(_, decl)| decl.library == Library::Project);
         for (key, part) in project.flat_map(|(key, decl)| decl.parts.iter().map(move |part| (key, part))) {

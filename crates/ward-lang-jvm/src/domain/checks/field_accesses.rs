@@ -5,6 +5,7 @@
 //! before its target is written, and a compound assignment or an increment reads before it writes.
 use super::jnodes::kid;
 use super::jsyntax::is_assignment;
+use super::scope::foreign_annotation;
 use super::members::{self, FIELD};
 use super::support::{all_descendants, descendants};
 use std::collections::BTreeSet;
@@ -92,6 +93,8 @@ pub struct Field<'a> {
     pub is_private: bool,
     /// Whether it is static.
     pub is_static: bool,
+    /// The modifiers as written.
+    pub modifiers: Vec<String>,
     /// Whether an annotation marks it.
     pub annotated: bool,
 }
@@ -242,6 +245,7 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
         },
         is_private: modifiers.iter().any(|m| m == "private"),
         is_static: modifiers.iter().any(|m| m == "static"),
+        modifiers: modifiers.to_vec(),
         annotated: modifiers.iter().any(|m| m.starts_with('@')),
     }
 }
@@ -502,11 +506,27 @@ pub fn lombok_annotations(visit: &Visit<'_>) -> BTreeSet<String> {
     } else {
         wrapper
     };
+    let root = up.first().copied().unwrap_or(visit.node);
     annotation_nodes(holder)
         .into_iter()
+        .filter(|note| !foreign_annotation(root, &text(note)))
         .map(annotation_name)
         .collect()
 }
+
+/// The annotations of a class whose fields a persistence provider reads and writes by reflection.
+pub const PERSISTENCE_ANNOTATIONS: [&str; 3] = ["Entity", "Embeddable", "MappedSuperclass"];
+
+/// The packages whose annotations of those names mark a stored class.
+pub const PERSISTENCE_PACKAGES: [&str; 7] = [
+    "javax.persistence",
+    "jakarta.persistence",
+    "androidx.room",
+    "android.arch.persistence.room",
+    "dev.morphia.annotations",
+    "org.mongodb.morphia.annotations",
+    "io.objectbox.annotation",
+];
 
 fn any_of(annotations: &BTreeSet<String>, names: &[&str]) -> bool {
     names.iter().any(|name| annotations.contains(*name))

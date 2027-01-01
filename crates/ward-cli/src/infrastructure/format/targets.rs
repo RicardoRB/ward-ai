@@ -184,7 +184,7 @@ mod tests {
 
     fn directory(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ward-targets-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&dir));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -223,7 +223,7 @@ mod tests {
         assert!(none.iter().any(|t| t.relative_path == "ign.py"));
         let failed = targets(CommandResult::finished(128, "", "", Duration::ZERO)).select(&dir, &declared()).unwrap();
         assert!(failed.iter().any(|t| t.relative_path == "gen/g.py"));
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -237,7 +237,7 @@ mod tests {
         let found = targets(ok("")).select(&dir, &languages).unwrap();
         let paths: Vec<&str> = found.iter().map(|t| t.relative_path.as_str()).collect();
         assert_eq!(paths, ["A.cs", "b.py"]);
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -249,7 +249,7 @@ mod tests {
         write(&dir, ".editorconfig", "root = true\n[skip/*.py]\nward_format = false\n");
         let found = targets(ok("")).select(&dir, &declared()).unwrap();
         assert_eq!(found.iter().map(|t| t.relative_path.as_str()).collect::<Vec<_>>(), ["a.py"]);
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(options("a/b.py").get("line-width").unwrap(), "100");
         assert_eq!(options("c.py").get("indent-width").unwrap(), "8");
         assert_eq!(options("c.py").get("line-width").unwrap(), "50");
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -278,7 +278,7 @@ mod tests {
         write(&dir, ".editorconfig", "[*]\nward_nope = 1\n");
         let error = targets(ok("")).select(&dir, &declared()).unwrap_err().0;
         assert_eq!(error, "Invalid formatting option in .editorconfig, section [*], key ward_nope: unknown Ward option.");
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -288,7 +288,7 @@ mod tests {
         fs::write(dir.join(".editorconfig"), b"\xFF\xFE").unwrap();
         let error = targets(ok("")).select(&dir, &declared()).unwrap_err().0;
         assert_eq!(error, "Could not read .editorconfig as UTF-8.");
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 
     #[test]
@@ -301,6 +301,6 @@ mod tests {
         write(&dir, "p/sub/ward.toml", "");
         assert_eq!(t.project_root(&dir.join("p/sub/deep")), dir.join("p/sub"));
         assert_eq!(t.project_root(&dir), dir);
-        let _ = fs::remove_dir_all(dir);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
     }
 }

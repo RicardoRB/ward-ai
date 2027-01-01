@@ -21,11 +21,13 @@ pub struct Found {
 /// Finds the members of types over the declarations of a program.
 pub struct Members {
     program: Arc<Program>,
+    /// Whether `strictBindCallApply` is off for the file asked about.
+    bind_gives_any: bool,
 }
 
 impl Members {
-    pub fn new(program: Arc<Program>) -> Self {
-        Self { program }
+    pub fn new(program: Arc<Program>, bind_gives_any: bool) -> Self {
+        Self { program, bind_gives_any }
     }
 
     pub fn global(&self, name: &str) -> Option<Sym> {
@@ -56,8 +58,26 @@ impl Members {
             TsType::Unknown => None,
             TsType::Arr(element) => self.in_sym(self.global("Array").as_ref(), std::slice::from_ref(element.as_ref()), name, depth),
             TsType::Tuple(elements) => self.in_sym(self.global("Array").as_ref(), &[common(elements)], name, depth),
-            TsType::Fn(_) => self.in_sym(self.global("Function").as_ref(), &[], name, depth),
+            TsType::Fn(sig) => self.of_function(name, std::slice::from_ref(sig), depth),
         }
+    }
+
+    /// The member `name` that every function has. With `strictBindCallApply` off, `bind`, `call`
+    /// and `apply` give the `any` of `Function`. With it on, or not known, their signatures are not
+    /// modelled: what they give is unknown, unless `call` or `apply` is applied to a function whose
+    /// signatures all return `any`.
+    fn of_function(&self, name: &str, own: &[Sig], depth: usize) -> Option<Found> {
+        let found = self.in_sym(self.global("Function").as_ref(), &[], name, depth)?;
+        let gives_any = !own.is_empty() && own.iter().all(|sig| sig.returns.name() == Some("any"));
+        if self.bind_gives_any || !binds(name) || (name != "bind" && gives_any) {
+            return Some(found);
+        }
+        let unread = |sig: Sig| Sig { returns: TsType::Unknown, ..sig };
+        let ty = match found.ty {
+            TsType::Fn(sig) => TsType::Fn(Box::new(unread(*sig))),
+            _ => TsType::Unknown,
+        };
+        Some(Found { sigs: found.sigs.into_iter().map(unread).collect(), ty, ..found })
     }
 
     fn union(&self, parts: &[TsType], name: &str, depth: usize) -> Option<Found> {
@@ -123,6 +143,9 @@ impl Members {
 
     fn statics(&self, type_name: &str, reference: Option<&Arc<NameRef>>, name: &str, depth: usize) -> Option<Found> {
         let sym = reference.and_then(|reference| reference.sym())?;
+        if name == "prototype" && !sym.of(DeclKind::Class).is_empty() {
+            return Some(prototype(type_name, reference, &sym));
+        }
         for located in &sym.parts {
             let decl = &located.decl;
             for member in &decl.members {
@@ -136,8 +159,29 @@ impl Members {
             let value = value_of(Some(&namespaced), name);
             return Some(Found { member: Member::new(name, value.clone(), Vec::new(), 0, Vec::new()), sigs: Vec::new(), ty: value, owner: type_name.to_owned() });
         }
-        if sym.of(DeclKind::Class).is_empty() { None } else { self.in_sym(self.global("Function").as_ref(), &[], name, depth + 1) }
+        // a declared function has the members of `Function` too; only those the option makes `any` are read
+        let function = !sym.of(DeclKind::Class).is_empty() || (self.bind_gives_any && binds(name) && !sym.of(DeclKind::Function).is_empty());
+        if !function {
+            return None;
+        }
+        let base = sym.of(DeclKind::Class).into_iter().find_map(|located| located.decl.header.extends_types.first().map(|base| apply(base, &Subst::new(), Some(&located.scope))));
+        match base {
+            Some(base) if self.bind_gives_any && binds(name) => self.inherited_static(&base, name, depth),
+            _ => self.of_function(name, &[], depth + 1),
+        }
     }
+
+    /// `bind`, `call` or `apply` of a class that extends `base`, which may have a static of that name
+    /// itself or from its own base. Unknown when `base` is not a named type that is read.
+    fn inherited_static(&self, base: &TsType, name: &str, depth: usize) -> Option<Found> {
+        let TsType::Named(base_name, _, reference) = base else { return None };
+        self.find_at(&TsType::Typeof(base_name.clone(), reference.clone()), name, depth + 1)
+    }
+}
+
+/// Whether `strictBindCallApply` decides what the member `name` of a function gives.
+fn binds(name: &str) -> bool {
+    matches!(name, "bind" | "call" | "apply")
 }
 
 /// The one type all of `types` print as, unknown when they differ.
@@ -163,6 +207,14 @@ pub fn boxed(name: &str) -> Option<&'static str> {
         "symbol" => Some("Symbol"),
         _ => None,
     }
+}
+
+/// The `prototype` of a class is the class itself, with `any` for each of its type parameters, and
+/// not the `any` that every function has by that name.
+fn prototype(type_name: &str, reference: Option<&Arc<NameRef>>, sym: &Sym) -> Found {
+    let arity = sym.of(DeclKind::Class).iter().map(|located| located.decl.header.type_params.len()).max().unwrap_or(0);
+    let ty = TsType::Named(type_name.to_owned(), vec![TsType::named("any"); arity], reference.cloned());
+    Found { member: Member::new("prototype", ty.clone(), Vec::new(), 0, Vec::new()), sigs: Vec::new(), ty, owner: type_name.to_owned() }
 }
 
 /// Whether `ty` is `null` or `undefined`.

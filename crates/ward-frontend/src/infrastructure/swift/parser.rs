@@ -9,9 +9,8 @@
 
 use super::grammar::{E, Grammar, grammar};
 use super::lookahead::{
-    Stream, expression_statement, generic_arguments_open, line_break_before, operator, predicate,
+    Stream, expression_statement, generic_arguments_open, line_break_before, operator,
 };
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 /// A child of a rule node: a default-channel token by position, or a rule.
@@ -52,22 +51,54 @@ fn to_vec(chain: &Chain) -> Vec<Node> {
     out
 }
 
+/// Positions of the stream, each once. A loop reaches its positions in order, so the common case
+/// adds past the last one.
+#[derive(Default)]
+struct Positions(Vec<usize>);
+
+impl Positions {
+    /// Adds `p`; whether it was not there yet.
+    fn insert(&mut self, p: usize) -> bool {
+        if self.0.last().is_none_or(|&last| last < p) {
+            self.0.push(p);
+            return true;
+        }
+        match self.0.binary_search(&p) {
+            Ok(_) => false,
+            Err(at) => {
+                self.0.insert(at, p);
+                true
+            }
+        }
+    }
+}
+
 /// Ends with the children that reach them, each end once, best first.
 #[derive(Default)]
 struct Outs {
     list: Vec<(usize, Chain)>,
-    seen: HashSet<usize>,
+    /// The first end of the file reached so far: the best parse reads most, so an end is mostly
+    /// before every other one and needs no search.
+    lowest: usize,
 }
 
 impl Outs {
+    fn has(&self, end: usize) -> bool {
+        !self.list.is_empty() && end >= self.lowest && self.list.iter().any(|(at, _)| *at == end)
+    }
+
     fn add(&mut self, end: usize, chain: Chain) {
-        if self.seen.insert(end) {
+        if !self.has(end) {
+            self.lowest = if self.list.is_empty() { end } else { self.lowest.min(end) };
             self.list.push((end, chain));
         }
     }
 }
 
 type Results = Rc<[Rc<RuleNode>]>;
+
+/// A rule and the precedence it is called with.
+type Call = (usize, usize);
 
 /// How deep rules may nest before the parse gives up, well below what the parser thread's stack
 /// holds.
@@ -97,8 +128,13 @@ pub(crate) struct Parser<'s> {
     grammar: &'static Grammar,
     stream: &'s Stream,
     kinds: Vec<u32>,
-    memo: HashMap<(usize, usize, usize), Results>,
-    active: HashSet<(usize, usize, usize)>,
+    /// Per position, the parses of each call read there; `None` while the call is being read.
+    memo: Vec<Vec<(Call, Option<Results>)>>,
+    /// The parses of a call that cannot be read.
+    nothing: Results,
+    /// Whether a rule is skipped at a token it cannot start with. The parse is the same, but the
+    /// furthest token it tried is not, so a file with a syntax error is read again without it.
+    pruned: bool,
     furthest: usize,
     depth: usize,
     too_deep: Option<usize>,
@@ -109,7 +145,7 @@ pub(crate) struct Parser<'s> {
 impl<'s> Parser<'s> {
     pub(crate) fn new(stream: &'s Stream) -> Result<Self, Failure> {
         let grammar = grammar().ok_or(Failure::Grammar)?;
-        let kinds = stream
+        let kinds: Vec<u32> = stream
             .on
             .iter()
             .map(|&i| grammar.tokens.get(&stream.all[i].kind).copied().unwrap_or(u32::MAX))
@@ -131,8 +167,9 @@ impl<'s> Parser<'s> {
             grammar,
             stream,
             kinds,
-            memo: HashMap::new(),
-            active: HashSet::new(),
+            memo: vec![Vec::new(); stream.on.len() + 1],
+            nothing: Rc::from([]),
+            pruned: true,
             furthest: 0,
             depth: 0,
             too_deep: None,
@@ -149,7 +186,12 @@ impl<'s> Parser<'s> {
     pub(crate) fn parse(mut self) -> Result<Rc<RuleNode>, Failure> {
         let top = self.grammar.rule("top_level");
         let last = self.stream.on.len();
-        let results = self.rule(top, 0, 0);
+        let mut results = self.rule(top, 0, 0);
+        if self.too_deep.is_none() && results.iter().all(|node| node.end != last) {
+            self.pruned = false;
+            self.memo = vec![Vec::new(); last + 1];
+            results = self.rule(top, 0, 0);
+        }
         if let Some(position) = self.too_deep {
             return Err(Failure::TooDeep(position));
         }
@@ -162,13 +204,15 @@ impl<'s> Parser<'s> {
 
     /// The parses of `rule` at `p`, in a call of precedence `prec` (0 from outside the rule).
     fn rule(&mut self, rule: usize, p: usize, prec: usize) -> Results {
-        let key = (rule, p, prec);
-        if let Some(found) = self.memo.get(&key) {
-            return found.clone();
+        if self.too_deep.is_some() || (self.pruned && !self.can_start(rule, p)) {
+            return self.nothing.clone();
         }
-        if self.too_deep.is_some() || !self.active.insert(key) {
-            return Rc::from([]);
+        let call = (rule, prec);
+        if let Some((_, found)) = self.memo[p].iter().find(|(read, _)| *read == call) {
+            return found.as_ref().unwrap_or(&self.nothing).clone();
         }
+        let slot = self.memo[p].len();
+        self.memo[p].push((call, None));
         self.depth += 1;
         if self.depth > MAX_DEPTH {
             self.too_deep = Some(p);
@@ -178,8 +222,8 @@ impl<'s> Parser<'s> {
         let choice = self.rule_choice(rule, p);
         self.alternatives(&definition.alts, choice, p, &None, &mut outs);
         let mut results = Vec::new();
-        let mut seen = HashSet::new();
-        let mut visited = HashSet::new();
+        let mut seen = Positions::default();
+        let mut visited = Positions::default();
         let left_recursive = !definition.suffixes.is_empty();
         for (end, chain) in outs.list {
             if !left_recursive && !self.can_follow(rule, end) {
@@ -193,9 +237,8 @@ impl<'s> Parser<'s> {
             }
         }
         self.depth -= 1;
-        self.active.remove(&key);
-        let results: Results = results.into();
-        self.memo.insert(key, results.clone());
+        let results = if results.is_empty() { self.nothing.clone() } else { results.into() };
+        self.memo[p][slot].1 = Some(results.clone());
         results
     }
 
@@ -206,8 +249,8 @@ impl<'s> Parser<'s> {
         (rule, prec): (usize, usize),
         node: Rc<RuleNode>,
         results: &mut Vec<Rc<RuleNode>>,
-        seen: &mut HashSet<usize>,
-        visited: &mut HashSet<usize>,
+        seen: &mut Positions,
+        visited: &mut Positions,
     ) {
         let q = node.end;
         if !visited.insert(q) {
@@ -235,6 +278,13 @@ impl<'s> Parser<'s> {
         if !enter && self.can_follow(rule, q) && seen.insert(q) {
             results.push(node);
         }
+    }
+
+    /// Whether `rule` can start with the token at `p`, or can read nothing.
+    fn can_start(&self, rule: usize, p: usize) -> bool {
+        let first = &self.grammar.first[rule];
+        first.is_empty()
+            || self.kinds.get(p).is_some_and(|&kind| first.get(kind as usize) == Some(&true))
     }
 
     /// Whether the token at `end` can follow `rule`; past the last token anything can.
@@ -326,17 +376,17 @@ impl<'s> Parser<'s> {
                     outs.add(p, chain.clone());
                 }
             }
-            E::Star(item) => self.star(item, p, chain, outs, &mut HashSet::new()),
+            E::Star(item) => self.star(item, p, chain, outs, &mut Positions::default()),
             E::Plus(item) => {
                 let mut first = Outs::default();
                 self.element(item, p, chain, &mut first);
-                let mut visited = HashSet::new();
+                let mut visited = Positions::default();
                 for (q, next) in first.list {
                     self.star(item, q, &next, outs, &mut visited);
                 }
             }
-            E::Pred(text) => {
-                if predicate(text, self.stream, p).unwrap_or(false) {
+            E::Pred(predicate) => {
+                if predicate.holds(self.stream, p) {
                     outs.add(p, chain.clone());
                 }
             }
@@ -345,23 +395,31 @@ impl<'s> Parser<'s> {
 
     fn call(&mut self, rule: usize, prec: usize, p: usize, chain: &Chain, outs: &mut Outs) {
         for node in self.rule(rule, p, prec).iter() {
-            outs.add(node.end, push(chain, Node::Rule(node.clone())));
+            if !outs.has(node.end) {
+                outs.add(node.end, push(chain, Node::Rule(node.clone())));
+            }
         }
     }
 
     fn sequence(&mut self, items: &[E], p: usize, chain: &Chain, outs: &mut Outs) {
-        let mut states = vec![(p, chain.clone())];
-        for item in items {
+        let Some((first, rest)) = items.split_first() else {
+            outs.add(p, chain.clone());
+            return;
+        };
+        if rest.is_empty() {
+            self.element(first, p, chain, outs);
+            return;
+        }
+        let mut states = Outs::default();
+        self.element(first, p, chain, &mut states);
+        for item in rest {
             let mut next = Outs::default();
-            for (q, partial) in &states {
+            for (q, partial) in &states.list {
                 self.element(item, *q, partial, &mut next);
             }
-            if next.list.is_empty() {
-                return;
-            }
-            states = next.list;
+            states = next;
         }
-        for (end, partial) in states {
+        for (end, partial) in states.list {
             outs.add(end, partial);
         }
     }
@@ -374,7 +432,7 @@ impl<'s> Parser<'s> {
         p: usize,
         chain: &Chain,
         outs: &mut Outs,
-        visited: &mut HashSet<usize>,
+        visited: &mut Positions,
     ) {
         if !visited.insert(p) {
             return;
@@ -396,32 +454,5 @@ fn first_call(e: &E) -> Option<usize> {
         E::Rule(rule) => Some(*rule),
         E::Seq(items) => items.first().and_then(first_call),
         _ => None,
-    }
-}
-
-/// Every predicate of the grammar that this port does not evaluate.
-#[cfg(test)]
-pub(crate) fn unknown_predicates() -> Vec<String> {
-    fn walk(e: &E, out: &mut Vec<String>, stream: &Stream) {
-        match e {
-            E::Pred(text) if predicate(text, stream, 0).is_none() => out.push(text.clone()),
-            E::Seq(items) | E::Alt(items) => items.iter().for_each(|item| walk(item, out, stream)),
-            E::Opt(item) | E::Star(item) | E::Plus(item) => walk(item, out, stream),
-            _ => {}
-        }
-    }
-    let stream = Stream::new(Vec::new(), "");
-    let mut out = Vec::new();
-    for rule in grammar().map_or(&[][..], |g| &g.rules[..]) {
-        rule.alts.iter().chain(&rule.suffixes).for_each(|alt| walk(alt, &mut out, &stream));
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn every_predicate_of_the_grammar_is_ported() {
-        assert_eq!(super::unknown_predicates(), Vec::<String>::new());
     }
 }

@@ -104,6 +104,11 @@ shape = [
   "(expression (expression #String) '.' (methodCall #format (arguments '(' (expressionList STRING_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
   "(expression (expression STRING_LITERAL) '.' (methodCall #formatted (arguments '(' (expressionList STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
 ]
+# the text differs with the platform or the default locale
+not-shape = [
+  "(expression (expression #String) '.' (methodCall #format (arguments '(' (expressionList STRING_LITERAL/%n|%[-#+0 (]*,|%[-#+ 0,(]*[0-9]*([.][0-9]+)?[eEfgGaA]/ ..) ')')))",
+  "(expression STRING_LITERAL/%n|%[-#+0 (]*,|%[-#+ 0,(]*[0-9]*([.][0-9]+)?[eEfgGaA]/ '.' (methodCall #formatted (arguments ..)))",
+]
 message = "the format string and every argument are literals, so the result is known when the code is written; write the final text"
 '''
 
@@ -233,6 +238,10 @@ ancestor-shape = [
 shape = [
   "(expression (expression IDENTIFIER) '.' (methodCall #expect (arguments ..)))",
 ]
+every-ancestor-kinds = ["block"]
+every-ancestor-not-shape = [
+  "(block '{' (blockStatement (! (^ (methodCall #expect (arguments ..)))))* (blockStatement (statement (expression _ '.' (methodCall #expect (arguments ..))) ';')) (blockStatement (statement (expression _ '.' (methodCall #expect|expectMessage|expectCause (arguments ..))) ';'))* (blockStatement (| (statement (expression ..) ';') (localVariableDeclaration ..)) ..) '}')",
+]
 message = "ExpectedException ends the test at the first call that throws, so every statement after it is skipped; use assertThrows around that call"
 '''
 
@@ -335,12 +344,7 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-certainty = "low"
-shape = [
-  "(methodCall #cancel (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')'))",
-]
+check = "interrupting-cancel"
 message = "cancel(true) interrupts the thread that runs the task, which can leave shared state half updated; pass false unless this code passes on an interrupting cancellation it received"
 '''
 
@@ -364,17 +368,12 @@ message = "a Throwable kept in a static field carries the stack trace of the mom
 [[rules]]
 id = "ward:java/unnecessary-static-import"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["importDeclaration"]
-certainty = "low"
-shape = [
-  "(importDeclaration 'import' 'static' (qualifiedName .. IDENTIFIER/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/) ';')",
-]
+check = "nested-type-static-import"
 message = "this static import names a nested type, which an ordinary import of the type can replace"
 '''
 
@@ -516,9 +515,11 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
+options.java-release = { type = "integer", min = 0 }
 body = '''
 check = "incorrect-main-method"
-message = "this main method is not one the launcher runs: it must return void, and before Java 25 it must also be public and static"
+java-release = 0
+message = "this main method is not one the launcher runs: it must return void and not be private, and before Java 25 it must also be public and static"
 '''
 
 [[rules]]

@@ -1,10 +1,11 @@
 //! The checks of imports and exports that only carry types without saying `type`.
 
 use super::support::{ViewedCheck, child, children, holds_offset};
+use crate::domain::scopes::DECORATOR_METADATA;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingFlag, BindingKind, NameReference, ReferenceAccess, UnitScopes,
+    BUILTIN_ID, Binding, BindingFlag, BindingKind, NameReference, ReferenceAccess, UnitScopes,
 };
 use ward_analysis_engine::domain::check::ScopeView;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -65,6 +66,19 @@ fn type_only(root: &SyntaxNode, binding: &Binding, scopes: &UnitScopes) -> bool 
             .all(|use_| type_at(root, use_.span.start_offset(), false).unwrap_or(false))
 }
 
+/// Whether the file has a decorator and the compiler emits decorator metadata for it: a type
+/// written on a decorated declaration is then a value at run time.
+fn reads_types_at_run_time(root: &SyntaxNode, scopes: &UnitScopes) -> bool {
+    let emits = scopes.scopes().get(BUILTIN_ID).is_some_and(|scope| {
+        scope.bindings.iter().any(|binding| binding.name == DECORATOR_METADATA)
+    });
+    emits && has_decorator(root)
+}
+
+fn has_decorator(node: &SyntaxNode) -> bool {
+    node.kind == "decoratorList" || node.children.iter().any(has_decorator)
+}
+
 /// Reports an import declaration whose bindings are only used as types, without `import type`,
 /// like typescript-eslint's `consistent-type-imports`.
 #[derive(Debug, Clone)]
@@ -104,6 +118,9 @@ impl TypeOnlyImportCheck {
 impl ViewedCheck for TypeOnlyImportCheck {
     fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let scopes = view.scopes();
+        if reads_types_at_run_time(root, scopes) {
+            return Vec::new();
+        }
         let mut order: Vec<Span> = Vec::new();
         let mut statements: HashMap<Span, Vec<(String, bool)>> = HashMap::new();
         let imports = scopes.bindings().into_iter().filter(|binding| {

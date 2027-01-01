@@ -1,9 +1,18 @@
 //! What a Python file offers to the rest of the project: its summary.
 
+mod bindings;
+mod compiled;
 mod definitions;
+mod entries;
+mod holders;
 mod imports;
 mod members;
+mod names;
+mod objects;
 pub mod origins;
+mod owners;
+mod reads;
+mod strings;
 
 use super::exports;
 use ward_analysis_api::domain::ir::{FileSummary, SourceUnit, SyntaxNode};
@@ -26,6 +35,15 @@ impl FileSummarizer for PythonFileSummarizer {
             declared_types: std::collections::BTreeSet::new(),
             base_types: std::collections::BTreeSet::new(),
             global_imports: std::collections::BTreeSet::new(),
+            types_digest: String::new(),
         }
+    }
+
+    fn name_only_patterns(&self) -> &'static [&'static str] {
+        &compiled::PATTERNS
+    }
+
+    fn names_used<'t>(&self, path: &str, text: &'t str) -> Vec<&'t str> {
+        compiled::names_used(path, text)
     }
 }

@@ -7,12 +7,12 @@ use super::kind::Kind;
 /// One token: its type, its code-point range `[start, stop)`, the line it starts on, and whether
 /// it is on the default channel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Raw {
-    pub(super) kind: Kind,
-    pub(super) start: usize,
-    pub(super) stop: usize,
-    pub(super) line: usize,
-    pub(super) default: bool,
+pub(in crate::infrastructure::typescript) struct Raw {
+    pub(in crate::infrastructure::typescript) kind: Kind,
+    pub(in crate::infrastructure::typescript) start: usize,
+    pub(in crate::infrastructure::typescript) stop: usize,
+    pub(in crate::infrastructure::typescript) line: usize,
+    pub(in crate::infrastructure::typescript) default: bool,
 }
 
 /// The lexer modes of the grammar.
@@ -23,6 +23,18 @@ pub(super) enum Mode {
     JsxTag,
     JsxChild,
     JsxCloseTag,
+}
+
+/// Which `<` opens a JSX element.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::infrastructure::typescript) enum Jsx {
+    /// As the JavaScript grammar reads it.
+    On,
+    /// Never, as in a `.ts` file, where `<` opens type parameters, a type argument or a cast.
+    Off,
+    /// As a `.tsx` file has it: also none that opens the type parameters of a generic signature, or
+    /// that follows a word which names something.
+    Tsx,
 }
 
 /// What a rule does once its token is chosen: the embedded actions and mode commands.
@@ -74,6 +86,9 @@ pub(super) struct Lexer<'a> {
     pub(super) last: Option<Kind>,
     /// Whether a `<` that opens Flow type parameters is kept apart from JSX.
     pub(super) flow: bool,
+    pub(super) jsx: Jsx,
+    /// The text of the most recent token on the default channel, and whether a `.` stands before it.
+    pub(super) named: (bool, std::ops::Range<usize>),
     strict: bool,
     scope_strict: Vec<bool>,
     brace_nesting: usize,
@@ -84,7 +99,16 @@ pub(super) struct Lexer<'a> {
 
 /// Reads every token of `chars`, hidden ones included; `flow` keeps Flow type parameter lists
 /// out of JSX, as `setFlow(true)` does.
-pub(super) fn lex(chars: &[char], flow: bool) -> Vec<Raw> {
+pub(in crate::infrastructure::typescript) fn lex(chars: &[char], flow: bool) -> Vec<Raw> {
+    lex_as(chars, flow, Jsx::On)
+}
+
+/// Reads every token of `chars` with the JSX of one dialect and Flow off.
+pub(in crate::infrastructure::typescript) fn lex_dialect(chars: &[char], jsx: Jsx) -> Vec<Raw> {
+    lex_as(chars, false, jsx)
+}
+
+fn lex_as(chars: &[char], flow: bool, jsx: Jsx) -> Vec<Raw> {
     let mut lexer = Lexer {
         chars,
         pos: 0,
@@ -93,6 +117,8 @@ pub(super) fn lex(chars: &[char], flow: bool) -> Vec<Raw> {
         modes: Vec::new(),
         last: None,
         flow,
+        jsx,
+        named: (false, 0..0),
         strict: false,
         scope_strict: Vec::new(),
         brace_nesting: 0,
@@ -171,6 +197,7 @@ impl Lexer<'_> {
                 | Kind::UnexpectedCharacter
         );
         if default {
+            self.named = (self.last == Some(Kind::Dot), start..start + scan.len);
             self.last = Some(scan.kind);
         }
         Raw {

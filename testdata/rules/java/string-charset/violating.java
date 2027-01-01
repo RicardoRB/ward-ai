@@ -33,3 +33,9 @@ final class Constants {
     return text.getBytes("UTF" + "-8");
   }
 }
+
+class Typo {
+  byte[] a(String text) throws Exception {
+    return text.getBytes("UFT-8");
+  }
+}

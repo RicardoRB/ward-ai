@@ -96,7 +96,7 @@ struct Run {
 fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Run {
     let units = node_sources::units(root, &|found| found == corpus.language);
     let toolkit = bundled_toolkit();
-    let dependencies = NodeDependencyAdapters.for_project(root, &units);
+    let dependencies = NodeDependencyAdapters::default().for_project(root, &units);
     let frontends = node_sources::typed_frontends(&toolkit.frontends, root);
     // The gate gives each frontend the manifests of the project too, as the runtime globals a config declares.
     let files = manifests(root);
@@ -110,8 +110,9 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         project_units.extend(node_sources::units(root, &|found| found == AnalysisLanguage::JavaScript));
     }
     let project = toolkit.engine.run_project_with_files(&project_units, &frontends, rules, &files);
+    let duplicates = toolkit.engine.run_duplicates(&units, &frontends, rules);
     let prefix = |(rule, place): Place| (rule, format!("{name}/{place}"));
-    let (found, low) = found_places(result.findings().iter().chain(&project));
+    let (found, low) = found_places(result.findings().iter().chain(&project).chain(&duplicates));
     for error in result.execution_errors().iter().filter(|error| error.rule_id.is_none()) {
         eprintln!("NOT-ANALYSED {name}/{} | {}", error.path.as_deref().unwrap_or_default(), error.reason);
     }
@@ -138,7 +139,7 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         fs::write(path, text).expect("write the findings");
     }
     if std::env::var_os("WARD_CORPUS_RULE").is_some() {
-        for f in result.findings().iter().chain(&project) {
+        for f in result.findings().iter().chain(&project).chain(&duplicates) {
             let low = if f.certainty() == Certainty::Low { " [low]" } else { "" };
             eprintln!("FINDING {} | {name}/{}:{}:{} | {}{low}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0), f.message());
         }
@@ -176,7 +177,7 @@ fn benchmark(name: &str) -> String {
 /// The report of a corpus is compared line by line with the committed one, but for the `#` header.
 fn corpus_gives_the_committed_report(corpus: &Corpus) {
     let start = Instant::now();
-    let _ = fs::remove_file(repository().join(format!("target/{}-findings.txt", corpus.prefix)));
+    ward_analysis_api::domain::best_effort::best_effort("temporary-file-removal-failed", fs::remove_file(repository().join(format!("target/{}-findings.txt", corpus.prefix))));
     let rules = selected(corpus);
     let base = repository().join("target/corpus/out").join(corpus.group);
     let runs: Vec<(&str, Run)> = corpus.projects.iter().map(|(name, folder)| (*name, run(name, &base.join(folder), corpus, &rules))).collect();

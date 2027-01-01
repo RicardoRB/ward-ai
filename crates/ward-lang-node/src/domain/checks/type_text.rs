@@ -1,5 +1,24 @@
 //! Reading the text of a printed or written type.
 
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{leaf_text, leaves};
+
+/// The text of a written type, with a space only between two words.
+pub(super) fn written_text(ty: &SyntaxNode) -> String {
+    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$');
+    let mut end = 0;
+    leaves(ty).iter().fold(String::new(), |mut text, leaf| {
+        let next = leaf_text(leaf);
+        // leaves that touch in the source are one word, as the characters of a template literal
+        if leaf.span.start_offset() > end && text.ends_with(word) && next.starts_with(word) {
+            text.push(' ');
+        }
+        end = leaf.span.end_offset();
+        text.push_str(next);
+        text
+    })
+}
+
 /// The members of a type text split at `separator` outside brackets, braces, parentheses and
 /// string literals. The `>` of `=>` closes no bracket, and a function type at the top level takes
 /// the unions and intersections that follow its arrow, as its return type.
@@ -25,6 +44,16 @@ pub(super) fn is_function_type(name: &str) -> bool {
         scan.read(c);
     });
     scan.arrow
+}
+
+/// A function type split at its arrow: what stands before it, the parameters and what may precede
+/// them, and the return type after it. None when the text is no function type.
+pub(super) fn split_arrow(name: &str) -> Option<(&str, &str)> {
+    let mut scan = Scan::default();
+    name.char_indices().find_map(|(at, c)| {
+        scan.read(c);
+        scan.arrow.then(|| (name[..at - 1].trim(), name[at + 1..].trim()))
+    })
 }
 
 /// What has been read of a type text.
@@ -91,5 +120,7 @@ mod tests {
         assert_eq!(split_outer("a: () => void; b?: C", ';'), ["a: () => void", "b?: C"]);
         assert!(is_function_type("(a: A) => B[]"));
         assert!(!is_function_type("((a: A) => B)[]"));
+        assert_eq!(split_arrow("<T>(a: () => T) => A<T>"), Some(("<T>(a: () => T)", "A<T>")));
+        assert_eq!(split_arrow("A<() => B>"), None);
     }
 }

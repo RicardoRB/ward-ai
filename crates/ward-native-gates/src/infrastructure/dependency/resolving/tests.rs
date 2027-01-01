@@ -28,7 +28,7 @@ fn files(project: &Project) -> Result<Vec<PathBuf>, InventoryError> {
 
 fn scratch(label: &str) -> Project {
     let root = std::env::temp_dir().join(format!("ward-resolving-{label}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&root));
     fs::create_dir_all(&root).unwrap();
     fs::write(root.join("a.txt"), "a").unwrap();
     fs::write(root.join("b.txt"), "b").unwrap();
@@ -54,7 +54,7 @@ fn the_second_read_comes_from_the_stored_graph_until_a_build_file_changes() {
     fs::write(project.root.join("a.txt"), "changed").unwrap();
     source.read(&project).unwrap();
     assert_eq!(calls.get(), 2);
-    let _ = fs::remove_dir_all(&project.root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn the_identity_of_the_tool_is_part_of_the_key() {
     let other = ResolvingDependencySource::new(Box::new(Counting { calls: Rc::clone(&calls), fail: false }), files, "tool:2");
     other.read(&project).unwrap();
     assert_eq!(calls.get(), 2);
-    let _ = fs::remove_dir_all(&project.root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn a_stale_or_damaged_graph_is_resolved_again_and_replaced() {
     source.read(&project).unwrap();
     assert_eq!(calls.get(), 3);
     assert!(stored::decode(&fs::read_to_string(&file).unwrap()).is_some());
-    let _ = fs::remove_dir_all(&project.root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_failed_resolution_is_not_stored_and_unreadable_build_files_are_named() {
     assert_eq!((error.subject.as_str(), error.reason.as_str()), ("build files", "they cannot be read"));
     let (listing, _) = source(false, |project| Err(InventoryError::new(&project.root.to_string_lossy(), "pom.xml", "bad", "fix")));
     assert_eq!(listing.read(&project).unwrap_err().reason, "bad");
-    let _ = fs::remove_dir_all(&project.root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
 }
 
 #[test]
@@ -108,5 +108,5 @@ fn a_cache_that_cannot_be_written_does_not_change_the_result() {
     let (source, calls) = source(false, files);
     assert_eq!(source.read(&project).unwrap().entry_count(), 1);
     assert_eq!(calls.get(), 1);
-    let _ = fs::remove_dir_all(&project.root);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&project.root));
 }

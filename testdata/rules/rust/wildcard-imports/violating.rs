@@ -14,3 +14,7 @@ mod m {
 mod maybe_tests {
   use super::*;
 }
+
+use preload::shapes::*;
+
+use interprelude_data::types::*;

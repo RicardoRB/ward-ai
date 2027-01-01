@@ -10,17 +10,8 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["except_clause", "raise_stmt"]
-shape = [
-  "(except_clause 'except' (^ (| (atom_expr #socket (trailer '.' #timeout) ..) (atom_expr #asyncio (trailer '.' #TimeoutError) ..) (atom_expr #asyncio (trailer '.' #exceptions) (trailer '.' #TimeoutError) ..))) ..)",
-  "(raise_stmt 'raise' (^ (| (atom_expr #socket (trailer '.' #timeout) ..) (atom_expr #asyncio (trailer '.' #TimeoutError) ..) (atom_expr #asyncio (trailer '.' #exceptions) (trailer '.' #TimeoutError) ..))) ..)",
-]
-not-root-shape = [
-  "(! (^ (| (import_name 'import' (^ #socket|asyncio)) (import_from 'from' (| #socket #asyncio (dotted_name #asyncio '.' ..)) 'import' ..))))",
-]
-message = "this is an alias of the built-in TimeoutError since Python 3.10; use TimeoutError"
+check = "timeout-error-alias"
+message = "{value}"
 '''
 
 [[rules]]
@@ -235,7 +226,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
 shape = [
-  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ (arglist STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ ',' ..)) ..) ..) ..)",
+  "(raise_stmt 'raise' (atom_expr (& name !#NotImplementedError) (trailer '.' _)* (trailer '(' (| STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ (arglist STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ ',' ..)) ..) ..) ..)",
 ]
 message = "the exception is raised with a sentence written at the raise site; define an exception class whose constructor carries the message"
 '''

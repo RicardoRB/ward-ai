@@ -200,3 +200,16 @@ name = "Float"
 [[sanitizers]]
 kind = "call"
 name = "Bool"
+
+# A resource of a bundle is a file of the application: the URL that Bundle gives for a name has the file scheme, so no
+# request is sent for it. Bundle.module is the bundle that a package's build writes for its own resources.
+
+[[sanitizers]]
+kind = "call"
+name = "url"
+receiver = "Bundle"
+
+[[sanitizers]]
+kind = "call"
+name = "url"
+qualifier = "Bundle.module"

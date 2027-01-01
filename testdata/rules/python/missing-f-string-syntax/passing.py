@@ -45,3 +45,8 @@ def fill_with_a_placeholder_argument(title):
 def fill_by_format(title, body):
     page = "<h1>{title}</h1><p>{body}</p>"
     return page.format(title=title, body=body)
+
+
+def pattern(name):
+    values = ["{name!}", "{name!x}"]
+    return values, name

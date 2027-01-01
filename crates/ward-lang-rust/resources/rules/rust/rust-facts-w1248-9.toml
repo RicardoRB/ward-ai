@@ -54,6 +54,7 @@ message = "the elements of these two slice types differ in size and the cast kee
 
 [[rules]]
 id = "ward:rust/cloned-instead-of-copied"
+min-target-version = "1.36"
 language = "rust"
 capability = "TYPES"
 severity = "warning"
@@ -85,7 +86,7 @@ category = "complexity"
 presets = ["standard", "strict"]
 body = '''
 check = "rust-explicit-auto-deref"
-message = "this borrows a dereference to give the type the function takes, which the reference converts to by itself; pass `&value`"
+message = "the compiler does this dereference by itself; pass `&value`, or call the method on the value"
 '''
 
 [[rules]]

@@ -1,6 +1,8 @@
 //! Java checks on the declarations of a type: constructors, fields, overrides, `final` where it
 //! changes nothing, interfaces of static methods and permitted subtypes that need no list.
 use super::jnodes::{Member, field_names, holder_modifiers, kid, kids, members_of, modifiers, name};
+use super::per_instance_locals::holds_object_state;
+use super::scope::foreign_annotation;
 use super::style_nodes::{call_arguments, call_name, token, type_declarations, type_name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -28,7 +30,10 @@ pub fn at_least_one_constructor() -> FindBoxed {
         type_declarations(root)
             .into_iter()
             .filter(|v| v.node.kind == "classDeclaration")
-            .filter(|v| !annotated_with(&modifiers(v), &LOMBOK))
+            .filter(|v| {
+                let lombok: Vec<String> = modifiers(v).into_iter().filter(|m| !foreign_annotation(root, m)).collect();
+                !annotated_with(&lombok, &LOMBOK)
+            })
             .filter(|v| {
                 let members = members_of(v.node);
                 let no_constructor = members.iter().all(|m| m.node.kind != "constructorDeclaration");
@@ -280,7 +285,7 @@ fn declared_types<'a>(root: &'a SyntaxNode, holders: &[&str]) -> Vec<&'a SyntaxN
         .collect()
 }
 
-/// A `ThreadLocal` that is not held in a static field.
+/// A `ThreadLocal` that is not held in a static field, unless it holds state of its object.
 pub fn thread_local_usage() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
@@ -292,7 +297,8 @@ pub fn thread_local_usage() -> FindBoxed {
             let static_field = visit.node.kind == "fieldDeclaration"
                 && visit.ancestors.last().is_some_and(|p| p.kind == "memberDeclaration")
                 && visit.ancestors.iter().rev().nth(1).is_some_and(|h| holder_modifiers(h).iter().any(|m| m == "static"));
-            if !static_field {
+            let of_its_object = visit.node.kind == "fieldDeclaration" && holds_object_state(&visit);
+            if !static_field && !of_its_object {
                 hits.push(Hit::at(ty.span));
             }
         }
@@ -316,34 +322,6 @@ pub fn do_not_use_threads() -> FindBoxed {
         hits.sort_by_key(|h| h.span);
         hits
     })
-}
-
-/// A field declared with the `Map` interface and given a new map that is not a concurrent one. A field
-/// with no initializer, or one set from a call, is left alone, and so is a local, which never leaves its method.
-pub fn use_concurrent_hash_map() -> FindBoxed {
-    Box::new(|root, _| {
-        visits(root, &|k| k == "fieldDeclaration")
-            .into_iter()
-            .filter_map(|v| kid(v.node, "typeType").map(|ty| (v.node, ty)))
-            .filter(|(declaration, ty)| used_type(ty, &["Map"], &["java.util."]) && creates_plain_map(declaration))
-            .map(|(_, ty)| Hit::at(ty.span))
-            .collect()
-    })
-}
-
-/// Whether a declarator of the declaration starts from `new X(...)` with an `X` that is not a concurrent map.
-fn creates_plain_map(declaration: &SyntaxNode) -> bool {
-    kid(declaration, "variableDeclarators")
-        .into_iter()
-        .flat_map(|list| kids(list, "variableDeclarator"))
-        .filter_map(|declarator| kid(declarator, "variableInitializer"))
-        .filter_map(|initializer| kid(initializer, "expression"))
-        .any(|value| {
-            let [new, creator] = value.children.as_slice() else { return false };
-            text(new) == "new"
-                && kid(creator, "createdName")
-                    .is_some_and(|created| !type_name(created, &["java.util.", "java.util.concurrent."]).starts_with("Concurrent"))
-        })
 }
 
 /// A `new` of a class that a newer one replaces.

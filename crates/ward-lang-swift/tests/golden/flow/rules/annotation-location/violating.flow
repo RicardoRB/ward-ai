@@ -14,3 +14,7 @@ B1 [exit]
 graph run(0)
 B0 [entry] -> B1
 B1 [exit]
+== real(0)
+graph real(0)
+B0 [entry] -> B1
+B1 [exit]

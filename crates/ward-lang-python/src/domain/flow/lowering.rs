@@ -72,7 +72,7 @@ impl Lowering {
         span: Span,
     ) -> Result<ControlFlowGraph, InvalidArgument> {
         let mut names: HashSet<String> = bindings(block).into_keys().collect();
-        names.extend(parameters.accesses.iter().map(|access| access.name.clone()));
+        names.extend(parameters.accesses.iter().map(|access| access.name.to_string()));
         self.bound = names;
         self.accesses.declare(&parameters.accesses);
         self.flow
@@ -81,7 +81,7 @@ impl Lowering {
             .accesses
             .iter()
             .filter(|access| access.kind == AccessKind::Parameter)
-            .map(|access| access.name.clone())
+            .map(|access| access.name.to_string())
             .collect();
         self.flow.record(Vec::new(), marks(block, &inputs));
         self.statements(block);

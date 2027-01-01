@@ -25,3 +25,44 @@ class Sample {
     String quoted = "case String text -> { if (text.isEmpty()) { run(text); } }";
   }
 }
+
+class Reassigned {
+  void run(Object value, int limit) {
+    limit = limit + 1;
+    int seen = 0;
+    seen++;
+    switch (value) {
+      case Integer number -> {
+        if (number > limit) {
+          System.out.println(number);
+        }
+      }
+      case String text -> {
+        if (text.length() > seen) {
+          System.out.println(text);
+        }
+      }
+      default -> { }
+    }
+  }
+}
+
+class AssignedTwice {
+  void run(Object value) {
+    int limit;
+    limit = 3;
+    limit = 4;
+    int seen;
+    for (int i = 0; i < 2; i++) {
+      seen = i;
+      switch (value) {
+        case Integer number -> {
+          if (number > limit + seen) {
+            System.out.println(number);
+          }
+        }
+        default -> { }
+      }
+    }
+  }
+}

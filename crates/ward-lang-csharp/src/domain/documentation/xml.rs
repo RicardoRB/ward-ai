@@ -32,6 +32,20 @@ impl Element {
         text_of(&self.content)
     }
 
+    /// The text, where `<see langword="x"/>` reads as the keyword `x`.
+    pub(super) fn text_with_keywords(&self) -> String {
+        if let Some(word) = self.attribute("langword").filter(|_| self.content.is_empty()) {
+            return word.to_owned();
+        }
+        self.content
+            .iter()
+            .map(|part| match part {
+                Content::Text(text) => text.clone(),
+                Content::Element(element) => element.text_with_keywords(),
+            })
+            .collect()
+    }
+
     /// The attributes of every element inside this one, in source order.
     pub(super) fn nested_attributes(&self) -> Vec<&(String, String)> {
         let mut found = Vec::new();

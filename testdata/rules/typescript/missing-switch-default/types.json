@@ -1,0 +1,164 @@
+{
+  "267:11": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "276:11": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "283:11": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "292:11": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "352:13": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "360:13": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "368:13": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "376:13": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "384:13": {
+    "type": {
+      "name": "\"add\" | \"remove\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "137:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "86:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "94:11": {
+    "type": {
+      "name": "\"add\" | \"remove\" | \"clear\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "104:11": {
+    "type": {
+      "name": "\"left\" | \"right\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "112:11": {
+    "type": {
+      "name": "Shade",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    },
+    "shape": {
+      "kind": "ENUM"
+    },
+    "members": {
+      "fields": [
+        {
+          "name": "Light"
+        },
+        {
+          "name": "Dark"
+        }
+      ]
+    }
+  },
+  "120:11": {
+    "type": {
+      "name": "string",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "204:11": {
+    "type": {
+      "name": "\"left\" | \"right\"",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  },
+  "213:11": {
+    "type": {
+      "name": "Shade",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    },
+    "shape": {
+      "kind": "ENUM"
+    },
+    "members": {
+      "fields": [
+        {
+          "name": "Light"
+        },
+        {
+          "name": "Dark"
+        }
+      ]
+    }
+  }
+}

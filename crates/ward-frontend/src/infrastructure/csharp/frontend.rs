@@ -2,20 +2,16 @@
 //! report a broken file once.
 
 use super::builder::{B, is_comment, is_leaf_kind};
-use super::names;
-use super::newer;
-use super::rejected::rejected_at;
+use super::recovery;
 use super::node::{Comment, J, r};
-use super::preprocess::prepare;
-use tree_sitter::{Node, Parser, Tree};
+use super::preprocess::{Prepared, prepare, prepare_with};
+use tree_sitter::{Node, Tree};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
 use crate::infrastructure::syntax_error::{parse_result, position_at};
-use crate::infrastructure::source::{Budget, Shaped, Src, counted};
-
-/// The words of the constraint `allows ref struct`.
-const ALLOWS_REF_STRUCT_WORDS: usize = 3;
+use crate::infrastructure::measure::{CSHARP, Measured, measure};
+use crate::infrastructure::source::{Budget, Shaped, Src};
 
 /// Parses C# with tree-sitter-c-sharp and rebuilds the `CSharpParser.g4` tree.
 ///
@@ -34,13 +30,33 @@ impl CSharpFrontend {
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
     }
 
+    /// The text that a build that defines `symbols` compiles: every directive and every branch it
+    /// leaves out is blank.
+    #[must_use]
+    pub fn compiled_text(text: &str, symbols: &[String]) -> String {
+        prepare_with(text, symbols).text
+    }
+
+    /// [`Self::shape_text`] for a build that defines `symbols`: the branches that `#if` selects
+    /// with them are the ones parsed.
+    ///
+    /// # Errors
+    /// Returns the 1-based line and column of the first token the parser could not accept.
+    pub fn shape_with_symbols(text: &str, symbols: &[String]) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_prepared(text, &prepare_with(text, symbols), u64::MAX, false)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
+    }
+
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
     /// stops there and drops what it built.
     fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
-        let prepared = prepare(text);
+        Self::shape_prepared(text, &prepare(text), max_nodes, counting)
+    }
+
+    fn shape_prepared(text: &str, prepared: &Prepared, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
         let parsed = prepared.text.replace('\0', "\u{1}");
-        let tree = parse_tree(&parsed).map_err(|at| position_at(text, at))?;
+        let tree = parse_tree(parsed).map_err(|at| position_at(text, at))?;
         let root = tree.root_node();
         let src = Src::within(text, Budget::of(max_nodes, counting));
         let mut leaves = Vec::new();
@@ -51,6 +67,7 @@ impl CSharpFrontend {
             leaves,
             split: std::cell::RefCell::default(),
             spliced: std::cell::RefCell::default(),
+            unbroken: std::cell::RefCell::default(),
         };
         let mut hidden: Vec<Comment> = comments
             .iter()
@@ -87,78 +104,10 @@ fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usi
     }
 }
 
-/// The tree of `text`, or the byte of the first token the parser could not accept. A file that does
-/// not parse is parsed again with the C# 13 `allows ref struct` anti-constraint, the contextual
-/// keywords used as names, C# 15 unions and arrays of tuple types rewritten to forms tree-sitter
-/// accepts, and the retry replaces the first result when it has no error or fails later in the file.
-fn parse_tree(text: &str) -> Result<Tree, usize> {
-    let mut parser = Parser::new();
-    if parser.set_language(&tree_sitter_c_sharp::LANGUAGE.into()).is_err() {
-        return Err(0);
-    }
-    let tree = parser.parse(text, None).ok_or(0_usize)?;
-    if !tree.root_node().has_error() {
-        return Ok(with_misread_unions(&mut parser, text, tree));
-    }
-    let failed_at = rejected_at(&mut parser, text);
-    let Some(rewrite) = rewritten(text, &tree) else { return Err(failed_at) };
-    let retried = parser.parse(&rewrite, None).ok_or(failed_at)?;
-    if !retried.root_node().has_error() {
-        return Ok(retried);
-    }
-    Err(rejected_at(&mut parser, &rewrite).max(failed_at))
-}
-
-/// The tree of a file that parsed. tree-sitter reads a union whose cases are plain names as a
-/// method without a parameter type, which is not C#, so such a file is parsed again as rewritten.
-fn with_misread_unions(parser: &mut Parser, text: &str, tree: Tree) -> Tree {
-    if !text.contains("union") {
-        return tree;
-    }
-    newer::rewrite(text, &tokens(&tree))
-        .and_then(|rewrite| parser.parse(rewrite, None))
-        .filter(|retried| !retried.root_node().has_error())
-        .unwrap_or(tree)
-}
-
-fn tokens(tree: &Tree) -> Vec<(usize, usize)> {
-    let mut leaves = Vec::new();
-    collect(tree.root_node(), &mut leaves, &mut Vec::new());
-    leaves
-}
-
-/// The text with the rewrites of the constructs tree-sitter-c-sharp does not parse, or none when
-/// no rewrite applies. `tree` is what the parser made of `text`.
-fn rewritten(text: &str, tree: &Tree) -> Option<String> {
-    let swapped = swap_allows_ref_struct(text);
-    let base = swapped.as_deref().unwrap_or(text);
-    let newer = newer::rewrite(base, &tokens(tree)).or(swapped);
-    names::rename(newer.as_deref().unwrap_or(text)).or(newer)
-}
-
-/// The text with each C# 13 `allows ref struct` anti-constraint joined by `_` into one
-/// identifier of the same length, which tree-sitter-c-sharp 0.24 does not parse otherwise.
-fn swap_allows_ref_struct(text: &str) -> Option<String> {
-    let mut out = text.to_string();
-    let mut found = false;
-    let mut from = 0;
-    while let Some(at) = text[from..].find("allows") {
-        let start = from + at;
-        from = start + "allows".len();
-        let words: Vec<&str> = text[start..].split_whitespace().take(ALLOWS_REF_STRUCT_WORDS).collect();
-        let boundary = start == 0 || !text[..start].ends_with(|c: char| c.is_alphanumeric() || c == '_');
-        if !boundary || words.len() < ALLOWS_REF_STRUCT_WORDS || words[1] != "ref" || !words[2].starts_with("struct") {
-            continue;
-        }
-        let end = start + text[start..].find("struct").unwrap_or(0) + "struct".len();
-        let joined: String = text[start..end]
-            .chars()
-            .map(|c| if c.is_whitespace() { '_' } else { c })
-            .collect();
-        out.replace_range(start..end, &joined);
-        found = true;
-    }
-    found.then_some(out)
+/// The tree of `text`, or the byte of the first token the parser could not accept.
+fn parse_tree(text: String) -> Result<Tree, usize> {
+    let repaired = recovery::parse(text).ok_or(0_usize)?;
+    repaired.failure.map_or(Ok(repaired.tree), |failure| Err(failure.rejected))
 }
 
 /// The end of a comment: the lexer's line comment stops before a carriage return.
@@ -171,9 +120,16 @@ fn line_end(text: &str, start: usize, end: usize) -> usize {
     }
 }
 
+impl CSharpFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &CSHARP, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for CSharpFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

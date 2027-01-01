@@ -13,11 +13,17 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::domain::rule::RuleCapability;
 
+/// The manifests of [`node_manifests`] that configure nothing: they only name files the project
+/// runs, so the rules over the whole project alone read them.
+pub const NAMING_FILES: [&str; 2] = ["README.md", "index.html"];
+
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
 /// config files of the implicit-use table, and the README files whose code blocks name the files a
 /// project runs.
-const MANIFESTS: [&str; 29] = [
+const MANIFESTS: [&str; 30] = [
     "package.json",
+    // what other configs extend; the reader of the scopes matches no `tsconfig.*.json` pattern
+    "tsconfig.base.json",
     "README.md",
     "deno.json",
     "deno.jsonc",
@@ -62,24 +68,25 @@ pub fn node_manifests() -> BTreeSet<String> {
 /// The support of the TypeScript frontend; its project checks also read the JavaScript files.
 #[must_use]
 pub fn typescript_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    support(AnalysisLanguage::TypeScript, frontend, NodeBuiltins::typescript())
+    support(AnalysisLanguage::TypeScript, frontend, NodeBuiltins::typescript(), NodeControlFlow::new())
         .with_project_languages([AnalysisLanguage::JavaScript])
 }
 
 /// The support of the JavaScript frontend.
 #[must_use]
 pub fn javascript_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    support(AnalysisLanguage::JavaScript, frontend, NodeBuiltins::javascript())
+    support(AnalysisLanguage::JavaScript, frontend, NodeBuiltins::javascript(), NodeControlFlow::without_project())
 }
 
 fn support(
     language: AnalysisLanguage,
     frontend: Arc<dyn LanguageFrontend>,
     builtins: NodeBuiltins,
+    flow: NodeControlFlow,
 ) -> FrontendSupport {
     FrontendSupport::new(language, frontend)
         .with_scopes(Arc::new(NodeScopes::new(Arc::new(builtins))))
-        .with_flow(Arc::new(NodeControlFlow::new()))
+        .with_flow(Arc::new(flow))
         .with_capabilities([
             RuleCapability::Symbols,
             RuleCapability::Cfg,

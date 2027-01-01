@@ -72,11 +72,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["parameters"]
-shape = [
-  "(parameters '(' (typedargslist .. '=' (atom_expr !#tuple|frozenset (trailer '.' _)* (trailer '(' ..) ..) ..) ..)",
-]
+check = "call-in-default"
 message = "function call in a default argument runs once, at definition time"
 '''
 
@@ -139,7 +135,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
 shape = [
-  "(except_clause 'except' (atom '(' (testlist_comp _ ',') ')') ..)",
+  "(except_clause 'except' (atom '(' (testlist_comp (! star_expr) ',') ')') ..)",
 ]
 message = "a one-element tuple in an except clause; drop the parentheses"
 '''
@@ -266,15 +262,9 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = []
+min-target-version = "3.10"
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-shape = [
-  "(atom_expr #zip (trailer '(' ..) ..)",
-]
-not-shape = [
-  "(^ (argument #strict '=' _))",
-]
+check = "python-zip-without-strict"
 message = "zip without an explicit strict= argument"
 '''
 
@@ -483,12 +473,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "ancestor-check"
-kinds = ["decorated"]
-allowed = ["classdef"]
-stop = ["funcdef", "async_funcdef", "lambdef"]
-mode = "inside"
-text = '^@(functools\.)?(lru_cache|cache)(?![\w.])'
+check = "cached-instance-method"
 message = "use of functools.lru_cache or functools.cache on a method can leak memory"
 '''
 

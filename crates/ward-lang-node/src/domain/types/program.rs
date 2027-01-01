@@ -4,7 +4,7 @@
 
 use super::codec;
 use super::files::{DeclarationCache, DeclarationFiles};
-use super::locator::{bare, directory_of, installed, normalize, package_directory, relative, string_field, types_name};
+use super::locator::{bare, directory_of, installed, normalize, package_directory, path_target, relative, string_field, types_name};
 use super::model::{Decl, DeclKind, Export, FileDecls, Header, TsType};
 use super::read::{self, GLOBAL};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -52,6 +52,16 @@ impl Lookup {
             Self::Module(module) => module.exported(name),
             Self::Namespace(namespace) => namespace.exported(name),
             Self::Globals(program) => program.upgrade().and_then(|program| program.globals.find(name)),
+        }
+    }
+
+    /// Whether names resolve here as in `other`: the same module, or the same namespace in one.
+    pub fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Module(one), Self::Module(two)) => Arc::ptr_eq(one, two),
+            (Self::Namespace(one), Self::Namespace(two)) => Arc::ptr_eq(&one.decl, &two.decl) && one.parent.is(&two.parent),
+            (Self::Globals(one), Self::Globals(two)) => Weak::ptr_eq(one, two),
+            _ => false,
         }
     }
 }
@@ -263,6 +273,11 @@ impl Module {
         self.declared.get(name).and_then(|decls| Sym::of_decls(decls, &self.lookup()))
     }
 
+    /// Whether the module declares or imports `name`, which then is not the global one.
+    pub fn binds(&self, name: &str) -> bool {
+        self.declared.contains_key(name) || self.file.imports.contains_key(name)
+    }
+
     fn names(&self) -> Vec<String> {
         self.declared.keys().cloned().collect()
     }
@@ -347,6 +362,23 @@ struct GlobalIndex {
     ambient: HashMap<String, Vec<Arc<Decl>>>,
 }
 
+impl GlobalIndex {
+    /// The declarations of the ambient module `specifier`. `x` and `node:x` are one module when both
+    /// are declared or `x` alone is: the declarations of Node write it under one name and export it
+    /// again under the other, and an ambient module keeps no export clause, so both are read.
+    /// `x` is not `node:x` when nothing declares `x`: a package may have that name.
+    fn built_in_or_declared(&self, specifier: &str) -> Option<Vec<Arc<Decl>>> {
+        let plain = bare(specifier);
+        let prefixed = format!("node:{plain}");
+        let written = self.ambient.get(specifier);
+        if written.is_none() && plain == specifier {
+            return None;
+        }
+        let found: Vec<Arc<Decl>> = [plain, prefixed.as_str()].iter().filter_map(|name| self.ambient.get(*name)).flatten().cloned().collect();
+        (written.is_some() || !found.is_empty()).then_some(found)
+    }
+}
+
 /// The global declarations: the TypeScript library, the project's own `.d.ts` files outside
 /// `node_modules`, the `@types` packages and the files they reference.
 pub struct Globals {
@@ -362,7 +394,7 @@ impl Globals {
     }
 
     fn ambient_module(&self, specifier: &str) -> Option<Arc<Module>> {
-        let decls = self.index().ambient.get(specifier)?.clone();
+        let decls = self.index().built_in_or_declared(specifier)?;
         let mut modules = locked(&self.ambient_modules);
         Some(Arc::clone(modules.entry(specifier.to_owned()).or_insert_with(|| Module::new(self.program.clone(), format!("module:{specifier}"), Arc::new(FileDecls::default()), decls, ModuleKind::Ambient))))
     }
@@ -419,7 +451,7 @@ fn reference_target(files: &dyn DeclarationFiles, from: &str, reference: &str) -
     let (kind, value) = reference.split_once(':')?;
     let candidate = match kind {
         "lib" => format!("{TYPESCRIPT_LIB}lib.{value}.d.ts"),
-        "path" => normalize(&format!("{}{value}", directory_of(from))),
+        "path" => path_target(from, value),
         _ => types_entry(files, &format!("{TYPES_ROOT}/{}", types_name(value))),
     };
     files.exists(&candidate).then_some(candidate)
@@ -524,7 +556,7 @@ impl Program {
         match self.locate(from, specifier) {
             Some(path) => Some(self.file_module(&path)),
             None if specifier.starts_with('.') => None,
-            None => self.globals.ambient_module(bare(specifier)),
+            None => self.globals.ambient_module(specifier),
         }
     }
 
@@ -552,7 +584,7 @@ impl Program {
     }
 }
 
-fn is_javascript(path: &str) -> bool {
+pub(crate) fn is_javascript(path: &str) -> bool {
     let Some((_, extension)) = path.rsplit_once('.') else {
         return false;
     };

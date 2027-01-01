@@ -9,6 +9,7 @@ mod functions;
 mod globals;
 mod imports;
 mod jsx_runtime;
+mod module_system;
 mod names;
 mod runtime;
 mod statements;
@@ -18,6 +19,7 @@ mod walk;
 pub use globals::{comment_globals, flow_declarations, test_globals};
 use imports::ImportScan;
 use jsx_runtime::JsxRuntimes;
+use module_system::ModuleSystems;
 use runtime::RuntimeGlobals;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -39,12 +41,21 @@ pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
         .collect()
 }
 
+/// A builtin that no file can name, which the scopes of a TypeScript file declare when the compiler
+/// takes it as CommonJS under `verbatimModuleSyntax`, for the rule that would ask for ES syntax.
+pub const VERBATIM_COMMONJS: &str = "#verbatim-commonjs";
+
+/// A builtin that no file can name, which the scopes of a TypeScript file declare when the compiler
+/// emits decorator metadata for it.
+pub const DECORATOR_METADATA: &str = "#decorator-metadata";
+
 /// The scopes of TypeScript and JavaScript files, over the globals of their environments.
 #[derive(Clone)]
 pub struct NodeScopes {
     builtins: Arc<dyn BuiltinNames>,
     runtimes: Arc<RuntimeGlobals>,
     jsx: Arc<JsxRuntimes>,
+    modules: Arc<ModuleSystems>,
 }
 
 impl NodeScopes {
@@ -55,6 +66,7 @@ impl NodeScopes {
             builtins,
             runtimes: Arc::new(RuntimeGlobals::default()),
             jsx: Arc::new(JsxRuntimes::default()),
+            modules: Arc::new(ModuleSystems::default()),
         }
     }
 }
@@ -67,6 +79,13 @@ impl ScopeAnalysis for NodeScopes {
         globals.extend(self.runtimes.of(unit.path()).into_iter().map(str::to_owned));
         if unit.language() == AnalysisLanguage::JavaScript {
             globals.extend(flow_declarations(unit.text()));
+        } else {
+            if self.modules.is_verbatim_commonjs(unit.path()) {
+                globals.insert(VERBATIM_COMMONJS.to_owned());
+            }
+            if self.modules.emits_decorator_metadata(unit.path()) {
+                globals.insert(DECORATOR_METADATA.to_owned());
+            }
         }
         for name in &globals {
             builder.declare_in(
@@ -114,15 +133,18 @@ impl ScopeAnalysis for NodeScopes {
             builtins: Arc::clone(&self.builtins),
             runtimes: Arc::new(RuntimeGlobals::read(&project.files)),
             jsx: Arc::new(JsxRuntimes::read(&project.files)),
+            modules: Arc::new(ModuleSystems::read(&project.files)),
         }))
     }
 
     fn project_digest(&self) -> String {
-        let jsx = self.jsx.digest();
-        if jsx.is_empty() {
-            return self.runtimes.digest();
+        let mut digest = self.runtimes.digest();
+        for (kind, part) in [("jsx", self.jsx.digest()), ("modules", self.modules.digest())] {
+            if !part.is_empty() {
+                digest = format!("{digest}|{kind}={part}");
+            }
         }
-        format!("{}|jsx={jsx}", self.runtimes.digest())
+        digest
     }
 
     fn creates_dom_from_jsx(&self, unit: &SourceUnit, tree: &SyntaxNode) -> bool {

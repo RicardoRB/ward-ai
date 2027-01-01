@@ -3,7 +3,7 @@ use super::common;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 
 /// The `line:column: message` of each finding of `rule_id` on `source`, with the default options of the rule.
-fn reported(rule_id: &str, source: &str) -> Vec<String> {
+pub fn reported(rule_id: &str, source: &str) -> Vec<String> {
     let rule = common::rules().into_iter().find(|rule| rule.id() == rule_id).expect("the rule");
     let unit = SourceUnit::new("a.cs", AnalysisLanguage::CSharp, source).expect("unit");
     let engine = common::engine();

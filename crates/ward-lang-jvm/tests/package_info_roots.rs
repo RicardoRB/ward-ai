@@ -33,7 +33,7 @@ fn scopes(path: &str, test_info: &str) -> Vec<String> {
     let start = CLASS_TEXT.find("String field;").expect("field");
     let span = Span::from_byte_range(CLASS_TEXT, start..start + "String field;".len()).expect("span");
     let unit = units.iter().find(|unit| unit.path() == path).expect("unit");
-    facts.facts_of(unit, &[span], &BTreeSet::from_iter([FactKind::Annotations])).at(&span).scopes.clone()
+    facts.facts_of(unit, &[span], &BTreeSet::from_iter([FactKind::Annotations])).at(&span).more.scopes.clone()
 }
 
 #[test]

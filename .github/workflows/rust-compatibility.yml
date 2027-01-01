@@ -10,7 +10,8 @@ name: Rust compatibility
 #
 # The install scenarios of #1057 share the same build: each target installs its artifact with the
 # current install script from a local HTTP server (WARD_BASE_URL) and prints `ward --version`; the
-# Linux binaries also run in Alpine, which has no glibc; the artifact names equal those of 0.12.x.
+# Linux binaries also run in Alpine, which has no glibc; the artifact names are those of 0.12.x plus
+# the Linux packages.
 # They run on pull requests into every branch, the matrices only on those into main.
 
 on:
@@ -28,6 +29,7 @@ on:
       - "rust-toolchain.toml"
       - "install.sh"
       - "install.ps1"
+      - "packaging/**"
       - ".github/workflows/rust-package.yml"
       - ".github/workflows/rust-compatibility.yml"
   push:
@@ -44,6 +46,7 @@ on:
       - "rust-toolchain.toml"
       - "install.sh"
       - "install.ps1"
+      - "packaging/**"
       - ".github/workflows/rust-package.yml"
       - ".github/workflows/rust-compatibility.yml"
 
@@ -492,7 +495,7 @@ jobs:
         run: cargo test -p ward-compat --test live_parity the_binary_has_only_the_listed_differences_from_oasdiff -- --nocapture
 
   names:
-    name: artifact names equal those of 0.12.x
+    name: artifact names are those of 0.12.x and the Linux packages
     needs: [package-linux, package-macos, package-others]
     runs-on: ubuntu-24.04
     steps:
@@ -501,7 +504,7 @@ jobs:
           pattern: rust-ward-*
           path: assets
           merge-multiple: true
-      - name: Compare with the 0.12.x names
+      - name: Compare with the expected names
         run: |
           set -euo pipefail
           printf '%s\n' \
@@ -510,10 +513,14 @@ jobs:
             ward-macos-aarch64.tar.gz ward-macos-aarch64.tar.gz.sha256 \
             ward-macos-x86_64.tar.gz ward-macos-x86_64.tar.gz.sha256 \
             ward-windows-aarch64.zip ward-windows-aarch64.zip.sha256 \
-            ward-windows-x86_64.zip ward-windows-x86_64.zip.sha256 | sort > expected.txt
+            ward-windows-x86_64.zip ward-windows-x86_64.zip.sha256 \
+            ward-linux-aarch64.deb ward-linux-aarch64.deb.sha256 \
+            ward-linux-aarch64.rpm ward-linux-aarch64.rpm.sha256 \
+            ward-linux-x86_64.deb ward-linux-x86_64.deb.sha256 \
+            ward-linux-x86_64.rpm ward-linux-x86_64.rpm.sha256 | sort > expected.txt
           ls assets | sort > actual.txt
           diff expected.txt actual.txt
-          # The checksum files read `<hash>  <archive name>`, as shasum writes them (CRLF on Windows, as in 0.12.x).
+          # The checksum files read `<hash>  <file name>`, as shasum writes them (CRLF on Windows, as in 0.12.x).
           for sum in assets/*.sha256; do
             test "$(cut -d ' ' -f 3 "$sum" | tr -d '\r')" = "$(basename "$sum" .sha256)"
           done

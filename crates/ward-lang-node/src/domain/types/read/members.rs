@@ -3,7 +3,7 @@
 
 use super::sigs;
 use crate::domain::types::model::{Member, Sig, TsType};
-use crate::domain::types::tree::{child, children, has_token, leaves, parts, text, text_of, unquote};
+use crate::domain::types::tree::{find, child, children, has_token, leaves, parts, text, text_of, unquote};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -106,14 +106,14 @@ fn class_member(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink
     let flags = child(node, "propertyMemberBase").map_or(0, |base| modifiers(&leaves(base)));
     let name = child(node, PROPERTY_NAME);
     match (name, child(node, CALL_SIGNATURE)) {
-        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags, decorated),
+        (Some(name), Some(signature)) => sink.method(unquote(&text(name)), sigs::of(signature), flags | optional(node) | receiver(Some(signature)), decorated),
         (Some(name), None) => property(node, name, flags, decorated, sink),
         _ => other(node, flags, decorated, sink),
     }
 }
 
 fn property(node: &SyntaxNode, name: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
-    let all = flags | if has_token(node, "?") { Member::OPTIONAL } else { 0 };
+    let all = flags | optional(node);
     let annotation = child(node, TYPE_ANNOTATION);
     let ty = match (annotation, child(node, "initializer")) {
         (None, Some(initializer)) => sigs::simple_init(child(initializer, "singleExpression"), all & Member::READONLY != 0),
@@ -122,13 +122,30 @@ fn property(node: &SyntaxNode, name: &SyntaxNode, flags: u32, decorated: Vec<Str
     sink.add(Member::new(unquote(&text(name)), ty, Vec::new(), all, decorated));
 }
 
+fn optional(node: &SyntaxNode) -> u32 {
+    if has_token(node, "?") { Member::OPTIONAL } else { 0 }
+}
+
+/// The flag of a signature whose written `this` parameter is typed `void` and nothing more.
+fn receiver(signature: Option<&SyntaxNode>) -> u32 {
+    let void_this = signature
+        .and_then(|signature| find(signature, "parameterList").or_else(|| find(signature, "formalParameterList")))
+        .is_some_and(|list| parts(list).iter().any(|parameter| sigs::is_this_parameter(parameter) && is_typed_void(parameter)));
+    if void_this { Member::THIS_VOID } else { 0 }
+}
+
+/// Whether the annotation of the parameter is `void` alone, not `T | void` or `() => void`.
+fn is_typed_void(parameter: &SyntaxNode) -> bool {
+    find(parameter, TYPE_ANNOTATION).is_some_and(|annotation| leaves(annotation) == [":", "void"])
+}
+
 fn other(node: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
     if let Some(accessor) = child(node, "getAccessor") {
         let name = text_of(child(accessor, "getter").and_then(|getter| child(getter, CLASS_ELEMENT_NAME)));
         sink.add(Member::new(name, sigs::returns(accessor), Vec::new(), flags, decorated));
     } else if let Some(abstract_member) = child(node, "abstractDeclaration")
         && let (Some(name), Some(signature)) = (child(abstract_member, "identifier"), child(abstract_member, CALL_SIGNATURE)) {
-            sink.method(text(name), sigs::of(signature), Member::ABSTRACT, decorated);
+            sink.method(text(name), sigs::of(signature), Member::ABSTRACT | receiver(Some(signature)), decorated);
         }
 }
 
@@ -140,7 +157,10 @@ fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {
     let list = SyntaxNode { kind: "formalParameterList".into(), span: argument.span, fields: Default::default(), children: vec![argument.clone()].into() };
     let holder = SyntaxNode { kind: "holder".into(), span: argument.span, fields: Default::default(), children: vec![list].into() };
     for param in sigs::params(&holder) {
-        sink.add(Member::new(param.name, param.ty, Vec::new(), hidden, Vec::new()));
+        // `private readonly a?: T` is a property that may be missing
+        let written = ["optionalParameter", "formalParameterArg"].iter().filter_map(|kind| find(argument, kind)).chain([argument]).any(|node| has_token(node, "?"));
+        let missing = if written { Member::OPTIONAL } else { 0 };
+        sink.add(Member::new(param.name, param.ty, Vec::new(), hidden | missing, Vec::new()));
     }
 }
 
@@ -167,7 +187,7 @@ pub fn object_type(object_type: &SyntaxNode, sink: &mut MemberSink) {
             match part.kind.as_str() {
                 "propertySignatur" => property_signature(part, sink),
                 "methodSignature" => {
-                    let flags = if has_token(part, "?") { Member::OPTIONAL } else { 0 };
+                    let flags = optional(part) | receiver(child(part, CALL_SIGNATURE));
                     let sig = child(part, CALL_SIGNATURE).map_or_else(empty_sig, sigs::of);
                     sink.method(unquote(&text_of(child(part, PROPERTY_NAME))), sig, flags, Vec::new());
                 }

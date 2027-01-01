@@ -3,7 +3,9 @@
 use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, BINARY_PARTS};
 use super::annotation_bugs::{NULLABLE, NULLNESS, PRIMITIVES, constructors, declarations, named, simple_name};
 use super::jnodes::{imported, kid, members_of, resolves};
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::nullness::{after_failure, holds};
+use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -31,6 +33,26 @@ pub fn nullable_constructor() -> FindBoxed {
     })
 }
 
+/// Annotations that apply to the declaration only: on an array they say that the array may be
+/// `null`, which is what a primitive array can be.
+const DECLARATION_ONLY: [&str; 7] = [
+    "javax.annotation.Nullable",
+    "jakarta.annotation.Nullable",
+    "androidx.annotation.Nullable",
+    "android.support.annotation.Nullable",
+    "edu.umd.cs.findbugs.annotations.Nullable",
+    "org.springframework.lang.Nullable",
+    "reactor.util.annotation.Nullable",
+];
+
+fn declaration_only(imports: &BTreeSet<String>, annotation: &SyntaxNode) -> bool {
+    let written = text(annotation);
+    let name = written.trim_start_matches('@').split('(').next().unwrap_or_default();
+    DECLARATION_ONLY
+        .iter()
+        .any(|full| name == *full || (imports.contains(*full) && full.ends_with(&format!(".{name}"))))
+}
+
 fn primitive_array(written: &str) -> bool {
     let element = written.trim_end_matches("[]");
     element.len() < written.len() && PRIMITIVES.contains(&element)
@@ -47,6 +69,7 @@ pub fn nullable_primitive_array() -> FindBoxed {
             .into_iter()
             .filter(|d| primitive_array(&text(d.ty)))
             .flat_map(|d| d.annotations.into_iter().filter(|a| NULLABLE.contains(&simple_name(a).as_str())))
+            .filter(|a| !declaration_only(&imports, a))
             .map(|a| if type_use { Hit::at(a.span) } else { Hit::at(a.span).low() })
             .collect()
     })
@@ -83,9 +106,10 @@ fn returns_reference(method: &SyntaxNode) -> bool {
 }
 
 /// A method that returns `null` and carries no nullness annotation, in a file that marks nullness
-/// elsewhere.
-pub fn return_missing_nullable() -> FindBoxed {
-    Box::new(|root, _| {
+/// elsewhere. A `return null` after a call that never returns only satisfies the compiler and is
+/// never run.
+pub fn return_missing_nullable() -> TypedFind {
+    Box::new(|root, facts| {
         if !marks_nullness(root) {
             return Vec::new();
         }
@@ -96,7 +120,9 @@ pub fn return_missing_nullable() -> FindBoxed {
                 if member.node.kind == "methodDeclaration" && unmarked && returns_reference(member.node) {
                     let mut returns = Vec::new();
                     null_returns(member.node, &mut returns);
-                    hits.extend(returns.into_iter().map(|r| Hit::at(r.span)));
+                    let dead = after_failure(Some(member.node), facts);
+                    let run = returns.into_iter().filter(|r| !dead.iter().any(|span| holds(span, r)));
+                    hits.extend(run.map(|r| r.span));
                 }
             }
         }

@@ -85,8 +85,10 @@ severity = "error"
 category = "concurrency"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement>'if'"]
+check = "scoped-shape"
+kind = "statement"
+# A volatile field makes the idiom correct.
+unless = "volatile-field"
 shape = [
   "(statement 'if' '(' (expression $x:IDENTIFIER '==' 'null') ')' (statement (block '{' (blockStatement (statement 'synchronized' '(' _ ')' (block '{' (blockStatement (statement 'if' '(' (expression $x '==' 'null') ')' ..)) ..))) ..)) ..)",
 ]
@@ -113,12 +115,7 @@ severity = "error"
 category = "concurrency"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["fieldDeclaration"]
-modifiers = ["static"]
-shape = [
-  "(fieldDeclaration (typeType (| (classType (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)) (classType (packageName #java '.' #text) '.' (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)))) ..)",
-]
+check = "unsynchronized-static-formatter"
 message = "a static formatter is shared across threads but is not thread-safe; synchronize its use"
 '''
 

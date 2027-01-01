@@ -39,11 +39,11 @@ fn flatten<'a>(node: &'a SyntaxNode, operands: &mut Vec<&'a SyntaxNode>) {
 fn site(name: &str, spans: Vec<Span>, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: name.to_owned(),
-        qualifier: String::new(),
+        name: name.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: spans,
+        annotations: Default::default(),
+        arguments: spans.into(),
         span,
     }
 }

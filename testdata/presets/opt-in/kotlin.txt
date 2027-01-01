@@ -4,19 +4,27 @@
 ward:kotlin/use-let
 ward:kotlin/multiline-raw-string-indentation
 ward:kotlin/no-array-trailing-comma
-# Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
-ward:kotlin/class-data-abstraction-coupling
-ward:kotlin/double-mutability-for-collection
-ward:kotlin/illegal-block-tag
-ward:kotlin/k-doc-references-non-public-property
-ward:kotlin/kdoc
-ward:kotlin/method-overloading
-ward:kotlin/type-name
-ward:kotlin/function-name
-ward:kotlin/google-method-name
-ward:kotlin/annotation-on-same-line
-ward:kotlin/array-trailing-comma
 # asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
 ward:kotlin/import-order
 # comment-over-private-property forbids the KDoc this rule asks for on a private property; undocumented-public-property covers the public ones
 ward:kotlin/javadoc-variable
+# opt-in (#1375) until a corpus shows enough findings: only a concrete class of the file, or a constructor the type facts resolve, is counted now; 4 of 4 labelled findings right on the Kotlin corpus, which is no proof of a precision, and the facts miss a constructor when they cannot choose it from the arguments
+ward:kotlin/class-data-abstraction-coupling
+# fixable (#1375): reports a val declared as List that starts as mutableListOf() and a member of a private object; pass a read-only declared type and a private outer object; passing fixture needs: those two. 2 of 12 labelled findings right before its last change, which passes 5 of the 10 wrong ones; the other 5 are in generated files and stay, since leaving those files out would be an exclusion (ADR 0001)
+ward:kotlin/double-mutability-for-collection
+# opt-in (#1375) until a corpus shows findings: only the KDoc of a declaration is read now; 0 of 11 labelled findings right before that, all tags a build plugin reads, none left
+ward:kotlin/illegal-block-tag
+# opt-in (#1375) until a corpus shows findings: a name that a public member has too is skipped now; 0 of 1 labelled finding right before that, none left
+ward:kotlin/k-doc-references-non-public-property
+# opt-in (#1375) until a corpus shows enough findings: overloads are counted by receiver type and name now; 2 of 2 labelled findings right on the Kotlin corpus, which is no proof of a precision
+ward:kotlin/method-overloading
+# blocked (#1375): needs the Gradle plugins of the module that owns the file; an OpenAPI build plugin reads a KDoc before a route call, which is misplaced without the plugin. 17 of 20 labelled findings right
+ward:kotlin/kdoc
+# opt-in for good (#1375): a name a library or a code generator looks up is fixed, and no fact shows it; 2 of 3 labelled findings right, too few to show a precision
+ward:kotlin/type-name
+# opt-in for good (#1375): the casing of acronyms is a naming convention with no defect behind it; 19 of 20 labelled findings right before its last change, which passes the wrong one
+ward:kotlin/google-method-name
+# opt-in for good (#1375): the opposite of annotation-location, which the strict preset enables (rule-conflicts.txt); no labelled findings on the corpora
+ward:kotlin/annotation-on-same-line
+# opt-in for good (#1375): a trailing comma is a style choice, and this is the opposite of the opt-in no-array-trailing-comma; no labelled findings on the corpora
+ward:kotlin/array-trailing-comma

@@ -1,5 +1,6 @@
 //! Checks on the fields a class declares: immutable, singular and uninitialized fields.
-use super::jnodes::{field_names, holder_modifiers, kid};
+use super::jnodes::{annotation_simple_name, annotation_texts, field_names, holder_modifiers, kid};
+use super::scope::foreign_annotation;
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members::{self, FIELD};
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -78,12 +79,18 @@ fn outside(node: &SyntaxNode, body: &SyntaxNode) -> bool {
 // ---- immutable-field ----
 
 fn injected_class(visit: &Visit<'_>) -> bool {
+    let root = visit.ancestors.first().copied().unwrap_or(visit.node);
     visit
         .ancestors
         .iter()
         .rev()
         .find(|a| a.kind == "classBodyDeclaration" || a.kind == "typeDeclaration")
-        .is_some_and(|wrapper| has_any(&annotations_of(wrapper), &CLASS_ANNOTATIONS))
+        .is_some_and(|wrapper| {
+            annotation_texts(wrapper)
+                .iter()
+                .filter(|written| !foreign_annotation(root, written))
+                .any(|written| CLASS_ANNOTATIONS.contains(&annotation_simple_name(written)))
+        })
 }
 
 fn immutable_candidate(member: &SyntaxNode) -> bool {
@@ -254,7 +261,7 @@ fn assigns_first(method: &SyntaxNode, name: &str) -> bool {
     starts.sort_unstable();
     !starts.is_empty()
         // the first mention is the written target itself, so nothing reads the field before
-        &&(target.start_offset()..=target.start_offset() + THIS_PREFIX).contains(&starts[0])
+        && (target.start_offset()..=target.start_offset() + THIS_PREFIX).contains(&starts[0])
         && starts
             .iter()
             .filter(|&&at| at >= target.start_offset() && at < target.end_offset())

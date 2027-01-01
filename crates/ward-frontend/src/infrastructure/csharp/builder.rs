@@ -106,6 +106,9 @@ pub(super) struct B<'s, 'a> {
     /// Built expressions that replace a node, by node id.
     pub(super) spliced:
         std::cell::RefCell<std::collections::HashMap<usize, (J, super::expressions::Lv)>>,
+    /// The binary expressions already known to have no access chain with a binary receiver, by
+    /// node id: every operand of a long chain asks about the chain below it again.
+    pub(super) unbroken: std::cell::RefCell<std::collections::HashSet<usize>>,
 }
 
 impl B<'_, '_> {

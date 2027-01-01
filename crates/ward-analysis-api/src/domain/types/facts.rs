@@ -53,6 +53,16 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project of a source file says it is built for: the target frameworks and the language
+/// version, read from its `.csproj` and the files MSBuild imports around it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BuildTargets {
+    /// The target framework monikers; none when they are not known.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written; one that is not known holds `$(`.
+    pub lang_version: Option<String>,
+}
+
 /// What the project file that builds a source file says about how it is built; a value the
 /// project does not write is none.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -72,6 +82,9 @@ pub struct ProjectProperties {
     /// The assembly attributes (by simple name) the assembly lacks, given only to the one file that
     /// carries the finding about the whole assembly; empty for every other file and where unknown.
     pub assembly_gaps: Vec<String>,
+    /// Whether some file of the project adds an antiforgery validation filter to the filters of the
+    /// whole application.
+    pub antiforgery_filter: bool,
 }
 
 /// Who can see a member, as C# declares it.
@@ -135,13 +148,21 @@ pub enum ResultHolds {
     Owner,
 }
 
-/// What the body of a method shows, when it was read.
+/// What the body of a method shows, when it was read, and how its declaration stands to the ones
+/// around it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BodyFacts {
     /// What the body of the method does, when it is the `equals(Object)` of a Java class whose body is known.
     pub equals: Option<Arc<EqualsBody>>,
     /// What the result holds; none when it is not known.
     pub result_holds: Option<ResultHolds>,
+    /// Whether the project's sources declare the method, so they hold its body; false when unknown.
+    /// A stored class of another file does not say everything its source does, such as which
+    /// parameter of a Kotlin method is a `vararg`.
+    pub declared_by_project: bool,
+    /// For a method that a declaration overrides: whether the declaration has the same signature,
+    /// also after erasure; false when it differs or is not known.
+    pub same_signature: bool,
 }
 
 /// The method a call resolves to.
@@ -211,6 +232,10 @@ pub struct EqualsBody {
     /// Whether it compares `getClass()` of the argument with the one of `this`, or asks the inherited
     /// `equals` for it, so an instance of another class is never equal.
     pub compares_class: bool,
+    /// The binary names of the types it tests the argument with or casts it to, sorted, so a value
+    /// of one of them can be equal; a type that does not resolve is its simple name after a `?`.
+    /// Empty for a class read from a class file.
+    pub accepts: Vec<String>,
     /// The names of the methods without parameters it calls on `this`, or on the argument seen as
     /// the class itself or a type above it, sorted.
     pub accessors: Vec<String>,
@@ -223,12 +248,18 @@ pub struct TypeMembers {
     pub methods: Arc<[CallTarget]>,
     /// How many declared methods are left out of `methods` because a type they name is unknown.
     pub unresolved_methods: usize,
+    /// The names of the members of the type and its ancestors that are left out because a type
+    /// they name is unknown; empty when the language does not give them.
+    pub unresolved_names: Vec<String>,
     /// The fields the type declares.
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
     pub ancestors: Vec<TypeRef>,
     /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
     pub ancestor_kinds: Vec<TypeKind>,
+    /// The names of `ancestors` that the project's sources declare, not a library; empty when the
+    /// language does not give them.
+    pub project_ancestors: Vec<String>,
     /// The direct base class with its type arguments; none for an interface, for the root class,
     /// and where the language does not give it.
     pub base_class: Option<TypeRef>,
@@ -251,6 +282,9 @@ pub struct TypeMembers {
     pub unreadable_ancestor: bool,
     /// Whether an annotation on the type or on a supertype generates its `equals`.
     pub generated_equals: bool,
+    /// For an interface: the other interfaces that some concrete class of the project implements
+    /// beside it, sorted; empty when the language does not give them.
+    pub co_implemented: Vec<String>,
 }
 
 /// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
@@ -300,16 +334,43 @@ impl TypeComponent {
 }
 
 /// Every fact known about one span; an unknown one is empty.
+///
+/// A long file holds one of these for each of its hundred thousand spans, once for each set of
+/// kinds its rules ask, and most hold only a type: the large and the rare facts lie elsewhere.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SpanFacts {
     /// The type of the expression.
     pub ty: Option<TypeRef>,
     /// The shape of the type.
-    pub shape: Option<TypeShape>,
+    pub shape: Option<Box<TypeShape>>,
     /// The call target.
-    pub call: Option<CallTarget>,
+    pub call: Option<Box<CallTarget>>,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// The constant value.
+    pub constant: Option<ConstantValue>,
+    /// The members of the type, shared by every span of that type.
+    pub members: Option<Arc<TypeMembers>>,
+    /// The facts that few spans have.
+    pub more: More,
+}
+
+/// What becomes of the code of a lambda given to a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lambdas {
+    /// It is compiled and run.
+    #[default]
+    Run,
+    /// A query provider translates it: the value is an `IQueryable` or a `DbSet` by the type
+    /// written for it.
+    Translated,
+}
+
+/// The facts that few spans have.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MoreFacts {
+    /// What becomes of the code of a lambda that the expression takes.
+    pub lambdas: Lambdas,
     /// What the compiler's resolution says about the span.
     pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
@@ -318,10 +379,6 @@ pub struct SpanFacts {
     pub overrides: Vec<CallTarget>,
     /// The exceptions thrown.
     pub thrown: Vec<TypeRef>,
-    /// The constant value.
-    pub constant: Option<ConstantValue>,
-    /// The members of the type, shared by every span of that type.
-    pub members: Option<Arc<TypeMembers>>,
     /// The field that a name or a field access reads.
     pub field: Option<FieldRef>,
     /// What the whole project shows of the type declared here, for a type the project declares.
@@ -338,4 +395,63 @@ pub struct SpanFacts {
     /// the elements out instead would not reach the same method the same way, because the call would
     /// be ambiguous, pick another overload, or take a `null` or an array element as the whole array.
     pub varargs_array_needed: bool,
+}
+
+/// The [`MoreFacts`] of a span, which takes the room of a pointer while there are none. Read its
+/// facts through it; it is made from a whole [`MoreFacts`], so that none is stored as nothing and
+/// two spans without rare facts are equal.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct More(Option<Box<MoreFacts>>);
+
+static NONE: MoreFacts = MoreFacts {
+    lambdas: Lambdas::Run,
+    resolved: Vec::new(),
+    scopes: Vec::new(),
+    overrides: Vec::new(),
+    thrown: Vec::new(),
+    field: None,
+    reach: None,
+    function_result: None,
+    thrown_complete: false,
+    hidden_cast: false,
+    varargs_array_needed: false,
+};
+
+impl More {
+    /// No rare facts.
+    pub const EMPTY: Self = Self(None);
+
+    /// Adds what the compiler's resolution says.
+    pub fn add_resolved(&mut self, resolved: Resolved) {
+        self.0.get_or_insert_default().resolved.push(resolved);
+    }
+}
+
+impl From<MoreFacts> for More {
+    fn from(facts: MoreFacts) -> Self {
+        Self((facts != NONE).then(|| Box::new(facts)))
+    }
+}
+
+impl std::ops::Deref for More {
+    type Target = MoreFacts;
+
+    fn deref(&self) -> &MoreFacts {
+        self.0.as_deref().unwrap_or(&NONE)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_facts_of_a_span_are_small_and_hold_no_rare_fact_that_is_empty() {
+        assert!(size_of::<SpanFacts>() <= 152, "{}", size_of::<SpanFacts>());
+        assert_eq!(More::from(MoreFacts::default()), More::EMPTY);
+        let mut more = More::EMPTY;
+        more.add_resolved(Resolved::UnusedItem);
+        assert_eq!(more.resolved, [Resolved::UnusedItem]);
+        assert!(more.scopes.is_empty());
+    }
 }

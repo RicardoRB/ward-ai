@@ -118,8 +118,10 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
+check = "scoped-shape"
+kind = "expression"
+# A constant with a literal value is never null.
+unless = "constant-receiver"
 shape = [
   "(expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
 ]
@@ -417,9 +419,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 shape = [
-  "(& (statement 'try' ..) (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..)))))",
+  "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
+  # with resources, only where a catch expects the exception
+  "(statement 'try' (resourceSpecification ..) (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') (catchClause ..) ..)",
 ]
-message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
+message = "test expects an exception with try and fail(); use assertThrows, or in JUnit 4 @Test(expected = ...)"
 '''
 
 [[rules]]
@@ -528,8 +532,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "unit-test-lifecycle"
 method = "tearDown"
-annotations = ["After", "AfterEach", "AfterAll"]
-message = "'{value}' is not annotated @After, @AfterEach or @AfterAll"
+annotations = ["After", "AfterEach", "AfterAll", "AfterMethod", "AfterClass"]
+message = "'{value}' is not annotated @After, @AfterEach, @AfterAll, @AfterClass or @AfterMethod"
 '''
 
 [[rules]]
@@ -542,8 +546,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "unit-test-lifecycle"
 method = "setUp"
-annotations = ["Before", "BeforeEach", "BeforeAll"]
-message = "'{value}' is not annotated @Before, @BeforeEach or @BeforeAll"
+annotations = ["Before", "BeforeEach", "BeforeAll", "BeforeMethod", "BeforeClass"]
+message = "'{value}' is not annotated @Before, @BeforeEach, @BeforeAll, @BeforeClass or @BeforeMethod"
 '''
 
 [[rules]]

@@ -228,6 +228,7 @@ fn declaration(rest: &str) -> Option<((String, Decl), Option<u32>)> {
         primary: Vec::new(),
         converts: false,
         conversions: Vec::new(),
+        equates: false,
     };
     let type_key = key(name, params.len());
     Some(((type_key, Decl { name: name.to_owned(), arity: params.len(), kind, mods, parts: vec![part], library, bases: Vec::new() }), since))

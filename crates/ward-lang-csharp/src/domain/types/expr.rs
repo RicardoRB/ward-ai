@@ -43,6 +43,13 @@ pub(super) enum Head {
     Tuple(Vec<(String, TypeExpr)>),
 }
 
+impl Head {
+    /// The keyword that names the `System` type `system`; none when no keyword does.
+    pub fn keyword(system: &str, primitive: bool) -> Option<Self> {
+        KEYWORDS.iter().find(|(_, name, flag)| *name == system && *flag == primitive).map(|(_, name, flag)| Self::Keyword(name, *flag))
+    }
+}
+
 /// A written type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TypeExpr {

@@ -43,3 +43,11 @@ impl Walker {
         self.seen.push(item);
     }
 }
+
+fn chunks(bytes: &[u8]) -> usize {
+    let mut it = bytes.chunks_exact(3);
+    while let Some(chunk) = it.next() {
+        record(chunk);
+    }
+    it.remainder().len()
+}

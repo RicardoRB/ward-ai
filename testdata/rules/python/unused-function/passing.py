@@ -42,3 +42,19 @@ def load_by_entry_point():
 LOADERS = [
     "package.module:load_by_entry_point",
 ]
+
+
+def load_worker():
+    return 2
+
+
+def load_worker_with(queue):
+    return queue
+
+
+def called_by_compiled_code():
+    return 4
+
+
+def imported_by_compiled_code():
+    return 5

@@ -2,7 +2,8 @@
 //! `testdata/rules/csharp/<rule>/`) and reports exactly the positions of `expected.txt`, as
 //! `RuleCatalogFixturesTest` checks them on the Java side. `common` holds the engine and the rule
 //! files, `project` the settings a fixture is built in, `fixtures` the fixture run, `corpus` the
-//! corpora run and `size_checks` the messages and the `else` handling of the size checks.
+//! corpora run, `size_checks` the messages and the `else` handling of the size checks and
+//! `typed_checks` the underscore names and the read-only spans.
 
 #[path = "../../../ward-analysis-engine/tests/support/rule_fixtures.rs"]
 mod rule_fixtures;
@@ -16,3 +17,4 @@ mod corpus;
 mod fixtures;
 mod project;
 mod size_checks;
+mod typed_checks;

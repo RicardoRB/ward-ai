@@ -111,7 +111,9 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "compared-only"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression (| #SslProtocols (primary_expression .. '.' #SslProtocols)) '.' #Ssl2|Ssl3|Tls|Tls11)",
@@ -556,7 +558,9 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "constant-text"
 certainty = "low"
 kinds = ["object_creation_expression", "expression"]
 shape = [
@@ -596,16 +600,7 @@ severity = "warning"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["compilation_unit"]
-shape = [
-  "(^ (primary_expression #WebApplication|WebHost|Host '.' #CreateBuilder|CreateDefaultBuilder))",
-]
-not-shape = [
-  "(^ String_Literal/(?i)x-frame-options|frame-ancestors/)",
-  "(^ #UseXfo|XFrameOptions)",
-]
+check = "csharp-frame-protection"
 message = "the startup code of this web application never sets X-Frame-Options or a frame-ancestors policy, so other sites can show its pages in a frame; add the header to every response"
 '''
 
@@ -922,6 +917,7 @@ shape = [
 ]
 not-shape = [
   "(^ (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..))",
+  "(^ (attribute (attribute_name #DllImport|DllImportAttribute) (attribute_arguments '(' (attribute_argument String_Literal/(?i)^.user32(\\.dll)?.$/) ..)))",
 ]
 not-root-shape = [
   "(^ (global_attribute_section .. (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..) ..))",
@@ -941,6 +937,10 @@ check = "forbidden-node"
 kinds = ["attribute"]
 shape = [
   "(& (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..) (^ (primary_expression (| #DllImportSearchPath (primary_expression .. '.' #DllImportSearchPath)) '.' #AssemblyDirectory|UseDllDirectoryForDependencies|ApplicationDirectory|LegacyBehavior)))",
+]
+every-ancestor-kinds = ["member_declaration"]
+every-ancestor-not-shape = [
+  "(member_declaration (attributes .. (attribute_section .. (attribute_list .. (attribute (attribute_name #DllImport|DllImportAttribute) (attribute_arguments '(' (attribute_argument String_Literal/(?i)^.user32(\\.dll)?.$/) ..)) ..) ..) ..) ..)",
 ]
 message = "this search path value includes directories an attacker can write to, so a malicious library can be loaded; use SafeDirectories, System32 or UserDirectories"
 '''

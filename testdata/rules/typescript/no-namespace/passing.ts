@@ -28,3 +28,10 @@ export declare namespace Token {
   }
   export {};
 }
+declare global {
+  namespace Runtime {
+    interface Environment {
+      readonly mode: string;
+    }
+  }
+}

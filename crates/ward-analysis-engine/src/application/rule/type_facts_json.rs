@@ -4,10 +4,10 @@
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{SourceUnit, Span};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, BodyFacts, CallTarget, ConstantValue, FactKind, FieldRef, MoreFacts, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -28,9 +28,10 @@ impl FixtureTypeFacts {
 }
 
 impl TypeFacts for FixtureTypeFacts {
-    fn facts_of(
+    fn facts_in(
         &self,
         _unit: &SourceUnit,
+        _: Option<&SyntaxNode>,
         _spans: &[Span],
         _kinds: &std::collections::BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {
@@ -100,21 +101,26 @@ fn many<T>(value: Option<&Value>, read: impl Fn(&Value) -> Parsed<T>) -> Parsed<
 fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
     Ok(SpanFacts {
         ty: optional(fact, "type", type_ref)?,
-        shape: optional(fact, "shape", shape)?,
-        call: optional(fact, "call", call)?,
+        shape: optional(fact, "shape", shape)?.map(Box::new),
+        call: optional(fact, "call", call)?.map(Box::new),
         annotations: strings(fact.get("annotations"))?,
-        resolved: Vec::new(),
+        constant: fact.get("constant").map(constant).transpose()?,
+        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+        more: more_facts(fact)?.into(),
+    })
+}
+
+/// The facts that few spans have.
+fn more_facts(fact: &Map<String, Value>) -> Parsed<MoreFacts> {
+    Ok(MoreFacts {
         scopes: strings(fact.get("scopes"))?,
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
-        constant: fact.get("constant").map(constant).transpose()?,
-        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
         field: optional(fact, "field", field)?,
-        reach: None,
         function_result: optional(fact, "functionResult", type_ref)?,
         thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
-        hidden_cast: false,
         varargs_array_needed: flag(fact.get("varargsArrayNeeded")),
+        ..MoreFacts::default()
     })
 }
 
@@ -137,6 +143,8 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
+        project_ancestors: strings(members.get("projectAncestors"))?,
+        unresolved_names: strings(members.get("unresolvedNames"))?,
         ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
         base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
@@ -147,6 +155,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         own_data_methods: Vec::new(),
         unreadable_ancestor: flag(members.get("unreadableAncestor")),
         generated_equals: flag(members.get("generatedEquals")),
+        co_implemented: strings(members.get("coImplemented"))?,
     })
 }
 
@@ -241,7 +250,11 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
         overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
-        body: BodyFacts::default(),
+        body: BodyFacts {
+            declared_by_project: flag(call.get("declaredByProject")),
+            same_signature: flag(call.get("sameSignature")),
+            ..BodyFacts::default()
+        },
     })
 }
 

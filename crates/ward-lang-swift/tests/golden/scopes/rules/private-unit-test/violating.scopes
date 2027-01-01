@@ -1,7 +1,9 @@
 module
   class ParserTests @1:7
   class T @5:13
-  class @1:1
+  class MoreSpecs @11:7
+  class Derived @14:7
+  class @1:1 open
     function testParses @2:18
     function @2:5
       block @2:31
@@ -9,4 +11,16 @@ module
     function testReal @6:18
     function @6:5
       block @6:29
+  class @8:1 open
+    function testExtended @9:18
+    function @9:5
+      block @9:33
+  class @11:1 open
+    function testSpec @12:22
+    function @12:5
+      block @12:33
+  class @14:1 open
+    function testDerived @15:18
+    function @15:5
+      block @15:32
 references

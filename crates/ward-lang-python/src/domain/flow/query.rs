@@ -37,11 +37,11 @@ pub fn query_part(node: &SyntaxNode) -> Option<FlowSite> {
     };
     (!parts.is_empty()).then(|| FlowSite {
         kind: FlowSiteKind::QueryPart,
-        name: QUERY.to_owned(),
-        qualifier: String::new(),
+        name: QUERY.into(),
+        qualifier: Default::default(),
         receiver_type: None,
-        annotations: Vec::new(),
-        arguments: parts,
+        annotations: Default::default(),
+        arguments: parts.into(),
         span: node.span,
     })
 }

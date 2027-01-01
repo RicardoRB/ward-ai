@@ -29,3 +29,15 @@ B1 [exit]
 graph _response(0)
 B0 [entry] -> B1
 B1 [exit]
+== Screen#ReloadAll(0)
+graph Screen#ReloadAll(0)
+B0 [entry] -> B1
+B1 [exit]
+== Screen#load_all(0)
+graph Screen#load_all(0)
+B0 [entry] -> B1
+B1 [exit]
+== Screen#Refresh_View(0)
+graph Screen#Refresh_View(0)
+B0 [entry] -> B1
+B1 [exit]

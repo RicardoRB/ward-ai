@@ -1,10 +1,12 @@
 //! Java checks on the shape of `switch` statements and expressions: the old colon form that an
 //! arrow form replaces, pattern labels without a `null` label, and guards written as a nested `if`.
+use super::bindings::{Binding, is_loop, local_reassigned, plain_name, resolve};
 use super::jnodes::{kid, kids};
+use super::jsyntax::is_assignment;
 use super::style_nodes::{has_token, token};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::visits;
+use ward_analysis_engine::domain::check::{Visit, visits};
 
 const GROUP: &str = "switchBlockStatementGroup";
 const RULE: &str = "switchLabeledRule";
@@ -91,14 +93,75 @@ fn lone_if(outcome: &SyntaxNode) -> Option<&SyntaxNode> {
     (!has_token(statement, "'else'")).then_some(keyword)
 }
 
+/// Whether the condition of the lone `if` reads a local or parameter that is reassigned, which a
+/// guard may not read.
+fn guard_would_not_compile(rule: &Visit) -> bool {
+    let Some(method) = rule.ancestors.iter().rev().find(|node| {
+        matches!(node.kind.as_str(), "methodDeclaration" | "constructorDeclaration")
+    }) else {
+        return false;
+    };
+    let statement = all_descendants(rule.node)
+        .into_iter()
+        .find(|node| node.kind == "statement" && node.children.first().is_some_and(|c| c.kind == "'if'"));
+    let condition = statement.and_then(|s| kid(s, "expression"));
+    condition.is_some_and(|condition| {
+        std::iter::once(condition)
+            .chain(all_descendants(condition))
+            .filter_map(plain_name)
+            .any(|name| match resolve(rule, &name) {
+                Some(Binding::Local { value: None, scope }) => !assigned_once(scope, &name),
+                Some(Binding::Local { scope, .. }) => local_reassigned(scope, &name),
+                Some(Binding::Parameter) => local_reassigned(method, &name),
+                Some(Binding::Field) | None => false,
+            })
+    })
+}
+
+/// Whether the local declared without a value in `scope` gets one by a single plain assignment
+/// that no loop inside the scope repeats, so it is effectively final.
+fn assigned_once(scope: &SyntaxNode, name: &str) -> bool {
+    let writes = writes_below(scope, name, false);
+    matches!(writes.as_slice(), [false])
+}
+
+/// For each write of `name` below `node`, whether it is compound or stands in a loop.
+fn writes_below(node: &SyntaxNode, name: &str, repeated: bool) -> Vec<bool> {
+    let mut found = Vec::new();
+    for child in node.children.iter().filter(|child| child.kind != "classBody") {
+        let repeated = repeated || is_loop(child);
+        if let Some(plain) = write_of(child, name) {
+            found.push(repeated || !plain);
+        }
+        found.extend(writes_below(child, name, repeated));
+    }
+    found
+}
+
+/// Whether `node` writes `name`, and then whether by `=`.
+fn write_of(node: &SyntaxNode, name: &str) -> Option<bool> {
+    let writes = |target: &SyntaxNode| plain_name(target).as_deref() == Some(name);
+    if is_assignment(node) {
+        let [target, operator, _] = node.children.as_slice() else {
+            return None;
+        };
+        return writes(target).then(|| operator.kind == "'='");
+    }
+    let [first, second] = node.children.as_slice() else {
+        return None;
+    };
+    let step = |part: &SyntaxNode| matches!(part.kind.as_str(), "'++'" | "'--'");
+    (step(first) && writes(second) || step(second) && writes(first)).then_some(false)
+}
+
 /// A pattern case whose whole body is an `if` that a `when` guard replaces.
 pub fn when_should_be_used() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == RULE)
             .into_iter()
-            .map(|v| v.node)
-            .filter(|rule| kid(rule, "casePattern").is_some() && kid(rule, "guard").is_none())
-            .filter_map(|rule| lone_if(kid(rule, "switchRuleOutcome")?))
+            .filter(|v| kid(v.node, "casePattern").is_some() && kid(v.node, "guard").is_none())
+            .filter(|v| !guard_would_not_compile(v))
+            .filter_map(|v| lone_if(kid(v.node, "switchRuleOutcome")?))
             .map(|keyword| Hit::at(keyword.span))
             .collect()
     })

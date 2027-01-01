@@ -1,6 +1,7 @@
 //! The stand-in for every native gate until its crate exists (#1042, #1044, #1045, #1055).
 
 use crate::application::gates::NativeGates;
+use crate::domain::partial::Focus;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::project::Project;
@@ -9,7 +10,7 @@ use crate::domain::project::Project;
 pub struct UnavailableNativeGates;
 
 impl NativeGates for UnavailableNativeGates {
-    fn create(&self, check: &GateConfiguration, _focus: &[String]) -> Box<dyn QualityGate> {
+    fn create(&self, check: &GateConfiguration, _focus: &Focus) -> Box<dyn QualityGate> {
         Box::new(UnavailableGate { name: check.name.clone(), gate_type: check.gate_type.clone() })
     }
 }
@@ -43,7 +44,7 @@ mod tests {
     #[test]
     fn a_native_gate_is_unavailable_and_says_why() {
         let check = GateConfiguration { gate_type: "ward".to_owned(), ..GateConfiguration::simple("lint", true, &[]) };
-        let gate = UnavailableNativeGates.create(&check, &["a.py".to_owned()]);
+        let gate = UnavailableNativeGates.create(&check, &Focus::Analyse(vec!["a.py".to_owned()]));
         let project = Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None);
         let result = gate.execute(&project);
         assert_eq!((gate.name(), result.status), ("lint", GateStatus::Unavailable));

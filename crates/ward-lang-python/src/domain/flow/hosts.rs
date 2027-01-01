@@ -139,11 +139,11 @@ fn collect_returns<'t>(node: &'t SyntaxNode, out: &mut Vec<&'t SyntaxNode>) {
 fn site(parameter: &str, how: &str, arguments: Vec<Span>, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: RETURN_MARK.to_owned(),
-        qualifier: parameter.to_owned(),
+        name: RETURN_MARK.into(),
+        qualifier: parameter.into(),
         receiver_type: None,
-        annotations: vec!["host".to_owned(), how.to_owned()],
-        arguments,
+        annotations: vec!["host".to_owned(), how.to_owned()].into(),
+        arguments: arguments.into(),
         span,
     }
 }

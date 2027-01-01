@@ -15,3 +15,9 @@ export class Plain {
 
 // @Input() value and @Output() valueChange in a comment
 export const note = '@Input() value; @Output() valueChange;';
+
+@Component({ selector: 'app-count', template: '' })
+export class CountComponent {
+  @Input({ transform: numberAttribute }) count = 0;
+  @Output() countChange = new EventEmitter<number>();
+}

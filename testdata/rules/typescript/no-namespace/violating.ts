@@ -12,3 +12,6 @@ namespace Tally {
 namespace Plain {
   export type Id = string;
 }
+declare namespace Outside {
+  export const value: number;
+}

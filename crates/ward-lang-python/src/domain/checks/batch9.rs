@@ -1,6 +1,7 @@
 //! `super` calls, swaps, string concatenation in loops and unmanaged `open`.
 use crate::domain::syntax::ASSIGNMENT_PARTS;
 use super::helpers::of_kinds;
+use super::opened::entered_later;
 use super::shapes::{matching_close, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -206,7 +207,7 @@ fn managed(ancestors: &[&SyntaxNode]) -> bool {
 pub fn open_without_with(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["atom_expr"])
         .into_iter()
-        .filter(|v| text(v.node).starts_with("open(") && !managed(&v.ancestors))
+        .filter(|v| text(v.node).starts_with("open(") && !managed(&v.ancestors) && !entered_later(root, &v.ancestors, v.node))
         .map(|v| Hit::at(v.node.span))
         .collect()
 }

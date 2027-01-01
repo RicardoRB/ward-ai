@@ -3,9 +3,10 @@
 use super::javadoc::COMMENT_OPENING;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{
-    MODIFIER_KINDS, Row, Tag, documented_by, first_word, is_javadoc, kinds_of, methods,
-    parameter_names, rows_of, tags_of,
+    MODIFIER_KINDS, Row, Tag, comment_text, documented_by, first_word, is_javadoc, kinds_of,
+    methods, parameter_names, rows_of, tags_of,
 };
+use super::javadoc_regions::{Kind, blanked};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
@@ -220,8 +221,10 @@ pub fn block_tag_location() -> FindBoxed {
         for comment in javadocs(root) {
             let mut depth = 0_i32;
             let mut preformatted = false;
-            for row in rows_of(comment) {
-                let chars: Vec<char> = row.text.chars().collect();
+            let written: Vec<char> = comment_text(comment).chars().collect();
+            let shown: String = blanked(&written, &[Kind::Hidden]).into_iter().collect();
+            for (row, seen) in rows_of(comment).into_iter().zip(shown.split('\n')) {
+                let chars: Vec<char> = seen.chars().collect();
                 let start = content_start(&row, &chars);
                 preformatted = preformatted || row.text.contains("<pre");
                 for (at, c) in chars.iter().enumerate().skip(start) {

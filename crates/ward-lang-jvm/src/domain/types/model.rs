@@ -22,6 +22,9 @@ pub(super) const CONSTRUCTOR: &str = "<init>";
 /// constant names, booleans and numbers as text, a list of them for an array.
 pub(super) type AnnotationValues = BTreeMap<String, Vec<String>>;
 
+/// The name a parameter gets in place of an annotation when its type is a variable that admits null.
+/// It ends as `@Nullable` does and is no annotation of any library, so only the last part matches it.
+pub(crate) const NULLABLE_BOUND: &str = "ward.bound.Nullable";
 /// The annotation whose value names the type parameter a parameter must be compatible with.
 pub(super) const COMPATIBLE_WITH: &str = "com.google.errorprone.annotations.CompatibleWith";
 
@@ -55,8 +58,6 @@ pub(super) struct JvmField {
 /// A method or constructor of a class.
 #[derive(Debug, Clone)]
 pub(super) struct JvmMethod {
-    /// Whether a source body returns only fields of the class and objects it made (`own_data`).
-    pub hands_out_own: bool,
     pub name: String,
     pub access: u16,
     pub type_params: Vec<TypeParam>,
@@ -96,6 +97,8 @@ pub(super) struct RawEquals {
     pub compares_class: bool,
     /// Equality needs `super.equals(o)` to be true.
     pub requires_super: bool,
+    /// The simple names of the types the argument is tested with or cast to, sorted.
+    pub accepts: Vec<String>,
     /// The methods without parameters it calls on `this` or on the argument, sorted.
     pub accessors: Vec<String>,
 }
@@ -123,6 +126,27 @@ impl JvmMethod {
     }
 }
 
+/// A method the source declares that the class model leaves out of its methods.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Unresolved {
+    pub name: String,
+    pub arity: Arity,
+}
+
+/// The numbers of arguments a method can take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Arity {
+    pub least: usize,
+    /// None for a variable arity method.
+    pub most: Option<usize>,
+}
+
+impl Arity {
+    pub(super) fn takes(self, arguments: usize) -> bool {
+        arguments >= self.least && self.most.is_none_or(|most| arguments <= most)
+    }
+}
+
 /// A class, interface, enum, record or annotation type.
 #[derive(Debug, Clone)]
 pub(super) struct JvmClass {
@@ -134,8 +158,9 @@ pub(super) struct JvmClass {
     pub type_params: Vec<TypeParam>,
     pub fields: Vec<JvmField>,
     pub methods: Vec<JvmMethod>,
-    /// The methods declared in source whose parameter or return type did not resolve.
-    pub unresolved_methods: usize,
+    /// The methods declared in source whose parameter or return type did not resolve. They are no
+    /// candidates of a lookup, but a call of their name may reach them.
+    pub unresolved: Vec<Unresolved>,
     pub annotations: Vec<String>,
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
@@ -154,6 +179,11 @@ impl JvmClass {
     }
 
     /// The direct supertypes: the superclass, then the interfaces.
+    /// Whether the class can have instances of its own: not abstract, not an interface.
+    pub(super) fn is_concrete(&self) -> bool {
+        !matches!(self.kind, Kind::Interface | Kind::Annotation) && self.access & ABSTRACT == 0
+    }
+
     pub(super) fn supertypes(&self) -> Vec<&JType> {
         self.superclass.iter().chain(self.interfaces.iter()).collect()
     }

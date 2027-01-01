@@ -2,10 +2,11 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const STATEMENT: &str = "statement";
 const EXPRESSION: &str = "expression";
@@ -271,4 +272,146 @@ pub fn wait_context(mode: WaitMode) -> FindBoxed {
             .map(|v| Hit::at(v.node.span))
             .collect()
     })
+}
+
+// ---- unsynchronized-static-formatter ----
+
+/// The formatters of `java.text`, which are not thread-safe.
+const FORMATTERS: [&str; 6] = [
+    "SimpleDateFormat",
+    "DateFormat",
+    "DecimalFormat",
+    "NumberFormat",
+    "MessageFormat",
+    "ChoiceFormat",
+];
+
+/// A static formatter field, unless it is private and every use of it holds one same lock.
+pub fn unsynchronized_static_formatter() -> FindBoxed {
+    Box::new(|root, _| {
+        // The expressions of the file as written, gathered once when a private field first asks.
+        let expressions = OnceCell::<Vec<(String, Visit<'_>)>>::new();
+        let written = || {
+            let read = || visits(root, &|k| k == EXPRESSION).into_iter().map(|v| (text(v.node), v)).collect();
+            expressions.get_or_init(read).as_slice()
+        };
+        visits(root, &|k| k == "fieldDeclaration")
+            .into_iter()
+            .filter(|visit| is_static_formatter(visit.node, &visit.ancestors))
+            .filter(|visit| !guarded(&written, visit.node, &visit.ancestors))
+            .map(|visit| Hit::at(visit.node.span))
+            .collect()
+    })
+}
+
+fn is_static_formatter(field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let Some(written) = kid(field, "typeType").map(text) else {
+        return false;
+    };
+    let simple = written.strip_prefix("java.text.").unwrap_or(&written);
+    FORMATTERS.contains(&simple) && holds_word(ancestors, "static")
+}
+
+fn holds_word(ancestors: &[&SyntaxNode], word: &str) -> bool {
+    ancestors
+        .iter()
+        .rfind(|a| a.kind == "classBodyDeclaration")
+        .is_some_and(|holder| holder_modifiers(holder).iter().any(|m| m == word))
+}
+
+/// Whether each use of each declared name calls a method on the field while it holds the lock of
+/// the field, or each does so in a static synchronized method of the class. A field that nothing
+/// uses is not guarded.
+fn guarded<'e, 'a: 'e>(
+    written: &dyn Fn() -> &'e [(String, Visit<'a>)],
+    field: &SyntaxNode,
+    ancestors: &[&SyntaxNode],
+) -> bool {
+    let Some(class) = ancestors.iter().rfind(|a| a.kind == "classBody") else {
+        return false;
+    };
+    if !holds_word(ancestors, "private") || referred_by_method(written(), field) {
+        return false;
+    }
+    field_names(field).iter().all(|name| {
+        let uses: Vec<Vec<&SyntaxNode>> = written()
+            .iter()
+            .filter(|(written, v)| names_field(written, name) && !is_lock(&v.ancestors))
+            .map(|(_, v)| {
+                let mut chain = v.ancestors.clone();
+                chain.push(v.node);
+                chain
+            })
+            .collect();
+        !uses.is_empty()
+            && uses.iter().all(|chain| is_receiver(chain))
+            && (uses.iter().all(|chain| in_block_on(chain, name, class))
+                || uses.iter().all(|chain| in_static_synchronized(chain, class)))
+    })
+}
+
+fn names_field(written: &str, name: &str) -> bool {
+    written == name || written.split_once('.').is_some_and(|(_, member)| member == name)
+}
+
+/// Whether the expression is the object that a `synchronized` statement locks.
+fn is_lock(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .last()
+        .is_some_and(|parent| parent.kind == STATEMENT && first_is(parent, "'synchronized'"))
+}
+
+/// Whether a method reference takes one of the fields as its receiver and so hands it on.
+fn referred_by_method(expressions: &[(String, Visit<'_>)], field: &SyntaxNode) -> bool {
+    field_names(field).iter().any(|name| {
+        expressions.iter().any(|(written, _)| {
+            written
+                .split_once("::")
+                .is_some_and(|(owner, _)| owner.rsplit('.').next() == Some(name.as_str()))
+        })
+    })
+}
+
+/// Whether the field is only the receiver of a call, so that it does not leave the lock.
+fn is_receiver(chain: &[&SyntaxNode]) -> bool {
+    let [.., parent, named] = chain else {
+        return false;
+    };
+    parent.kind == EXPRESSION
+        && parent.children.first().is_some_and(|first| first.span == named.span)
+        && parent.children.last().is_some_and(|last| last.kind == "methodCall")
+}
+
+/// The ancestors from the nearest, up to a body that runs later than the code around it.
+fn running<'a, 'b>(chain: &'b [&'a SyntaxNode]) -> impl Iterator<Item = &'b &'a SyntaxNode> {
+    chain.iter().rev().take_while(|a| !matches!(a.kind.as_str(), "lambdaExpression" | "classBody"))
+}
+
+fn in_block_on(chain: &[&SyntaxNode], name: &str, class: &SyntaxNode) -> bool {
+    let own = chain
+        .iter()
+        .rposition(|a| std::ptr::eq(*a, class))
+        .and_then(|at| at.checked_sub(1))
+        .and_then(|at| kid(chain[at], "identifier"))
+        .map(text);
+    running(chain).any(|a| {
+        a.kind == STATEMENT
+            && first_is(a, "'synchronized'")
+            && kid(a, EXPRESSION).is_some_and(|lock| {
+                let locked = text(lock);
+                locked == name
+                    || locked == format!("this.{name}")
+                    || own.as_ref().is_some_and(|class| locked == format!("{class}.{name}"))
+            })
+    })
+}
+
+fn in_static_synchronized(chain: &[&SyntaxNode], class: &SyntaxNode) -> bool {
+    let Some(at) = chain.iter().rposition(|a| a.kind == "classBodyDeclaration") else {
+        return false;
+    };
+    let words = holder_modifiers(chain[at]);
+    let own = at.checked_sub(1).is_some_and(|above| chain[above].span == class.span);
+    let later = chain[at..].iter().any(|a| matches!(a.kind.as_str(), "lambdaExpression" | "classBody"));
+    own && !later && ["static", "synchronized"].iter().all(|word| words.iter().any(|m| m == word))
 }

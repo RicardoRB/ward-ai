@@ -55,13 +55,13 @@ message = "an interpolation already calls ToString; drop the explicit call"
 [[rules]]
 id = "ward:csharp/utf8-string-literal"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "utf8-literal"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
@@ -309,13 +309,13 @@ message = "both branches return a value; return one conditional expression"
 [[rules]]
 id = "ward:csharp/index-from-end"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-certainty = "low"
+check = "csharp-newer-form"
+form = "index-from-end"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression $a '[' (argument_list (shift_expression (primary_expression $a '.' #Length|Count) '-' Integer_Literal)) ']')",
@@ -376,17 +376,13 @@ message = "'is object' only tests for null; write 'is not null' for the opposite
 [[rules]]
 id = "ward:csharp/redundant-lambda"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
 body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["lambda_expression"]
-shape = [
-  "(lambda_expression $x '=>' (primary_expression Simple_Identifier '(' (argument_list $x) ')'))",
-]
+check = "csharp-typed"
+rule = "redundant-lambda"
 message = "the lambda only passes its parameter on; pass the method itself"
 '''
 
@@ -538,12 +534,13 @@ message = "use a type pattern instead of an as or is check followed by a null te
 [[rules]]
 id = "ward:csharp/primary-constructor-preferred"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
+min-target-version = 12
 body = '''
-check = "csharp-scan"
+check = "csharp-typed"
 rule = "primary-constructor-preferred"
 message = "the constructor only copies its parameters into members; declare them as a primary constructor"
 '''
@@ -621,16 +618,14 @@ message = "the type of default(T) is the declared type, so the literal default s
 [[rules]]
 id = "ward:csharp/unbound-generic-in-nameof"
 language = "csharp"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = []
+min-target-version = 14
 body = '''
-check = "forbidden-node"
-kinds = ["primary_expression"]
-shape = [
-  "(primary_expression 'nameof' '(' (argument_list (argument (simple_name _ (type_argument_list '<' (type_argument ..) .. '>')))) ')')",
-]
+check = "csharp-typed"
+rule = "unbound-generic-in-nameof"
 message = "nameof can take the generic type without its type arguments; write the name with an empty argument list"
 '''
 

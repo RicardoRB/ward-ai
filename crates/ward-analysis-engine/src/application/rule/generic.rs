@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 50] = [
+const PARAMETERS: [&str; 51] = [
     "message-inside-kinds",
     "message-inside",
     "without-directive-lines",
@@ -40,6 +40,7 @@ const PARAMETERS: [&str; 50] = [
     "scope-shape",
     "not-scope-shape",
     "scope-binding-shape",
+    "scope-declaration-shape",
     "scope-shape-for",
     "scope-kinds",
     "text",
@@ -176,6 +177,7 @@ fn scope_filter(body: &RuleBody) -> Result<ScopeFilter, BodyError> {
         shapes: shapes(body, "scope-shape")?,
         not_shapes: shapes(body, "not-scope-shape")?,
         binding_shapes: shapes(body, "scope-binding-shape")?,
+        declaring_shapes: shapes(body, "scope-declaration-shape")?,
         shape_for: body.optional_strings("scope-shape-for")?,
         kinds: body.optional_strings("scope-kinds")?,
         not_text: scope(body, "not-scope-text")?,
@@ -234,7 +236,7 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
 pub(super) fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
     body.optional_strings(key)?
         .iter()
-        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .map(|text| body.patterns().map_or_else(|| Shape::parse(text), |patterns| Shape::parse_sharing(text, patterns)).map_err(BodyError::Invalid))
         .collect()
 }
 

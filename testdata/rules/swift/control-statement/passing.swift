@@ -26,3 +26,18 @@ func check(flag: Bool) {
     }
 }
 """
+
+func closures(values: [Int], total: Int) {
+    if (values.contains { $0 > 0 }) {}
+    if (values.filter { $0 > 0 }.isEmpty) {}
+    if (make() { total }) {}
+    while (total + make() { 1 } == 1) {}
+    guard ({ true }()) else { return }
+    switch (values.map { $0 }) {
+    default: break
+    }
+}
+
+func opening(a: Bool, b: Bool) {
+    if (a) && (b) {}
+}

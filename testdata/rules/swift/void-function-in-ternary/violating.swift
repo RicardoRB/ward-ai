@@ -10,3 +10,19 @@ func run() {
     flag ? doA() : doB()
     done()
 }
+if on { mode ? lit() : dark() } else { off() }
+var level: Int {
+    set { mode ? lit() : dark() }
+    get { 1 }
+}
+var count: Int {
+    for row in rows { mode ? lit() : dark() }
+    return 0
+}
+func apply() -> Lamp {
+    if on {
+        mode ? lit() : dark()
+        done()
+    }
+    return off()
+}

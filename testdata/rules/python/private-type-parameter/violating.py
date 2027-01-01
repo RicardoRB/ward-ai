@@ -7,3 +7,7 @@ def first[_Item](items: list[_Item]) -> _Item:
 
 
 type Pair[_A, _B] = tuple[_A, _B]
+
+
+class Private[_T2]:
+    pass

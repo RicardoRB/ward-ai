@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use ward_analysis_api::application::{CachedScopes, CachedTypeFacts, LastScopes, sha256};
+use ward_analysis_api::application::{CachedScopes, LastScopes, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
     AnalysisFailed, FilePhase, FileWork, LanguageFrontend, NoScopes, ParseResult, ProjectContext,
@@ -129,63 +129,28 @@ fn a_cache_over_a_project_analysis_caches_the_project_one() {
     assert_eq!(last.project_digest(), "digest");
 }
 
-struct Facts {
-    calls: AtomicUsize,
-}
+struct Facts;
 
 impl TypeFacts for Facts {
-    fn facts_of(
+    fn facts_in(
         &self,
         _unit: &SourceUnit,
+        _: Option<&SyntaxNode>,
         spans: &[Span],
         _kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts> {
-        self.calls.fetch_add(1, Ordering::SeqCst);
         let known = SpanFacts { ty: Some(TypeRef::of("int").unwrap()), ..SpanFacts::default() };
         Arc::new(UnitTypeFacts::new(BTreeMap::from([(UnitTypeFacts::key(&spans[0]), known)])))
     }
 }
 
 #[test]
-fn type_facts_are_asked_once_and_the_default_types_of_uses_the_facts() {
-    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
-    let cached = CachedTypeFacts::new(inner.clone(), "classpath");
-    let kinds = BTreeSet::from([FactKind::Type]);
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    assert_eq!(inner.calls.load(Ordering::SeqCst), 1);
-    cached.facts_of(&unit("a"), &[span()], &BTreeSet::from([FactKind::Call]));
-    assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
+fn the_default_types_of_uses_the_facts() {
+    let facts = Facts;
     let other = Span::new(2, 2, 2, 3, 5, 6).unwrap();
-    let types = cached.types_of(&unit("a"), &[span(), other]);
+    let types = facts.types_of(&unit("a"), &[span(), other]);
     assert_eq!(types.types.len(), 1);
     assert_eq!(types.types[&span()], "int");
-}
-
-#[test]
-fn type_facts_are_remembered_for_the_file_a_thread_asked_about_last_and_not_for_the_files_before() {
-    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
-    let cached = CachedTypeFacts::new(inner.clone(), "classpath");
-    let kinds = BTreeSet::from([FactKind::Type]);
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    cached.facts_of(&unit("b"), &[span()], &kinds);
-    cached.facts_of(&unit("b"), &[span()], &kinds);
-    assert_eq!(inner.calls.load(Ordering::SeqCst), 2, "the file asked about last is answered from memory");
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    assert_eq!(inner.calls.load(Ordering::SeqCst), 3, "a file the thread moved on from is asked again, not held for the run");
-}
-
-#[test]
-fn each_thread_keeps_the_answers_of_its_own_file() {
-    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
-    let cached = Arc::new(CachedTypeFacts::new(inner.clone(), "classpath"));
-    let kinds = BTreeSet::from([FactKind::Type]);
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    let other = Arc::clone(&cached);
-    let elsewhere = BTreeSet::from([FactKind::Type]);
-    std::thread::spawn(move || other.facts_of(&unit("b"), &[span()], &elsewhere)).join().unwrap();
-    cached.facts_of(&unit("a"), &[span()], &kinds);
-    assert_eq!(inner.calls.load(Ordering::SeqCst), 2, "the other thread's file did not push this thread's out");
 }
 
 #[test]

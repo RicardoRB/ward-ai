@@ -2,4 +2,11 @@ module
   class @1:1 open
     variable radius @2:24
     block @2:36
+  class @4:1 open
+    class Badge @5:11
+    variable width @8:24
+    class @5:5 open
+      variable radius @6:28
+    block @8:35
 references
+  6:28 radius write -> class variable radius @6:28

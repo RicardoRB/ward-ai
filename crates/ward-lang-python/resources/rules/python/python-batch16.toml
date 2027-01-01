@@ -13,7 +13,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["typeparam"]
 shape = [
-  "(typeparam (name NAME/^_[A-Za-z]/) ..)",
+  "(typeparam (name NAME/^_[A-Za-z](.*[^_])?$/) ..)",
 ]
 message = "a type parameter whose name starts with an underscore; a type parameter belongs to its class, function or alias alone, so it needs no private prefix"
 '''

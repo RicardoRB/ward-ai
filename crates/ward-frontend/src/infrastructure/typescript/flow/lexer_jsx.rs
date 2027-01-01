@@ -2,7 +2,7 @@
 //! from a less-than sign or a Flow type parameter list.
 
 use super::kind::Kind;
-use super::lexer::{Action, Lexer, Mode, Scan};
+use super::lexer::{Action, Jsx, Lexer, Mode, Scan};
 use super::lexer_literals::{is_digit, is_letter};
 
 /// Token types after which a `<` is an operator, so no JSX element can start.
@@ -24,6 +24,13 @@ const NO_JSX_AFTER: &[Kind] = &[
 ];
 
 const EXTENDS: &str = "extends";
+
+/// The words after which a `<` can open a JSX element in a `.tsx` file; after any other word it
+/// opens type parameters or arguments, or compares.
+const BEFORE_AN_ELEMENT: [&str; 14] = [
+    "return", "yield", "await", "case", "default", "else", "in", "of", "typeof", "void", "delete", "throw", "do",
+    "instanceof",
+];
 
 fn is_jsx_name_start(c: char) -> bool {
     is_letter(c) || c == '$' || c == '_'
@@ -115,6 +122,20 @@ impl After<'_> {
         self.is(offset, ':') || self.is(offset, '=') && self.is(offset + 1, '>')
     }
 
+    /// The `<T>(…)`, `<T = U>(…)` or `<T: U>` of a generic signature, which a return type or an
+    /// arrow follows.
+    fn starts_signature(&self) -> bool {
+        let mut offset = self.skip_spaces(self.skip_name(1));
+        if self.is(offset, '=') {
+            return true;
+        }
+        if !self.is(offset, '>') {
+            return false;
+        }
+        offset = self.skip_spaces(offset + 1);
+        self.is(offset, '(') && self.parameters_end_in_arrow(offset)
+    }
+
     fn starts_word(&self, offset: usize, word: &str) -> bool {
         word.chars()
             .enumerate()
@@ -128,7 +149,21 @@ impl Lexer<'_> {
     pub(super) fn is_jsx_start(&self) -> bool {
         let position = self.last.is_none_or(|kind| !NO_JSX_AFTER.contains(&kind));
         let after = After(&self.chars[self.pos + 1..]);
-        position && after.starts_element() && !(self.flow && after.starts_flow_type_parameters())
+        let generic = match self.jsx {
+            Jsx::On => false,
+            Jsx::Off => true,
+            Jsx::Tsx => self.follows_a_name() || after.starts_signature(),
+        };
+        position && !generic && after.starts_element() && !(self.flow && after.starts_flow_type_parameters())
+    }
+
+    /// Whether the token before is a word that names something, such as the `get` of `get<T>` or
+    /// any word after a `.`.
+    fn follows_a_name(&self) -> bool {
+        let (dotted, range) = &self.named;
+        let word = &self.chars[range.clone()];
+        let is_word = word.first().is_some_and(|&c| is_jsx_name_start(c));
+        is_word && (*dotted || !BEFORE_AN_ELEMENT.contains(&word.iter().collect::<String>().as_str()))
     }
 
     fn jsx_name_len(&self) -> usize {

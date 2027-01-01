@@ -58,7 +58,8 @@ pub fn hash_code_in_objects_hash() -> FindBoxed {
                 continue;
             }
             for argument in call_arguments(call) {
-                let hashed = call_on(argument).is_some_and(|(_, inner)| call_name(inner) == "hashCode" && call_arguments(inner).is_empty());
+                // `super.hashCode()` is the only way to include the state of the superclass.
+                let hashed = call_on(argument).is_some_and(|(of, inner)| text(of) != "super" && call_name(inner) == "hashCode" && call_arguments(inner).is_empty());
                 if hashed {
                     hits.push(Hit::at(argument.span));
                 }

@@ -9,6 +9,8 @@
 use super::body_locals::{Owner, Role, Use, Variable, scopes_of, variables};
 use super::tree::{Member, type_declarations};
 use crate::domain::syntax::{child, children, contains, name, text};
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
@@ -21,11 +23,16 @@ const FIXED: [&str; 6] = ["virtual", "abstract", "override", "extern", "partial"
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let scopes = scopes_of(root);
+    // Filled at the first method that needs it: one walk of the file answers for every method.
+    let values = OnceCell::new();
     let mut found = Vec::new();
     for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration" | "record_declaration")) {
         let Some(members) = types.members_of(&decl.node.span) else { continue };
-        for method in decl.members.iter().filter(|m| m.body.kind == "method_declaration" && changeable(m, members) && !used_as_value(root, m)) {
-            found.extend(parameters(method.body, types, &scopes));
+        for method in decl.members.iter().filter(|m| m.body.kind == "method_declaration" && changeable(m, members) && takes_span(m.body, types)) {
+            let spans = parameters(method.body, types, &scopes);
+            if !spans.is_empty() && !used_as_value(method, values.get_or_init(|| names_used_as_value(root))) {
+                found.extend(spans);
+            }
         }
     }
     found
@@ -40,17 +47,59 @@ fn changeable(method: &Member<'_>, members: &TypeMembers) -> bool {
 }
 
 /// Whether the name of the method appears in the file anywhere but as a call or its declaration.
-fn used_as_value(root: &SyntaxNode, method: &Member<'_>) -> bool {
-    child(method.body, "member_name").map(text).is_none_or(|name| mentions_uncalled(root, &name))
+fn used_as_value(method: &Member<'_>, values: &HashSet<String>) -> bool {
+    child(method.body, "member_name").map(text).is_none_or(|name| values.contains(&name))
 }
 
-fn mentions_uncalled(node: &SyntaxNode, name: &str) -> bool {
-    let called = node.kind == "primary_expression" && matches!(node.children.as_slice(), [callee, open, ..] if text(open) == "(" && callee_name(callee).as_deref() == Some(name));
-    if called {
-        return node.children.iter().skip(1).any(|c| mentions_uncalled(c, name));
+/// Every name that appears in the file anywhere but as a call of that name or its declaration.
+fn names_used_as_value(root: &SyntaxNode) -> HashSet<String> {
+    let mut names = Names::default();
+    names.walk(root);
+    names.used
+}
+
+/// The names found so far, and how many calls and declarations around the node being walked spell
+/// each name: an identifier under one of its own is not a use of it.
+#[derive(Default)]
+struct Names {
+    used: HashSet<String>,
+    excluded: HashMap<String, usize>,
+}
+
+impl Names {
+    fn walk(&mut self, node: &SyntaxNode) {
+        match node.children.as_slice() {
+            [callee, open, rest @ ..] if node.kind == "primary_expression" && text(open) == "(" => {
+                self.walk_excluding(callee_name(callee), std::slice::from_ref(callee));
+                self.walk(open);
+                rest.iter().for_each(|c| self.walk(c));
+            }
+            children if node.kind == "member_name" => self.walk_excluding(Some(text(node)), children),
+            children => {
+                self.record(node);
+                children.iter().for_each(|c| self.walk(c));
+            }
+        }
     }
-    let declaration = node.kind == "member_name" && text(node) == name;
-    (node.kind == "identifier" && text(node) == name && !declaration) || (!declaration && node.children.iter().any(|c| mentions_uncalled(c, name)))
+
+    fn walk_excluding(&mut self, name: Option<String>, nodes: &[SyntaxNode]) {
+        if let Some(name) = &name {
+            *self.excluded.entry(name.clone()).or_default() += 1;
+        }
+        nodes.iter().for_each(|c| self.walk(c));
+        if let Some(count) = name.and_then(|name| self.excluded.get_mut(&name)) {
+            *count -= 1;
+        }
+    }
+
+    fn record(&mut self, node: &SyntaxNode) {
+        if node.kind == "identifier" {
+            let name = text(node);
+            if self.excluded.get(&name).is_none_or(|count| *count == 0) {
+                self.used.insert(name);
+            }
+        }
+    }
 }
 
 /// The last name of a callee: `Name`, `x.Name` or `x.Name<T>`.
@@ -72,8 +121,17 @@ fn parameters(method: &SyntaxNode, types: &UnitTypeFacts, scopes: &UnitScopes) -
         .collect()
 }
 
+/// Whether a parameter of the method is written as a `Span<T>`, asked before its uses are followed.
+fn takes_span(method: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    child(method, "parameter_list").into_iter().flat_map(|list| children(list, "parameter")).any(|p| is_span(child(p, "type_"), types))
+}
+
 fn writable_type(variable: &Variable<'_>, types: &UnitTypeFacts) -> bool {
-    variable.written.and_then(|w| types.type_of(&w.span)).is_some_and(|t: &TypeRef| t.array_depth == 0 && t.arguments.len() == 1 && t.name == SPAN)
+    is_span(variable.written, types)
+}
+
+fn is_span(written: Option<&SyntaxNode>, types: &UnitTypeFacts) -> bool {
+    written.and_then(|w| types.type_of(&w.span)).is_some_and(|t: &TypeRef| t.array_depth == 0 && t.arguments.len() == 1 && t.name == SPAN)
 }
 
 fn reads_only(use_: &Use<'_>, targets: &[Span]) -> bool {

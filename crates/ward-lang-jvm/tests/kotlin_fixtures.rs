@@ -45,7 +45,7 @@ fn kotlin() -> fixtures::Language {
         extension: "kt",
         modifiers: "kotlin.toml",
         frontend: Arc::new(KotlinFrontend),
-        files: |name| name.contains("/kotlin/"),
+        files: |name| name.contains("/kotlin/") || name.ends_with("/duplication-jvm.toml"),
         providers: kotlin_providers,
         scopes: Some(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins)))),
         flow: Some(Arc::new(KotlinControlFlow)),
@@ -57,7 +57,7 @@ fn reading() -> fixture_run::Reading {
     fixture_run::Reading {
         native: Some(native),
         unported: &[],
-        whole_unit_views: false,
+        whole_unit_views: true,
         low_of_types_only: false,
         native_by_default: false,
     }
@@ -69,13 +69,15 @@ fn every_implemented_kotlin_rule_matches_its_fixtures() {
 }
 
 /// The rules whose fixtures 0.12.4's native Kotlin facts do not type either, so the facts of the
-/// port, which match 0.12.4's node for node (`kotlin_types`), cannot pass them.
-const LIMITED_AS_IN_0_12: [(&str, &str); 8] = [
+/// port, which match 0.12.4's node for node (`kotlin_types`), cannot pass them; and those whose
+/// fixtures need a library the native facts are not given.
+const LIMITED_AS_IN_0_12: [(&str, &str); 9] = [
     ("ward:kotlin/avoid-referential-equality", "only class bodies are typed; the operands are parameters of a top-level function"),
     ("ward:kotlin/has-platform-type", "only top-level classes are typed; the local class in a function is not"),
     ("ward:kotlin/ignored-return-value", "the receiver's class is not declared in the fixture"),
     ("ward:kotlin/implicit-default-locale", "top-level functions, reads through `this` and extension calls are not typed"),
     ("ward:kotlin/map-get-with-not-null-assertion-operator", "only class bodies are typed; the map is a parameter of a top-level function"),
+    ("ward:kotlin/named-arguments", "a class compiled from Kotlin needs a Kotlin library on the class path, which the fixture has not"),
     ("ward:kotlin/redundant-suspend-modifier", "calls of top-level functions, as `println` and `plain`, are not resolved"),
     ("ward:kotlin/unreachable-catch-block", "Kotlin's default imports are not read, so IOException does not resolve"),
     ("ward:kotlin/unsafe-cast", "a written Int is the primitive int, not the boxed Integer"),
@@ -89,9 +91,9 @@ fn every_kotlin_rule_with_a_types_json_matches_its_fixtures_from_native_facts() 
     assert_eq!(failing, expected, "failing from native facts:\n{}", failures.join("\n"));
 }
 
-/// `Types` rules that decide on what the file says (a written annotation or a `!!`), not on a
-/// resolved type: their findings stay `high` without type facts.
-const SOURCE_DECIDED: [&str; 0] = [];
+/// `Types` rules that decide on what the file says (a written annotation, a `!!` or a class it
+/// declares), not on a resolved type: their findings stay `high` without type facts.
+const SOURCE_DECIDED: [&str; 1] = ["ward:kotlin/class-data-abstraction-coupling"];
 
 #[test]
 fn a_kotlin_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {

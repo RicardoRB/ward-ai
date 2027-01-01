@@ -1,6 +1,7 @@
 //! Reads `SwiftParser.g4`, the grammar of 0.12.x, into rules the parser walks. The grammar file is
 //! the reference: the Rust parser follows its rules, alternatives and predicates one for one.
 
+use super::lookahead::Predicate;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -16,8 +17,8 @@ pub(crate) enum E {
     Opt(Box<E>),
     Star(Box<E>),
     Plus(Box<E>),
-    /// A semantic predicate, by its source text.
-    Pred(String),
+    /// A semantic predicate.
+    Pred(Predicate),
     /// The recursive call that ends a prefix or binary alternative of a left-recursive rule, with
     /// the precedence ANTLR's rewrite passes.
     Prec(usize, usize),
@@ -48,6 +49,9 @@ pub(crate) struct Grammar {
     /// Per rule, by token id, whether the token can follow the rule in some context: an end of a
     /// rule before any other token cannot lead to a parse of the file.
     pub(crate) follow: Vec<Vec<bool>>,
+    /// Per rule, by token id, whether the rule can start with the token; empty for a rule that can
+    /// read nothing, which any token may be at.
+    pub(crate) first: Vec<Vec<bool>>,
 }
 
 impl Grammar {
@@ -344,8 +348,11 @@ fn read(text: &str) -> Result<Grammar, String> {
         let kind = name.rfind("__").map_or(name.as_str(), |at| &name[..at]).to_owned();
         rules.push(Rule { name: name.clone(), kind, alts: primaries, suffixes, precedence });
     }
-    let follow = follow_sets(&rules, names.len());
-    Ok(Grammar { rules, index, tokens: names, follow })
+    let first = first_sets(&rules, names.len());
+    let follow = follow_sets(&first);
+    let first = first.first.into_iter().zip(first.nullable);
+    let first = first.map(|(set, nullable)| if nullable { Vec::new() } else { set }).collect();
+    Ok(Grammar { rules, index, tokens: names, follow, first })
 }
 
 fn starts_with(alt: &R, name: &str) -> bool {
@@ -382,7 +389,9 @@ fn resolve(
         R::Opt(item) => E::Opt(Box::new(resolve(item, index, names)?)),
         R::Star(item) => E::Star(Box::new(resolve(item, index, names)?)),
         R::Plus(item) => E::Plus(Box::new(resolve(item, index, names)?)),
-        R::Pred(text) => E::Pred(text.clone()),
+        R::Pred(text) => {
+            E::Pred(Predicate::read(text).ok_or_else(|| format!("unknown predicate {text}"))?)
+        }
     })
 }
 
@@ -488,7 +497,7 @@ impl First<'_> {
     }
 }
 
-fn follow_sets(rules: &[Rule], size: usize) -> Vec<Set> {
+fn first_sets(rules: &[Rule], size: usize) -> First<'_> {
     let mut first = First {
         rules,
         nullable: vec![false; rules.len()],
@@ -496,6 +505,11 @@ fn follow_sets(rules: &[Rule], size: usize) -> Vec<Set> {
         size,
     };
     first.compute();
+    first
+}
+
+fn follow_sets(first: &First<'_>) -> Vec<Set> {
+    let (rules, size) = (first.rules, first.size);
     let mut follow = vec![vec![false; size]; rules.len()];
     let mut changed = true;
     while changed {
@@ -526,5 +540,20 @@ mod tests {
         assert!(postfix.suffixes.len() > 10);
         assert_eq!(grammar.rules[grammar.rule("expression__condition")].kind, "expression");
         assert!(read(include_str!("SwiftParser.g4")).is_ok());
+    }
+
+    #[test]
+    fn a_predicate_that_is_not_ported_stops_the_grammar() {
+        let error = read("a : {Unknown.test(_input)}? 'x' ;").expect_err("an unknown predicate");
+        assert!(error.contains("Unknown.test"), "{error}");
+    }
+
+    #[test]
+    fn a_rule_that_can_read_nothing_may_be_at_any_token() {
+        let grammar = read("a : 'x' b ; b : 'y'? ; c : b 'z' ;").expect("a grammar");
+        let starts = |rule: &str, token: &str| grammar.first[grammar.rule(rule)][grammar.tokens[token] as usize];
+        assert!(starts("a", "'x'") && !starts("a", "'y'"));
+        assert!(starts("c", "'y'") && starts("c", "'z'") && !starts("c", "'x'"));
+        assert!(grammar.first[grammar.rule("b")].is_empty());
     }
 }

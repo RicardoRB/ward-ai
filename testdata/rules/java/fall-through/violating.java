@@ -50,3 +50,56 @@ final class BranchesFall {
     return result;
   }
 }
+
+final class CompletesNormally {
+  void loops(final int kind, int count) {
+    switch (kind) {
+      case 1:
+        while (true) {
+          if (count > 0) {
+            break;
+          }
+          count++;
+        }
+      case 2:
+        here:
+        for (;;) {
+          switch (count) {
+            case 0:
+              break here;
+            default:
+              count--;
+          }
+        }
+      case 3:
+        while (count > 0) {
+          count--;
+        }
+      case 4:
+        block:
+        {
+          while (true) {
+            break block;
+          }
+        }
+      default:
+        break;
+    }
+  }
+}
+
+class LoopsThatEnd {
+  void f(int k, boolean done) {
+    switch (k) {
+      case 1: // BAD
+        outer:
+        while (true) {
+          for (int i = 0; i < k; i++) {
+            break outer;
+          }
+        }
+      case 2:
+        go();
+    }
+  }
+}

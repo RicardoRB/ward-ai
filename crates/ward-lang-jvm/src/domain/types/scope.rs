@@ -3,7 +3,7 @@
 use super::jtype::JType;
 use super::model::TypeParam;
 use super::syntax::{child, children, has_token, text};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -42,6 +42,11 @@ impl Imports {
         Self { package, single, on_demand, ..Self::default() }
     }
 
+    /// The packages and types that imports on demand name, static ones left out.
+    pub(super) fn on_demand(&self) -> &[String] {
+        &self.on_demand
+    }
+
     /// The full name a single-type import gives to a simple name.
     pub(super) fn single_import(&self, simple: &str) -> Option<String> {
         self.single.get(simple).cloned()
@@ -58,6 +63,22 @@ impl Imports {
             }
         }
     }
+
+    /// The binary name `name` has by the imports, the package and `java.lang`, in that order.
+    fn resolve(&self, exists: Exists<'_>, name: &str) -> Option<String> {
+        self.single
+            .get(name)
+            .and_then(|dotted| binary_of(exists, dotted))
+            .or_else(|| {
+                let same = qualified(&self.package, name);
+                exists(&same).then_some(same)
+            })
+            .or_else(|| self.on_demand.iter().find_map(|container| binary_of(exists, &format!("{container}.{name}"))))
+            .or_else(|| {
+                let implicit = format!("java.lang.{name}");
+                exists(&implicit).then_some(implicit)
+            })
+    }
 }
 
 /// What a name can mean at one place in a unit.
@@ -66,11 +87,12 @@ pub(super) struct TypeScope {
     imports: Arc<Imports>,
     enclosing: Vec<String>,
     variables: HashMap<String, Option<JType>>,
+    null_admitting: HashSet<String>,
 }
 
 impl TypeScope {
     pub(super) fn new(imports: Imports) -> Self {
-        Self { imports: Arc::new(imports), enclosing: Vec::new(), variables: HashMap::new() }
+        Self { imports: Arc::new(imports), enclosing: Vec::new(), variables: HashMap::new(), null_admitting: HashSet::new() }
     }
 
     pub(super) fn package(&self) -> &str {
@@ -92,8 +114,20 @@ impl TypeScope {
         let mut inner = self.clone();
         for param in params {
             inner.variables.insert(param.name.clone(), param.bounds.first().cloned());
+            // The new variable hides one of the same name around it.
+            inner.null_admitting.remove(&param.name);
         }
         inner
+    }
+
+    /// This scope where the type variables `names` admit null.
+    pub(super) fn admitting_null(mut self, names: Vec<String>) -> Self {
+        self.null_admitting.extend(names);
+        self
+    }
+
+    pub(super) fn admits_null(&self, variable: &str) -> bool {
+        self.null_admitting.contains(variable)
     }
 
     pub(super) fn is_variable(&self, name: &str) -> bool {
@@ -113,24 +147,10 @@ impl TypeScope {
     /// The binary name the written segments name, such as `Map.Entry` or `java.util.List`.
     pub(super) fn resolve(&self, exists: Exists<'_>, segments: &[&str]) -> Option<String> {
         let (first, rest) = segments.split_first()?;
-        match self.resolve_simple(exists, first) {
+        match self.enclosed(exists, first).or_else(|| self.imports.resolve(exists, first)) {
             Some(found) => members(&found, rest, exists),
             None => binary_of(exists, &segments.join(".")),
         }
-    }
-
-    fn resolve_simple(&self, exists: Exists<'_>, name: &str) -> Option<String> {
-        self.enclosed(exists, name)
-            .or_else(|| self.imports.single.get(name).and_then(|dotted| binary_of(exists, dotted)))
-            .or_else(|| {
-                let same = qualified(self.package(), name);
-                exists(&same).then_some(same)
-            })
-            .or_else(|| self.imports.on_demand.iter().find_map(|container| binary_of(exists, &format!("{container}.{name}"))))
-            .or_else(|| {
-                let implicit = format!("java.lang.{name}");
-                exists(&implicit).then_some(implicit)
-            })
     }
 
     fn enclosed(&self, exists: Exists<'_>, name: &str) -> Option<String> {

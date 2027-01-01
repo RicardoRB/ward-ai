@@ -1,3 +1,6 @@
 interface Empty {}
 interface Root { a: number }
-interface Single extends Root {}
+interface Alone {}
+interface Kept {}
+export { Kept as Other } from './other';
+export const unrelated = 1;

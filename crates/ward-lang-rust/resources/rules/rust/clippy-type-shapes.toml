@@ -296,13 +296,14 @@ message = "the value is built and unwrapped at once; use the inner value"
 
 [[rules]]
 id = "ward:rust/seek-to-start-instead-of-rewind"
+min-target-version = "1.55"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-seek-to-start-instead-of-rewind"
 kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #seek '(' (callParams (expression (pathInExpression .. #SeekFrom '::' #Start) '(' (callParams INTEGER_LITERAL/^0$/) ')')) ')')",
@@ -313,6 +314,7 @@ message = "seeking to the start is rewind; call rewind"
 
 [[rules]]
 id = "ward:rust/seek-from-current"
+min-target-version = "1.51"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"

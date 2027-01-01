@@ -10,3 +10,17 @@ from _typeshed import SupportsRead
 from _typeshed.wsgi import WSGIApplication
 import _typeshed
 import _typeshed.wsgi
+# names that only type annotations write
+from vendor import _Positional, _Variadic, _Keyword, _Mapping
+from vendor import _Plain, _Result, _Field
+from vendor import _Quoted as Quoted
+
+
+def accept(first: _Positional, /, *args: _Variadic, last: _Keyword = None, **kwargs: _Mapping):
+    return first, args, last, kwargs
+
+
+def produce(value: _Plain) -> _Result:
+    field: _Field = value
+    later: "Quoted" = field
+    return later

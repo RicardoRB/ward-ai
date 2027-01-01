@@ -1,13 +1,13 @@
 //! Reports an optional peer dependency that a file of its package imports, as knip reports a
 //! referenced optional peer dependency. The finding sits at the peer's key in `peerDependencies`.
 
+use super::facts::FileFacts;
+use super::over_facts::{FactsCheck, OverFacts};
 use super::reported_at;
 use crate::domain::project::manifest::{NodeManifest, Value};
 use crate::domain::project::manifests::by_directory;
 use crate::domain::project::usage::imports_by_directory;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const PEER_DEPENDENCIES: &str = "peerDependencies";
@@ -23,23 +23,15 @@ pub struct OptionalPeerCheck {
 impl OptionalPeerCheck {
     /// The check with its message.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String) -> OverFacts<Self> {
+        OverFacts(Self { message })
     }
 }
 
-impl ProjectCheck for OptionalPeerCheck {
-    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        Vec::new()
-    }
-
-    fn project_with_files(
-        &self,
-        trees: &BTreeMap<String, SyntaxNode>,
-        files: &ProjectFiles,
-    ) -> Vec<ProjectMatch> {
+impl FactsCheck for OptionalPeerCheck {
+    fn join_facts(&self, facts: &BTreeMap<String, FileFacts>, files: &ProjectFiles) -> Vec<ProjectMatch> {
         let manifests = by_directory(files);
-        let imports = imports_by_directory(trees, &manifests);
+        let imports = imports_by_directory(facts.iter().map(|(path, file)| (path.as_str(), file.modules.specifiers.as_slice(), &file.generated)), &manifests);
         let none = BTreeSet::new();
         let mut found = Vec::new();
         for owner in manifests.values() {

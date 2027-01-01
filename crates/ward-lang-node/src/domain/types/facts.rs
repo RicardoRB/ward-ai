@@ -3,15 +3,18 @@
 
 use super::exprs::{self, SINGLE, token};
 use super::members::Found;
-use super::model::{DeclKind, Sig, TsType};
-use super::program::Sym;
+use super::model::{Decl, DeclKind, Sig, TsType};
+use super::program::{Located, Sym};
 use super::read::decorators;
-use super::refs::{bases, constant, members_of, shape_of, sym_of_type, target, type_ref};
+use super::refs::{bases, constant, declaration_of, declared_members, object_members, shape_of, sym_of_type, target, type_ref};
 use super::tree::{child, has_token, parts, text, variable_name};
+use super::takes_any::Takes;
 use super::typer::{Call, Typer};
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, FactKind, SpanFacts, TypeShape};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, MoreFacts, SpanFacts, TypeMembers, TypeRef, TypeShape};
 
 const CLASS: &str = "classDeclaration";
 const CLASS_ELEMENT: &str = "classElement";
@@ -22,7 +25,11 @@ const DECORATORS: &str = "decoratorList";
 pub struct FactBuilder<'t> {
     typer: &'t Typer<'t>,
     path: &'t str,
+    members: DeclaredMembers,
 }
+
+/// The members of each declaration asked about, by the declaration and the scope it is seen in.
+type DeclaredMembers = RefCell<HashMap<*const Decl, Vec<(Located, Option<Arc<TypeMembers>>)>>>;
 
 fn first<'t, T>(nodes: &[&'t SyntaxNode], fact: impl Fn(&'t SyntaxNode) -> Option<T>) -> Option<T> {
     nodes.iter().find_map(|node| fact(node))
@@ -33,37 +40,52 @@ fn first_list<'t, T>(nodes: &[&'t SyntaxNode], facts: impl Fn(&'t SyntaxNode) ->
 }
 
 impl<'t> FactBuilder<'t> {
-    pub const fn new(typer: &'t Typer<'t>, path: &'t str) -> Self {
-        Self { typer, path }
+    pub fn new(typer: &'t Typer<'t>, path: &'t str) -> Self {
+        Self { typer, path, members: RefCell::default() }
     }
 
     /// The facts of `kinds` at `span`, none when there are none.
     pub fn at(&self, span: &Span, kinds: &BTreeSet<FactKind>) -> Option<SpanFacts> {
         let nodes = self.typer.model.nodes_at(span);
         let asked = |kind| kinds.contains(&kind);
-        let ty = if asked(FactKind::Type) { first(&nodes, |node| self.type_fact(node)) } else { None };
-        let shape = if asked(FactKind::Shape) { first(&nodes, |node| self.shape(node)).or_else(|| first(&nodes, |node| self.shape_of_type(node))) } else { None };
-        let call = if asked(FactKind::Call) { first(&nodes, |node| self.call(node)) } else { None };
-        let members = if asked(FactKind::Members) { first(&nodes, |node| self.expression(node).and_then(|ty| members_of(&ty))) } else { None };
-        let constant_value = if asked(FactKind::Constant) { first(&nodes, |node| self.expression(node).and_then(|ty| constant(&ty))) } else { None };
-        let annotations = if asked(FactKind::Annotations) { first_list(&nodes, |node| self.decorators(node)) } else { Vec::new() };
+        let ty = if asked(FactKind::Type) { first(nodes, |node| self.type_fact(node)) } else { None };
+        let shape = if asked(FactKind::Shape) { first(nodes, |node| self.shape(node)).or_else(|| first(nodes, |node| self.shape_of_type(node))) } else { None };
+        let call = if asked(FactKind::Call) { first(nodes, |node| self.call(node)) } else { None };
+        let members = if asked(FactKind::Members) { first(nodes, |node| self.expression(node).and_then(|ty| self.members(&ty))) } else { None };
+        let constant_value = if asked(FactKind::Constant) { first(nodes, |node| self.expression(node).and_then(|ty| constant(&ty))) } else { None };
+        let annotations = if asked(FactKind::Annotations) { first_list(nodes, |node| self.decorators(node)) } else { Vec::new() };
         let scopes = match (annotations.is_empty(), nodes.last()) {
             (false, Some(last)) => self.enclosing(last),
             _ => Vec::new(),
         };
-        let overrides = if asked(FactKind::Overrides) { first_list(&nodes, |node| self.overrides(node)) } else { Vec::new() };
-        let none = ty.is_none() && shape.is_none() && call.is_none() && constant_value.is_none() && overrides.is_empty();
+        let overrides = if asked(FactKind::Overrides) { first_list(nodes, |node| self.overrides(node)) } else { Vec::new() };
+        let declared = if asked(FactKind::Type) { first(nodes, |node| self.declared_result(node)) } else { None };
+        let none = ty.is_none() && declared.is_none() && shape.is_none() && call.is_none() && constant_value.is_none() && overrides.is_empty();
         if none && annotations.is_empty() {
             return None;
         }
-        Some(SpanFacts { ty, shape, call, annotations, resolved: Vec::new(), scopes, overrides, thrown: Vec::new(), constant: constant_value, reach: None, field: None, function_result: None, thrown_complete: false, hidden_cast: false, varargs_array_needed: false, members: members.map(std::sync::Arc::new) })
+        let more = MoreFacts { scopes, overrides, function_result: declared, ..MoreFacts::default() }.into();
+        Some(SpanFacts { ty, shape: shape.map(Box::new), call: call.map(Box::new), annotations, constant: constant_value, members, more })
+    }
+
+    /// The members of `ty`, one value for every span whose type has the same declaration.
+    fn members(&self, ty: &TsType) -> Option<Arc<TypeMembers>> {
+        let Some(located) = declaration_of(ty) else { return object_members(ty).map(Arc::new) };
+        let mut declarations = self.members.borrow_mut();
+        let known = declarations.entry(Arc::as_ptr(&located.decl)).or_default();
+        if let Some((_, members)) = known.iter().find(|(seen, _)| seen.scope.is(&located.scope)) {
+            return members.clone();
+        }
+        let members = declared_members(&located).map(Arc::new);
+        known.push((located, members.clone()));
+        members
     }
 
     fn expression(&self, node: &'t SyntaxNode) -> Option<TsType> {
         exprs::is_expression(&node.kind).then(|| self.typer.type_of(node))
     }
 
-    fn type_fact(&self, node: &'t SyntaxNode) -> Option<ward_analysis_api::domain::types::TypeRef> {
+    fn type_fact(&self, node: &'t SyntaxNode) -> Option<TypeRef> {
         if exprs::is_expression(&node.kind) {
             return type_ref(&self.typer.type_of(node));
         }
@@ -72,6 +94,21 @@ impl<'t> FactBuilder<'t> {
         }
         let site = self.typer.model.site(&variable_name(node)?.span)?;
         type_ref(&self.typer.variable(site))
+    }
+
+    /// Whether what a function or a variable declares takes `any`, as its function result: `any`
+    /// when it does, `never` when it does not and `unknown` when that cannot be told.
+    fn declared_result(&self, node: &'t SyntaxNode) -> Option<TypeRef> {
+        // for a call, which declares nothing, the result says that it gives a decorator
+        if node.kind == SINGLE && self.typer.gives_decorator(node) {
+            return TypeRef::of("ClassDecorator").ok();
+        }
+        let name = match self.typer.declared_takes(node)? {
+            Takes::Yes => "any",
+            Takes::Unknown => "unknown",
+            Takes::No => "never",
+        };
+        TypeRef::of(name).ok()
     }
 
     fn call(&self, node: &'t SyntaxNode) -> Option<CallTarget> {

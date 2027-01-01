@@ -4,3 +4,8 @@
  * Plain text with ampersand & and angle < only.
  */
 class A {}
+
+class Attributes {
+  /** See <a href="https://example.com?a=1&amp;b=2">the page</a>. */
+  void linked() {}
+}

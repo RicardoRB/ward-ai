@@ -1,14 +1,15 @@
 //! Variables read before a function assigns them, on every path or on some.
 use super::bodies::own_scope;
-use super::helpers::{bare_name, binding_targets, binding_value};
+use super::helpers::{bare_name, binding_targets, binding_value, is_token, spells};
 use super::returns::statement_leaves;
 use super::support::Hit;
+use crate::domain::syntax::unwrap;
 use crate::domain::flow::{Aliases, always_runs, import_aliases, is_always_true, is_catch_all, may_throw, swallows};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::check::{FlowView, leaves, spaced_text, text, visits};
+use ward_analysis_engine::domain::check::{FlowView, SharedWork, leaves, spaced_text, text, visits};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Problem {
@@ -42,18 +43,18 @@ impl State {
         let name = &access.name;
         match access.kind {
             AccessKind::Write | AccessKind::Parameter => {
-                self.must.insert(name.clone());
-                self.may.insert(name.clone());
+                self.must.insert(name.to_string());
+                self.may.insert(name.to_string());
                 if loop_targets.contains(&access.span) {
-                    self.plain.remove(name);
+                    self.plain.remove(name.as_str());
                 } else {
-                    self.plain.insert(name.clone());
+                    self.plain.insert(name.to_string());
                 }
             }
             AccessKind::Declare => {
-                self.must.remove(name);
-                self.may.remove(name);
-                self.plain.remove(name);
+                self.must.remove(name.as_str());
+                self.may.remove(name.as_str());
+                self.plain.remove(name.as_str());
             }
             AccessKind::Read | AccessKind::Capture => {}
         }
@@ -128,23 +129,23 @@ const MODULE_GLOBALS: [&str; 10] = [
     "__annotations__",
 ];
 
+/// The reads of a block that have a problem, each with it.
 fn reads(
     block: &BasicBlock,
     start: &State,
     locals: &HashSet<&str>,
     outer: &HashSet<&str>,
     loop_targets: &HashSet<Span>,
-    problem: Problem,
-) -> Vec<Hit> {
+) -> Vec<(Problem, Hit)> {
     let mut state = start.clone();
     let mut found = Vec::new();
     for access in &block.accesses {
         if access.kind == AccessKind::Read
             && locals.contains(access.name.as_str())
             && !outer.contains(access.name.as_str())
-            && state.problem_of(&access.name) == Some(problem)
+            && let Some(problem) = state.problem_of(&access.name)
         {
-            found.push(Hit::with(access.span, access.name.clone()));
+            found.push((problem, Hit::with(access.span, access.name.clone())));
         }
         state.apply(access, loop_targets);
     }
@@ -211,14 +212,18 @@ fn contains(outer: &Span, inner: &Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
+fn offsets(span: &Span) -> (usize, usize) {
+    (span.start_offset(), span.end_offset())
+}
+
 /// For a class body, the names its enclosing bodies bind: a read that is not bound yet in the
 /// class resolves to them, so `Name = Name` re-exports an outer name instead of failing.
 fn enclosing_names<'g>(
     graph: &ControlFlowGraph,
     graphs: &'g [ControlFlowGraph],
-    classes: &[Span],
+    classes: &HashSet<(usize, usize)>,
 ) -> HashSet<&'g str> {
-    let is_class = classes.iter().any(|c| contains(c, &graph.span()) && contains(&graph.span(), c));
+    let is_class = classes.contains(&offsets(&graph.span()));
     if !is_class {
         return HashSet::new();
     }
@@ -378,7 +383,7 @@ fn leaves_block(block: &SyntaxNode) -> bool {
 }
 
 fn bound_by_every_branch(statement: &SyntaxNode) -> BTreeSet<String> {
-    let has_else = statement.children.iter().any(|c| c.children.is_empty() && text(c) == "else");
+    let has_else = has_word(statement, "else");
     if !has_else {
         return BTreeSet::new();
     }
@@ -403,7 +408,7 @@ fn bound_by_every_case(statement: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn has_word(node: &SyntaxNode, word: &str) -> bool {
-    node.children.iter().any(|c| c.children.is_empty() && text(c) == word)
+    node.children.iter().any(|c| is_token(c, word))
 }
 
 /// The names the code after a `try` statement can rely on: those of the body and `else`, unless a
@@ -541,9 +546,8 @@ fn not_none_bodies(root: &SyntaxNode, names: &BTreeSet<&str>) -> Vec<(String, us
     found
 }
 
-fn guarded_by_partner(root: &SyntaxNode, tries: &[Partnered], hit: &Hit) -> bool {
-    let guards: BTreeSet<&str> = tries.iter().map(|t| t.partner.as_str()).collect();
-    let bodies = not_none_bodies(root, &guards);
+/// The reads of a partnered name that stand in the body of an `if` that tests its partner.
+fn guarded_by_partner(bodies: &[(String, usize, usize)], tries: &[Partnered], hit: &Hit) -> bool {
     tries.iter().any(|run| {
         run.name == hit.value
             && run.from <= hit.span.start_offset()
@@ -560,10 +564,14 @@ fn guarded_by_partner(root: &SyntaxNode, tries: &[Partnered], hit: &Hit) -> bool
 /// conditional expression.
 struct IfBody {
     test: String,
+    /// The operands of a test that joins them with `and`, each of which holds when the body runs.
+    conjuncts: Vec<String>,
     from: usize,
     to: usize,
     direct: Vec<(usize, usize)>,
     reads: Vec<String>,
+    /// The places where the body gives a name of its test the constant that makes the test false.
+    falsified: Vec<usize>,
 }
 
 const COMPOUND: &[&str] = &[
@@ -575,7 +583,9 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
     visits(root, &|kind| kind == "if_stmt")
         .into_iter()
         .filter_map(|visit| {
-            let test = visit.node.children.get(1).map(text)?;
+            let condition = visit.node.children.get(1)?;
+            let (test, conjuncts) = (text(condition), conjuncts(condition));
+            let reads = names_of(condition);
             let body = visit.node.children.iter().find(|c| c.kind == "block")?;
             // The span of the block node is empty, so the body runs from its first statement to its last.
             let leaves = statement_leaves(body);
@@ -586,9 +596,40 @@ fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
                 .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
                 .collect();
             let (from, to) = (first.span.start_offset(), last.span.end_offset());
-            Some(IfBody { test, from, to, direct, reads: Vec::new() })
+            let falsified = falsified(condition, &leaves);
+            Some(IfBody { test, conjuncts, from, to, direct, reads, falsified })
         })
         .collect()
+}
+
+/// The statements of a body that make its test false: `ready = False` for `ready`, `done = True`
+/// for `not done`.
+fn falsified(test: &SyntaxNode, statements: &[&SyntaxNode]) -> Vec<usize> {
+    let test = unwrap(test);
+    let (name, values): (String, &[&str]) = match test.children.as_slice() {
+        [_, negated] if test.kind == "not_test" => (text(negated), &["True", "1"]),
+        _ => (text(test), &["False", "None", "0"]),
+    };
+    statements
+        .iter()
+        .filter_map(|statement| {
+            let [target, equals, value] = statement.children.as_slice() else { return None };
+            let falsifies = text(target) == name && text(equals) == "=" && values.contains(&text(value).as_str());
+            falsifies.then(|| target.span.start_offset())
+        })
+        .collect()
+}
+
+fn names_of(condition: &SyntaxNode) -> Vec<String> {
+    leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect()
+}
+
+fn conjuncts(test: &SyntaxNode) -> Vec<String> {
+    let test = unwrap(test);
+    if test.kind != "and_test" {
+        return Vec::new();
+    }
+    test.children.iter().step_by(2).map(text).collect()
 }
 
 /// `value if test else other`: the value runs only when the test holds.
@@ -599,10 +640,10 @@ fn conditional_values(root: &SyntaxNode) -> Vec<IfBody> {
             let [value, keyword, condition, ..] = visit.node.children.as_slice() else {
                 return None;
             };
-            let reads = leaves(condition).into_iter().filter(|leaf| leaf.kind == "NAME").map(text).collect();
+            let reads = names_of(condition);
             let (from, to) = (value.span.start_offset(), value.span.end_offset());
             (text(keyword) == "if")
-                .then(|| IfBody { test: text(condition), from, to, direct: Vec::new(), reads })
+                .then(|| IfBody { test: text(condition), conjuncts: conjuncts(condition), from, to, direct: Vec::new(), reads, falsified: Vec::new() })
         })
         .collect()
 }
@@ -615,11 +656,13 @@ fn repeats_binding_test(bodies: &[IfBody], graph: &ControlFlowGraph, writes: &[S
         within(&(reader.from, reader.to), read)
             && !writes.iter().any(|w| within(&(reader.from, reader.to), w))
             && bodies.iter().any(|binder| {
-                binder.test == reader.test
+                (binder.test == reader.test || reader.conjuncts.contains(&binder.test))
                     && binder.to < reader.from
-                    && !reader.reads.iter().any(|name| {
+                    && !binder.reads.iter().any(|name| {
                         writes_of(graph, name).iter().any(|w| {
-                            binder.to <= w.start_offset() && w.start_offset() < reader.from
+                            binder.from <= w.start_offset()
+                                && w.start_offset() < reader.from
+                                && !binder.falsified.contains(&w.start_offset())
                         })
                     })
                     && writes.iter().any(|w| binder.direct.iter().any(|d| within(d, w)))
@@ -641,17 +684,24 @@ fn writes_of(graph: &ControlFlowGraph, name: &str) -> Vec<Span> {
         .collect()
 }
 
-fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
-    let mut tests = if_bodies(root);
-    tests.extend(conditional_values(root));
+/// The reads of a file that each problem starts from, found in one pass over the solved graphs.
+struct Unassigned {
+    filled: HashSet<String>,
+    never: Vec<Hit>,
+    /// With the place of the graph of each read among the graphs.
+    possibly: Vec<(usize, Hit)>,
+    looped: Vec<Hit>,
+}
+
+fn unassigned(root: &SyntaxNode, flow: &FlowView) -> Unassigned {
     let filled = filled_names(root, flow);
     let loop_targets = unsafe_targets(root, &filled);
-    let classes: Vec<Span> = visits(root, &|kind| kind == "classdef")
+    let classes: HashSet<(usize, usize)> = visits(root, &|kind| kind == "classdef")
         .iter()
-        .map(|visit| visit.node.span)
+        .map(|visit| offsets(&visit.node.span))
         .collect();
-    let mut found = Vec::new();
-    for graph in &flow.graphs {
+    let mut found = Unassigned { filled, never: Vec::new(), possibly: Vec::new(), looped: Vec::new() };
+    for (at, graph) in flow.graphs.iter().enumerate() {
         let mut locals = local_names(graph);
         if !graph.body().contains('#') {
             locals.retain(|name| !MODULE_GLOBALS.contains(name));
@@ -659,26 +709,53 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
         let outer = enclosing_names(graph, &flow.graphs, &classes);
         let entry = solve(graph, &loop_targets);
         for block in graph.blocks() {
-            if let Some(start) = &entry[block.id] {
-                let hits = reads(block, start, &locals, &outer, &loop_targets, problem);
-                found.extend(hits.into_iter().filter(|hit| {
-                    problem != Problem::PossiblyUnbound
-                        || !repeats_binding_test(&tests, graph, &writes_of(graph, &hit.value), &hit.span)
-                }));
+            let Some(start) = &entry[block.id] else { continue };
+            for (problem, hit) in reads(block, start, &locals, &outer, &loop_targets) {
+                match problem {
+                    Problem::NeverBound => found.never.push(hit),
+                    Problem::PossiblyUnbound => found.possibly.push((at, hit)),
+                    Problem::LoopVariable => found.looped.push(hit),
+                }
             }
         }
     }
-    let entered = entered_loops(root, &filled);
-    found.retain(|hit| {
-        problem != Problem::PossiblyUnbound
-            || !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
-    });
+    found
+}
+
+fn in_order(mut found: Vec<Hit>) -> Vec<Hit> {
+    found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
+
+/// The reads that some path leaves unbound and that nothing else shows to be bound.
+fn possibly_unbound(root: &SyntaxNode, flow: &FlowView, raw: &Unassigned) -> Vec<Hit> {
+    let mut tests = if_bodies(root);
+    tests.extend(conditional_values(root));
+    let mut found: Vec<Hit> = raw
+        .possibly
+        .iter()
+        .filter(|(at, hit)| {
+            let graph = &flow.graphs[*at];
+            !repeats_binding_test(&tests, graph, &writes_of(graph, &hit.value), &hit.span)
+        })
+        .map(|(_, hit)| hit.clone())
+        .collect();
     let imports = import_aliases(root, None);
-    let completed = completed_tries(root);
-    let swallowed = swallowed_bindings(root, &imports);
+    drop_bound_later(root, &raw.filled, &imports, &mut found);
+    add_finally_reads(root, flow, &imports, &mut found);
+    found
+}
+
+/// Drops the reads that a loop, a `with`, a `try` or a guard shows to be bound.
+fn drop_bound_later(root: &SyntaxNode, filled: &HashSet<String>, imports: &Aliases, found: &mut Vec<Hit>) {
+    let entered = entered_loops(root, filled);
     found.retain(|hit| {
-        problem != Problem::PossiblyUnbound
-            || swallowed.iter().any(|(at, names)| at.end_offset() <= hit.span.start_offset() && names.contains(&hit.value))
+        !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
+    });
+    let completed = completed_tries(root);
+    let swallowed = swallowed_bindings(root, imports);
+    found.retain(|hit| {
+        swallowed.iter().any(|(at, names)| at.end_offset() <= hit.span.start_offset() && names.contains(&hit.value))
             || !completed.iter().any(|run| {
                 run.from <= hit.span.start_offset()
                     && hit.span.end_offset() <= run.to
@@ -686,14 +763,18 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
             })
     });
     let partnered = partnered_tries(root);
-    found.retain(|hit| problem != Problem::PossiblyUnbound || !guarded_by_partner(root, &partnered, hit));
-    if problem == Problem::PossiblyUnbound {
-        let late = finally_reads(root, flow, &imports);
-        let late: Vec<Hit> = late.into_iter().filter(|hit| found.iter().all(|known| known.span != hit.span)).collect();
-        found.extend(late);
+    if !partnered.is_empty() {
+        let guards: BTreeSet<&str> = partnered.iter().map(|t| t.partner.as_str()).collect();
+        let bodies = not_none_bodies(root, &guards);
+        found.retain(|hit| !guarded_by_partner(&bodies, &partnered, hit));
     }
-    found.sort_by_key(|hit| hit.span.start_offset());
-    found
+}
+
+/// Adds the reads in a `finally` that the graph does not see and that are not yet in `found`.
+fn add_finally_reads(root: &SyntaxNode, flow: &FlowView, imports: &Aliases, found: &mut Vec<Hit>) {
+    let late = finally_reads(root, flow, imports);
+    let late: Vec<Hit> = late.into_iter().filter(|hit| found.iter().all(|known| known.span != hit.span)).collect();
+    found.extend(late);
 }
 
 /// A name the body of a `try` without `except` binds with a statement that can raise, read in its
@@ -751,7 +832,7 @@ fn first_bindings(block: &SyntaxNode, raising: bool, first: &mut BTreeMap<String
 fn compound_bindings(statement: &SyntaxNode, raising: bool, first: &mut BTreeMap<String, bool>) {
     let raising = raising || statement.children.iter().any(|c| c.kind != "block" && may_throw(c));
     for item in statement.children.iter().filter(|c| c.kind == "with_item") {
-        let target = item.children.iter().skip_while(|c| text(c) != "as").nth(1);
+        let target = item.children.iter().skip_while(|c| !spells(c, "as")).nth(1);
         for name in target.map(target_names).unwrap_or_default() {
             first.entry(name).or_insert(raising);
         }
@@ -848,16 +929,17 @@ fn bound_outside(flow: &FlowView, graph: &ControlFlowGraph, name: &str, place: &
 }
 
 /// A local read when no path to it assigns it.
-pub fn used_before_assignment(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::NeverBound)
+pub fn used_before_assignment(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    in_order(work.once(|| unassigned(root, flow)).never.clone())
 }
 
 /// A local read when some path to it does not assign it.
-pub fn possibly_used_before_assignment(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::PossiblyUnbound)
+pub fn possibly_used_before_assignment(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    let raw = work.once(|| unassigned(root, flow));
+    in_order(possibly_unbound(root, flow, &raw))
 }
 
 /// A `for` target read after a loop that may have run zero times.
-pub fn undefined_loop_variable(root: &SyntaxNode, flow: &FlowView) -> Vec<Hit> {
-    find(root, flow, Problem::LoopVariable)
+pub fn undefined_loop_variable(root: &SyntaxNode, flow: &FlowView, work: &SharedWork) -> Vec<Hit> {
+    in_order(work.once(|| unassigned(root, flow)).looped.clone())
 }

@@ -27,7 +27,7 @@ fn folder() -> PathBuf {
 /// The facts of the Kotlin file `file`, which sees the classes of the Java files `java`.
 fn dump(file: &Path, java: &BTreeMap<String, SyntaxNode>) -> String {
     let text = fs::read_to_string(file).expect("source");
-    let unit = SourceUnit::new(UNIT, AnalysisLanguage::Kotlin, &text).expect("unit");
+    let unit = SourceUnit::new(UNIT, AnalysisLanguage::Kotlin, text).expect("unit");
     let tree = KotlinFrontend.parse(&unit).tree;
     let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
     let facts = KotlinTypeFacts::new(library, Arc::new(JavaFrontend)).of(BTreeMap::from([(UNIT.to_owned(), tree.clone())]), java);

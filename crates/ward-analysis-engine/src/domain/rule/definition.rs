@@ -1,4 +1,5 @@
 //! One rule as the rule files declare it.
+use std::sync::Arc;
 use super::{PresetVersion, RuleCapability, RuleOption, RulePreset};
 use crate::domain::language;
 use std::collections::BTreeSet;
@@ -38,13 +39,15 @@ pub struct RuleDefinition {
     languages: BTreeSet<AnalysisLanguage>,
     capability: RuleCapability,
     severity: AnalysisSeverity,
-    body: String,
+    /// Shared, as a run holds several copies of each rule (#1395).
+    body: Arc<str>,
     category: String,
     presets: BTreeSet<RulePreset>,
     options: Vec<RuleOption>,
     min_target_version: u32,
     max_target_version: u32,
     preset_since: Option<PresetVersion>,
+    reads_types: bool,
 }
 
 fn prefix_of(languages: &BTreeSet<AnalysisLanguage>, text: bool) -> &'static str {
@@ -107,13 +110,14 @@ impl RuleDefinition {
             languages,
             capability,
             severity,
-            body: body.into(),
+            body: body.into().into(),
             category: String::new(),
             presets: BTreeSet::new(),
             options: Vec::new(),
             min_target_version: 0,
             max_target_version: 0,
             preset_since: None,
+            reads_types: false,
         })
     }
 
@@ -129,6 +133,20 @@ impl RuleDefinition {
         self.presets = presets.into_iter().collect();
         self.options = options.into_iter().collect();
         self
+    }
+
+    /// The same rule, of another capability, that reads the type facts too, so that a run of it
+    /// builds them.
+    #[must_use]
+    pub const fn with_reads_types(mut self, reads_types: bool) -> Self {
+        self.reads_types = reads_types;
+        self
+    }
+
+    /// Whether a run of the rule needs the type facts of its languages.
+    #[must_use]
+    pub fn reads_types(&self) -> bool {
+        self.reads_types || self.capability == RuleCapability::Types
     }
 
     /// The same rule that entered its presets in `version`; none for a rule that entered them in
@@ -170,7 +188,7 @@ impl RuleDefinition {
     /// The same rule with another body.
     #[must_use]
     pub fn with_body(mut self, body: String) -> Self {
-        self.body = body;
+        self.body = body.into();
         self
     }
 

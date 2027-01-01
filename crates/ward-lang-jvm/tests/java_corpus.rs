@@ -37,9 +37,6 @@ use ward_lang_jvm::infrastructure::support::java_support;
 use ward_lang_jvm::infrastructure::types::jdk_for_release;
 
 const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fastapi-template", "nest", "vapor"];
-/// Rules added after the committed report was written (the Java commit that added them did not
-/// regenerate it): the report does not list them, so the test leaves them out of the comparison.
-const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
 const CORPUS: Corpus = Corpus {
     variable: "WARD_CORPUS_JAVA",
     language: AnalysisLanguage::Java,
@@ -68,7 +65,7 @@ fn rule_files() -> Vec<PathBuf> {
 
 /// The Java rules of the strict preset and the Java security rules, in id order.
 fn selected() -> Vec<RuleDefinition> {
-    CORPUS.selected(&rule_files(), |rule| !NOT_IN_REPORT.contains(&rule.id()))
+    CORPUS.selected(&rule_files(), |_| true)
 }
 
 /// An engine over the Java frontend and its control flow. As the gate does for a project with no
@@ -132,11 +129,12 @@ fn the_corpora_give_the_committed_report() {
     let gated = CORPUS.gate(findings, &rules);
     let (found, low) = corpus_shared::precision::found_places(gated.iter());
     CORPUS.dump_places(&found, &low);
-    // A finding of another rule in a differential project needs no label: its report shows a human the change.
+    // A high finding of another rule in a differential project needs no label: its report shows a human the change.
+    // A low one does, as in every project, or the low precision of a rule would not be measured.
     let security: BTreeSet<&str> = rules.iter().filter(|rule| rule.category() == SECURITY).map(RuleDefinition::id).collect();
     let outcome = Outcome { units: &units, rules: &rules, failed: &failed, not_run: &not_run, gated: &gated };
     CORPUS.assert_report(&outcome, row_key, |place| {
-        security.contains(place.0.as_str()) || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
+        security.contains(place.0.as_str()) || low.contains(place) || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
     });
 }
 

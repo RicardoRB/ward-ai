@@ -18,3 +18,11 @@ fun <T> wrap(value: T): List<T> = listOf(value)
 
 // @param second the second number
 val text = "@param second the second number"
+
+/**
+ * Sets both.
+ *
+ * @param[first] the first one
+ * @param [second] the second one
+ */
+fun setBoth(first: Int, second: Int) {}

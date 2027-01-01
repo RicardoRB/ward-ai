@@ -6,3 +6,11 @@ fn clients() {
   let third = builder.set_min_proto_version(Some(SslVersion::TLS1_3));
   let _ = (text, first, second, third);
 }
+
+fn refused(version: Protocol, other: SslVersion) -> bool {
+  match version {
+    Protocol::Sslv3 => true,
+    Protocol::Tlsv10 | Protocol::Tlsv11 => true,
+    _ => other == SslVersion::TLS1 || SslVersion::TLS1_1 != other,
+  }
+}

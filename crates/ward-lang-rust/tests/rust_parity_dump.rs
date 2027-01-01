@@ -11,7 +11,7 @@
 //! They also mark what each half of a returned result comes from (`ward:result-value`, `ward:result-taken`), the
 //! error that `?` passes on included, mark the calls whose error value alone is taken (`ward:error-value`), bind the
 //! pattern of a result from what its half comes from, and write the values of a loop's `break`s and of `x = match ..`
-//! from each of them.
+//! from each of them. A `self` receiver has no parameter access, as a call passes it no argument (#1406).
 
 use std::fmt::Write as _;
 use std::fs;
@@ -59,7 +59,7 @@ fn the_dumps_of_the_fixtures_keep_their_digests() {
     let scopes = RustScopes::new(Arc::new(RustBuiltins));
     for file in files {
         let text = fs::read_to_string(&file).expect("file");
-        let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, &text).expect("unit");
+        let unit = SourceUnit::new("m.rs", AnalysisLanguage::Rust, text).expect("unit");
         let parsed = RustFrontend.parse(&unit);
         if !parsed.diagnostics.is_empty() {
             continue;

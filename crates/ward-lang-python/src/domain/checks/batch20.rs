@@ -2,12 +2,14 @@
 //! `with` blocks of async generators, chains of comparisons that return constants, `__exit__`
 //! annotations, the order of a Django model body, FastAPI route declarations and assignments that
 //! only feed a `yield`.
+use super::scope_names::FileNames;
 use super::statements::body;
 use super::batch16::{assigned_name, declared_outside};
 use super::bodies::{child, own};
 use super::helpers::{bare_name, decorator_names_near, is_token, of_kinds, unwrap_any};
 use crate::domain::summary::origins::Origins;
 use super::support::Hit;
+use crate::domain::places::Places;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
@@ -43,6 +45,11 @@ fn backslash_continuation(gap: &str) -> Option<usize> {
 /// A backslash that continues a line inside brackets, which continue it already.
 #[must_use]
 pub fn redundant_backslash(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    redundant_backslashes(root, unit, &Places::new(unit.text()))
+}
+
+/// The finder with the places of the file.
+pub fn redundant_backslashes(root: &SyntaxNode, unit: &SourceUnit, places: &Places<'_>) -> Vec<Hit> {
     let source = unit.text();
     let mut depth = 0_usize;
     let mut found = Vec::new();
@@ -55,7 +62,7 @@ pub fn redundant_backslash(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
         let (from, to) = (pair[0].span.end_offset(), pair[1].span.start_offset());
         let Some(gap) = source.get(from..to).filter(|_| depth > 0) else { continue };
         if let Some(at) = backslash_continuation(gap)
-            && let Ok(span) = Span::from_byte_range(source, from + at..from + at + 1)
+            && let Some(span) = places.span(from + at..from + at + 1)
         {
             found.push(Hit::at(span));
         }
@@ -391,9 +398,30 @@ fn path_parameters(decorator: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
+/// Whether a parameter of the list takes `name` through the `alias` of a FastAPI `Path`, which a
+/// path parameter that is no identifier needs.
+fn aliased<'t>(file: &FileNames<'t>, parameters: &'t SyntaxNode, name: &str) -> bool {
+    of_kinds(parameters, &["atom_expr"]).iter().any(|call| {
+        let [callee @ .., trailer] = call.node.children.as_slice() else { return false };
+        let callee: String = callee.iter().map(text).collect();
+        file.means(&[], &callee, &["fastapi.Path", "fastapi.params.Path"]) && passes_alias(trailer, name)
+    })
+}
+
+/// Whether the call of this trailer has the keyword argument `alias` with the string `name`.
+fn passes_alias(trailer: &SyntaxNode, name: &str) -> bool {
+    let Some(listed) = trailer.children.get(1) else { return false };
+    let arguments = if listed.kind == "arglist" { listed.children.iter().collect() } else { vec![listed] };
+    arguments.into_iter().any(|argument| {
+        let [keyword, _, value] = argument.children.as_slice() else { return false };
+        text(keyword) == "alias" && text(value).trim_matches(['"', '\'']) == name
+    })
+}
+
 /// A path parameter of a route that its function does not take.
 #[must_use]
 pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let file = FileNames::new(root);
     routes(root)
         .into_iter()
         .filter_map(|route| {
@@ -401,7 +429,9 @@ pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> 
             let source = text(parameters);
             let delegated = source.contains("**") || source.contains("Depends") || source.contains("Security");
             let taken: Vec<String> = own(parameters, &["tfpdef"], &[]).iter().filter_map(|p| leaves(p).first().map(|n| text(n))).collect();
-            let missing = path_parameters(route.decorator).into_iter().find(|name| !taken.contains(name));
+            let missing = path_parameters(route.decorator)
+                .into_iter()
+                .find(|name| !taken.contains(name) && !aliased(&file, parameters, name));
             missing.filter(|_| !delegated).map(|name| Hit::with(route.decorator.span, name))
         })
         .collect()

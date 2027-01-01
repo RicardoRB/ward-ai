@@ -1,4 +1,5 @@
 //! The naming checks of functions, members and properties.
+use super::factory::{Subtypes, is_factory, is_test};
 use super::{child, fill, words_of};
 use crate::domain::checks::kotlin::support::children_of;
 use std::collections::BTreeSet;
@@ -65,7 +66,8 @@ pub(crate) fn has_fixed_name(declaration: &SyntaxNode, ancestors: &[&SyntaxNode]
 
 /// Checks the name of each function against a pattern, as detekt's `FunctionNaming` does. A
 /// factory function, named after the type it returns or builds, is allowed as the Kotlin
-/// conventions say, and so is an `override`, whose name the supertype fixes.
+/// conventions say, and so are underscores in the name of a test and the name of an `override`,
+/// which the supertype fixes.
 pub struct KotlinFunctionNameCheck {
     /// The regular expression the whole name must match.
     pub pattern: JavaRegex,
@@ -77,15 +79,16 @@ impl RuleCheck for KotlinFunctionNameCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let skip = owned(&FUNCTION_SKIP);
         let mut found = Vec::new();
+        let subtypes = Subtypes::default();
         for visit in visits(root, &|kind| kind == FUNCTION) {
             let Some(name) = first_descendant(visit.node, SIMPLE, &skip) else {
                 continue;
             };
             let text = text(name);
-            if !self.pattern.is_whole_match(&text)
+            if !self.matches_pattern(visit.node, &text)
                 && !is_override(visit.node)
                 && !has_fixed_name(visit.node, &visit.ancestors)
-                && !is_factory(visit.node, &text)
+                && !is_factory(&subtypes, root, visit.node, &text)
             {
                 found.push(RuleMatch::at(name.span, fill(&self.message, &text, "")));
             }
@@ -94,47 +97,11 @@ impl RuleCheck for KotlinFunctionNameCheck {
     }
 }
 
-/// A factory returns the type of its name, declared or built by its expression body. A composable
-/// function is named like a type by the convention of Compose.
-fn is_factory(function: &SyntaxNode, name: &str) -> bool {
-    returns_its_name(function, name) || builds_its_name(function, name) || is_composable(function)
-}
-
-/// Whether an annotation before `fun` is `@Composable`.
-fn is_composable(function: &SyntaxNode) -> bool {
-    function
-        .children
-        .iter()
-        .take_while(|part| text(part) != "fun")
-        .any(|part| text(part).contains("@Composable"))
-}
-
-/// Whether the expression body of the function calls the constructor it is named after, or one
-/// whose name starts with it (`Reader` and `ReaderOfLines(`).
-fn builds_its_name(function: &SyntaxNode, name: &str) -> bool {
-    children_of(function, "functionBody").iter().any(|body| {
-        let text = spaced_text(body).replace(" (", "(");
-        text.starts_with('=')
-            && text.match_indices(name).any(|(at, _)| {
-                text[at + name.len()..]
-                    .trim_start_matches(|c: char| c.is_alphanumeric() || c == '_')
-                    .starts_with('(')
-            })
-    })
-}
-
-/// Whether the declared result type, without arguments or nullability, is the name.
-fn returns_its_name(function: &SyntaxNode, name: &str) -> bool {
-    let parts = &function.children;
-    (1..parts.len())
-        .find(|&i| parts[i].kind == TYPE && text(&parts[i - 1]) == ":")
-        .is_some_and(|i| {
-            let declared = text(&parts[i]);
-            let end = declared
-                .find(|c: char| c == '<' || c == '?' || c.is_whitespace())
-                .unwrap_or(declared.len());
-            declared[..end] == *name
-        })
+impl KotlinFunctionNameCheck {
+    /// The conventions let the name of a test hold underscores between the words the pattern allows.
+    fn matches_pattern(&self, function: &SyntaxNode, name: &str) -> bool {
+        self.pattern.is_whole_match(name) || (is_test(function) && self.pattern.is_whole_match(&name.replace('_', "")))
+    }
 }
 
 /// Reports a function or property named like its class or object, ignoring case, as detekt's

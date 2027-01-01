@@ -2,6 +2,7 @@ module
   function build @1:6
   class Sales @2:8
   class Options @5:8
+  class Canvas @8:7
   function @1:1
     block @1:14
   class @2:1
@@ -15,5 +16,12 @@ module
     function @6:5
       parameter name @6:30
       block @6:55
+  class @8:1 open
+    function Draw_rect @9:19
+    function Make_it @10:32
+    function @9:5
+      block @9:31
+    function @10:5
+      block @10:42
 references
   6:57 Options read -> module class Options @5:8

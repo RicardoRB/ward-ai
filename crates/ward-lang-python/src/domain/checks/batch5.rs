@@ -1,6 +1,7 @@
 //! Calls against signatures, class hierarchies, method bodies and class limits.
-use crate::domain::syntax::ASSIGNMENT_PARTS;
+use crate::domain::syntax::{ASSIGNMENT_PARTS, THREE_PARTS};
 use super::helpers::{defined_name, has_bases, method, module_definitions, of_kinds, single_base};
+use super::scope_names::{FileNames, base_names};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -345,6 +346,28 @@ fn delegates_only(function: &SyntaxNode) -> bool {
     body == plain || body == format!("return{plain}")
 }
 
+/// The default of each parameter that has one, with its name.
+fn written_defaults(function: &SyntaxNode) -> BTreeSet<(String, String)> {
+    let parts = parameter_nodes(function);
+    parts
+        .windows(THREE_PARTS)
+        .filter(|w| is_parameter(w[0]) && text(w[1]) == "=")
+        .map(|w| (text(&w[0].children[0]), text(w[2])))
+        .collect()
+}
+
+/// Whether a base class of the file has the method with other defaults, which the override changes.
+fn changes_default<'t>(file: &FileNames<'t>, ancestors: &[&'t SyntaxNode], function: &SyntaxNode) -> bool {
+    let Some(at) = ancestors.iter().rposition(|a| a.kind == "classdef") else {
+        return false;
+    };
+    let name = defined_name(function).unwrap_or_default();
+    base_names(ancestors[at])
+        .iter()
+        .filter_map(|base| file.class_named(&ancestors[..at], base))
+        .any(|base| file.methods.of(base).get(&name).is_some_and(|methods| methods.iter().any(|method| written_defaults(method) != written_defaults(function))))
+}
+
 fn own_leaves<'t>(node: &'t SyntaxNode, top: bool, out: &mut Vec<&'t SyntaxNode>) {
     if !top && matches!(node.kind.as_str(), "funcdef" | "classdef" | "lambdef") {
         return;
@@ -405,6 +428,7 @@ pub fn method_body(problem: &str) -> Option<FindBoxed> {
     .then(|| {
         Box::new(move |root: &SyntaxNode, _: &_| {
             let mut found = Vec::new();
+            let file = FileNames::new(root);
             for visit in of_kinds(root, &["funcdef"]) {
                 let function = visit.node;
                 let in_class = visit.ancestors.iter().any(|a| a.kind == "classdef");
@@ -418,7 +442,7 @@ pub fn method_body(problem: &str) -> Option<FindBoxed> {
                         }
                     }
                     "useless-parent-delegation" => {
-                        if in_class && delegates_only(function) {
+                        if in_class && delegates_only(function) && !changes_default(&file, &visit.ancestors, function) {
                             found.push(Hit::at(function.span));
                         }
                     }

@@ -5,7 +5,8 @@ use super::parser::P;
 use super::token::T;
 use crate::infrastructure::java::node::{Comment, convert, place};
 use crate::infrastructure::syntax_error::parse_result;
-use crate::infrastructure::source::{Shaped, Src, Tok, counted};
+use crate::infrastructure::measure::{KOTLIN, Measured, measure};
+use crate::infrastructure::source::{Shaped, Src, Tok};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
@@ -108,9 +109,16 @@ fn comment(l: &Lexeme, chars: &[char]) -> Comment {
     }
 }
 
+impl KotlinFrontend {
+    /// The node count of `text`, read piece by piece.
+    pub(crate) fn measured(text: &str, max_nodes: u64) -> Measured {
+        measure(text, max_nodes, &KOTLIN, |piece, max| Self::shape_within(piece, max, true))
+    }
+}
+
 impl LanguageFrontend for KotlinFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
+        Self::measured(unit.text(), max_nodes).count
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

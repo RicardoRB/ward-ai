@@ -240,7 +240,7 @@ message = "null check before instanceof is redundant; instanceof already returns
 [[rules]]
 id = "ward:java/useless-overriding-method"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "complexity"
 presets = ["standard", "strict"]
@@ -440,7 +440,7 @@ category = "complexity"
 options.ignore-annotated-by = { type = "string-list" }
 body = '''
 check = "hide-utility-class-constructor"
-ignore-annotated-by = []
+ignore-annotated-by = ["SpringBootApplication"]
 message = "utility class '{value}' should hide its constructor"
 '''
 
@@ -586,11 +586,14 @@ capability = "TYPES"
 severity = "error"
 category = "complexity"
 presets = []
+options.limit = { type = "integer", min = 1 }
 options.trusted-types = { type = "string-list" }
 body = '''
 check = "law-of-demeter"
+limit = 2
 trusted-types = []
-message = "call reaches through an object of another class; talk only to your friends"
+message = "reaches through {value} into the structure of a stranger; talk only to your friends"
+test-code = "skip"
 '''
 
 [[rules]]

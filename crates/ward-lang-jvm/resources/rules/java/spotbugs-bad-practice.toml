@@ -191,8 +191,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression _ '.' (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
-  "(expression (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
+  "(expression _ '.' (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ',' ..) ')'))))",
+  "(expression (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\[^n])*\\\\n/ ',' ..) ')'))))",
 ]
 message = "format string contains \\n; use %n"
 '''
@@ -205,7 +205,8 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "guarded-shape"
+unless = "closed-type"
 kinds = ["expression"]
 shape = [
   "(expression (expression (methodCall #getClass (arguments '(' ')'))) '.' (methodCall #getResource|getResourceAsStream (arguments ..)))",

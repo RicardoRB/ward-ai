@@ -18,14 +18,42 @@ mod typescript_members;
 mod vue;
 pub mod taint;
 
+use crate::domain::checks::documented::{Documented, DocumentedCheck};
+use crate::domain::checks::pattern_keys::OutsidePatternKeysCheck;
 use crate::domain::checks::smells::commented_out_code::ParseFragment;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody, forbidden_node, node_filter};
+use ward_analysis_engine::domain::check::{CountCheck, ModifierTable, RuleCheck};
 
 /// A factory of a check whose only parameter is its message.
 fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(build(body.required("message")?)))))
+}
+
+/// `forbidden-node` without the property names that destructuring patterns read.
+fn id_length(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shapes = forbidden_node(body, ModifierTable::none())?;
+    Ok(BuiltCheck::Unit(Box::new(OutsidePatternKeysCheck::new(shapes))))
+}
+
+/// `forbidden-node` without the findings at a documented form.
+fn documented(form: Documented) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let shapes = forbidden_node(body, ModifierTable::none())?;
+        Ok(BuiltCheck::Unit(Box::new(DocumentedCheck::new(shapes, form))))
+    })
+}
+
+/// `count`, without the declarations of a loop head.
+fn declaration_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let count = CountCheck::new(
+        node_filter(body, ModifierTable::none())?,
+        body.strings("counted")?,
+        body.optional_strings("skip")?,
+        body.integer("max")?,
+        body.required("message")?,
+    );
+    Ok(BuiltCheck::Unit(Box::new(DocumentedCheck::new(count, Documented::LoopHead))))
 }
 
 /// The checks of the Node module; each family adds its map to [`NodeCheckProvider::checks`].
@@ -65,6 +93,12 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(layout::checks());
         all.extend(typescript_members::checks());
         all.extend(vue::checks());
+        all.insert("node-id-length".to_owned(), CheckFactory::new(id_length));
+        all.insert("node-runtime-module".to_owned(), documented(Documented::TypeOnlyModule));
+        all.insert("node-untyped-return".to_owned(), documented(Documented::TypedReturn));
+        all.insert("node-declaration-count".to_owned(), CheckFactory::new(declaration_count));
+        all.insert("node-inherited-name".to_owned(), documented(Documented::Override));
+        all.insert("node-empty-interface".to_owned(), documented(Documented::ExportedInterface));
         all
     }
 }

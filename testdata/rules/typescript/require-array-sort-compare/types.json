@@ -1,0 +1,34 @@
+{
+  "200:3": {
+    "type": {
+      "name": "number",
+      "args": [],
+      "array": 1,
+      "primitive": true
+    }
+  },
+  "201:3": {
+    "type": {
+      "name": "string | number",
+      "args": [],
+      "array": 1,
+      "primitive": false
+    }
+  },
+  "300:3": {
+    "type": {
+      "name": "string",
+      "args": [],
+      "array": 1,
+      "primitive": true
+    }
+  },
+  "301:3": {
+    "type": {
+      "name": "Uint8Array<ArrayBufferLike>",
+      "args": [],
+      "array": 0,
+      "primitive": false
+    }
+  }
+}

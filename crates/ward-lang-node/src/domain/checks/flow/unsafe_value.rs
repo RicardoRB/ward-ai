@@ -74,6 +74,11 @@ impl RuleCheck for NodeUnsafeValueCheck {
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
         let graphs = graphs_of(views);
+        // The cache relies on this (#1399): whether a unit reads a first related tree follows from
+        // what its key holds. The sinks and their values are the unit's own tree and graphs, and
+        // until it follows an import into another file the analysis of program data reads of the
+        // files around the unit only their paths, which the key holds, and which of them parsed,
+        // which the digest of their declarations, else of their text, holds.
         let safe = match (self.mode, views.flow.as_ref()) {
             (SafeMode::Markup, Some(flow)) => NodeSafeValues::with_program(graphs, unit, root, &flow.files),
             _ => NodeSafeValues::new(graphs, self.mode),

@@ -1,7 +1,8 @@
 //! The type facts of one file, looked up by span.
 
+use super::callables::AskableCallables;
 use super::asked::{AskedSpans, OwnSpans};
-use super::facts::{CallTarget, ConstantValue, FieldRef, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
+use super::facts::{CallTarget, ConstantValue, FieldRef, More, BuildTargets, Lambdas, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -13,18 +14,9 @@ static UNKNOWN: SpanFacts = SpanFacts {
     shape: None,
     call: None,
     annotations: Vec::new(),
-    resolved: Vec::new(),
-    scopes: Vec::new(),
-    overrides: Vec::new(),
-    thrown: Vec::new(),
     constant: None,
     members: None,
-    field: None,
-    reach: None,
-    function_result: None,
-    thrown_complete: false,
-    hidden_cast: false,
-    varargs_array_needed: false,
+    more: More::EMPTY,
 };
 
 /// The facts of a file by span key: `line:column-line:column` for an exact span, or the start
@@ -33,13 +25,15 @@ static UNKNOWN: SpanFacts = SpanFacts {
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
     project: Option<Arc<ProjectProperties>>,
+    pub(super) callables: Option<AskableCallables>,
+    build: Option<Arc<BuildTargets>>,
     /// The spans these facts are restricted to, when they were asked for several rules at once.
     own: Option<OwnSpans>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.visible().eq(other.visible()) && self.project == other.project
+        self.visible().eq(other.visible()) && self.project == other.project && self.build == other.build && self.callables == other.callables
     }
 }
 
@@ -48,7 +42,7 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), project: None, own: None }
+        Self { facts: Arc::new(facts), project: None, build: None, callables: None, own: None }
     }
 
     /// These facts, knowing how the project that builds the file is built.
@@ -58,11 +52,31 @@ impl UnitTypeFacts {
         self
     }
 
+    /// Whether the expression at `span` is a query that a provider translates.
+    #[must_use]
+    pub fn is_query(&self, span: &Span) -> bool {
+        self.facts.get(&Self::key(span)).is_some_and(|facts| facts.more.lambdas == Lambdas::Translated)
+    }
+
     /// What the project that builds the file says about how it is built, when the file belongs to
     /// one and the language reads it; a check that depends on it reports nothing without it.
     #[must_use]
     pub fn project(&self) -> Option<&ProjectProperties> {
         self.project.as_deref()
+    }
+
+    /// These facts, knowing what the project of the file is built for.
+    #[must_use]
+    pub fn with_build(mut self, build: Option<BuildTargets>) -> Self {
+        self.build = build.map(Arc::new);
+        self
+    }
+
+    /// What the project of the file is built for, when the file belongs to one and the language
+    /// reads it; a rule that proposes a newer form reports nothing without it.
+    #[must_use]
+    pub fn build(&self) -> Option<&BuildTargets> {
+        self.build.as_deref()
     }
 
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.
@@ -155,20 +169,20 @@ impl UnitTypeFacts {
     /// The shape of the type at `span`.
     #[must_use]
     pub fn shape_of(&self, span: &Span) -> Option<&TypeShape> {
-        self.at(span).shape.as_ref()
+        self.at(span).shape.as_deref()
     }
 
     /// The target of the call at `span`.
     #[must_use]
     pub fn call_target(&self, span: &Span) -> Option<&CallTarget> {
-        self.at(span).call.as_ref()
+        self.at(span).call.as_deref()
     }
 
     /// The nullness of the declaration at `span`.
     #[must_use]
     pub fn nullness(&self, span: &Span) -> Nullness {
         let known = self.at(span);
-        nullness_of(&known.annotations, &known.scopes)
+        nullness_of(&known.annotations, &known.more.scopes)
     }
 
     /// The members of the type at `span`.
@@ -180,19 +194,19 @@ impl UnitTypeFacts {
     /// The field that the expression at `span` reads.
     #[must_use]
     pub fn field_of(&self, span: &Span) -> Option<&FieldRef> {
-        self.at(span).field.as_ref()
+        self.at(span).more.field.as_ref()
     }
 
     /// What the whole project shows of the type declared at `span`.
     #[must_use]
     pub fn reach_of(&self, span: &Span) -> Option<TypeReach> {
-        self.at(span).reach
+        self.at(span).more.reach
     }
 
     /// Whether the cast at `span` hides a second cast behind a user-defined explicit conversion.
     #[must_use]
     pub fn hidden_cast(&self, span: &Span) -> bool {
-        self.at(span).hidden_cast
+        self.at(span).more.hidden_cast
     }
 
     /// The constant value at `span`.
@@ -207,19 +221,19 @@ impl UnitTypeFacts {
     /// Whether the call at `span` needs the array it passes as its variadic argument.
     #[must_use]
     pub fn varargs_array_needed(&self, span: &Span) -> bool {
-        self.at(span).varargs_array_needed
+        self.at(span).more.varargs_array_needed
     }
 
     /// The type the lambda or method reference at `span` returns.
     #[must_use]
     pub fn function_result(&self, span: &Span) -> Option<&TypeRef> {
-        self.at(span).function_result.as_ref()
+        self.at(span).more.function_result.as_ref()
     }
 
     /// Whether `thrown` at `span` lists every exception the method declares.
     #[must_use]
     pub fn thrown_complete(&self, span: &Span) -> bool {
-        self.at(span).thrown_complete
+        self.at(span).more.thrown_complete
     }
 }
 

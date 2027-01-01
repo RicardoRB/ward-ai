@@ -7,3 +7,6 @@ fun f() {
     // Cipher.getInstance("AES")
     val text = "Cipher.getInstance(\"AES\")"
 }
+
+// For RSA the middle part of the name selects no block mode.
+fun oaep(): Cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")

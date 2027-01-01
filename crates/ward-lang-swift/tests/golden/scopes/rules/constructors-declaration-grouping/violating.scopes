@@ -1,5 +1,6 @@
 module
   class Point @1:8
+  class Mixed @6:8
   class @1:1
     function scale @3:10
     function @2:5
@@ -9,4 +10,12 @@ module
       block @3:18
     function @4:5
       block @4:12
+  class @6:1
+    variable trace @9:9
+    function @7:5
+      block @7:12
+    function @11:5
+      parameter two @11:10
+      block @11:20
 references
+  9:9 trace write -> class variable trace @9:9

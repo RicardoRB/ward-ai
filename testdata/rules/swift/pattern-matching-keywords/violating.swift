@@ -4,3 +4,8 @@ func f(x: E) {
     default: break
     }
 }
+switch pair {
+case .five(var i, var j): break
+case .six(let i, let j, let k): break
+default: break
+}

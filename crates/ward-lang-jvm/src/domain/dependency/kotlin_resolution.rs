@@ -9,11 +9,13 @@ use ward_analysis_api::domain::ir::{DependencyEdge, FileSummary};
 pub(super) fn edges(index: &JvmSourceIndex, summary: &FileSummary) -> Vec<DependencyEdge> {
     let resolution = Resolution::new(index, summary);
     let mut edges = Vec::new();
+    // a file names the same type many times, and its specifier resolves the same each time
+    let mut resolved: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for reference in &summary.imports {
-        for target in resolution.targets(&reference.specifier) {
-            if target != summary.path {
-                edges.push(DependencyEdge { from: summary.path.clone(), to: target, reference: reference.clone() });
-            }
+        let specifier = reference.specifier.as_str();
+        let targets = resolved.entry(specifier).or_insert_with(|| resolution.targets(specifier));
+        for target in targets.iter().filter(|target| **target != summary.path) {
+            edges.push(DependencyEdge { from: summary.path.clone(), to: target.clone(), reference: reference.clone() });
         }
     }
     edges

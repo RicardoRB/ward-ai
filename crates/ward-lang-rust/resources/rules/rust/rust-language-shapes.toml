@@ -107,7 +107,7 @@ severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "rust-explicit-outlives-requirements"
 kinds = ["structStruct", "tupleStruct", "enumeration"]
 shape = [
   "(structStruct 'struct' _ (genericParams '<' .. (typeParam _ ':' LIFETIME_OR_LABEL) .. '>') ..)",

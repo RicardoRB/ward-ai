@@ -42,7 +42,7 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&self.0));
     }
 }
 
@@ -316,7 +316,7 @@ fn the_document_commands_report_bad_scopes_and_missing_projects_with_exit_code_t
     let empty = std::env::temp_dir().join(format!("ward-cli-nodocs-{}", std::process::id()));
     fs::create_dir_all(&empty).expect("dir");
     let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["licenses"]).current_dir(&empty).output().expect("run ward");
-    let _ = fs::remove_dir_all(&empty);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&empty));
     assert_eq!(none.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&none.stderr).contains("ward licenses: No supported project detected in "));
 }
@@ -330,7 +330,7 @@ fn the_vulnerabilities_group_has_the_help_and_usage_of_the_jar_and_needs_a_proje
     let empty = std::env::temp_dir().join(format!("ward-cli-novuln-{}", std::process::id()));
     fs::create_dir_all(&empty).expect("dir");
     let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["vulnerabilities", "update"]).current_dir(&empty).output().expect("run ward");
-    let _ = fs::remove_dir_all(&empty);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&empty));
     assert_eq!(none.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&none.stderr).contains("ward vulnerabilities update: No supported project detected in "));
 }
@@ -356,7 +356,7 @@ fn a_directory_without_a_project_is_an_error() {
         .expect("run");
     assert_eq!(stderr(&out), format!("ward: No supported project detected in {}.\n", dir.display()));
     assert_eq!(out.status.code(), Some(2));
-    let _ = fs::remove_dir_all(dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
 }
 
 #[test]
@@ -773,7 +773,7 @@ fn stage_timings(log: &str) -> Vec<(String, u64)> {
     log.lines()
         .filter_map(|line| line.split_once("event=stage_timing stage=\"").map(|(_, rest)| rest))
         .filter_map(|rest| rest.split_once("\" elapsed_ms="))
-        .map(|(stage, ms)| (stage.to_owned(), ms.trim().parse().expect("elapsed_ms is a number")))
+        .map(|(stage, rest)| (stage.to_owned(), rest.split_whitespace().next().and_then(|ms| ms.parse().ok()).expect("elapsed_ms is a number")))
         .collect()
 }
 
@@ -853,7 +853,7 @@ fn java_project_over_a_library_jar(classpath: bool) -> Option<Project> {
     assert!(compiled.status.success(), "{}", stderr(&compiled));
     let packed = Command::new(jar).arg("cf").arg(root.join("lib.jar")).arg("-C").arg(&classes).arg(".").output().expect("jar");
     assert!(packed.status.success(), "{}", stderr(&packed));
-    let _ = fs::remove_dir_all(&scratch);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(&scratch));
     if classpath {
         let toml = root.join("ward.toml");
         let text = fs::read_to_string(&toml).expect("ward.toml");
@@ -901,7 +901,7 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
     let both = stdout(&run());
     assert!(both.contains("\"apps/api: secrets\""), "{both}");
     assert!(both.contains("rule(s), 0 finding(s)"), "{both}");
-    let _ = fs::remove_dir_all(dir);
+    ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(dir));
 }
 
 /// A Turborepo root in Node with a command gate that writes `marker`, and a Python member with no `ward.toml`.

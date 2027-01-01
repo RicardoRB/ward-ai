@@ -1,14 +1,20 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
+use super::own_calls;
 use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
 use super::member_lookup;
-use super::shared::{ExternalIndex, Externals, FileShared, Reached, Reused};
+#[cfg(any(test, feature = "verify-shared"))]
+use super::shared::ExternalIndex;
+use super::shared::{Externals, FileShared, Reached, Reused};
 use super::member_lookups::Lookups;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use super::catalog::{GraphCatalog, Quick};
-use super::summary::{MethodSummary, ProjectSummaries, derived, summarized, summarized_shared};
+use super::summary::{MethodBody, MethodSummary, ProjectSummaries, summarized, summarized_shared};
+#[cfg(any(test, feature = "verify-shared"))]
+use super::summary::{History, Rounds, Users, computed_after, computed_project, derived, derived_base};
+use super::overlay::DerivedBase;
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
@@ -16,6 +22,7 @@ use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, BTreeMap, BTreeSet};
 use std::ops::Range;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
 };
@@ -45,6 +52,13 @@ impl TaintFinding {
             Confidence::Possible
         }
     }
+
+    /// Whether the sink call is one that `declared` lists, not a call to a method of the project
+    /// that passes its argument, or a part of it, on to one.
+    #[must_use]
+    pub fn is_at_sink_of(&self, declared: &TaintSpec) -> bool {
+        declared.matching(Entries::Sinks, &self.sink).any(|entry| self.sink.kind == FlowSiteKind::StringBuild || entry.arguments.contains(&self.argument))
+    }
 }
 
 /// The findings of the bodies of a file.
@@ -54,7 +68,7 @@ pub fn run(
     related: &[ControlFlowGraph],
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, spec, true)
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, spec, Keeping::ALL)
 }
 
 /// Like `run`, for one file whose rules share `shared`. With `project`, the methods of related
@@ -68,11 +82,24 @@ pub fn run_shared(
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::new(related.to_vec()), shared, project, spec, true)
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), shared, project, spec, Keeping::ALL)
+}
+
+/// Which findings a run of a file's rule keeps.
+#[derive(Clone, Copy)]
+pub(super) struct Keeping<'a> {
+    /// Whether the checks that a membership vouches for count.
+    pub(super) members: bool,
+    /// Whether a finding can be reported; one that cannot hides no other finding of its line.
+    pub(super) reportable: &'a dyn Fn(&TaintFinding) -> bool,
+}
+
+impl Keeping<'_> {
+    pub(super) const ALL: Keeping<'static> = Keeping { members: true, reportable: &|_| true };
 }
 
 /// Like `run_shared`, for the graphs around a file as the engine gives them, shared with the other
-/// files of its dependency component.
+/// files of its dependency component. Only the findings that `reportable` accepts are given.
 #[must_use]
 pub fn run_viewed(
     graphs: &[ControlFlowGraph],
@@ -80,14 +107,40 @@ pub fn run_viewed(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
+    reportable: &dyn Fn(&TaintFinding) -> bool,
 ) -> Vec<TaintFinding> {
-    findings(graphs, related, shared, project, spec, true)
+    let keeping = Keeping { members: true, reportable };
+    let found = findings(graphs, related, shared, project, spec, keeping);
+    #[cfg(any(test, feature = "verify-shared"))]
+    verify_slim((graphs, related, shared), project, spec, (keeping, &found));
+    found
+}
+
+/// Verify mode (#1395): panics, naming the file, when the slim graphs `related` give other findings
+/// than the graphs with all their nodes. With `project`, a related method takes its summary; without
+/// it, every summary is computed from the related graphs.
+#[cfg(any(test, feature = "verify-shared"))]
+fn verify_slim(
+    (graphs, related, shared): (&[ControlFlowGraph], &RelatedGraphs, &FileShared),
+    project: Option<&ProjectSummaries>,
+    spec: &TaintSpec,
+    (keeping, found): (Keeping<'_>, &[TaintFinding]),
+) {
+    let Some((path, full)) = shared.full_related() else {
+        return;
+    };
+    let slim = shared.alone(graphs, related);
+    let alone = |(related, shared): (&RelatedGraphs, &FileShared), project| findings(graphs, related, shared, project, spec, keeping);
+    assert!(
+        found == alone(full.parts(), project) && alone(slim.parts(), None) == alone(full.parts(), None),
+        "the slim related graphs of {path} give other findings than the full ones"
+    );
 }
 
 /// The findings of the bodies of `graphs` without the checks that a membership vouches for, as
 /// `member_collections` runs them over the whole project.
 pub(super) fn run_without_members(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Vec<TaintFinding> {
-    findings(graphs, &RelatedGraphs::default(), &FileShared::default(), None, spec, false)
+    findings(graphs, &RelatedGraphs::default(), &FileShared::default(), None, spec, Keeping { members: false, ..Keeping::ALL })
 }
 
 fn findings(
@@ -96,23 +149,23 @@ fn findings(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
 ) -> Vec<TaintFinding> {
     if project.is_some_and(|project| !project.may_find_in(graphs, shared.own_sites(graphs), spec)) {
         #[cfg(any(test, feature = "verify-shared"))]
         assert!(
-            found_in(graphs, related, shared, project, spec, members).is_empty(),
+            found_in(graphs, related, shared, project, spec, keeping).is_empty(),
             "a file whose own sites admit no finding has one"
         );
         return Vec::new();
     }
     let near = project.and_then(|project| shared.near(graphs, related, project));
-    let found = found_with(graphs, related, shared, project, spec, members, near);
+    let found = found_with(graphs, related, shared, project, spec, keeping, near);
     #[cfg(any(test, feature = "verify-shared"))]
     if near.is_some() {
         assert_eq!(
             found,
-            found_in(graphs, related, shared, project, spec, members),
+            found_in(graphs, related, shared, project, spec, keeping),
             "the methods near a file give it other findings than every method it reaches"
         );
     }
@@ -127,9 +180,9 @@ fn found_in(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
 ) -> Vec<TaintFinding> {
-    found_with(graphs, related, shared, project, spec, members, None)
+    found_with(graphs, related, shared, project, spec, keeping, None)
 }
 
 /// The findings of a file, reading the methods of `near`, or without it every method it reaches.
@@ -139,7 +192,7 @@ fn found_with(
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
-    members: bool,
+    keeping: Keeping<'_>,
     near: Option<Reached<'_>>,
 ) -> Vec<TaintFinding> {
     let flowing = project.filter(|project| project.follows_flows());
@@ -147,14 +200,14 @@ fn found_with(
         return Vec::new();
     }
     let Some(near) = near else {
-        return found_from(graphs, spec, flowing, prepare_with(graphs, related, shared, project, spec, members));
+        return found_from(graphs, spec, flowing, prepare_with(graphs, related, shared, project, spec, keeping.members), keeping.reportable);
     };
-    let from = |reached| found_from(graphs, spec, flowing, prepare_from(graphs, related, shared, project, spec, members, reached));
+    let from = |reached| found_from(graphs, spec, flowing, prepare_from(graphs, related, shared, project, spec, keeping.members, reached), keeping.reportable);
     if from(Reached { cleaning: false, ..near }).is_empty() { Vec::new() } else { from(near) }
 }
 
 /// The findings of the graphs of a file with the preparation of a rule.
-fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&ProjectSummaries>, prepared: Prepared) -> Vec<TaintFinding> {
+fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&ProjectSummaries>, prepared: Prepared, reportable: &dyn Fn(&TaintFinding) -> bool) -> Vec<TaintFinding> {
     let Prepared { own, spec: effective, fields } = prepared;
     let run_spec = match flowing {
         Some(_) if !fields.is_empty() => Cow::Owned(fields::with_statics(&effective, &fields)),
@@ -163,10 +216,11 @@ fn found_from(graphs: &[ControlFlowGraph], spec: &TaintSpec, flowing: Option<&Pr
     let mut found: Vec<TaintFinding> = own
         .iter()
         .flat_map(|graph| analysis::run(graph, &fields::spec_for(graph, &run_spec, &fields)))
+        .filter(|finding| reportable(finding))
         .collect();
     if let Some(project) = flowing {
         let mut reported: BTreeSet<usize> = found.iter().map(|finding| finding.sink.span.start_line()).collect();
-        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, &mut reported));
+        found.extend(callers::findings(graphs, &own, spec, &run_spec, &fields, project, callers::Reporting { reported: &mut reported, reportable }));
     }
     found
 }
@@ -222,7 +276,7 @@ fn prepare_with(
 ) -> Prepared {
     let prepared = prepare_shared(graphs, related, shared, project, declared, members);
     #[cfg(any(test, feature = "verify-shared"))]
-    verify_preparation(graphs, related, project, declared, members, &prepared);
+    verify_preparation(graphs, related, shared, project, declared, members, &prepared);
     prepared
 }
 
@@ -275,7 +329,9 @@ fn called_methods(
     spec: &TaintSpec,
     reach: &BTreeMap<String, LocalMethod>,
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
-    let graphs = dispatched::apply(graphs, shared.known(graphs, related), spec);
+    let declared = shared.declared(graphs, related);
+    let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| own_calls::apply(graph, declared)).collect();
+    let graphs = dispatched::apply(&own, shared.known(graphs, related), spec);
     let called = call_keys(&graphs);
     let mut methods = LocalMethod::index(&graphs);
     methods.retain(|_, method| called.contains(&method.name_key()));
@@ -313,33 +369,35 @@ fn followed<'r>(
 fn verify_preparation(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
+    shared: &FileShared,
     project: Option<&ProjectSummaries>,
     declared: &TaintSpec,
     members: bool,
     prepared: &Prepared,
 ) {
-    let alone = prepare_alone(graphs, related, project, declared, members);
+    let alone = prepare_alone(graphs, related, shared, project, declared, members);
     assert!(
         alone.own == prepared.own && alone.spec.dump() == prepared.spec.dump() && alone.fields == prepared.fields,
         "shared taint part `reached method facts` changed the preparation of a file for one rule"
     );
 }
 
-/// The preparation of `prepare_with` with every part built for the file alone and nothing read
-/// from the facts of its reached methods.
+/// The preparation of `prepare_with` with every part built for the file alone (see
+/// `FileShared::alone`, which keeps them for the rules of `shared`) and nothing read from the facts
+/// of its reached methods.
 #[cfg(any(test, feature = "verify-shared"))]
 fn prepare_alone(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
+    shared: &FileShared,
     project: Option<&ProjectSummaries>,
     declared: &TaintSpec,
     members: bool,
 ) -> Prepared {
-    let alone = RelatedGraphs::new(related.iter().cloned().collect());
-    let related = &alone;
-    let shared = FileShared::default();
+    let alone = shared.alone(graphs, related);
+    let (related, shared) = alone.parts();
     let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
-    let (graphs, methods) = called_methods(graphs, related, &shared, spec, shared.reach(graphs, related));
+    let (graphs, methods) = called_methods(graphs, related, shared, spec, shared.reach(graphs, related));
     let graphs = &graphs;
     let facts = super::shared::ReachFacts::default();
     let reused = Reused { facts: &facts, at: vec![None; methods.len()], cleaning: true };
@@ -356,7 +414,11 @@ fn prepare_alone(
 /// What the project knows of its methods: the summary of each, and with `flows` the fields that
 /// its classes store tainted values into and what callers pass to each method.
 pub(super) struct ProjectAnalysis {
-    pub(super) methods: BTreeMap<String, (LocalMethod, Option<MethodSummary>)>,
+    /// Where the body of each method is, by key.
+    pub(super) bodies: Arc<HashMap<String, MethodBody>>,
+    pub(super) summaries: BTreeMap<String, MethodSummary>,
+    /// The entries that the summaries give.
+    pub(super) derived: Arc<DerivedBase>,
     pub(super) fields: Fields,
     /// The names of the methods that read a field that is tainted in their class.
     pub(super) readers: BTreeSet<String>,
@@ -365,9 +427,12 @@ pub(super) struct ProjectAnalysis {
     pub(super) ambiguous: HashSet<String>,
 }
 
-/// The summaries of every method of `graphs` that a call reaches, all of them taken as methods of
-/// related files with no file of their own around them, for the project-wide summaries of `declared`.
-/// With `flows` every graph is marked as well, for the fields and callers (see `callers`).
+/// Verify mode: the summaries of every method of `graphs` that a call reaches, all of them taken as
+/// methods of related files with no file of their own around them, for the project-wide summaries
+/// of `declared`, with nothing shared with another specification (see `project_rule`, which gives
+/// the same from the shared pass). With `flows` every graph is marked as well, for the fields and
+/// callers (see `callers`).
+#[cfg(any(test, feature = "verify-shared"))]
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec, flows: bool) -> ProjectAnalysis {
     let bound = bound_getters::types_of(graphs.iter());
     let spec = &bound_getters::extended(declared, || &bound);
@@ -377,40 +442,35 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
     let related = RelatedGraphs::new(graphs.to_vec());
     let every: &[ControlFlowGraph] = if flows { graphs } else { &[] };
     let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
+    let rounds = Rounds::picking(&methods, None, |_| true);
+    let mut history = History::new();
+    let mut summaries = computed_project(spec, &rounds, None, Some(&mut history));
     let mut fields = Fields::new();
-    let (mut summaries, history) = super::summary::computed_recorded(spec, &methods, &fields);
     let mut callers = Callers::new();
     let mut readers = BTreeSet::new();
     if flows {
         fields = fields::seeded(&own, &derived(spec, &methods, &summaries), Fields::new(), true);
         if methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
-            summaries = super::summary::computed_after(spec, &methods, &fields, &history);
-            #[cfg(any(test, feature = "verify-shared"))]
+            summaries = computed_after(spec, &rounds, &Users::of(&rounds), &fields, &history);
             assert!(
                 summaries == super::summary::computed(spec, &methods, None, None, &fields),
                 "the summaries that start from the rounds without fields differ from those made again"
             );
             fields = fields::seeded(&own, &derived(spec, &methods, &summaries), fields, true);
         }
-        drop(history);
         readers = methods.values().filter(|method| fields::method_reads_tainted(method, &fields)).map(|method| method.name.clone()).collect();
         let effective = derived(spec, &methods, &summaries);
         let run_spec = if fields.is_empty() { effective } else { let widened = fields::with_statics(&effective, &fields); drop(effective); widened };
-        callers = callers::of(&own, &methods, &summaries, &run_spec, &fields);
+        let own: Vec<&ControlFlowGraph> = own.iter().collect();
+        callers = callers::of(own.iter().map(|graph| Cow::Borrowed(*graph)), &methods, &BTreeMap::new(), &summaries, &run_spec, &fields);
     }
-    let methods = methods
-        .into_iter()
-        .map(|(key, method)| {
-            let summary = summaries.get(&key).cloned();
-            (key, (method, summary))
-        })
-        .collect();
-    ProjectAnalysis { methods, fields, readers, callers, ambiguous }
+    let derived = Arc::new(derived_base(&methods, &summaries));
+    ProjectAnalysis { bodies: MethodBody::of_all(&methods), summaries, derived, fields, readers, callers, ambiguous }
 }
 
-/// The graphs of the file and the methods that `analysed` names with their calls marked: guarded
-/// and typed calls, member lookups (with `members`) and unfollowed calls.
-fn marked(
+/// The graphs of the file and the methods that `analysed` names with their calls marked (see
+/// `Marker`).
+pub(super) fn marked(
     graphs: &[ControlFlowGraph],
     related: &RelatedGraphs,
     declared: &Declared,
@@ -421,39 +481,15 @@ fn marked(
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
     let reused = reading.reused();
     let unfollowed = Unfollowed::of(declared, &methods, spec, reused);
-    let lookups = Lookups::over(&methods, graphs, related, spec);
-    let typing = typed_calls::typing(&methods, reused);
-    let checking = guarded_calls::checking(&methods, reused);
-    let marks = |graph: &ControlFlowGraph| {
-        let checked = guarded_calls::apply(graph, &checking);
-        let typed = typed_calls::apply(&checked, &typing);
-        if members { unfollowed.apply(&lookups.apply(&typed)) } else { unfollowed.apply(&typed) }
-    };
+    let marker = Marker::new(unfollowed, &methods, reused, members.then(|| Lookups::over(&methods, graphs, related, spec)));
     // Every rewrite reads the methods as they were, so the marked graphs are made first and
     // swapped in afterwards, without a copy of the methods.
     let marked: Vec<Option<ControlFlowGraph>> = methods
         .iter()
-        .map(|(key, method)| reading.analysed(key, method).then(|| marks(&method.graph)))
+        .map(|(key, method)| reading.analysed(key, method).then(|| marker.mark(&method.graph)))
         .collect();
-    // In the project every graph is marked and nearly each is the body of a method marked above,
-    // so it takes that method's marked graph; a file's few graphs are marked as they are.
-    let mut at: HashMap<&str, Vec<usize>> = HashMap::new();
-    let mut listed: Vec<&LocalMethod> = Vec::new();
-    if matches!(reading, Reading::Project) {
-        listed = methods.values().collect();
-        for (index, method) in methods.values().enumerate() {
-            at.entry(method.graph.body()).or_default().push(index);
-        }
-    }
-    let own: Vec<ControlFlowGraph> = graphs
-        .iter()
-        .map(|graph| {
-            let same = at.get(graph.body()).and_then(|found| found.iter().copied().find(|index| listed[*index].graph == *graph));
-            same.and_then(|index| marked[index].clone()).unwrap_or_else(|| marks(graph))
-        })
-        .collect();
-    drop(lookups);
-    drop(unfollowed);
+    let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| marker.mark(graph)).collect();
+    drop(marker);
     let methods: BTreeMap<String, LocalMethod> = methods
         .into_iter()
         .zip(marked)
@@ -467,10 +503,35 @@ fn marked(
     (own, methods)
 }
 
+/// What marks the calls of a graph: guarded and typed calls, member lookups (when it has them) and
+/// unfollowed calls, read from the methods around it.
+pub(super) struct Marker<'a> {
+    unfollowed: Unfollowed<'a>,
+    lookups: Option<Lookups<'a>>,
+    typing: Vec<typed_calls::Typing<'a>>,
+    checking: Vec<guarded_calls::Checking<'a>>,
+}
+
+impl<'a> Marker<'a> {
+    pub(super) fn new(unfollowed: Unfollowed<'a>, methods: &'a BTreeMap<String, LocalMethod>, reused: Option<&'a Reused<'a>>, lookups: Option<Lookups<'a>>) -> Self {
+        Self { unfollowed, lookups, typing: typed_calls::typing(methods, reused), checking: guarded_calls::checking(methods, reused) }
+    }
+
+    pub(super) fn mark(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+        let own = self.unfollowed.marked_own(graph);
+        let checked = guarded_calls::apply(&own, &self.checking);
+        let typed = typed_calls::apply(&checked, &self.typing);
+        match &self.lookups {
+            Some(lookups) => self.unfollowed.apply(&lookups.apply(&typed)),
+            None => self.unfollowed.apply(&typed),
+        }
+    }
+}
+
 /// How `marked` reads the methods: for the project, every method is analysed and nothing is
 /// reused; for a file, the reached methods' facts come from `reused`, and a method whose summary
 /// the project gives is read, never analysed, so not marked.
-enum Reading<'r> {
+pub(super) enum Reading<'r> {
     Project,
     File { reused: &'r Reused<'r>, project: Option<&'r ProjectSummaries> },
 }
@@ -522,14 +583,14 @@ pub(super) fn reach_through<'g>(
             };
             let held = catalog.and_then(|catalog| catalog.get(graph));
             let method = match held {
-                Some(held) => held.method.as_ref().map(Cow::Borrowed),
+                Some(held) => held.method.as_deref().map(Cow::Borrowed),
                 None => LocalMethod::parse(graph).map(|method| Cow::Owned(method.into_external(false))),
             };
             let Some(method) = method else {
                 continue;
             };
             match held {
-                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(call.as_str()))),
+                Some(held) => pending.extend(held.calls.iter().map(|call| Cow::Borrowed(&**call))),
                 None => pending.extend(call_keys(std::slice::from_ref(graph)).into_iter().map(Cow::Owned)),
             }
             found.push((&**key, method));
@@ -568,11 +629,11 @@ pub(super) mod tests {
     fn site(kind: FlowSiteKind, name: &str, qualifier: &str) -> FlowSite {
         FlowSite {
             kind,
-            name: name.to_owned(),
-            qualifier: qualifier.to_owned(),
+            name: name.into(),
+            qualifier: qualifier.into(),
             receiver_type: None,
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -583,11 +644,11 @@ pub(super) mod tests {
 
     /// A call of a method of the related class `Shop`.
     fn shop(name: &str) -> FlowSite {
-        FlowSite { receiver_type: Some("Shop".to_owned()), ..site(FlowSiteKind::Call, name, "Shop") }
+        FlowSite { receiver_type: Some("Shop".into()), ..site(FlowSiteKind::Call, name, "Shop") }
     }
 
     fn access(name: &str, kind: AccessKind) -> VariableAccess {
-        VariableAccess { name: name.to_owned(), kind, span: Span::NOWHERE, declaration: Span::NOWHERE }
+        VariableAccess { name: name.into(), kind, span: Span::NOWHERE, declaration: Span::NOWHERE }
     }
 
     fn graph(body: &str, sites: Vec<FlowSite>, accesses: Vec<VariableAccess>) -> ControlFlowGraph {
@@ -635,7 +696,7 @@ pub(super) mod tests {
         assert!(facts.typed.iter().any(|typed| !typed.is_empty()), "a reached method types its parameter");
         for (index, spec) in specs().iter().enumerate() {
             let shared_prepared = prepare_shared(&own, &related, &shared, None, spec, true);
-            let alone_prepared = prepare_alone(&own, &related, None, spec, true);
+            let alone_prepared = prepare_alone(&own, &related, &FileShared::default(), None, spec, true);
             assert_eq!(shared_prepared.own, alone_prepared.own, "rule {index}: marked graphs");
             assert_eq!(shared_prepared.spec.dump(), alone_prepared.spec.dump(), "rule {index}: effective specification");
         }
@@ -643,7 +704,7 @@ pub(super) mod tests {
 
     /// A call of a method of the related class `lib`.
     fn lib(name: &str) -> FlowSite {
-        FlowSite { receiver_type: Some("lib".to_owned()), ..site(FlowSiteKind::Call, name, "lib") }
+        FlowSite { receiver_type: Some("lib".into()), ..site(FlowSiteKind::Call, name, "lib") }
     }
 
     /// A chain of `count` files, each a method that passes its parameter to a sink and calls the
@@ -667,7 +728,7 @@ pub(super) mod tests {
                 let related = RelatedGraphs::new(chain[at + 1..].to_vec());
                 let own = &chain[at..=at];
                 let prepared = if alone {
-                    prepare_alone(own, &related, Some(&project), &spec, true)
+                    prepare_alone(own, &related, &FileShared::default(), Some(&project), &spec, true)
                 } else {
                     prepare_shared(own, &related, &FileShared::default(), Some(&project), &spec, true)
                 };
@@ -701,13 +762,13 @@ pub(super) mod tests {
 
     fn found_unverified(own: &[ControlFlowGraph], related: &RelatedGraphs, shared: &FileShared, project: Option<&ProjectSummaries>, spec: &TaintSpec) -> Vec<TaintFinding> {
         let admitted = project.is_none_or(|project| project.may_find_in(own, shared.own_sites(own), spec));
-        if admitted { found_in(own, related, shared, project, spec, true) } else { Vec::new() }
+        if admitted { found_in(own, related, shared, project, spec, Keeping::ALL) } else { Vec::new() }
     }
 
     /// A method whose call of `source` is the argument of its call of `sink`.
     fn passing(body: &str, source: FlowSite, sink: FlowSite) -> ControlFlowGraph {
         let at = |start: usize, end: usize| Span::new(1, start + 1, 1, end + 1, start, end).unwrap();
-        let sites = vec![FlowSite { arguments: Vec::new(), span: at(5, 9), ..source }, FlowSite { arguments: vec![at(5, 9)], span: at(0, 10), ..sink }];
+        let sites = vec![FlowSite { arguments: Default::default(), span: at(5, 9), ..source }, FlowSite { arguments: vec![at(5, 9)].into(), span: at(0, 10), ..sink }];
         graph(body, sites, Vec::new())
     }
 

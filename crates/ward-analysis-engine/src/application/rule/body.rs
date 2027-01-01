@@ -1,4 +1,6 @@
 //! Typed reads of the parameters of a rule body.
+use crate::domain::regex::Patterns;
+use std::sync::Arc;
 use crate::domain::rule::RuleConfigurationError;
 use std::collections::{BTreeMap, BTreeSet};
 use toml::{Table, Value};
@@ -38,6 +40,8 @@ impl BodyError {
 #[derive(Debug, Clone)]
 pub struct RuleBody {
     table: Table,
+    /// Where the regexes of the rule are shared from; none compiles each for itself.
+    patterns: Option<Arc<Patterns>>,
 }
 
 // Reading a body from its table and checking its keys.
@@ -48,8 +52,19 @@ impl RuleBody {
     /// Fails when the body is not valid TOML.
     pub fn parse(body: &str) -> Result<Self, RuleConfigurationError> {
         body.parse::<Table>()
-            .map(|table| Self { table })
+            .map(|table| Self { table, patterns: None })
             .map_err(|_| RuleConfigurationError::new("the rule body is not valid TOML"))
+    }
+
+    /// Shares the regexes of the rule through `patterns`.
+    pub fn share(&mut self, patterns: Arc<Patterns>) {
+        self.patterns = Some(patterns);
+    }
+
+    /// Where the regexes of the rule are shared from, when they are.
+    #[must_use]
+    pub fn patterns(&self) -> Option<&Patterns> {
+        self.patterns.as_deref()
     }
 
     /// Removes `key` and tells whether it was set to `true`; a body that is not boolean keeps it.

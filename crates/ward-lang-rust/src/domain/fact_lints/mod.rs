@@ -6,6 +6,9 @@ mod clamp;
 mod expression_types;
 mod expressions;
 mod gate;
+mod format;
+mod indexing;
+mod peekable;
 mod receivers;
 mod refined;
 mod resolution;
@@ -16,6 +19,7 @@ mod uninhabited;
 mod usage;
 mod zombie;
 
+pub use peekable::only_iterated;
 pub use receivers::{BOOL_ASSERT, CLAMP_BOUNDS, GET_THEN_CHECK, INSTANT_ELAPSED, IO_AMOUNT, PEEKABLE_BINDING};
 pub use refined::{Refine, Verdict, refined};
 pub use batch14::{needless_pass_by_ref_mut, needless_pass_by_value, transmute_undefined_repr};
@@ -34,9 +38,11 @@ pub use resolution::{
     unused_async_trait_impl,
 };
 pub use blocks_and_numbers::{index_refutable_slice, multiple_unsafe_ops_per_block, non_zero_suggestions, pointers_in_nomem_asm_block};
-pub use gate::{boxed_local, chunks_exact_to_as_chunks, inherent_to_string_shadow_display, needless_borrows_for_generic_args};
+pub use format::uninlined_format_args;
+pub use gate::{boxed_local, chunks_exact_to_as_chunks, inherent_to_string_shadow_display, iter_with_drain, needless_borrows_for_generic_args};
 pub use clamp::known_clamp;
 pub use slicing::redundant_slicing;
+pub use indexing::missing_asserts_for_indexing;
 pub use zombie::{DROPPING_STRUCT, PLAIN_STRUCT, zombie_processes};
 pub use uninhabited::uninhabited_references;
 pub use typed::{
@@ -116,7 +122,7 @@ impl RuleCheck for ResolvedCheck {
 }
 
 fn collect_resolved(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, fact: Resolved, found: &mut Vec<Span>) {
-    if kinds.contains(node.kind.as_str()) && types.at(&node.span).resolved.contains(&fact) {
+    if kinds.contains(node.kind.as_str()) && types.at(&node.span).more.resolved.contains(&fact) {
         found.push(node.span);
     }
     node.children.iter().for_each(|child| collect_resolved(child, kinds, types, fact, found));

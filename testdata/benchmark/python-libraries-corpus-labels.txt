@@ -79,19 +79,11 @@ ward:python/assert | httpx/httpx/_urlparse.py:290 | tp | assert that the URL reg
 ward:python/assert | httpx/httpx/_urlparse.py:306 | tp | assert that the authority regex matched, library parser
 ward:python/assert | httpx/httpx/_urls.py:426 | tp | argument-count validation assert in QueryParams initializer
 ward:python/assert | httpx/httpx/_urls.py:427 | tp | argument-mix validation assert in QueryParams initializer
-ward:python/attribute-defined-outside-init | flask/src/flask/app.py:628 | fp | debug is a property with a setter on the sansio base App, so this assignment calls the setter and defines no attribute
-ward:python/attribute-defined-outside-init | flask/src/flask/app.py:632 | fp | debug is a property with a setter on the sansio base App, so this assignment calls the setter and defines no attribute
-ward:python/attribute-defined-outside-init | flask/src/flask/app.py:667 | fp | _got_first_request is set in the base class initializer, this assignment only resets it
 ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:649 | tp | _text is first created in the text property behind a hasattr guard and never set in __init__
-ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:718 | tp | _decoder is first created in _get_content_decoder behind a hasattr guard, not in __init__
-ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:720 | tp | _decoder created lazily in _get_content_decoder, not in __init__
 ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:837 | tp | _cookies created lazily in the cookies property, not in __init__
-ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:979 | tp | _content created lazily in aread, not in __init__
 ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:101 | tp | _data is a lazy cache created in render_data, not in __init__
 ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:199 | tp | _headers lazy cache created in render_headers of the file field, not in __init__
 ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:93 | tp | _headers lazy cache created in render_headers of the data field, not in __init__
-ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:236 | tp | TestServer(Server) has no __init__ and restart_requested is first assigned in serve; the uvicorn base does not define it
-ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:251 | fp | started is initialised by the uvicorn Server base initializer, restart only resets it
 ward:python/avoid-star-import | httpx/httpx/__init__.py:10 | tp | wildcard import of _transports in the package __init__, the rule reports every star import
 ward:python/avoid-star-import | httpx/httpx/__init__.py:11 | tp | wildcard import of _types in the package __init__, the rule reports every star import
 ward:python/avoid-star-import | httpx/httpx/__init__.py:12 | tp | wildcard import of _urls in the package __init__, the rule reports every star import
@@ -519,7 +511,6 @@ ward:python/logging-f-string | flask/src/flask/app.py:875 | tp | logger.error is
 ward:python/magic-number | flask/examples/celery/src/task_app/tasks.py:14 | tp | sleep delay 5 seconds is an unnamed literal passed to time.sleep
 ward:python/magic-number | flask/examples/tutorial/flaskr/blog.py:52 | tp | literal HTTP status 404 passed to abort in production code
 ward:python/magic-number | flask/examples/tutorial/flaskr/blog.py:55 | tp | literal HTTP status 403 passed to abort in production code
-ward:python/magic-number | flask/src/flask/app.py:1194 | fp | len_rv == 3 checks the arity of a view return tuple (the 3-tuple form); a structural check, not a magic value, and the length comes through a variable so the len() exemption does not see it
 ward:python/magic-number | flask/src/flask/app.py:497 | tp | redirect status codes 307 and 308 written bare in a set membership test
 ward:python/magic-number | httpx/httpx/_auth.py:201 | tp | literal HTTP status 401 compared bare
 ward:python/magic-number | httpx/httpx/_auth.py:307 | tp | byte count 8 passed inline to os.urandom
@@ -534,6 +525,7 @@ ward:python/magic-number | httpx/httpx/_status_codes.py:50 | tp | bare status ra
 ward:python/magic-number | httpx/httpx/_status_codes.py:57 | tp | bare status range bounds 200 and 299 in the success check
 ward:python/magic-number | httpx/httpx/_status_codes.py:64 | tp | bare status range bounds 300 and 399 in the redirect check
 ward:python/magic-number | httpx/httpx/_status_codes.py:71 | tp | bare status range bounds 400 and 499 in the client error check
+ward:python/magic-number | httpx/httpx/_status_codes.py:78 | tp | bare status range bounds 500 and 599 in the server error check
 ward:python/magic-number | httpx/httpx/_transports/wsgi.py:95 | tp | default ports 80 and 443 as dict values with no named constant
 ward:python/magic-number | httpx/httpx/_urlparse.py:414 | tp | default ports 21, 80 and 443 as dict values with no named constant
 ward:python/method-name | httpx/httpx/_urlparse.py:478 | tp | module-level function named PERCENT is upper-case, not snake_case
@@ -961,8 +953,6 @@ ward:python/unnecessary-paren-on-raise-exception | httpx/tests/test_auth.py:117 
 ward:python/unreachable | flask/tests/test_apps/cliapp/importerrorapp.py:5 | tp | testapp assignment follows an unconditional module-level raise ImportError, intentionally dead in this fixture but unreachable as written
 ward:python/unspecified-encoding | flask/src/flask/cli.py:1030 | tp | open(startup) in text mode with no encoding
 ward:python/unspecified-encoding | httpx/tests/test_main.py:177 | tp | open("index.txt", "r") with no encoding argument
-ward:python/unused-attribute | flask/examples/tutorial/flaskr/db.py:18 | fp | row_factory configures the sqlite3 connection, which reads it internally; not a dead attribute of this project
-ward:python/unused-attribute | flask/src/flask/app.py:799 | fp | show_exception is set on a werkzeug exception and read by werkzeug, not by this project
 ward:python/unused-class | flask/src/flask/debughelpers.py:17 | tp | UnexpectedUnicodeError is referenced nowhere in sources, tests or docs
 ward:python/unused-function | flask/src/flask/cli.py:699 | tp | _path_is_ancestor is a private helper with no caller in the project
 ward:python/unused-unpacked-variable | flask/tests/test_cli.py:241 | tp | err from capsys.readouterr() is never read; only out is asserted on
@@ -1034,10 +1024,7 @@ ward:python/yoda-conditions | flask/tests/test_config.py:239 | tp | string liter
 ward:python/yoda-conditions | flask/tests/test_config.py:240 | tp | string literal on the left of == in the namespace assert
 ward:python/yoda-conditions | flask/tests/test_testing.py:306 | tp | assert 200 == response.status_code puts the number literal on the left
 ward:python/yoda-conditions | flask/tests/test_testing.py:323 | tp | assert 200 == response.status_code puts the number literal on the left
-ward:python/attribute-defined-outside-init | flask/src/flask/app.py:911 | fp | _got_first_request is already set in the base class initializer in another file; this is a reset
-ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:488 | tp | _content created lazily in aread behind a hasattr guard, not in __init__
 ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:646 | tp | _text created lazily in the text property, not in __init__
-ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:716 | tp | _decoder created lazily in _get_content_decoder, not in __init__
 ward:python/naming | httpx/httpx/_status_codes.py:8 | tp | `codes` is a class with a lowercase name, not CapWords (public API name kept for requests-style access, but the claim still holds)
 ward:python/naming | httpx/httpx/_urlparse.py:154 | tp | `IPv4_STYLE_HOSTNAME` mixes lower and upper case, so it is neither snake_case nor UPPER_CASE
 ward:python/naming | httpx/tests/test_multipart.py:367 | tp | `StringIO` in the test function name puts capitals into what should be snake_case
@@ -1126,7 +1113,6 @@ ward:python/implicit-string-concatenation-in-collection-literal | httpx/tests/te
 ward:python/import-private-name | flask/tests/conftest.py:5 | tp | imports the private _pytest module for monkeypatch internals instead of the public pytest.MonkeyPatch
 ward:python/import-private-name | flask/tests/test_cli.py:14 | tp | imports notset from the private _pytest.monkeypatch module
 ward:python/import-private-name | flask/tests/test_testing.py:9 | tp | imports the private _cv_request context variable from flask.globals in a test
-ward:python/import-private-name | httpx/httpx/_auth.py:16 | tp | imports the private hashlib._Hash name, a stdlib name marked private, though only under TYPE_CHECKING
 ward:python/import-private-name | httpx/tests/models/test_whatwg.py:9 | tp | test imports the private httpx._urlparse module to test its internals
 ward:python/import-private-name | httpx/tests/test_utils.py:9 | tp | test imports names from the private httpx._utils module
 ward:python/invalid-assert-message-literal-argument | flask/tests/test_templating.py:318 | tp | the assert message is the number 42, almost certainly a mistyped `== 42` comparison
@@ -1166,15 +1152,8 @@ ward:python/literal-membership | httpx/tests/models/test_responses.py:1017 | tp 
 ward:python/literal-membership | httpx/tests/models/test_whatwg.py:24 | tp | href checked against a tuple of two string constants
 ward:python/literal-membership | httpx/tests/models/test_whatwg.py:42 | tp | query checked against the tuple (None, "")
 ward:python/literal-membership | httpx/tests/models/test_whatwg.py:43 | tp | fragment checked against the tuple (None, "")
-ward:python/manual-dict-comprehension | flask/src/flask/config.py:252 | fp | the loop populates self (the Config dict itself) from dir(obj), it does not build a new dictionary that a comprehension could produce
-ward:python/manual-dict-comprehension | flask/src/flask/config.py:318 | fp | the loop populates self (the Config dict itself) from a merged mapping, it does not build a new dictionary a comprehension could produce
-ward:python/manual-dict-comprehension | httpx/httpx/_models.py:1272 | fp | info is an email.message.Message, not a dict; setting a key appends a header and a dict comprehension cannot build it
 ward:python/manual-list-comprehension | flask/src/flask/debughelpers.py:152 | tp | the loop only appends formatted lines to the local list info; info.extend with a generator replaces it
-ward:python/manual-list-comprehension | flask/tests/test_cli.py:538 | fp | the loop appends into the list held by monkeypatch._setitem, an attribute of another object, not a list the loop builds
-ward:python/manual-list-comprehension | flask/tests/test_cli.py:561 | fp | the loop appends into the list held by monkeypatch._setitem, an attribute of another object, not a list the loop builds
 ward:python/manual-list-comprehension | httpx/httpx/_main.py:201 | tp | the inner loop only appends formatted lines to the local list lines; extend with a generator replaces it
-ward:python/manual-list-comprehension | httpx/httpx/_urls.py:443 | fp | each item is appended to a list that setdefault looked up per key, so no single list is built by the loop
-ward:python/manual-list-copy | httpx/tests/models/test_responses.py:679 | fp | async for over aiter_lines; list() cannot consume an async iterator (an async comprehension would be needed, not the named fix)
 ward:python/missing-blank-line-after-last-section | httpx/httpx/_transports/asgi.py:76 | tp | the last section ("Arguments:") runs into the closing quotes with no blank line
 ward:python/missing-blank-line-after-last-section | httpx/httpx/_transports/wsgi.py:66 | tp | the last section ("Arguments:") runs into the closing quotes with no blank line
 ward:python/missing-blank-line-after-last-section | httpx/httpx/_urls.py:174 | tp | the last section ("Examples:") runs into the closing quotes with no blank line
@@ -1592,8 +1571,8 @@ ward:python/raise-vanilla-args | httpx/httpx/_decoders.py:199 | tp | DecodingErr
 ward:python/raise-vanilla-args | httpx/httpx/_main.py:284 | tp | click.BadParameter raised with the sentence 'Not valid JSON' at the raise site
 ward:python/raise-vanilla-args | httpx/httpx/_models.py:683 | tp | ValueError raised with a sentence at the raise site
 ward:python/raise-vanilla-args | httpx/httpx/_models.py:81 | tp | TypeError raised with an f-string sentence at the raise site
-ward:python/raise-vanilla-args | httpx/httpx/_types.py:94 | tp | NotImplementedError raised with a sentence at the raise site
 ward:python/raise-vanilla-args | httpx/httpx/_urlparse.py:361 | tp | InvalidURL raised with an f-string sentence at the raise site
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:131 | tp | NoAppException is raised with a sentence written at the raise site
 ward:python/redefined-loop-name | flask/src/flask/config.py:154 | tp | the loop variable key is rebound by key = key.removeprefix(prefix) inside the body
 ward:python/redefined-loop-name | httpx/httpx/_models.py:707 | tp | the loop variable value is rebound by value = value.strip().lower() inside the body
 ward:python/relative-imports | flask/src/flask/json/tag.py:56 | tp | relative import through a parent package (from ..x import ...) written with dots
@@ -1624,7 +1603,6 @@ ward:python/slice-copy | flask/tests/test_logging.py:14 | tp | logging.root.hand
 ward:python/static-join-to-f-string | flask/src/flask/sansio/blueprints.py:100 | tp | "/".join((a, b)) joins a two-item tuple written in the call; f"{a}/{b}" states it
 ward:python/static-join-to-f-string | flask/tests/test_apps/cliapp/factory.py:9 | tp | "_".join(["app2", foo, bar]) joins a literal list; an f-string states it directly
 ward:python/static-join-to-f-string | httpx/httpx/_models.py:649 | tp | "".join([decode(...), flush()]) joins two values in a literal list; an f-string states it directly
-ward:python/timeout-error-alias | httpx/tests/conftest.py:263 | fp | asyncio.wait_for raises asyncio.TimeoutError, which only aliases the builtin TimeoutError from Python 3.11; the project supports 3.10, so the rewrite would stop catching the timeout there
 ward:python/tls-verification-disabled | httpx/httpx/_config.py:44 | tp | httpx builds an SSLContext with CERT_NONE and check_hostname off when verify=False; the rule reports exactly this deliberate switch-off
 ward:python/tls-verification-disabled | httpx/tests/test_config.py:77 | tp | test calls create_ssl_context(verify=False) and asserts CERT_NONE; the code written turns certificate checks off
 ward:python/try-consider-else | flask/tests/test_json.py:261 | tp | try body ends in return True after the lookup call, which cannot raise; belongs in else
@@ -1729,8 +1707,6 @@ ward:python/unsafe-markup-use | flask/src/flask/json/tag.py:188 | tp | Markup(va
 ward:python/unsorted-dunder-all | httpx/httpx/__init__.py:29 | tp | __all__ is not ordered constants, classes, then others alphabetically as the rule states
 ward:python/unsorted-dunder-all | httpx/httpx/_transports/__init__.py:7 | tp | __all__ is not ordered constants, classes, then others alphabetically as the rule states
 ward:python/unsorted-dunder-slots | flask/src/flask/json/tag.py:234 | tp | __slots__ lists "tags" before "order", not alphabetical
-ward:python/unused-function | flask/tests/test_apps/cliapp/factory.py:12 | fp | factory is loaded by name by the CLI under test (referenced as a string in test_cli.py), invisible to a call search
-ward:python/unused-function | flask/tests/test_apps/cliapp/factory.py:8 | fp | factory is loaded by name by the CLI under test (referenced as a string in test_cli.py), invisible to a call search
 ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/src/flask/debughelpers.py:163 | tp | total_found is an int counter compared to 0; truthiness says the same
 ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_basic.py:1949 | tp | len(recwarn) == 0 on an int; truthiness says the same
 ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:316 | tp | assert result.exit_code == 0 compares an int to zero; truthiness says the same
@@ -1796,10 +1772,10 @@ ward:python/trailing-comment | httpx/httpx/_urlparse.py:129 | tp | plain explana
 ward:python/trailing-comment | httpx/httpx/_urlparse.py:130 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:483 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:590 | tp | plain explanatory comment after code; it can sit on its own line
-ward:python/trailing-comment | httpx/tests/client/test_auth.py:593 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:599 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:600 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/models/test_url.py:463 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | httpx/tests/test_wsgi.py:155 | tp | a remark on the result follows the assert on its line
 ward:python/context-manager-iterator | flask/src/flask/testing.py:135 | tp | a generator under contextmanager annotated as an Iterator
 ward:python/context-manager-iterator | httpx/httpx/_api.py:123 | tp | a generator under contextmanager annotated as an Iterator
 ward:python/context-manager-iterator | httpx/httpx/_client.py:827 | tp | a generator under contextmanager annotated as an Iterator

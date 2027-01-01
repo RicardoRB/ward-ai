@@ -5,7 +5,7 @@ use crate::domain::ir::{
     FileSummary, SourceUnit, Span, SyntaxNode,
 };
 use crate::domain::scope::UnitScopes;
-use crate::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
+use crate::domain::types::{FactKind, BuildTargets, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -24,6 +24,12 @@ pub trait AnalysisCache: Send + Sync {
 
     /// Called once when a run is done with the cache; a cache that grows keeps itself within its limit here.
     fn finish(&self) {}
+
+    /// Called in place of [`Self::finish`] by a run that analysed only edited files, which is on
+    /// the path of every edit: a cache may put off work whose cost grows with what it holds.
+    fn finish_after_edit(&self) {
+        self.finish();
+    }
 }
 
 /// The builtin names of a language for each environment.
@@ -188,6 +194,28 @@ pub trait ControlFlowLowering: Send + Sync {
 pub trait FileSummarizer: Send + Sync {
     /// The summary of `unit`, whose tree is `tree`.
     fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
+
+    /// The patterns (`*` and a suffix) of the files of the project that no rule analyses but that
+    /// use names of the language, such as the sources of a compiled dialect. Only the rules that
+    /// ask whether a name is used read them.
+    fn name_only_patterns(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// The names that the file at `path` with `text` uses, when it is one of
+    /// [`Self::name_only_patterns`]; none for any other file.
+    fn names_used<'t>(&self, _path: &str, _text: &'t str) -> Vec<&'t str> {
+        Vec::new()
+    }
+}
+
+/// What the type facts read of files that are not analysed.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct OutsideReads {
+    /// A digest of what they read for each file that reads any, part of the key of its outcome.
+    pub files: BTreeMap<String, String>,
+    /// What a later run checks before it takes the outcomes of the whole run from the cache.
+    pub record: String,
 }
 
 /// Links the summaries of a project into dependency edges.
@@ -198,6 +226,24 @@ pub trait DependencyResolver: Send + Sync {
     /// The edges along which a taint rule reads other files, `resolve`'s by default.
     fn flow_edges(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
         self.resolve(summaries)
+    }
+
+    /// What the type facts read for the files of `summaries` through files that have no summary
+    /// here, such as those the run leaves out; nothing by default.
+    fn outside_reads(&self, _summaries: &[FileSummary]) -> OutsideReads {
+        OutsideReads::default()
+    }
+
+    /// [`Self::outside_reads`] for the keys of the units at `units` alone, which a check after an
+    /// edit asks for: each of them reads the same as there, and the record may leave out the rest.
+    fn outside_reads_of(&self, summaries: &[FileSummary], units: &BTreeSet<String>) -> OutsideReads {
+        let _ = units;
+        self.outside_reads(summaries)
+    }
+
+    /// Whether what [`Self::outside_reads`] wrote in `record` still holds.
+    fn outside_unchanged(&self, _record: &str) -> bool {
+        true
     }
 
     /// The files that start the program, none by default.
@@ -265,13 +311,16 @@ pub trait TypeResolver: Send + Sync {
 
 /// Answers type facts for the spans of a file.
 pub trait TypeFacts: Send + Sync {
-    /// The facts of `kinds` for `spans` of `unit`.
-    fn facts_of(
-        &self,
-        unit: &SourceUnit,
-        spans: &[Span],
-        kinds: &BTreeSet<FactKind>,
-    ) -> Arc<UnitTypeFacts>;
+    /// The facts of `kinds` for `spans` of `unit`, for a caller that holds no tree of it.
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        self.facts_in(unit, None, spans, kinds)
+    }
+
+    /// [`Self::facts_of`] for a caller that may hold `tree`, which is what the frontend of the
+    /// unit's language gives for its text and reported no diagnostic for. Facts that would parse
+    /// the unit read `tree` instead, so no second tree is held; with none they parse it, and the
+    /// answer is the same. Facts implement this one, so a type that wraps facts passes the tree on.
+    fn facts_in(&self, unit: &SourceUnit, tree: Option<&SyntaxNode>, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts>;
 
     /// Whether the facts of a span are the same whatever other spans are asked about in the same
     /// call. Then the spans of several rules are asked about at once, and each rule is shown its
@@ -296,6 +345,28 @@ pub trait TypeFacts: Send + Sync {
         self.prefetch();
     }
 
+    /// Loads, on the calling thread, what [`Self::prefetch_missed`] would start for the files among
+    /// `units`, all that a run analyses, that no run has analysed as they are now: the run then
+    /// misses them for sure, so the load can go beside the preparation that finds the other misses.
+    /// Nothing by default, and nothing when no such file needs it.
+    fn load_ahead(&self, _units: &[&SourceUnit]) {}
+
+    /// [`Self::load_ahead`] decided before anything is read of what the other files declare: the
+    /// load that the files among `units` are sure to need, for the caller to run beside the rest of
+    /// the run. The decision is made before this returns, on the calling thread, and reads nothing
+    /// of the other files. It may give a load only where [`Self::load_ahead`] would load; where it
+    /// cannot tell that from a unit alone it gives none and leaves the unit to
+    /// [`Self::load_ahead`]. Nothing by default.
+    fn load_early(&self, _units: &[&SourceUnit]) -> Option<Box<dyn FnOnce() + Send>> {
+        None
+    }
+
+    /// Works ahead of the first ask about `unit`, of which the rules of the run will ask `kinds`.
+    /// May block for as long as the work takes: the run calls it on a thread of its own, when the
+    /// rules of the unit run in groups, and an ask waits for what it is working on. Nothing by
+    /// default.
+    fn work_ahead(&self, _unit: &SourceUnit, _kinds: &BTreeSet<FactKind>) {}
+
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
         String::new()
@@ -308,6 +379,14 @@ pub trait TypeFacts: Send + Sync {
         String::new()
     }
 
+    /// Whether every value of the expression of exactly `span`, in `unit` whose tree is `tree` when
+    /// the caller has it, is written as its identity alone, such as `Name@hash`: nothing of what
+    /// the object holds. False where the facts cannot prove it, and for every language that does
+    /// not answer.
+    fn text_is_identity(&self, _unit: &SourceUnit, _tree: Option<&SyntaxNode>, _span: Span) -> bool {
+        false
+    }
+
     /// Whether an implicit identity or reference conversion takes a value of type `from` to type
     /// `to`. `Some(false)` only when both types and every supertype on the way are fully known;
     /// none when the facts cannot tell, and for every language that does not answer.
@@ -318,6 +397,11 @@ pub trait TypeFacts: Send + Sync {
     /// What the project that builds `unit` says about how it is built, when the language has
     /// project files and `unit` belongs to one.
     fn project_properties(&self, _unit: &SourceUnit) -> Option<ProjectProperties> {
+        None
+    }
+
+    /// What the project of `unit` is built for, when the language reads it.
+    fn build_targets(&self, _unit: &SourceUnit) -> Option<BuildTargets> {
         None
     }
 

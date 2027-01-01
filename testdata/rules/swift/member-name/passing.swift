@@ -6,3 +6,6 @@ struct Socket {
     let `protocol`: String?
     var `default`: Int { 1 }
 }
+class Canvas: Base {
+    override var _hidden: Int { 0 }
+}

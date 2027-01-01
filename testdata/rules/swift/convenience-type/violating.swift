@@ -7,3 +7,4 @@ class Helpers {
     class func run() {}
     static var count = 0
 }
+class Plain { static let a = 1 }

@@ -9,6 +9,9 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{DependencyEdge, FileSummary};
 use ward_analysis_api::domain::port::DependencyResolver;
 
+const REQUIRE: &str = "require";
+const STATIC: &str = "static";
+
 /// The resolver over one project's layout.
 pub struct NodeResolver {
     layout: NodeProjectLayout,
@@ -19,6 +22,17 @@ impl NodeResolver {
     #[must_use]
     pub const fn new(layout: NodeProjectLayout) -> Self {
         Self { layout }
+    }
+}
+
+impl NodeResolver {
+    /// The edge to the file that each `require` of `summary` names when resolved as an `import`.
+    fn read_for_requires<'a>(&'a self, summary: &'a FileSummary) -> impl Iterator<Item = DependencyEdge> + 'a {
+        summary.imports.iter().filter_map(|reference| {
+            let specifier = parse(&reference.specifier).and_then(|(kind, specifier)| (kind == REQUIRE).then_some(specifier))?;
+            let to = resolve(&self.layout, &summary.path, STATIC, specifier)?;
+            Some(DependencyEdge { from: summary.path.clone(), to, reference: reference.clone() })
+        })
     }
 }
 
@@ -34,6 +48,15 @@ impl DependencyResolver for NodeResolver {
                 })
             })
             .collect()
+    }
+
+    /// Also the file that the type facts read for a `require`, which they resolve as an `import`:
+    /// a workspace package may name another file for each.
+    fn flow_edges(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
+        let mut edges = self.resolve(summaries);
+        let read: Vec<DependencyEdge> = summaries.iter().flat_map(|summary| self.read_for_requires(summary)).filter(|edge| !edges.contains(edge)).collect();
+        edges.extend(read);
+        edges
     }
 
     /// The files that each workspace package's main, module, types and exports targets name; a

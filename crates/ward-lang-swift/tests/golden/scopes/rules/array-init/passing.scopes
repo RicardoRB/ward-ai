@@ -2,7 +2,23 @@ module
   constant a @1:5
   constant b @2:5
   constant ward1032_0 @4:5
+  function mapped @5:6
+  function measure @11:6
+  constant measured @12:5
   lambda @2:20 open
+  function @5:1
+    parameter count @5:13
+    parameter outcome @5:26
+    parameter table @5:57
+    parameter rows @5:79
+    block @5:92
+      lambda @6:19 open
+      lambda @7:21 open
+      lambda @8:24 open
+      lambda @9:24 open
+  function @11:1
+    block @11:24
+  lambda @12:30 open
 references
   1:5 a write -> module constant a @1:5
   1:9 Array read -> unresolved
@@ -11,3 +27,18 @@ references
   2:9 values read -> unresolved
   2:22 $0 read -> unresolved open
   4:5 ward1032_0 write -> module constant ward1032_0 @4:5
+  6:5 _ write -> unresolved
+  6:9 count read -> function parameter count @5:13
+  6:21 $0 read -> unresolved open
+  7:5 _ write -> unresolved
+  7:9 outcome read -> function parameter outcome @5:26
+  7:23 $0 read -> unresolved open
+  8:5 _ write -> unresolved
+  8:9 table read -> function parameter table @5:57
+  8:26 $0 read -> unresolved open
+  9:5 _ write -> unresolved
+  9:9 rows read -> function parameter rows @5:79
+  9:26 $0 read -> unresolved open
+  12:5 measured write -> module constant measured @12:5
+  12:16 measure read -> module function measure @11:6
+  12:32 $0 read -> unresolved open

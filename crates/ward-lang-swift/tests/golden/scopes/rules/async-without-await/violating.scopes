@@ -5,6 +5,14 @@ module
   class Plain @15:8
   class Fetcher @18:13
   class NotAnIntent @24:8
+  class NotAPlugin @28:8
+  function called @31:6
+  function shadowed @32:6
+  function labelledOnly @33:6
+  function start @34:6
+  class First @39:8
+  class Second @43:8
+  function wrapped @51:6
   function @1:1
     block @1:26
   class @4:1 open
@@ -46,4 +54,54 @@ module
       parameter dataTask @26:44
       parameter response @26:85
       block @26:121
+  class @28:1
+    function performCommand @29:10
+    function @29:5
+      parameter context @29:25
+      parameter arguments @29:49
+      block @29:83
+  function @31:1
+    block @31:21
+  function @32:1
+    block @32:23
+  function @33:1
+    parameter value @33:19
+    block @33:37
+  function @34:1
+    parameter shadowed @34:12
+    block @34:33
+  class @39:1
+    function twin @40:10
+    function kept @41:10
+    function @40:5
+      block @40:23
+    function @41:5
+      block @41:23
+  class @43:1
+    variable kept @44:9
+    function twin @45:10
+    function go @46:10
+    function @45:5
+      block @45:23
+    function @46:5
+      parameter other @46:13
+      block @46:28
+  function @51:1
+    block @51:22
+      constant task @52:9
+      lambda @52:16 open
+        constant value @53:19
 references
+  35:11 called read -> module function called @31:6
+  36:5 run read -> unresolved
+  36:9 shadowed read -> function parameter shadowed @34:12
+  37:5 run read -> unresolved
+  37:9 labelledOnly read -> module function labelledOnly @33:6
+  44:9 kept write -> class variable kept @44:9
+  47:9 run read -> unresolved
+  47:13 First read -> module class First @39:8
+  48:9 log read -> unresolved
+  48:13 other read -> function parameter other @46:13
+  52:9 task write -> block constant task @52:9
+  53:19 value write -> lambda constant value @53:19
+  53:27 make read -> unresolved open

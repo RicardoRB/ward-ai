@@ -36,6 +36,13 @@ struct Side {
 }
 
 impl DerivedBase {
+    /// Verify mode: the keys and the entries with the method of each, as text.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) fn dump(&self) -> String {
+        let sides: Vec<_> = self.sides.iter().map(|side| (&side.entries, &side.ranks)).collect();
+        format!("{:?}{sides:?}", self.keys)
+    }
+
     /// The entries of the methods in `given`, by key, in ascending key order; a method that gives
     /// no entry is left out.
     pub(super) fn of(given: impl IntoIterator<Item = (String, Given)>) -> Self {
@@ -133,9 +140,10 @@ impl Overlay {
     }
 
     /// The entries of every method of `base`.
-    pub(super) fn whole(base: DerivedBase) -> Self {
+    pub(super) fn whole(base: impl Into<Arc<DerivedBase>>) -> Self {
+        let base = base.into();
         let members = Members::all(&base);
-        Self::new(Arc::new(base), members)
+        Self::new(base, members)
     }
 
     /// Adds the entries of the method of `key`, which is not a member; the methods are added in
@@ -159,6 +167,15 @@ impl Overlay {
     pub(super) fn add_last(&mut self, sources: impl IntoIterator<Item = TaintEntry>) {
         let entries: Vec<TaintEntry> = sources.into_iter().collect();
         self.last.push(Arc::new(Added { lookup: Lookup::of(&entries), entries }));
+    }
+
+    /// Every source entry: those of the members of the base, the layer and those added last.
+    pub(super) fn sources(&self) -> impl Iterator<Item = &TaintEntry> {
+        let at = Entries::Sources as usize;
+        let base = self.base.sides.get(at).into_iter().flat_map(|side| side.entries.iter().zip(&side.ranks));
+        let members = base.filter(|(_, rank)| self.members.contains(**rank)).map(|(entry, _)| entry);
+        let layer = self.layer.get(at).into_iter().flatten().map(|placed| &placed.entry);
+        members.chain(layer).chain(self.last.iter().flat_map(|added| &added.entries))
     }
 
     /// The entries of one list that match `site`, in the order of the list.
@@ -278,11 +295,11 @@ mod tests {
     fn site(name: &str, owner: &str) -> FlowSite {
         FlowSite {
             kind: FlowSiteKind::Call,
-            name: name.to_owned(),
-            qualifier: owner.to_owned(),
-            receiver_type: Some(owner.to_owned()),
-            annotations: Vec::new(),
-            arguments: vec![Span::NOWHERE],
+            name: name.into(),
+            qualifier: owner.into(),
+            receiver_type: Some(owner.into()),
+            annotations: Default::default(),
+            arguments: vec![Span::NOWHERE].into(),
             span: Span::NOWHERE,
         }
     }
@@ -307,7 +324,7 @@ mod tests {
         overlay.add("C#run/1", [Vec::new(), vec![call("run", "C")], Vec::new()]);
         overlay.add("G#run/1", [Vec::new(), vec![call("run", "G")], Vec::new()]);
         overlay.add("run/1", [Vec::new(), vec![call("run", "x")], Vec::new()]);
-        let every = FlowSite { receiver_type: None, qualifier: "none".to_owned(), ..site("run", "") };
+        let every = FlowSite { receiver_type: None, qualifier: "none".into(), ..site("run", "") };
         assert_eq!(owners(overlay.entries(Entries::Sinks).into_iter()), "BCFGx");
         assert_eq!(owners(overlay.matching(Entries::Sinks, &site("run", "C"))), "C");
         assert_eq!(owners(overlay.matching(Entries::Sinks, &site("run", "D"))), "", "D is not a member");
