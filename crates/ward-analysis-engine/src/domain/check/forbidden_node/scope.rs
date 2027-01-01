@@ -24,14 +24,30 @@ const NAME_PLACEHOLDER: &str = "%name%";
 #[derive(Default)]
 pub(super) struct ScopeNodes<'a> {
     found: RefCell<HashMap<Asked, Rc<[&'a SyntaxNode]>>>,
+    /// What a scope said of a shape for the values of its captures, so that the matches that bind the
+    /// same values search it once.
+    answers: RefCell<HashMap<Answered, bool>>,
 }
 
 /// The addresses of a scope and of a shape asked of it.
 type Asked = (*const SyntaxNode, *const Shape);
 
+/// A scope, a shape and the values the shape reads.
+type Answered = (Asked, Vec<Option<String>>);
+
 impl<'a> ScopeNodes<'a> {
     /// Whether `scope` has `shape`, as [`Shape::matches_with`] answers it.
     fn matches(&self, shape: &Shape, scope: &'a SyntaxNode, bound: &[(String, String)]) -> bool {
+        let asked: Answered = ((scope, shape), shape.read_of(bound));
+        if let Some(&kept) = self.answers.borrow().get(&asked) {
+            return kept;
+        }
+        let answer = self.search(shape, scope, bound);
+        self.answers.borrow_mut().insert(asked, answer);
+        answer
+    }
+
+    fn search(&self, shape: &Shape, scope: &'a SyntaxNode, bound: &[(String, String)]) -> bool {
         let Some(kinds) = shape.sought_kinds() else { return shape.matches_with(scope, bound) };
         let nodes = Rc::clone(self.found.borrow_mut().entry((scope, shape)).or_insert_with(|| {
             let mut found = Vec::new();
@@ -160,5 +176,11 @@ mod tests {
             assert_eq!(shape.matches_with(&file, &bound), found, "{name}");
             assert_eq!(nodes.matches(&shape, &file, &bound), found, "{name}");
         }
+        // one answer for each value the shape reads, whatever else is bound
+        let bound = [("other".to_owned(), "x".to_owned()), ("c".to_owned(), "A".to_owned())];
+        assert!(nodes.matches(&shape, &file, &bound));
+        assert_eq!(nodes.answers.borrow().len(), 4);
+        assert!(nodes.matches(&shape, &file, &[]));
+        assert_eq!(nodes.answers.borrow().len(), 5);
     }
 }
