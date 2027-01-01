@@ -243,3 +243,63 @@ export class Lamp {
     });
   }
 }
+
+type Look = { mode: 'on' | 'off'; kind?: 'x' | 'y'; inner: { mode: 'on' | 'off' } };
+type Either = { mode: 'on' } | { mode: 'off' };
+interface Box<T> { mode: T }
+
+export function everyCase({ mode }: Look) {
+  switch (mode) {
+    case 'on': return 1;
+    case 'off': return 0;
+  }
+}
+
+export function defaultRulesOutUndefined({ kind = 'x' }: Look) {
+  switch (kind) {
+    case 'x': return 1;
+    case 'y': return 2;
+  }
+}
+
+export function unreadPatterns({ inner: { mode } }: Look, [first]: Look[], { ...others }: Look) {
+  switch (mode) {
+    case 'on': return 1;
+  }
+  switch (first) {
+    case 'on': return 1;
+  }
+  switch (others) {
+    case 'on': return 1;
+  }
+  return 0;
+}
+
+export function unreadTypes({ mode: either }: Either, { mode: held }: Box<'on' | 'off'>) {
+  switch (either) {
+    case 'on': return 1;
+  }
+  switch (held) {
+    case 'on': return 1;
+  }
+  return 0;
+}
+
+export function narrowedBeforeTaken(look: Look) {
+  if (look.mode === 'off') return 0;
+  const { mode } = look;
+  switch (mode) {
+    case 'on': return 1;
+  }
+}
+
+export function namedInTheLoop(looks: Look[]) {
+  for (const look of looks) {
+    const own: string = look.inner.mode;
+    switch (own.length) {
+      case 1: return own;
+      default: return '';
+    }
+  }
+  return '';
+}

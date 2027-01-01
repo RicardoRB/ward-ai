@@ -201,3 +201,59 @@ export const mark = () => {
   }
   return 'b';
 };
+
+type Look = { mode: 'a' | 'b'; kind?: 'x' | 'y' };
+interface Task { type: 'add' | 'remove' }
+
+export const literalPattern = ({ mode }: { mode: 'a' | 'b' }) => {
+  switch (mode) {
+    case 'a': return 1;
+  }
+  return 0;
+};
+
+export const aliasPattern = ({ mode }: Look) => {
+  switch (mode) {
+    case 'a': return 1;
+  }
+  return 0;
+};
+
+export function renamedPattern({ type: wanted }: Task) {
+  switch (wanted) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function defaultedPattern({ kind = 'x' }: Look) {
+  switch (kind) {
+    case 'x': return 1;
+  }
+  return 0;
+}
+
+export function optionalPattern({ kind }: Look) {
+  switch (kind) {
+    case 'x': return 1;
+    case 'y': return 2;
+  }
+  return 0;
+}
+
+export function constPattern(action: Task) {
+  const { type } = action;
+  switch (type) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function loopMember(tasks: Task[]) {
+  for (const task of tasks) {
+    switch (task.type) {
+      case 'add': return 1;
+    }
+  }
+  return 0;
+}

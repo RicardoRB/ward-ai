@@ -26,9 +26,17 @@ fn extent(node: &SyntaxNode) -> Extent {
 pub(super) struct Narrowing {
     /// What the switches of the file compare, as written.
     subjects: OnceCell<HashSet<String>>,
-    /// Where the functions of the file are.
-    functions: OnceCell<HashSet<Extent>>,
+    scopes: OnceCell<Scoped>,
     bodies: RefCell<HashMap<*const SyntaxNode, Rc<Places>>>,
+}
+
+/// What the scope analysis of the file says a mention is read with.
+#[derive(Default)]
+struct Scoped {
+    /// Where the functions are.
+    functions: HashSet<Extent>,
+    /// Where names are declared: a pattern writes one like an expression.
+    declarations: HashSet<usize>,
 }
 
 /// One `switch` and the body whose statements before it may narrow what it compares.
@@ -52,8 +60,8 @@ impl Narrowing {
 
     fn places(&self, root: &SyntaxNode, view: Option<&ScopeView>, body: &SyntaxNode) -> Rc<Places> {
         let subjects = self.subjects.get_or_init(|| subjects(root));
-        let functions = self.functions.get_or_init(|| view.map(functions).unwrap_or_default());
-        Rc::clone(self.bodies.borrow_mut().entry(std::ptr::from_ref(body)).or_insert_with(|| Rc::new(places(body, subjects, functions))))
+        let scopes = self.scopes.get_or_init(|| view.map(scoped).unwrap_or_default());
+        Rc::clone(self.bodies.borrow_mut().entry(std::ptr::from_ref(body)).or_insert_with(|| Rc::new(places(body, subjects, scopes))))
     }
 }
 
@@ -61,18 +69,20 @@ fn subjects(root: &SyntaxNode) -> HashSet<String> {
     visits(root, &|kind| kind == "switchStatement").into_iter().filter_map(|visit| subject_of(visit.node)).map(|subject| joined(unwrap(subject))).collect()
 }
 
-fn functions(view: &ScopeView) -> HashSet<Extent> {
+fn scoped(view: &ScopeView) -> Scoped {
     let scopes = view.scopes().scopes().iter();
     let functions = scopes.filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda));
-    functions.map(|scope| (scope.span.start_offset(), scope.span.end_offset())).collect()
+    let functions = functions.map(|scope| (scope.span.start_offset(), scope.span.end_offset())).collect();
+    let declarations = view.scopes().bindings().iter().map(|binding| binding.declaration.start_offset()).collect();
+    Scoped { functions, declarations }
 }
 
-fn places(body: &SyntaxNode, subjects: &HashSet<String>, functions: &HashSet<Extent>) -> Places {
+fn places(body: &SyntaxNode, subjects: &HashSet<String>, scopes: &Scoped) -> Places {
     let mut found = Places::new();
     for visit in visits(body, &|kind| kind == EXPRESSION) {
         let text = joined(visit.node);
-        if subjects.contains(&text) {
-            let function = visit.ancestors.iter().rev().map(|node| extent(node)).find(|at| functions.contains(at));
+        if subjects.contains(&text) && !scopes.declarations.contains(&visit.node.span.start_offset()) {
+            let function = visit.ancestors.iter().rev().map(|node| extent(node)).find(|at| scopes.functions.contains(at));
             let at = visit.node.span.start_offset();
             let first = found.entry(text).or_default().entry(function).or_insert(at);
             *first = (*first).min(at);

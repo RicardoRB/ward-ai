@@ -23,6 +23,7 @@ const OTHERS: [&str; 4] = ["enumDeclaration", "classDeclaration", "interfaceDecl
 
 #[derive(Default)]
 pub(super) struct Index<'u> {
+    pub(super) root: Option<&'u SyntaxNode>,
     /// The declarations of variables, parameters and fields, by the offset where the name starts.
     pub(super) declarations: BTreeMap<usize, Visit<'u>>,
     /// The function declarations, by the offset where the name starts.
@@ -37,13 +38,17 @@ pub(super) struct Index<'u> {
     pub(super) classes: BTreeSet<String>,
     /// The class declarations, by the offset where the name starts.
     pub(super) class_nodes: BTreeMap<usize, &'u SyntaxNode>,
+    /// Where each declared name is first used, by the offset where its declaration starts.
+    pub(super) first_uses: BTreeMap<usize, usize>,
+    /// The interface declarations by name.
+    pub(super) interfaces: BTreeMap<String, Vec<&'u SyntaxNode>>,
     /// The type aliases by name, none where one has parameters.
     pub(super) aliases: BTreeMap<String, Vec<Option<&'u SyntaxNode>>>,
 }
 
 impl<'u> Index<'u> {
     pub(super) fn new(root: &'u SyntaxNode, view: Option<&'u ScopeView>) -> Self {
-        let mut index = Self { scopes: view.map(ScopeView::scopes), ..Self::default() };
+        let mut index = Self { root: Some(root), scopes: view.map(ScopeView::scopes), ..Self::default() };
         index.read_references();
         let wanted = |kind: &str| VARIABLES.contains(&kind) || FUNCTIONS.contains(&kind) || OTHERS.contains(&kind);
         for visit in visits(root, &wanted) {
@@ -57,6 +62,10 @@ impl<'u> Index<'u> {
             let Some(binding) = &reference.resolved else { continue };
             let declared = binding.declaration.start_offset();
             self.references.insert(reference.span.start_offset(), binding);
+            if reference.span.start_offset() != declared {
+                let first = self.first_uses.entry(declared).or_insert_with(|| reference.span.start_offset());
+                *first = (*first).min(reference.span.start_offset());
+            }
             // the declaration writes its initial value at the name itself
             if reference.access != ReferenceAccess::Read && reference.span.start_offset() != declared {
                 self.reassigned.insert(declared);
@@ -87,6 +96,10 @@ impl<'u> Index<'u> {
             "typeAliasDeclaration" => {
                 let value = child(node, "type_").filter(|_| child(node, "typeParameters").is_none());
                 self.aliases.entry(name).or_default().push(value);
+            }
+            "interfaceDeclaration" => {
+                self.interfaces.entry(name.clone()).or_default().push(node);
+                self.classes.insert(name);
             }
             _ => {
                 self.classes.insert(name);
