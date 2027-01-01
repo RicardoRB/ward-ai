@@ -58,15 +58,18 @@ enum Pattern {
 }
 
 impl Pattern {
-    fn has_captures(&self) -> bool {
+    /// Each capture as written, and whether it stands under a `!` or a repeat.
+    fn captures<'a>(&'a self, tied: bool, found: &mut Vec<(&'a str, bool)>) {
         match self {
-            Self::Node { items, .. } => items.iter().any(|item| match item {
-                Item::Gap => false,
-                Item::Pattern(pattern) | Item::Repeat(pattern) | Item::Repeated(pattern) => pattern.has_captures(),
+            Self::Node { items, .. } => items.iter().for_each(|item| match item {
+                Item::Gap => {}
+                Item::Pattern(pattern) => pattern.captures(tied, found),
+                Item::Repeat(pattern) | Item::Repeated(pattern) => pattern.captures(true, found),
             }),
-            Self::Leaf { capture, .. } => capture.is_some(),
-            Self::Alternatives(patterns) | Self::All(patterns) => patterns.iter().any(Self::has_captures),
-            Self::Within(pattern) | Self::Not(pattern) => pattern.has_captures(),
+            Self::Leaf { capture, .. } => found.extend(capture.iter().map(|capture| (capture.name.as_str(), tied))),
+            Self::Alternatives(patterns) | Self::All(patterns) => patterns.iter().for_each(|pattern| pattern.captures(tied, found)),
+            Self::Within(pattern) => pattern.captures(tied, found),
+            Self::Not(pattern) => pattern.captures(true, found),
         }
     }
 }
@@ -181,7 +184,29 @@ impl Shape {
     /// Whether the shape holds a `$name` capture, so that what it matches depends on `bound`.
     #[must_use]
     pub fn has_captures(&self) -> bool {
-        self.0.has_captures()
+        !self.captures().is_empty()
+    }
+
+    /// What `bound` gives each capture of the shape, which is all that a match reads of `bound`.
+    #[must_use]
+    pub fn read_of(&self, bound: &[(String, String)]) -> Vec<Option<String>> {
+        let value = |name: &str| bound.iter().find(|(held, _)| held == name).map(|(_, value)| value.clone());
+        self.captures().into_iter().map(|(name, _)| value(name)).collect()
+    }
+
+    /// Whether every match with values bound is also a match with every capture free, so that a node
+    /// that does not fit free fits no values. Under a `!` or a repeat, or for a name written twice,
+    /// it may not be.
+    #[must_use]
+    pub fn fits_free_when_bound(&self) -> bool {
+        let mut names = BTreeSet::new();
+        self.captures().into_iter().all(|(name, tied)| !tied && names.insert(name))
+    }
+
+    fn captures(&self) -> Vec<(&str, bool)> {
+        let mut found = Vec::new();
+        self.0.captures(false, &mut found);
+        found
     }
 
     /// Whether `node` has this shape, a `$name` already bound in `bound` keeping its value.
@@ -933,6 +958,16 @@ mod tests {
         assert!(!holds(shape, &call(name("frozenset"))));
         let literal = node("expression", vec![token("STRING", "\"dict\"")]);
         assert!(!holds(shape, &call(literal)));
+    }
+
+    #[test]
+    fn a_shape_fits_free_when_bound_only_with_each_capture_once_and_untied() {
+        let fits = |text: &str| Shape::parse(text).expect("shape").fits_free_when_bound();
+        assert!(fits("(call $a (^ (args $b)))"));
+        assert!(fits("(call #f)"));
+        for text in ["(call $a $a)", "(call (! (args $a)))", "(call (+ (args $a)))", "(call (args $a)*)", "(| (call $a) (args $a))"] {
+            assert!(!fits(text), "{text}");
+        }
     }
 
     #[test]

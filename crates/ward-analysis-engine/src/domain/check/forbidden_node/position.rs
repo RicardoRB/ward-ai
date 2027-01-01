@@ -58,7 +58,7 @@ pub struct Position {
 /// What `every_ancestor_text` and the ancestor shapes said of each ancestor of one tree, so that the
 /// text of a class is built, and its members are searched, once and not once for each of them, which
 /// would take time quadratic in the size of the file. A shape with a `$name` capture depends on the
-/// visited node too, so its answers are not kept.
+/// visited node too, so only its answer with every capture free is kept.
 /// One lives for one check of one tree and serves one [`Position`].
 #[derive(Default)]
 pub(in super::super) struct AncestorAnswers {
@@ -67,17 +67,23 @@ pub(in super::super) struct AncestorAnswers {
 }
 
 impl AncestorAnswers {
-    /// Whether `ancestor` has `shape`, as [`Shape::matches_with`] answers it. Only a shape without a
-    /// capture is kept, and such a shape does not read `bound`.
+    /// Whether `ancestor` has `shape`, as [`Shape::matches_with`] answers it. An ancestor that does
+    /// not fit with the captures free is not searched for the values of each match.
     fn matches(&self, shape: &Shape, ancestor: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        if bound.is_empty() || !shape.has_captures() {
+            return self.free(shape, ancestor);
+        }
+        (!shape.fits_free_when_bound() || self.free(shape, ancestor)) && shape.matches_with(ancestor, bound)
+    }
+
+    /// Whether `ancestor` has `shape` with every capture free, asked once.
+    fn free(&self, shape: &Shape, ancestor: &SyntaxNode) -> bool {
         let asked = (std::ptr::from_ref(ancestor), std::ptr::from_ref(shape));
         if let Some(&kept) = self.shapes.borrow().get(&asked) {
             return kept;
         }
-        let answer = shape.matches_with(ancestor, bound);
-        if !shape.has_captures() {
-            self.shapes.borrow_mut().insert(asked, answer);
-        }
+        let answer = shape.matches_with(ancestor, &[]);
+        self.shapes.borrow_mut().insert(asked, answer);
         answer
     }
 }
@@ -243,6 +249,29 @@ mod tests {
                 let bound = [("n".to_owned(), name.to_owned())];
                 assert_eq!(position.ancestor_shape_ok(&class, &bound, &answers), expected, "{name}");
             }
+        }
+    }
+
+    #[test]
+    fn an_ancestor_that_fits_no_value_is_searched_once() {
+        let mut class = class_of("a");
+        let position = Position { every_ancestor_shapes: shapes("(class #b $n)"), ..Position::default() };
+        let answers = AncestorAnswers::default();
+        let bound = [("n".to_owned(), "x".to_owned())];
+        assert!(!position.ancestor_shape_ok(&class, &bound, &answers));
+        class.children = vec![node("identifier", "b", Vec::new()), node("identifier", "x", Vec::new())].into();
+        assert!(!position.ancestor_shape_ok(&class, &bound, &answers));
+    }
+
+    #[test]
+    fn an_ancestor_shape_that_fits_only_bound_values_is_not_skipped() {
+        let class = class_of("a");
+        // with the capture free the negation fails, and with another name bound it holds
+        let position = Position { every_ancestor_shapes: shapes("(class (! $n:identifier))"), ..Position::default() };
+        let answers = AncestorAnswers::default();
+        for (name, expected) in [("a", false), ("b", true)] {
+            let bound = [("n".to_owned(), name.to_owned())];
+            assert_eq!(position.ancestor_shape_ok(&class, &bound, &answers), expected, "{name}");
         }
     }
 
