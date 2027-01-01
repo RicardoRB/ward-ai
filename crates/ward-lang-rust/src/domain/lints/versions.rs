@@ -6,7 +6,9 @@ use crate::domain::trees::{child, text as text_of};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 
 /// What the matched code `text` needs, numbered as `rust-version` is (1.63 is 163), or 0. The
 /// text has no white space.
@@ -16,6 +18,22 @@ pub type Need = fn(text: &str, place: &Place) -> u32;
 pub struct Place<'a> {
     declared: &'a BTreeSet<String>,
     around: Vec<&'a SyntaxNode>,
+    results: &'a Results,
+}
+
+/// The names that each function writes as a `Result`, read once for a function however many matches
+/// it holds.
+#[derive(Default)]
+struct Results(RefCell<HashMap<*const SyntaxNode, Rc<BTreeSet<String>>>>);
+
+impl Results {
+    fn of(&self, function: &SyntaxNode) -> Rc<BTreeSet<String>> {
+        Rc::clone(self.0.borrow_mut().entry(std::ptr::from_ref(function)).or_insert_with(|| {
+            let mut found = BTreeSet::new();
+            written_results(function, &mut found);
+            Rc::new(found)
+        }))
+    }
 }
 
 const RUST_1_13: u32 = 113;
@@ -58,10 +76,11 @@ impl RuleCheck for Needing {
             Some(code.chars().filter(|one| !one.is_whitespace()).collect::<String>())
         };
         let declared = structs::declared_types(root);
+        let results = Results::default();
         found
             .into_iter()
             .map(|one| {
-                let place = Place { declared: &declared, around: one.span.map_or_else(Vec::new, |span| around(root, span)) };
+                let place = Place { declared: &declared, around: one.span.map_or_else(Vec::new, |span| around(root, span)), results: &results };
                 let needed = one.span.and_then(written).map_or(0, |code| (self.need)(&code, &place));
                 one.with_target_needed(needed)
             })
@@ -172,23 +191,28 @@ pub fn duration_unit(text: &str, _: &Place) -> u32 {
 pub fn as_deref_of_result(text: &str, place: &Place) -> u32 {
     let Some((receiver, _)) = text.split_once(".as_ref()") else { return 0 };
     let Some(function) = place.around.iter().rev().find(|node| node.kind == "function_") else { return 0 };
-    when(is_written_result(function, receiver), RUST_1_47)
+    when(place.results.of(function).contains(receiver), RUST_1_47)
 }
 
-/// Whether a parameter or `let` of the function called `name` is written as a `Result`.
-fn is_written_result(node: &SyntaxNode, name: &str) -> bool {
+/// The names of the parameters and `let`s under `node` that are written as a `Result`.
+fn written_results(node: &SyntaxNode, found: &mut BTreeSet<String>) {
     let pattern = match node.kind.as_str() {
         "functionParamPattern" => child(node, "pattern"),
         "letStatement" => child(node, "patternNoTopAlt"),
         _ => None,
     };
-    let typed = pattern.is_some_and(|p| text_of(p) == name)
-        && child(node, "type_").is_some_and(|written| {
-            let written = text_of(written);
-            let path = written.split('<').next().unwrap_or_default();
-            path.rsplit("::").next().unwrap_or_default().trim_start_matches('&').trim_start_matches("mut") == "Result"
-        });
-    typed || node.children.iter().any(|c| is_written_result(c, name))
+    if let Some(pattern) = pattern
+        && child(node, "type_").is_some_and(is_result)
+    {
+        found.insert(text_of(pattern));
+    }
+    node.children.iter().for_each(|c| written_results(c, found));
+}
+
+fn is_result(written: &SyntaxNode) -> bool {
+    let written = text_of(written);
+    let path = written.split('<').next().unwrap_or_default();
+    path.rsplit("::").next().unwrap_or_default().trim_start_matches('&').trim_start_matches("mut") == "Result"
 }
 
 /// The calls of a chain that only an iterator has, or in the case of `filter` mostly one.
@@ -227,4 +251,18 @@ pub fn rem_euclid_in_constant(_: &str, place: &Place) -> u32 {
         _ => None,
     });
     when(constant == Some(true), RUST_1_52)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Results;
+    use std::rc::Rc;
+    use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+    #[test]
+    fn the_results_of_a_function_are_read_once_however_many_matches_it_holds() {
+        let function = SyntaxNode::leaf("function_".to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        let results = Results::default();
+        assert!(Rc::ptr_eq(&results.of(&function), &results.of(&function)));
+    }
 }
