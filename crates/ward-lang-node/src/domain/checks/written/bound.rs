@@ -4,7 +4,7 @@
 
 use super::Written;
 use super::functions::annotation;
-use super::syntax::{child, joined, only_child_chain, unwrap};
+use super::syntax::{child, joined, only_child_chain, peeled, unwrap};
 use super::types::{element_of, union};
 use crate::domain::checks::type_text::written_text;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -24,7 +24,7 @@ impl<'u> Written<'u> {
         let root = self.index.root?;
         match expression.children.as_slice() {
             [] => self.taken(expression, root),
-            [object, dot, member] if dot.kind == "'.'" => self.of_element(unwrap(object), &joined(member), root),
+            [object, dot, member] if dot.kind == "'.'" => self.of_element(peeled(object), &joined(member), root),
             _ => None,
         }
     }
@@ -51,8 +51,8 @@ impl<'u> Written<'u> {
 
     /// `const { key } = source`, where nothing read `source` before, which could have narrowed it.
     fn member_of_value(&self, declaration: &SyntaxNode, key: &str) -> Option<String> {
-        let value = unwrap(super::syntax::initial_value(declaration)?);
-        let source = self.single(value)?;
+        let value = peeled(super::syntax::initial_value(declaration)?);
+        let source = self.name(value)?;
         let declared = source.declaration.start_offset();
         if self.index.first_uses.get(&declared) != Some(&value.span.start_offset()) {
             return None;
@@ -63,7 +63,7 @@ impl<'u> Written<'u> {
 
     /// `x.key` of the `x` of `for (const x of xs)`.
     fn of_element(&self, object: &SyntaxNode, key: &str, root: &'u SyntaxNode) -> Option<String> {
-        let declared = self.single(object)?.declaration.start_offset();
+        let declared = self.name(object)?.declaration.start_offset();
         let path = path_to(root, declared);
         let at = path.iter().rposition(|node| node.kind == "iterationStatement")?;
         // the name is the variable of the loop, not one declared in its body
@@ -72,10 +72,15 @@ impl<'u> Written<'u> {
         }
         let parts = &path[at].children;
         let of = parts.iter().position(|part| leaf_text(part) == "of")?;
-        let list = unwrap(parts.get(of + 1)?);
-        let holder = self.index.declarations.get(&self.single(list)?.declaration.start_offset())?;
+        let list = peeled(parts.get(of + 1)?);
+        let holder = self.index.declarations.get(&self.name(list)?.declaration.start_offset())?;
         let element = element_of(&written_text(annotation(holder.node)?))?;
         self.member_of_named(&element, key, &holder.ancestors)
+    }
+
+    /// The binding of `value` when it is a name as it stands: a cast gives it another type.
+    fn name(&self, value: &SyntaxNode) -> Option<&'u Binding> {
+        value.children.is_empty().then(|| self.single(value)).flatten()
     }
 
     /// The binding of a name that its scope declares once.

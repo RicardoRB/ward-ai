@@ -45,6 +45,15 @@ pub(crate) fn unwrap(node: &SyntaxNode) -> &SyntaxNode {
     }
 }
 
+/// The expression below the parentheses, `!` and `satisfies`, which all keep its type.
+pub(crate) fn peeled(node: &SyntaxNode) -> &SyntaxNode {
+    let node = unwrap(node);
+    match node.children.as_slice() {
+        [inner, mark] if matches!(mark.kind.as_str(), "'!'" | "satisfiesClause") => peeled(inner),
+        _ => node,
+    }
+}
+
 /// The name a declaration binds, when it is no destructuring pattern. Decorators and modifiers
 /// before the name are passed over.
 pub(crate) fn declared_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {

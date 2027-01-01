@@ -303,3 +303,86 @@ export function namedInTheLoop(looks: Look[]) {
   }
   return '';
 }
+
+type Act = { type: 'add' | 'remove' };
+type Wide = { type: 'add' | 'remove' | 'clear' };
+declare function isAdd(act: Act): act is Act & { type: 'add' };
+
+export function castSource(a: unknown) {
+  const { type } = a as { type: 'add' };
+  switch (type) {
+    case 'add': return 1;
+  }
+}
+
+export function castTwice(wide: Wide) {
+  const { type } = (wide as unknown as Act)!;
+  switch (type) {
+    case 'add': return 1;
+    case 'remove': return 0;
+  }
+}
+
+export function angleSource(wide: Wide) {
+  const { type } = <{ type: 'add' }>wide;
+  switch (type) {
+    case 'add': return 1;
+  }
+}
+
+export function castList(wides: Wide[]) {
+  for (const each of wides as { type: 'add' }[]) {
+    switch (each.type) {
+      case 'add': return 1;
+    }
+  }
+}
+
+export function guardedLoop(acts: Act[]) {
+  for (const each of acts) {
+    if (!isAdd(each)) continue;
+    switch (each.type) {
+      case 'add': return 1;
+    }
+  }
+}
+
+export function guardedBlock(act: Act) {
+  if (isAdd(act)) {
+    switch (act.type) {
+      case 'add': return 1;
+    }
+  }
+}
+
+export function guardedAnd(act: Act, run: (f: () => unknown) => unknown) {
+  return isAdd(act) && run(() => {
+    switch (act.type) {
+      case 'add': return 1;
+    }
+  });
+}
+
+export function guardedTernary(holder: { act: Act }) {
+  return isAdd(holder.act!) ? pick(() => {
+    switch (holder.act.type) {
+      case 'add': return 1;
+    }
+  }) : 0;
+}
+
+export function guardedWhile(act: Act) {
+  while (isAdd(act)) {
+    switch (act.type) {
+      case 'add': return 1;
+    }
+  }
+}
+
+export function guardedFor(act: Act) {
+  for (let i = 0; i < 1 && isAdd(act); i++) {
+    switch (act.type) {
+      case 'add': return 1;
+    }
+  }
+}
