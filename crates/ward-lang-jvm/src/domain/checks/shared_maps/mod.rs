@@ -87,8 +87,14 @@ impl<'a> Scan<'a> {
 pub fn use_concurrent_hash_map() -> FindBoxed {
     Box::new(|root, _| {
         let fields = visits(root, &|k| k == "fieldDeclaration");
+        // One answer for all the instance fields of a class body, so that its members are read once.
+        let mut shown: BTreeMap<usize, bool> = BTreeMap::new();
+        let mut is_shown = |field: &Visit<'_>, subject: &Subject<'_>| {
+            let body = subject.body.span.start_offset();
+            subject.is_static || *shown.entry(body).or_insert_with(|| threads::shown(field, subject))
+        };
         let subjects: Vec<Subject<'_>> =
-            fields.iter().filter_map(|field| subject(field).filter(|subject| threads::shown(field, subject))).collect();
+            fields.iter().filter_map(|field| subject(field).filter(|subject| is_shown(field, subject))).collect();
         if subjects.is_empty() {
             return Vec::new();
         }

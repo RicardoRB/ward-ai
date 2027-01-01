@@ -400,10 +400,8 @@ pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|k| k == "expression")
             .into_iter()
-            .filter(|visit| !narrowed(&visit.ancestors, visit.node))
-            .map(|visit| visit.node)
-            .filter(|cast| {
-                let parts = &cast.children;
+            .filter(|visit| {
+                let parts = &visit.node.children;
                 parts.len() == CAST_PARTS
                     && parts[1].kind == "typeType"
                     && to.contains(simple_name(
@@ -413,7 +411,9 @@ pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
                         .type_of(&parts[3].span)
                         .is_some_and(|ty| ty.array_depth == 0 && from.contains(&ty.name))
             })
-            .map(|cast| cast.span)
+            // Asked of the listed casts alone: it reads the member around the node.
+            .filter(|visit| !narrowed(&visit.ancestors, visit.node))
+            .map(|visit| visit.node.span)
             .collect()
     })
 }

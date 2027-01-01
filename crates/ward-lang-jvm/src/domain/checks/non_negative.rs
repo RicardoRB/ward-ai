@@ -1,8 +1,10 @@
 //! A value that the code shows cannot be negative: a length or a size, `Math.abs`, a counting
 //! loop variable, or a local or parameter that nothing changes and a condition bounds below.
 use super::call_exempt::called_name;
-use super::shadowing::{declared_types, redefines};
+use super::shadowing::{redefines, typed_names};
 use super::support::all_descendants;
+use std::cell::{OnceCell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
@@ -12,19 +14,44 @@ const THEN: usize = 4;
 const ELSE: usize = 6;
 const IF_WITHOUT_ELSE: usize = 5;
 
+/// What the matches of one file ask of its declarations, read once and not for each of them.
+#[derive(Default)]
+pub struct Declarations {
+    types: OnceCell<BTreeMap<String, BTreeSet<String>>>,
+    redefined: RefCell<BTreeMap<String, bool>>,
+}
+
+impl Declarations {
+    fn types_of(&self, root: &SyntaxNode, name: &str) -> Option<&BTreeSet<String>> {
+        let all = self.types.get_or_init(|| {
+            let mut types: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for (name, ty) in typed_names(root) {
+                types.entry(name).or_default().insert(ty);
+            }
+            types
+        });
+        all.get(name)
+    }
+
+    /// [`redefines`]; a name is always asked with the same packages.
+    fn redefines(&self, root: &SyntaxNode, name: &str, packages: &[&str]) -> bool {
+        *self.redefined.borrow_mut().entry(name.to_owned()).or_insert_with(|| redefines(root, name, packages))
+    }
+}
+
 /// Whether the left side of `(x % 2) == 1` at `visit` is shown not to be negative.
 #[must_use]
-pub fn non_negative_operand(visit: &Visit<'_>) -> bool {
+pub fn non_negative_operand(visit: &Visit<'_>, declarations: &Declarations) -> bool {
     let Some(value) = visit.node.children.first().map(strip).and_then(|rem| rem.children.first()).map(strip) else {
         return false;
     };
     let Some(&root) = visit.ancestors.first() else {
         return false;
     };
-    if measures(root, value) {
+    if measures(declarations, root, value) {
         return true;
     }
-    single_name(value).is_some_and(|name| bounded_name(&name, visit))
+    single_name(value).is_some_and(|name| bounded_name(declarations, &name, visit))
 }
 
 fn strip(expression: &SyntaxNode) -> &SyntaxNode {
@@ -71,17 +98,19 @@ const MEASURED: [&str; 19] = [
 ];
 
 /// `s.length()`, `list.size()`, `array.length` or `Math.abs(x)` of the library.
-fn measures(root: &SyntaxNode, expression: &SyntaxNode) -> bool {
-    let written = text(expression);
+fn measures(declarations: &Declarations, root: &SyntaxNode, expression: &SyntaxNode) -> bool {
     let call = called_name(expression);
     let receiver = expression.children.first().map(text).unwrap_or_default();
-    let types = declared_types(root, receiver.strip_prefix("this.").unwrap_or(&receiver));
-    let declared_as = |allowed: &dyn Fn(&str) -> bool| !types.is_empty() && types.iter().all(|ty| allowed(ty));
-    let literal = receiver.starts_with('"');
+    // The declarations are asked only about an expression that reads a length.
+    let declared_as = |allowed: &dyn Fn(&str) -> bool| {
+        let name = receiver.strip_prefix("this.").unwrap_or(&receiver);
+        declarations.types_of(root, name).is_some_and(|types| types.iter().all(|ty| allowed(ty)))
+    };
+    let library = |name: &str| !declarations.redefines(root, name, &["java.lang", "java.util", "java.io"]);
     let measured = matches!(call.as_deref(), Some("length" | "size"))
-        && written.ends_with("()")
-        && (literal || declared_as(&|ty| MEASURED.contains(&ty) && !redefines(root, ty, &["java.lang", "java.util", "java.io"])));
-    let absolute = call.as_deref() == Some("abs") && receiver == "Math" && !redefines(root, "Math", &["java.lang"]);
+        && text(expression).ends_with("()")
+        && (receiver.starts_with('"') || declared_as(&|ty| MEASURED.contains(&ty) && library(ty)));
+    let absolute = call.as_deref() == Some("abs") && receiver == "Math" && !declarations.redefines(root, "Math", &["java.lang"]);
     let array = matches!(expression.children.as_slice(), [_, dot, name] if dot.kind == "'.'" && name.kind == "identifier" && text(name) == "length")
         && declared_as(&|ty| ty == "[]");
     measured || absolute || array
@@ -103,7 +132,7 @@ fn declared_around(method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
         })
 }
 
-fn bounded_name(name: &str, visit: &Visit<'_>) -> bool {
+fn bounded_name(declarations: &Declarations, name: &str, visit: &Visit<'_>) -> bool {
     let Some(method) = visit
         .ancestors
         .iter()
@@ -116,7 +145,7 @@ fn bounded_name(name: &str, visit: &Visit<'_>) -> bool {
     if counting_loop(name, visit, &changes) {
         return true;
     }
-    changes.is_empty() && declared_around(method, name, visit) && (measured_local(method, name, visit) || guarded(name, visit))
+    changes.is_empty() && declared_around(method, name, visit) && (measured_local(declarations, method, name, visit) || guarded(name, visit))
 }
 
 /// The places in `scope` that change the variable `name`.
@@ -137,7 +166,7 @@ fn changes_of<'a>(scope: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
 }
 
 /// `int name = s.length();` in a block around the use.
-fn measured_local(method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
+fn measured_local(declarations: &Declarations, method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
     let Some(&root) = visit.ancestors.first() else {
         return false;
     };
@@ -156,7 +185,7 @@ fn measured_local(method: &SyntaxNode, name: &str, visit: &Visit<'_>) -> bool {
                     .children
                     .last()
                     .and_then(|init| init.children.first())
-                    .is_some_and(|value| measures(root, value))
+                    .is_some_and(|value| measures(declarations, root, value))
         })
         && method.kind != "lambdaExpression"
 }
@@ -266,5 +295,38 @@ fn refutes(condition: &SyntaxNode, name: &str) -> bool {
             let written = text(condition);
             [format!("{name}<0"), format!("{name}<=0"), format!("0>{name}"), format!("0>={name}")].contains(&written)
         }
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::Span;
+
+    /// A node of `kind` over `children`, or a leaf with `text` when it has none.
+    pub(in super::super) fn node(kind: &str, text: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        if children.is_empty() {
+            node.fields.insert("text", text.to_owned());
+        }
+        node.children = children.into();
+        node
+    }
+
+    #[test]
+    fn the_declarations_of_a_file_are_read_once() {
+        let parameter = vec![node("typeType", "java.util.List<K>", Vec::new()), node("variableDeclaratorId", "m", Vec::new())];
+        let class = node("classDeclaration", "", vec![node("identifier", "List", Vec::new())]);
+        let mut root = node("compilationunit", "", vec![node("formalParameter", "", parameter), class]);
+        let declarations = Declarations::default();
+        let ask = |root: &SyntaxNode| {
+            let types = declarations.types_of(root, "m").map(|types| types.iter().cloned().collect::<Vec<_>>());
+            (types, declarations.redefines(root, "List", &["java.util"]), declarations.redefines(root, "Math", &["java.lang"]))
+        };
+        let first = (Some(vec!["List".to_owned()]), true, false);
+        assert_eq!(ask(&root), first);
+        // A second walk of the file would find nothing any more.
+        root.children = Vec::new().into();
+        assert_eq!(ask(&root), first);
     }
 }

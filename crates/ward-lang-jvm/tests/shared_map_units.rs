@@ -40,3 +40,19 @@ fn a_lock_type_imported_by_wildcard_is_one_of_the_jdk() {
     let source = include_str!("../../../testdata/rules/java/use-concurrent-hash-map/passing-wildcard.java");
     assert_eq!(Vec::<usize>::new(), lines(source));
 }
+
+#[test]
+fn each_class_body_answers_for_its_own_instance_maps() {
+    let source = "class Shared {
+    private final Map<String, String> first = new HashMap<>();
+    private final Map<String, String> second = new HashMap<>();
+    synchronized void stop() {}
+    void add(String k) { first.put(k, k); second.put(k, k); }
+}
+class Alone {
+    private final Map<String, String> third = new HashMap<>();
+    void add(String k) { third.put(k, k); }
+}
+";
+    assert_eq!(vec![2, 3], lines(source));
+}
