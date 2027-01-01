@@ -201,3 +201,113 @@ export const mark = () => {
   }
   return 'b';
 };
+
+type Look = { mode: 'a' | 'b'; kind?: 'x' | 'y' };
+interface Task { type: 'add' | 'remove' }
+
+export const literalPattern = ({ mode }: { mode: 'a' | 'b' }) => {
+  switch (mode) {
+    case 'a': return 1;
+  }
+  return 0;
+};
+
+export const aliasPattern = ({ mode }: Look) => {
+  switch (mode) {
+    case 'a': return 1;
+  }
+  return 0;
+};
+
+export function renamedPattern({ type: wanted }: Task) {
+  switch (wanted) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function defaultedPattern({ kind = 'x' }: Look) {
+  switch (kind) {
+    case 'x': return 1;
+  }
+  return 0;
+}
+
+export function optionalPattern({ kind }: Look) {
+  switch (kind) {
+    case 'x': return 1;
+    case 'y': return 2;
+  }
+  return 0;
+}
+
+export function constPattern(action: Task) {
+  const { type } = action;
+  switch (type) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function loopMember(tasks: Task[]) {
+  for (const task of tasks) {
+    switch (task.type) {
+      case 'add': return 1;
+    }
+  }
+  return 0;
+}
+
+type Act = { type: 'add' | 'remove' };
+declare function isAdd(act: Act): act is Act & { type: 'add' };
+declare function log(value: unknown): void;
+
+export function loggedObject(act: Act) {
+  log(act);
+  switch (act.type) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function loggedBesideACondition(act: Act, ready: boolean) {
+  ready && log(act);
+  if (ready) log(act);
+  switch (act.type) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function guardedAfter(act: Act) {
+  switch (act.type) {
+    case 'add': return 1;
+  }
+  if (isAdd(act)) return 2;
+  return 0;
+}
+
+export function guardedElsewhere(acts: Act[], act: Act) {
+  const added = acts.filter((act) => (isAdd(act) ? 1 : 0));
+  switch (act.type) {
+    case 'add': return added;
+  }
+  return 0;
+}
+
+export function keptSource(act: Act) {
+  const { type } = (act satisfies Act)!;
+  switch (type) {
+    case 'add': return 1;
+  }
+  return 0;
+}
+
+export function keptList(acts: Act[]) {
+  for (const each of acts!) {
+    switch (each.type) {
+      case 'add': return 1;
+    }
+  }
+  return 0;
+}

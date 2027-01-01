@@ -7,6 +7,7 @@
 
 mod domain;
 mod labels;
+mod guards;
 mod narrowing;
 
 use crate::domain::checks::TYPED_NODES;
@@ -167,7 +168,7 @@ fn may_be_narrowed(context: &Context, switch: &SyntaxNode, subject: &SyntaxNode,
         return false;
     }
     let body = narrowing_body(context, name, ancestors);
-    body.is_some_and(|body| context.narrowing.named_before(&Asked { root: context.root, view: context.view, body, switch, ancestors }, &joined(name)))
+    body.is_some_and(|body| context.narrowing.named_before(&Asked { root: context.root, view: context.view, body, switch, ancestors }, name))
 }
 
 /// The node whose earlier statements may narrow `subject`: the function around the switch that

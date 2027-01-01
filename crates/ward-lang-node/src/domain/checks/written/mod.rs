@@ -5,6 +5,7 @@
 //! unknown.
 
 mod aliases;
+mod bound;
 mod calls;
 mod class_methods;
 mod declared;
