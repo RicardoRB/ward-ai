@@ -3,6 +3,8 @@
 use super::callee::{class_body, declarations, values};
 use super::collections::type_name;
 use super::{child, has_token, operand};
+use crate::domain::types::kotlin::signatures::spells;
+use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -47,6 +49,15 @@ pub(super) fn declares_under(node: &SyntaxNode, name: &str) -> bool {
         || node.children.iter().filter(|c| c.kind != "expression").any(|c| declares_under(c, name))
 }
 
+/// The names of the variables and parameters that `node` and the nodes below it declare: those
+/// that [`declares_under`] finds.
+pub(super) fn declared_names(node: &SyntaxNode, into: &mut HashSet<String>) {
+    if matches!(node.kind.as_str(), "variableDeclaration" | "parameter") {
+        into.extend(child(node, "simpleIdentifier").map(text));
+    }
+    node.children.iter().filter(|c| c.kind != "expression").for_each(|c| declared_names(c, into));
+}
+
 /// Whether the parameters, loop variables or caught exception that `node` declares hold `name`.
 pub(super) fn binds(node: &SyntaxNode, name: &str) -> bool {
     let holds = |kinds: &[&str]| {
@@ -83,7 +94,7 @@ pub(super) enum Extension<'a> {
 
 /// The type of the receiver of an extension function or property, when `node` is one.
 pub(super) fn extension_receiver(node: &SyntaxNode) -> Extension<'_> {
-    let Some(dot) = node.children.iter().position(|c| text(c) == ".") else { return Extension::Not };
+    let Some(dot) = node.children.iter().position(|c| spells(c, ".")) else { return Extension::Not };
     node.children[..dot].last().map_or(Extension::Unread, Extension::Of)
 }
 

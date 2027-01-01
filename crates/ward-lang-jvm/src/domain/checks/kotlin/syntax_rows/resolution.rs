@@ -1,9 +1,9 @@
 //! What the name of a call without a receiver reaches: the functions, constructors and values the
 //! file declares, the members a class inherits and those of an implicit receiver.
-use super::callee::{Args, class_body, class_parameters, declarations};
+use super::callee::{Args, class_parameters};
 use super::collections::{type_name, written_type};
 use super::scopes::{
-    CLASS_LIKE, Extension, Given, binds, declarations_of_file, extension_receiver, lambda_receiver, members, supertypes,
+    CLASS_LIKE, Extension, Given, binds, extension_receiver, lambda_receiver, supertypes,
 };
 use super::visibility::{Callee, File, Lookup};
 use super::{child, operand};
@@ -43,30 +43,30 @@ impl<'a> File<'a> {
             return Some(Callee::Value);
         }
         match node.kind.as_str() {
-            "statements" => Self::among(declarations(node), call),
+            "statements" => Self::among(&self.block_table(node), call),
             "functionDeclaration" | "propertyDeclaration" => self.written_receiver(node, above, call),
             "functionLiteral" => match lambda_receiver(node, above)? {
                 Given::Expression(expression) => self.expression_receiver(expression, above, call),
                 Given::Unknown => Some(Callee::Hidden),
             },
             kind if CLASS_LIKE.contains(&kind) => self.class_level(node, call),
-            "kotlinFile" => self.file_level(node, call),
+            "kotlinFile" => self.file_level(call),
             _ => None,
         }
     }
 
     /// The imports and the top-level declarations of the file.
-    fn file_level(&self, root: &'a SyntaxNode, call: &Lookup<'_>) -> Option<Callee> {
+    fn file_level(&self, call: &Lookup<'_>) -> Option<Callee> {
         let own = |path: &str| path.rsplit_once('.').map_or("", |(package, _)| package) == self.package;
         if let Some((_, path)) = self.imports.iter().find(|(simple, path)| simple == call.name && !own(path)) {
             return Some(Callee::Imported(path.clone()));
         }
-        Self::among(declarations_of_file(root), call)
+        Self::among(&self.file_table(), call)
     }
 
     /// The members of a class or an object, and those it inherits.
     fn class_level(&self, class: &'a SyntaxNode, call: &Lookup<'_>) -> Option<Callee> {
-        if let Some(found) = Self::among(members(class), call) {
+        if let Some(found) = Self::among(&self.member_table(class), call) {
             return Some(found);
         }
         if class_parameters(class).iter().any(|p| child(p, "simpleIdentifier").is_some_and(|n| text(n) == call.name)) {
@@ -89,7 +89,9 @@ impl<'a> File<'a> {
         if !seen.insert(class.span.start_offset()) {
             return None;
         }
-        let companions = class_body(class).flat_map(declarations).filter(|d| d.kind == "companionObject");
+        // the companions of a class are among its own declarations
+        let table = self.member_table(class);
+        let companions = table.companions.iter().copied();
         let mut outside = Vec::new();
         for holder in std::iter::once(class).chain(companions) {
             for supertype in supertypes(holder) {
@@ -98,7 +100,7 @@ impl<'a> File<'a> {
                     continue;
                 };
                 for declared in found {
-                    let level = Self::among(members(declared), call).or_else(|| self.inherited(declared, call, seen));
+                    let level = Self::among(&self.member_table(declared), call).or_else(|| self.inherited(declared, call, seen));
                     if level.is_some() {
                         return level;
                     }

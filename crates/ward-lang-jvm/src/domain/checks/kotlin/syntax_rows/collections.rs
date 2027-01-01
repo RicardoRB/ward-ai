@@ -250,7 +250,7 @@ fn by_facts(file: &File<'_>, call: &SyntaxNode, callee: &str, args: &Args, max: 
 
 /// The number of arguments that the call `postfix` passes without the names it could give them,
 /// when it is more than `max` and the callee is known.
-fn unnamed_of(file: &File<'_>, postfix: &SyntaxNode, ancestors: &[&SyntaxNode], max: usize) -> Option<(Span, usize)> {
+fn unnamed_of<'a>(file: &File<'a>, postfix: &SyntaxNode, ancestors: &[&'a SyntaxNode], max: usize) -> Option<(Span, usize)> {
     let [head, operation, ..] = postfix.children.as_slice() else { return None };
     let name = operand(head);
     let suffix = child(operation, "callSuffix")?;

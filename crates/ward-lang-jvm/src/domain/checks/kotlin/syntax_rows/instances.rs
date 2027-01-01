@@ -56,7 +56,7 @@ impl<'a> File<'a> {
         if value.kind != "simpleIdentifier" {
             return None;
         }
-        let (found, depth) = variable(value, ancestors);
+        let (found, depth) = variable(self, value, ancestors);
         let declared_in = &ancestors[..depth];
         match found {
             Variable::Typed(ty) => self.class_named(&simple_type(ty)?, declared_in),

@@ -2,7 +2,8 @@
 //! factory named after what it gives, a composable function and a test.
 use super::child;
 use crate::domain::checks::kotlin::support::{children_of, is_comment, text_of, tokens};
-use std::collections::BTreeSet;
+use std::cell::OnceCell;
+use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -33,24 +34,39 @@ pub(super) fn is_test(function: &SyntaxNode) -> bool {
     is_annotated(function, &TEST_ANNOTATIONS)
 }
 
+/// The classes and objects of a file by what they name among their supertypes, read once for a run
+/// of a rule and only when a name asks.
+#[derive(Default)]
+pub(super) struct Subtypes<'a> {
+    by_word: OnceCell<HashMap<&'a str, Vec<String>>>,
+}
+
+impl<'a> Subtypes<'a> {
+    fn of(&self, root: &'a SyntaxNode, supertype: &str) -> BTreeSet<String> {
+        let all = self.by_word.get_or_init(|| by_supertype(root));
+        all.get(supertype).into_iter().flatten().cloned().collect()
+    }
+}
+
 /// A factory gives the type or object of its name, or a type that the file declares as one of that
 /// name. A composable function is named like a type by the convention of Compose.
-pub(super) fn is_factory(root: &SyntaxNode, function: &SyntaxNode, name: &str) -> bool {
-    let mut targets = subtypes(root, name);
+pub(super) fn is_factory<'a>(subtypes: &Subtypes<'a>, root: &'a SyntaxNode, function: &SyntaxNode, name: &str) -> bool {
+    let mut targets = subtypes.of(root, name);
     targets.insert(name.to_owned());
     returns_one(function, &targets) || gives_one(function, name, &targets) || is_annotated(function, &["Composable"])
 }
 
-/// The classes and objects of the file that name `supertype` among their supertypes.
-fn subtypes(root: &SyntaxNode, supertype: &str) -> BTreeSet<String> {
-    visits(root, &|kind| DECLARED_TYPES.contains(&kind))
-        .into_iter()
-        .filter(|visit| {
-            let specifiers = child(visit.node, "delegationSpecifiers");
-            specifiers.is_some_and(|list| tokens(list).iter().any(|token| text_of(token) == supertype))
-        })
-        .filter_map(|visit| child(visit.node, "simpleIdentifier").map(text))
-        .collect()
+/// For each word of the supertypes of a class or object, the names of those that write it.
+fn by_supertype(root: &SyntaxNode) -> HashMap<&str, Vec<String>> {
+    let mut found: HashMap<&str, Vec<String>> = HashMap::new();
+    for visit in visits(root, &|kind| DECLARED_TYPES.contains(&kind)) {
+        let Some(name) = child(visit.node, "simpleIdentifier").map(text) else { continue };
+        let specifiers = child(visit.node, "delegationSpecifiers");
+        for token in specifiers.map(tokens).unwrap_or_default() {
+            found.entry(text_of(token)).or_default().push(name.clone());
+        }
+    }
+    found
 }
 
 /// Whether the declared result type, without arguments or nullability, is a target.
@@ -103,4 +119,38 @@ fn starts_a_call(rest: &[&str]) -> bool {
         depth += opened - closed;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Subtypes;
+    use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+    fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        node.children = children.into();
+        node
+    }
+
+    fn token(text: &str) -> SyntaxNode {
+        let mut token = node("Identifier", Vec::new());
+        token.fields.insert("text", text.to_owned());
+        token
+    }
+
+    fn class(name: &str, supertype: &str) -> SyntaxNode {
+        let name = node("simpleIdentifier", vec![token(name)]);
+        node("classDeclaration", vec![name, node("delegationSpecifiers", vec![token(supertype)])])
+    }
+
+    #[test]
+    fn the_classes_of_a_file_are_walked_once_for_the_names_that_ask() {
+        let root = node("kotlinFile", vec![class("A", "Base"), class("B", "Other"), class("C", "Base")]);
+        let empty = node("kotlinFile", Vec::new());
+        let subtypes = Subtypes::default();
+        assert_eq!(subtypes.of(&root, "Base").into_iter().collect::<Vec<_>>(), ["A", "C"]);
+        // what was read stands: no second walk
+        assert_eq!(subtypes.of(&empty, "Other").into_iter().collect::<Vec<_>>(), ["B"]);
+        assert!(subtypes.of(&root, "A").is_empty());
+    }
 }

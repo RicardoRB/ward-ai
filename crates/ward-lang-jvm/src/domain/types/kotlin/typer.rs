@@ -4,6 +4,7 @@
 //! unknown. Only the bodies of classes are walked.
 use super::model::UnitModel;
 use super::names;
+use super::signatures::spells;
 use super::nullness::{self, State};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::syntax::{child, children, text};
@@ -53,7 +54,7 @@ impl KotlinTyper {
     }
 
     fn note_receiver(&mut self, declaration: &SyntaxNode) {
-        let Some(dot) = declaration.children.iter().position(|part| text(part) == ".") else { return };
+        let Some(dot) = declaration.children.iter().position(|part| spells(part, ".")) else { return };
         let Some(user) = declaration.children[..dot].last().and_then(names::user_type) else { return };
         if let Some(ty @ JType::Class { .. }) = self.written(user) {
             self.typer.record(user, &Typed::of(ty));

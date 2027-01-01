@@ -1,8 +1,9 @@
 //! What a name used as a value stands for: the nearest declaration of it that the code sees, and
 //! what that declaration says of its type.
-use super::callee::{class_parameters, declarations};
+use super::callee::class_parameters;
+use super::visibility::File;
 use super::scopes::{
-    CLASS_LIKE, Extension, declarations_of_file, extension_receiver, lambda_receiver, members, supertypes,
+    CLASS_LIKE, Extension, extension_receiver, lambda_receiver, supertypes,
 };
 use super::{child, has_token};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -30,12 +31,12 @@ struct Use<'n> {
 
 /// What `used`, a `simpleIdentifier` inside `ancestors`, stands for, and how many of the
 /// `ancestors` surround its declaration.
-pub(super) fn variable<'a>(used: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> (Variable<'a>, usize) {
+pub(super) fn variable<'a>(file: &File<'a>, used: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> (Variable<'a>, usize) {
     let name = text(used);
     let used = Use { name: &name, at: used.span.start_offset() };
     for (depth, node) in ancestors.iter().enumerate().rev() {
         let in_function = ancestors[depth..].iter().any(|a| a.kind == "functionDeclaration");
-        if let Some(found) = in_scope(node, used, in_function) {
+        if let Some(found) = in_scope(file, node, used, in_function) {
             // A member of an implicit receiver wins over a property of a class or of the file.
             let property = node.kind == "kotlinFile" || CLASS_LIKE.contains(&node.kind.as_str());
             let hidden = property && implicit_receiver_below(ancestors, depth + 1);
@@ -56,7 +57,7 @@ fn implicit_receiver_below(ancestors: &[&SyntaxNode], depth: usize) -> bool {
 }
 
 /// What one enclosing node declares under the name, if anything.
-fn in_scope<'a>(node: &'a SyntaxNode, used: Use<'_>, in_function: bool) -> Option<Variable<'a>> {
+fn in_scope<'a>(file: &File<'a>, node: &'a SyntaxNode, used: Use<'_>, in_function: bool) -> Option<Variable<'a>> {
     match node.kind.as_str() {
         "functionDeclaration" | "secondaryConstructor" => parameter(node, &["functionValueParameters"], used),
         "functionLiteral" => parameter(node, &["lambdaParameters"], used),
@@ -64,12 +65,15 @@ fn in_scope<'a>(node: &'a SyntaxNode, used: Use<'_>, in_function: bool) -> Optio
         "catchBlock" => caught(node, used),
         "setter" => sets(node, used).then_some(Variable::Unread),
         "whenExpression" => subject_declares(node, used).then_some(Variable::Unread),
-        "statements" => declarations(node)
+        "statements" => file
+            .block_table(node)
+            .properties(used.name)
+            .iter()
+            .rev()
             .filter(|declaration| declaration.span.end_offset() <= used.at)
-            .filter_map(|declaration| property(declaration, used))
-            .last(),
-        "kotlinFile" => declarations_of_file(node).find_map(|declaration| property(declaration, used)),
-        kind if CLASS_LIKE.contains(&kind) => in_class(node, used, in_function),
+            .find_map(|declaration| property(declaration, used)),
+        "kotlinFile" => file.file_table().properties(used.name).iter().find_map(|declaration| property(declaration, used)),
+        kind if CLASS_LIKE.contains(&kind) => in_class(file, node, used, in_function),
         _ => None,
     }
 }
@@ -117,13 +121,15 @@ fn subject_declares(when: &SyntaxNode, used: Use<'_>) -> bool {
 
 /// The constructor parameter or property of a class that has the name. A supertype may declare a
 /// name that the class does not.
-fn in_class<'a>(class: &'a SyntaxNode, used: Use<'_>, in_function: bool) -> Option<Variable<'a>> {
+fn in_class<'a>(file: &File<'a>, class: &'a SyntaxNode, used: Use<'_>, in_function: bool) -> Option<Variable<'a>> {
     if let Some(holder) = class_parameters(class).into_iter().find_map(|p| holder_of(p, used)) {
         // A plain constructor parameter is not seen inside the functions of the class.
         let seen = !in_function || has_token(holder, "val") || has_token(holder, "var");
         return Some(if seen { typed(holder) } else { Variable::Unread });
     }
-    members(class)
+    file.member_table(class)
+        .properties(used.name)
+        .iter()
         .find_map(|declaration| property(declaration, used))
         .or_else(|| (!supertypes(class).is_empty()).then_some(Variable::Unread))
 }
