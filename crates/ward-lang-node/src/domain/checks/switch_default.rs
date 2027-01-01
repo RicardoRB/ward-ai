@@ -14,9 +14,10 @@ use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
 use crate::domain::checks::written::syntax::{child, joined, unwrap};
 use domain::{Domain, Types};
-use narrowing::Narrowing;
+use narrowing::{Asked, Narrowing};
 use std::cell::OnceCell;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::scope::ScopeKind;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
@@ -165,6 +166,28 @@ fn may_be_narrowed(context: &Context, switch: &SyntaxNode, subject: &SyntaxNode,
     if !written && !member {
         return false;
     }
-    let body = ancestors.iter().rev().find(|node| BODIES.contains(&node.kind.as_str())).or_else(|| ancestors.first());
-    body.is_some_and(|body| context.narrowing.named_before(context.root, body, &joined(name), switch.span.start_offset()))
+    let body = narrowing_body(context, name, ancestors);
+    body.is_some_and(|body| context.narrowing.named_before(&Asked { root: context.root, view: context.view, body, switch, ancestors }, &joined(name)))
+}
+
+/// The node whose earlier statements may narrow `subject`: the function around the switch that
+/// declares its first name, so that an arrow function reads its own statements and an inner
+/// function reads those of the function whose name it compares. A name that no function around
+/// declares, such as `this` or one of the module, reads the nearest of [`BODIES`], else the file.
+fn narrowing_body<'a>(context: &Context, subject: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
+    let declaring = declaring_function(context, subject)
+        .and_then(|function| ancestors.iter().rev().find(|node| node.span.start_offset() <= function.start_offset() && function.end_offset() <= node.span.end_offset()));
+    declaring.or_else(|| ancestors.iter().rev().find(|node| BODIES.contains(&node.kind.as_str()))).or_else(|| ancestors.first()).copied()
+}
+
+/// Where the function that declares the first name of `subject` is, none for a name of the module
+/// and for one the file does not declare.
+fn declaring_function(context: &Context, subject: &SyntaxNode) -> Option<Span> {
+    let binding = context.written().binding(subject)?;
+    let scopes = context.view?.scopes().scopes();
+    let mut scope = scopes.get(binding.scope)?;
+    while !matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda) {
+        scope = scopes.get(scope.parent?)?;
+    }
+    Some(scope.span)
 }
