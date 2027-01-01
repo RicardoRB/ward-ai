@@ -26,8 +26,9 @@ digest() {
   [ -f "$checksums/$1.sha256" ] || fail "missing $checksums/$1.sha256"
   line=$(tr -d '\r' < "$checksums/$1.sha256")
   hash=${line%% *}
+  # Every digit by name: in the shell of macOS the range a-f holds capital letters too.
   case "$hash" in
-    *[!0-9a-f]*) fail "$1.sha256 holds no sha-256 in lowercase hex digits" ;;
+    *[!0123456789abcdef]*) fail "$1.sha256 holds no sha-256 in lowercase hex digits" ;;
   esac
   [ "${#hash}" -eq 64 ] || fail "$1.sha256 holds no sha-256 in lowercase hex digits"
   [ "$line" = "$hash  $1" ] || fail "$1.sha256 is not the checksum of $1"
