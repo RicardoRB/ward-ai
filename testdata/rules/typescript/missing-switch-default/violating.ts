@@ -147,3 +147,57 @@ export const local = (load: () => Verb): number => {
   }
   return 0;
 };
+
+type Tone = 'info' | 'warning';
+
+export function badge(tone: Tone) {
+  function color() {
+    switch (tone) {
+      case 'info': return 'a';
+    }
+    return 'b';
+  }
+  function icon() {
+    switch (tone) {
+      case 'info': return 'a';
+    }
+    return 'b';
+  }
+  return [color(), icon()];
+}
+
+export class Badge {
+  private tone: Tone = 'info';
+
+  render() {
+    const color = () => {
+      switch (this.tone) {
+        case 'info': return 'a';
+      }
+      return 'b';
+    };
+    const icon = () => {
+      switch (this.tone) {
+        case 'info': return 'a';
+      }
+      return 'b';
+    };
+    return [color(), icon()];
+  }
+}
+
+const shown: Tone = 'info';
+
+export const shade = () => {
+  switch (shown) {
+    case 'info': return 'a';
+  }
+  return 'b';
+};
+
+export const mark = () => {
+  switch (shown) {
+    case 'info': return 'a';
+  }
+  return 'b';
+};

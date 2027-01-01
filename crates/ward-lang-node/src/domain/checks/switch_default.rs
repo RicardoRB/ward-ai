@@ -14,7 +14,7 @@ use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
 use crate::domain::checks::written::syntax::{child, joined, unwrap};
 use domain::{Domain, Types};
-use narrowing::Narrowing;
+use narrowing::{Asked, Narrowing};
 use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::ScopeKind;
@@ -167,7 +167,7 @@ fn may_be_narrowed(context: &Context, switch: &SyntaxNode, subject: &SyntaxNode,
         return false;
     }
     let body = narrowing_body(context, name, ancestors);
-    body.is_some_and(|body| context.narrowing.named_before(context.root, body, &joined(name), switch.span.start_offset()))
+    body.is_some_and(|body| context.narrowing.named_before(&Asked { root: context.root, view: context.view, body, switch, ancestors }, &joined(name)))
 }
 
 /// The node whose earlier statements may narrow `subject`: the function around the switch that

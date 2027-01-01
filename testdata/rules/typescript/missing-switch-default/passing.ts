@@ -218,3 +218,28 @@ export class Machine {
     return next() ?? 0;
   }
 }
+
+export function narrowedByDeclaration(mode: Mode) {
+  if (mode === 'idle') return 2;
+  function run() {
+    switch (mode) {
+      case 'on': return 1;
+      case 'off': return 0;
+    }
+  }
+  return run();
+}
+
+export class Lamp {
+  private state: Mode = 'on';
+
+  run(items: number[]) {
+    if (this.state === 'idle') return [];
+    return items.map(() => {
+      switch (this.state) {
+        case 'on': return 1;
+        case 'off': return 0;
+      }
+    });
+  }
+}
