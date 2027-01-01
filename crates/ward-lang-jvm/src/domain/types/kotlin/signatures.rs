@@ -7,7 +7,7 @@ use crate::domain::types::syntax::{child, children, has_token, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
-use ward_analysis_engine::domain::check::{leaf_text, leaves};
+use ward_analysis_engine::domain::check::{first_leaf, leaf_text, leaves};
 
 fn name_of(declaration: &SyntaxNode) -> String {
     child(declaration, "identifier").or_else(|| child(declaration, "simpleIdentifier")).map(text).unwrap_or_default()
@@ -77,9 +77,26 @@ pub(in crate::domain::types) fn declared_callables(tree: &SyntaxNode) -> Vec<Dec
     found
 }
 
+/// Whether the tokens of `node` join to `word`, as `text(node) == word` asks, without reading more
+/// of a large node than it takes to tell.
+pub(crate) fn spells(node: &SyntaxNode, word: &str) -> bool {
+    after(node, word) == Some("")
+}
+
+/// What is left of `word` after the tokens of `node`, or `None` once they differ from it.
+fn after<'w>(node: &SyntaxNode, word: &'w str) -> Option<&'w str> {
+    if node.children.is_empty() {
+        return match first_leaf(node) {
+            Some(leaf) => word.strip_prefix(leaf_text(leaf)),
+            None => Some(word),
+        };
+    }
+    node.children.iter().try_fold(word, |rest, child| after(child, rest))
+}
+
 /// Whether the function is written with a receiver type.
 fn is_extension(function: &SyntaxNode) -> bool {
-    function.children.iter().any(|part| text(part) == ".")
+    function.children.iter().any(|part| spells(part, "."))
 }
 
 fn top_level(node: &SyntaxNode, package: &str, found: &mut Vec<DeclaredCallable>) {
@@ -132,5 +149,44 @@ fn body_members(node: &SyntaxNode, holder: &str, secondary: &mut usize, found: &
             "classDeclaration" | "objectDeclaration" | "companionObject" | "propertyDeclaration" => {}
             _ => body_members(part, holder, secondary, found),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::spells;
+    use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+    use ward_analysis_engine::domain::check::text;
+
+    fn node(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind.to_owned(), Span::new(1, 1, 1, 1, 0, 1).expect("span"));
+        node.children = children.into();
+        node
+    }
+
+    fn token(kind: &str, text: &str) -> SyntaxNode {
+        let mut token = node(kind, Vec::new());
+        token.fields.insert("text", text.to_owned());
+        token
+    }
+
+    #[test]
+    fn a_node_spells_a_word_when_its_tokens_join_to_it() {
+        let dot = || token("'.'", ".");
+        let nodes = [
+            dot(),
+            node("wrapper", vec![node("wrapper", vec![dot()])]),
+            node("spaced", vec![token("comment", "/* . */"), node("empty", Vec::new()), dot()]),
+            node("body", vec![dot(), token("Identifier", "a")]),
+            node("other", vec![token("Identifier", "a"), dot()]),
+            node("empty", Vec::new()),
+        ];
+        for tree in &nodes {
+            for word in [".", "..", "a.", ""] {
+                assert_eq!(spells(tree, word), text(tree) == word, "{} {word}", tree.kind);
+            }
+        }
+        assert!(spells(&nodes[2], "."));
+        assert!(!spells(&nodes[3], "."));
     }
 }
