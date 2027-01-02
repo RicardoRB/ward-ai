@@ -44,13 +44,28 @@ pub struct Side<'a> {
 }
 
 /// Why a pass gave no result.
-enum Failure {
+pub(super) enum Failure {
     /// The binary rejected its configuration.
     Refused(String),
     Broken(String),
 }
 
+impl Failure {
+    pub(super) fn message(&self) -> &str {
+        match self {
+            Failure::Refused(message) | Failure::Broken(message) => message,
+        }
+    }
+}
+
 impl Side<'_> {
+    /// One pass on its own, with what it reports.
+    pub(super) fn try_pass(&self, pass: &Pass, number: usize) -> Result<Results, Failure> {
+        let mut results = Results::default();
+        self.check(pass, number, &mut results)?;
+        Ok(results)
+    }
+
     /// Runs every pass. A base binary that refuses the options of a rule (an option the change
     /// adds) is run without that rule, which is then named in `refused`.
     pub fn run(&self, plan: &[Pass], refused: &mut Vec<String>) -> Result<Results, String> {

@@ -84,7 +84,9 @@ fn git(repository: &Path, args: &[&str]) {
 #[test]
 fn no_two_source_directories_build_into_one_target_directory() {
     let scratch = Path::new(env!("CARGO_TARGET_TMPDIR")).join("findings-targets");
-    let _ = fs::remove_dir_all(&scratch);
+    if scratch.exists() {
+        fs::remove_dir_all(&scratch).expect("clean");
+    }
     let repository = scratch.join("repository");
     fs::create_dir_all(&repository).expect("repository");
     git(&repository, &["init", "--quiet"]);

@@ -61,13 +61,14 @@ fn stem(path: &Path) -> &str {
 }
 
 /// The path the case `case` of the folder `rule` must stand at, when it matters.
-fn wanted(rule: &Path, case: &Path, android: bool) -> Option<PathBuf> {
+pub(super) fn wanted(rule: &Path, case: &Path, android: bool) -> Option<PathBuf> {
     let stem = stem(case);
     let (kind, variant) = stem.split_once('-').unwrap_or((stem, ""));
     let suffix = if variant.is_empty() { String::new() } else { format!("-{variant}") };
     let named = [
         format!("filename-{kind}{suffix}.txt"),
         format!("filename{suffix}.txt"),
+        format!("path-{kind}{suffix}.txt"),
         format!("path{suffix}.txt"),
         "filename.txt".to_owned(),
         "path.txt".to_owned(),

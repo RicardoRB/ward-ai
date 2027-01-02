@@ -156,6 +156,11 @@ if [ -n "$source" ]; then
 fi
 
 echo "base $base_sha, change ${head_sha:-the working copy}, sources ${source:-of the change}; ready after $(($(date +%s) - started)) s" >&2
+# The Rust fixture cases are checked outside the repository, with its toolchain all the same.
+if command -v rustup >/dev/null 2>&1; then
+  RUSTUP_TOOLCHAIN=$(cd "$root" && rustup show active-toolchain | cut -d' ' -f1)
+  export RUSTUP_TOOLCHAIN
+fi
 status=0
 for language in $languages; do
   "$parity" findings --reference "$base_binary" --candidate "$head_binary" --language "$language" \

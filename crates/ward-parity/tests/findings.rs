@@ -26,6 +26,8 @@ const STAND_IN: &str = r#"#!/bin/sh
 here=$(dirname "$0")
 if [ "$1" = rules ]; then cat "$0.rules"; exit 0; fi
 if [ -f "$0.crash" ]; then echo 'thread panicked' >&2; exit 101; fi
+# The project of a fixture case selects its one rule in ward-rules.toml.
+if [ -f ward-rules.toml ]; then echo "event=ward-gate rules=1 at_ms=1" >&2; cat "$0.case"; exit 1; fi
 ran=$(grep -o 'ward:java/[a-z-]*' ward.toml | wc -l | tr -d ' ')
 [ -f "$0.ran" ] && ran=$(cat "$0.ran")
 echo "[FINE] event=ward-gate rules=$ran at_ms=1" >&2
@@ -73,6 +75,7 @@ impl Fixture {
             fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("executable");
             fixture.rules(side, &RULES);
             fixture.reports(side, &BEFORE);
+            fixture.case_reports(side, &[]);
         }
         fixture
     }
@@ -98,6 +101,20 @@ impl Fixture {
 
     fn reports(&self, side: &str, findings: &[&str]) {
         self.report(side, findings, "", "[]");
+    }
+
+    /// What a stand-in reports for the project of a fixture case.
+    fn case_reports(&self, side: &str, findings: &[&str]) {
+        let tree = self.root.join(format!("{side}.report"));
+        if tree.is_file() {
+            fs::rename(&tree, self.root.join(format!("{side}.kept"))).expect("keep");
+        }
+        self.report(side, findings, "", "[]");
+        let report = self.root.join(format!("{side}.report"));
+        fs::rename(report, self.root.join(format!("{side}.case"))).expect("the case report");
+        if self.root.join(format!("{side}.kept")).is_file() {
+            fs::rename(self.root.join(format!("{side}.kept")), self.root.join(format!("{side}.report"))).expect("restore");
+        }
     }
 
     fn report(&self, side: &str, findings: &[&str], errors: &str, skipped: &str) {
@@ -318,4 +335,32 @@ fn a_binary_that_does_not_run_every_rule_it_bundles_fails() {
     let fixture = Fixture::new();
     fixture.write("head.ran", "2");
     assert!(fixture.fails().contains("rules per check"));
+}
+
+/// Neither stand-in finds `naming` on the tree, which has its fixture folder.
+fn naming_only_on_its_fixture_case(fixture: &Fixture) {
+    fixture.write("repo/testdata/rules/java/naming/violating.java", "class a {}\n");
+    fixture.write("repo/testdata/rules/java/naming/expected.txt", "1:1\n");
+    for side in ["base", "head"] {
+        fixture.reports(side, &BEFORE[1..]);
+    }
+}
+
+#[test]
+fn a_rule_with_no_finding_on_the_tree_is_compared_on_its_fixture_case() {
+    let fixture = Fixture::new();
+    naming_only_on_its_fixture_case(&fixture);
+    fixture.case_reports("base", &["ward:java/naming violating.java 1 1 high"]);
+    let text = fixture.fails();
+    assert!(text.contains("ward:java/naming: +0 -1 [NOT NAMED]\n  - testdata/rules/java/naming/violating/violating.java:1:1 high error"), "{text}");
+    assert!(text.contains("0 rules report nothing on either side"), "{text}");
+}
+
+#[test]
+fn the_rules_that_still_report_nothing_are_counted_with_why() {
+    let fixture = Fixture::new();
+    naming_only_on_its_fixture_case(&fixture);
+    let text = fixture.passes();
+    assert!(text.contains("1 rules report nothing on either side"), "{text}");
+    assert!(text.contains("  1: their fixtures expect findings that neither binary reports from the command line: ward:java/naming"), "{text}");
 }

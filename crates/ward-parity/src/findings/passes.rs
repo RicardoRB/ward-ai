@@ -62,6 +62,11 @@ pub(super) fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
 }
 
+/// One check of one gate, with nothing else.
+pub(super) fn one_gate(directory: &Path, name: &str, kind: &str, extra: &str) -> Pass {
+    Pass::new(directory, config(&gate(name, kind, extra)))
+}
+
 fn gate(name: &str, kind: &str, extra: &str) -> String {
     format!("[checks.{name}]\nuses = \"{kind}\"\n{extra}")
 }

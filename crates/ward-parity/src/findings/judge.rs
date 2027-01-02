@@ -10,6 +10,8 @@ pub struct Outcome {
     pub base: Results,
     pub head: Results,
     pub refused: Vec<String>,
+    /// The rules that report nothing on either side, by why.
+    pub silent: super::cases::Silent,
 }
 
 /// How one rule differs.

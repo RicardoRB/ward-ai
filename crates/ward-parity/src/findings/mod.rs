@@ -3,6 +3,7 @@
 //! compared.
 
 mod allow;
+mod cases;
 mod catalog;
 mod judge;
 mod passes;
@@ -11,7 +12,7 @@ mod side;
 mod tree;
 
 use crate::run::{Scratch, say};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -75,21 +76,32 @@ fn compare(
     shard: &catalog::Shard,
     scratch: &Path,
 ) -> Result<judge::Outcome, String> {
-    let one = |label: &'static str, binary: &Path, rules: &BTreeSet<String>| {
+    let prepared = |label: &str| -> Result<PathBuf, String> {
         let work = scratch.join(label);
-        let tree = work.join("tree");
-        tree::prepare(&request.source, &tree)?;
-        let side = side::Side { label, binary, rules, tree: &tree, work: &work };
-        let plan = passes::plan(&side, &shard.name)?;
+        tree::prepare(&request.source, &work.join("tree"))?;
+        Ok(work)
+    };
+    let (base_work, head_work) = (prepared("base")?, prepared("head")?);
+    let (base_tree, head_tree) = (base_work.join("tree"), head_work.join("tree"));
+    let base = side::Side { label: "base", binary: &request.base, rules: &shard.base, tree: &base_tree, work: &base_work };
+    let head = side::Side { label: "head", binary: &request.head, rules: &shard.head, tree: &head_tree, work: &head_work };
+    let mut outcome = over_the_tree(&shard.name, &base, &head)?;
+    cases::cover(&shard.name, &base, &head, &mut outcome)?;
+    Ok(outcome)
+}
+
+fn over_the_tree(shard: &str, base: &side::Side, head: &side::Side) -> Result<judge::Outcome, String> {
+    let one = |side: &side::Side| {
+        let plan = passes::plan(side, shard)?;
         let mut refused = Vec::new();
         side.run(&plan, &mut refused).map(|results| (results, refused))
     };
     let (base, head) = thread::scope(|scope| {
-        let base = scope.spawn(|| one("base", &request.base, &shard.base));
-        let head = one("head", &request.head, &shard.head);
+        let base = scope.spawn(|| one(base));
+        let head = one(head);
         let base = base.join().unwrap_or_else(|_| Err("the base run panicked".to_owned()));
         (base, head)
     });
     let ((base, refused), (head, _)) = (base?, head?);
-    Ok(judge::Outcome { base, head, refused })
+    Ok(judge::Outcome { base, head, refused, silent: std::collections::BTreeMap::new() })
 }

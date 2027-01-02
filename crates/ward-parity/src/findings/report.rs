@@ -64,21 +64,21 @@ fn rule(rule: &str, change: &RuleChange, verdict: &Verdict, out: &mut dyn Write)
     }
 }
 
+/// The rules that a loss could not show in, counted even when there is none.
+fn silent(outcome: &Outcome, out: &mut dyn Write) {
+    let count: usize = outcome.silent.values().map(Vec::len).sum();
+    say!(
+        out,
+        "{count} rules report nothing on either side, on the tree and on their fixture cases: a loss in them cannot show, a gain would."
+    );
+    for (why, rules) in &outcome.silent {
+        say!(out, "  {}: {why}: {}", rules.len(), rules.join(", "));
+    }
+}
+
 /// What the comparison of this shard cannot see.
 fn limits(shard: &Shard, outcome: &Outcome, out: &mut dyn Write) {
-    let silent = shard
-        .head
-        .iter()
-        .filter(|id| {
-            !outcome.base.findings.contains_key(*id) && !outcome.head.findings.contains_key(*id)
-        })
-        .count();
-    if silent > 0 {
-        say!(
-            out,
-            "{silent} rules have no finding on either side: a loss in them cannot show, a gain would."
-        );
-    }
+    silent(outcome, out);
     if shard.name == "build" {
         say!(out, "Not compared, they run a build tool: {}", NOT_COMPARED.join(", "));
     }

@@ -58,8 +58,8 @@ jobs:
           languages=$(sh crates/ward-parity/findings.sh affected <changed.txt | jq -Rsc 'split("\n") | map(select(. != ""))')
           echo "base=$base" >>"$GITHUB_OUTPUT"
           echo "languages=$languages" >>"$GITHUB_OUTPUT"
-          # Rust takes far longer than any other language, so its rules run in four parts.
-          jobs=$(echo "$languages" | jq -c '[.[] | if . == "rust" then (1, 2, 3, 4) as $k | {language: ., part: "\($k)/4", name: "rust \($k) of 4"} else {language: ., part: "1/1", name: .} end]')
+          # Rust takes far longer than any other language, so its rules run in three parts.
+          jobs=$(echo "$languages" | jq -c '[.[] | if . == "rust" then (1, 2, 3) as $k | {language: ., part: "\($k)/3", name: "rust \($k) of 3"} else {language: ., part: "1/1", name: .} end]')
           echo "jobs=$jobs" >>"$GITHUB_OUTPUT"
           if [ "$languages" = "[]" ]; then sides="[]"; else sides='["base","head"]'; fi
           echo "sides=$sides" >>"$GITHUB_OUTPUT"
@@ -157,6 +157,11 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           chmod +x "$RUNNER_TEMP"/base/ward "$RUNNER_TEMP"/head/ward "$RUNNER_TEMP"/head/ward-parity
+          # The Rust fixture cases are checked outside the repository, with its toolchain all the same.
+          if [ "$LANGUAGE" = rust ]; then
+            RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)
+            export RUSTUP_TOOLCHAIN
+          fi
           status=0
           "$RUNNER_TEMP"/head/ward-parity findings --reference "$RUNNER_TEMP"/base/ward \
             --candidate "$RUNNER_TEMP"/head/ward --language "$LANGUAGE" --part "$PART" \
