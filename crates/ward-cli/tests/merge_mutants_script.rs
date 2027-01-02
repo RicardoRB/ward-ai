@@ -46,5 +46,13 @@ fn the_shards_merge_and_a_diff_run_keeps_only_the_equivalent_entries_it_can_matc
     fs::write(root.join("mutants-equivalent.txt"), list).expect("list");
     merge(&root, "true");
     assert_eq!(fs::read_to_string(root.join("mutants-equivalent.txt")).expect("full"), list, "a full run keeps every entry");
+
+    shard(&root, 9, &[("w", "w.rs:1:1: v", "CaughtMutant")]);
+    let weighted = root.join("mutants-shard-9/outcomes.json");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/scripts/merge-mutants.sh");
+    let status = Command::new("sh").arg(script).current_dir(&root).env("MUTANTS_OUTCOMES", &weighted).status().expect("sh");
+    assert!(status.success());
+    let merged: serde_json::Value = serde_json::from_str(&fs::read_to_string(root.join("mutants.out/outcomes.json")).expect("merged")).expect("json");
+    assert_eq!(merged["outcomes"].as_array().map(Vec::len), Some(1), "only the named file is read");
     ward_analysis_api::domain::best_effort::best_effort("temp-dir-removal-failed", fs::remove_dir_all(root));
 }
