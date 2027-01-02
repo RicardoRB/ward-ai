@@ -10,13 +10,17 @@ on:
       base:
         description: 'Commit or branch to compare with'
         required: true
+  # A push to main or a release branch only fills the caches that the pull requests into it read: the
+  # binary of that commit and the compiled dependencies. The own branch trigger is temporary.
   push:
-    branches: [w142-1422-findings]
+    branches: [main, '[0-9]*.[0-9]*.[0-9]*', w142-1422-findings]
 
 concurrency:
   group: findings-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Arm runners: their four vCPUs are cores, which builds and analyses much faster than the x64 runners,
+# and the findings do not depend on the architecture.
 permissions:
   contents: read
 
@@ -56,7 +60,7 @@ jobs:
     strategy:
       matrix:
         side: [base, head]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     env:
       # Both sides build under one target directory name, so one cache of compiled dependencies fits both.
@@ -76,7 +80,7 @@ jobs:
         id: binary
         with:
           path: out/ward
-          key: findings-ward-${{ runner.os }}-${{ steps.key.outputs.tree }}
+          key: findings-ward-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.tree }}
       - name: Toolchain from rust-toolchain.toml
         if: steps.binary.outputs.cache-hit != 'true' || matrix.side == 'head'
         run: rustup show active-toolchain || rustup toolchain install
@@ -87,7 +91,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/findings/target-ci
-          key: findings-deps-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: findings-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Build ward
         if: steps.binary.outputs.cache-hit != 'true'
         run: mkdir -p out && sh crates/ward-parity/findings.sh build "$REVISION" out/ward
@@ -108,7 +112,7 @@ jobs:
       fail-fast: false
       matrix:
         language: ${{ fromJSON(needs.plan.outputs.languages) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
