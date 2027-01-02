@@ -10,23 +10,9 @@ mod text;
 mod type_syntax;
 mod typed;
 
-pub use assertions::{ExtraNonNullAssertionCheck, NonNullOptionalChainCheck, PreferAsConstCheck};
-pub use comments::{BanTsCommentCheck, EmptySourceCheck, TripleSlashReferenceCheck};
-pub use constituents::{DuplicateConstituentsCheck, RedundantConstituentsCheck};
-pub use declarations::{
-    DeclarationMergingCheck, DuplicateEnumValuesCheck, MisusedNewCheck, NoExplicitAnyCheck,
-    NoNamespaceCheck, ThisAliasCheck,
-};
-pub use type_syntax::{
-    MisleadingReturnTypeCheck, PromiseFunctionAsyncCheck, ReadonlyParameterTypesCheck,
-    UnnecessaryTypeArgumentsCheck, UnnecessaryTypeParametersCheck,
-};
-pub use typed::{
-    ConfusingVoidCheck, EnumAssignmentCheck, NonNullableAssertionStyleCheck, ReturnAwaitCheck,
-    StrictBooleanCheck, StrictVoidReturnCheck, SwitchExhaustivenessCheck, UnnecessaryConditionCheck,
-    UnsafeTypeAssertionCheck, UseDisposablesCheck,
-    AwaitThenableCheck, BaseToStringCheck, BooleanLiteralCompareCheck, EnumComparisonCheck, FloatingPromiseCheck,
-    MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
-    RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, Typed, TypedFind,
-    UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck, UnsafeAnyCheck, UnsafeSite,
-};
+pub use assertions::*;
+pub use comments::*;
+pub use constituents::*;
+pub use declarations::*;
+pub use type_syntax::*;
+pub use typed::*;

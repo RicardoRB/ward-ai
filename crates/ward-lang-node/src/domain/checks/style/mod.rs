@@ -14,20 +14,14 @@ mod shell;
 mod tree;
 mod void_types;
 
-pub use arrow::ArrowCallbackCheck;
-pub use comment_text::CommentTextCheck;
-pub use declarations::{ImplicitAnyLetCheck, MisleadingInstantiatorCheck};
-pub use decorated::{
-    ClassCondition, DecoratedClassCheck, DecoratedFilters, MemberCondition, NameCondition,
-    NodeCondition, ScopeCondition,
-};
-pub use javadoc::{JavadocAlignCheck, JavadocPositionCheck, MissingJavadocTypeCheck};
-pub use javadoc_members::{MisplacedTagsCheck, MissingMemberDocCheck, Target, TypeParametersCheck};
-pub use javadoc_method::{JavadocMethodCheck, JavadocParamOrderCheck};
-pub use javadoc_tags::{
-    IllegalTagCheck, JavadocEndDelimiterCheck, LinkFirstOccurrenceCheck, TagContinuationCheck,
-    ThrowsOrderCheck,
-};
-pub use members::MemberPropertyCheck;
-pub use shell::ShellOptionCheck;
-pub use void_types::{ConfusingVoidTypeCheck, VoidTypeReturnCheck};
+pub use arrow::*;
+pub use comment_text::*;
+pub use declarations::*;
+pub use decorated::*;
+pub use javadoc::*;
+pub use javadoc_members::*;
+pub use javadoc_method::*;
+pub use javadoc_tags::*;
+pub use members::*;
+pub use shell::*;
+pub use void_types::*;
