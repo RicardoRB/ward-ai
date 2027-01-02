@@ -56,6 +56,8 @@ mkdir -p "$cache/bin"
 cache=$(cd "$cache" && pwd)
 
 # One profile for both binaries: release without fat LTO, which takes twice as long to link.
+# Each source directory has a target directory of its own: cargo takes a source older than an artifact
+# as built, so a target shared by two directories gives a binary of the other one's sources.
 cargo_compare() { # cargo_compare <source dir> <target dir> <package>
   (cd "$1" && CARGO_TARGET_DIR="$2" cargo build --locked -p "$3" --profile compare \
     --config 'profile.compare.inherits="release"' \
@@ -89,7 +91,7 @@ build_revision() { # build_revision <sha> <side>
 commit() { git -C "$root" rev-parse --verify --quiet "$1^{commit}" || { echo "no commit $1" >&2; exit 2; }; }
 
 if [ "${1:-}" = parity ]; then
-  target=$cache/target-${WARD_FINDINGS_SIDE:-head}
+  target=$cache/target-work
   cargo_compare "$root" "$target" ward-parity
   cp "$target/compare/ward-parity" "$2"
   exit 0
@@ -136,13 +138,13 @@ if [ -n "${WARD_HEAD_BINARY:-}" ]; then
 elif [ -n "$head" ]; then
   head_binary=$(build_revision "$head_sha" head)
 else
-  cargo_compare "$root" "$cache/target-head" ward-cli
-  head_binary=$cache/target-head/compare/ward
+  cargo_compare "$root" "$cache/target-work" ward-cli
+  head_binary=$cache/target-work/compare/ward
 fi
 parity=${WARD_PARITY_BINARY:-}
 if [ -z "$parity" ]; then
-  cargo_compare "$root" "$cache/target-head" ward-parity
-  parity=$cache/target-head/compare/ward-parity
+  cargo_compare "$root" "$cache/target-work" ward-parity
+  parity=$cache/target-work/compare/ward-parity
 fi
 
 analysed=$change

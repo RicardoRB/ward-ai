@@ -103,6 +103,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/findings/target-ci
+            target/findings/target-work
           key: findings-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Build ward
         if: steps.binary.outputs.cache-hit != 'true'
