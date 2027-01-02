@@ -24,7 +24,7 @@ One binary, one `ward.toml`, for every language.
 </div>
 
 > [!NOTE]
-> **Ward is in alpha.** Today it supports **Java projects built with Maven or Gradle**,
+> **Ward is in beta.** Today it supports **Java projects built with Maven or Gradle**,
 > **TypeScript and JavaScript projects** built with npm, pnpm, Yarn, or Bun (including Turborepo
 > workspaces), **Python projects** managed with uv, Poetry, or pip, **Swift projects** built
 > with SwiftPM or Xcode on macOS (Xcode 26 or newer), **Rust projects** built with Cargo,
