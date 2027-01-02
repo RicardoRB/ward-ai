@@ -58,8 +58,8 @@ jobs:
           languages=$(sh crates/ward-parity/findings.sh affected <changed.txt | jq -Rsc 'split("\n") | map(select(. != ""))')
           echo "base=$base" >>"$GITHUB_OUTPUT"
           echo "languages=$languages" >>"$GITHUB_OUTPUT"
-          # Rust takes three times as long as any other language, so its rules run in three parts.
-          jobs=$(echo "$languages" | jq -c '[.[] | if . == "rust" then (1, 2, 3) as $k | {language: ., part: "\($k)/3", name: "rust \($k) of 3"} else {language: ., part: "1/1", name: .} end]')
+          # Rust takes far longer than any other language, so its rules run in four parts.
+          jobs=$(echo "$languages" | jq -c '[.[] | if . == "rust" then (1, 2, 3, 4) as $k | {language: ., part: "\($k)/4", name: "rust \($k) of 4"} else {language: ., part: "1/1", name: .} end]')
           echo "jobs=$jobs" >>"$GITHUB_OUTPUT"
           if [ "$languages" = "[]" ]; then sides="[]"; else sides='["base","head"]'; fi
           echo "sides=$sides" >>"$GITHUB_OUTPUT"
@@ -92,7 +92,7 @@ jobs:
         id: binary
         with:
           path: out/ward
-          key: findings-cold1-ward-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.tree }}
+          key: findings-ward-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.tree }}
       - name: Toolchain from rust-toolchain.toml
         if: steps.binary.outputs.cache-hit != 'true' || matrix.side == 'head'
         run: rustup show active-toolchain || rustup toolchain install
@@ -103,7 +103,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/findings/target-ci
-          key: findings-cold1-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: findings-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Build ward
         if: steps.binary.outputs.cache-hit != 'true'
         run: mkdir -p out && sh crates/ward-parity/findings.sh build "$REVISION" out/ward
