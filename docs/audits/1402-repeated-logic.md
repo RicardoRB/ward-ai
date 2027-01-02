@@ -23,7 +23,7 @@ Crate names are short: `jvm` is Java and Kotlin, `node` is TypeScript and JavaSc
 | `call` | same shape, different data | csharp, jvm, node, python | Callee, receiver and arguments are read from other children in each grammar. |
 | `Chain::member`, `Chain::span`, `Chain` after a call | same logic | csharp, python, swift | Grows the path, qualifier, name and span of a member chain. The suffix text and the span join differ as data. |
 | `new` (the constructor of the walker) | different | csharp, jvm, python, swift | Stores what that language knows of the file. |
-| `site` (a `FlowSite` with its defaults) | same logic | csharp, jvm, swift | Fills a struct of `ward-analysis-api`. |
+| `site` (a `FlowSite` with its defaults) | same logic | csharp, jvm, node, python, rust, swift | Spells out the empty fields of a struct of `ward-analysis-api`. **Moved** (`FlowSite::new`). |
 | receiver type of a call | same shape, different data | csharp, jvm, node, python, rust, swift | Each asks its own type facts. |
 | literal sites, assignment to a member | same shape, different data | all six | Other literal kinds and assignment forms. |
 
@@ -71,19 +71,21 @@ into `TypeRef`; `api/refs` (csharp, rust) reads API references from tokens or te
 | Function | Answer | Crates | Reason |
 |---|---|---|---|
 | `builtins`: `of` (the names of a list file) | same logic | csharp, jvm, node, python, rust, swift | Trim, drop blank lines and `#` comments, collect. node also joins environments. |
-| `child`, `children` | same logic | csharp, jvm, node, rust, swift | One iterator call over `SyntaxNode`. python returns a list. |
-| `find` (first node of a kind at or below) | same logic | jvm, rust, swift | Four lines. |
+| `child`, `children` | same logic | csharp, jvm, node, python, rust, swift | One iterator call over `SyntaxNode`. **Moved** (`child`, `children_of`). |
+| `find` (first node of a kind at or below) | same logic | csharp, jvm, node, python, rust, swift | Four lines, also behind names such as `first_identifier`. **Moved** (`find_kind`). |
 | `text` (leaves joined) | same shape, different data | csharp, jvm, node, rust, swift | Comments are left out by some and kept by others, and a comment has a language's kind. |
 | `leaves`, `tokens` | same shape, different data | csharp, jvm, node, python, rust, swift | The same difference for comments. |
 | `parts` (children without comments and errors) | same logic | jvm, node | Two crates only (Java and Kotlin count as one). |
-| `between` / `join` (a span from two spans) | same logic | csharp, python, swift | Eight lines over `Span`. |
-| `contains` / `covers` (a span inside another) | same logic | csharp, jvm, rust, and the engine | One line over `Span`. |
+| `between` / `join` (a span from two spans) | same logic | csharp, jvm, openapi, python, rust, swift, and the engine | Eight lines over `Span`. **Moved** (`through`). |
+| `contains` / `covers` (a span inside another) | same logic | csharp, jvm, node, python, rust, and the engine | One line over `Span`. **Moved** (`covers`). |
 | `may_throw` | same shape, different data | jvm, node, python, swift | Other call, creation and lambda kinds. |
 | codecs of stored facts | different | csharp, jvm, node, swift | Four formats. One form would change stored entries and their `FORMAT`. |
 
 ## What was moved
 
-One case: the accesses of the locals of a body (`of` and `parameters`). The engine's
+### The accesses of the locals of a body
+
+The accesses of the locals of a body (`of` and `parameters`). The engine's
 `ScopedAccesses` already held this logic for C# and Swift, and Kotlin and Rust each had a copy of
 it. It now has two more methods, `ordered` (the accesses with the offset where each takes effect)
 and `locals` (the references to the body's locals inside a span), and takes the map of write ends
@@ -108,12 +110,50 @@ How each side reads: the two language files now hold only what differs from the 
 the rule for what is a local, and where a write counts, is written once. Each of them takes one
 more step to read, since the ordering is in the engine.
 
-No further case was moved: what is left is either small or the same shape only (below).
-
 Findings: `crates/ward-parity/findings.sh --base origin/0.14.2 java kotlin rust` says every
 finding is the same (1597 rules run for Java, 368 for Kotlin, 892 for Rust). On the five Kotlin and four Rust corpus projects, `ward check` with the `strict`
 preset and `--max-findings all` gives the same findings with both binaries (34,767 in Kotlin and
 6,095 in Rust, low confidence included).
+
+### Lookups, relations and sites, into `ward-analysis-api`
+
+Methods next to their types, so that a crate divided off a language crate does not copy them again:
+
+| Method | Is | Copies removed |
+|---|---|---|
+| `SyntaxNode::child` | the first direct child of a kind | 34 functions, and the wrappers that ask for one fixed kind |
+| `SyntaxNode::children_of` | the direct children of a kind | 7 functions |
+| `SyntaxNode::find_kind` | the first node of a kind at or below, the node itself included | 9 functions, and the `first_identifier` wrappers |
+| `Span::covers` | whether a span lies within another, ends included | 20 functions, and the bodies of four that take a node |
+| `Span::through` | from the start of one span to the end of another, else the first | 8 functions, and the body of one over tokens |
+| `FlowSite::new` | a site with no qualifier, receiver type, annotations or arguments | 26 literals that spelled out two or more of these |
+
+A literal built with `..FlowSite::new(..)` no longer fails to compile when `FlowSite` gets a field;
+the new field takes the value that `new` gives it. Literals that set all but one of the four are
+unchanged, since the constructor would save nothing there.
+
+Production lines of the crates, against the first move: about 4,990 added and 5,650 removed, 662
+fewer. Most of both are call sites rewritten one for one. `ward-analysis-api` gains 60 lines and
+102 lines of unit tests.
+
+Kept local, because they do something else:
+
+| Copy | What differs |
+|---|---|
+| `children` and `children_of` that return a `Vec` (jvm, node, python) | Their callers use the list. |
+| node `types/tree`: `child`, `children`, `find` | Leave out comments and error nodes; `find` does not count the node itself. |
+| `first_descendant` (Kotlin checks, node) | Does not count the node itself. |
+| node `holds_offset`, python `region_holds` | Strict at the end. |
+| node `scopes/imports` `site` | Starts at the first token and falls back to the whole first node. |
+| rust `values::joined`, swift `span_of` | Give no span when there is none, instead of the first. |
+| kotlin `view::widened` | Moves the start. |
+| relations over offset pairs or lists of spans (python `extents`, rust `suppression`) | Not a relation of two spans. |
+
+Expressions such as `children.iter().find(..)` written in place, not as a function of their own, are
+unchanged.
+
+The move changes no algorithm, and the release build links with fat LTO, so the run times below
+were not measured again.
 
 ## Decided against
 
@@ -124,17 +164,13 @@ preset and `--max-findings all` gives the same findings with both binaries (34,7
 | `loop_body` adapter of jvm and node | Two crates (three need the same logic), and it is only the forwarding of the engine's trait. |
 | `clean` | Each copy is the lookup, which differs, and two struct literals. A helper would save about six lines in each of three crates. |
 | `builtins::of` | Identical, but five lines. The engine has no feature for a language's builtin names (`BuiltinNames` is a port of the API), so sharing adds a module for less code than it removes in all. |
-| `child`, `children`, `find`, `between`, `contains`, `site` | Methods of `SyntaxNode`, `Span` or `FlowSite`, which are types of `ward-analysis-api`, not of the engine. Worth an issue of their own for that crate, not a part of this move. |
 | `text`, `leaves`, `tokens`, `may_throw` | What is left out is a fact of each grammar; one function would take it as a parameter at every call and read worse than eight local lines. |
 | lowering of statements, sites walks, flag_parameter detection | Same shape, different data: the hooks would be the code. |
 | codecs | Different formats; a change raises `FORMAT` and drops every cache. |
 
-The cases worth an issue of their own are the `SyntaxNode`, `Span` and `FlowSite` methods in
-`ward-analysis-api`.
-
 ## Cost
 
-`ward check` with the `strict` preset on a copy of one corpus project for each language whose
+Measured after the first move. `ward check` with the `strict` preset on a copy of one corpus project for each language whose
 code changed, the binary of 0.14.2 (79df1d34f) and this one, both built with the same profile
 (release without LTO), runs interleaved on 4 cores with nothing else running. Cold is an empty
 cache; warm follows one added line in the largest source file. Wall-clock medians in seconds, with
