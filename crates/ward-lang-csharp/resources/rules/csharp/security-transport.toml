@@ -1,0 +1,170 @@
+# Security rules for C# that read the syntax tree: cookies, TLS and cryptography settings, CORS and anti-forgery switches,
+# XML parsing, cloud-infrastructure code and SQL text built by interpolation. Each is written from the .NET, ASP.NET Core
+# and AWS CDK documentation of the types it names, and matches nodes and tokens, so the same characters in a string
+# literal or a comment never report. A property set in an object initializer is either `(expression name '=' value)`
+# (`new T { A = 1 }`, which the grammar reads as an array initializer) or `(member_initializer name '=' value)`
+# (`new T() { A = 1 }`); a property set after construction is `(expression (primary_expression x '.' name) '=' value)`.
+
+[[rules]]
+id = "ward:csharp/weak-tls-protocol"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "compared-only"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SslProtocols (primary_expression .. '.' #SslProtocols)) '.' #Ssl2|Ssl3|Tls|Tls11)",
+  "(primary_expression (| #SecurityProtocolType (primary_expression .. '.' #SecurityProtocolType)) '.' #Ssl3|Tls|Tls11)",
+]
+message = "this protocol version is obsolete and has known attacks; use TLS 1.2 or later, or let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/cleartext-url"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression", "object_creation_expression", "member_initializer", "expression", "variable_declarator", "local_variable_declarator", "constant_declarator", "property_declaration"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #GetAsync|GetStringAsync|GetStreamAsync|GetByteArrayAsync|GetFromJsonAsync|PostAsync|PostAsJsonAsync|PutAsync|PutAsJsonAsync|PatchAsync|DeleteAsync|DownloadString|DownloadStringAsync|DownloadData|DownloadDataAsync|DownloadFile|DownloadFileAsync|OpenRead|OpenReadAsync|UploadString|UploadStringAsync) '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')",
+  "(primary_expression (primary_expression #WebRequest|HttpWebRequest|FtpWebRequest '.' #Create|CreateHttp) '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ')')",
+  "(object_creation_expression 'new' #HttpRequestMessage '(' (argument_list _ ',' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(object_creation_expression 'new' #HttpClient|WebClient|RestClient|GrpcChannel '(' (argument_list (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(primary_expression (primary_expression #GrpcChannel '.' #ForAddress) '(' (argument_list (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(expression (| Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/)) '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(variable_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(local_variable_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(constant_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ (property_body .. '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ';'))",
+  "(expression (| Simple_Identifier/(?i)^address$/ (primary_expression _ '.' Simple_Identifier/(?i)^address$/)) '=' (| (object_creation_expression 'new' #Uri '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')') (object_creation_expression 'new' '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')))",
+  "(member_initializer Simple_Identifier/(?i)^address$/ '=' (| (object_creation_expression 'new' #Uri '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')') (object_creation_expression 'new' '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|10[.]0[.]2[.]2|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')))",
+]
+message = "this http address is where a connection is opened, so the traffic can be read and changed on the way; use https"
+'''
+
+[[rules]]
+id = "ward:csharp/cleartext-transport"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #EnableSsl|RequireHttpsMetadata (primary_expression _ '.' #EnableSsl|RequireHttpsMetadata)) '=' 'false')",
+  "(member_initializer #EnableSsl|RequireHttpsMetadata '=' 'false')",
+]
+message = "this connection or metadata request goes over plain text; turn TLS on"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-security-protocol"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SecurityProtocolType (primary_expression .. '.' #SecurityProtocolType)) '.' #Tls12|Tls13)",
+]
+message = "this fixes the security protocol in the code, so the program cannot use a newer one; let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-ssl-protocols"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SslProtocols (primary_expression .. '.' #SslProtocols)) '.' #Tls12|Tls13)",
+]
+message = "this fixes the TLS version in the code, so the program cannot use a newer one; let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/certificate-revocation-check-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #CheckCertificateRevocationList (primary_expression _ '.' #CheckCertificateRevocationList)) '=' 'false')",
+  "(member_initializer #CheckCertificateRevocationList '=' 'false')",
+]
+message = "the revocation list of the certificate is not checked, so a revoked certificate is accepted; remove this line"
+'''
+
+[[rules]]
+id = "ward:csharp/schannel-strong-crypto-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression #AppContext '.' #SetSwitch) '(' (argument_list (argument String_Literal/^\"Switch\\.System\\.Net\\.DontEnableSchUseStrongCrypto\"$/) ',' (argument 'true')) ')')",
+]
+message = "the switch weakens the cryptography of outgoing TLS connections; remove the call or set the switch to false"
+'''
+
+[[rules]]
+id = "ward:csharp/security-protocol-selection-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| #AppContext (primary_expression .. '.' #AppContext)) '.' #SetSwitch) '(' (argument_list (argument String_Literal/^\"Switch\\.System\\.ServiceModel\\.DisableUsingServicePointManagerSecurityProtocols\"$/) ',' (argument 'true')) ')')",
+]
+message = "the switch makes WCF ignore the security protocols chosen for the process and use an older default; remove the call or set the switch to false"
+'''
+
+[[rules]]
+id = "ward:csharp/shared-access-signature-over-http"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #GetSharedAccessSignature) '(' (argument_list .. (argument (primary_expression #SharedAccessProtocol '.' #HttpsOrHttp)) ..) ')')",
+]
+message = "the shared access signature is valid over plain HTTP, where its secret can be read on the network; require HTTPS with SharedAccessProtocol.HttpsOnly"
+'''

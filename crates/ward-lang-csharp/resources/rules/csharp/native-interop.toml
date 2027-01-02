@@ -1,0 +1,65 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/visible-platform-invoke"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration (attributes ..) .. (modifier 'public'|'protected') .. (member_body method_declaration)) (^ (attribute (attribute_name #DllImport) ..)))",
+]
+not-shape = [
+  "(member_declaration .. (modifier 'private'|'internal') ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the platform invoke method is visible outside the assembly; make it private or internal and wrap it"
+'''
+
+[[rules]]
+id = "ward:csharp/platform-invoke-outside-native-methods"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. (member_body method_declaration)) (^ (attribute (attribute_name #DllImport) ..)))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+not-ancestor-shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' #NativeMethods|SafeNativeMethods|UnsafeNativeMethods ..)))",
+  "(member_declaration .. (member_body (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' #NativeMethods|SafeNativeMethods|UnsafeNativeMethods ..))))",
+]
+message = "declare platform invoke methods in a class named NativeMethods, SafeNativeMethods or UnsafeNativeMethods"
+'''
+
+[[rules]]
+id = "ward:csharp/string-builder-parameter-in-native-call"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "string-builder-parameter-in-native-call"
+message = "the native import takes a StringBuilder, which the marshaller copies in both directions; pass a character buffer instead"
+'''

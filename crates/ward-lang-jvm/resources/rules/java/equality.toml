@@ -1,0 +1,320 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/equals-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' (methodCall #equals (arguments '(' (expressionList 'null') ')')))",
+]
+message = "equals(null) is always false; compare with == null"
+'''
+
+[[rules]]
+id = "ward:java/override-both-equals-and-hashcode"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "equals-hash-code"
+kinds = ["classDeclaration"]
+at-type = true
+message = "class overrides only one of equals and hashCode"
+'''
+
+[[rules]]
+id = "ward:java/suspicious-equals-method-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "suspicious-equals-name"
+message = "equals with a parameter other than Object overloads Object.equals instead of overriding it"
+'''
+
+[[rules]]
+id = "ward:java/suspicious-hashcode-method-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "suspicious-hashcode-name"
+message = "method named hashCode does not return int, so it does not override Object.hashCode"
+'''
+
+[[rules]]
+id = "ward:java/unused-null-check-in-equals"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $a:IDENTIFIER '!=' 'null') '&&' (expression @chain '.' (methodCall #equals (arguments '(' $a ')'))))",
+]
+message = "null-checked value is passed to another object equals; call equals on the checked value"
+'''
+
+[[rules]]
+id = "ward:java/use-equals-to-compare-strings"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '=='|'!=' STRING_LITERAL)",
+  "(expression STRING_LITERAL '=='|'!=' _)",
+]
+message = "strings compared with == or !=; use equals"
+'''
+
+[[rules]]
+id = "ward:java/compare-objects-with-equals"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reference-equality"
+types = ["*"]
+message = "objects compared with == or !=; use equals()"
+'''
+
+[[rules]]
+id = "ward:java/eq-always-false"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (block '{' (blockStatement (statement 'return' BOOL_LITERAL/^false$/ ';')) '}')))))",
+]
+message = "equals(Object) always returns false"
+'''
+
+[[rules]]
+id = "ward:java/eq-always-true"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (block '{' (blockStatement (statement 'return' BOOL_LITERAL/^true$/ ';')) '}')))))",
+]
+message = "equals(Object) always returns true"
+'''
+
+[[rules]]
+id = "ward:java/eq-comparing-class-names"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (^ (expression (| (expression (methodCall #getClass (arguments '(' ')'))) (expression _ '.' (methodCall #getClass (arguments '(' ')')))) '.' (methodCall #getName (arguments '(' ')'))))))))",
+]
+message = "equals compares class names; compare the Class objects instead"
+'''
+
+[[rules]]
+id = "ward:java/eq-dont-define-equals-for-enum"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumDeclaration"]
+shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..))",
+]
+message = "enum defines a covariant equals(); enum constants are compared with =="
+'''
+
+[[rules]]
+id = "ward:java/eq-other-no-object"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..)))",
+]
+not-parent-shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..))",
+]
+message = "equals() does not override equals(Object), so collections never call it"
+'''
+
+[[rules]]
+id = "ward:java/ec-null-arg"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #equals (arguments '(' (expressionList 'null') ')'))",
+]
+message = "equals(null) is always false; compare with == null"
+'''
+
+[[rules]]
+id = "ward:java/nm-lcase-hashcode"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (| 'int' 'long' (typeType (| (classType (typeIdentifier #Integer)) (classType (typeIdentifier #Integer) typeArguments)))) #hashcode (formalParameters '(' ')') ..)",
+]
+message = "method hashcode() is not hashCode(); it does not override Object.hashCode"
+'''
+
+[[rules]]
+id = "ward:java/nm-bad-equal"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration 'boolean' #equal (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #Object)) (classType (typeIdentifier #Object) typeArguments))) _) ')') ..)",
+]
+message = "method equal(Object) is not equals(Object); it does not override Object.equals"
+'''
+
+[[rules]]
+id = "ward:java/dmi-invoking-hashcode-on-array"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "array-receiver-call"
+method = "hashCode"
+arguments = 0
+message = "hashCode() on an array is its identity hash; use Arrays.hashCode"
+'''
+
+[[rules]]
+id = "ward:java/ec-bad-array-compare"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "array-receiver-call"
+method = "equals"
+arguments = 1
+message = "equals() on an array compares references; use Arrays.equals"
+'''
+
+[[rules]]
+id = "ward:java/rc-ref-comparison"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "binary-operand-type"
+operators = ["==", "!="]
+types = ["java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte", "java.lang.Character"]
+both = true
+message = "boxed numbers are compared by reference; use equals"
+'''
+
+[[rules]]
+id = "ward:java/eq-self-use-object"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..)))",
+]
+message = "class defines equals with a parameter type other than Object and inherits equals(Object)"
+'''
+
+[[rules]]
+id = "ward:java/equals-on-unrelated-types"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "equals-on-unrelated-types"
+message = "equals between {value} is always false"
+'''
+
+[[rules]]
+id = "ward:java/enum-comparison"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "enum-comparison"
+message = "enum compared with equals; compare enum constants with =="
+'''

@@ -1,0 +1,395 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/unsealed-public-attribute"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "derived-attribute"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (modifier 'public') .. (type_declaration_body (class_declaration 'class' _ (class_base ':' (base_type #Attribute) ..) ..)))",
+]
+not-shape = [
+  "(type_declaration .. (modifier 'sealed'|'abstract') ..)",
+]
+message = "seal the public attribute class, or make it abstract, so attribute lookups stay fast"
+'''
+
+[[rules]]
+id = "ward:csharp/abstract-class-public-constructor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public') .. (member_body constructor_declaration))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (modifier 'abstract') ..)",
+  "(member_declaration .. (modifier 'abstract') ..)",
+]
+message = "only a derived class can call this constructor of an abstract class; make it protected"
+'''
+
+# Design and naming rules of the second batch: type shapes, attribute and modifier checks.
+
+[[rules]]
+id = "ward:csharp/static-member-on-generic-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. (modifier 'public'|'protected') ..) (member_declaration .. (modifier 'static') ..) (member_declaration .. (member_body (| method_declaration property_declaration)) ..))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' _ type_parameter_list ..)))",
+  "(member_declaration .. (member_body (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' _ type_parameter_list ..))))",
+]
+message = "a static member of a generic type needs the type arguments at every call; move it to a non-generic class"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-generic-type-parameters"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_parameter_list"]
+shape = [
+  "(type_parameter_list '<' type_parameter_declaration ',' type_parameter_declaration ',' type_parameter_declaration ..)",
+]
+parent-shape = [
+  "(class_declaration|struct_declaration|interface_declaration|record_declaration ..)",
+]
+message = "the type has more than two type parameters, which makes its uses hard to read; reduce them or group them in a type"
+'''
+
+[[rules]]
+id = "ward:csharp/attribute-usage-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration 'class' _ (class_base ':' (base_type #Attribute) ..) ..)))",
+]
+not-shape = [
+  "(type_declaration .. (modifier 'abstract') ..)",
+  "(^ (attribute (attribute_name #AttributeUsage|AttributeUsageAttribute) ..))",
+]
+message = "the attribute class has no [AttributeUsage], so it can be applied to any target; declare where it is valid"
+'''
+
+[[rules]]
+id = "ward:csharp/visible-nested-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public') .. (member_body (type_declaration_body (class_declaration|struct_declaration|interface_declaration|record_declaration ..))))",
+]
+not-shape = [
+  "(member_declaration .. (member_body (type_declaration_body (class_declaration 'class' (identifier #Builder) ..))))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the nested type is visible outside the declaring type; declare it at namespace level or make it private"
+'''
+
+[[rules]]
+id = "ward:csharp/empty-interface"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["interface_declaration"]
+shape = [
+  "(interface_declaration 'interface' _ (class_body '{' '}'))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the public interface has no members and no base interface; use an attribute to mark types instead"
+'''
+
+[[rules]]
+id = "ward:csharp/obsolete-without-message"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #Obsolete|ObsoleteAttribute))",
+]
+message = "the [Obsolete] attribute has no message; say what to use instead"
+'''
+
+[[rules]]
+id = "ward:csharp/protected-member-in-sealed-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'protected') ..)",
+]
+not-shape = [
+  "(member_declaration .. 'override' ..)",
+  "(member_declaration .. (modifier 'private') ..)",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (modifier 'sealed') ..)",
+  "(member_declaration .. (modifier 'sealed') ..)",
+]
+message = "no class can derive from a sealed class, so a protected member is only reachable from the class itself; make it private"
+'''
+
+[[rules]]
+id = "ward:csharp/public-type-in-global-namespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (modifier 'public') ..)",
+]
+not-inside = ["namespace_declaration"]
+not-root-shape = ["(^ (file_scoped_namespace_declaration ..))"]
+message = "this public type is in the global namespace; declare it in a namespace"
+'''
+
+[[rules]]
+id = "ward:csharp/attribute-argument-without-accessor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "attribute-argument-without-accessor"
+message = "this constructor parameter of the attribute has no readable property of the same name; add a property for it"
+'''
+
+[[rules]]
+id = "ward:csharp/static-holder-type-not-static"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "static-holder-type-not-static"
+message = "this class has only static members; declare it static"
+'''
+
+[[rules]]
+id = "ward:csharp/serialization-attribute-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "serialization-attribute-missing"
+message = "this public type implements ISerializable but is not marked [Serializable], so the runtime does not treat it as serializable"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-class-coupling"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "excessive-class-coupling"
+message = "this type or member names too many distinct types, which makes it hard to maintain; split it so that each part depends on fewer types"
+'''
+
+[[rules]]
+id = "ward:csharp/unmaintainable-code"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "unmaintainable-code"
+message = "the maintainability index of this method is below 10; split it into smaller methods"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-inheritance-depth"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "excessive-inheritance-depth"
+message = "this class has more than four base classes of its own; prefer composition or flatten the chain"
+'''
+
+[[rules]]
+id = "ward:csharp/discouraged-base-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "discouraged-base-type"
+message = "this base type is meant to be used as it is, not extended; wrap it or use a generic collection or a purpose-built base"
+'''
+
+[[rules]]
+id = "ward:csharp/public-type-could-be-internal"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "public-type-could-be-internal"
+message = "this type is public in an executable project, where nothing outside the assembly can use it; make it internal"
+'''
+
+[[rules]]
+id = "ward:csharp/internal-type-not-sealed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "internal-type-not-sealed"
+message = "no type of the project derives from this internal class, so it can be sealed"
+'''
+
+[[rules]]
+id = "ward:csharp/uninstantiated-internal-class"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "uninstantiated-internal-class"
+message = "nothing in the project creates an instance of this internal class; remove it or use it"
+'''
+
+[[rules]]
+id = "ward:csharp/non-serializable-field"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-serializable-field"
+message = "this field of a serializable type has a type of the project that is not serializable, so serializing the object fails; mark the type serializable or the field NonSerialized"
+'''
+
+[[rules]]
+id = "ward:csharp/assembly-attribute-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "assembly-attribute-missing"
+message = "the assembly lacks attributes that describe it to other tools; add the ones named here"
+'''
+
+[[rules]]
+id = "ward:csharp/global-suppress-message-invalid"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "global-suppress-message-invalid"
+message = "the global suppression has a scope the compiler does not know, or a target in the legacy format; fix the scope or write a documentation ID target"
+'''

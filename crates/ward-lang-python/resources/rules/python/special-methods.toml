@@ -1,0 +1,330 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/invalid-bool-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__bool__"
+returns = "bool"
+message = "__bool__ does not return bool"
+'''
+
+[[rules]]
+id = "ward:python/invalid-bytes-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__bytes__"
+returns = "bytes"
+message = "__bytes__ does not return bytes"
+'''
+
+[[rules]]
+id = "ward:python/invalid-format-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__format__"
+returns = "str"
+message = "__format__ does not return str"
+'''
+
+[[rules]]
+id = "ward:python/invalid-getnewargs-ex-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__getnewargs_ex__"
+returns = "tuple"
+message = "__getnewargs_ex__ does not return a tuple containing (tuple, dict)"
+'''
+
+[[rules]]
+id = "ward:python/invalid-getnewargs-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__getnewargs__"
+returns = "tuple"
+message = "__getnewargs__ does not return a tuple"
+'''
+
+[[rules]]
+id = "ward:python/invalid-hash-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__hash__"
+returns = "int"
+message = "__hash__ does not return int"
+'''
+
+[[rules]]
+id = "ward:python/invalid-index-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__index__"
+returns = "int"
+message = "__index__ does not return int"
+'''
+
+[[rules]]
+id = "ward:python/invalid-length-hint-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__length_hint__"
+returns = "int"
+non-negative = true
+message = "__length_hint__ does not return non-negative integer"
+'''
+
+[[rules]]
+id = "ward:python/invalid-length-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__len__"
+returns = "int"
+non-negative = true
+message = "__len__ does not return non-negative integer"
+'''
+
+[[rules]]
+id = "ward:python/invalid-repr-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__repr__"
+returns = "str"
+message = "__repr__ does not return str"
+'''
+
+[[rules]]
+id = "ward:python/invalid-str-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "dunder-return"
+method = "__str__"
+returns = "str"
+message = "__str__ does not return str"
+'''
+
+[[rules]]
+id = "ward:python/invalid-match-args-definition"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+inside = ["classdef"]
+shape = [
+  "(expr_stmt #__match_args__ '=' ..)",
+]
+not-shape = [
+  "(expr_stmt _ '=' (atom '(' ')'))",
+  "(expr_stmt _ '=' (atom '(' (testlist_comp STRING/^(?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ',' (| STRING/^(?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ',')*) ')'))",
+]
+message = "__match_args__ must be a tuple of strings"
+'''
+
+[[rules]]
+id = "ward:python/non-str-assignment-to-dunder-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (atom_expr .. (trailer '.' #__name__)) '=' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..)",
+]
+message = "__name__ must be assigned a string"
+'''
+
+[[rules]]
+id = "ward:python/invalid-slots"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+inside = ["classdef"]
+shape = [
+  "(expr_stmt #__slots__ '=' (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) ..)",
+]
+message = "__slots__ must be a string, an iterable or a sequence of names"
+'''
+
+[[rules]]
+id = "ward:python/invalid-slots-object"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+inside = ["classdef"]
+shape = [
+  "(expr_stmt #__slots__ '=' (atom '['|'(' ..) ..)",
+]
+not-shape = [
+  "(expr_stmt _ '=' (atom '['|'(' ']'|')'))",
+  "(expr_stmt _ '=' (atom '['|'(' (testlist_comp STRING/^(?:\"[^\"\\\\]+\"|'[^'\\\\]+')$/ (| ',' STRING/^(?:\"[^\"\\\\]+\"|'[^'\\\\]+')$/)*) ']'|')'))",
+]
+message = "__slots__ must contain only non-empty strings"
+'''
+
+[[rules]]
+id = "ward:python/invalid-class-object"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (atom_expr .. (trailer '.' #__class__)) '=' (| NUMBER STRING 'None' 'True' 'False' (atom '['|'{' ..)) ..)",
+]
+message = "__class__ must be assigned a class"
+'''
+
+[[rules]]
+id = "ward:python/invalid-all-object"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt #__all__ (| '=' (augassign '+=')) (atom '['|'(' (testlist_comp .. (| NUMBER 'None' 'True' 'False') ..) ..) ..)",
+]
+message = "__all__ must contain only strings"
+'''
+
+[[rules]]
+id = "ward:python/not-context-manager"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-protocol"
+problem = "not-context-manager"
+message = "with statement on a class that has no __enter__ and __exit__"
+'''
+
+[[rules]]
+id = "ward:python/not-async-context-manager"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-protocol"
+problem = "not-async-context-manager"
+message = "async with statement on a class that has no __aenter__ and __aexit__"
+'''
+
+[[rules]]
+id = "ward:python/non-iterator-returned"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-protocol"
+problem = "non-iterator-returned"
+message = "__iter__ returns self, but the class has no __next__"
+'''
+
+[[rules]]
+id = "ward:python/unexpected-special-method-signature"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "special-method-signature"
+message = "special method {method} has the wrong number of parameters"
+'''
+
+[[rules]]
+id = "ward:python/return-in-init"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "method-body"
+problem = "return-in-init"
+message = "return from __init__ with a value; __init__ must return None"
+'''

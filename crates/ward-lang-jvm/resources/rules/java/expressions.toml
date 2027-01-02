@@ -1,0 +1,162 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/assignment-in-operand"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if'|'while' '(' (^ (| (expression _ '='|'+='|'-='|'*='|'/='|'&='|'|='|'^='|'>>='|'>>>='|'<<='|'%=' _) (expression _ '++'|'--') (expression '++'|'--' _))) ')' ..)",
+]
+message = "assignment or increment inside an if or while condition; move it out of the operand"
+'''
+
+[[rules]]
+id = "ward:java/idempotent-operations"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $x@chain '='|'&='|'|='|'&'|'|' $x)",
+]
+message = "idempotent operation has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:java/avoid-multiple-unary-operators"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '!'|'~'|'+'|'-' (expression '!'|'~'|'+'|'-'|'++'|'--' _))",
+]
+message = "multiple unary operators are confusing; simplify the expression"
+'''
+
+[[rules]]
+id = "ward:java/sa-field-self-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression 'this' '.' $f) '=' (expression 'this' '.' $f))",
+]
+message = "{value} assigns a field to itself"
+'''
+
+[[rules]]
+id = "ward:java/sa-local-self-assignment-instead-of-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a:IDENTIFIER '=' $a)",
+]
+message = "{value} assigns a variable to itself; assign it to the field"
+'''
+
+[[rules]]
+id = "ward:java/sa-field-self-comparison"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression 'this' '.' $f) '<'|'<='|'>'|'>='|'=='|'!=' (expression 'this' '.' $f))",
+]
+message = "{value} compares a field with itself"
+'''
+
+[[rules]]
+id = "ward:java/sa-local-self-comparison"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a:IDENTIFIER|DECIMAL_LITERAL|BOOL_LITERAL '<'|'<='|'>'|'>='|'=='|'!=' $a)",
+]
+message = "{value} compares a variable with itself"
+'''
+
+[[rules]]
+id = "ward:java/sa-field-self-computation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression 'this' '.' $f) '&'|'|'|'^'|'-'|'/'|'%' (expression 'this' '.' $f))",
+]
+message = "{value} combines a field with itself"
+'''
+
+[[rules]]
+id = "ward:java/sa-local-self-computation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a:IDENTIFIER '&'|'|'|'^'|'-'|'/'|'%' $a)",
+]
+message = "{value} combines a variable with itself"
+'''
+
+[[rules]]
+id = "ward:java/qba-questionable-boolean-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if'|'while' '(' (expression IDENTIFIER '=' BOOL_LITERAL) ')' ..)",
+]
+message = "condition assigns a boolean literal; use =="
+'''

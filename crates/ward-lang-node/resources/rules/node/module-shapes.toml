@@ -1,4 +1,5 @@
 # Rules about imports, exports and template strings of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
 
 [[rules]]
 id = "ward:typescript/use-import-extensions"
@@ -128,4 +129,176 @@ shape = [
   "(sourceElement 'export' (statement (variableStatement varModifier (variableDeclarationList (variableDeclaration identifierOrKeyWord '=' (singleExpression (anonymousFunction (arrowFunctionDeclaration .. arrowFunctionParameters '=>' _))))) ..)))",
 ]
 message = "an exported function states its parameter and return types, so the type of the module boundary is not inferred"
+'''
+
+[[rules]]
+id = "ward:typescript/no-namespace-import"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-runtime-module"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
+]
+message = "import only the names you use instead of the whole namespace"
+'''
+
+[[rules]]
+id = "ward:javascript/no-namespace-import"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-runtime-module"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
+]
+message = "import only the names you use instead of the whole namespace"
+'''
+
+[[rules]]
+id = "ward:typescript/no-re-export-all"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["exportStatement"]
+shape = [
+  "(exportStatement 'export' (^ (importNamespace '*')) ..)",
+]
+message = "re-export the names explicitly instead of export *"
+'''
+
+[[rules]]
+id = "ward:javascript/no-re-export-all"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["exportStatement"]
+shape = [
+  "(exportStatement 'export' (^ (importNamespace '*')) ..)",
+]
+message = "re-export the names explicitly instead of export *"
+'''
+
+[[rules]]
+id = "ward:typescript/use-nodejs-import-protocol"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'](?:assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(?:\\/[\\w\\/]+)?[\"']$/)) ..)",
+]
+message = "import Node.js built-in modules with the node: protocol"
+'''
+
+[[rules]]
+id = "ward:javascript/use-nodejs-import-protocol"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'](?:assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(?:\\/[\\w\\/]+)?[\"']$/)) ..)",
+]
+message = "import Node.js built-in modules with the node: protocol"
+'''
+
+[[rules]]
+id = "ward:typescript/use-json-import-attributes"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'][^\"']+\\.json[\"']$/)) ..)",
+]
+not-shape = [
+  "(importStatement .. (^ importAttributes) ..)",
+]
+message = "import JSON modules with the type json import attribute"
+'''
+
+[[rules]]
+id = "ward:javascript/use-json-import-attributes"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'][^\"']+\\.json[\"']$/)) ..)",
+]
+not-shape = [
+  "(importStatement .. (^ importAttributes) ..)",
+]
+message = "import JSON modules with the type json import attribute"
+'''
+
+[[rules]]
+id = "ward:typescript/no-require-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "importEqualsDeclaration"]
+shape = [
+  "(singleExpression 'require' arguments)",
+  "(importEqualsDeclaration 'import' _ '=' 'require' ..)",
+]
+not-root-shape = [
+  "(^ (variableDeclaration (| #require 'require') ..))",
+]
+message = "use an ES import instead of require()"
+'''
+
+[[rules]]
+id = "ward:typescript/triple-slash-reference"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+options.lib = { type = "string" }
+options.path = { type = "string" }
+options.types = { type = "string" }
+body = '''
+check = "node-triple-slash-reference"
+lib = "always"
+path = "never"
+types = "prefer-import"
+message = "do not use a triple-slash reference to {module}; use an import"
 '''

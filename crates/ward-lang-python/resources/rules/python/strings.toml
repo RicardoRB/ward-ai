@@ -1,0 +1,60 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/invalid-unicode-codec"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "lines"
+header-lines = 2
+pattern = "coding[:=]\\s*[\\\"']?utf[ _-]?(16|32)"
+message = "UTF-16 and UTF-32 are not backward compatible; use UTF-8"
+'''
+
+[[rules]]
+id = "ward:python/invalid-format-index"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "format-index"
+message = "format field looks up an index or key that the literal argument does not have"
+'''
+
+[[rules]]
+id = "ward:python/redundant-u-string-prefix"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "strings"
+kinds = ["STRING"]
+pattern = '^[uU][\x27\x22]'
+message = "the u prefix is redundant in Python 3; remove it"
+'''
+
+[[rules]]
+id = "ward:python/truncated-format-string"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr STRING/^[\"'][^\"']*(?<!%)(?:%%)*%[\"']$/ '%' ..)",
+]
+message = "format string ends in the middle of a conversion specifier"
+'''

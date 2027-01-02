@@ -1,0 +1,372 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-shadow-restricted-names"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assignable", "identifierOrKeyWord"]
+shape = [
+  "(| #NaN|Infinity|undefined|eval|arguments 'undefined')",
+]
+message = "shadowing of a restricted name"
+'''
+
+[[rules]]
+id = "ward:javascript/no-shadow-restricted-names"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assignable", "identifierOrKeyWord"]
+shape = [
+  "(| #NaN|Infinity|undefined|eval|arguments 'undefined')",
+]
+message = "shadowing of a restricted name"
+'''
+
+[[rules]]
+id = "ward:typescript/no-delete-var"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'delete'"]
+shape = [
+  "(singleExpression 'delete' identifier)",
+]
+message = "variables should not be deleted"
+'''
+
+[[rules]]
+id = "ward:javascript/no-delete-var"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'delete'"]
+shape = [
+  "(singleExpression 'delete' identifier)",
+]
+message = "variables should not be deleted"
+'''
+
+[[rules]]
+id = "ward:typescript/no-undef-init"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration .. '=' (| #undefined 'undefined'))",
+]
+ancestor-kinds = ["variableStatement", "forVariableDeclarationList", "usingDeclaration"]
+not-ancestor-shape = [
+  "(usingDeclaration ..)",
+  "(variableStatement (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
+]
+message = "do not initialize a variable to undefined"
+'''
+
+[[rules]]
+id = "ward:javascript/no-undef-init"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration .. '=' (| #undefined 'undefined'))",
+]
+ancestor-kinds = ["variableStatement", "variableDeclarationList", "forVariableDeclarationList", "usingDeclaration"]
+not-ancestor-shape = [
+  "(usingDeclaration ..)",
+  "(variableStatement (varModifier 'const') ..)",
+  "(variableDeclarationList (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
+]
+message = "do not initialize a variable to undefined"
+'''
+
+[[rules]]
+id = "ward:typescript/no-const-assign"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["CONSTANT"]
+message = "'{value}' is constant"
+'''
+
+[[rules]]
+id = "ward:javascript/no-const-assign"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["CONSTANT"]
+message = "'{value}' is constant"
+'''
+
+[[rules]]
+id = "ward:typescript/no-func-assign"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["FUNCTION"]
+message = "'{value}' is a function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-func-assign"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["FUNCTION"]
+message = "'{value}' is a function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-class-assign"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["CLASS"]
+message = "'{value}' is a class"
+'''
+
+[[rules]]
+id = "ward:javascript/no-class-assign"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["CLASS"]
+message = "'{value}' is a class"
+'''
+
+[[rules]]
+id = "ward:typescript/no-import-assign"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["IMPORT"]
+message = "'{value}' is read-only"
+'''
+
+[[rules]]
+id = "ward:javascript/no-import-assign"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["IMPORT"]
+message = "'{value}' is read-only"
+'''
+
+[[rules]]
+id = "ward:javascript/no-undef"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "undefined-name"
+message = "'{value}' is not defined"
+'''
+
+[[rules]]
+id = "ward:typescript/no-undef"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = []
+body = '''
+check = "undefined-name"
+message = "'{value}' is not defined"
+'''
+
+[[rules]]
+id = "ward:typescript/no-dupe-args"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["parameterList"]
+items = ["parameter"]
+key = "identifierOrPattern"
+message = "duplicate parameter '{value}'"
+'''
+
+[[rules]]
+id = "ward:javascript/no-dupe-args"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["formalParameterList"]
+items = ["formalParameterArg"]
+key = "assignable"
+message = "duplicate parameter '{value}'"
+'''
+
+[[rules]]
+id = "ward:typescript/no-var"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["varModifier"]
+shape = [
+  "(varModifier 'var')",
+]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = ["(namespaceDeclaration 'declare' 'global' ..)"]
+message = "use let or const; var is function-scoped and hoisted"
+'''
+
+[[rules]]
+id = "ward:javascript/no-var"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["varModifier"]
+shape = [
+  "(varModifier 'var')",
+]
+message = "use let or const; var is function-scoped and hoisted"
+'''
+
+[[rules]]
+id = "ward:typescript/no-undefined"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'undefined')",
+]
+message = "do not use undefined as a value; it is a global that can be shadowed"
+'''
+
+[[rules]]
+id = "ward:javascript/no-undefined"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #undefined)",
+]
+message = "do not use undefined as a value; it is a global that can be shadowed"
+'''
+
+[[rules]]
+id = "ward:typescript/default-param-last"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameterList", "parameterList"]
+shape = [
+  "(formalParameterList .. (formalParameterArg assignable '=' _) .. (formalParameterArg assignable) ..)",
+  "(parameterList .. (parameter (optionalParameter .. initializer ..)) .. (parameter requiredParameter) ..)",
+]
+message = "a parameter with a default value should come after the parameters without one"
+'''
+
+[[rules]]
+id = "ward:javascript/default-param-last"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameterList", "parameterList"]
+shape = [
+  "(formalParameterList .. (formalParameterArg assignable '=' _) .. (formalParameterArg assignable) ..)",
+  "(parameterList .. (parameter (optionalParameter .. initializer ..)) .. (parameter requiredParameter) ..)",
+]
+message = "a parameter with a default value should come after the parameters without one"
+'''

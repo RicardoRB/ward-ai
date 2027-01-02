@@ -1,5 +1,8 @@
 # Size and naming smells of Rust code: structs with too many fields, inherent impls with too many methods and numeric
 # literals without a name (#1350).
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
 
 [[rules]]
 id = "ward:rust/too-many-fields"
@@ -41,4 +44,22 @@ presets = ["strict"]
 body = '''
 check = "rust-magic-number"
 message = "'{value}' is a magic number; name it with a constant"
+'''
+
+[[rules]]
+id = "ward:rust/too-many-arguments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "count"
+kinds = ["function_"]
+not-inside = ["externBlock"]
+counted = ["functionParam"]
+skip = ["function_"]
+max = 7
+message = "the function has {value} parameters; at most {max} are allowed"
 '''

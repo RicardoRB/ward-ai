@@ -1,0 +1,215 @@
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/compound-assignment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a (assignment_operator '=') (shift_expression $a '+'|'-'|'*'|'/'|'%'|'<<'|'>>' _))",
+  "(expression $a (assignment_operator '=') (operator_expression $a '&'|'|'|'^'|'??' _))",
+]
+message = "use the compound assignment operator instead of repeating the target"
+'''
+
+[[rules]]
+id = "ward:csharp/target-typed-new"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration", "field_declaration"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..))))",
+  "(field_declaration $t (variable_declarators (variable_declarator _ '=' (variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..)))) ';')",
+]
+message = "the type is written twice; use new() with the declared type"
+'''
+
+[[rules]]
+id = "ward:csharp/object-initializer"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "object-initializer"
+message = "set the members in an object initializer instead of assigning them after new"
+'''
+
+[[rules]]
+id = "ward:csharp/inline-out-variable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "inline-out-variable"
+message = "declare the out variable in the call instead of on a line of its own"
+'''
+
+[[rules]]
+id = "ward:csharp/tuple-swap-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "tuple-swap-preferred"
+message = "swap the two values with a tuple: (a, b) = (b, a)"
+'''
+
+[[rules]]
+id = "ward:csharp/simplifiable-default-expression"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration", "field_declaration", "parameter"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (explicitly_typed_default 'default' '(' $t ')'))))",
+  "(field_declaration $t (variable_declarators (variable_declarator _ '=' (variable_initializer (explicitly_typed_default 'default' '(' $t ')')))) ';')",
+  "(parameter $t _ (default_argument '=' (explicitly_typed_default 'default' '(' $t ')')))",
+]
+message = "the type of default(T) is the declared type, so the literal default says the same"
+'''
+
+[[rules]]
+id = "ward:csharp/parentheses-precedence"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["shift_expression", "operator_expression"]
+shape = [
+  "(shift_expression _ '+'|'-' (shift_expression _ '*'|'/'|'%' _))",
+  "(shift_expression (shift_expression _ '*'|'/'|'%' _) '+'|'-' _)",
+  "(operator_expression _ '||' (operator_expression _ '&&' _))",
+  "(operator_expression (operator_expression _ '&&' _) '||' _)",
+]
+message = "the operators of mixed precedence are not grouped; add parentheses to show the order"
+'''
+
+[[rules]]
+id = "ward:csharp/parentheses-unnecessary"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["shift_expression", "operator_expression"]
+shape = [
+  "(shift_expression (parenthesized_expression '(' (shift_expression _ '*'|'/'|'%' _) ')') '+'|'-' _)",
+  "(shift_expression _ '+'|'-' (parenthesized_expression '(' (shift_expression _ '*'|'/'|'%' _) ')'))",
+  "(operator_expression (parenthesized_expression '(' (operator_expression _ '&&' _) ')') '||' _)",
+  "(operator_expression _ '||' (parenthesized_expression '(' (operator_expression _ '&&' _) ')'))",
+]
+message = "the precedence of the operators already gives this order; drop the parentheses"
+'''
+
+[[rules]]
+id = "ward:csharp/var-instead-of-explicit-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..))))",
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (cast_expression '(' $t ')' _))))",
+]
+message = "the type is plain from the right-hand side; declare the variable with var"
+'''
+
+[[rules]]
+id = "ward:csharp/member-access-this-qualification"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "member-access-this-qualification"
+message = "the member is reached without a local of that name in the way; drop the this. qualifier"
+'''
+
+[[rules]]
+id = "ward:csharp/unused-expression-value"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "dead-code"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "unused-expression-value"
+message = "the call returns a value that the statement drops; use it, or assign it to a discard"
+'''
+
+[[rules]]
+id = "ward:csharp/hidden-explicit-cast"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "hidden-explicit-cast"
+message = "the compiler casts each element to the declared type without saying so; iterate over `Cast<T>()` to write the cast"
+'''
+
+[[rules]]
+id = "ward:csharp/deconstructed-variable-declaration"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "deconstructed-variable-declaration"
+message = "the tuple is only read by element name; deconstruct it into a variable per element"
+'''
+
+[[rules]]
+id = "ward:csharp/hidden-explicit-cast-in-source"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "hidden-explicit-cast-in-source"
+message = "the compiler inserts a second cast after the user-defined conversion that is written here; write both casts so the intermediate type is visible"
+'''

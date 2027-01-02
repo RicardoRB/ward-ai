@@ -1,0 +1,260 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/thread-static-initializer"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration (attributes (attribute_section '[' (attribute_list .. (attribute (attribute_name #ThreadStatic)) ..) ']')) .. (member_body (field_declaration _ (variable_declarators .. (variable_declarator _ '=' _) ..) ';')))",
+]
+message = "the initializer of a [ThreadStatic] field runs on one thread only; other threads see the default value"
+'''
+
+[[rules]]
+id = "ward:csharp/thread-static-instance-field"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration (attributes (attribute_section '[' (attribute_list .. (attribute (attribute_name #ThreadStatic)) ..) ']')) .. (member_body field_declaration))",
+]
+not-shape = [
+  "(member_declaration .. (modifier 'static') ..)",
+]
+message = "[ThreadStatic] has no effect on an instance field; make the field static"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-token-not-last"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-scan"
+rule = "cancellation-token-not-last"
+message = "the CancellationToken parameter is not the last one; callers expect it at the end"
+'''
+
+[[rules]]
+id = "ward:csharp/lock-on-weak-identity"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lock_statement"]
+shape = [
+  "(lock_statement 'lock' '(' (typeof_expression ..) ')' ..)",
+  "(lock_statement 'lock' '(' String_Literal ')' ..)",
+]
+message = "any code can lock on a type object or a string literal, so the lock can block unrelated code; lock on a private object"
+'''
+
+[[rules]]
+id = "ward:csharp/await-without-configure-await"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["await_expression"]
+shape = [
+  "(await_expression 'await' _)",
+]
+not-shape = [
+  "(await_expression 'await' (primary_expression (primary_expression _ '.' #ConfigureAwait) '(' ..))",
+]
+message = "the await does not call ConfigureAwait, so a library resumes on the caller's context; add ConfigureAwait(false) when the code needs no context"
+'''
+
+[[rules]]
+id = "ward:csharp/task-scheduler-not-specified"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _)) ')')",
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _) ',' (argument _)) ')')",
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _) ',' (argument _) ',' (argument _)) ')')",
+  "(primary_expression (primary_expression _ '.' #ContinueWith) '(' (argument_list (argument _)) ')')",
+]
+high-shape = [
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list ..) ')')",
+]
+message = "no TaskScheduler is passed, so the task runs on the current scheduler, which inside a UI or request context is not the thread pool; pass TaskScheduler.Default or the scheduler you mean"
+'''
+
+[[rules]]
+id = "ward:csharp/task-completion-source-options"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #TaskCompletionSource) '(' (argument_list (argument (primary_expression #TaskContinuationOptions '.' _))) ')')",
+  "(object_creation_expression 'new' (type_ (namespace_or_type_name #TaskCompletionSource type_argument_list)) '(' (argument_list (argument (primary_expression #TaskContinuationOptions '.' _))) ')')",
+]
+message = "the TaskCompletionSource constructor takes TaskCreationOptions; the TaskContinuationOptions value is read as the state object"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-check-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (primary_expression $t '.' #IsCancellationRequested)) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #OperationCanceledException) '(' .. ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (primary_expression $t '.' #IsCancellationRequested)) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #OperationCanceledException) '(' .. ')')) ';')) '}')))",
+]
+message = "call ThrowIfCancellationRequested on the token instead of checking it and throwing"
+'''
+
+[[rules]]
+id = "ward:csharp/module-initializer-attribute"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #ModuleInitializer|ModuleInitializerAttribute) ..)",
+]
+message = "a module initializer runs when the assembly loads, before the code that uses it can prepare; a library should not use one"
+'''
+
+[[rules]]
+id = "ward:csharp/when-all-or-wait-all-single-task"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "when-all-or-wait-all-single-task"
+message = "the call waits for one task only; await the task itself and drop the wrapper"
+'''
+
+[[rules]]
+id = "ward:csharp/configure-await-suppress-throwing-on-task-result"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "configure-await-suppress-throwing-on-task-result"
+message = "SuppressThrowing on a task that returns a value leaves its result unset; await the task as a plain Task instead"
+'''
+
+[[rules]]
+id = "ward:csharp/end-of-stream-in-async-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "end-of-stream-in-async-method"
+message = "EndOfStream blocks the thread the method runs on; loop on ReadLineAsync until it returns null"
+'''
+
+[[rules]]
+id = "ward:csharp/as-parallel-in-foreach"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "as-parallel-in-foreach"
+message = "foreach runs on one thread and takes the parallel query's results one by one, so AsParallel only adds cost; iterate the source or use ForAll"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-token-not-forwarded"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cancellation-token-not-forwarded"
+message = "the method takes a CancellationToken that this call does not receive; pass it to the overload that takes one"
+'''
+
+[[rules]]
+id = "ward:csharp/async-method-without-await"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "async-method-without-await"
+message = "the async function never awaits, so it runs synchronously inside a state machine; remove async and return the result"
+'''
+
+[[rules]]
+id = "ward:csharp/system-threading-lock-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "system-threading-lock-preferred"
+message = "the field only guards lock statements; declare it as System.Threading.Lock"
+'''

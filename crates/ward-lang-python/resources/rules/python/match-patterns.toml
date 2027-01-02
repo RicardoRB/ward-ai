@@ -1,0 +1,59 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/match-class-bind-self"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_pattern"]
+shape = [
+  "(class_pattern #bool|bytearray|bytes|dict|float|frozenset|int|list|set|str|tuple '(' capture_pattern ')')",
+]
+message = "builtin class pattern binds its subject to a name; use the name as a capture instead"
+'''
+
+[[rules]]
+id = "ward:python/multiple-class-sub-patterns"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_pattern"]
+shape = [
+  "(class_pattern _ '(' (keyword_patterns .. (keyword_pattern $k:NAME '=' _) .. (keyword_pattern $k:NAME '=' _) ..) ..)",
+]
+message = "class pattern names the same attribute more than once"
+'''
+
+[[rules]]
+id = "ward:python/match-class-positional-attributes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "match-positional"
+message = "class pattern uses positional attributes; use keyword attributes"
+'''
+
+[[rules]]
+id = "ward:python/too-many-positional-sub-patterns"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "pattern-count"
+message = "class pattern has more positional sub-patterns than the class takes"
+'''

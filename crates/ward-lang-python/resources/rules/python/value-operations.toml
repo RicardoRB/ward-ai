@@ -1,0 +1,299 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/invalid-star-assignment-target"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt star_expr '=' ..)",
+]
+message = "starred expression cannot be the only assignment target; put it in a list or tuple"
+'''
+
+[[rules]]
+id = "ward:python/not-callable"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '(' ..) ..)",
+]
+message = "literal value is not callable"
+'''
+
+[[rules]]
+id = "ward:python/not-an-iterable"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' _ 'in' NUMBER|'None'|'True'|'False' ':' ..)",
+]
+message = "literal value is not iterable"
+'''
+
+[[rules]]
+id = "ward:python/not-a-mapping"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '(' (^ (argument '**' (| NUMBER STRING 'None' 'True' 'False' (atom '[' ..)))) ..) ..)",
+]
+message = "literal value is not a mapping in **unpacking"
+'''
+
+[[rules]]
+id = "ward:python/invalid-unary-operand-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (expr '-'|'+'|'~' (| STRING 'None' (atom '['|'{' ..))))",
+  "(expr_stmt .. '=' (expr '-'|'+'|'~' (| STRING 'None' (atom '['|'{' ..))) ..)",
+]
+message = "unary operator applied to a literal that does not support it"
+'''
+
+[[rules]]
+id = "ward:python/invalid-sequence-index"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| (atom '[' ..) STRING) (trailer '[' (| STRING 'None' NUMBER/^\\d+\\.\\d+$/ (expr '-' NUMBER/^\\d+\\.\\d+$/)) ']') ..)",
+]
+message = "sequence indexed with a literal that is not an int or a slice"
+'''
+
+[[rules]]
+id = "ward:python/invalid-slice-index"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| (atom '[' ..) STRING) (trailer '[' (| (subscript_ .. (| STRING NUMBER/^\\d+\\.\\d+$/) .. ':' ..) (subscript_ .. ':' .. (| STRING NUMBER/^\\d+\\.\\d+$/) ..) (subscript_ .. (sliceop ':' (| STRING NUMBER/^\\d+\\.\\d+$/)))) ']') ..)",
+]
+message = "slice bound is a literal that is not an int or None"
+'''
+
+[[rules]]
+id = "ward:python/invalid-slice-step"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| (atom '[' ..) (atom '(' ..) STRING) (trailer '[' (subscript_ .. (sliceop ':' NUMBER/^0$/)) ']') ..)",
+]
+message = "slice step is 0"
+'''
+
+[[rules]]
+id = "ward:python/too-many-star-expressions"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (testlist_star_expr star_expr .. star_expr ..) '=' ..)",
+]
+message = "more than one starred expression in an assignment target"
+'''
+
+[[rules]]
+id = "ward:python/unhashable-member"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["dictorsetmaker"]
+shape = [
+  "(dictorsetmaker (atom '['|'{' ..) ..)",
+]
+message = "an unhashable list or dict is used as a dict key or set member"
+'''
+
+[[rules]]
+id = "ward:python/unpacking-non-sequence"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (testlist_star_expr _ ',' ..) '=' (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)))",
+]
+message = "unpacking a value that is not a sequence"
+'''
+
+[[rules]]
+id = "ward:python/unsubscriptable-object"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr NUMBER|'None'|'True'|'False' (trailer '[' ..) ..)",
+]
+message = "a literal value is subscripted and cannot be subscripted"
+'''
+
+[[rules]]
+id = "ward:python/unsupported-assignment-operation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '[' ..) ..) '=' ..)",
+]
+message = "a literal value does not support item assignment"
+'''
+
+[[rules]]
+id = "ward:python/unsupported-delete-operation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["del_stmt"]
+shape = [
+  "(del_stmt 'del' (atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '[' ..) ..))",
+]
+message = "a literal value does not support item deletion"
+'''
+
+[[rules]]
+id = "ward:python/unsupported-membership-test"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+with-child = ["comp_op"]
+# shortcut: leaf text has no spaces, so an identifier ending in 'in' before a literal also matches; upgrade with token kinds
+shape = [
+  "(comparison .. (| (comp_op 'in') (comp_op 'not' 'in')) (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)))",
+]
+message = "a literal number or None does not support the membership test"
+'''
+
+[[rules]]
+id = "ward:python/star-needs-assignment-target"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt _ '=' star_expr)",
+]
+message = "starred expression used as the whole value of an assignment"
+'''
+
+[[rules]]
+id = "ward:python/potential-index-error"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "index-range"
+message = "subscript is past the end of the list or tuple display"
+'''
+
+[[rules]]
+id = "ward:python/unbalanced-tuple-unpacking"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "unpacking-count"
+problem = "tuple"
+message = "unpacking a tuple of a different length than the targets"
+'''
+
+[[rules]]
+id = "ward:python/unbalanced-dict-unpacking"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "unpacking-count"
+problem = "dict"
+message = "unpacking a dictionary with a different number of keys than the targets"
+'''

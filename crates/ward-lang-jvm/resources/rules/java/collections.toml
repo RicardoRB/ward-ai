@@ -1,0 +1,283 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/class-cast-exception-with-to-array"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '(' (typeType .. '[' ']') ')' (expression @chain '.' (methodCall #toArray (arguments '(' ')'))))",
+]
+message = "cast of toArray() without an argument throws ClassCastException; pass an array of the target type"
+'''
+
+[[rules]]
+id = "ward:java/return-empty-collection-rather-than-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "return-empty-collection"
+message = "return an empty collection or array rather than null"
+'''
+
+[[rules]]
+id = "ward:java/collection-type-mismatch"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "collection-type-mismatch"
+message = "an object of type {value} cannot be found there; the types never match"
+'''
+
+[[rules]]
+id = "ward:java/confusing-argument-to-varargs-method"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "confusing-argument-to-varargs-method"
+message = "unclear whether the varargs method gets the array or its elements; cast to {value} or {value}[], or pass the elements separately"
+'''
+
+[[rules]]
+id = "ward:java/dmi-calling-next-from-hasnext"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #hasNext (formalParameters '(' ')') .. (methodBody (^ (| (expression (methodCall #next ..)) (expression 'this' '.' (methodCall #next ..))))))))",
+]
+message = "hasNext() calls next(), which moves the iterator"
+'''
+
+[[rules]]
+id = "ward:java/dmi-collections-should-not-contain-themselves"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "call-match"
+names = ["add", "offer", "push", "addFirst", "addLast"]
+receiver-types = ["java.util.Collection", "java.util.List", "java.util.Set", "java.util.Queue", "java.util.Deque", "java.util.ArrayList", "java.util.LinkedList", "java.util.ArrayDeque", "java.util.HashSet", "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.SortedSet", "java.util.NavigableSet"]
+text = '^(\w+)\.(add|offer|push|addFirst|addLast)\(\s*\1\s*\)$'
+test-code = "skip"
+message = "a collection is added to itself"
+'''
+
+[[rules]]
+id = "ward:java/dmi-vacuous-self-collection-call"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $x:IDENTIFIER '.' (methodCall #containsAll|removeAll|retainAll (arguments '(' (expressionList $x) ')')))",
+]
+message = "{value} passes a collection to its own bulk operation; the result is fixed"
+'''
+
+[[rules]]
+id = "ward:java/il-container-added-to-itself"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $x:IDENTIFIER '.' (methodCall #addAll (arguments '(' (expressionList $x) ')')))",
+]
+message = "{value} adds a collection to itself"
+'''
+
+[[rules]]
+id = "ward:java/loose-coupling"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType"]
+not-inside = ["expression>'::'", "primary>'class'"]
+not-parent-path = "classDeclaration"
+shape = [
+  "(typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments)))",
+]
+message = "declared as the implementation type; declare it as its interface"
+'''
+
+[[rules]]
+id = "ward:java/replace-enumeration-with-iterator"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType"]
+parent-path = "typeList>classDeclaration|enumDeclaration|recordDeclaration"
+shape = [
+  "(typeType (| (classType (typeIdentifier #Enumeration)) (classType (typeIdentifier #Enumeration) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration) typeArguments)))",
+]
+message = "Enumeration is a legacy interface; use Iterator"
+'''
+
+[[rules]]
+id = "ward:java/replace-hashtable-with-map"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType", "creator"]
+shape = [
+  "(typeType (classType (typeIdentifier #Hashtable) ..) ..)",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable) ..) ..)",
+  "(creator (| (createdName #Hashtable ..) (createdName #java '.' #util '.' #Hashtable ..)) ..)",
+]
+message = "Hashtable is synchronized and legacy; use Map"
+'''
+
+[[rules]]
+id = "ward:java/replace-java-util-vector"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType", "creator"]
+shape = [
+  "(typeType (classType (typeIdentifier #Vector) ..))",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Vector) ..))",
+  "(creator (createdName #Vector ..) ..)",
+  "(creator (createdName #java '.' #util '.' #Vector ..) ..)",
+]
+not-root-shape = [
+  "(^ (& (importDeclaration .. (qualifiedName .. #Vector) ..) (! (importDeclaration .. (qualifiedName #java '.' #util '.' #Vector) ..))))",
+]
+message = "Vector is synchronized and legacy; use List"
+'''
+
+[[rules]]
+id = "ward:java/use-collection-is-empty"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '=='|'!='|'>'|'<=' DECIMAL_LITERAL/^0$/)",
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '>='|'<' DECIMAL_LITERAL/^1$/)",
+]
+# A receiver declared as one of these JDK types has size() but no isEmpty().
+not-scope-shape = [
+  "(^ (localVariableDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
+  "(^ (formalParameter .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (variableDeclaratorId $v)))",
+]
+not-root-shape = [
+  "(^ (fieldDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
+]
+message = "size() compared with zero; use isEmpty() or !isEmpty()"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-varargs-array-creation"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unnecessary-varargs-array"
+message = "array created for a call argument; pass the elements as varargs"
+'''
+
+[[rules]]
+id = "ward:java/use-varargs"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "array-last-parameter"
+message = "array parameter {value}; declare it as varargs when it is the last parameter"
+'''
+
+[[rules]]
+id = "ward:java/method-returns-internal-array"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "method-returns-internal-array"
+message = "returns the internal array of field '{value}'; return a copy"
+'''
+
+[[rules]]
+id = "ward:java/array-is-stored-directly"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "array-is-stored-directly"
+message = "array parameter {value} is stored in a field without a copy"
+'''
+
+[[rules]]
+id = "ward:java/use-enum-collections"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "use-enum-collections"
+message = "collection keyed by an enum; use EnumMap or EnumSet"
+'''

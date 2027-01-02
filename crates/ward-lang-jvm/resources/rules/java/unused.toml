@@ -1,0 +1,40 @@
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/unused-private-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unused-private-method"
+message = "private method '{value}' is never called"
+'''
+
+[[rules]]
+id = "ward:java/unused-formal-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.check-all = { type = "boolean", parameter = "check-all" }
+body = '''
+check = "unused-formal-parameter"
+check-all = false
+message = "parameter '{value}' is never used in the method body"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-warning-suppression"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unnecessary-warning-suppression"
+message = "suppression {value} is not allowed; fix the code instead"
+'''

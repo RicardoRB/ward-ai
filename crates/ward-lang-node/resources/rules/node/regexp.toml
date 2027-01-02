@@ -1,4 +1,8 @@
 # Structural rules of the "regexp" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "suggestion" (#326). Node text has no whitespace: match tokens, not spaces.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
 
 [[rules]]
 id = "ward:typescript/regexp-singleline"
@@ -30,4 +34,222 @@ position = "match"
 skip-inside = ["templateStringLiteral"]
 pattern = "\\s+$"
 message = "line has trailing whitespace"
+'''
+
+[[rules]]
+id = "ward:typescript/no-regex-spaces"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/(?<!\\\\) {2,}/",
+]
+message = "multiple spaces in regular expression; use a quantifier"
+'''
+
+[[rules]]
+id = "ward:javascript/no-regex-spaces"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/(?<!\\\\) {2,}/",
+]
+message = "multiple spaces in regular expression; use a quantifier"
+'''
+
+[[rules]]
+id = "ward:typescript/no-div-regex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^\\/=/",
+]
+message = "do not write a regex that looks like a division"
+'''
+
+[[rules]]
+id = "ward:javascript/no-div-regex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^\\/=/",
+]
+message = "do not write a regex that looks like a division"
+'''
+
+[[rules]]
+id = "ward:typescript/no-adjacent-spaces-in-regex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^\\/[^\\/]*  /",
+]
+message = "use a quantifier such as {2} instead of repeated spaces in a regular expression"
+'''
+
+[[rules]]
+id = "ward:javascript/no-adjacent-spaces-in-regex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^\\/[^\\/]*  /",
+]
+message = "use a quantifier such as {2} instead of repeated spaces in a regular expression"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-regex-literals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+options.disallow-redundant-wrapping = { type = "boolean" }
+body = '''
+check = "node-prefer-regex-literals"
+disallow-redundant-wrapping = false
+message = "use a regular expression literal instead of the 'RegExp' constructor"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-regex-literals"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+options.disallow-redundant-wrapping = { type = "boolean" }
+body = '''
+check = "node-prefer-regex-literals"
+disallow-redundant-wrapping = false
+message = "use a regular expression literal instead of the 'RegExp' constructor"
+'''
+
+[[rules]]
+id = "ward:typescript/no-control-regex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/\\\\x[01][0-9a-fA-F]|\\\\u00[01][0-9a-fA-F]/",
+]
+message = "unexpected control character in regular expression"
+'''
+
+[[rules]]
+id = "ward:javascript/no-control-regex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/\\\\x[01][0-9a-fA-F]|\\\\u00[01][0-9a-fA-F]/",
+]
+message = "unexpected control character in regular expression"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-character-class"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
+]
+message = "empty character class in regular expression"
+'''
+
+[[rules]]
+id = "ward:javascript/no-empty-character-class"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["RegularExpressionLiteral"]
+shape = [
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
+]
+message = "empty character class in regular expression"
+'''
+
+[[rules]]
+id = "ward:typescript/require-unicode-regexp"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "RegularExpressionLiteral/^\\/.*\\/[dgimsy]*$/",
+]
+message = "add the u or v flag to the regular expression"
+'''
+
+[[rules]]
+id = "ward:javascript/require-unicode-regexp"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "RegularExpressionLiteral/^\\/.*\\/[dgimsy]*$/",
+]
+message = "add the u or v flag to the regular expression"
 '''

@@ -1,0 +1,74 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/replace-java-util-calendar"
+language = "java"
+min-java-release = 8
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| #Calendar (expression (expression #java '.' #util) '.' #Calendar)) '.' (methodCall #getInstance (arguments '(' ')')))",
+  "(expression 'new' (creator (| (createdName #GregorianCalendar) (createdName #java '.' #util '.' #GregorianCalendar)) (classCreatorRest (arguments ..))))",
+]
+message = "java.util.Calendar is mutable and error-prone; use java.time"
+'''
+
+[[rules]]
+id = "ward:java/replace-java-util-date"
+language = "java"
+min-java-release = 8
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType", "expression"]
+shape = [
+  "(typeType (| (classType (typeIdentifier #Date)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Date))))",
+  "(expression 'new' (creator (| (createdName #Date) (createdName #java '.' #util '.' #Date)) (classCreatorRest (arguments ..))))",
+]
+message = "java.util.Date is mutable and error-prone; use java.time"
+'''
+
+[[rules]]
+id = "ward:java/simple-date-format-needs-locale"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' ')') (arguments '(' (expression ..) ')')))))",
+]
+message = "SimpleDateFormat without a Locale formats with the default locale"
+'''
+
+[[rules]]
+id = "ward:java/dmi-bad-month"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #set (arguments '(' (expressionList (| #MONTH (expression #Calendar '.' #MONTH)) ',' DECIMAL_LITERAL/^12$/) ')'))",
+]
+message = "month 12 is out of range; Calendar months are 0 to 11"
+'''

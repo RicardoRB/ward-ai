@@ -1,0 +1,646 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "problem" (#326). Each rule reports what ESLint reports at its defaults.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-delete"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-delete"
+kinds = ["singleExpression"]
+with-child = ["'delete'"]
+shape = [
+  "(singleExpression 'delete' _)",
+]
+# a computed key that is not a literal uses the object as a map
+not-shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (! (singleExpression literal))) ']'))",
+  "(singleExpression 'delete' (singleExpression (singleExpression (singleExpression #process) '.' #env) '.' _))",
+  "(singleExpression 'delete' (singleExpression _ arguments))",
+]
+message = "do not use the delete operator; it changes the object's shape"
+'''
+
+[[rules]]
+id = "ward:javascript/no-delete"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-delete"
+kinds = ["singleExpression"]
+with-child = ["'delete'"]
+shape = [
+  "(singleExpression 'delete' _)",
+]
+# a computed key that is not a literal uses the object as a map
+not-shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (! (singleExpression literal))) ']'))",
+  "(singleExpression 'delete' (singleExpression (singleExpression (singleExpression #process) '.' #env) '.' _))",
+  "(singleExpression 'delete' (singleExpression _ arguments))",
+]
+message = "do not use the delete operator; it changes the object's shape"
+'''
+
+[[rules]]
+id = "ward:typescript/no-compare-neg-zero"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (singleExpression '-' DecimalLiteral/^0$/))",
+]
+message = "do not compare against -0"
+'''
+
+[[rules]]
+id = "ward:javascript/no-compare-neg-zero"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (singleExpression '-' DecimalLiteral/^0$/))",
+]
+message = "do not compare against -0"
+'''
+
+[[rules]]
+id = "ward:typescript/no-self-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression $a@chain '=' $a)",
+]
+message = "self-assignment of a variable"
+'''
+
+[[rules]]
+id = "ward:javascript/no-self-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression $a@chain '=' $a)",
+]
+message = "self-assignment of a variable"
+'''
+
+[[rules]]
+id = "ward:typescript/use-isnan"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression (| #NaN (singleExpression #Number '.' #NaN)) '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' _)",
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (| #NaN (singleExpression #Number '.' #NaN)))",
+]
+message = "use Number.isNaN() to compare with NaN"
+'''
+
+[[rules]]
+id = "ward:javascript/use-isnan"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression (| #NaN (singleExpression #Number '.' #NaN)) '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' _)",
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (| #NaN (singleExpression #Number '.' #NaN)))",
+]
+message = "use Number.isNaN() to compare with NaN"
+'''
+
+[[rules]]
+id = "ward:typescript/no-self-compare"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression $a@chain '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' $a)",
+]
+message = "comparing a value with itself"
+'''
+
+[[rules]]
+id = "ward:javascript/no-self-compare"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
+shape = [
+  "(singleExpression $a@chain '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' $a)",
+]
+message = "comparing a value with itself"
+'''
+
+[[rules]]
+id = "ward:typescript/valid-typeof"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='"]
+shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/)",
+  "(singleExpression StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/ '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
+message = "invalid typeof comparison value"
+'''
+
+[[rules]]
+id = "ward:javascript/valid-typeof"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'==='", "'!=='", "'=='", "'!='"]
+shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/)",
+  "(singleExpression StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/ '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
+message = "invalid typeof comparison value"
+'''
+
+[[rules]]
+id = "ward:typescript/no-misrefactored-shorthand-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $a@chain '+=' (singleExpression $a '+' _))",
+  "(singleExpression $a@chain '-=' (singleExpression $a '-' _))",
+  "(singleExpression $a@chain '*=' (singleExpression $a '*' _))",
+  "(singleExpression $a@chain '/=' (singleExpression $a '/' _))",
+  "(singleExpression $a@chain '%=' (singleExpression $a '%' _))",
+  "(singleExpression $a@chain '&=' (singleExpression $a '&' _))",
+  "(singleExpression $a@chain '|=' (singleExpression $a '|' _))",
+  "(singleExpression $a@chain '^=' (singleExpression $a '^' _))",
+  "(singleExpression $a@chain '<<=' (singleExpression $a '<<' _))",
+  "(singleExpression $a@chain '>>=' (singleExpression $a '>>' _))",
+]
+message = "the shorthand assignment repeats its target; write it without the target on the right"
+'''
+
+[[rules]]
+id = "ward:javascript/no-misrefactored-shorthand-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $a@chain '+=' (singleExpression $a '+' _))",
+  "(singleExpression $a@chain '-=' (singleExpression $a '-' _))",
+  "(singleExpression $a@chain '*=' (singleExpression $a '*' _))",
+  "(singleExpression $a@chain '/=' (singleExpression $a '/' _))",
+  "(singleExpression $a@chain '%=' (singleExpression $a '%' _))",
+  "(singleExpression $a@chain '&=' (singleExpression $a '&' _))",
+  "(singleExpression $a@chain '|=' (singleExpression $a '|' _))",
+  "(singleExpression $a@chain '^=' (singleExpression $a '^' _))",
+  "(singleExpression $a@chain '<<=' (singleExpression $a '<<' _))",
+  "(singleExpression $a@chain '>>=' (singleExpression $a '>>' _))",
+]
+message = "the shorthand assignment repeats its target; write it without the target on the right"
+'''
+
+[[rules]]
+id = "ward:typescript/no-string-case-mismatch"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toLowerCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[A-Z]/)",
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toUpperCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[a-z]/)",
+]
+message = "the comparison can never match because of the letter case of the literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-string-case-mismatch"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toLowerCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[A-Z]/)",
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toUpperCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[a-z]/)",
+]
+message = "the comparison can never match because of the letter case of the literal"
+'''
+
+[[rules]]
+id = "ward:typescript/no-xor-as-exponentiation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression DecimalLiteral '^' DecimalLiteral)",
+]
+message = "the ^ operator is bitwise xor; use ** for a power"
+'''
+
+[[rules]]
+id = "ward:javascript/no-xor-as-exponentiation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression DecimalLiteral '^' DecimalLiteral)",
+]
+message = "the ^ operator is bitwise xor; use ** for a power"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unsafe-negation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+options.enforce-for-ordering-relations = { type = "boolean" }
+body = '''
+check = "node-unsafe-negation"
+enforce-for-ordering-relations = false
+message = "unexpected negating the left operand of '{value}' operator"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unsafe-negation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+options.enforce-for-ordering-relations = { type = "boolean" }
+body = '''
+check = "node-unsafe-negation"
+enforce-for-ordering-relations = false
+message = "unexpected negating the left operand of '{value}' operator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-plusplus"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '++'|'--')",
+  "(singleExpression '++'|'--' _)",
+]
+message = "avoid the increment and decrement operators; write += 1 or -= 1"
+'''
+
+[[rules]]
+id = "ward:javascript/no-plusplus"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '++'|'--')",
+  "(singleExpression '++'|'--' _)",
+]
+message = "avoid the increment and decrement operators; write += 1 or -= 1"
+'''
+
+[[rules]]
+id = "ward:typescript/no-bitwise"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "assignmentOperator"]
+shape = [
+  "(singleExpression _ '&'|'|'|'^'|'<<'|'>>'|'>>>' _)",
+  "(singleExpression '~' _)",
+  "(assignmentOperator '&='|'|='|'^='|'<<='|'>>='|'>>>=')",
+  "(singleExpression _ '>' '>' _)",
+  "(singleExpression _ '>' '>' '>' _)",
+]
+message = "a bitwise operator is easily a typo for a logical one"
+'''
+
+[[rules]]
+id = "ward:javascript/no-bitwise"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "assignmentOperator"]
+shape = [
+  "(singleExpression _ '&'|'|'|'^'|'<<'|'>>'|'>>>' _)",
+  "(singleExpression '~' _)",
+  "(assignmentOperator '&='|'|='|'^='|'<<='|'>>='|'>>>=')",
+]
+message = "a bitwise operator is easily a typo for a logical one"
+'''
+
+[[rules]]
+id = "ward:typescript/no-void"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' _)",
+]
+message = "do not use the void operator"
+'''
+
+[[rules]]
+id = "ward:javascript/no-void"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' _)",
+]
+message = "do not use the void operator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-eq-null"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '=='|'!=' 'null')",
+  "(singleExpression 'null' '=='|'!=' _)",
+]
+message = "comparing with null using == also matches undefined; use === or an explicit check"
+'''
+
+[[rules]]
+id = "ward:javascript/no-eq-null"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '=='|'!=' 'null')",
+  "(singleExpression 'null' '=='|'!=' _)",
+]
+message = "comparing with null using == also matches undefined; use === or an explicit check"
+'''
+
+[[rules]]
+id = "ward:typescript/yoda"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression literal '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
+]
+message = "put the variable on the left of the comparison and the literal on the right"
+'''
+
+[[rules]]
+id = "ward:javascript/yoda"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression literal '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
+]
+message = "put the variable on the left of the comparison and the literal on the right"
+'''
+
+[[rules]]
+id = "ward:typescript/operator-assignment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '+'|'-'|'*'|'/'|'%'|'**'|'<<'|'>>'|'>>>'|'&'|'|'|'^' _))",
+]
+message = "use the shorthand assignment operator"
+'''
+
+[[rules]]
+id = "ward:javascript/operator-assignment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '+'|'-'|'*'|'/'|'%'|'**'|'<<'|'>>'|'>>>'|'&'|'|'|'^' _))",
+]
+message = "use the shorthand assignment operator"
+'''
+
+[[rules]]
+id = "ward:typescript/logical-assignment-operators"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '||'|'&&'|'??' _))",
+]
+message = "use a logical assignment operator (||=, &&= or ??=)"
+'''
+
+[[rules]]
+id = "ward:javascript/logical-assignment-operators"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '||'|'&&'|'??' _))",
+]
+message = "use a logical assignment operator (||=, &&= or ??=)"
+'''
+
+[[rules]]
+id = "ward:typescript/no-implicit-coercion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' (singleExpression '!' _))",
+  "(singleExpression '+' identifier)",
+  "(singleExpression (literal StringLiteral/^(''|\"\")$/) '+' _)",
+  "(singleExpression _ '+' (literal StringLiteral/^(''|\"\")$/))",
+]
+message = "convert the value with Boolean, Number or String instead of an operator trick"
+'''
+
+[[rules]]
+id = "ward:javascript/no-implicit-coercion"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' (singleExpression '!' _))",
+  "(singleExpression '+' identifier)",
+  "(singleExpression (literal StringLiteral/^(''|\"\")$/) '+' _)",
+  "(singleExpression _ '+' (literal StringLiteral/^(''|\"\")$/))",
+]
+message = "convert the value with Boolean, Number or String instead of an operator trick"
+'''

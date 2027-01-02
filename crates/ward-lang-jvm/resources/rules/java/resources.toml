@@ -1,0 +1,111 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/close-resource"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "close-resource"
+ignored = ["java.io.ByteArrayInputStream", "java.io.ByteArrayOutputStream", "java.io.CharArrayReader", "java.io.CharArrayWriter", "java.io.StringReader", "java.io.StringWriter", "java.util.stream.DoubleStream", "java.util.stream.IntStream", "java.util.stream.LongStream", "java.util.stream.Stream"]
+test-code = "skip"
+message = "the resource {value} is never closed; use try-with-resources or close it in a finally block"
+'''
+
+[[rules]]
+id = "ward:java/eos-bad-end-of-stream-check"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (typeType (primitiveType 'byte'|'char'|'short')) ')' (| (expression (methodCall IDENTIFIER/^read\\w*$/ ..)) (expression _ '.' (methodCall IDENTIFIER/^read\\w*$/ ..)))) '=='|'!=' (expression '-' DECIMAL_LITERAL/^1$/))",
+]
+message = "{value} narrows read() before the end-of-stream check; keep the int result"
+'''
+
+[[rules]]
+id = "ward:java/io-appending-to-object-output-stream"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #ObjectOutputStream) (createdName #java '.' #io '.' #ObjectOutputStream)) (classCreatorRest (arguments '(' (expressionList (expression 'new' (creator (| (createdName #FileOutputStream) (createdName #java '.' #io '.' #FileOutputStream)) (classCreatorRest (arguments '(' (expressionList _ ',' BOOL_LITERAL/^true$/) ')')))) ..) ')'))))",
+]
+message = "appending to a file with ObjectOutputStream writes a second stream header that cannot be read"
+'''
+
+[[rules]]
+id = "ward:java/sql-bad-resultset-access"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "typed-call"
+method = "(get|update)\\w+"
+receiver-type = "java\\.sql\\.ResultSet"
+argument = 0
+argument-text = "0"
+message = "ResultSet columns start at 1, not 0"
+'''
+
+[[rules]]
+id = "ward:java/sql-bad-prepared-statement-access"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "typed-call"
+method = "set\\w+"
+receiver-type = "java\\.sql\\.PreparedStatement"
+argument = 0
+argument-text = "0"
+message = "PreparedStatement parameters start at 1, not 0"
+'''
+
+[[rules]]
+id = "ward:java/use-try-with-resources"
+language = "java"
+min-java-release = 7
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "close-in-finally"
+message = "resource closed in finally; use try-with-resources"
+'''
+
+[[rules]]
+id = "ward:java/check-result-set"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "check-result-set"
+message = "the result of ResultSet.next() is ignored; test it before reading the row"
+'''

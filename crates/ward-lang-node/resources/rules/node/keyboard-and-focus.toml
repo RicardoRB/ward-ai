@@ -1,0 +1,313 @@
+# Biome rules of the a11y group for JavaScript JSX (catalog rows of #329). The TypeScript side waits for .tsx fixtures.
+
+[[rules]]
+id = "ward:javascript/no-access-key"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #accessKey ..)",
+]
+message = "avoid the accessKey attribute; it conflicts with screen reader shortcuts"
+'''
+
+[[rules]]
+id = "ward:javascript/no-autofocus"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-autofocus"
+message = "avoid the autoFocus prop; it moves focus without the user asking"
+'''
+
+[[rules]]
+id = "ward:javascript/no-positive-tabindex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-attribute-value"
+attribute = "tabIndex"
+text = '^(?:\{[1-9][0-9]*\}|"[1-9][0-9]*"|\{"[1-9][0-9]*"\})$'
+message = "avoid positive tabIndex values; they change the keyboard focus order"
+'''
+
+[[rules]]
+id = "ward:typescript/no-access-key"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #accessKey ..)",
+]
+message = "avoid the accessKey attribute; it conflicts with screen reader shortcuts"
+'''
+
+[[rules]]
+id = "ward:typescript/no-autofocus"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-autofocus"
+message = "avoid the autoFocus prop; it moves focus without the user asking"
+'''
+
+[[rules]]
+id = "ward:typescript/no-positive-tabindex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-attribute-value"
+attribute = "tabIndex"
+text = '^(?:\{[1-9][0-9]*\}|"[1-9][0-9]*"|\{"[1-9][0-9]*"\})$'
+message = "avoid positive tabIndex values; they change the keyboard focus order"
+'''
+
+[[rules]]
+id = "ward:javascript/use-key-with-click-events"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-handler-pair"
+pairs = ["onClick:onKeyDown|onKeyUp|onKeyPress"]
+exempt = ["button", "input", "select", "textarea", "a[href]"]
+skip-hidden = true
+message = "an element with a click handler needs a keyboard handler too"
+'''
+
+[[rules]]
+id = "ward:javascript/use-key-with-mouse-events"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-handler-pair"
+pairs = ["onMouseOver:onFocus", "onMouseOut:onBlur"]
+exempt = []
+silent-on-spread = true
+message = "a mouse handler needs the matching focus or blur handler too"
+'''
+
+[[rules]]
+id = "ward:typescript/use-key-with-click-events"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-handler-pair"
+pairs = ["onClick:onKeyDown|onKeyUp|onKeyPress"]
+exempt = ["button", "input", "select", "textarea", "a[href]"]
+skip-hidden = true
+message = "an element with a click handler needs a keyboard handler too"
+'''
+
+[[rules]]
+id = "ward:typescript/use-key-with-mouse-events"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-jsx-handler-pair"
+pairs = ["onMouseOver:onFocus", "onMouseOut:onBlur"]
+exempt = []
+silent-on-spread = true
+message = "a mouse handler needs the matching focus or blur handler too"
+'''
+
+[[rules]]
+id = "ward:javascript/no-noninteractive-tabindex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-tabindex"
+message = "a non-interactive element must not take a tabIndex; remove it or give the element an interactive role"
+'''
+
+[[rules]]
+id = "ward:typescript/no-noninteractive-tabindex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-tabindex"
+message = "a non-interactive element must not take a tabIndex; remove it or give the element an interactive role"
+'''
+
+[[rules]]
+id = "ward:javascript/no-noninteractive-element-to-interactive-role"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-to-interactive-role"
+message = "a non-interactive element must not take an interactive role; use an interactive element instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-noninteractive-element-to-interactive-role"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-to-interactive-role"
+message = "a non-interactive element must not take an interactive role; use an interactive element instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-interactive-element-to-noninteractive-role"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-interactive-to-noninteractive-role"
+message = "an interactive element must not take a non-interactive role"
+'''
+
+[[rules]]
+id = "ward:typescript/no-interactive-element-to-noninteractive-role"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-interactive-to-noninteractive-role"
+message = "an interactive element must not take a non-interactive role"
+'''
+
+[[rules]]
+id = "ward:javascript/no-noninteractive-element-interactions"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-element-interactions"
+message = "a non-interactive element must not handle user interactions; give it an interactive role"
+'''
+
+[[rules]]
+id = "ward:typescript/no-noninteractive-element-interactions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-noninteractive-element-interactions"
+message = "a non-interactive element must not handle user interactions; give it an interactive role"
+'''
+
+[[rules]]
+id = "ward:javascript/no-static-element-interactions"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-static-element-interactions"
+message = "a static element must not handle user interactions; give it an interactive role"
+'''
+
+[[rules]]
+id = "ward:typescript/no-static-element-interactions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-static-element-interactions"
+message = "a static element must not handle user interactions; give it an interactive role"
+'''
+
+[[rules]]
+id = "ward:javascript/use-aria-activedescendant-with-tabindex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-activedescendant-tabindex"
+message = "an element with aria-activedescendant needs a tabIndex to keep focus"
+'''
+
+[[rules]]
+id = "ward:typescript/use-aria-activedescendant-with-tabindex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-activedescendant-tabindex"
+message = "an element with aria-activedescendant needs a tabIndex to keep focus"
+'''
+
+[[rules]]
+id = "ward:javascript/use-focusable-interactive"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-use-focusable-interactive"
+message = "An element with an interactive role must be focusable, so give it a tabIndex."
+'''
+
+[[rules]]
+id = "ward:typescript/use-focusable-interactive"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-use-focusable-interactive"
+message = "An element with an interactive role must be focusable, so give it a tabIndex."
+'''

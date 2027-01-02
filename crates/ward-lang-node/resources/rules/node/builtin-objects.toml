@@ -1,0 +1,479 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:javascript/no-global-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression (| #undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set 'undefined') '=' _)",
+]
+message = "assignment to a global"
+'''
+
+[[rules]]
+id = "ward:typescript/no-global-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression (| #undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set 'undefined') '=' _)",
+]
+message = "assignment to a global"
+'''
+
+[[rules]]
+id = "ward:typescript/no-extend-native"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-no-extend-native"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression (^ (singleExpression (singleExpression #Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise '.' #prototype) '.' _)) '=' _)",
+]
+message = "do not extend a native prototype"
+'''
+
+[[rules]]
+id = "ward:javascript/no-extend-native"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-extend-native"
+kinds = ["singleExpression"]
+with-child = ["'='"]
+shape = [
+  "(singleExpression (^ (singleExpression (singleExpression #Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise '.' #prototype) '.' _)) '=' _)",
+]
+message = "do not extend a native prototype"
+'''
+
+[[rules]]
+id = "ward:typescript/no-new-wrappers"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #String|Number|Boolean arguments)",
+]
+message = "do not use String, Number or Boolean as constructors"
+'''
+
+[[rules]]
+id = "ward:javascript/no-new-wrappers"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #String|Number|Boolean arguments)",
+]
+message = "do not use String, Number or Boolean as constructors"
+'''
+
+[[rules]]
+id = "ward:typescript/symbol-description"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #Symbol (arguments '(' ')'))",
+]
+message = "Symbol needs a description"
+'''
+
+[[rules]]
+id = "ward:javascript/symbol-description"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #Symbol (arguments '(' ')'))",
+]
+message = "Symbol needs a description"
+'''
+
+[[rules]]
+id = "ward:typescript/no-array-constructor"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression #Array (arguments '(' ')'))",
+  "(singleExpression 'new' #Array (arguments '(' ')'))",
+  "(singleExpression #Array (arguments '(' (argumentList (argument _) ',' (argument _) ..) ')'))",
+  "(singleExpression 'new' #Array (arguments '(' (argumentList (argument _) ',' (argument _) ..) ')'))",
+]
+message = "use an array literal instead of Array()"
+'''
+
+[[rules]]
+id = "ward:javascript/no-array-constructor"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression #Array (arguments '(' ')'))",
+  "(singleExpression 'new' #Array (arguments '(' ')'))",
+  "(singleExpression #Array (arguments '(' (argument _) ',' (argument _) ..))",
+  "(singleExpression 'new' #Array (arguments '(' (argument _) ',' (argument _) ..))",
+]
+message = "use an array literal instead of Array()"
+'''
+
+[[rules]]
+id = "ward:typescript/no-new-native-nonconstructor"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
+message = "Symbol and BigInt cannot be used with new"
+'''
+
+[[rules]]
+id = "ward:javascript/no-new-native-nonconstructor"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
+message = "Symbol and BigInt cannot be used with new"
+'''
+
+[[rules]]
+id = "ward:typescript/no-obj-calls"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression #Math|JSON|Reflect|Atomics arguments)",
+]
+message = "object is not a function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-obj-calls"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression #Math|JSON|Reflect|Atomics arguments)",
+]
+message = "object is not a function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-prototype-builtins"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #hasOwnProperty|isPrototypeOf|propertyIsEnumerable) arguments)",
+]
+message = "do not call Object.prototype methods directly on an object"
+'''
+
+[[rules]]
+id = "ward:javascript/no-prototype-builtins"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #hasOwnProperty|isPrototypeOf|propertyIsEnumerable) arguments)",
+]
+message = "do not call Object.prototype methods directly on an object"
+'''
+
+[[rules]]
+id = "ward:typescript/no-global-is-nan"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #isNaN (singleExpression #window '.' #isNaN)) arguments)",
+]
+message = "use Number.isNaN instead of the global isNaN"
+'''
+
+[[rules]]
+id = "ward:javascript/no-global-is-nan"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #isNaN (singleExpression #window '.' #isNaN)) arguments)",
+]
+message = "use Number.isNaN instead of the global isNaN"
+'''
+
+[[rules]]
+id = "ward:typescript/no-global-is-finite"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #isFinite (singleExpression #window '.' #isFinite)) arguments)",
+]
+message = "use Number.isFinite instead of the global isFinite"
+'''
+
+[[rules]]
+id = "ward:javascript/no-global-is-finite"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #isFinite (singleExpression #window '.' #isFinite)) arguments)",
+]
+message = "use Number.isFinite instead of the global isFinite"
+'''
+
+[[rules]]
+id = "ward:typescript/no-then-property"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #then ':' _)",
+]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
+]
+message = "do not add a then property; it makes the object look like a thenable"
+'''
+
+[[rules]]
+id = "ward:javascript/no-then-property"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #then ':' _)",
+]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
+]
+message = "do not add a then property; it makes the object look like a thenable"
+'''
+
+[[rules]]
+id = "ward:typescript/use-is-array"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression @chain 'instanceof' #Array)",
+]
+message = "use Array.isArray instead of instanceof Array"
+'''
+
+[[rules]]
+id = "ward:javascript/use-is-array"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression @chain 'instanceof' #Array)",
+]
+message = "use Array.isArray instead of instanceof Array"
+'''
+
+[[rules]]
+id = "ward:typescript/no-invalid-builtin-instantiation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
+message = "Symbol and BigInt are functions, not constructors; drop the new keyword"
+'''
+
+[[rules]]
+id = "ward:javascript/no-invalid-builtin-instantiation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
+message = "Symbol and BigInt are functions, not constructors; drop the new keyword"
+'''
+
+[[rules]]
+id = "ward:typescript/no-object-constructor"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Object (arguments '(' ')'))",
+  "(singleExpression 'new' #Object)",
+  "(singleExpression (singleExpression #Object) (arguments '(' ')'))",
+]
+message = "write an object literal instead of calling Object"
+'''
+
+[[rules]]
+id = "ward:javascript/no-object-constructor"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Object (arguments '(' ')'))",
+  "(singleExpression 'new' #Object)",
+  "(singleExpression (singleExpression #Object) (arguments '(' ')'))",
+]
+message = "write an object literal instead of calling Object"
+'''

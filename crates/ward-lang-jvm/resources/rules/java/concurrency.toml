@@ -1,0 +1,62 @@
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/dmi-scheduled-thread-pool-executor-with-zero-core-threads"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+options.java-release = { type = "integer", min = 0 }
+body = '''
+check = "scheduled-pool-without-core-threads"
+java-release = 0
+message = "before Java 9, a ScheduledThreadPoolExecutor with zero core threads never runs a task"
+'''
+
+[[rules]]
+id = "ward:java/sti-interrupted-on-currentthread"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression #Thread '.' (methodCall #currentThread (arguments '(' ')'))) '.' (methodCall #interrupted (arguments '(' ')')))",
+]
+message = "interrupted() is static; call Thread.interrupted()"
+'''
+
+[[rules]]
+id = "ward:java/sti-interrupted-on-unknownthread"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.Thread"]
+names = ["interrupted"]
+text = '^(?!Thread\.interrupted\(\)$)(?!Thread\.currentThread)[\w.()\[\]]+\.interrupted\(\)$'
+message = "interrupted() is static and tests the current thread, not this one; call isInterrupted()"
+'''
+
+[[rules]]
+id = "ward:java/dmi-futile-attempt-to-change-maxpool-size-of-scheduled-thread-pool-executor"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "typed-call"
+method = "setMaximumPoolSize"
+receiver-type = "java\\.util\\.concurrent\\.ScheduledThreadPoolExecutor"
+message = "setMaximumPoolSize has no effect on a ScheduledThreadPoolExecutor"
+'''

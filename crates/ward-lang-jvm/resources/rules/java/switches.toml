@@ -1,0 +1,57 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/non-case-label-in-switch"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["switchBlockStatementGroup"]
+shape = [
+  "(switchBlockStatementGroup .. (^ (statement IDENTIFIER ':' _)) ..)",
+]
+message = "non-case label inside a switch is confusing; move the loop or branch out of the switch"
+'''
+
+[[rules]]
+id = "ward:java/default-label-not-last-in-switch"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "default-label-not-last"
+message = "default label is followed by another label; move it to the end of the switch"
+'''
+
+[[rules]]
+id = "ward:java/exhaustive-switch-has-default"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "removable-enum-default"
+message = "default label is unnecessary; the switch already covers every constant of the enum"
+'''
+
+[[rules]]
+id = "ward:java/non-exhaustive-switch"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "non-exhaustive-switch"
+message = "switch over an enum has no default and misses a constant"
+'''

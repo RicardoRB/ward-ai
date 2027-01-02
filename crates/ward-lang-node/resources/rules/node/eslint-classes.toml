@@ -1,4 +1,8 @@
 # Class rules of the ESLint core rules (issue #326), for TypeScript and JavaScript.
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "problem" (#326). Each rule reports what ESLint reports at its defaults.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
 
 [[rules]]
 id = "ward:javascript/no-unused-private-class-members"
@@ -44,4 +48,144 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "node-no-unused-private-class-members"
+'''
+
+[[rules]]
+id = "ward:typescript/no-this-in-static"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = [
+  "(classElement (propertyMemberDeclaration (propertyMemberBase .. 'static' ..) .. (^ (| (singleExpression 'this' '.' _) (singleExpression 'this' '[' ..))) ..))",
+]
+message = "use the class name instead of this in a static method"
+'''
+
+[[rules]]
+id = "ward:javascript/no-this-in-static"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = [
+  "(classElement #static (methodDefinition .. (^ (| (singleExpression 'this' '.' _) (singleExpression 'this' '[' ..))) ..))",
+]
+message = "use the class name instead of this in a static method"
+'''
+
+[[rules]]
+id = "ward:typescript/constructor-super"
+language = "TYPESCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-constructor-super"
+message = "expected to call 'super()'"
+duplicate-message = "unexpected duplicate 'super()'"
+'''
+
+[[rules]]
+id = "ward:javascript/constructor-super"
+language = "JAVASCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-constructor-super"
+message = "expected to call 'super()'"
+duplicate-message = "unexpected duplicate 'super()'"
+'''
+
+[[rules]]
+id = "ward:typescript/getter-return"
+language = "TYPESCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+options.allow-implicit = { type = "boolean" }
+body = '''
+check = "node-getter-return"
+allow-implicit = false
+message = "expected to return a value in getter"
+'''
+
+[[rules]]
+id = "ward:javascript/getter-return"
+language = "JAVASCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+options.allow-implicit = { type = "boolean" }
+body = '''
+check = "node-getter-return"
+allow-implicit = false
+message = "expected to return a value in getter"
+'''
+
+[[rules]]
+id = "ward:typescript/no-setter-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-no-setter-return"
+message = "setter cannot return a value"
+'''
+
+[[rules]]
+id = "ward:javascript/no-setter-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-no-setter-return"
+message = "setter cannot return a value"
+'''
+
+[[rules]]
+id = "ward:typescript/max-classes-per-file"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "count"
+kinds = ["program"]
+counted = ["classDeclaration"]
+max = 1
+message = "the file declares {value} classes; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/max-classes-per-file"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "count"
+kinds = ["program"]
+counted = ["classDeclaration"]
+max = 1
+message = "the file declares {value} classes; the limit is {max}"
 '''

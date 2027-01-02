@@ -1,0 +1,425 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "suggestion" (#326). Node text has no whitespace: match tokens, not spaces.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-empty-static-block"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = [
+  "(classElement 'static' (block '{' '}'))",
+]
+not-descendant-shape = ["comment"]
+message = "unexpected empty static block"
+'''
+
+[[rules]]
+id = "ward:javascript/no-empty-static-block"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = [
+  "(classElement #static (block '{' '}'))",
+]
+not-descendant-shape = ["comment"]
+message = "unexpected empty static block"
+'''
+
+[[rules]]
+id = "ward:typescript/require-yield"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "required-node"
+kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
+descendant = ["'yield'", "'yield*'"]
+skip = ["functionDeclaration", "anonymousFunction"]
+message = "generator function has no yield"
+'''
+
+[[rules]]
+id = "ward:javascript/require-yield"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "required-node"
+kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
+descendant = ["'yield'", "YieldStar"]
+skip = ["functionDeclaration", "anonymousFunction"]
+empty-body = ["functionBody"]
+message = "generator function has no yield"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-continue"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for'|'while' .. ')' (statement (block '{' (statementList .. (statement (| (continueStatement 'continue') (continueStatement 'continue' eos)))) '}')))",
+]
+message = "the final continue of a loop body has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-continue"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for'|'while' .. ')' (statement (block '{' (statementList .. (statement (| (continueStatement 'continue') (continueStatement 'continue' eos)))) '}')))",
+]
+message = "the final continue of a loop body has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-switch-case"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["switchStatement"]
+shape = [
+  "(switchStatement .. (caseBlock .. (caseClauses .. (caseClause 'case' _ ':')) defaultClause ..) ..)",
+]
+message = "a case that falls straight into default is useless; remove it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-switch-case"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["switchStatement"]
+shape = [
+  "(switchStatement .. (caseBlock .. (caseClauses .. (caseClause 'case' _ ':')) defaultClause ..) ..)",
+]
+message = "a case that falls straight into default is useless; remove it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unneeded-ternary"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' BooleanLiteral/^true$/ ':' BooleanLiteral/^false$/)",
+  "(singleExpression _ '?' BooleanLiteral/^false$/ ':' BooleanLiteral/^true$/)",
+]
+message = "unnecessary conditional expression; use the condition itself"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unneeded-ternary"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' BooleanLiteral/^true$/ ':' BooleanLiteral/^false$/)",
+  "(singleExpression _ '?' BooleanLiteral/^false$/ ':' BooleanLiteral/^true$/)",
+]
+message = "unnecessary conditional expression; use the condition itself"
+'''
+
+[[rules]]
+id = "ward:typescript/require-await"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "required-node"
+kinds = ["functionDeclaration>'async'", "arrowFunctionDeclaration>'async'", "propertyMemberDeclaration>propertyMemberBase>'async'"]
+descendant = ["'await'", "yieldStatement"]
+skip = ["functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration"]
+empty-body = ["functionBody"]
+message = "async function has no 'await' expression"
+'''
+
+[[rules]]
+id = "ward:javascript/require-await"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "required-node"
+kinds = ["functionDeclaration>'async'", "anonymousFunction>'async'", "arrowFunctionDeclaration>'async'", "methodDefinition>'async'"]
+descendant = ["'await'", "yieldStatement"]
+skip = ["functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration"]
+empty-body = ["functionBody", "arrowFunctionBody>singleExpression>objectLiteral"]
+message = "async function has no 'await' expression"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unused-instantiation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unused-instantiation"
+message = "the new object is created and thrown away; assign it or call a function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unused-instantiation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unused-instantiation"
+message = "the new object is created and thrown away; assign it or call a function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-pattern"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral", "arrayLiteral"]
+parent = ["variableDeclaration", "bindingPattern"]
+shape = [
+  "(objectLiteral '{' '}')",
+  "(arrayLiteral '[' (elementList) ']')",
+  "(| (objectPattern '{' '}') (arrayPattern '[' ']'))",
+]
+message = "unexpected empty destructuring pattern"
+'''
+
+[[rules]]
+id = "ward:javascript/no-empty-pattern"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral", "arrayLiteral"]
+parent = ["assignable"]
+shape = [
+  "(objectLiteral '{' '}')",
+  "(arrayLiteral '[' (elementList) ']')",
+  "(| (objectPattern '{' '}') (arrayPattern '[' ']'))",
+]
+message = "unexpected empty destructuring pattern"
+'''
+
+[[rules]]
+id = "ward:typescript/no-new"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (singleExpression 'new' ..) ..)",
+]
+message = "do not create an object only for its side effect; keep a reference or call a function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-new"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (singleExpression 'new' ..) ..)",
+]
+message = "do not create an object only for its side effect; keep a reference or call a function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-lonely-if"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement .. 'else' (block '{' (ifStatement ..) '}'))",
+]
+message = "an if as the only statement of an else block should be an else if"
+'''
+
+[[rules]]
+id = "ward:javascript/no-lonely-if"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement .. 'else' (block '{' (ifStatement ..) '}'))",
+]
+message = "an if as the only statement of an else block should be an else if"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' eos)",
+  "(returnStatement 'return')",
+]
+parent-path = "statement>sourceElement>sourceElements>functionBody"
+last-in = "sourceElement"
+message = "a return without a value at the end of a function does nothing"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' eos)",
+  "(returnStatement 'return')",
+]
+parent-path = "statement>sourceElement>sourceElements>functionBody"
+last-in = "sourceElement"
+message = "a return without a value at the end of a function does nothing"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unreachable"
+language = "TYPESCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "unreachable-code"
+message = "unreachable code"
+# `var x;` and function declarations are hoisted, and types emit no code: none is dead after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?((async )?function( [\s\S]*)?|interface [A-Za-z_$][\s\S]*|type [A-Za-z_$]\S* [<=][\s\S]*|declare (abstract|class|const|enum|function|global|interface|let|module|namespace|type|var) [\s\S]*))$'
+'''
+
+[[rules]]
+id = "ward:javascript/no-unreachable"
+language = "JAVASCRIPT"
+capability = "CFG"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "unreachable-code"
+message = "unreachable code"
+# `var x;` and function declarations are hoisted: they are not dead code after a `return`.
+# `[\s\S]` crosses the lines of a template literal, a string or JSX text.
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(export (default )?)?(async )?function( [\s\S]*)?)$'
+'''
+
+[[rules]]
+id = "ward:typescript/arrow-body-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrowFunctionBody"]
+shape = [
+  "(arrowFunctionBody '{' (functionBody (returnStatement 'return' expressionSequence ..)) '}')",
+]
+message = "an arrow function whose body is only a return can use an expression body"
+'''
+
+[[rules]]
+id = "ward:javascript/arrow-body-style"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrowFunctionBody"]
+shape = [
+  "(arrowFunctionBody (functionBody '{' (returnStatement 'return' expressionSequence ..) '}'))",
+]
+message = "an arrow function whose body is only a return can use an expression body"
+'''

@@ -1,0 +1,386 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/bool-comparison"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain (comparisonOperator '=='|'!=') 'true'|'false')",
+  "(expression 'true'|'false' (comparisonOperator '=='|'!=') @chain)",
+]
+message = "comparing a boolean with a literal; use the value or its negation"
+'''
+
+[[rules]]
+id = "ward:rust/eq-op"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a@chain comparisonOperator|'-'|'/'|'%'|'&&'|'||'|'^' $a)",
+]
+message = "both sides of the operator are the same expression"
+'''
+
+[[rules]]
+id = "ward:rust/erasing-op"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain '*'|'&' INTEGER_LITERAL/^0$/)",
+  "(expression INTEGER_LITERAL/^0$/ '*'|'&'|'/' @chain)",
+]
+message = "the operation always gives zero"
+'''
+
+[[rules]]
+id = "ward:rust/identity-op"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain '+'|'-'|'|'|'^' INTEGER_LITERAL/^0$/)",
+  "(expression @chain '*'|'/' INTEGER_LITERAL/^1$/)",
+  "(expression @chain shl|shr INTEGER_LITERAL/^0$/)",
+  "(expression INTEGER_LITERAL/^0$/ '+' @chain)",
+  "(expression INTEGER_LITERAL/^1$/ '*' @chain)",
+]
+message = "the operation has no effect"
+'''
+
+[[rules]]
+id = "ward:rust/int-plus-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain (comparisonOperator '>=') (expression @chain '+' INTEGER_LITERAL/^1$/))",
+  "(expression (expression @chain '+' INTEGER_LITERAL/^1$/) (comparisonOperator '<=') @chain)",
+  "(expression (expression @chain '-' INTEGER_LITERAL/^1$/) (comparisonOperator '>=') @chain)",
+  "(expression @chain (comparisonOperator '<=') (expression @chain '-' INTEGER_LITERAL/^1$/))",
+]
+message = "compare with a strict inequality instead of adding one"
+'''
+
+[[rules]]
+id = "ward:rust/manual-range-contains"
+min-target-version = "1.35"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-range-contains"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x@chain (comparisonOperator '>=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '&&' (expression $x (comparisonOperator '<'|'<=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+  "(expression (expression $x@chain (comparisonOperator '<') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '||' (expression $x (comparisonOperator '>='|'>') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+]
+# An out-of-range test on floats is not the negation of a range: NaN passes neither side.
+not-shape = [
+  "(expression (expression _ (comparisonOperator '<') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))) '||' _)",
+  "(expression _ '||' (expression _ (comparisonOperator '>='|'>') (| (^ FLOAT_LITERAL) (^ (pathInExpression (^ #f32|f64) ..)))))",
+]
+message = "use the contains method of a range"
+'''
+
+[[rules]]
+id = "ward:rust/modulo-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain '%' INTEGER_LITERAL/^1$/)",
+]
+message = "a remainder by one is always zero"
+'''
+
+[[rules]]
+id = "ward:rust/neg-multiply"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain '*' (expression '-' INTEGER_LITERAL/^1$/))",
+  "(expression (expression '-' INTEGER_LITERAL/^1$/) '*' @chain)",
+]
+message = "multiplying by minus one; negate the value"
+'''
+
+[[rules]]
+id = "ward:rust/partialeq-to-none"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression @chain (comparisonOperator '=='|'!=') #None)",
+  "(expression #None (comparisonOperator '=='|'!=') @chain)",
+]
+message = "compare with is_none or is_some instead of None"
+'''
+
+[[rules]]
+id = "ward:rust/self-assignment"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a@chain '=' $a)",
+]
+message = "a variable is assigned to itself"
+'''
+
+[[rules]]
+id = "ward:rust/op-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '&' _) (comparisonOperator '=='|'!='|'<'|'>'|'<='|'>=') (expression '&' _))",
+]
+message = "both operands are borrowed only to be compared; compare the values"
+'''
+
+[[rules]]
+id = "ward:rust/misrefactored-assign-op"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a@chain (compoundAssignOperator '+=') (expression $a '+' _))",
+  "(expression $a@chain (compoundAssignOperator '-=') (expression $a '-' _))",
+  "(expression $a@chain (compoundAssignOperator '*=') (expression $a '*' _))",
+  "(expression $a@chain (compoundAssignOperator '/=') (expression $a '/' _))",
+  "(expression $a@chain (compoundAssignOperator '%=') (expression $a '%' _))",
+  "(expression $a@chain (compoundAssignOperator '&=') (expression $a '&' _))",
+  "(expression $a@chain (compoundAssignOperator '|=') (expression $a '|' _))",
+  "(expression $a@chain (compoundAssignOperator '^=') (expression $a '^' _))",
+  "(expression $a@chain (compoundAssignOperator '<<=') (expression $a '<<' _))",
+  "(expression $a@chain (compoundAssignOperator '>>=') (expression $a '>>' _))",
+  "(expression $a@chain (compoundAssignOperator '+=') (expression _ '+' $a))",
+  "(expression $a@chain (compoundAssignOperator '*=') (expression _ '*' $a))",
+  "(expression $a@chain (compoundAssignOperator '&=') (expression _ '&' $a))",
+  "(expression $a@chain (compoundAssignOperator '|=') (expression _ '|' $a))",
+  "(expression $a@chain (compoundAssignOperator '^=') (expression _ '^' $a))",
+]
+message = "the assignment applies the operator twice to the same variable; write a = a op b or a op= b"
+'''
+
+[[rules]]
+id = "ward:rust/multi-assignments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '=' (expression _ '=' _))",
+  "(expression (expression _ '=' _) '=' _)",
+  "(expression _ (compoundAssignOperator ..) (expression _ '=' _))",
+]
+message = "the statement assigns twice, and an assignment has the unit type; write each assignment on its own"
+'''
+
+[[rules]]
+id = "ward:rust/comparison-to-empty"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '=='|'!=') STRING_LITERAL/^\"\"$/)",
+  "(expression STRING_LITERAL/^\"\"$/ (comparisonOperator '=='|'!=') _)",
+  "(expression _ (comparisonOperator '=='|'!=') (expression '[' ']'))",
+  "(expression (expression '[' ']') (comparisonOperator '=='|'!=') _)",
+]
+message = "the value is compared with an empty literal; call is_empty"
+'''
+
+[[rules]]
+id = "ward:rust/cmp-owned"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '=='|'!=') (expression STRING_LITERAL '.' #to_string|to_owned '(' ')'))",
+  "(expression (expression STRING_LITERAL '.' #to_string|to_owned '(' ')') (comparisonOperator '=='|'!=') _)",
+  "(expression _ (comparisonOperator '=='|'!=') (expression (pathInExpression #String '::' #from) '(' (callParams STRING_LITERAL) ')'))",
+  "(expression (expression (pathInExpression #String '::' #from) '(' (callParams STRING_LITERAL) ')') (comparisonOperator '=='|'!=') _)",
+]
+message = "the literal is copied into a String only to be compared; compare with the literal"
+'''
+
+[[rules]]
+id = "ward:rust/const-is-empty"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| STRING_LITERAL RAW_STRING_LITERAL) '.' #is_empty '(' ')')",
+]
+message = "the emptiness of a literal is known when the code is written; the test always gives the same answer"
+'''
+
+[[rules]]
+id = "ward:rust/manual-instant-elapsed"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-manual-instant-elapsed"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #Instant '::' #now) '(' ')') '-' _)",
+]
+message = "subtracting an instant from now measures the time since it; call elapsed on the earlier instant"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-power-of-two"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #count_ones '(' ')') (comparisonOperator '==') INTEGER_LITERAL/^1$/)",
+]
+certainty = "low"
+message = "a single set bit is a power of two; call is_power_of_two on the unsigned integer"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ignore-case-cmp"
+min-target-version = "1.23"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #to_ascii_lowercase '(' ')') (comparisonOperator '=='|'!=') (expression (expression ..) '.' #to_ascii_lowercase '(' ')'))",
+  "(expression (expression (expression ..) '.' #to_ascii_uppercase '(' ')') (comparisonOperator '=='|'!=') (expression (expression ..) '.' #to_ascii_uppercase '(' ')'))",
+]
+certainty = "low"
+message = "both sides are copied to the same case to be compared; call eq_ignore_ascii_case"
+'''
+
+[[rules]]
+id = "ward:rust/ptr-eq"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (expression (expression ..) 'as' (rawPointerType ..)) (expression '(' (expression (expression ..) 'as' (rawPointerType ..)) ')')) (comparisonOperator '=='|'!=') (| (expression (expression ..) 'as' (rawPointerType ..)) (expression '(' (expression (expression ..) 'as' (rawPointerType ..)) ')')))",
+]
+message = "the references are cast to pointers to be compared; call std::ptr::eq"
+'''
+
+[[rules]]
+id = "ward:rust/unit-cmp"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' ')') (comparisonOperator ..) _)",
+  "(expression _ (comparisonOperator ..) (expression '(' ')'))",
+]
+message = "the unit value is compared, which is always the same answer; compare the values the code means"
+'''

@@ -1,0 +1,408 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/avoid-decimal-literals-in-big-decimal-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #BigDecimal) (createdName #java '.' #math '.' #BigDecimal)) (classCreatorRest (arguments '(' (expressionList (| floatLiteral (expression '-' floatLiteral)) ..) ')'))))",
+]
+message = "BigDecimal built from a double literal is inexact; pass a String instead"
+'''
+
+[[rules]]
+id = "ward:java/avoid-using-octal-values"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "OCT_LITERAL",
+]
+message = "integer literal {value} is octal; write it in decimal"
+'''
+
+[[rules]]
+id = "ward:java/comparison-with-na-n"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
+message = "comparison with NaN is always unequal; use Double.isNaN or Float.isNaN"
+'''
+
+[[rules]]
+id = "ward:java/dont-use-float-type-for-loop-indices"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["forControl"]
+shape = [
+  "(forControl (forInit (localVariableDeclaration .. (typeType (primitiveType 'float')) (variableDeclarators ..))) ..)",
+]
+message = "loop index is a float; use double or int"
+'''
+
+[[rules]]
+id = "ward:java/long-literal-ending-with-lowercase-l"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal DECIMAL_LITERAL|HEX_LITERAL/^(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$/)",
+]
+message = "long literal {value} uses a lower-case l suffix that reads like the digit 1; use L"
+'''
+
+[[rules]]
+id = "ward:java/bit-and"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "bit-mask-comparison"
+message = "(x & mask) can never equal this value: the value has bits the mask clears"
+'''
+
+[[rules]]
+id = "ward:java/bit-and-zz"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary '(' (expression _ '&' DECIMAL_LITERAL/^0$/) ')') '==' DECIMAL_LITERAL/^0$/)",
+]
+message = "{value} is always true: masking with 0 yields 0"
+'''
+
+[[rules]]
+id = "ward:java/bit-ior"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary '(' (expression _ '|' DECIMAL_LITERAL/^[1-9]\\d*$/) ')') '==' DECIMAL_LITERAL/^0$/)",
+]
+message = "{value} is always false: a bitwise OR with a nonzero value is never zero"
+'''
+
+[[rules]]
+id = "ward:java/bit-signed-check-high-bit"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary '(' (expression _ '&' HEX_LITERAL/^0x(?:80000000[lL]?|8000000000000000[lL])$/) ')') '<'|'>=' DECIMAL_LITERAL/^0$/)",
+]
+message = "{value} tests the sign of a masked high bit; compare the masked value with 0 instead"
+'''
+
+[[rules]]
+id = "ward:java/bshift-wrong-add-priority"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "shift-of-sum"
+message = "{value} shifts by an unparenthesized sum; add parentheses to show the precedence"
+'''
+
+[[rules]]
+id = "ward:java/dls-overwritten-increment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $v:IDENTIFIER '=' (expression $v '++'|'--'))",
+]
+message = "{value} assigns a variable to its own post-increment; the increment has no effect"
+'''
+
+[[rules]]
+id = "ward:java/dm-invalid-min-max"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "constant-clamp"
+message = "Math.max and Math.min with these constant bounds always return the same bound"
+'''
+
+[[rules]]
+id = "ward:java/dmi-bigdecimal-constructed-from-double"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "inexact-decimal-argument"
+message = "BigDecimal built from a double literal is not exact; use the String constructor"
+'''
+
+[[rules]]
+id = "ward:java/fe-test-if-equal-to-not-a-number"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
+message = "{value} compares with NaN, which is never equal to anything; use isNaN"
+'''
+
+[[rules]]
+id = "ward:java/fl-floats-as-loop-counters"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["forControl"]
+shape = [
+  "(forControl (forInit (localVariableDeclaration .. (typeType (primitiveType 'float'|'double')) (variableDeclarators ..))) ..)",
+]
+message = "floating-point loop counter; use an integer and convert inside the loop"
+'''
+
+[[rules]]
+id = "ward:java/int-bad-comparison-with-nonnegative-value"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "nonnegative-size-comparison"
+types = ["java.util.Collection", "java.util.Map", "java.lang.CharSequence"]
+comparisons = ["size>=0", "size<0", "0>size", "0<=size"]
+message = "{value} compares a size or length, which is never negative, with zero or less"
+'''
+
+[[rules]]
+id = "ward:java/rv-absolute-value-of-hashcode"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ',' ..) ')'))))",
+]
+message = "{value} is negative for Integer.MIN_VALUE; mask the sign bit instead"
+'''
+
+[[rules]]
+id = "ward:java/rv-absolute-value-of-random-int"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ',' ..) ')'))))",
+]
+message = "{value} is negative for Integer.MIN_VALUE; use nextInt(bound)"
+'''
+
+[[rules]]
+id = "ward:java/rv-01-to-int"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '(' (typeType 'int'|'long'|'byte'|'short'|'char') ')' (| (methodCall #nextDouble|nextFloat (arguments '(' ')')) (expression _ '.' (methodCall #nextDouble|nextFloat (arguments '(' ')'))) (expression #Math '.' (methodCall #random (arguments '(' ')')))))",
+]
+message = "{value} casts a value from 0 to 1 to the integer 0"
+'''
+
+[[rules]]
+id = "ward:java/bit-ior-of-signed-byte"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "binary-operand-type"
+operators = ["|"]
+types = ["byte"]
+skip-nonnegative-constants = true
+either-operand = true
+skip-narrowing-cast = true
+message = "bitwise OR of a signed byte is sign-extended; mask it with 0xff first"
+'''
+
+[[rules]]
+id = "ward:java/int-bad-comparison-with-signed-byte"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "binary-operand-type"
+operators = ["==", "!="]
+types = ["byte"]
+literal-min = "-128"
+literal-max = "127"
+message = "a signed byte is never equal to a value above 127; mask it with 0xff first"
+'''
+
+[[rules]]
+id = "ward:java/int-bad-comparison-with-int-value"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "binary-operand-type"
+operators = ["==", "!=", "<", ">", "<=", ">="]
+types = ["int"]
+literal-min = "-2147483648"
+literal-max = "2147483647"
+message = "an int is compared with a long constant outside the int range"
+'''
+
+[[rules]]
+id = "ward:java/icast-bad-shift-amount"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "binary-operand-type"
+operators = ["<<", ">>", ">>>"]
+types = ["int"]
+literal-min = "-31"
+literal-max = "31"
+message = "an int is shifted by an amount outside -31 to 31"
+'''
+
+[[rules]]
+id = "ward:java/icast-int-cast-to-double-passed-to-ceil"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "typed-call"
+method = "ceil"
+receiver-text = "Math"
+argument = 0
+argument-types = ["int", "long", "short", "byte"]
+message = "Math.ceil of an integral value rounds nothing; the division already truncated"
+'''
+
+[[rules]]
+id = "ward:java/dmi-long-bits-to-double-invoked-on-int"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "typed-call"
+method = "longBitsToDouble"
+receiver-text = "Double"
+argument = 0
+argument-types = ["int", "short", "byte", "char"]
+message = "Double.longBitsToDouble is called with an int; pass a long"
+'''
+
+[[rules]]
+id = "ward:java/dls-dead-local-increment-in-return"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = ["(expression $v:IDENTIFIER '++'|'--')"]
+parent = ["statement"]
+not-parent-shape = ["(! (statement 'return' _ ';'))"]
+# The variable is a local or a parameter of the nearest method with an integral type.
+scope-shape = [
+  "(^ (localVariableDeclaration (| (typeType 'byte'|'short'|'int'|'long'|'char') (typeType (classType (typeIdentifier #Integer|Long)))) (^ (variableDeclaratorId $v))))",
+  "(^ (formalParameter (| (typeType 'byte'|'short'|'int'|'long'|'char') (typeType (classType (typeIdentifier #Integer|Long)))) (variableDeclaratorId $v)))",
+]
+message = "the increment of a local variable in a return statement is lost"
+'''

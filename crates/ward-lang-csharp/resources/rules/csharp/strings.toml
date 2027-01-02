@@ -1,0 +1,332 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/empty-string-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ '=='|'!=' String_Literal/^\"\"$/)",
+  "(operator_expression String_Literal/^\"\"$/ '=='|'!=' _)",
+  "(operator_expression _ '=='|'!=' (primary_expression (| 'string' #String) '.' #Empty))",
+  "(operator_expression (primary_expression (| 'string' #String) '.' #Empty) '=='|'!=' _)",
+]
+message = "compare the length or call string.IsNullOrEmpty instead of comparing with the empty string"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-length-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression $x '.' #Substring|Slice) '(' (argument_list (argument $n) ',' (argument (shift_expression (primary_expression $x '.' #Length) '-' $n))) ')')",
+]
+message = "the length runs to the end of the value; drop the length argument"
+'''
+
+# Globalization, guard-clause and naming rules.
+
+[[rules]]
+id = "ward:csharp/string-format-without-provider"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| 'string' #String) '.' #Format) '(' (argument_list (argument String_Literal) ..) ')')",
+]
+message = "string.Format formats numbers, dates and other values with the current culture; pass CultureInfo.InvariantCulture or the culture the text is for as the first argument"
+'''
+
+[[rules]]
+id = "ward:csharp/culture-sensitive-case-conversion"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #ToLower|ToUpper) '(' ')')",
+]
+message = "ToLower and ToUpper without a culture follow the current culture, so the result changes from one machine to another; use ToLowerInvariant, ToUpperInvariant or pass the culture"
+'''
+
+[[rules]]
+id = "ward:csharp/string-search-without-comparison"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "string-search-without-comparison"
+# A string receiver only. An IndexOf that index-of-contains-comparison reports (`text.IndexOf("a") >= 0`) is that rule's finding, so one call gives one finding.
+message = "this search of a string uses the current culture; pass a StringComparison, usually StringComparison.Ordinal"
+'''
+
+[[rules]]
+id = "ward:csharp/lowercase-normalization"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #ToLowerInvariant) '(' ')')",
+  "(primary_expression (primary_expression _ '.' #ToLower) '(' (argument_list (argument (primary_expression #CultureInfo '.' #InvariantCulture))) ')')",
+]
+message = "normalize strings to upper case, because some characters survive a round trip to upper case but not to lower case"
+'''
+
+[[rules]]
+id = "ward:csharp/single-character-string-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "single-character-string-argument"
+message = "the string argument is a single character; pass a char, which is faster than searching for a one-character string"
+'''
+
+[[rules]]
+id = "ward:csharp/index-of-zero-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
+]
+message = "IndexOf searches the whole string when the answer is only whether it starts with the value; use StartsWith"
+'''
+
+[[rules]]
+id = "ward:csharp/case-conversion-before-comparison"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "translated"
+certainty = "low"
+kinds = ["operator_expression", "primary_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')') '=='|'!=' _)",
+  "(operator_expression _ '=='|'!=' (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')'))",
+  "(primary_expression (primary_expression (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')') '.' #Equals|StartsWith|EndsWith|Contains) '(' (argument_list ..) ')')",
+]
+message = "the case conversion allocates a new string only to compare it; compare with StringComparison.OrdinalIgnoreCase or the culture-aware ignore-case option"
+'''
+
+[[rules]]
+id = "ward:csharp/hex-string-conversion"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression (primary_expression #BitConverter '.' #ToString) '(' (argument_list ..) ')') '.' #Replace) '(' (argument_list (argument String_Literal/^\"-\"$/) ',' (argument String_Literal/^\"\"$/)) ')')",
+]
+message = "use Convert.ToHexString instead of BitConverter.ToString and Replace, which allocates two strings"
+'''
+
+[[rules]]
+id = "ward:csharp/ignored-method-result"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression_statement"]
+shape = [
+  "(expression_statement (primary_expression (primary_expression _ '.' #Trim|TrimStart|TrimEnd|ToUpper|ToLower|ToUpperInvariant|ToLowerInvariant|Substring|PadLeft|PadRight) '(' .. ')') ';')",
+]
+message = "strings are immutable, so the call returns a new string and the statement discards it; assign the result"
+'''
+
+[[rules]]
+id = "ward:csharp/index-of-contains-comparison"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "index-of-contains-comparison"
+# A string receiver only: a list, an array or a span has no culture-sensitive IndexOf to replace.
+message = "the comparison only asks whether the value occurs; use Contains"
+'''
+
+[[rules]]
+id = "ward:csharp/string-compare-equality"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _) ',' (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
+]
+message = "string.Compare compared with zero only tests equality; call string.Equals, which says so and skips the ordering work"
+'''
+
+[[rules]]
+id = "ward:csharp/literal-as-localized-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| #Console (primary_expression #System '.' #Console)) '.' #Write|WriteLine) '(' (argument_list (argument String_Literal/^@?\"(?:[^\"\\\\\\p{L}]|\\\\.)*\\p{L}/) ..) ')')",
+]
+message = "this call writes a text literal to the console, which cannot be translated; read the text from a resource instead"
+'''
+
+[[rules]]
+id = "ward:csharp/format-argument-count-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "format-argument-count-mismatch"
+message = "the number of arguments differs from the number of placeholders of the message or format string"
+'''
+
+[[rules]]
+id = "ward:csharp/string-builder-typed-overload"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "string-builder-typed-overload"
+message = "the call converts a primitive to text only for StringBuilder to append the text; pass the value itself to the typed overload"
+'''
+
+[[rules]]
+id = "ward:csharp/span-based-string-concat"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-based-string-concat"
+message = "Substring copies each piece before the concatenation copies it again; concatenate AsSpan slices with string.Concat"
+'''
+
+[[rules]]
+id = "ward:csharp/interpolation-to-string"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["regular_interpolation"]
+shape = [
+  "(regular_interpolation (primary_expression (primary_expression _ '.' #ToString) '(' ')'))",
+]
+message = "an interpolation already calls ToString; drop the explicit call"
+'''
+
+[[rules]]
+id = "ward:csharp/utf8-string-literal"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "csharp-newer-form"
+form = "utf8-literal"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
+]
+message = "use a UTF-8 string literal (\"text\"u8) instead of encoding a literal at run time"
+'''
+
+[[rules]]
+id = "ward:csharp/invalid-format-string"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "invalid-format-string"
+message = "a composite format string that the runtime rejects: an unmatched brace, or an item without a numeric index; fix the string or escape the brace by doubling it"
+'''

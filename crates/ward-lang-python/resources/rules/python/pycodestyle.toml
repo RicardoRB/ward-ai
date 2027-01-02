@@ -1,6 +1,8 @@
 # Ruff's pycodestyle rules (E4, E7) for Python, as text and syntax checks over the ANTLR tree.
 # Regular expressions match the text of the node; a nested expression can match its enclosing
 # comparison too, which the fixtures do not exercise.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
 
 [[rules]]
 id = "ward:python/multiple-imports-on-one-line"
@@ -205,4 +207,17 @@ body = '''
 check = "comparison-operator"
 problem = "not-is"
 message = "test for object identity should be 'is not'"
+'''
+
+[[rules]]
+id = "ward:python/trailing-whitespace"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+body = '''
+check = "text-pattern"
+target = "lines"
+pattern = '[ \t]+$'
+message = "trailing whitespace"
 '''

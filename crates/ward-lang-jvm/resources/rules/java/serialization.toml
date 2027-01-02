@@ -1,0 +1,93 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/missing-serial-version-uid"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable)) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable)))) ..) ..)",
+]
+not-shape = [
+  "(^ #serialVersionUID)",
+]
+message = "Serializable class has no serialVersionUID field"
+'''
+
+[[rules]]
+id = "ward:java/non-serializable-class"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "non-serializable-class"
+message = "the field {value} of a serializable class has a type that is not serializable; make it transient or serializable"
+'''
+
+[[rules]]
+id = "ward:java/se-method-must-be-private"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (methodDeclaration 'void' #readObject (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #ObjectInputStream)) (classType (packageName #java '.' #io) '.' (typeIdentifier #ObjectInputStream)))) _) ')') ..))",
+  "(classBodyDeclaration .. (methodDeclaration 'void' #writeObject (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #ObjectOutputStream)) (classType (packageName #java '.' #io) '.' (typeIdentifier #ObjectOutputStream)))) _) ')') ..))",
+  "(classBodyDeclaration .. (methodDeclaration 'void' #readObjectNoData (formalParameters '(' ')') ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier 'private') ..)",
+]
+message = "serialization hook is not private, so the serialization machinery ignores it"
+'''
+
+[[rules]]
+id = "ward:java/se-read-resolve-is-static"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (modifier 'static') .. (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #readResolve (formalParameters '(' ')') ..))",
+]
+message = "readResolve is static, so serialization never calls it"
+'''
+
+[[rules]]
+id = "ward:java/sing-singleton-implements-serializable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..))",
+]
+not-shape = [
+  "(^ #readResolve)",
+]
+message = "serializable singleton has no readResolve, so deserializing creates a second instance"
+'''

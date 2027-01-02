@@ -1,0 +1,217 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "problem" (#326). Each rule reports what ESLint reports at its defaults.
+
+[[rules]]
+id = "ward:typescript/no-useless-catch"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tryStatement"]
+shape = [
+  "(tryStatement 'try' block (catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}')))",
+]
+message = "unnecessary try/catch wraps the block"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-catch"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tryStatement"]
+shape = [
+  "(tryStatement 'try' block (catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}')))",
+]
+message = "unnecessary try/catch wraps the block"
+'''
+
+[[rules]]
+id = "ward:typescript/no-throw-literal"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["throwStatement"]
+shape = [
+  "(throwStatement 'throw' (expressionSequence (| literal BooleanLiteral #undefined 'undefined' 'null'|NullLiteral)) ..)",
+]
+message = "throw an Error object, not a literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-throw-literal"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["throwStatement"]
+shape = [
+  "(throwStatement 'throw' (expressionSequence (| literal BooleanLiteral #undefined 'undefined' 'null'|NullLiteral)) ..)",
+]
+message = "throw an Error object, not a literal"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-catch-binding"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchProduction"]
+shape = [
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (! (^ $e)) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' '}'))",
+]
+message = "the catch binding is never read; use catch without a binding or read the error"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-catch-binding"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchProduction"]
+shape = [
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (! (^ $e)) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' '}'))",
+]
+message = "the catch binding is never read; use catch without a binding or read the error"
+'''
+
+[[rules]]
+id = "ward:typescript/use-throw-new-error"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["throwStatement"]
+shape = [
+  "(throwStatement 'throw' (expressionSequence (singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError arguments)) ..)",
+]
+message = "throw an error created with new"
+'''
+
+[[rules]]
+id = "ward:javascript/use-throw-new-error"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["throwStatement"]
+shape = [
+  "(throwStatement 'throw' (expressionSequence (singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError arguments)) ..)",
+]
+message = "throw an error created with new"
+'''
+
+[[rules]]
+id = "ward:typescript/no-async-promise-executor"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #Promise (arguments '(' (argumentList (argument (| (anonymousFunction 'async' ..) (arrowFunctionDeclaration 'async' ..))) ..) ')'))",
+]
+message = "promise executor must not be an async function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-async-promise-executor"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["'new'"]
+shape = [
+  "(singleExpression 'new' #Promise (arguments '(' (argument (| (anonymousFunction 'async' ..) (arrowFunctionDeclaration 'async' ..))) ..))",
+]
+message = "promise executor must not be an async function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unsafe-finally"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-unsafe-finally"
+message = "unsafe jump out of a finally block"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unsafe-finally"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-unsafe-finally"
+message = "unsafe jump out of a finally block"
+'''
+
+[[rules]]
+id = "ward:typescript/no-ex-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-catch-parameter-assign"
+message = "do not assign to the exception parameter"
+'''
+
+[[rules]]
+id = "ward:javascript/no-ex-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "node-catch-parameter-assign"
+message = "do not assign to the exception parameter"
+'''

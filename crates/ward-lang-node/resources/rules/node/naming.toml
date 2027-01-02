@@ -1,4 +1,5 @@
 # Structural rules of the "naming" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
 
 [[rules]]
 id = "ward:typescript/naming"
@@ -273,4 +274,146 @@ kinds = ["classDeclaration"]
 shape = ["(classDeclaration .. 'abstract' ..)"]
 not-shape = ["(classDeclaration .. (identifier Identifier/^Abstract/) ..)"]
 message = "the name of an abstract class should start with Abstract"
+'''
+
+[[rules]]
+id = "ward:typescript/no-underscore-dangle"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-dangling-name"
+kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
+every-ancestor-not-shape = [
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
+]
+shape = [
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+]
+ancestor-kinds = ["variableStatement"]
+not-ancestor-shape = ["(variableStatement .. 'declare' ..)"]
+message = "the name starts or ends with an underscore"
+'''
+
+[[rules]]
+id = "ward:javascript/no-underscore-dangle"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-dangling-name"
+kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod", "variableDeclaration"]
+every-ancestor-not-shape = [
+  "(& formalParameterArg (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& requiredParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& optionalParameter (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(& arrowFunctionParameters (! (^ (functionBody (^ $n)))) (! (^ (arrowFunctionBody (^ $n)))))",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+  # the names of a pattern that the author chose are added by the check
+  "(variableDeclaration (& (| (arrayLiteral ..) (objectLiteral ..)) (^ $n)) ..)",
+]
+shape = [
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+]
+message = "the name starts or ends with an underscore"
+'''
+
+[[rules]]
+id = "ward:typescript/func-names"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction 'function' '(' ..)",
+  "(anonymousFunction 'function' '*' '(' ..)",
+  "(anonymousFunction 'async' 'function' '(' ..)",
+  "(anonymousFunction 'async' 'function' '*' '(' ..)",
+]
+message = "give the function expression a name so stack traces show it"
+'''
+
+[[rules]]
+id = "ward:javascript/func-names"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction 'function' '(' ..)",
+  "(anonymousFunction 'function' '*' '(' ..)",
+  "(anonymousFunction 'async' 'function' '(' ..)",
+  "(anonymousFunction 'async' 'function' '*' '(' ..)",
+]
+message = "give the function expression a name so stack traces show it"
+'''
+
+[[rules]]
+id = "ward:typescript/id-length"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-id-length"
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
+shape = [
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
+]
+message = "the identifier is shorter than two characters"
+'''
+
+[[rules]]
+id = "ward:javascript/id-length"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-id-length"
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
+shape = [
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
+]
+message = "the identifier is shorter than two characters"
 '''

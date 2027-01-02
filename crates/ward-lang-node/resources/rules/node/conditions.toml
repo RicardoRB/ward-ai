@@ -1,0 +1,312 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-case-declarations"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableStatement", "classDeclaration", "functionDeclaration"]
+parent-path = "statement>statementList>caseClause|defaultClause"
+shape = [
+  "(variableStatement (varModifier 'const'|'let') ..)",
+  "classDeclaration",
+  "functionDeclaration",
+]
+message = "lexical declaration in a case clause; wrap the clause in a block"
+'''
+
+[[rules]]
+id = "ward:javascript/no-case-declarations"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableStatement", "classDeclaration", "functionDeclaration"]
+parent-path = "statement>statementList>caseClause|defaultClause"
+shape = [
+  "(variableStatement (variableDeclarationList (varModifier 'const'|let_) ..) ..)",
+  "classDeclaration",
+  "functionDeclaration",
+]
+message = "lexical declaration in a case clause; wrap the clause in a block"
+'''
+
+[[rules]]
+id = "ward:typescript/no-sequences"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionSequence>','"]
+parent = ["expressionStatement", "returnStatement", "ifStatement"]
+message = "unexpected comma operator"
+'''
+
+[[rules]]
+id = "ward:javascript/no-sequences"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionSequence>','"]
+parent = ["expressionStatement", "returnStatement", "ifStatement"]
+message = "unexpected comma operator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-duplicate-case"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["caseClauses"]
+items = ["caseClause"]
+key = "singleExpression"
+message = "duplicate case label"
+'''
+
+[[rules]]
+id = "ward:javascript/no-duplicate-case"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["caseClauses"]
+items = ["caseClause"]
+key = "singleExpression"
+message = "duplicate case label"
+'''
+
+[[rules]]
+id = "ward:typescript/no-constant-condition"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence BooleanLiteral|DecimalLiteral|StringLiteral|'null'|NullLiteral) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (| DecimalLiteral|StringLiteral|'null'|NullLiteral BooleanLiteral/^false$/)) ..)",
+  "(singleExpression (| BooleanLiteral|DecimalLiteral|'null'|NullLiteral) '?' ..)",
+]
+message = "unexpected constant condition"
+'''
+
+[[rules]]
+id = "ward:javascript/no-constant-condition"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence BooleanLiteral|DecimalLiteral|StringLiteral|'null'|NullLiteral) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (| DecimalLiteral|StringLiteral|'null'|NullLiteral BooleanLiteral/^false$/)) ..)",
+  "(singleExpression (| BooleanLiteral|DecimalLiteral|'null'|NullLiteral) '?' ..)",
+]
+message = "unexpected constant condition"
+'''
+
+[[rules]]
+id = "ward:typescript/no-assign-in-expressions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement"]
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+]
+message = "do not assign inside a condition"
+'''
+
+[[rules]]
+id = "ward:javascript/no-assign-in-expressions"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement"]
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+]
+message = "do not assign inside a condition"
+'''
+
+[[rules]]
+id = "ward:typescript/no-multi-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "variableDeclaration"]
+shape = [
+  "(singleExpression _ '=' (singleExpression _ '=' _))",
+  "(variableDeclaration .. '=' (singleExpression _ '=' _))",
+  "(singleExpression (singleExpression _ '=' _) '=' _)",
+]
+message = "do not chain assignments; write one assignment per statement"
+'''
+
+[[rules]]
+id = "ward:javascript/no-multi-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "variableDeclaration"]
+shape = [
+  "(singleExpression _ '=' (singleExpression _ '=' _))",
+  "(variableDeclaration .. '=' (singleExpression _ '=' _))",
+]
+message = "do not chain assignments; write one assignment per statement"
+'''
+
+[[rules]]
+id = "ward:typescript/no-nested-ternary"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' (singleExpression _ '?' _ ':' _) ':' _)",
+  "(singleExpression _ '?' _ ':' (singleExpression _ '?' _ ':' _))",
+  "(singleExpression (singleExpression _ '?' _ ':' _) '?' _ ':' _)",
+]
+message = "do not nest conditional expressions; use if statements or a lookup"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nested-ternary"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' (singleExpression _ '?' _ ':' _) ':' _)",
+  "(singleExpression _ '?' _ ':' (singleExpression _ '?' _ ':' _))",
+  "(singleExpression (singleExpression _ '?' _ ':' _) '?' _ ':' _)",
+]
+message = "do not nest conditional expressions; use if statements or a lookup"
+'''
+
+[[rules]]
+id = "ward:typescript/no-negated-condition"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression '!' _) ')' _ 'else' (block ..))",
+  "(ifStatement 'if' '(' (singleExpression _ '!='|'!==' _) ')' _ 'else' (block ..))",
+  "(singleExpression (singleExpression '!' _) '?' _ ':' _)",
+  "(singleExpression (singleExpression _ '!='|'!==' _) '?' _ ':' _)",
+]
+message = "a negated condition with an else branch reads easier with the branches swapped"
+'''
+
+[[rules]]
+id = "ward:javascript/no-negated-condition"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression '!' _) ')' _ 'else' (block ..))",
+  "(ifStatement 'if' '(' (singleExpression _ '!='|'!==' _) ')' _ 'else' (block ..))",
+  "(singleExpression (singleExpression '!' _) '?' _ ':' _)",
+  "(singleExpression (singleExpression _ '!='|'!==' _) '?' _ ':' _)",
+]
+message = "a negated condition with an else branch reads easier with the branches swapped"
+'''
+
+[[rules]]
+id = "ward:typescript/no-return-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' (singleExpression _ '=' _) ..)",
+  "(returnStatement 'return' (singleExpression _ (assignmentOperator _) _) ..)",
+]
+message = "a return value that is an assignment is easily a mistyped comparison; wrap it in parentheses if intended"
+'''
+
+[[rules]]
+id = "ward:javascript/no-return-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' (singleExpression _ '=' _) ..)",
+  "(returnStatement 'return' (singleExpression _ (assignmentOperator _) _) ..)",
+]
+message = "a return value that is an assignment is easily a mistyped comparison; wrap it in parentheses if intended"
+'''
