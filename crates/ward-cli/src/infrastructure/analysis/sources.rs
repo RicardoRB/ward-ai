@@ -87,9 +87,17 @@ fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignor
     })
 }
 
-/// Whether `name` is named exactly, or matches a `*suffix` pattern of `names`.
+/// Whether `name` is named exactly, or matches a pattern of `names` with one `*`, as `*.html` and
+/// `tsconfig.*.json`.
 fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
-    names.contains(name) || names.iter().any(|pattern| pattern.strip_prefix('*').is_some_and(|suffix| name.ends_with(suffix)))
+    names.contains(name) || names.iter().any(|pattern| matches_pattern(pattern, name))
+}
+
+fn matches_pattern(pattern: &str, name: &str) -> bool {
+    pattern
+        .split_once('*')
+        .and_then(|(prefix, suffix)| name.strip_prefix(prefix).map(|rest| rest.ends_with(suffix)))
+        .unwrap_or(false)
 }
 
 fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) -> io::Result<()> {
@@ -285,6 +293,17 @@ mod tests {
         let found = FileSystemSourceUnits::new(Rc::new(NoGit)).manifests(&root, &names);
         assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["app/mail.txt", "page.html"]);
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_pattern_with_a_star_in_the_middle_selects_the_variants_of_a_config() {
+        let names: BTreeSet<String> = ["tsconfig.*.json", "*.html"].map(str::to_owned).into();
+        for name in ["tsconfig.app.json", "tsconfig.bun.json", "page.html"] {
+            assert!(wanted(&names, name), "{name}");
+        }
+        for name in ["tsconfig.json", "jsconfig.app.json", "tsconfig.app.yaml"] {
+            assert!(!wanted(&names, name), "{name}");
+        }
     }
 
     /// Git reports these paths as ignored.

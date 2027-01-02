@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod corpora;
+mod fixture_project;
 mod fixtures;
 mod json;
 mod run;

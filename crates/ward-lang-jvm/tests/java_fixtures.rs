@@ -27,7 +27,9 @@ use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::domain::flow::JavaControlFlow;
+use ward_lang_jvm::domain::scopes::JavaScopes;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::infrastructure::builtins::JavaBuiltins;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
 /// The native facts of the JDK that runs the test, for a unit alone.
@@ -51,7 +53,7 @@ fn java() -> fixtures::Language {
         frontend: Arc::new(JavaFrontend) as Arc<dyn LanguageFrontend>,
         files: |name| !name.contains("/kotlin/") && !name.starts_with("rules/modifiers/"),
         providers: java_providers,
-        scopes: None,
+        scopes: Some(Arc::new(JavaScopes::new(Arc::new(JavaBuiltins)))),
         flow: Some(Arc::new(JavaControlFlow)),
         capabilities: &[RuleCapability::Taint, RuleCapability::Dataflow, RuleCapability::Cfg],
     }

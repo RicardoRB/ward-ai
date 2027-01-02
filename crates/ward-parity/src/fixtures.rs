@@ -4,7 +4,11 @@
 //! sees, `ward.toml` enables one gate, `ward-rules.toml` selects the one rule (with the options of
 //! the fixture case), and `ward check --format json --max-findings 0 --gate <gate>` reports.
 //! Only the findings of that rule are compared with `expected.txt`.
+//!
+//! The project a fixture stands in and the certainty of the findings are read as the fixture tests
+//! of the language crates read them; `Reading` names the three ways.
 
+use crate::fixture_project::{self, Layout};
 use crate::json::Intended;
 use crate::run::{Scratch, Ward, parallel, say, ward_toml};
 use serde_json::Value;
@@ -37,6 +41,21 @@ impl Gate {
     }
 }
 
+/// How the certainty of a finding counts. A line `12:5:low` always wants a finding of low
+/// certainty.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    /// A plain `12:5` wants high certainty (C#, and every other case not named below).
+    Exact,
+    /// A finding of low certainty is not compared: the fixture tests leave it out (Kotlin, the
+    /// Java rules that read types, and Swift, TypeScript and JavaScript without an
+    /// `expected-low` file for the case).
+    HighOnly,
+    /// The fixture tests compare places only, so a plain `12:5` is met by either certainty
+    /// (Python, Rust, Android, and the Java rules that do not read types).
+    AnyOnPlain,
+}
+
 /// One fixture file to analyse, with what it must report.
 #[derive(Debug, Clone)]
 pub struct Case {
@@ -52,9 +71,13 @@ pub struct Case {
     files: Vec<(String, PathBuf)>,
     /// Files the harness writes: the manifest that makes the CLI detect the language.
     generated: Vec<(String, String)>,
-    /// With companion files, only the findings on the fixture file count (as in the JUnit run).
-    only_file: Option<String>,
+    /// The other files of the project whose findings do not count, as the fixture tests count
+    /// those of the fixture file.
+    other_files: BTreeSet<String>,
     options: String,
+    /// The lines of `ward-rules.toml` under `[target-version]`, if the rule has a language.
+    target: Option<String>,
+    reading: Reading,
     expected: Vec<String>,
 }
 
@@ -67,7 +90,6 @@ pub struct Skipped {
 
 const NO_TYPE_FACTS: &str =
     "types.json: the CLI has no way to receive type facts (proposal: check --type-facts <file>)";
-const SWIFT_MANIFEST: &str = "// swift-tools-version:6.0\nimport PackageDescription\nlet package = Package(name: \"Fixture\")\n";
 const TEST_ONLY: &str = "test-only example rule (rules-examples/): no rule set contains it";
 const NEEDS_MAVEN: &str = "needs a real Maven run (EnforcerParitySmokeTest covers it)";
 
@@ -117,9 +139,19 @@ fn source(dir: &Path, base: &str, text: bool) -> Option<PathBuf> {
     found.into_iter().next()
 }
 
-/// The path the rule sees: `filename-<base>.txt`, else `filename.txt`, else the file's name.
+/// The path the rule sees: the one of `path-<base>.txt` (Python and Android), else of
+/// `filename-<base>.txt`, else of `filename.txt`, else the file's name.
 fn unit_name(dir: &Path, base: &str, file: &Path, language: &str) -> String {
-    for name in [format!("filename-{base}.txt"), "filename.txt".to_owned()] {
+    let path = match language {
+        "python" => Some(format!("path-{base}.txt")),
+        "android" => Some(format!(
+            "path{}.txt",
+            base.trim_start_matches("violating").trim_start_matches("passing")
+        )),
+        _ => None,
+    };
+    let names = [format!("filename-{base}.txt"), "filename.txt".to_owned()];
+    for name in path.into_iter().chain(names) {
         if let Ok(text) = fs::read_to_string(dir.join(name)) {
             return text.lines().next().unwrap_or("").trim().to_owned();
         }
@@ -130,6 +162,24 @@ fn unit_name(dir: &Path, base: &str, file: &Path, language: &str) -> String {
         "openapi" => "openapi.yaml".to_owned(),
         _ => file_name(file),
     }
+}
+
+/// The files `<base>_<name>` beside a fixture, each under the path the rule sees for it: the rest
+/// of the project of a case, such as `violating_peer.py`.
+fn companions(dir: &Path, base: &str, language: &str) -> Vec<(String, PathBuf)> {
+    let prefix = format!("{base}_");
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| file_name(path).starts_with(&prefix))
+        .map(|path| {
+            let name = file_name(&path);
+            let stem = name.split('.').next().unwrap_or(&name);
+            (unit_name(dir, stem, &path, language), path)
+        })
+        .collect()
 }
 
 fn tree_files(root: &Path, prefix: &Path, out: &mut Vec<(String, PathBuf)>) {
@@ -147,18 +197,22 @@ fn tree_files(root: &Path, prefix: &Path, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-/// The suffixes of the fixture variants of a rule: none, then one for each `violating-<case>` file.
+/// The suffixes of the fixture variants of a rule: none, then one for each `violating-<case>` or
+/// `passing-<case>` file. A case may have only its `passing` file.
 fn variant_suffixes(dir: &Path) -> Vec<String> {
     let mut extra: Vec<String> = fs::read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)
-                .map(|e| file_name(&e.path()))
-                .filter(|n| n.starts_with("violating-"))
-                .filter_map(|n| {
-                    n.split('.')
-                        .next()
-                        .map(|s| s["violating".len()..].to_owned())
+                .filter(|e| e.path().is_file())
+                .filter_map(|e| {
+                    let name = file_name(&e.path());
+                    let stem = name.split('.').next()?;
+                    let case = stem
+                        .strip_prefix("violating-")
+                        .or_else(|| stem.strip_prefix("passing-"))?;
+                    // `passing-<case>_peer` is a companion of a case, not a case.
+                    (!case.contains('_')).then(|| format!("-{case}"))
                 })
                 .collect()
         })
@@ -170,8 +224,8 @@ fn variant_suffixes(dir: &Path) -> Vec<String> {
     suffixes
 }
 
-/// The files that go with a fixture besides its own: the project tree and the `violating_*` companions.
-fn tree_and_companions(dir: &Path, kind: &str) -> Vec<(String, PathBuf)> {
+/// The project tree that goes with a fixture.
+fn project_tree(dir: &Path, kind: &str) -> Vec<(String, PathBuf)> {
     let mut files = Vec::new();
     let project = if kind == "passing" && dir.join("passing-project").is_dir() {
         "passing-project"
@@ -179,13 +233,70 @@ fn tree_and_companions(dir: &Path, kind: &str) -> Vec<(String, PathBuf)> {
         "project"
     };
     tree_files(&dir.join(project), Path::new(""), &mut files);
-    for companion in fs::read_dir(dir).into_iter().flatten().filter_map(Result::ok) {
-        let n = file_name(&companion.path());
-        if n.starts_with("violating_") {
-            files.push((n, companion.path()));
+    files
+}
+
+/// What a case must report, and how certainty counts.
+struct Wanted {
+    lines: Vec<String>,
+    reading: Reading,
+}
+
+/// `expected<suffix>.txt` of a violating case, and for the languages whose tests keep low findings
+/// apart, `expected-low<suffix>.txt`. `typed` says whether the rule reads types.
+fn wanted(language: &str, dir: &Path, kind: &str, suffix: &str, typed: bool) -> Wanted {
+    let violating = kind == "violating";
+    let mut lines = if violating {
+        read_lines(&dir.join(format!("expected{suffix}.txt")))
+    } else {
+        Vec::new()
+    };
+    let low = dir.join(format!("expected-low{suffix}.txt"));
+    let apart = matches!(language, "swift" | "typescript" | "javascript");
+    let low_checked = apart
+        && low.is_file()
+        // The Node tests check the low findings of the case with no name only, and then its
+        // passing file must report nothing at all; the Swift tests check violating files.
+        && if language == "swift" { violating } else { suffix.is_empty() };
+    let reading = match language {
+        "kotlin" => Reading::HighOnly,
+        "java" if typed => Reading::HighOnly,
+        "java" | "python" | "rust" | "android" => Reading::AnyOnPlain,
+        _ if apart && !low_checked => Reading::HighOnly,
+        _ => Reading::Exact,
+    };
+    if violating && low_checked {
+        lines.extend(read_lines(&low).into_iter().map(|line| format!("{}{LOW}", line.trim())));
+    }
+    Wanted { lines, reading }
+}
+
+/// `language/name` of the Java rules of the repository that read types, from their rule files.
+/// `resources` is `<repository>/testdata`.
+fn java_typed_rules(resources: &Path) -> BTreeSet<String> {
+    let folder = resources.join("../crates/ward-lang-jvm/resources/rules/java");
+    let mut typed = BTreeSet::new();
+    for path in fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()) {
+        // Clean-room rule: the files derived from that tool are never opened.
+        if file_name(&path).contains("semgrep") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        for block in text.split("[[rules]]") {
+            let value = |key: &str| {
+                block.lines().find_map(|line| {
+                    let (name, value) = line.split_once('=')?;
+                    (name.trim() == key).then(|| value.trim().trim_matches('"'))
+                })
+            };
+            if value("capability") == Some("TYPES")
+                && let Some(id) = value("id").and_then(|id| id.strip_prefix("ward:"))
+            {
+                typed.insert(id.to_owned());
+            }
         }
     }
-    files
+    typed
 }
 
 fn gate_of(language: &str) -> Gate {
@@ -197,7 +308,13 @@ fn gate_of(language: &str) -> Gate {
 }
 
 /// The cases of `rules/<language>/<name>`: every `violating[-case]` and its `passing[-case]`.
-fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut Vec<Skipped>) {
+fn rule_cases(
+    language: &str,
+    dir: &Path,
+    typed: &BTreeSet<String>,
+    cases: &mut Vec<Case>,
+    skipped: &mut Vec<Skipped>,
+) {
     let name = file_name(dir);
     let rule = format!("{language}/{name}");
     if dir.join("types.json").is_file() {
@@ -222,15 +339,17 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
             } else {
                 unit_name(dir, &base, &file, language)
             };
-            let mut files = tree_and_companions(dir, kind);
-            // knip rules report on the project's package.json, not on the unit file.
-            let only_file = (!files.is_empty() && !name.starts_with("knip-")).then(|| unit.clone());
+            let mut files = project_tree(dir, kind);
+            files.extend(companions(dir, &base, language));
+            let Layout {
+                unit,
+                files: project,
+                generated,
+            } = fixture_project::layout(language, dir, &suffix, unit);
+            files.extend(project);
+            let other_files = other_files(language, &files);
             files.push((unit, file));
-            let expected = if kind == "violating" {
-                read_lines(&dir.join(format!("expected{suffix}.txt")))
-            } else {
-                Vec::new()
-            };
+            let wanted = wanted(language, dir, kind, &suffix, typed.contains(&rule));
             cases.push(Case {
                 gate: gate_of(language),
                 rule: rule.clone(),
@@ -238,18 +357,37 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
                 group: language.to_owned(),
                 name: name.clone(),
                 files,
-                only_file,
-                generated: if language == "swift" {
-                    vec![("Package.swift".to_owned(), SWIFT_MANIFEST.to_owned())]
-                } else {
-                    Vec::new()
-                },
+                other_files,
+                generated,
                 options: options.clone(),
-                expected,
+                target: fixture_project::target_version(language, &name),
+                reading: wanted.reading,
+                expected: wanted.lines,
             });
         }
     }
 }
+
+/// The files of `files` whose findings do not count. The node fixture tests drop only those of
+/// the other sources, so a rule that reports on the `package.json` of a project still counts; the
+/// other languages count the fixture file alone.
+fn other_files(language: &str, files: &[(String, PathBuf)]) -> BTreeSet<String> {
+    let node = matches!(language, "typescript" | "javascript");
+    let source = |name: &str| {
+        Path::new(name)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| NODE_SOURCES.contains(&e))
+    };
+    files
+        .iter()
+        .map(|(name, _)| name)
+        .filter(|name| !node || source(name))
+        .cloned()
+        .collect()
+}
+
+const NODE_SOURCES: [&str; 9] = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "vue"];
 
 /// `key=value` lines of a build-policy `options.txt` as TOML.
 fn build_options(text: &str) -> String {
@@ -298,9 +436,11 @@ fn build_cases(root: &Path, cases: &mut Vec<Case>, skipped: &mut Vec<Skipped>) {
                     group: "build".to_owned(),
                     name: name.clone(),
                     files,
-                    only_file: None,
+                    other_files: BTreeSet::new(),
                     generated: Vec::new(),
                     options,
+                    target: None,
+                    reading: Reading::Exact,
                     expected: if kind == "violating" {
                         read_lines(&folder.join("expected.txt"))
                     } else {
@@ -338,6 +478,7 @@ fn example_rules(resources: &Path) -> BTreeSet<String> {
 pub fn discover(resources: &Path, filter: Option<&str>) -> (Vec<Case>, Vec<Skipped>) {
     let (mut cases, mut skipped) = (Vec::new(), Vec::new());
     let examples = example_rules(resources);
+    let typed = java_typed_rules(resources);
     for language in subdirs(&resources.join("rules")) {
         for rule in subdirs(&language) {
             let id = format!("{}/{}", file_name(&language), file_name(&rule));
@@ -348,7 +489,7 @@ pub fn discover(resources: &Path, filter: Option<&str>) -> (Vec<Case>, Vec<Skipp
                 });
                 continue;
             }
-            rule_cases(&file_name(&language), &rule, &mut cases, &mut skipped);
+            rule_cases(&file_name(&language), &rule, &typed, &mut cases, &mut skipped);
         }
     }
     build_cases(&resources.join("build-policy"), &mut cases, &mut skipped);
@@ -395,10 +536,15 @@ fn project_files(case: &Case, dir: &Path) -> Result<(), String> {
     } else {
         format!("[rules.{}.{}]\n{}", case.group, case.name, case.options)
     };
-    fs::write(dir.join("ward-rules.toml"), format!("{select}{table}")).map_err(|e| e.to_string())
+    let target = case.target.as_ref().map_or_else(String::new, |line| {
+        format!("[target-version]\n{line}\n")
+    });
+    fs::write(dir.join("ward-rules.toml"), format!("{select}{target}{table}"))
+        .map_err(|e| e.to_string())
 }
 
-/// The positions the program reports for `rule_id` in a `ward check --format json` document.
+/// The places the program reports for the rule of `case` in a `ward check --format json`
+/// document, each with `:low` when its certainty is low.
 pub fn positions(json: &str, case: &Case) -> Result<Vec<String>, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| {
         format!(
@@ -418,24 +564,91 @@ pub fn positions(json: &str, case: &Case) -> Result<Vec<String>, String> {
         if check["status"] == "EXECUTION_ERROR" {
             return Err(format!("execution error: {}", check["summary"]));
         }
-        for finding in check["findings"].as_array().into_iter().flatten() {
+        // The fixture tests apply no `noqa` or `eslint-disable`, so what the project suppressed
+        // is reported as the engine reports it.
+        let listed = ["findings", "suppressedByProject"]
+            .into_iter()
+            .filter_map(|key| check[key].as_array());
+        for finding in listed.flatten() {
             if finding["rule"] != wanted.as_str() {
                 continue;
             }
             let file = finding["file"].as_str().unwrap_or("");
-            if case.only_file.as_deref().is_some_and(|only| only != file)
+            if case.group == "java" && reported_at_the_sink(finding) {
+                continue;
+            }
+            if case.other_files.contains(file)
                 || case.generated.iter().any(|(name, _)| name == file)
             {
                 continue;
             }
+            let low = finding["certainty"] == "low";
             let line = finding["line"].as_u64().unwrap_or(0);
-            found.push(match case.gate {
+            let place = match case.gate {
                 Gate::BuildPolicy => format!("{file}:{line}"),
                 _ => format!("{line}:{}", finding["column"].as_u64().unwrap_or(0)),
-            });
+            };
+            found.push(if low { format!("{place}{LOW}") } else { place });
         }
     }
     Ok(found)
+}
+
+const LOW: &str = ":low";
+
+/// Whether the finding is the one a run that knows the project adds at the line of a sink, for a
+/// flow it also reports at the call that passes the value. The Java fixture test gives the engine
+/// one file and no project, so `expected.txt` lists the call alone.
+fn reported_at_the_sink(finding: &Value) -> bool {
+    finding["path"][0]["message"]
+        .as_str()
+        .is_some_and(|message| message.contains(" (passed by "))
+}
+
+/// The reported places as the reading of the case compares them with its expected lines.
+fn compared(case: &Case, found: &[String]) -> Vec<String> {
+    match case.reading {
+        Reading::Exact => found.to_vec(),
+        Reading::HighOnly => found.iter().filter(|line| !line.ends_with(LOW)).cloned().collect(),
+        Reading::AnyOnPlain => found
+            .iter()
+            .map(|line| match line.strip_suffix(LOW) {
+                Some(place) if !case.expected.contains(line) => place.to_owned(),
+                _ => line.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// The places that are reported with another certainty than the one expected, one line each. A
+/// place that occurs several times is judged by how many of its findings are low.
+fn wrong_certainties(expected: &[String], found: &[String]) -> Vec<String> {
+    let by_place = |list: &[String]| {
+        let mut places: BTreeMap<String, Vec<&'static str>> = BTreeMap::new();
+        for line in list {
+            let (place, certainty) = match line.strip_suffix(LOW) {
+                Some(place) => (place, "low"),
+                None => (line.as_str(), "high"),
+            };
+            places.entry(place.to_owned()).or_default().push(certainty);
+        }
+        places.values_mut().for_each(|certainties| certainties.sort_unstable());
+        places
+    };
+    let reported = by_place(found);
+    by_place(expected)
+        .into_iter()
+        .filter_map(|(place, wanted)| {
+            let got = reported.get(&place)?;
+            (got.len() == wanted.len() && *got != wanted).then(|| {
+                format!(
+                    "{place}: expected {} certainty, found {} certainty",
+                    wanted.join(" and "),
+                    got.join(" and ")
+                )
+            })
+        })
+        .collect()
 }
 
 /// A fixture whose findings differ from `expected.txt`.
@@ -445,6 +658,8 @@ pub struct Mismatch {
     pub label: String,
     pub expected: Vec<String>,
     pub found: Result<Vec<String>, String>,
+    /// What the reading of the case compares of `found`.
+    judged: Vec<String>,
 }
 
 pub fn run_case(ward: &Ward, case: &Case) -> Option<Mismatch> {
@@ -458,15 +673,19 @@ pub fn run_case(ward: &Ward, case: &Case) -> Option<Mismatch> {
             )?;
             positions(&json, case)
         });
-    match &found {
-        Ok(positions) if same_positions(positions, &case.expected) => None,
-        _ => Some(Mismatch {
-            rule: case.rule.clone(),
-            label: case.label.clone(),
-            expected: case.expected.clone(),
-            found,
-        }),
+    let judged = found
+        .as_ref()
+        .map_or_else(|_| Vec::new(), |positions| compared(case, positions));
+    if found.is_ok() && same_positions(&judged, &case.expected) {
+        return None;
     }
+    Some(Mismatch {
+        rule: case.rule.clone(),
+        label: case.label.clone(),
+        expected: case.expected.clone(),
+        found,
+        judged,
+    })
 }
 
 /// The report order is the CLI's, not the engine's: positions are compared as sorted lists.
@@ -513,13 +732,18 @@ pub fn run(
         say!(out, "{rule}");
         for m in mismatches {
             match &m.found {
-                Ok(found) => say!(
-                    out,
-                    "  {}: expected {:?}, found {:?}",
-                    m.label,
-                    m.expected,
-                    found
-                ),
+                Ok(found) => {
+                    say!(
+                        out,
+                        "  {}: expected {:?}, found {:?}",
+                        m.label,
+                        m.expected,
+                        found
+                    );
+                    for line in wrong_certainties(&m.expected, &m.judged) {
+                        say!(out, "    {line}");
+                    }
+                }
                 Err(error) => say!(out, "  {}: cannot analyse: {error}", m.label),
             }
         }
@@ -558,306 +782,4 @@ fn stale_entries<'a>(intended: &'a [Intended], cases: &[Case], listed: &[Mismatc
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Tests run in parallel, so each call gets its own folder.
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-    fn tree(name: &str) -> PathBuf {
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir =
-            std::env::temp_dir().join(format!("ward-parity-fx-{}-{n}-{name}", std::process::id()));
-        if dir.exists() {
-            fs::remove_dir_all(&dir).expect("clean");
-        }
-        fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    fn put(dir: &Path, relative: &str, text: &str) {
-        let path = dir.join(relative);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    }
-
-    fn resources() -> PathBuf {
-        let dir = tree("resources");
-        put(&dir, "rules/java/a/violating.java", "class A {}");
-        put(&dir, "rules/java/a/passing.java", "class B {}");
-        put(&dir, "rules/java/a/expected.txt", "1:1\n\n");
-        put(&dir, "rules/java/a/violating-small.java", "class C {}");
-        put(&dir, "rules/java/a/expected-small.txt", "2:2\n");
-        put(&dir, "rules/java/a/options-small.toml", "max = 3\n");
-        put(
-            &dir,
-            "rules/java/a/filename-violating-small.txt",
-            "src/C.java\nignored\n",
-        );
-        put(&dir, "rules/java/a/project/pom.xml", "<project/>");
-        put(&dir, "rules/java/typed/violating.java", "class T {}");
-        put(&dir, "rules/java/typed/types.json", "{}");
-        put(&dir, "rules/python/g/violating.py", "x = 1");
-        put(&dir, "rules/python/g/violating_other.py", "y = 2");
-        put(&dir, "rules/python/g/expected.txt", "1:1\n");
-        put(&dir, "rules/swift/s/violating.swift", "struct S {}");
-        put(&dir, "rules/swift/s/expected.txt", "1:1\n");
-        put(&dir, "rules/android/m/violating.xml", "<manifest/>");
-        put(&dir, "rules/android/m/expected.txt", "1:1\n");
-        put(&dir, "rules/openapi/o/violating.yaml", "openapi: 3.0.3");
-        put(&dir, "rules/openapi/o/expected.txt", "1:1\n");
-        put(&dir, "rules/secrets/k/violating.txt", "fake");
-        put(&dir, "rules/secrets/k/expected.txt", "1:1\n");
-        put(
-            &dir,
-            "rules/java/passing-project/passing.java",
-            "class P {}",
-        );
-        put(
-            &dir,
-            "rules/java/passing-project/passing-project/x.java",
-            "class X {}",
-        );
-        put(&dir, "rules/java/passing-project/expected.txt", "");
-        put(
-            &dir,
-            "build-policy/node/minimum-build-tool-version/violating/package.json",
-            "{}",
-        );
-        put(
-            &dir,
-            "build-policy/node/minimum-build-tool-version/violating/options.txt",
-            "pnpm=9.0\nretries=2\nflag=true\n",
-        );
-        put(
-            &dir,
-            "build-policy/node/minimum-build-tool-version/violating/expected.txt",
-            "package.json:3\n",
-        );
-        put(
-            &dir,
-            "build-policy/node/minimum-build-tool-version/passing/package.json",
-            "{}",
-        );
-        put(
-            &dir,
-            "build-policy/maven-inventory/dependency-convergence/violating/pom.xml",
-            "",
-        );
-        dir
-    }
-
-    #[test]
-    fn discovers_cases_skips_and_filters() {
-        let dir = resources();
-        let (cases, skipped) = discover(&dir, None);
-        let labels: Vec<String> = cases
-            .iter()
-            .map(|c| format!("{}:{}", c.rule, c.label))
-            .collect();
-        assert!(labels.contains(&"java/a:violating".to_owned()));
-        assert!(labels.contains(&"java/a:passing".to_owned()));
-        assert!(labels.contains(&"java/a:violating-small".to_owned()));
-        assert!(labels.contains(&"secrets/k:violating".to_owned()));
-        assert!(
-            labels.contains(&"build-policy/node/minimum-build-tool-version:passing".to_owned())
-        );
-        let reasons: Vec<&str> = skipped.iter().map(|s| s.reason).collect();
-        assert!(reasons.contains(&NO_TYPE_FACTS) && reasons.contains(&NEEDS_MAVEN));
-        let (only, none) = discover(&dir, Some("python/"));
-        assert!(only.iter().all(|c| c.rule.starts_with("python/")) && none.is_empty());
-    }
-
-    #[test]
-    fn the_project_of_a_case_has_its_files_config_and_options() {
-        let dir = resources();
-        let (cases, _) = discover(&dir, Some("java/a"));
-        let small = cases.iter().find(|c| c.label == "violating-small").unwrap();
-        let work = tree("work");
-        project_files(small, &work).unwrap();
-        assert!(work.join("src/C.java").is_file() && work.join("pom.xml").is_file());
-        let rules = fs::read_to_string(work.join("ward-rules.toml")).unwrap();
-        assert!(
-            rules.contains("include = [\"java.a\"]") && rules.contains("[rules.java.a]\nmax = 3")
-        );
-        assert_eq!(small.expected, vec!["2:2"]);
-        assert_eq!(small.only_file.as_deref(), Some("src/C.java"));
-    }
-
-    #[test]
-    fn language_specific_setup() {
-        let dir = resources();
-        let work = tree("langs");
-        for (filter, file, text) in [
-            ("swift/s", "Package.swift", "PackageDescription"),
-            ("android/m", "AndroidManifest.xml", "manifest"),
-            ("openapi/o", "openapi.yaml", "openapi"),
-        ] {
-            let (cases, _) = discover(&dir, Some(filter));
-            project_files(&cases[0], &work).unwrap();
-            assert!(
-                fs::read_to_string(work.join(file)).unwrap().contains(text),
-                "{filter}"
-            );
-        }
-        assert!(
-            fs::read_to_string(work.join("ward.toml"))
-                .unwrap()
-                .contains("spec = \"openapi.yaml\"")
-        );
-        let (cases, _) = discover(&dir, Some("python/g"));
-        assert!(
-            cases[0]
-                .files
-                .iter()
-                .any(|(name, _)| name == "violating_other.py")
-        );
-        let (cases, _) = discover(&dir, Some("secrets/k"));
-        project_files(&cases[0], &work).unwrap();
-        assert_eq!(
-            fs::read_to_string(work.join("ward-rules.toml")).unwrap(),
-            "version = 1\n"
-        );
-    }
-
-    #[test]
-    fn build_policy_options_become_toml() {
-        assert_eq!(
-            build_options("pnpm=9.0\nretries=2\nflag=true\nnoequals\n"),
-            "pnpm = \"9.0\"\nretries = 2\nflag = true\n"
-        );
-        let dir = resources();
-        let (cases, _) = discover(&dir, Some("build-policy/node"));
-        let violating = cases.iter().find(|c| c.label == "violating").unwrap();
-        let work = tree("bp");
-        project_files(violating, &work).unwrap();
-        let rules = fs::read_to_string(work.join("ward-rules.toml")).unwrap();
-        assert!(rules.contains("include = [\"build.minimum-build-tool-version\"]"));
-        assert!(rules.contains("[rules.build.minimum-build-tool-version]\npnpm = \"9.0\""));
-        assert!(!work.join("expected.txt").exists() && !work.join("options.txt").exists());
-    }
-
-    fn case_of(gate: Gate, group: &str, name: &str) -> Case {
-        Case {
-            gate,
-            rule: format!("{group}/{name}"),
-            label: "violating".into(),
-            group: group.into(),
-            name: name.into(),
-            files: Vec::new(),
-            generated: Vec::new(),
-            only_file: Some("A.java".into()),
-            options: String::new(),
-            expected: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn positions_read_the_rule_of_the_case_only() {
-        let json = r#"{"checks":[{"status":"FAILED","findings":[
-            {"rule":"ward:java/x","file":"A.java","line":2,"column":3},
-            {"rule":"ward:java/x","file":"B.java","line":9,"column":9},
-            {"rule":"ward:java/other","file":"A.java","line":5,"column":5},
-            {"rule":"ward:build/x","file":"pom.xml","line":4}]}]}"#;
-        assert_eq!(
-            positions(json, &case_of(Gate::Rules, "java", "x")).unwrap(),
-            vec!["2:3"]
-        );
-        let mut build = case_of(Gate::BuildPolicy, "build", "x");
-        build.only_file = None;
-        assert_eq!(positions(json, &build).unwrap(), vec!["pom.xml:4"]);
-    }
-
-    #[test]
-    fn skips_example_rules_and_keeps_project_files_of_knip_rules() {
-        let dir = tree("ex");
-        put(
-            &dir,
-            "rules-examples/java.toml",
-            "[[rules]]\nid = \"ward:java/example-x\"\n",
-        );
-        for rule in ["java/example-x", "javascript/knip-dependencies"] {
-            put(&dir, &format!("rules/{rule}/violating.txt"), "x");
-            put(&dir, &format!("rules/{rule}/project/package.json"), "{}");
-        }
-        let (cases, skipped) = discover(&dir, None);
-        assert_eq!(skipped.len(), 1);
-        assert_eq!(skipped[0].reason, TEST_ONLY);
-        assert!(cases.iter().all(|c| c.name.starts_with("knip-")));
-        assert!(cases.iter().all(|c| c.only_file.is_none()));
-        let json = r#"{"checks":[{"status":"FAILED","findings":[
-            {"rule":"ward:java/x","file":"A.java","line":2,"column":3},
-            {"rule":"ward:java/x","file":"Package.swift","line":3,"column":1}]}]}"#;
-        let mut case = case_of(Gate::Rules, "java", "x");
-        case.generated = vec![("Package.swift".into(), String::new())];
-        assert_eq!(positions(json, &case).unwrap(), vec!["2:3"]);
-        case.generated = Vec::new();
-        case.only_file = None;
-        assert_eq!(positions(json, &case).unwrap().len(), 2);
-    }
-
-    #[test]
-    fn positions_report_an_execution_error_and_bad_output() {
-        let case = case_of(Gate::Rules, "java", "x");
-        let error = r#"{"checks":[{"status":"EXECUTION_ERROR","summary":"boom"}]}"#;
-        assert!(positions(error, &case).unwrap_err().contains("boom"));
-        assert!(
-            positions("not json", &case)
-                .unwrap_err()
-                .starts_with("not JSON")
-        );
-        assert!(
-            positions(r#"{"error":"no config"}"#, &case)
-                .unwrap_err()
-                .contains("no config")
-        );
-    }
-
-    #[test]
-    fn positions_are_compared_sorted() {
-        let list = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
-        assert!(same_positions(
-            &list(&["2:5", "1:1"]),
-            &list(&["1:1", "2:5"])
-        ));
-        assert!(!same_positions(&list(&["1:1"]), &list(&["1:1", "1:1"])));
-    }
-
-    #[test]
-    fn a_program_that_cannot_start_is_a_mismatch_that_names_why() {
-        let dir = resources();
-        let ward = Ward::parse("/nonexistent/ward").unwrap();
-        let mut out = Vec::new();
-        assert!(!run(&ward, &dir, Some("java/a"), &[], 2, &mut out));
-        let text = String::from_utf8(out).unwrap();
-        assert!(
-            text.contains("cannot analyse: cannot start /nonexistent/ward"),
-            "{text}"
-        );
-        assert!(text.contains("rule(s) with a mismatch"));
-    }
-
-    #[test]
-    fn a_listed_difference_is_intended_and_a_listed_case_that_agrees_is_stale() {
-        let (cases, _) = discover(&resources(), Some("java/a"));
-        let entry = |rule: &str, label: &str| Intended {
-            project: rule.to_owned(),
-            location: label.to_owned(),
-            reason: "why".to_owned(),
-        };
-        let intended = [entry("java/a", "violating"), entry("java/a", "passing"), entry("python/g", "violating")];
-        let differing = Mismatch {
-            rule: "java/a".to_owned(),
-            label: "violating".to_owned(),
-            expected: vec!["1:1".to_owned()],
-            found: Ok(Vec::new()),
-        };
-        assert_eq!(entry_of(&intended, &differing).map(|e| e.location.as_str()), Some("violating"));
-        let unlisted = Mismatch { label: "violating-small".to_owned(), ..differing };
-        assert!(entry_of(&intended, &unlisted).is_none());
-        let listed = [Mismatch { label: "violating".to_owned(), ..unlisted }];
-        let stale = stale_entries(&intended, &cases, &listed);
-        // python/g did not run in this call, so it is not judged; java/a passing ran and agreed.
-        assert_eq!(stale.iter().map(|e| (e.project.as_str(), e.location.as_str())).collect::<Vec<_>>(), vec![("java/a", "passing")]);
-    }
-}
+mod tests;

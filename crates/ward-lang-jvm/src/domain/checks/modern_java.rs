@@ -186,7 +186,8 @@ impl RuleCheck for UnnamedVariableCheck {
             .iter()
             .filter(|scope| !scope.open)
             .flat_map(|scope| scope.bindings.iter().filter(move |binding| can_be_unnamed(scope.kind, binding.kind)))
-            .filter(|binding| !binding.name.starts_with('_') && scopes.uses_of(binding).is_empty())
+            // The scopes record the initialising write at the declaration itself, which is no mention.
+            .filter(|binding| !binding.name.starts_with('_') && scopes.uses_of(binding).iter().all(|used| used.span == binding.declaration))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));

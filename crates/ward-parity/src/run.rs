@@ -9,15 +9,21 @@ use std::sync::{Mutex, PoisonError};
 use std::thread;
 
 /// A Ward program given as a command line, split on whitespace (no quoting: paths with spaces
-/// need a wrapper script). `java -jar ward-cli/target/ward.jar` is the reference.
+/// need a wrapper script). `java -jar ward-cli/target/ward.jar` is the reference. A relative path
+/// to the program is taken from the folder of the caller: each check runs in a scratch project.
 #[derive(Clone, Debug)]
 pub struct Ward(Vec<String>);
 
 impl Ward {
     pub fn parse(line: &str) -> Result<Ward, String> {
-        let parts: Vec<String> = line.split_whitespace().map(str::to_owned).collect();
-        if parts.is_empty() {
+        let mut parts: Vec<String> = line.split_whitespace().map(str::to_owned).collect();
+        let Some(program) = parts.first_mut() else {
             return Err("empty command".to_owned());
+        };
+        // A bare name is looked up on the search path.
+        if Path::new(program.as_str()).components().count() > 1 {
+            let absolute = std::path::absolute(program.as_str()).map_err(|e| e.to_string())?;
+            *program = absolute.to_string_lossy().into_owned();
         }
         Ok(Ward(parts))
     }
@@ -147,10 +153,19 @@ mod tests {
     }
 
     #[test]
+    fn a_relative_program_path_does_not_depend_on_the_scratch_folder() {
+        let relative = Ward::parse("target/release/ward --x").unwrap().0;
+        assert!(Path::new(&relative[0]).is_absolute(), "{relative:?}");
+        assert!(Path::new(&relative[0]).ends_with("target/release/ward"));
+        assert_eq!(Ward::parse("ward").unwrap().0, vec!["ward"]);
+    }
+
+    #[test]
     fn a_missing_program_names_itself() {
         let ward = Ward::parse("/nonexistent/ward").unwrap();
         let error = ward.check_json(Path::new("."), &[]).unwrap_err();
-        assert!(error.starts_with("cannot start /nonexistent/ward"));
+        assert!(error.starts_with("cannot start "), "{error}");
+        assert!(error.contains("nonexistent"), "{error}");
     }
 
     #[test]
