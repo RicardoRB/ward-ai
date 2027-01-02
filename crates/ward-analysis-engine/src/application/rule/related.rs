@@ -137,7 +137,7 @@ impl Related {
         log::debug!("event=related-languages read={read:?}");
         let loaded = limit.map(units, |unit| read.contains(&unit.language()).then(|| entries.load(unit, held.is_some_and(|files| files.contains(unit.path())))).flatten());
         let groups = Groups { of: partition.numbers(&languages), read };
-        let related = Self::joined(units, dependencies, Parsed::of(units, frontends, loaded), wanted, &groups);
+        let related = Self::joined(units, dependencies, Parsed::of(units, (frontends, dependencies), loaded), wanted, &groups);
         let EntryWork { files, parsed, stored } = related.work;
         log::debug!("event=flow-entries files={files} parsed={parsed} stored={stored}");
         log::debug!("event=related-unparsed files={}", related.unparsed.len());
@@ -508,17 +508,17 @@ struct Parsed {
 }
 
 impl Parsed {
-    fn of(units: &[SourceUnit], frontends: &[FrontendSupport], files: Vec<Option<Loaded>>) -> Self {
+    fn of(units: &[SourceUnit], support: (&[FrontendSupport], &[DependencySupport]), files: Vec<Option<Loaded>>) -> Self {
         let mut parsed = Self::default();
         for (unit, file) in units.iter().zip(files) {
             if let Some(file) = file {
-                parsed.add(unit, frontends, file);
+                parsed.add(unit, support, file);
             }
         }
         parsed
     }
 
-    fn add(&mut self, unit: &SourceUnit, frontends: &[FrontendSupport], file: Loaded) {
+    fn add(&mut self, unit: &SourceUnit, (frontends, dependencies): (&[FrontendSupport], &[DependencySupport]), file: Loaded) {
         let path = || unit.path().to_owned();
         self.work.files += 1;
         self.work.parsed += usize::from(file.parsed);
@@ -532,7 +532,11 @@ impl Parsed {
         let Some(entry) = file.entry else { return };
         if entry.graphs.is_some() && reads_related_trees(unit.language()) {
             let frontend = frontends.iter().find(|support| support.language() == unit.language());
-            self.trees.extend(frontend.map(|support| (path(), Arc::new(RelatedFile::new(unit.clone(), support.shared_frontend())))));
+            let summarizer = dependencies.iter().find(|support| support.language == unit.language()).map(|support| Arc::clone(&support.summarizer));
+            self.trees.extend(frontend.map(|support| {
+                let file = RelatedFile::new(unit.clone(), support.shared_frontend());
+                (path(), Arc::new(match summarizer { Some(summarizer) => file.declaring(summarizer), None => file }))
+            }));
         }
         self.summaries.extend(entry.summary.map(|summary| (path(), summary)));
         self.graphs.extend(entry.graphs.map(|found| (path(), found)));

@@ -58,6 +58,17 @@ pub struct NodeScopes {
     modules: Arc<ModuleSystems>,
 }
 
+/// The names that the text of `unit` declares and its tree does not show: those of its
+/// `/* global */` comments and, in JavaScript, of its Flow `declare` statements.
+#[must_use]
+pub fn declared_names(unit: &SourceUnit) -> BTreeSet<String> {
+    let mut names = comment_globals(unit.text());
+    if unit.language() == AnalysisLanguage::JavaScript {
+        names.extend(flow_declarations(unit.text()));
+    }
+    names
+}
+
 impl NodeScopes {
     /// The analysis over `builtins`.
     #[must_use]
@@ -69,21 +80,18 @@ impl NodeScopes {
             modules: Arc::new(ModuleSystems::default()),
         }
     }
-}
 
-impl ScopeAnalysis for NodeScopes {
-    fn analyze(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
+    /// The scopes of `tree`, the tree of the file at `path`, whose text declares `globals` (see
+    /// [`declared_names`]).
+    pub(crate) fn analyze_declaring(&self, path: &str, language: AnalysisLanguage, mut globals: BTreeSet<String>, tree: &SyntaxNode) -> Arc<UnitScopes> {
         let mut builder = ScopeBuilder::new(tree.span, ClassScopes::Visible);
-        let mut globals = comment_globals(unit.text());
-        globals.extend(test_globals(unit.path()));
-        globals.extend(self.runtimes.of(unit.path()).into_iter().map(str::to_owned));
-        if unit.language() == AnalysisLanguage::JavaScript {
-            globals.extend(flow_declarations(unit.text()));
-        } else {
-            if self.modules.is_verbatim_commonjs(unit.path()) {
+        globals.extend(test_globals(path));
+        globals.extend(self.runtimes.of(path).into_iter().map(str::to_owned));
+        if language != AnalysisLanguage::JavaScript {
+            if self.modules.is_verbatim_commonjs(path) {
                 globals.insert(VERBATIM_COMMONJS.to_owned());
             }
-            if self.modules.emits_decorator_metadata(unit.path()) {
+            if self.modules.emits_decorator_metadata(path) {
                 globals.insert(DECORATOR_METADATA.to_owned());
             }
         }
@@ -118,10 +126,16 @@ impl ScopeAnalysis for NodeScopes {
         let mut walk = Walk::new(builder, imports.sites);
         walk.visit(tree);
         let scopes = walk.finish();
-        if unit.path().to_ascii_lowercase().ends_with(".vue") {
+        if path.to_ascii_lowercase().ends_with(".vue") {
             return Arc::new(read_by_template(&scopes));
         }
         Arc::new(scopes)
+    }
+}
+
+impl ScopeAnalysis for NodeScopes {
+    fn analyze(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
+        self.analyze_declaring(unit.path(), unit.language(), declared_names(unit), tree)
     }
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
