@@ -1,6 +1,6 @@
 //! A Mockito stubbing of a method Mockito cannot intercept: `when(x.m())`
 //! and `given(x.m())` where the resolved `m` is final or static.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::ir::SyntaxNode;

@@ -3,9 +3,9 @@
 //! parse, an `Instant` moved by a `Period` of months or years, and `ImmutableMap.of` or
 //! `ImmutableBiMap.of` with a repeated constant key. Chains of `ImmutableMap.Builder.put` are not
 //! checked. A call whose target or argument constants are unknown is never reported.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind};
-use super::time_parse;
+use crate::domain::checks::dates::time_parse;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::visits;

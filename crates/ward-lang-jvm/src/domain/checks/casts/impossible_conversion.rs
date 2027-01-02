@@ -4,7 +4,7 @@
 //! each body, so a variable declared as `Object` but set to a `String` is known as a `String`.
 //! The rules of all modes share one analysis of the file.
 use crate::domain::checks::finder_checks::all_descendants;
-use super::type_state::{Known, State, TypeState};
+use crate::domain::checks::casts::type_state::{Known, State, TypeState};
 use crate::domain::checks::unit_graphs;
 use crate::domain::checks::unit_pattern::{UnitPattern, UnitPatternCheck};
 use std::collections::BTreeSet;

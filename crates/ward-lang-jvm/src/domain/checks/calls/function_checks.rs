@@ -1,8 +1,9 @@
 //! Checks that read what a lambda or a method reference returns, and what a stubbed method may
 //! throw. A type the typer could not tell is never reported.
-use super::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
-use crate::domain::checks::type_compat::{expressions, invoked_name, receiver_of};
+use crate::domain::checks::type_compat::{expressions, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::rule::FactNeed;

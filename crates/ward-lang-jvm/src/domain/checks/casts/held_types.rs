@@ -1,7 +1,7 @@
 //! The type of the value an expression or a local holds, going by the static type of what was
 //! written to it last.
 use crate::domain::checks::jnodes::kid;
-use super::known_conditions::{bare, earlier, if_parts, parts};
+use crate::domain::checks::casts::known_conditions::{bare, earlier, if_parts, parts};
 use crate::domain::checks::finder_checks::all_descendants;
 use crate::domain::checks::type_compat::{EXPRESSION, only_component};
 use ward_analysis_api::domain::ir::SyntaxNode;

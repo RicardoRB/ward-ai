@@ -1,7 +1,8 @@
 //! Checks of calls and their results by the resolved targets: a dropped result, a proto string
 //! compared by identity, and arrays spread into varargs methods.
-use super::call_match::{call_arguments, yields};
-use super::discards::{Mocks, run_for_its_work};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::calls::call_match::yields;
+use crate::domain::checks::calls::discards::{Mocks, run_for_its_work};
 use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -214,7 +215,7 @@ fn confusing_call(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
         return None;
     }
     let expected = &target.parameters[arguments.len() - 1];
-    ((text(last) == "null" && !super::call_match::takes_only_the_array(expected)) || (array_is_an_element(expected) && subtype_array(last, expected, types)))
+    ((text(last) == "null" && !crate::domain::checks::call_readers::takes_only_the_array(expected)) || (array_is_an_element(expected) && subtype_array(last, expected, types)))
         .then(|| expected.name.clone())
 }
 

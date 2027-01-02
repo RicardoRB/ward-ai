@@ -1,7 +1,7 @@
 //! Java checks that read the type of a receiver or of a parameter: a `null` given where an
 //! `Optional` is declared, and `iterator` of a stream taken as a method reference.
 use crate::domain::tree_shapes::BINARY_PARTS;
-use super::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::types::FactKind;

@@ -562,10 +562,10 @@ pub fn not_thread_safe(modifiers: &[String]) -> bool {
 #[must_use]
 pub fn multi_threaded(class: &SyntaxNode, root_imports: &BTreeSet<String>) -> bool {
     let all = members_of(class);
-    crate::domain::checks::tests::junit_serial::implemented(class)
+    crate::domain::checks::supertypes::implemented(class)
         .iter()
         .any(|n| n == "Runnable")
-        || crate::domain::checks::tests::junit_serial::superclass(class).is_some_and(|n| n == "Thread")
+        || crate::domain::checks::supertypes::superclass(class).is_some_and(|n| n == "Thread")
         || all
         .iter()
         .filter(|m| m.node.kind == members::FIELD)

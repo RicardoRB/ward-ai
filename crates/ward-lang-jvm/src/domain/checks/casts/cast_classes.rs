@@ -1,12 +1,13 @@
 //! What a `Class` value says about the operand of a cast: where the class comes from, and which
 //! type the operand has when the class is a known one.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::cast_proofs::{Evidence, STEPS, equality};
-use super::held_types::{PRIMITIVES, boxes_to, holds, is_a, same, writes};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::casts::cast_proofs::{Evidence, STEPS, equality};
+use crate::domain::checks::casts::held_types::{PRIMITIVES, boxes_to, holds, is_a, same, writes};
 use crate::domain::checks::jnodes::{kid, kids};
-use super::known_conditions::{Known, bare};
+use crate::domain::checks::casts::known_conditions::{Known, bare};
 use crate::domain::checks::finder_checks::all_descendants;
-use crate::domain::checks::type_compat::{invoked_name, only_component, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
+use crate::domain::checks::type_compat::{only_component, receiver_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};

@@ -3,7 +3,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::classes_more::equals_wrong_thing;
+use ward_lang_jvm::domain::checks::equality::mismatched_members::equals_wrong_thing;
 
 fn reports(source: &str) -> usize {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

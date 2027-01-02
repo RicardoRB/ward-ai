@@ -1,7 +1,7 @@
 //! Class-level checks of how a class is shaped for its callers: a bean without accessors or a
 //! no-argument constructor, and a public method that passes an overridable parameter value into
 //! `doPrivileged` and also uses it outside.
-use super::unchanging_value::unchanging;
+use crate::domain::checks::classes::unchanging_value::unchanging;
 use crate::domain::checks::metrics::class_metrics::parameter_count;
 use crate::domain::checks::jnodes::{Member, holder_modifiers, kid, members_of, modifiers, name};
 use crate::domain::checks::members::{CONSTRUCTOR, FIELD, METHOD};

@@ -3,8 +3,8 @@
 //! `SPECIAL_IMPORTS`, `STANDARD_JAVA_PACKAGE` or `THIRD_PARTY_PACKAGE` for a name matching the
 //! matching regular expression. Groups are written separated by `###`, and the tokens of one
 //! group by `####`.
-use super::import_order::{blank_between, lines_of};
-use super::import_declarations::{Import, declarations};
+use crate::domain::checks::imports::import_order::{blank_between, lines_of};
+use crate::domain::checks::imports::import_declarations::{Import, declarations};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::regex::JavaRegex;
 

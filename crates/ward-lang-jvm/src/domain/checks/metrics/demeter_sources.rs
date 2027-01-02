@@ -1,7 +1,7 @@
 //! What the law of Demeter reads of the tree before it follows a value: the expression each write
 //! of a local gives it, what a pattern variable was tested from, the bodies of lambdas and classes
 //! that capture locals, and the classes of the file.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::{kid, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeMap;

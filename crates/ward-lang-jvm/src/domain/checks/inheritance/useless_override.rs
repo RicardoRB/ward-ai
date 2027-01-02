@@ -5,7 +5,7 @@
 use crate::domain::checks::file_types::{body_holders, local_type, member_type, top_type};
 use crate::domain::checks::imports::import_declarations;
 use crate::domain::checks::jnodes::{is_object, kid, kids, name, parameter_types};
-use super::override_signature::{Scope, Signature, Substitution, Ty};
+use crate::domain::checks::inheritance::override_signature::{Scope, Signature, Substitution, Ty};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{Accessibility, CallTarget, FactKind, UnitTypeFacts};

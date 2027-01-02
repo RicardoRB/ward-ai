@@ -1,6 +1,6 @@
 //! Calls to a part of a value that only make sense with the other part: `getNano()` without
 //! `getSeconds()`, or `getDays()` with no look at the months and years of a period.
-use super::divided_part::is_divided;
+use crate::domain::checks::dates::divided_part::is_divided;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;

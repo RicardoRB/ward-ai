@@ -1,7 +1,7 @@
 //! What a written type or annotation name stands for: a type of a library only when the file's
 //! qualifier or imports say so, and a class of the file by the scope it is written in.
 
-use super::jnodes::{kid, name};
+use crate::domain::checks::jnodes::{kid, name};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 

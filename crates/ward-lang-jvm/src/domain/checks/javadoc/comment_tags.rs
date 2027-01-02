@@ -1,6 +1,6 @@
 //! Checks on the block tags and text of Javadoc comments.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::javadoc_regions::{Kind, Region, regions};
+use crate::domain::checks::javadoc::javadoc_regions::{Kind, Region, regions};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

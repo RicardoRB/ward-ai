@@ -1,9 +1,9 @@
 //! A new `Date` compared with one a declaration gave: the other side asks for a `Date`, since
 //! `before`, `after` and `compareTo` of `Date` take nothing else.
 use crate::domain::checks::bindings::{local_value, plain_name, unwrapped};
-use crate::domain::checks::calls::call_exempt::{arguments_of, call_on, called_name};
-use super::date_boundary::{DATE, only_for_askers};
-use super::date_reads::comes_from_declaration;
+use crate::domain::checks::call_readers::{arguments_of, call_on, called_name};
+use crate::domain::checks::dates::date_boundary::{DATE, only_for_askers};
+use crate::domain::checks::dates::date_reads::comes_from_declaration;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::Visit;

@@ -1,6 +1,6 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::foreach_mutation::Loop;
+use crate::domain::checks::control_flow::foreach_mutation::Loop;
 use crate::domain::checks::finder_checks::all_descendants;
 use crate::domain::checks::written_names::is_word;
 use std::collections::BTreeSet;

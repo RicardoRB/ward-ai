@@ -2,7 +2,7 @@
 //! `@RestrictedApi` call, a JDK-internal import or call, a constant null check and an empty mock
 //! verification.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::Hit;
 use crate::domain::checks::type_compat::{EXPRESSION, expressions};
 use std::collections::BTreeSet;

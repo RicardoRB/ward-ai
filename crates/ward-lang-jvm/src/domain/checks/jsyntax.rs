@@ -1,5 +1,5 @@
 //! Small readers over the Java syntax tree that many checks share.
-use super::finder_checks::all_descendants;
+use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};

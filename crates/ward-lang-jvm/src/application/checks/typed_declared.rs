@@ -1,9 +1,30 @@
 //! The typed checks of blocks, classes, declarations, structure and bodies.
+use crate::domain::checks::annotations::injection_scopes;
+use crate::domain::checks::classes::abstract_methods;
+use crate::domain::checks::classes::constructors;
+use crate::domain::checks::classes::interface_types;
+use crate::domain::checks::concurrency::thread_safe_fields;
+use crate::domain::checks::control_flow::empty_ifs;
+use crate::domain::checks::control_flow::loop_endings;
+use crate::domain::checks::declarations::parameter_writes;
+use crate::domain::checks::declarations::path_parameters;
+use crate::domain::checks::equality::suspicious_equals;
+use crate::domain::checks::exceptions::identical_catches;
+use crate::domain::checks::exceptions::throws_count;
+use crate::domain::checks::expressions::qualified_this;
+use crate::domain::checks::fields::explicit_initialization;
+use crate::domain::checks::fields::internal_arrays;
+use crate::domain::checks::fields::loggers;
+use crate::domain::checks::inheritance::constructor_super;
+use crate::domain::checks::modifiers::compile_time_constants;
+use crate::domain::checks::names::type_name_mismatch;
+use crate::domain::checks::names::type_parameter_qualifiers;
+use crate::domain::checks::tests::enclosed_runners;
 use crate::domain::checks::layout::blocks;
-use crate::domain::checks::bodies;
+
 use crate::domain::checks::inheritance::clone_return;
-use crate::domain::checks::classes::class_declarations;
-use crate::domain::checks::declared;
+
+
 use crate::domain::checks::imports::import_declarations;
 use crate::domain::checks::declarations::structure;
 use crate::domain::checks::finder_checks::FindCheck;
@@ -96,29 +117,29 @@ fn class_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 11] = [
         (
             "call-super-in-constructor",
-            class_declarations::call_super_in_constructor,
+            constructor_super::call_super_in_constructor,
         ),
-        ("suspicious-equals-name", class_declarations::suspicious_equals_name),
-        ("more-than-one-logger", class_declarations::more_than_one_logger),
+        ("suspicious-equals-name", suspicious_equals::suspicious_equals_name),
+        ("more-than-one-logger", loggers::more_than_one_logger),
         (
             "empty-method-in-abstract-class",
-            class_declarations::empty_method_in_abstract_class,
+            abstract_methods::empty_method_in_abstract_class,
         ),
         (
             "inject-on-member-and-constructor",
-            class_declarations::inject_on_member_and_constructor,
+            injection_scopes::inject_on_member_and_constructor,
         ),
-        ("misplaced-scope", class_declarations::misplaced_scope),
+        ("misplaced-scope", injection_scopes::misplaced_scope),
         (
             "method-returns-internal-array",
-            class_declarations::method_returns_internal_array,
+            internal_arrays::method_returns_internal_array,
         ),
-        ("enclosed-runner-tests", class_declarations::enclosed_runner_tests),
-        ("iterable-path-parameter", class_declarations::iterable_path_parameter),
-        ("covariant-equals", class_declarations::covariant_equals),
+        ("enclosed-runner-tests", enclosed_runners::enclosed_runner_tests),
+        ("iterable-path-parameter", path_parameters::iterable_path_parameter),
+        ("covariant-equals", suspicious_equals::covariant_equals),
         (
             "type-parameter-qualifier",
-            class_declarations::type_parameter_qualifier,
+            type_parameter_qualifiers::type_parameter_qualifier,
         ),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
@@ -142,12 +163,12 @@ fn declared_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 5] = [
         (
             "non-final-compile-time-constant",
-            declared::non_final_compile_time_constant,
+            compile_time_constants::non_final_compile_time_constant,
         ),
-        ("empty-if", declared::empty_if),
-        ("thread-safe-fields", declared::thread_safe_fields),
-        ("useless-qualified-this", declared::useless_qualified_this),
-        ("type-name-mismatch", declared::type_name_mismatch),
+        ("empty-if", empty_ifs::empty_if),
+        ("thread-safe-fields", thread_safe_fields::thread_safe_fields),
+        ("useless-qualified-this", qualified_this::useless_qualified_this),
+        ("type-name-mismatch", type_name_mismatch::type_name_mismatch),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
         .into_iter()
@@ -158,7 +179,7 @@ fn declared_checks() -> Vec<(String, CheckFactory)> {
         CheckFactory::new(|body: &RuleBody| {
             built(
                 body,
-                declared::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?),
+                interface_types::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?),
             )
         }),
     ));
@@ -167,7 +188,7 @@ fn declared_checks() -> Vec<(String, CheckFactory)> {
         CheckFactory::new(|body: &RuleBody| {
             let max = body.integer("max")?;
             let find =
-                declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
+                throws_count::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
             let message = body.required("message")?.replace("{max}", &max.to_string());
             Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
         }),
@@ -218,12 +239,12 @@ fn structure_checks() -> Vec<(String, CheckFactory)> {
 
 fn body_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 6] = [
-        ("unnecessary-constructor", bodies::unnecessary_constructor),
-        ("loop-ends-with-branch", bodies::loop_ends_with_branch),
-        ("identical-catch-branches", bodies::identical_catch_branches),
+        ("unnecessary-constructor", constructors::unnecessary_constructor),
+        ("loop-ends-with-branch", loop_endings::loop_ends_with_branch),
+        ("identical-catch-branches", identical_catches::identical_catch_branches),
         ("clone-return-type", clone_return::clone_return_type),
-        ("overwritten-parameter", bodies::overwritten_parameter),
-        ("parameter-assignment", bodies::parameter_assignment),
+        ("overwritten-parameter", parameter_writes::overwritten_parameter),
+        ("parameter-assignment", parameter_writes::parameter_assignment),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
         .into_iter()
@@ -234,7 +255,7 @@ fn body_checks() -> Vec<(String, CheckFactory)> {
         CheckFactory::new(|body: &RuleBody| {
             built(
                 body,
-                bodies::hide_utility_class_constructor(
+                constructors::hide_utility_class_constructor(
                     body.optional_strings("ignore-annotated-by")?,
                 ),
             )
@@ -245,7 +266,7 @@ fn body_checks() -> Vec<(String, CheckFactory)> {
         CheckFactory::new(|body: &RuleBody| {
             built(
                 body,
-                bodies::explicit_initialization(body.boolean_or("only-object-references", false)?),
+                explicit_initialization::explicit_initialization(body.boolean_or("only-object-references", false)?),
             )
         }),
     ));

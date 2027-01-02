@@ -5,7 +5,7 @@
 //! it cannot read are left out.
 use crate::domain::checks::jnodes::modifiers;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
-use super::sync_model::{SyncMethod, SyncModel, inside_lock_on_this};
+use crate::domain::checks::concurrency::sync_model::{SyncMethod, SyncModel, inside_lock_on_this};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};

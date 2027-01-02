@@ -1,7 +1,7 @@
 //! `==` that decides nothing by itself: an identity shortcut before the same operands are compared
 //! by content, and a comparison reached only when one operand is known to be `null`.
 use crate::domain::checks::dominance::{dominated, leaves, member_start, written_targets};
-use super::identity_content::content_compared;
+use crate::domain::checks::equality::identity_content::content_compared;
 use crate::domain::checks::jnodes::flat;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;

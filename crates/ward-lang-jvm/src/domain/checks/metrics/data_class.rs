@@ -2,7 +2,7 @@
 //! functionality, as PMD's data class does: its weight of class (WOC, over the non-private
 //! methods) is below one third and its public fields and accessors (NOPA + NOAM) and its
 //! complexity (WMC) pass PMD's levels.
-use super::class_metrics::{is_accessor, weighted_methods};
+use crate::domain::checks::metrics::class_metrics::{is_accessor, weighted_methods};
 use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, members_of};
 use crate::domain::checks::members::{FIELD, METHOD};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};

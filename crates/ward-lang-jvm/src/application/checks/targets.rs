@@ -6,7 +6,7 @@ use crate::domain::checks::tests::assert_types;
 use crate::domain::checks::calls::function_checks as functions;
 use crate::domain::checks::libraries::generated_types as generated;
 use crate::domain::checks::casts::instance_checks as instances;
-use crate::domain::checks::numbers::long_conversion;
+use crate::domain::checks::calls::long_conversion;
 use crate::domain::checks::inheritance::overload_clash;
 use crate::domain::checks::expressions::value_type_checks as values;
 use crate::domain::checks::inheritance::method_override;

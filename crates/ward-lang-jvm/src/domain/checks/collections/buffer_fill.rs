@@ -2,7 +2,7 @@
 //! `ByteBuffer.allocate(n).put...().array()` chain, or a local buffer of that kind, writes exactly
 //! the `n` bytes it allocates, or a local buffer wraps an array that nothing else reaches it
 //! through.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeMap;

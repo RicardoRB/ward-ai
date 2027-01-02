@@ -4,7 +4,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::simple::PROTECTED_IN_FINAL;
+use ward_lang_jvm::domain::checks::modifiers::protected_in_final::PROTECTED_IN_FINAL;
 
 /// The line of each finding and whether it has low certainty.
 fn found(text: &str) -> Vec<(usize, bool)> {

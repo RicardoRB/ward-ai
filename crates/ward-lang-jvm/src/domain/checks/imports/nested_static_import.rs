@@ -1,7 +1,7 @@
 //! A static import that names a nested type, which an ordinary import of the type can replace. The
 //! name says nothing: the owner's declaration does, in the file or in the facts of the import.
 use crate::domain::checks::file_types::{body_holders, member_type, top_type};
-use super::import_declarations::{self, Import};
+use crate::domain::checks::imports::import_declarations::{self, Import};
 use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids, name};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

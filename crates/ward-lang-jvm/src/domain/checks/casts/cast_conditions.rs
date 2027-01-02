@@ -1,10 +1,11 @@
 //! The calls that prove the type of a cast operand when they are true: a look-up in a collection,
 //! a test of its class and an assertion.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::cast_classes::Origin;
-use super::cast_proofs::{Evidence, STEPS};
-use super::held_types::is_a;
-use crate::domain::checks::type_compat::{invoked_name, only_argument, receiver_of};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::casts::cast_classes::Origin;
+use crate::domain::checks::casts::cast_proofs::{Evidence, STEPS};
+use crate::domain::checks::casts::held_types::is_a;
+use crate::domain::checks::call_readers::invoked_name;
+use crate::domain::checks::type_compat::{only_argument, receiver_of};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::TypeRef;
 

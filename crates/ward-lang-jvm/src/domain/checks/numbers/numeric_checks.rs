@@ -1,7 +1,7 @@
 //! Checks of arithmetic and comparisons that the numeric types make wrong: a constant that
 //! overflows `int` or `long`, single-precision arithmetic, a lossy `compare`, a size compared with
 //! zero, and a comparison of a small integral variable that no value can change.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

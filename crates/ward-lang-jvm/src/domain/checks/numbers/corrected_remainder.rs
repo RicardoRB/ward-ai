@@ -1,6 +1,6 @@
 //! A remainder that the code around it makes non-negative: `Math.abs(h % n)`, `(h % n + n) % n`
 //! and a local that is shifted by `n` when it is below zero.
-use crate::domain::checks::calls::call_exempt::{call_taking, called_name};
+use crate::domain::checks::call_readers::{call_taking, called_name};
 use crate::domain::checks::handed_over::unwrapped;
 use crate::domain::checks::shadowing::redefines;
 use ward_analysis_api::domain::ir::SyntaxNode;

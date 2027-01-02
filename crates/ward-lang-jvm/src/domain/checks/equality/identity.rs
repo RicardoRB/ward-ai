@@ -1,8 +1,8 @@
 //! Checks on the type of a lock or of the operands of an identity comparison.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::identity_operands::identity_is_meant;
-use super::identity_shortcut::{only_when_null, shortcut_before_content};
-use super::identity_types::{equals_is_identity, equals_is_unknown};
+use crate::domain::checks::equality::identity_operands::identity_is_meant;
+use crate::domain::checks::equality::identity_shortcut::{only_when_null, shortcut_before_content};
+use crate::domain::checks::equality::identity_types::{equals_is_identity, equals_is_unknown};
 use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

@@ -1,8 +1,8 @@
 //! Whether the code that follows an identity shortcut compares the same operands by content.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::dominance::{member_start, written_targets};
-use super::identity_operands::constant_or_fixed;
-use super::identity_shortcut::{every_node, uncast};
+use crate::domain::checks::equality::identity_operands::constant_or_fixed;
+use crate::domain::checks::equality::identity_shortcut::{every_node, uncast};
 use crate::domain::checks::jnodes::{flat, kid, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;

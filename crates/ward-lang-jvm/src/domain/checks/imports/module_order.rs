@@ -1,6 +1,6 @@
 //! The order of module directives and of module imports.
-use super::import_order::lines_of;
-use super::import_declarations::all_imports;
+use crate::domain::checks::imports::import_order::lines_of;
+use crate::domain::checks::imports::import_declarations::all_imports;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::Span;

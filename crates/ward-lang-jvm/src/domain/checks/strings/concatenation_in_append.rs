@@ -1,7 +1,7 @@
 //! A `+` that builds a `String` only to hand it to a `StringBuilder` or `StringBuffer`, which
 //! could take each part by itself.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::constant_variable::{Place, is_constant, literal, sum, unwrapped};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::strings::constant_variable::{Place, is_constant, literal, sum, unwrapped};
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;

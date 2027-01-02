@@ -1,7 +1,7 @@
 //! The `format-string` check: a format literal against the arguments given for it.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::format_constants;
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::strings::format_constants;
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;

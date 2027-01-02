@@ -1,5 +1,5 @@
 //! Typed checks on operands and arguments: binary operators, typed calls and call arguments.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{TypedFind, descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -414,5 +414,5 @@ fn passes_null_for_varargs(arguments: &[&SyntaxNode], target: &CallTarget) -> bo
         && !arguments.is_empty()
         && arguments.len() == target.parameters.len()
         && arguments.last().is_some_and(|a| text(a) == "null")
-        && !target.parameters.last().is_some_and(crate::domain::checks::calls::call_match::takes_only_the_array)
+        && !target.parameters.last().is_some_and(crate::domain::checks::call_readers::takes_only_the_array)
 }

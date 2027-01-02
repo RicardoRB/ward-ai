@@ -1,6 +1,6 @@
 //! Checks of protocol buffer code the types show to be wrong: a null test of a message getter, a
 //! Truth assertion that ignores fields of mixed descriptors, and a oneof read in another case.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind, all_descendants};
 use crate::domain::checks::type_compat::{EXPRESSION, expressions, receiver_of};
 use ward_analysis_api::domain::ir::SyntaxNode;

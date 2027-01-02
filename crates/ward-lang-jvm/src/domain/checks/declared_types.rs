@@ -1,7 +1,7 @@
 //! The declared type of a simple name that a method or a constructor declares: its parameters and
 //! locals. The syntax tree does not bind names, so the nearest declaration of the name in the
 //! enclosing callable wins.
-use super::finder_checks::all_descendants;
+use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;

@@ -1,11 +1,11 @@
 //! A value or field type that is known not to be serializable where a serializable one is needed:
 //! a field of a `Serializable` class, a value stored in such a field or in an HTTP session, and an
 //! object written to an object output. A type that is not fully known is let through.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::members;
-use super::serializable_fields::{field_members, implements_serializable};
+use crate::domain::checks::serialization::serializable_fields::{field_members, implements_serializable};
 use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

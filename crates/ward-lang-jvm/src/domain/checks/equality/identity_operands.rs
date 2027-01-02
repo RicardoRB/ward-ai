@@ -2,11 +2,11 @@
 //! equals no other, what a call gave back for the other operand, and the proxy of an
 //! `InvocationHandler`.
 use crate::domain::checks::dominance::{member_start, written_targets};
-use super::identity_shortcut::{strip, uncast};
-use super::identity_types::{equals_is_identity, equals_is_unknown};
+use crate::domain::checks::equality::identity_shortcut::{strip, uncast};
+use crate::domain::checks::equality::identity_types::{equals_is_identity, equals_is_unknown};
 use crate::domain::checks::jnodes::{flat, kid, kids, name};
 use crate::domain::checks::finder_checks::all_descendants;
-use super::value_class::is_value;
+use crate::domain::checks::equality::value_class::is_value;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FieldRef, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text};

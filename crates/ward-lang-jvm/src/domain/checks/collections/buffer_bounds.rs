@@ -3,8 +3,8 @@
 //! the offset, limit or position of the same buffer, or the array goes back to the pool it came
 //! from.
 use crate::domain::checks::declaration_sites::local_declaration;
-use super::buffer_fill::{array_of_filled_allocation, array_of_local_buffer};
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::collections::buffer_fill::{array_of_filled_allocation, array_of_local_buffer};
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::kid;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, TypeMembers, TypeRef, UnitTypeFacts};

@@ -6,18 +6,14 @@ use crate::domain::checks::strings::compared_charset::harmless_default_charset;
 use crate::domain::checks::strings::computed_charset::{computed_charset_name, constant_argument};
 use crate::domain::checks::control_flow::conditional_trace::conditional_trace;
 use crate::domain::checks::dates::date_boundary::date_boundary;
-use super::discards::run_for_its_work;
+use crate::domain::checks::calls::discards::run_for_its_work;
 use crate::domain::checks::strings::locale_overload::locale_overload_delegate;
-use crate::domain::checks::finder_checks::descendants;
 use crate::domain::checks::serialization::trusted_stream::trusted_stream;
-use super::unused_on_purpose::unused_on_purpose;
+use crate::domain::checks::calls::unused_on_purpose::unused_on_purpose;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::Visit;
 use ward_analysis_engine::domain::rule::FactNeed;
-
-const EXPRESSION: &str = "expression";
-const EXPRESSION_LIST: &str = "expressionList";
 
 /// A shape of call that a criteria set leaves out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,56 +172,4 @@ fn thread_confined(visit: &Visit, types: &UnitTypeFacts) -> bool {
 
 fn written(node: &SyntaxNode) -> String {
     ward_analysis_engine::domain::check::text(node)
-}
-
-/// The argument expressions of a method call or of a `new` expression, in order.
-pub(crate) fn arguments_of(expression: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let holder = expression.children.iter().find_map(|part| match part.kind.as_str() {
-        "methodCall" => Some(part),
-        "creator" => part.children.iter().find(|c| c.kind == "classCreatorRest"),
-        _ => None,
-    });
-    holder
-        .and_then(|h| h.children.iter().find(|c| c.kind == "arguments"))
-        .and_then(|arguments| descendants(arguments, EXPRESSION_LIST).into_iter().next())
-        .map(|list| {
-            list.children
-                .iter()
-                .filter(|node| node.kind == EXPRESSION)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// The method or constructor call of which the node at `visit` is an argument, as the call's
-/// expression.
-pub(crate) fn call_taking<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
-    let mut up = visit.ancestors.iter().rev();
-    if up.next()?.kind != EXPRESSION_LIST || up.next()?.kind != "arguments" {
-        return None;
-    }
-    let call = match up.next()?.kind.as_str() {
-        "methodCall" => up.next()?,
-        "classCreatorRest" => {
-            up.next()?;
-            up.next()?
-        }
-        _ => return None,
-    };
-    (call.kind == EXPRESSION).then_some(*call)
-}
-
-/// The name of the method a node calls on its receiver: `b` in `a.b()`.
-pub(crate) fn called_name(expression: &SyntaxNode) -> Option<String> {
-    let call = expression.children.iter().find(|c| c.kind == "methodCall")?;
-    let identifier = call.children.iter().find(|c| c.kind == "identifier")?;
-    Some(ward_analysis_engine::domain::check::text(identifier))
-}
-
-/// The expression that calls a method on the node at `visit`: `node.m()` in `node.m()`.
-pub(crate) fn call_on<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
-    let parent = *visit.ancestors.last()?;
-    let receives = parent.kind == EXPRESSION
-        && parent.children.first().is_some_and(|first| first.span == visit.node.span);
-    (receives && called_name(parent).is_some()).then_some(parent)
 }

@@ -1,7 +1,7 @@
 //! A type written with its package when its simple name resolves to the same type (imported, in
 //! `java.lang`, or in the file's own package), and a member read through the name of an
 //! enclosing type, such as `Req.MAX` inside `Req`.
-use super::import_declarations::{declarations, package_of};
+use crate::domain::checks::imports::import_declarations::{declarations, package_of};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;

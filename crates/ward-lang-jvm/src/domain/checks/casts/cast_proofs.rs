@@ -1,13 +1,14 @@
 //! What proves the type of a cast operand: a test of the operand, of its class or of the class that
 //! a caller names for it, and the type of the value that was written to it.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::cast_classes::{class_literal, class_receiver};
-use super::held_types::{constants, last_written, writes};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::casts::cast_classes::{class_literal, class_receiver};
+use crate::domain::checks::casts::held_types::{constants, last_written, writes};
 use crate::domain::checks::jnodes::{kid, kids};
-use super::known_conditions::{Known, bare, known_at, parts};
-use super::returned_types::proven_result;
+use crate::domain::checks::casts::known_conditions::{Known, bare, known_at, parts};
+use crate::domain::checks::casts::returned_types::proven_result;
 use crate::domain::checks::finder_checks::all_descendants;
-use crate::domain::checks::type_compat::{EXPRESSION, invoked_name, receiver_of};
+use crate::domain::checks::type_compat::{EXPRESSION, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;

@@ -1,6 +1,6 @@
 //! Whether a file gives the name of a library type a meaning of its own, so that a match of the
 //! name alone proves nothing about the library.
-use super::finder_checks::all_descendants;
+use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;

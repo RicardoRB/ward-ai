@@ -3,7 +3,8 @@
 //! The facts must show the generated type's supertypes, otherwise nothing is reported.
 use crate::domain::checks::calls::call_facts::is_statement;
 use crate::domain::checks::finder_checks::TypedFind;
-use crate::domain::checks::type_compat::{expressions, invoked_name, receiver_of};
+use crate::domain::checks::type_compat::{expressions, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::visits;

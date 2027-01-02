@@ -2,7 +2,7 @@
 //! matches decides; an import that no rule matches is not allowed. A pattern is either an exact
 //! name, or a package with a trailing `.*` that admits every name below it. The check runs only on
 //! files whose path matches `path`, and does nothing when there are no rules.
-use super::import_declarations::declarations;
+use crate::domain::checks::imports::import_declarations::declarations;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::regex::JavaRegex;
 

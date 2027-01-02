@@ -1,13 +1,12 @@
 //! Checks of casts and class tests the types make impossible or unchecked: `toArray` of a
 //! collection into an unrelated array, a downcast no `instanceof` confirms, `Class.isInstance`
 //! with a type that cannot match, and sorted collections of types that are not comparable.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::cast_proofs::proven;
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::casts::cast_proofs::proven;
 use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types, simple_name};
 use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind, all_descendants};
-use crate::domain::checks::type_compat::{
-    EXPRESSION, castable, expressions, invoked_name, only_argument, only_component, receiver_of,
-};
+use crate::domain::checks::type_compat::{EXPRESSION, castable, expressions, only_argument, only_component, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{

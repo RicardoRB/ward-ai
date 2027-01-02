@@ -2,9 +2,9 @@
 //! handed, and a stream over bytes the same method has just serialized.
 use crate::domain::checks::bindings::{plain_name, reassigned, unwrapped, value_of};
 use crate::domain::checks::collections::buffer_bounds::TYPE_DECLARATIONS;
-use crate::domain::checks::calls::call_exempt::arguments_of;
+use crate::domain::checks::call_readers::arguments_of;
 use crate::domain::checks::jnodes::{holder_modifiers, kid, name};
-use super::serialized_bytes::serialized_here;
+use crate::domain::checks::serialization::serialized_bytes::serialized_here;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;

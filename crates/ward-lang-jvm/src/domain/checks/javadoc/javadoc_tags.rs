@@ -1,12 +1,12 @@
 //! Checks on the block tags and inline tags of Javadoc: where a tag may stand, which tags exist,
 //! and the forms of a tag that Javadoc cannot read.
-use super::comment_tags::COMMENT_OPENING;
+use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
 use ward_analysis_engine::domain::regex::Builtin;
-use super::comment_tags::{
+use crate::domain::checks::javadoc::comment_tags::{
     MODIFIER_KINDS, Row, Tag, comment_text, documented_by, first_word, is_javadoc, kinds_of,
     methods, parameter_names, rows_of, tags_of,
 };
-use super::javadoc_regions::{Kind, blanked};
+use crate::domain::checks::javadoc::javadoc_regions::{Kind, blanked};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;

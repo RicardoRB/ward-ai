@@ -1,7 +1,7 @@
 //! A charset named by a value the program computes: a parameter, the result of a call or a field
 //! that is no constant. Only a name written in the code can be spelled wrong there.
 use crate::domain::checks::bindings::{Binding, plain_name, reassigned, resolve, unwrapped};
-use crate::domain::checks::calls::call_exempt::arguments_of;
+use crate::domain::checks::call_readers::arguments_of;
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::scope::referred;
 use crate::domain::checks::finder_checks::all_descendants;

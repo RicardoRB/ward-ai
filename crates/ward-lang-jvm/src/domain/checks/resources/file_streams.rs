@@ -1,8 +1,8 @@
 //! The `java.util.stream` streams that hold a file: those that `java.nio.file.Files` opens. Any
 //! other stream has nothing to close.
 use crate::domain::checks::bindings::unwrapped;
-use super::close_resource::{following, statement_and_parent};
-use super::resource_value::value_of;
+use crate::domain::checks::resources::close_resource::{following, statement_and_parent};
+use crate::domain::checks::resources::resource_value::value_of;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;

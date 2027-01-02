@@ -1,8 +1,8 @@
 //! A read of a `Date` that a declaration gave: a parameter, or what a method returned. The code
 //! did not choose the type, and reading it is what it can do with it.
 use crate::domain::checks::bindings::{Binding, local_value, plain_name, reassigned, resolve, unwrapped, uses};
-use crate::domain::checks::calls::call_exempt::{call_on, called_name};
-use super::date_boundary::{DATE, TO_INSTANT, is_date};
+use crate::domain::checks::call_readers::{call_on, called_name};
+use crate::domain::checks::dates::date_boundary::{DATE, TO_INSTANT, is_date};
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;

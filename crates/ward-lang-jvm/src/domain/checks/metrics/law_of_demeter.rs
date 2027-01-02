@@ -5,7 +5,7 @@
 //! reported once, at the getter or field read that first goes over the limit. Only values of types
 //! the project declares are reported, so a value of an unknown or a library's type says nothing.
 //! [`demeter_distance`] computes the distances.
-use super::demeter_distance::{Distances, Step, reads_in};
+use crate::domain::checks::metrics::demeter_distance::{Distances, Step, reads_in};
 use crate::domain::checks::unit_graphs;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

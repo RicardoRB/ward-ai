@@ -1,13 +1,13 @@
 //! Javadoc checks that read a value a project configures (a tag, a pattern, a list of names) and
 //! the checks on the order of the tags of one comment.
-use super::comment_tags::COMMENT_OPENING;
+use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
 use crate::domain::checks::modifiers::implied_modifiers::component_names;
-use super::comment_tags::{
+use crate::domain::checks::javadoc::comment_tags::{
     MODIFIER_KINDS, Row, comment_text, documented_by, first_word, is_javadoc, kinds_of, methods,
     rows_of, tags_of,
 };
-use super::javadoc_regions::{Kind, blanked};
-use super::javadoc_prose::documented_exception;
+use crate::domain::checks::javadoc::javadoc_regions::{Kind, blanked};
+use crate::domain::checks::javadoc::javadoc_prose::documented_exception;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::sync::LazyLock;

@@ -1,5 +1,5 @@
 //! Unlocked writes of shared fields, and fields shared with a thread the class starts.
-use super::field_scan::{
+use crate::domain::checks::concurrency::field_scan::{
     Access, Field, FieldAccessScan, Kind, Lock, declared_names, imports_of, multi_threaded,
     not_thread_safe, regex,
 };

@@ -2,10 +2,10 @@
 //! and to `Instant`, a new one handed to a declaration that is, or may be, `Date`, and a read of
 //! one a declaration gave.
 use crate::domain::checks::bindings::{reassigned, unwrapped, uses};
-use crate::domain::checks::calls::call_exempt::{arguments_of, call_on, call_taking, called_name};
-use super::date_comparisons::{compared_with_declared, new_date_compared};
-use super::date_elements::element_is_date;
-use super::date_reads::{READS, declared_elsewhere};
+use crate::domain::checks::call_readers::{arguments_of, call_on, call_taking, called_name};
+use crate::domain::checks::dates::date_comparisons::{compared_with_declared, new_date_compared};
+use crate::domain::checks::dates::date_elements::element_is_date;
+use crate::domain::checks::dates::date_reads::{READS, declared_elsewhere};
 use crate::domain::checks::jnodes::{kid, kids};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};

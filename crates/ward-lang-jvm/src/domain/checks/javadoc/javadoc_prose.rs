@@ -1,7 +1,7 @@
 //! Checks on the prose of Javadoc: characters HTML would misread, and an exception tag for a
 //! checked exception that the method never declares.
-use super::comment_tags::COMMENT_OPENING;
-use super::comment_tags::{MODIFIER_KINDS, Row, documented_by, is_javadoc, kinds_of, methods, rows_of, tags_of};
+use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
+use crate::domain::checks::javadoc::comment_tags::{MODIFIER_KINDS, Row, documented_by, is_javadoc, kinds_of, methods, rows_of, tags_of};
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

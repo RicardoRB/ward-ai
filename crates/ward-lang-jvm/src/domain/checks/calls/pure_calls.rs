@@ -1,5 +1,5 @@
 //! Checks of calls whose result is the receiver itself or is dropped though the call is pure.
-use super::call_match::{CallContext, Criteria, Exempt, finder};
+use crate::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder};
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::{class_members, method_of, name_of, parameter_count};
 use crate::domain::checks::finder_checks::TypedFind;

@@ -2,9 +2,10 @@
 //! zero, a `remove` that reads as a value but removes an index, a boxing written out, an `if` chain
 //! over an enum, a method reference that restates a functional interface and a `toString` call that
 //! reaches the default implementation. Facts that are missing mean no finding.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::TypedFind;
-use crate::domain::checks::type_compat::{expressions, invoked_name, only_argument, receiver_of};
+use crate::domain::checks::type_compat::{expressions, only_argument, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};

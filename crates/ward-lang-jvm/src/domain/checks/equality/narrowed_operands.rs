@@ -1,6 +1,6 @@
 //! `a.equals(b)` where the code around the call has tested with `instanceof` that the operands
 //! are strings, so the comparison is by value although their declared types do not say so.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::dominance::{dominated, member_start, written_targets};
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;

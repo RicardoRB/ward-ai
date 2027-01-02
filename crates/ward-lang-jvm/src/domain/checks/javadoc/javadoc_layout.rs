@@ -1,9 +1,9 @@
 //! Checks on where Javadoc text, tags and leading asterisks sit.
-use super::comment_tags::COMMENT_OPENING;
+use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::Builtin;
-use super::comment_tags::{Row, comment_text, is_javadoc, rows_of, tags_of};
-use super::javadoc_regions::{Kind, regions};
+use crate::domain::checks::javadoc::comment_tags::{Row, comment_text, is_javadoc, rows_of, tags_of};
+use crate::domain::checks::javadoc::javadoc_regions::{Kind, regions};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 

@@ -1,6 +1,6 @@
 //! Navigation over the Java syntax tree that the style checks of this family share: operators,
 //! calls on a receiver, the name of a written type and the type declarations of a file.
-use super::jnodes::kid;
+use crate::domain::checks::jnodes::kid;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 

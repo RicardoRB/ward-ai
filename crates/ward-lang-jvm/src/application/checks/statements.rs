@@ -1,16 +1,65 @@
 //! The factories of the loop, parameter, condition and throws checks.
+use crate::domain::checks::annotations::assisted_parameters;
+use crate::domain::checks::annotations::inline_me;
+use crate::domain::checks::annotations::qualifier_count;
+use crate::domain::checks::annotations::reflection_queries;
+use crate::domain::checks::annotations::reflective_lookups;
+use crate::domain::checks::calls::auto_value_order;
+use crate::domain::checks::classes::applet_constructors;
+use crate::domain::checks::classes::class_shape;
+use crate::domain::checks::classes::static_init_order;
+use crate::domain::checks::collections::entry_set_reuse;
+use crate::domain::checks::collections::null_returns;
+use crate::domain::checks::collections::put_if_absent;
+use crate::domain::checks::concurrency::concurrent_maps;
+use crate::domain::checks::concurrency::executor_and_locks;
+use crate::domain::checks::concurrency::synchronized_null_check;
+use crate::domain::checks::concurrency::thread_run;
+use crate::domain::checks::control_flow::control_braces;
+use crate::domain::checks::control_flow::literal_conditions;
+use crate::domain::checks::control_flow::loop_patterns;
+use crate::domain::checks::control_flow::loop_variables;
+use crate::domain::checks::declarations::early_declarations;
+use crate::domain::checks::declarations::local_order;
+use crate::domain::checks::declarations::overload_order;
+use crate::domain::checks::declarations::parameter_shapes;
+use crate::domain::checks::equality::avoid_null;
+use crate::domain::checks::equality::covariant_compare_to;
+use crate::domain::checks::equality::hash_code_pairs;
+use crate::domain::checks::equality::mismatched_members;
+use crate::domain::checks::exceptions::broad_throws;
+use crate::domain::checks::exceptions::constructor_throws;
+use crate::domain::checks::exceptions::exception_flow;
+use crate::domain::checks::expressions::boolean_chains;
+use crate::domain::checks::fields::ejb_statics;
+use crate::domain::checks::fields::sealed_field_use;
+use crate::domain::checks::fields::static_assignment;
+use crate::domain::checks::fields::static_writes;
+use crate::domain::checks::fields::stored_arrays;
+use crate::domain::checks::metrics::statement_counts;
+use crate::domain::checks::modifiers::required_modifiers;
+use crate::domain::checks::names::named_after_class;
+use crate::domain::checks::names::outer_type_filename;
+use crate::domain::checks::numbers::clamps_and_masks;
+use crate::domain::checks::security::security_checks;
+use crate::domain::checks::strings::consecutive_appends;
+use crate::domain::checks::strings::duplicated_constants;
+use crate::domain::checks::tests::detached_tests;
+use crate::domain::checks::tests::junit_annotations;
+use crate::domain::checks::unused::class_literals;
+use crate::domain::checks::unused::return_stores;
 use super::typed::{Plain, built, plain, with_limit};
 use crate::domain::checks::collections::arrays;
 use crate::domain::checks::shapes::scoped_shape;
 use crate::domain::checks::control_flow::branches;
 use crate::domain::checks::collections::keyset_lookup;
-use crate::domain::checks::classes_more;
+
 use crate::domain::checks::concurrency::lazy_init_and_wait;
 use crate::domain::checks::layout::curly;
 use crate::domain::checks::classes::design;
 use crate::domain::checks::fields::field_checks;
 use crate::domain::checks::fields::field_design;
-use crate::domain::checks::fields_misc;
+
 use crate::domain::checks::concurrency::guarded_by;
 use crate::domain::checks::shapes::guarded_shape::{self, Forbidden, Guard};
 use crate::domain::checks::fields::hidden_field;
@@ -25,23 +74,24 @@ use crate::domain::checks::classes::lifecycle;
 use crate::domain::checks::concurrency::lock_exposure;
 use crate::domain::checks::security::unsafe_class;
 use crate::domain::checks::concurrency::lock_scope;
-use crate::domain::checks::members_misc;
-use crate::domain::checks::more_small;
-use crate::domain::checks::more2;
-use crate::domain::checks::more3;
+
+
+
+
 use crate::domain::checks::metrics::npath;
 use crate::domain::checks::numbers::magic_numbers;
 use crate::domain::checks::declarations::parameters;
-use crate::domain::checks::quick_checks;
+
 use crate::domain::checks::serialization::serializable_fields;
 use crate::domain::checks::concurrency::shared_variable;
 use crate::domain::checks::numbers::shift_of_sum;
-use crate::domain::checks::small_syntax;
-use crate::domain::checks::snippets;
-use crate::domain::checks::statements as find;
+
+
+
 use crate::domain::checks::concurrency::sync_accessor;
 use crate::domain::checks::unused::private_members;
-use crate::domain::checks::{classes::accessors, class_rules, class_shape};
+use crate::domain::checks::classes::accessors;
+
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::check::Shape;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -77,25 +127,25 @@ const PLAIN_FIRST: [Plain; 41] = [
     ("immutable-field", field_design::immutable_field),
     ("singular-field", field_design::singular_field),
     ("uninitialized-field", field_design::uninitialized_field),
-    ("static-init-order", fields_misc::static_init_order),
+    ("static-init-order", static_init_order::static_init_order),
     ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
-    ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
-    ("concurrent-sequence", quick_checks::concurrent_sequence),
+    ("put-if-absent-ignored", put_if_absent::put_if_absent_ignored),
+    ("concurrent-sequence", concurrent_maps::concurrent_sequence),
     ("invalid-param", comment_tags::invalid_param),
     ("inherit-doc", inherit_doc::inherit_doc),
-    ("inline-me", more_small::inline_me),
-    ("exception-flow", class_rules::exception_flow),
-    ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
-    ("dead-store-in-return", class_rules::dead_store_in_return),
+    ("inline-me", inline_me::inline_me),
+    ("exception-flow", exception_flow::exception_flow),
+    ("pattern-compile-in-loop", loop_patterns::pattern_compile_in_loop),
+    ("dead-store-in-return", return_stores::dead_store_in_return),
     (
         "consecutive-appends-should-reuse",
-        class_shape::consecutive_appends,
+        consecutive_appends::consecutive_appends,
     ),
-    ("qualifier-count", class_rules::qualifier_count),
-    ("static-ejb-field", class_rules::static_ejb_field),
+    ("qualifier-count", qualifier_count::qualifier_count),
+    ("static-ejb-field", ejb_statics::static_ejb_field),
     (
         "non-runtime-annotation-lookup",
-        more_small::non_runtime_annotation_lookup,
+        reflective_lookups::non_runtime_annotation_lookup,
     ),
     ("single-line-javadoc", javadoc_layout::single_line_javadoc),
     (
@@ -130,12 +180,12 @@ const PLAIN_FIRST: [Plain; 41] = [
         comment_tags::invalid_javadoc_position,
     ),
     ("thread-resource", shared_variable::thread_resource),
-    ("auto-value-order", quick_checks::auto_value_order),
+    ("auto-value-order", auto_value_order::auto_value_order),
     (
         "overridable-security-check",
-        small_syntax::overridable_security_check,
+        security_checks::overridable_security_check,
     ),
-    ("assisted-parameters", fields_misc::assisted_parameters),
+    ("assisted-parameters", assisted_parameters::assisted_parameters),
     ("junit3-test-not-run", junit_serial::junit3_test_not_run),
     (
         "junit-parameter-method",
@@ -163,28 +213,28 @@ const PLAIN_SECOND: [Plain; 43] = [
     ("useless-void-method", branches::useless_void_method),
     ("keyset-lookup", keyset_lookup::keyset_lookup),
     ("preserve-stack-trace", branches::preserve_stack_trace),
-    ("array-last-parameter", find::array_last_parameter),
-    ("applet-constructor", find::applet_constructor),
-    ("throws-exception", find::throws_exception),
-    ("jumbled-incrementer", find::jumbled_incrementer),
-    ("overriding-thread-run", find::overriding_thread_run),
-    ("assert-on-parameter", find::assert_on_parameter),
-    ("outer-type-filename", find::outer_type_filename),
-    ("required-modifiers", find::required_modifiers),
-    ("control-body-braces", find::control_body_braces),
-    ("volatile-increment", find::volatile_increment),
+    ("array-last-parameter", parameter_shapes::array_last_parameter),
+    ("applet-constructor", applet_constructors::applet_constructor),
+    ("throws-exception", broad_throws::throws_exception),
+    ("jumbled-incrementer", loop_variables::jumbled_incrementer),
+    ("overriding-thread-run", thread_run::overriding_thread_run),
+    ("assert-on-parameter", parameter_shapes::assert_on_parameter),
+    ("outer-type-filename", outer_type_filename::outer_type_filename),
+    ("required-modifiers", required_modifiers::required_modifiers),
+    ("control-body-braces", control_braces::control_body_braces),
+    ("volatile-increment", thread_run::volatile_increment),
     ("final-parameters", parameters::final_parameters),
-    ("deduplicate-constants", more3::deduplicate_constants),
-    ("array-is-stored-directly", more3::array_is_stored_directly),
-    ("return-empty-collection", more2::return_empty_collection),
-    ("premature-declaration", more2::premature_declaration),
-    ("detached-test-case", classes_more::detached_test_case),
-    ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
+    ("deduplicate-constants", duplicated_constants::deduplicate_constants),
+    ("array-is-stored-directly", stored_arrays::array_is_stored_directly),
+    ("return-empty-collection", null_returns::return_empty_collection),
+    ("premature-declaration", early_declarations::premature_declaration),
+    ("detached-test-case", detached_tests::detached_test_case),
+    ("unshared-boxed-lock", executor_and_locks::unshared_boxed_lock),
     (
         "assignment-to-non-final-static",
-        classes_more::assignment_to_non_final_static,
+        static_assignment::assignment_to_non_final_static,
     ),
-    ("equals-wrong-thing", classes_more::equals_wrong_thing),
+    ("equals-wrong-thing", mismatched_members::equals_wrong_thing),
     ("shift-of-sum", shift_of_sum::shift_of_sum),
     (
         "inverted-length-guard",
@@ -196,19 +246,19 @@ const PLAIN_SECOND: [Plain; 43] = [
     ("variable-can-be-inlined", curly::variable_can_be_inlined),
     (
         "local-declaration-order",
-        members_misc::local_declaration_order,
+        local_order::local_declaration_order,
     ),
     (
         "synchronized-null-check",
-        members_misc::synchronized_null_check,
+        synchronized_null_check::synchronized_null_check,
     ),
-    ("constructor-throw", members_misc::constructor_throw),
-    ("entry-set-reuse", members_misc::entry_set_reuse),
-    ("wrong-test-annotation", snippets::wrong_test_annotation),
-    ("annotation-reflection", snippets::annotation_reflection),
-    ("constant-clamp", snippets::constant_clamp),
-    ("bit-mask-comparison", snippets::bit_mask_comparison),
-    ("unused-class-literal", snippets::unused_class_literal),
+    ("constructor-throw", constructor_throws::constructor_throw),
+    ("entry-set-reuse", entry_set_reuse::entry_set_reuse),
+    ("wrong-test-annotation", junit_annotations::wrong_test_annotation),
+    ("annotation-reflection", reflection_queries::annotation_reflection),
+    ("constant-clamp", clamps_and_masks::constant_clamp),
+    ("bit-mask-comparison", clamps_and_masks::bit_mask_comparison),
+    ("unused-class-literal", class_literals::unused_class_literal),
     ("final-local-variable", parameters::final_local_variable),
     (
         "unnecessary-parentheses",
@@ -227,7 +277,7 @@ fn factories_1() -> Vec<(String, CheckFactory)> {
                 );
                 built(
                     body,
-                    find::avoid_reassigning_loop_variables(modes.0, modes.1),
+                    loop_variables::avoid_reassigning_loop_variables(modes.0, modes.1),
                 )
             }),
         ),
@@ -447,10 +497,10 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
             "sealed-field-use".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let name = body.required("mode")?;
-                let usage = fields_misc::Use::named(&name).ok_or_else(|| {
+                let usage = sealed_field_use::Use::named(&name).ok_or_else(|| {
                     BodyError::Invalid(format!("unknown sealed-field-use mode '{name}'"))
                 })?;
-                built(body, fields_misc::sealed_field_use(usage))
+                built(body, sealed_field_use::sealed_field_use(usage))
             }),
         ),
         (
@@ -458,7 +508,7 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    fields_misc::static_write_from_instance(body.required("mode")? == "locked"),
+                    static_writes::static_write_from_instance(body.required("mode")? == "locked"),
                 )
             }),
         ),
@@ -491,7 +541,7 @@ fn factories_4() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    class_shape::covariant_compare_to(body.boolean_or("abstract-class", false)?),
+                    covariant_compare_to::covariant_compare_to(body.boolean_or("abstract-class", false)?),
                 )
             }),
         ),
@@ -616,7 +666,7 @@ fn factories_5() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    classes_more::scheduled_pool_without_core_threads(body.integer("java-release")?),
+                    executor_and_locks::scheduled_pool_without_core_threads(body.integer("java-release")?),
                 )
             }),
         ),
@@ -640,7 +690,7 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
                 let limit = |key: &str| -> Result<usize, BodyError> { body.integer(key) };
                 built(
                     body,
-                    class_rules::ncss(
+                    statement_counts::ncss(
                         limit("method-maximum")?,
                         limit("class-maximum")?,
                         limit("file-maximum")?,
@@ -662,7 +712,7 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    find::if_literal(body.optional_strings("ignore-magic-numbers")?),
+                    literal_conditions::if_literal(body.optional_strings("ignore-magic-numbers")?),
                 )
             }),
         ),
@@ -671,13 +721,13 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    find::equals_avoid_null(body.boolean_or("ignore-equals-ignore-case", false)?),
+                    avoid_null::equals_avoid_null(body.boolean_or("ignore-equals-ignore-case", false)?),
                 )
             }),
         ),
         (
             "boolean-operators".to_owned(),
-            with_limit("max", find::boolean_operators),
+            with_limit("max", boolean_chains::boolean_operators),
         ),
         (
             "unused-formal-parameter".to_owned(),
@@ -704,7 +754,7 @@ fn factories_6() -> Vec<(String, CheckFactory)> {
         (
             "unit-test-lifecycle".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
-                let find = snippets::unit_test_lifecycle(
+                let find = junit_annotations::unit_test_lifecycle(
                     body.required("method")?,
                     body.strings("annotations")?.into_iter().collect(),
                     body.boolean_or("junit4-only", false)?,
@@ -734,8 +784,8 @@ fn factories_7() -> Vec<(String, CheckFactory)> {
             "member-named-after-class".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let find = match body.required("member")?.as_str() {
-                    "field" => members_misc::field_named_after_class(),
-                    "method" => members_misc::method_named_after_class(),
+                    "field" => named_after_class::field_named_after_class(),
+                    "method" => named_after_class::method_named_after_class(),
                     other => {
                         return Err(BodyError::Invalid(format!(
                             "member must be field or method: {other}"
@@ -775,7 +825,7 @@ fn factories_7() -> Vec<(String, CheckFactory)> {
                 let kinds = body.optional_strings("kinds")?;
                 built(
                     body,
-                    more2::equals_hash_code(kinds, body.boolean_or("at-type", false)?),
+                    hash_code_pairs::equals_hash_code(kinds, body.boolean_or("at-type", false)?),
                 )
             }),
         ),
@@ -783,11 +833,11 @@ fn factories_7() -> Vec<(String, CheckFactory)> {
             "overload-methods-declaration-order".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let order = if body.boolean_or("order-by-increasing-parameter-count", false)? {
-                    more3::OverloadOrder::ByArity
+                    overload_order::OverloadOrder::ByArity
                 } else {
-                    more3::OverloadOrder::Grouped
+                    overload_order::OverloadOrder::Grouped
                 };
-                built(body, more3::overload_methods_declaration_order(order))
+                built(body, overload_order::overload_methods_declaration_order(order))
             }),
         ),
     ]

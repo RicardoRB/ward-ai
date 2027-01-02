@@ -1,7 +1,7 @@
 //! The order of the imports: the groups come in their listed order, each import sits in the group
 //! it best matches, imports inside a group are sorted, and groups are separated by a blank line.
 //! A group is a name prefix, or a regular expression between slashes.
-use super::import_declarations::{Import, declarations};
+use crate::domain::checks::imports::import_declarations::{Import, declarations};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SourceUnit;
 use ward_analysis_engine::domain::regex::JavaRegex;

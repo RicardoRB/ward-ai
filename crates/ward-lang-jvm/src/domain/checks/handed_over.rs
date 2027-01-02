@@ -1,8 +1,8 @@
 //! Code that runs on another thread than the one that writes it: a lambda or an anonymous class
 //! handed to a thread or an executor, which holds no lock of the code around it.
-use crate::domain::checks::calls::call_exempt::{call_taking, called_name};
-use super::shadowing::{declared_types, redefines};
-use super::finder_checks::all_descendants;
+use crate::domain::checks::call_readers::{call_taking, called_name};
+use crate::domain::checks::shadowing::{declared_types, redefines};
+use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 
@@ -119,7 +119,7 @@ fn is_new_thread(root: &SyntaxNode, expression: &SyntaxNode) -> bool {
 /// Whether the new thread or task is also run by the thread that makes it: `new Thread(task).run()`,
 /// also behind a local.
 fn run_here(value: &Visit<'_>, above: &[&SyntaxNode]) -> bool {
-    let direct = crate::domain::checks::calls::call_exempt::call_on(value).is_some_and(|call| called_name(call).as_deref() == Some("run"));
+    let direct = crate::domain::checks::call_readers::call_on(value).is_some_and(|call| called_name(call).as_deref() == Some("run"));
     let Some(name) = local_name(value) else {
         return direct;
     };
@@ -190,7 +190,7 @@ fn only_deferred(name: &str, above: &[&SyntaxNode]) -> bool {
             uses += 1;
         }
         if node.kind == EXPRESSION && (created(node).is_some() || called_name(node).is_some()) && above.first().is_some_and(|root| defers(root, node)) {
-            deferred += crate::domain::checks::calls::call_exempt::arguments_of(node).iter().filter(|argument| text(argument) == name).count();
+            deferred += crate::domain::checks::call_readers::arguments_of(node).iter().filter(|argument| text(argument) == name).count();
         }
     }
     uses > 0 && uses == deferred

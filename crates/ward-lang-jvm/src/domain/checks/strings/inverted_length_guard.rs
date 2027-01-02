@@ -3,7 +3,7 @@
 //! throws. `substring(n)` is reported for a length strictly below `n`, because it returns the empty
 //! string at the length; `charAt(n)` also for a length of at most `n`. It reads receivers and
 //! indexes made of names only, and skips a branch that assigns one of them.
-use super::length_guards::{Bound, assigned, bound, plain};
+use crate::domain::checks::strings::length_guards::{Bound, assigned, bound, plain};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};

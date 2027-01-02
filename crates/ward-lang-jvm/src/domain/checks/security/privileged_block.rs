@@ -1,6 +1,6 @@
 //! Code that runs inside a `doPrivileged` call: the lambda or anonymous action given to it, also
 //! behind a local, and a private method that only such code calls.
-use crate::domain::checks::calls::call_exempt::{call_taking, called_name};
+use crate::domain::checks::call_readers::{call_taking, called_name};
 use crate::domain::checks::handed_over::unwrapped;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::scope::library_type;
@@ -157,7 +157,7 @@ fn only_given_to_privileged(root: &SyntaxNode, method: &SyntaxNode, name: &str) 
     let given: usize = nodes
         .iter()
         .filter(|node| node.kind == EXPRESSION && is_privileged_call(root, node))
-        .map(|call| crate::domain::checks::calls::call_exempt::arguments_of(call).iter().filter(|a| text(a) == name).count())
+        .map(|call| crate::domain::checks::call_readers::arguments_of(call).iter().filter(|a| text(a) == name).count())
         .sum();
     uses > 0 && uses == given
 }

@@ -1,7 +1,7 @@
 //! Java checks on the assertion calls of a test: `assertThrows` over a lambda of several
 //! statements or of one statement in a block, and Truth `assertThat` called on a constant.
 use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

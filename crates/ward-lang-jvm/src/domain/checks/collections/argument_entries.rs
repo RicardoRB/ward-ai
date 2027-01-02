@@ -1,6 +1,6 @@
 //! `incompatible-argument`: a collection or `Arrays.fill` call whose argument can never match the
 //! element type another operand of the call declares.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::TypedFind;
 use crate::domain::checks::type_compat::{EXPRESSION, expressions};
 use std::collections::BTreeSet;

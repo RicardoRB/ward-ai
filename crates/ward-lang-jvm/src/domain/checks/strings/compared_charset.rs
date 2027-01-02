@@ -2,7 +2,7 @@
 //! `Charset.defaultCharset()`: the code asks whether the default is what it says. An empty text has
 //! no bytes in any charset.
 use crate::domain::checks::bindings::{unwrapped, value_at};
-use crate::domain::checks::calls::call_exempt::{arguments_of, call_on, call_taking, called_name};
+use crate::domain::checks::call_readers::{arguments_of, call_on, call_taking, called_name};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ConstantValue, UnitTypeFacts};
 use ward_analysis_engine::domain::check::Visit;

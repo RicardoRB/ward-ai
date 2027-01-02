@@ -3,8 +3,8 @@
 //! those reads, and the one that takes it over the limit is where the finding goes. A read counts
 //! once on a path: a loop that reads `n = n.getNext()` again stays where it was, which also makes
 //! the values of the locals settle.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::demeter_sources::Sources;
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::metrics::demeter_sources::Sources;
 use crate::domain::checks::jnodes::name;
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;

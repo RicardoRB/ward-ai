@@ -1,7 +1,7 @@
 //! Checks of single expressions by operand types: `computeIfAbsent` with an ambiguous
 //! constructor reference, an argument cast that a call undoes, a conditional that coerces its
 //! branches, and an assignment to a pattern variable.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jsyntax::{assignment_target, is_assignment};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedFind};
 use std::collections::BTreeSet;

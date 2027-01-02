@@ -1,6 +1,6 @@
 //! A value that the code shows cannot be negative: a length or a size, `Math.abs`, a counting
 //! loop variable, or a local or parameter that nothing changes and a condition bounds below.
-use crate::domain::checks::calls::call_exempt::called_name;
+use crate::domain::checks::call_readers::called_name;
 use crate::domain::checks::shadowing::{redefines, typed_names};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::cell::{OnceCell, RefCell};

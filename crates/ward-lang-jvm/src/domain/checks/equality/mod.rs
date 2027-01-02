@@ -1,14 +1,25 @@
 //! Checks of `equals`, `hashCode`, comparisons and identity.
+pub mod array_equals;
+pub mod avoid_null;
+pub mod compare_to_zero;
 pub mod comparison_contract;
+pub mod covariant_compare_to;
 pub mod effective_equals;
+pub mod enum_comparison;
 pub mod equals_checks;
 pub mod equals_inheritance;
 pub mod equals_null;
+pub mod floating_compare_to;
+pub mod hash_code_names;
+pub mod hash_code_pairs;
 pub mod identity;
 pub(crate) mod identity_content;
 pub(crate) mod identity_operands;
 pub(crate) mod identity_shortcut;
 pub(crate) mod identity_types;
+pub mod mismatched_members;
 pub(crate) mod narrowed_operands;
+pub mod object_contracts;
 pub mod related_types;
+pub mod suspicious_equals;
 pub mod value_class;

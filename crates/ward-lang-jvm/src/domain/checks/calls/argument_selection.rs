@@ -2,7 +2,7 @@
 //! names, each equal to the name of the parameter the other one is passed to, so they are swapped.
 //! A swap the same member also makes the straight way, as a symmetry test or a both-ways lookup
 //! does, is meant.
-use super::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};

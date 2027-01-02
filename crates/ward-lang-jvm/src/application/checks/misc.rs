@@ -1,10 +1,12 @@
 //! The factories of the checks of format templates, log messages, pure calls and test methods.
+use crate::domain::checks::calls::message_templates;
+use crate::domain::checks::calls::varargs_conditional;
 use super::targets::{hits, spans};
 use super::typed::call_finder;
 use crate::domain::checks::unused::anonymous_methods;
 use crate::domain::checks::inheritance::functional_interface;
 use crate::domain::checks::tests::junit_checks;
-use crate::domain::checks::misc_checks as misc;
+
 use crate::domain::checks::calls::pure_calls;
 use crate::domain::checks::concurrency::unlock_checks;
 use crate::domain::checks::fields::unwritten_public_field::UnwrittenPublicField;
@@ -16,14 +18,14 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
-        ("lenient-format".to_owned(), hits(misc::lenient_need, misc::lenient_format)),
+        ("lenient-format".to_owned(), hits(message_templates::lenient_need, message_templates::lenient_format)),
         (
             "varargs-conditional".to_owned(),
-            spans(misc::conditional_need, misc::varargs_conditional),
+            spans(varargs_conditional::conditional_need, varargs_conditional::varargs_conditional),
         ),
         (
             "invalid-log-message-format".to_owned(),
-            hits(misc::log_need, misc::invalid_log_message_format),
+            hits(message_templates::log_need, message_templates::invalid_log_message_format),
         ),
         (
             "joda-to-self".to_owned(),

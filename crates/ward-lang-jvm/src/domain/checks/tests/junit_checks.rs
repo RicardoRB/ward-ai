@@ -1,8 +1,8 @@
 //! Checks of test classes whose public test methods the framework never runs.
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::{annotations_of, class_members, is_test, method_of, modifier_texts, name_of};
-use super::junit_serial::superclass;
-use crate::domain::checks::snippets::{has_no_parameters, uses_junit4};
+use crate::domain::checks::supertypes::superclass;
+use crate::domain::checks::tests::junit_annotations::{has_no_parameters, uses_junit4};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};

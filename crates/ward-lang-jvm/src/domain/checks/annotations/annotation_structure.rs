@@ -7,7 +7,7 @@
 //! over the compact annotation text, such as `@RunWith(Theories.class)`.
 use crate::domain::checks::jnodes::name as declared_name;
 use crate::domain::checks::jsyntax::modifier_texts;
-use crate::domain::checks::tests::junit_serial::superclass;
+use crate::domain::checks::supertypes::superclass;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;

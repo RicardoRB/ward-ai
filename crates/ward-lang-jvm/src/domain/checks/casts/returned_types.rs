@@ -1,11 +1,12 @@
 //! Calls whose result has a known type although the method declares a wider one.
-use crate::domain::checks::calls::call_match::call_arguments;
-use super::cast_classes::named_class;
-use super::held_types::{holds, same};
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::casts::cast_classes::named_class;
+use crate::domain::checks::casts::held_types::{holds, same};
 use crate::domain::checks::jnodes::{kid, name, parameter_types};
-use super::known_conditions::{bare, parts};
+use crate::domain::checks::casts::known_conditions::{bare, parts};
 use crate::domain::checks::finder_checks::descendants;
-use crate::domain::checks::type_compat::{EXPRESSION, invoked_name, receiver_of};
+use crate::domain::checks::type_compat::{EXPRESSION, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;

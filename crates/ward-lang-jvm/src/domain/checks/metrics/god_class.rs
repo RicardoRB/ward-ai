@@ -1,7 +1,7 @@
 //! A class with high complexity, high access to the data of other classes, and low tight class
 //! cohesion, as PMD's god class does: WMC at least 47, ATFD above 5, and TCC below one third. A
 //! foreign access needs the type of its receiver, so an unknown receiver counts as nothing.
-use super::class_metrics::{cohesion, identifiers, weighted_methods};
+use crate::domain::checks::metrics::class_metrics::{cohesion, identifiers, weighted_methods};
 use crate::domain::checks::jnodes::members_of;
 use crate::domain::checks::jnodes::name;
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind};

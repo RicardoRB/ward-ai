@@ -1,7 +1,7 @@
 //! Assertions whose two operands can never be equal because of their types: `assertSame` and
 //! `assertEquals` of JUnit, and the `isEqualTo` and `contains` of Truth. The facts must give both
 //! types completely, otherwise nothing is reported.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::TypedFind;
 use crate::domain::checks::type_compat::{boxed_component, castable, expressions, only_component, receiver_of};
 use std::collections::BTreeSet;

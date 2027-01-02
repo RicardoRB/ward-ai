@@ -29,7 +29,7 @@ const STUBBINGS: [&str; 6] = ["doReturn", "doThrow", "doAnswer", "doNothing", "d
 
 /// Whether a dropped result of this call is a way to use it: `hashCode()`, or a static method
 /// that parses a text and throws when it cannot. `valueOf` of a number cannot fail and is not one.
-pub(super) fn run_for_its_work(target: &CallTarget) -> bool {
+pub(crate) fn run_for_its_work(target: &CallTarget) -> bool {
     if target.name == "hashCode" {
         return target.parameters.is_empty() && !target.is_static;
     }

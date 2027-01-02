@@ -1,5 +1,5 @@
 //! Whether a type compares by identity anyway, so `==` says the same as `equals`.
-use super::effective_equals::{equals_of, is_identity};
+use crate::domain::checks::equality::effective_equals::{equals_of, is_identity};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeKind, TypeMembers, UnitTypeFacts};
 

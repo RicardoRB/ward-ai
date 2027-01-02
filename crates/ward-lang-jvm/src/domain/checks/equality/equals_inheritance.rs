@@ -1,7 +1,7 @@
 //! A class whose `equals` and `hashCode` do not fit the ones it inherits, read from the declared
 //! methods and the inherited methods of the member facts. It reports nothing when the member
 //! facts of the class are unknown.
-use super::effective_equals::{equals_of, inherited_equals, is_identity};
+use crate::domain::checks::equality::effective_equals::{equals_of, inherited_equals, is_identity};
 use crate::domain::checks::jnodes::{
     flat, holder_modifiers, is_object, kid, members_of, methods_of, modifiers, name, parameter_types,
 };

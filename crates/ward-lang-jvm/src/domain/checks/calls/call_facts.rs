@@ -1,5 +1,5 @@
 //! Reports each call whose resolved target meets the criteria, by declared facts.
-use super::call_exempt::Exempt;
+use crate::domain::checks::calls::call_exempt::Exempt;
 use crate::domain::checks::scope::library_annotation;
 use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;

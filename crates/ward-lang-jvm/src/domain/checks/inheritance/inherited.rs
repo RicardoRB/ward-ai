@@ -1,6 +1,6 @@
 //! Checks that compare what a class declares with what it inherits.
 use crate::domain::checks::field_accesses::FieldAccesses;
-use super::fresh_results::FreshMethods;
+use crate::domain::checks::inheritance::fresh_results::FreshMethods;
 use crate::domain::checks::classes::initialization::simple_name;
 use crate::domain::checks::jnodes::{kid, type_text};
 use crate::domain::checks::members;

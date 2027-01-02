@@ -1,5 +1,5 @@
 //! Javadoc checks on HTML written where an inline tag reads better, and on a tag a project requires.
-use super::comment_tags::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, rows_of, tags_of};
+use crate::domain::checks::javadoc::comment_tags::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, rows_of, tags_of};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;

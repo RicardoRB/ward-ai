@@ -1,7 +1,7 @@
 //! What a name means where it is written: the declaration that the innermost scope around it
 //! gives, so that an exception about a variable or a field holds for that one alone.
-use super::jnodes::{imported, kid, kids, resolves};
-use super::finder_checks::all_descendants;
+use crate::domain::checks::jnodes::{imported, kid, kids, resolves};
+use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 

@@ -1,8 +1,8 @@
 //! Checks on JUnit 3 tests, JUnitParams methods, serial constructors and incompatible modifiers.
+use crate::domain::checks::supertypes::{superclass, implemented, annotation_name, annotations};
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{kid, kids, members_of, modifiers, name};
+use crate::domain::checks::jnodes::{kid, members_of, modifiers, name};
 use crate::domain::checks::members;
-use crate::domain::checks::serialization::serializable_fields::simple;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -108,30 +108,6 @@ pub fn junit_parameter_method() -> FindBoxed {
     })
 }
 
-// ---- serial-constructor ----
-
-pub fn implemented(class: &SyntaxNode) -> Vec<String> {
-    class
-        .children
-        .windows(2)
-        .find(|pair| pair[0].kind == "'implements'")
-        .map(|pair| {
-            kids(&pair[1], "typeType")
-                .into_iter()
-                .map(|t| simple(&text(t)))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-pub fn superclass(class: &SyntaxNode) -> Option<String> {
-    class
-        .children
-        .windows(2)
-        .find(|pair| pair[0].kind == "'extends'")
-        .map(|pair| simple(&text(&pair[1])))
-}
-
 fn constructors(class: &SyntaxNode) -> Vec<&SyntaxNode> {
     let Some(body) = members::body(class) else {
         return Vec::new();
@@ -231,12 +207,6 @@ fn forbidden(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
     map
 }
 
-pub fn annotation_name(annotation: &SyntaxNode) -> String {
-    let written = text(annotation);
-    let bare = written.split('(').next().unwrap_or(&written);
-    bare.rsplit(['.', '@']).next().unwrap_or(bare).to_owned()
-}
-
 fn keywords(holder: &SyntaxNode) -> Vec<String> {
     holder
         .children
@@ -248,16 +218,6 @@ fn keywords(holder: &SyntaxNode) -> Vec<String> {
                 .any(|n| n.kind == "annotation")
         })
         .map(text)
-        .collect()
-}
-
-pub fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
-    holder
-        .children
-        .iter()
-        .filter(|c| MODIFIER_KINDS.contains(&c.kind.as_str()))
-        .flat_map(all_descendants)
-        .filter(|n| n.kind == "annotation")
         .collect()
 }
 

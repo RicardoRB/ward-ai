@@ -1,26 +1,34 @@
 //! The factories of the checks on comparisons, casts, annotations and `this` qualifiers of Java.
+use crate::domain::checks::collections::modified_in_loop;
+use crate::domain::checks::declarations::array_dimensions;
+use crate::domain::checks::expressions::comparison_shapes;
+use crate::domain::checks::fields::redundant_this;
+use crate::domain::checks::names::type_names;
+use crate::domain::checks::numbers::literal_casts;
+use crate::domain::checks::strings::hard_coded_paths;
+use crate::domain::checks::switches::redundant_breaks;
 use super::typed::{Plain, plain};
 use crate::domain::checks::finder_checks::{FindCheck, TypedCheck};
-use crate::domain::checks::{annotations::annotation_bugs, bug_shapes};
+use crate::domain::checks::annotations::annotation_bugs;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 const PLAIN: [Plain; 23] = [
-    ("yoda-condition", bug_shapes::yoda_condition),
-    ("boolean-literal-comparison", bug_shapes::boolean_literal_comparison),
-    ("negative-char-literal", bug_shapes::negative_char_literal),
-    ("int-literal-cast", bug_shapes::int_literal_cast),
-    ("assert-false", bug_shapes::assert_false),
-    ("mixed-array-dimensions", bug_shapes::mixed_array_dimensions),
-    ("named-like-contextual-keyword", bug_shapes::named_like_contextual_keyword),
-    ("class-named-like-type-parameter", bug_shapes::class_named_like_type_parameter),
-    ("type-parameter-naming", bug_shapes::type_parameter_naming),
-    ("variable-name-same-as-type", bug_shapes::variable_name_same_as_type),
-    ("type-parameter-shadowing", bug_shapes::type_parameter_shadowing),
-    ("default-package", bug_shapes::default_package),
-    ("unnecessary-break-in-switch", bug_shapes::unnecessary_break_in_switch),
-    ("hard-coded-sd-card-path", bug_shapes::hard_coded_sd_card_path),
-    ("math-absolute-negative", bug_shapes::math_absolute_negative),
+    ("yoda-condition", comparison_shapes::yoda_condition),
+    ("boolean-literal-comparison", comparison_shapes::boolean_literal_comparison),
+    ("negative-char-literal", literal_casts::negative_char_literal),
+    ("int-literal-cast", literal_casts::int_literal_cast),
+    ("assert-false", comparison_shapes::assert_false),
+    ("mixed-array-dimensions", array_dimensions::mixed_array_dimensions),
+    ("named-like-contextual-keyword", type_names::named_like_contextual_keyword),
+    ("class-named-like-type-parameter", type_names::class_named_like_type_parameter),
+    ("type-parameter-naming", type_names::type_parameter_naming),
+    ("variable-name-same-as-type", type_names::variable_name_same_as_type),
+    ("type-parameter-shadowing", type_names::type_parameter_shadowing),
+    ("default-package", array_dimensions::default_package),
+    ("unnecessary-break-in-switch", redundant_breaks::unnecessary_break_in_switch),
+    ("hard-coded-sd-card-path", hard_coded_paths::hard_coded_sd_card_path),
+    ("math-absolute-negative", literal_casts::math_absolute_negative),
     ("nullable-primitive", annotation_bugs::nullable_primitive),
     ("nullable-void", annotation_bugs::nullable_void),
     ("nullable-optional", annotation_bugs::nullable_optional),
@@ -34,18 +42,18 @@ const PLAIN: [Plain; 23] = [
 fn modify_collection_in_loop(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let check = TypedCheck::new(
         body.required("message")?,
-        bug_shapes::modification_need(),
-        bug_shapes::modify_collection_in_loop(),
+        modified_in_loop::modification_need(),
+        modified_in_loop::modify_collection_in_loop(),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn redundant_this(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let options = bug_shapes::RedundantThisOptions {
+    let options = redundant_this::RedundantThisOptions {
         check_methods: body.boolean_or("check-methods", false)?,
         allow_adjacent_to_required_this: body.boolean_or("allow-adjacent-to-required-this", true)?,
     };
-    let check = FindCheck::new(body.required("message")?, bug_shapes::redundant_this(options));
+    let check = FindCheck::new(body.required("message")?, redundant_this::redundant_this(options));
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 

@@ -9,8 +9,8 @@
 //! that opens nothing is no leak either: a stream over memory, or one an owner lends (see
 //! `resource_value`). A `java.util.stream` stream holds nothing either, unless `Files` opened it
 //! (see `file_streams`). PMD also follows the flow into the `finally` block; this check does not.
-use super::file_streams::{STREAMS, leaks_files};
-use super::resource_value::{in_memory, lent};
+use crate::domain::checks::resources::file_streams::{STREAMS, leaks_files};
+use crate::domain::checks::resources::resource_value::{in_memory, lent};
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

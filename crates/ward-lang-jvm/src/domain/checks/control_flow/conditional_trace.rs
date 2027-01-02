@@ -1,7 +1,7 @@
 //! A `printStackTrace` in a catch block that handles the error itself: it rethrows on every way out,
 //! or the call is behind a condition and the block handles the error whatever the condition says.
 //! The trace is extra output, not what becomes of the error.
-use super::branches::drops_the_caught;
+use crate::domain::checks::control_flow::branches::drops_the_caught;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::finder_checks::all_descendants;

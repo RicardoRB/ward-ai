@@ -1,8 +1,9 @@
 //! What the tests around a place prove: the conditions that hold, or fail, whenever control reaches
 //! it, read from the statements and operators that enclose it and the statements before it.
-use crate::domain::checks::calls::call_match::call_arguments;
+use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::jnodes::{kid, kids};
-use crate::domain::checks::type_compat::{EXPRESSION, invoked_name, receiver_of};
+use crate::domain::checks::type_compat::{EXPRESSION, receiver_of};
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 

@@ -1,8 +1,9 @@
 //! Reports each call whose resolved target meets every given criterion.
-pub use super::call_exempt::Exempt;
+use crate::domain::checks::call_readers::{call_arguments};
+pub use crate::domain::checks::calls::call_exempt::Exempt;
 use crate::domain::checks::equality::narrowed_operands::compared_as_strings;
 use crate::domain::checks::collections::ordinal_position::positional;
-use crate::domain::checks::finder_checks::{TypedFind, descendants};
+use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeRef, UnitTypeFacts};
@@ -14,7 +15,7 @@ const EXPRESSION: &str = "expression";
 const STATEMENT: &str = "statement";
 const SEMICOLON: &str = "';'";
 const METHOD_CALL: &str = "methodCall";
-const EXPRESSION_LIST: &str = "expressionList";
+
 const STATEMENT_PARTS: usize = 2;
 const SWITCH_VALUE_PATH: [&str; 5] = [
     "blockStatement",
@@ -137,30 +138,6 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
             (!c.receiver_array || receiver.array_depth > 0)
                 && (c.receiver_types.is_empty() || c.receiver_types.contains(&receiver.name))
         })
-}
-
-/// Whether a `null` passed for this variadic parameter can only be the whole array, as the elements
-/// are primitive.
-#[must_use]
-pub fn takes_only_the_array(parameter: &TypeRef) -> bool {
-    parameter.primitive && parameter.array_depth == 1
-}
-
-/// The argument expressions of a call, in order.
-#[must_use]
-pub fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    call.children
-        .iter()
-        .filter(|part| part.kind == METHOD_CALL)
-        .flat_map(|method| descendants(method, EXPRESSION_LIST))
-        .next()
-        .map(|list| {
-            list.children
-                .iter()
-                .filter(|node| node.kind == EXPRESSION)
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// Whether the call is one of the named methods on the result of a call that another type

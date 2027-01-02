@@ -1,5 +1,5 @@
 //! The Javadoc of a package: the file `package-info.java` and the comment it holds.
-use super::comment_tags::is_javadoc;
+use crate::domain::checks::javadoc::comment_tags::is_javadoc;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeMap;

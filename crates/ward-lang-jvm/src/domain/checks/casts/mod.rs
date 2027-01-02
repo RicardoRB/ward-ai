@@ -7,5 +7,8 @@ pub(crate) mod held_types;
 pub mod impossible_conversion;
 pub mod instance_checks;
 pub(crate) mod known_conditions;
+pub mod listed_casts;
+pub mod record_pattern_types;
+pub mod redundant_instanceof;
 pub(crate) mod returned_types;
 pub mod type_state;

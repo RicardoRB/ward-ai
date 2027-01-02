@@ -2,7 +2,7 @@
 //! `ByteArrayOutputStream` that nothing but an `ObjectOutputStream` wrote to, taken directly or
 //! through methods of the same file.
 use crate::domain::checks::bindings::{Binding, local_value, plain_name, resolve, unwrapped, uses, value_of};
-use crate::domain::checks::calls::call_exempt::{arguments_of, call_on, call_taking, called_name};
+use crate::domain::checks::call_readers::{arguments_of, call_on, call_taking, called_name};
 use crate::domain::checks::jnodes::{kid, name, simple_name};
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
