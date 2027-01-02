@@ -1,5 +1,5 @@
 //! The factories of the exceptions checks.
-use super::factories::{Plain, message_only, plain_table, typed_finder};
+use super::factories::{Plain, message_table, plain_table, typed_finder};
 use crate::domain::checks::exceptions::{
     broad_throws, catch_throws, catch_variables, constructor_throws, exception_flow, identical_catches,
     illegal_catch, swallowed_interrupts, symbol_throws as throws, throws_count,
@@ -24,9 +24,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

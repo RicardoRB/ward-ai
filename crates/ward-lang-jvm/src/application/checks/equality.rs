@@ -1,5 +1,5 @@
 //! The factories of the equality checks.
-use super::factories::{Plain, built, hit_finder, message_only, plain_and_low, typed_finder};
+use super::factories::{Plain, built, hit_finder, message_table, plain_and_low, typed_finder};
 use crate::domain::checks::type_compat as compat;
 use crate::domain::checks::equality::{
     array_equals, avoid_null, compare_to_zero, comparison_contract as contract, covariant_compare_to,
@@ -39,9 +39,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_and_low(&PLAIN, &NAMED);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

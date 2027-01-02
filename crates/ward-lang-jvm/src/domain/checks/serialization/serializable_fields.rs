@@ -1,8 +1,9 @@
 //! Checks on serializable classes and on the fields servlet-like classes keep.
+use crate::domain::checks::node_readers::field_members;
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{field_names, holder_modifiers};
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
-use crate::domain::checks::members::{self, FIELD};
+use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -117,20 +118,6 @@ pub(crate) fn implements_serializable(class: &SyntaxNode) -> bool {
     implemented(class)
         .iter()
         .any(|name| SERIALIZABLE.contains(&name.as_str()))
-}
-
-pub(crate) fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
-    let Some(body) = members::body(class) else {
-        return Vec::new();
-    };
-    members::members(body)
-        .into_iter()
-        .filter_map(|member| {
-            members::declaration(member)
-                .filter(|d| d.kind == FIELD)
-                .map(|d| (member, d))
-        })
-        .collect()
 }
 
 fn type_text(declaration: &SyntaxNode) -> String {

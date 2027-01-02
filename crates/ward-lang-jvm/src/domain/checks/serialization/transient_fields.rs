@@ -1,7 +1,7 @@
 //! `transient` fields of classes that are not serializable.
-use crate::domain::checks::node_readers::{field_declarations};
-use crate::domain::checks::node_readers::{modifier_words};
-use crate::domain::checks::node_readers::{only};
+use crate::domain::checks::node_readers::field_declarations;
+use crate::domain::checks::node_readers::modifier_words;
+use crate::domain::checks::node_readers::only;
 use crate::domain::checks::finder_checks::{Find, Hit};
 use ward_analysis_engine::domain::check::text;
 

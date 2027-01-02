@@ -1,5 +1,5 @@
 //! The factories of the serialization checks.
-use super::factories::{Plain, built, message_only, plain_table};
+use super::factories::{Plain, built, message_table, plain_table};
 use crate::domain::checks::finder_checks::{Find, TypedCheck, TypedHitCheck};
 use crate::domain::checks::serialization::{
     non_serializable, serializable_fields, static_transient, transient_fields,
@@ -20,9 +20,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

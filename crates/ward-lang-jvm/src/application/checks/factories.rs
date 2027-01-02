@@ -87,7 +87,15 @@ pub(super) fn stating_limit(
     })
 }
 
-pub(super) fn message_only(find: Find) -> CheckFactory {
+/// The factories of a table of finders that report with the rule's message.
+pub(super) fn message_table(table: &[(&str, Find)]) -> BTreeMap<String, CheckFactory> {
+    table
+        .iter()
+        .map(|(name, find)| ((*name).to_owned(), message_only(*find)))
+        .collect()
+}
+
+fn message_only(find: Find) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, Box::new(find));
         Ok(BuiltCheck::Unit(Box::new(check)))

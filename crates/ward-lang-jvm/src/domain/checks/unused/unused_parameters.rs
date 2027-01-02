@@ -1,5 +1,5 @@
 //! Catch parameters, resources and lambda parameters that are never read.
-use crate::domain::checks::node_readers::{has};
+use crate::domain::checks::node_readers::has;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

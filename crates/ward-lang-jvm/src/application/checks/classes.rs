@@ -1,5 +1,5 @@
 //! The factories of the classes checks.
-use super::factories::{Plain, built, hit_finder, message_only, plain_and_low};
+use super::factories::{Plain, built, hit_finder, message_table, plain_and_low};
 use crate::domain::checks::classes::{
     abstract_methods, accessors, applet_constructors, bean_checks as beans, class_contracts, class_shape,
     constructors, declaration_style, design, immutable_class, initialization, inner_class_use,
@@ -49,9 +49,7 @@ const FINDS: [(&str, Find); 2] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_and_low(&PLAIN, &NAMED);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(first_factories());
     all.extend(second_factories());
     all

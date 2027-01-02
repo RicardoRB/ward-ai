@@ -1,5 +1,5 @@
 //! Interfaces that hold constants and no method.
-use crate::domain::checks::node_readers::{only};
+use crate::domain::checks::node_readers::only;
 use crate::domain::checks::finder_checks::{Find, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 

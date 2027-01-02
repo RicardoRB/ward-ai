@@ -1,5 +1,5 @@
 //! The factories of the annotations checks.
-use super::factories::{Plain, built, compiled, message_only, plain_table, unset_pattern};
+use super::factories::{Plain, built, compiled, message_table, plain_table, unset_pattern};
 use crate::domain::checks::annotations::{
     annotation_bugs, annotation_checks as annotations, annotation_structure, assisted_parameters,
     auto_value_subclasses, injection, injection_scopes, inline_me, qualifier_count, reflection_queries,
@@ -43,9 +43,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

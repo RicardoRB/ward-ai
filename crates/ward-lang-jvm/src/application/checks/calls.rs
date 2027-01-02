@@ -1,5 +1,5 @@
 //! The factories of the calls checks.
-use super::factories::{Plain, hit_finder, message_only, plain_table, typed_finder};
+use super::factories::{Plain, hit_finder, message_table, plain_table, typed_finder};
 use crate::domain::checks::calls::{
     api_usage as api, argument_selection, auto_value_order, call_facts, compile_time_constant,
     dropped_result_set, function_checks as functions, jdk8_api, long_conversion, message_templates,
@@ -36,9 +36,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(first_factories());
     all.extend(second_factories());
     all

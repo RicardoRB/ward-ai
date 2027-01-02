@@ -1,5 +1,5 @@
 //! A null check before `instanceof`.
-use crate::domain::checks::node_readers::{has};
+use crate::domain::checks::node_readers::has;
 use crate::domain::tree_shapes::BINARY_PARTS;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;

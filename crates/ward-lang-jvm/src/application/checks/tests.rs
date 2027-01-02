@@ -1,5 +1,5 @@
 //! The factories of the tests checks.
-use super::factories::{Plain, built, message_only, plain_table, with_limit};
+use super::factories::{Plain, built, message_table, plain_table, with_limit};
 use crate::domain::checks::finder_checks::{Find, FindCheck, TypedCheck};
 use crate::domain::checks::tests::{
     assert_types, cannot_mock_method, detached_tests, enclosed_runners, junit_annotations, junit_checks,
@@ -29,9 +29,7 @@ const FINDS: [(&str, Find); 2] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

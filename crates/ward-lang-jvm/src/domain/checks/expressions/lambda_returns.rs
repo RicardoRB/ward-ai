@@ -1,5 +1,5 @@
 //! Lambda blocks that only return.
-use crate::domain::checks::node_readers::{has};
+use crate::domain::checks::node_readers::has;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::visits;

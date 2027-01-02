@@ -1,5 +1,5 @@
 //! The length of anonymous classes.
-use crate::domain::checks::node_readers::{only};
+use crate::domain::checks::node_readers::only;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 
 /// An anonymous class body longer than `max` lines.

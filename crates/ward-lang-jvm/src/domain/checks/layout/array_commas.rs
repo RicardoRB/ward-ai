@@ -1,5 +1,5 @@
 //! The trailing comma of an array initializer.
-use crate::domain::checks::node_readers::{only};
+use crate::domain::checks::node_readers::only;
 use crate::domain::tree_shapes::BRACKETED_PARTS;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 

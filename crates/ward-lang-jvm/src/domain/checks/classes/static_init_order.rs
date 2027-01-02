@@ -4,7 +4,7 @@ use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
     field_names, kid, parameter_types,
 };
-use crate::domain::checks::members::{self};
+use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;

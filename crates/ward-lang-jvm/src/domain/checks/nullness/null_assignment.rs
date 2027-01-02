@@ -1,7 +1,7 @@
 //! Assignments of `null`.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::node_readers::{field_declarations};
-use crate::domain::checks::node_readers::{modifier_words};
+use crate::domain::checks::node_readers::field_declarations;
+use crate::domain::checks::node_readers::modifier_words;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

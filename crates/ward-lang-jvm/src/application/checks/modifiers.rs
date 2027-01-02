@@ -1,5 +1,5 @@
 //! The factories of the modifiers checks.
-use super::factories::{Plain, built, message_only, plain_table};
+use super::factories::{Plain, built, message_table, plain_table};
 use crate::domain::checks::finder_checks::Find;
 use crate::domain::checks::modifiers::{
     compact_modifiers, compile_time_constants, modifier_placement, pattern_finals, protected_in_final,
@@ -40,9 +40,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

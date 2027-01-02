@@ -1,5 +1,5 @@
 //! Reports each call whose resolved target meets every given criterion.
-use crate::domain::checks::call_readers::{call_arguments};
+use crate::domain::checks::call_readers::call_arguments;
 pub use crate::domain::checks::calls::call_exempt::Exempt;
 use crate::domain::checks::equality::narrowed_operands::compared_as_strings;
 use crate::domain::checks::collections::ordinal_position::positional;

@@ -1,5 +1,5 @@
 //! Classes with more than one logger.
-use crate::domain::checks::node_readers::{classes};
+use crate::domain::checks::node_readers::classes;
 use crate::domain::checks::jnodes::{
     field_names, kid, members_of, simple_name,
 };

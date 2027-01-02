@@ -1,6 +1,6 @@
 //! Constructors that do not call their superclass.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::node_readers::{classes};
+use crate::domain::checks::node_readers::classes;
 use crate::domain::checks::jnodes::{
     kid, members_of,
 };

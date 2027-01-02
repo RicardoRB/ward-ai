@@ -1,7 +1,7 @@
 //! What the type-compatibility checks share: the facts about an expression that tell whether a
 //! value of one type can ever equal, or be cast to, another, and the checks of a call whose
 //! argument can never match an element of the collection it is looked up in.
-use crate::domain::checks::call_readers::{invoked_name};
+use crate::domain::checks::call_readers::invoked_name;
 use crate::domain::checks::asserted_false::asserted_false;
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind};

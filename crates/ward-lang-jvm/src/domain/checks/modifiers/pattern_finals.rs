@@ -1,5 +1,5 @@
 //! Pattern variables not declared `final`.
-use crate::domain::checks::node_readers::{has};
+use crate::domain::checks::node_readers::has;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

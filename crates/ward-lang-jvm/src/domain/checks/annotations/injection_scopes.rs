@@ -1,6 +1,6 @@
 //! Injection and scope annotations in the wrong place.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::node_readers::{classes};
+use crate::domain::checks::node_readers::classes;
 use crate::domain::checks::jnodes::{
     annotation_texts, members_of,
 };

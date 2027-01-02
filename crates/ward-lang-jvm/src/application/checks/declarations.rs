@@ -1,5 +1,5 @@
 //! The factories of the declarations checks.
-use super::factories::{Plain, built, message_only, pattern_or, plain_table};
+use super::factories::{Plain, built, message_table, pattern_or, plain_table};
 use crate::domain::checks::declarations::{
     array_dimensions, declaration_bugs, declaration_rules as rules, early_declarations, local_order,
     main_methods, overload_order, parameter_shapes, parameter_writes, parameters, path_parameters, structure,
@@ -63,9 +63,7 @@ const FINDS: [(&str, Find); 3] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(with_factories());
     all
 }

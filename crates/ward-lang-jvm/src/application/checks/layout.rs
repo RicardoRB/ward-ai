@@ -1,5 +1,5 @@
 //! The factories of the layout checks.
-use super::factories::{Plain, built, compile, find_check, message_only, optional, pattern_or, plain_table};
+use super::factories::{Plain, built, compile, find_check, message_table, optional, pattern_or, plain_table};
 use crate::domain::checks::finder_checks::{Find, FindCheck};
 use crate::domain::checks::layout::{
     array_commas, blocks, comment_style, curly, enum_commas, enum_semicolons, file_header, illegal_symbol,
@@ -32,9 +32,7 @@ const FINDS: [(&str, Find); 1] = [
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all = plain_table(&PLAIN);
-    all.extend(FINDS
-        .into_iter()
-        .map(|(name, find)| (name.to_owned(), message_only(find))));
+    all.extend(message_table(&FINDS));
     all.extend(first_factories());
     all.extend(second_factories());
     all

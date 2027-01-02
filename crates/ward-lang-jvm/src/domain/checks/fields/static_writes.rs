@@ -4,7 +4,7 @@ use crate::domain::checks::jnodes::{
     field_names, members_of,
 };
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
-use crate::domain::checks::members::{self};
+use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

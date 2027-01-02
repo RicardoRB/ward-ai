@@ -1,5 +1,5 @@
 //! Catches of exception classes a rule forbids.
-use crate::domain::checks::node_readers::{only};
+use crate::domain::checks::node_readers::only;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_engine::domain::check::text;
