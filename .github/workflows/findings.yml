@@ -3,8 +3,8 @@ name: Findings
 # #1422: which findings does the change move? The `ward` of the target branch and that of the change run
 # every bundled rule over the same testdata/ and crates/, one job per language the changed paths can
 # affect (crates/ward-parity/findings.sh). The whole workflow has to end within ten minutes.
-# With every language it took 7 min 27 s with the dependencies cached and neither binary (2027-01-02);
-# jobs that wait for a runner add to that.
+# With every language it took 7 min 27 s with the dependencies cached and neither binary, and 4 min
+# 9 s with both binaries cached (2027-01-02); jobs that wait for a runner add to that.
 on:
   pull_request:
   workflow_dispatch:
@@ -13,9 +13,9 @@ on:
         description: 'Commit or branch to compare with'
         required: true
   # A push to main or a release branch only fills the caches that the pull requests into it read: the
-  # binary of that commit and the compiled dependencies. The own branch trigger is temporary.
+  # binary of that commit and the compiled dependencies.
   push:
-    branches: [main, '[0-9]*.[0-9]*.[0-9]*', w142-1422-findings]
+    branches: [main, '[0-9]*.[0-9]*.[0-9]*']
 
 concurrency:
   group: findings-${{ github.event.pull_request.number || github.ref }}
@@ -45,9 +45,9 @@ jobs:
       - name: Languages the changed paths can affect
         id: plan
         env:
-          TARGET: ${{ github.event.pull_request.base.sha || (inputs.base && format('origin/{0}', inputs.base)) || 'origin/0.14.2' }}
+          TARGET: ${{ github.event.pull_request.base.sha || format('origin/{0}', inputs.base) }}
           INPUT: ${{ inputs.base }}
-          WARM: ${{ github.event_name == 'push' && github.ref_name != 'w142-1422-findings' }}
+          WARM: ${{ github.event_name == 'push' }}
         run: |
           set -eu
           if [ "$WARM" = true ]; then
