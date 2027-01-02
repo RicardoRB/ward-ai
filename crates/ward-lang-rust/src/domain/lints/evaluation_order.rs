@@ -11,7 +11,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 
 const ARITHMETIC: [&str; 10] = ["'+'", "'-'", "'*'", "'/'", "'%'", "'&'", "'|'", "'^'", "'<<'", "'>>'"];
 
-pub(super) fn mixed_read_write_in_expression(root: &SyntaxNode) -> Vec<Found> {
+/// A variable that one operand assigns and another reads, in an order the language leaves open.
+pub(crate) fn mixed_read_write_in_expression(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found.sort_by_key(|f| f.span);

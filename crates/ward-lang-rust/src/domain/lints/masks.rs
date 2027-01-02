@@ -12,14 +12,14 @@ struct Comparison {
 }
 
 /// Every comparison that a mask makes true or false whatever the other operand holds.
-pub(super) fn bad_bit_mask(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn bad_bit_mask(root: &SyntaxNode) -> Vec<Found> {
     scan(root, &mut |c, node| {
         settled(c).then(|| if c.and || matches!(c.operator.as_str(), "==" | "!=") { Found::sure(node.span) } else { Found::unsure(node.span) })
     })
 }
 
 /// Every `x | mask` compared with a bound that the mask never moves.
-pub(super) fn ineffective_bit_mask(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn ineffective_bit_mask(root: &SyntaxNode) -> Vec<Found> {
     scan(root, &mut |c, node| unchanged(c).then(|| Found::sure(node.span)))
 }
 

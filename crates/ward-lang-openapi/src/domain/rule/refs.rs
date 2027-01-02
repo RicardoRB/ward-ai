@@ -1,6 +1,13 @@
 //! The rules that read the document as written, before any reference is followed.
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, REF};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("array-items", array_items),
+    ("no-ref-siblings", no_siblings),
+];
 
 /// `no-ref-siblings`: in OpenAPI 3.0 a `$ref` stands alone in its object.
 pub(super) fn no_siblings(document: &OpenApiDocument) -> Vec<OpenApiFinding> {

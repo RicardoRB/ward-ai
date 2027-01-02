@@ -27,7 +27,7 @@ const HEX_RADIX: u32 = 16;
 const OCTAL_RADIX: u32 = 8;
 
 /// The checks of this module, by name.
-pub fn checks() -> BTreeMap<String, CheckFactory> {
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([(
         "rust-magic-number".to_owned(),
         CheckFactory::new(|body: &RuleBody| Ok(BuiltCheck::Unit(Box::new(MagicNumber { message: body.required("message")? })))),

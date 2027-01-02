@@ -6,6 +6,12 @@ use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, text};
 use crate::domain::typed::{Member, TypeDecl, Uses, classes_and_structs, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("auto-property-preferred", auto_property_preferred),
+];
 
 #[must_use]
 pub fn auto_property_preferred(root: &SyntaxNode) -> Vec<Span> {

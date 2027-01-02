@@ -15,6 +15,13 @@ use super::project::{CSHARP_12, NET_8, lang_major, runtime_at_least};
 use crate::domain::syntax::{child, contains, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("collection-expression-builder", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["type_", "primary_expression"];
 const NAMESPACE: &str = "System.Collections.Immutable";

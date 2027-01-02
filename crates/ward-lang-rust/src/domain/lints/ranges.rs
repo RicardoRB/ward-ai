@@ -8,7 +8,7 @@ const HEX_RADIX: u32 = 16;
 const OCTAL_RADIX: u32 = 8;
 
 /// Every `a..b` or `a..=b` whose literal start is greater than its literal end.
-pub(super) fn reversed_empty(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn reversed_empty(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found
@@ -58,7 +58,7 @@ pub(super) fn integer(source: &str) -> Option<u128> {
 }
 
 /// Every `pattern` of three or more integer literals that together cover one run of consecutive values.
-pub(super) fn manual_range_patterns(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn manual_range_patterns(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_patterns(root, &mut found);
     found

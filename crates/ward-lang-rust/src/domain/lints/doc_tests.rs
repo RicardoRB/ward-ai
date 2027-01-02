@@ -24,7 +24,7 @@ const INDENTED: usize = 4;
 const FENCE_MARKS: usize = 3;
 
 /// A line of a line doc comment that starts with `#[test]` in a code block that rustdoc runs without a harness.
-pub(super) fn test_attr_in_doctest(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn test_attr_in_doctest(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for run in doc_runs(siblings) {

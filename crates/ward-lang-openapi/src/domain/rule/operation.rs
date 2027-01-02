@@ -2,6 +2,17 @@
 use super::{OpenApiFinding, fields, findings, javascript};
 use crate::domain::document::{DocNode, Entry, Kind, OpenApiDocument, View};
 use std::collections::HashSet;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("operation-description", description),
+    ("operation-operation-id", operation_id),
+    ("operation-operation-id-unique", unique),
+    ("operation-operation-id-valid-in-url", valid_in_url),
+    ("operation-parameters", parameters),
+    ("operation-success-response", success_response),
+];
 
 const OPERATION_ID: &str = "operationId";
 const FIRST_SUCCESS: f64 = 200.0;

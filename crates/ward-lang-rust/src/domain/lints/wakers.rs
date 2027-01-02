@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 /// impl is left out: the waker owns something whose drop a test may watch, which `Waker::noop()` would not do. So is
 /// a type whose `Arc` the file keeps: a test that binds `Arc::new(Type)` to a name, or names the type anywhere else,
 /// counts, clones or compares that `Arc`, which `Waker::noop()` cannot give.
-pub(super) fn manual_noop_waker(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn manual_noop_waker(root: &SyntaxNode) -> Vec<Found> {
     let imported = all(root, "useDeclaration").into_iter().any(|u| spells(u, "task") && spells(u, "Wake"));
     all(root, "traitImpl")
         .into_iter()

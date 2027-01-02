@@ -5,6 +5,14 @@ use super::library::{FACT_KINDS, core, member_calls, type_of};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("span-compared-to-null", (KINDS, &[FactKind::Type], compared_to_null)),
+    ("span-clear-instead-of-fill", (KINDS, &[FactKind::Type], fill_with_zero)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const SPANS: [&str; 2] = ["System.Span", "System.ReadOnlySpan"];

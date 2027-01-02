@@ -8,9 +8,7 @@ mod references;
 mod resources;
 mod unused;
 
-pub use content::{ContentDescriptionCheck, HardcodedTextCheck};
-pub use literals::{CleartextUrlCheck, HardcodedValueCheck};
-pub use manifest::{
-    AllowBackupCheck, ApplicationFlagCheck, ExportedComponentCheck, NetworkConfigCleartextCheck,
-};
-pub use unused::UnusedResourcesCheck;
+pub use content::*;
+pub use literals::*;
+pub use manifest::*;
+pub use unused::*;

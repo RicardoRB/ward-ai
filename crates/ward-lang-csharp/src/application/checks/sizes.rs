@@ -2,7 +2,7 @@
 //! whose signature is set in that declaration, and the nesting depth of the control statements.
 
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -136,11 +136,18 @@ impl RuleCheck for NestingDepth {
 }
 
 /// `csharp-parameter-count` with its `max` and `message`.
-pub fn parameter_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+fn parameter_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(ParameterCount { max: body.integer("max")?, message: body.required("message")? })))
 }
 
 /// `csharp-nesting-depth` with its `max` and `message`.
-pub fn nesting_depth(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+fn nesting_depth(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(NestingDepth { max: body.integer("max")?, message: body.required("message")? })))
+}
+
+pub(super) fn checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("csharp-nesting-depth".to_owned(), CheckFactory::new(nesting_depth)),
+        ("csharp-parameter-count".to_owned(), CheckFactory::new(parameter_count)),
+    ]
 }

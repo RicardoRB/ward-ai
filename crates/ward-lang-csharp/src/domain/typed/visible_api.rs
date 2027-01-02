@@ -7,6 +7,14 @@ use super::tree::type_declarations;
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("public-type-could-be-internal", (PUBLIC_KINDS, &[FactKind::Members, FactKind::Shape], public_in_executable)),
+    ("reference-parameter-on-visible-method", (REFERENCE_KINDS, &[FactKind::Type, FactKind::Members], reference_parameter)),
+];
 
 pub(super) const REFERENCE_KINDS: &[&str] = &["class_declaration", "struct_declaration", "parameter"];
 pub(super) const PUBLIC_KINDS: &[&str] = &["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];

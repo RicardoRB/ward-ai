@@ -6,7 +6,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 
 const OPERATORS: [&str; 3] = ["'-'", "'*'", "'&&'"];
 
-pub(super) fn possible_missing_comma(root: &SyntaxNode) -> Vec<Found> {
+/// An array element split across lines at a `-`, `*` or `&&`, where a comma may be missing.
+pub(crate) fn possible_missing_comma(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

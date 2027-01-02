@@ -9,6 +9,12 @@ use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable};
 use crate::domain::syntax::{IF_BODY_INDEX, child, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("pattern-matching-over-as-or-is-check", pattern_matching_over_as_or_is_check),
+];
 
 /// The pieces of `value as T` and `value is T`, in children or in tokens: the operand, the operator and the type.
 const OPERATOR_FORM_PARTS: usize = 3;

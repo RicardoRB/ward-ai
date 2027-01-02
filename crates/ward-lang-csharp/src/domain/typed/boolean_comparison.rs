@@ -6,6 +6,13 @@ use super::library::{core, is_type, type_of};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("redundant-boolean-comparison", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["operator_expression", "primary_expression", "simple_name", "parenthesized_expression", "argument_value"];
 const BOOLEAN: &str = "System.Boolean";

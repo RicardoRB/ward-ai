@@ -1,6 +1,14 @@
 //! The rules about `servers`: they exist, avoid example hosts and trailing slashes.
 use super::{OpenApiFinding, findings};
 use crate::domain::document::{Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-api-servers", api_servers),
+    ("oas3-server-not-example-com", not_example),
+    ("oas3-server-trailing-slash", trailing_slash),
+];
 
 const SERVERS_MESSAGE: &str = "OpenAPI \"servers\" must be present and non-empty array.";
 

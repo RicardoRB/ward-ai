@@ -8,6 +8,13 @@ use super::tree::{Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("generic-list-exposed", (KINDS, &[FactKind::Members, FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "type_"];
 const LIST: &str = "System.Collections.Generic.List";

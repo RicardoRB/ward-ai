@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::application::rule::{
-    BuiltCheck, CheckFactory, CheckProvider, CheckRegistry,
+    BuiltCheck, CheckFactory, CheckGroup, CheckProvider, CheckRegistry,
 };
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -76,4 +76,35 @@ fn one_provider_that_joins_two_maps_with_one_name_fails() {
             .len(),
         2
     );
+}
+
+/// A provider whose groups each register the names given for them.
+struct Grouped(Vec<(&'static str, &'static str)>);
+
+impl CheckProvider for Grouped {
+    fn name(&self) -> &str {
+        "rust"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        CheckGroup::joined(self.groups())
+    }
+
+    fn groups(&self) -> Vec<CheckGroup> {
+        self.0
+            .iter()
+            .map(|(group, check)| {
+                let factory = CheckFactory::new(|_| Ok(BuiltCheck::Unit(Box::new(Quiet))));
+                CheckGroup::new(group, [((*check).to_owned(), factory)])
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn two_groups_with_one_check_name_fail_and_name_the_check_and_both_groups() {
+    let error = CheckRegistry::new(vec![Box::new(Grouped(vec![("docs", "lines"), ("derives", "lines")]))])
+        .err()
+        .expect("a duplicate");
+    assert_eq!(error.to_string(), "check 'lines' is registered by both rust/docs and rust/derives");
 }

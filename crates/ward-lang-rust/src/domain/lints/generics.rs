@@ -73,18 +73,20 @@ fn lifetimes(root: &SyntaxNode, kinds: &[&str], wanted: usize, skipped: &[&str])
         .collect()
 }
 
-pub(super) fn unused_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+/// A lifetime parameter of a function that nothing in the function names.
+pub(crate) fn unused_lifetimes(root: &SyntaxNode) -> Vec<Found> {
     lifetimes(root, &["function_"], 0, &[])
 }
 
-pub(super) fn single_use_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+/// A lifetime parameter of a function or impl that is named once besides its declaration.
+pub(crate) fn single_use_lifetimes(root: &SyntaxNode) -> Vec<Found> {
     lifetimes(root, &["function_", "inherentImpl", "traitImpl"], 1, &NAMED_ONLY)
 }
 
 /// The type parameters of free and inherent functions whose name nothing else in the function spells.
 /// A parameter with a bound is left alone: `fn is_send<T: Send>() {}` exists to check the bound at the call.
 /// A function named with a leading `_` is left alone too: `fn _assert<T>() {}` is a type check done by the turbofish at the call.
-pub(super) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
     owned(root, &["function_"])
         .into_iter()
         .filter(|(_, in_trait)| !in_trait)
@@ -109,7 +111,8 @@ fn bound_name(param: &SyntaxNode) -> Option<&SyntaxNode> {
     child(plain, "identifierPattern")
 }
 
-pub(super) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
+/// A function parameter `_a` next to a parameter `a`.
+pub(crate) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for (function, _) in owned(root, &["function_"]) {
         let names: Vec<(String, &SyntaxNode)> = child(function, "functionParameters")
@@ -132,7 +135,7 @@ pub(super) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
 /// the elision rules give the output that lifetime, so the parameter can go. A lifetime the output spells inside the
 /// arguments of a path (`Parser<'a>`) is left alone: dropping it needs `'_`, which is another lint.
 /// The finding is sure only when no input type can hide a second lifetime (`&'a Doc` where `Doc<'x>` has one).
-pub(super) fn needless_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn needless_lifetimes(root: &SyntaxNode) -> Vec<Found> {
     let declared = declared_types(root);
     owned(root, &["function_"])
         .into_iter()
@@ -289,7 +292,8 @@ fn elidable_in_impl(block: &SyntaxNode) -> Vec<Found> {
         .collect()
 }
 
-pub(super) fn elidable_lifetime_names(root: &SyntaxNode) -> Vec<Found> {
+/// A lifetime parameter of a function or impl that `'_` would replace.
+pub(crate) fn elidable_lifetime_names(root: &SyntaxNode) -> Vec<Found> {
     owned(root, &["function_", "inherentImpl", "traitImpl"])
         .into_iter()
         .flat_map(|(owner, _)| if owner.kind == "function_" { elidable_in_function(owner) } else { elidable_in_impl(owner) })

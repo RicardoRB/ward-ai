@@ -6,6 +6,12 @@ use super::tree::{TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("private-field-never-used", private_field_never_used),
+];
 
 /// The declarator of each private field that nothing reads or writes.
 #[must_use]

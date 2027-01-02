@@ -1,6 +1,12 @@
 //! `oas3-server-variables`: the variables of a server URL are defined, used and valid.
 use super::{OpenApiFinding, fields, findings, url_syntax};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-server-variables", server_variables),
+];
 
 const VARIABLES: &str = "variables";
 const INVALID_LIMIT: usize = 5;

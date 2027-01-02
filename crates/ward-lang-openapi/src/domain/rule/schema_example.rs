@@ -3,6 +3,12 @@ use super::example_checks::{self, ExampleChecks};
 use super::{OpenApiFinding, fields, nodes};
 use crate::domain::document::{Kind, OpenApiDocument};
 use crate::domain::schema::Relax;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-valid-schema-example", valid_schema_example),
+];
 
 const SHAPE: [&str; 6] = ["enum", "type", "format", "$ref", "properties", "items"];
 

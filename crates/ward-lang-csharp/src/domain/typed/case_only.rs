@@ -7,6 +7,12 @@ use super::tree::{Member, type_declarations};
 use crate::domain::syntax::{child, children, name_text, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("identifiers-differ-by-case-only", identifiers_differ_by_case_only),
+];
 
 /// The span of each identifier that repeats an earlier one in another case.
 #[must_use]

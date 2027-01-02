@@ -7,6 +7,13 @@ use super::library::{FACT_KINDS, as_call, call_of, core};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("count-async-instead-of-any-async", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const EXTENSIONS: &str = "Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions";

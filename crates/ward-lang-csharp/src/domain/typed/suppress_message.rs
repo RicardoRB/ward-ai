@@ -6,6 +6,12 @@
 
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("global-suppress-message-invalid", invalid_global_suppression),
+];
 
 const SCOPES: [&str; 6] = ["module", "namespace", "namespaceanddescendants", "resource", "type", "member"];
 const NAMES: [&str; 4] = ["SuppressMessage", "SuppressMessageAttribute", "System.Diagnostics.CodeAnalysis.SuppressMessage", "System.Diagnostics.CodeAnalysis.SuppressMessageAttribute"];

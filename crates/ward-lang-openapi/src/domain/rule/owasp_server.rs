@@ -1,6 +1,14 @@
 //! The OWASP rules about the `servers` of a document.
 use super::{OpenApiFinding, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api8-2023-no-server-http", no_server_http),
+    ("owasp-api9-2023-inventory-access", inventory_access),
+    ("owasp-api9-2023-inventory-environment", inventory_environment),
+];
 
 const ENVIRONMENTS: [&str; 8] =
     ["local", "sandbox", "alpha", "beta", "test", "stag", "prod", "next"];

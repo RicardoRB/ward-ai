@@ -7,6 +7,15 @@ use super::library::{FACT_KINDS, core, member_calls, type_of};
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("reference-equals-on-value-type", (KINDS, &[FactKind::Type, FactKind::Shape], reference_equals)),
+    ("throw-if-null-value-type-argument", (KINDS, &[FactKind::Type, FactKind::Shape], throw_if_null)),
+    ("block-copy-count-in-elements", (KINDS, &[FactKind::Type], block_copy_count)),
+];
 
 /// The arguments of `Buffer.BlockCopy`: source, offset, destination, offset and count.
 const BLOCK_COPY_ARGS: usize = 5;

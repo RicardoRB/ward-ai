@@ -15,7 +15,7 @@ struct Chain<'a> {
 }
 
 /// Every `if` chain with a final `else` whose branches all end, or all start, with the same call.
-pub(super) fn branches_sharing_code(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn branches_sharing_code(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, false, &mut found);
     found

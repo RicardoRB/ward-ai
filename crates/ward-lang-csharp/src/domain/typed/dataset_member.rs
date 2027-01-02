@@ -8,6 +8,13 @@ use super::serialized::{declared_names, field_named, has_attribute, stores_value
 use super::tree::{Member, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, FieldRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("unsafe-dataset-in-serializable-type", (super::serialized::KINDS, &[FactKind::Members], find)),
+];
 
 const DATA_TYPES: [&str; 2] = ["System.Data.DataSet", "System.Data.DataTable"];
 

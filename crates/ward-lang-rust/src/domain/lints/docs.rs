@@ -3,7 +3,8 @@ use super::Found;
 use crate::domain::trees::{child, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-pub(super) fn unused(root: &SyntaxNode) -> Vec<Found> {
+/// A doc comment before a statement, a tail expression or a match arm.
+pub(crate) fn unused(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

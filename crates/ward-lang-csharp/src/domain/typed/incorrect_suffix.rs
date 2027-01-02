@@ -7,6 +7,13 @@ use super::tree::{TypeDecl, type_declarations};
 use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("identifier-incorrect-suffix", (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], find)),
+];
 
 /// A suffix and the library type that a type with it must derive from.
 const DERIVED: [(&str, &str); 3] = [("Exception", "System.Exception"), ("Attribute", "System.Attribute"), ("Stream", "System.IO.Stream")];

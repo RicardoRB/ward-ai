@@ -2,6 +2,12 @@
 use super::{OpenApiFinding, findings};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
 use std::collections::HashMap;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("path-params", path_params),
+];
 
 const METHODS: [&str; 8] = ["get", "head", "post", "put", "patch", "delete", "options", "trace"];
 const DECORATION: [char; 5] = ['{', '}', '?', '*', ';'];

@@ -6,6 +6,13 @@ use super::tree::{TypeDecl, has_ancestor, type_declarations};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("exception-standard-constructors-missing", (&["class_declaration"], &[FactKind::Members], find)),
+];
 
 const STRING: [&str; 3] = ["string", "String", "System.String"];
 const EXCEPTION: [&str; 2] = ["Exception", "System.Exception"];

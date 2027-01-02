@@ -15,6 +15,13 @@ use super::framework::targets_net;
 use super::shaped::shaped_nodes;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("null-guard-throw-helper", (&["operator_expression"], &[FactKind::Call], find)),
+];
 
 /// The first .NET release that has `ArgumentNullException.ThrowIfNull`.
 const THROW_IF_NULL_FROM: u32 = 6;

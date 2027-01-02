@@ -13,6 +13,14 @@ use crate::domain::syntax::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("string-search-without-comparison", (KINDS, &[FactKind::Type], without_comparison)),
+    ("index-of-contains-comparison", (KINDS, &[FactKind::Type], index_of_contains)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name", "argument_value"];
 const STRING: &str = "System.String";

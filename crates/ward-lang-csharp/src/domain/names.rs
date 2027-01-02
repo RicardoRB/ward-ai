@@ -5,6 +5,13 @@
 use crate::domain::declared::{Member, declared_types, members};
 use crate::domain::syntax::{child, children, name, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("identifier-contains-type-name", identifier_contains_type_name),
+    ("uri-typed-as-string", uri_typed_as_string),
+];
 
 /// The words of an identifier: `parseIntValue` gives `parse`, `Int`, `Value`; `URLPath` gives `URL`,
 /// `Path`.

@@ -9,6 +9,13 @@ use super::library::{as_call, core, type_of};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("xml-schema-read-without-xml-reader", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "argument_value", "simple_name"];
 const SOURCES: [&str; 6] = ["System.IO.Stream", "System.IO.FileStream", "System.IO.MemoryStream", "System.IO.TextReader", "System.IO.StreamReader", "System.IO.StringReader"];

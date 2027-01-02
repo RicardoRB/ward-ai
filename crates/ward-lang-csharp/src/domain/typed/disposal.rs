@@ -10,6 +10,17 @@ use super::tree::{Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeMembers, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("disposable-field-owner-not-disposable", (KINDS, &[FactKind::Members, FactKind::Type], owner_not_disposable)),
+    ("disposable-field-not-disposed", (KINDS, &[FactKind::Members, FactKind::Type], field_not_disposed)),
+    ("disposable-type-without-finalizer", (KINDS, &[FactKind::Members, FactKind::Type], without_finalizer)),
+    ("dispose-pattern-incomplete", (&["class_declaration"], &[FactKind::Shape], pattern_incomplete)),
+    ("dispose-without-suppress-finalize", (KINDS, &[FactKind::Members, FactKind::Type], without_suppress_finalize)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "type_"];
 const DISPOSABLE: [&str; 2] = ["System.IDisposable", "System.IAsyncDisposable"];

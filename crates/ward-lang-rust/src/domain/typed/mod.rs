@@ -5,9 +5,7 @@ mod locals;
 mod names;
 mod returns;
 
-pub use checks::{
-    ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck,
-};
+pub use checks::*;
 
 use ward_analysis_engine::domain::regex::StdBuiltin;
 

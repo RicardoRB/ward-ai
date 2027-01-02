@@ -2,6 +2,12 @@
 use super::{OpenApiFinding, findings, nodes};
 use crate::domain::document::{DocNode, OpenApiDocument};
 use std::collections::HashSet;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-unused-component", unused),
+];
 
 const SECTIONS: [&str; 8] = [
     "schemas",

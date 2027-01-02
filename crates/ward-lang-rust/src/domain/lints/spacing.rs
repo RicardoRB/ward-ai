@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const PLAIN_IF_PARTS: usize = 3;
 
 /// Two `if` statements without an `else` that stand on one line, as `if a { } if b { }`.
-pub(super) fn possible_missing_else(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn possible_missing_else(root: &SyntaxNode) -> Vec<Found> {
     walk(root, &mut |node, found| {
         if node.kind != "statements" {
             return;
@@ -22,7 +22,7 @@ pub(super) fn possible_missing_else(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// An `else` that a line break parts from the `if` it leads into.
-pub(super) fn suspicious_else_formatting(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn suspicious_else_formatting(root: &SyntaxNode) -> Vec<Found> {
     walk(root, &mut |node, found| {
         if node.kind != "ifExpression" {
             return;
@@ -39,7 +39,7 @@ pub(super) fn suspicious_else_formatting(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// An assignment written `a =- b`, which reads as the compound `a -= b`.
-pub(super) fn suspicious_assignment_formatting(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn suspicious_assignment_formatting(root: &SyntaxNode) -> Vec<Found> {
     walk(root, &mut |node, found| {
         if let Some((left, operator, right)) = binary(node)
             && symbol(operator) == "="
@@ -51,7 +51,7 @@ pub(super) fn suspicious_assignment_formatting(root: &SyntaxNode) -> Vec<Found> 
 }
 
 /// A binary operator written right before a spaced unary one, as in `a <- b`, which reads as an arrow or a compound operator.
-pub(super) fn suspicious_unary_op_formatting(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn suspicious_unary_op_formatting(root: &SyntaxNode) -> Vec<Found> {
     walk(root, &mut |node, found| {
         if let Some((left, operator, right)) = binary(node)
             && matches!(symbol(operator).as_str(), "<" | "<=" | ">" | ">=" | "==" | "!=" | "+" | "*" | "/" | "%")

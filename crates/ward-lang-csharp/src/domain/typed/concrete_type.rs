@@ -8,6 +8,13 @@ use super::body_locals::{Owner, methods, scopes_of, variables};
 use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("concrete-type-preferred", (KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["type_", "local_variable_declarator", "object_creation_expression", "primary_expression"];
 

@@ -4,7 +4,7 @@ use crate::domain::trees::{child, children, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Every `mod name;` that repeats the `#[path = "..."]` of an earlier one in the same scope.
-pub(super) fn duplicate_mod(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn duplicate_mod(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

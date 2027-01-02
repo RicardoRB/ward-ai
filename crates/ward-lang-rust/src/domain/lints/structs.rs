@@ -73,7 +73,7 @@ pub(super) fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
 }
 
 /// A struct literal whose fields are all written as bare names, in a different order than the definition.
-pub(super) fn inconsistent_struct_constructor(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn inconsistent_struct_constructor(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "structExprStruct")
         .into_iter()
@@ -93,7 +93,7 @@ pub(super) fn inconsistent_struct_constructor(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// `Name::default()` for a unit struct of the file that derives `Default`.
-pub(super) fn default_constructed_unit_structs(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn default_constructed_unit_structs(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     let units: Vec<String> =
         defs.iter().filter(|d| d.unit && d.derives.iter().any(|x| x == "Default")).map(|d| d.name.clone()).collect();
@@ -177,7 +177,7 @@ fn says_nothing(bounds: &SyntaxNode) -> bool {
 
 /// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`. A raw pointer is
 /// expected in such a type, which is what the impl is written for.
-pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "traitImpl")
         .into_iter()
@@ -194,7 +194,7 @@ pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A getter `fn a(&self) -> &T { &self.b }` of a struct that has a field `a` and a different field `b`.
-pub(super) fn misnamed_getters(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn misnamed_getters(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "inherentImpl")
         .into_iter()
@@ -263,7 +263,7 @@ fn shared_word(names: &[Vec<String>]) -> bool {
 }
 
 /// A struct whose fields all begin or end with one word, or a field that repeats the name of its struct.
-pub(super) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
     definitions(root)
         .iter()
         .filter(|def| {
@@ -280,7 +280,7 @@ pub(super) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
 
 /// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum. A `pub` enum
 /// is left out: renaming its variants breaks the crates that use it, which is the cost the lint's default avoids.
-pub(super) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
     all(root, "visItem")
         .into_iter()
         .filter(|item| child(item, "visibility").is_none_or(|v| text(v) != "pub"))
@@ -298,7 +298,7 @@ pub(super) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A public item of an inline module whose name begins or ends with the name of the module.
-pub(super) fn module_name_repetitions(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn module_name_repetitions(root: &SyntaxNode) -> Vec<Found> {
     const KINDS: [&str; 6] = ["struct_", "enumeration", "trait_", "function_", "typeAlias", "union_"];
     all(root, "module")
         .into_iter()

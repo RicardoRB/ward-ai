@@ -4,6 +4,12 @@
 
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("top-level-statements-preferred", top_level_statements_preferred),
+];
 
 #[must_use]
 pub fn top_level_statements_preferred(root: &SyntaxNode) -> Vec<Span> {

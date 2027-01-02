@@ -58,7 +58,8 @@ const ESCAPES: [&str; 12] = [
     "'return'", "'?'", "'break'", "'continue'", "'if'", "'match'", "'while'", "'for'", "'loop'", "'&&'", "'||'", "'|'",
 ];
 
-pub(super) fn scan(root: &SyntaxNode) -> Vec<Found> {
+/// A function whose first reachable statement calls the function itself.
+pub(crate) fn scan(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     let context = Context { owner: None, declared: &Declared::of(root), generic: false };
     visit(root, Home::Free, &context, &mut found);

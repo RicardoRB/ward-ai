@@ -6,7 +6,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 /// The most one-letter names a function binds before the names are hard to tell apart.
 const MOST_SINGLE_CHAR_NAMES: usize = 4;
 
-pub(super) fn many_single_char_names(root: &SyntaxNode) -> Vec<Found> {
+/// A function that binds more than four distinct one-letter names.
+pub(crate) fn many_single_char_names(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

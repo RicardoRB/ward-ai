@@ -6,6 +6,15 @@
 use super::tree::{TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("excessive-inheritance-depth", (&["class_declaration"], &[FactKind::Members], excessive_depth)),
+    ("exception-type-not-public", (&["class_declaration"], &[FactKind::Members], exception_not_public)),
+    ("discouraged-base-type", (&["class_declaration"], &[FactKind::Members], discouraged_base)),
+];
 
 /// How many base classes outside `System` a class may have before it is too deep.
 const MAX_BASES: usize = 4;

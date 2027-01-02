@@ -1,6 +1,16 @@
 //! The rules about the `info` object: contact, description and license.
 use super::{OpenApiFinding, fields, findings};
 use crate::domain::document::OpenApiDocument;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("contact-properties", contact_properties),
+    ("info-contact", contact),
+    ("info-description", description),
+    ("info-license", license),
+    ("license-url", license_url),
+];
 
 const INFO: &str = "info";
 const CONTACT: &str = "contact";

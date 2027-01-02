@@ -4,7 +4,7 @@ use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Every `x.max(a).min(b)` with `b < a`, and every `x.min(a).max(b)` with `b > a`: the result is always the outer bound.
-pub(super) fn min_max(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn min_max(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

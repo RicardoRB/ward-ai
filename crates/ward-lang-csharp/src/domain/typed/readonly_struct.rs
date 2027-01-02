@@ -14,6 +14,13 @@ use super::tree::{DEFERRED, Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("struct-or-member-could-be-readonly", (KINDS, &[FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["struct_declaration"];
 

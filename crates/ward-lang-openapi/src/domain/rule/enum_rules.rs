@@ -1,6 +1,13 @@
 //! The rules about `enum`: no repeated value, and every value of the declared type.
 use super::{OpenApiFinding, doc_equality, findings, javascript, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("duplicated-entry-in-enum", duplicated),
+    ("typed-enum", typed),
+];
 
 const ENUM: &str = "enum";
 

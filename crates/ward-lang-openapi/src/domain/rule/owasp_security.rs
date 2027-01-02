@@ -1,6 +1,14 @@
 //! The OWASP rules about the security requirements of operations.
 use super::{OpenApiFinding, fields, findings, json_text};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, Operation, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api2-2023-read-restricted", read_restricted),
+    ("owasp-api2-2023-write-restricted", write_restricted),
+    ("owasp-api5-2023-admin-security-unique", admin_security_unique),
+];
 
 const SECURITY: &str = "security";
 

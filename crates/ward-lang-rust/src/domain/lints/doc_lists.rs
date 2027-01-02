@@ -9,12 +9,12 @@ const MAX_MARKER_DIGITS: usize = 9;
 const MAX_MARKER_SPACES: usize = 4;
 
 /// A line after a list item that carries on its text with less indentation than the item text.
-pub(super) fn doc_lazy_continuation(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_lazy_continuation(root: &SyntaxNode) -> Vec<Found> {
     scan(root, |indent, content| indent < content)
 }
 
 /// A line after a list item that carries on its text with more indentation than the item text.
-pub(super) fn doc_overindented_list_items(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_overindented_list_items(root: &SyntaxNode) -> Vec<Found> {
     scan(root, |indent, content| indent > content)
 }
 

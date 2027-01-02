@@ -14,7 +14,7 @@ struct Bound {
 }
 
 /// Every chain that has a later comparison implied by, or implying, an earlier one on the same operand.
-pub(super) fn redundant_comparisons(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn redundant_comparisons(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, None, &mut found);
     found

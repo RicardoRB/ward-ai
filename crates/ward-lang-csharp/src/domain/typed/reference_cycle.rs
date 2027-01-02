@@ -10,6 +10,13 @@ use super::tree::{class_and_struct_declarations, has_ancestor};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("reference-cycle-in-deserialized-graph", (super::serialized::KINDS, &[FactKind::Members], find)),
+];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();

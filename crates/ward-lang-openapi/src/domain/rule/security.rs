@@ -1,6 +1,12 @@
 //! The rule that ties every security requirement to a security scheme.
 use super::{OpenApiFinding, fields, findings};
 use crate::domain::document::{DocNode, Entry, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-operation-security-defined", operation_security_defined),
+];
 
 const LOCATION: &str = "\"security\" values must match a scheme defined in the ";
 

@@ -1,6 +1,12 @@
 //! The rule that wants a description on every parameter.
 use super::{OpenApiFinding, fields};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-parameter-description", parameter),
+];
 
 const PARAMETERS: &str = "parameters";
 

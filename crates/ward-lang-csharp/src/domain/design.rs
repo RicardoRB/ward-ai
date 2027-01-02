@@ -7,6 +7,22 @@ use crate::domain::declared::{Declared, Member, declared_types, members};
 use crate::domain::syntax::{child, children, name, name_text, text, tokens};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("enum-without-zero-value", enum_without_zero_value),
+    ("enum-flags-attribute-missing", enum_flags_attribute_missing),
+    ("enum-flags-attribute-unjustified", enum_flags_attribute_unjustified),
+    ("enum-member-prefixed-with-type-name", enum_member_prefixed_with_type_name),
+    ("equality-operator-on-reference-type", equality_operator_on_reference_type),
+    ("equality-operator-missing-on-value-type", equality_operator_missing_on_value_type),
+    ("static-holder-type-not-static", static_holder_type_not_static),
+    ("static-field-initialized-in-static-constructor", static_field_initialized_in_static_constructor),
+    ("attribute-argument-without-accessor", attribute_argument_without_accessor),
+    ("indexer-argument-type", indexer_argument_type),
+    ("method-should-be-event", method_should_be_event),
+];
 
 /// The widest shift of a constant that is evaluated: the width of the widest integer a constant holds.
 const MAX_SHIFT: u32 = 64;

@@ -13,6 +13,14 @@ use crate::domain::syntax::{child, contains, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{TypeMembers, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("disposable-lost-before-dispose", (KINDS, &[FactKind::Type, FactKind::Members], lost_before_dispose)),
+    ("disposable-passed-to-unawaited-task", (KINDS, &[FactKind::Type, FactKind::Call], passed_to_unawaited_task)),
+];
 
 pub(super) const KINDS: &[&str] = &["type_", "parameter", "local_variable_declarator", "primary_expression", "object_creation_expression", "argument_value"];
 const DISPOSABLE: [&str; 2] = ["System.IDisposable", "System.IAsyncDisposable"];

@@ -1,6 +1,16 @@
 //! The OWASP rules about security schemes: weak schemes, keys in URLs and token lifetime.
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api2-2023-auth-insecure-schemes", insecure_schemes),
+    ("owasp-api2-2023-jwt-best-practices", jwt_best_practices),
+    ("owasp-api2-2023-no-api-keys-in-url", no_api_keys_in_url),
+    ("owasp-api2-2023-no-http-basic", no_http_basic),
+    ("owasp-api2-2023-short-lived-access-tokens", short_lived_tokens),
+];
 
 const SCHEMES: &str = "securitySchemes";
 

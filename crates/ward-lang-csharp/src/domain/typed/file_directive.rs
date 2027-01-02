@@ -7,6 +7,13 @@
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
+use super::Own;
+
+/// The rules of this module that build their own check, by name.
+pub(super) const OWN_RULES: &[(&str, Own)] = &[
+    ("file-program-directive-whitespace", |message| Box::new(FileDirective { message, which: Directive::Whitespace })),
+    ("file-program-shebang-missing", |message| Box::new(FileDirective { message, which: Directive::Shebang })),
+];
 
 /// Which of the two rules a check runs.
 #[derive(Clone, Copy)]

@@ -1,13 +1,8 @@
 //! Javadoc checks that read the declaration a comment documents.
-use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Declaration, MODIFIER_KINDS, comment_text, is_javadoc, kinds_of, rows_of};
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 // ---- inherit-doc ----
 
@@ -107,70 +102,4 @@ pub fn inherit_doc() -> FindBoxed {
         }
         hits
     })
-}
-
-// ---- missing-deprecated ----
-
-const METHOD_KINDS: [&str; 3] = [
-    "methodDeclaration",
-    "interfaceMethodDeclaration",
-    "genericMethodDeclaration",
-];
-
-fn javadoc_before(offset: usize, written: &str) -> Option<&str> {
-    let before = written[..offset.min(written.len())].trim_end();
-    if !before.ends_with("*/") {
-        return None;
-    }
-    let open = before.rfind("/*")?;
-    before[open..].starts_with("/**").then(|| &before[open..])
-}
-
-fn has_annotation(child: &SyntaxNode, annotation: &str) -> bool {
-    let written = text(child);
-    let written = written.trim();
-    written == annotation || written.starts_with(&format!("{annotation}("))
-}
-
-/// A declaration whose Javadoc has `tag` but that lacks `annotation`.
-pub fn missing_deprecated(tag: &str, annotation: String, methods_only: bool) -> FindBoxed {
-    let pattern = if tag.starts_with('@') {
-        regex(&format!(
-            "(?<!\\{{@code )(?<!\\{{@literal )(?<![\\w{{]){}(?!\\w)",
-            quote(tag)
-        ))
-    } else {
-        regex(&quote(tag))
-    };
-    Box::new(move |root, unit| {
-        let source = unit.text();
-        all_descendants(root)
-            .into_iter()
-            .filter(|n| n.kind == "classBodyDeclaration" || n.kind == "interfaceBodyDeclaration")
-            .filter(|member| !member.children.is_empty())
-            .filter(|member| {
-                let start = member.children[0]
-                    .span
-                    .byte_range(source)
-                    .map_or(0, |r| r.start);
-                let Some(javadoc) = javadoc_before(start, source) else {
-                    return false;
-                };
-                pattern.is_match(javadoc)
-                    && (!methods_only
-                        || all_descendants(member)
-                        .into_iter()
-                        .any(|n| METHOD_KINDS.contains(&n.kind.as_str())))
-                    && !member
-                        .children
-                        .iter()
-                        .any(|c| has_annotation(c, &annotation))
-            })
-            .map(|member| Hit::at(member.children[0].span))
-            .collect()
-    })
-}
-
-fn quote(literal: &str) -> String {
-    format!("\\Q{literal}\\E")
 }

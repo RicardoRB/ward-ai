@@ -8,6 +8,13 @@ use super::library::string_literal;
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("attribute-string-literal-unparsable", (KINDS, &[FactKind::Type], find)),
+];
 
 /// The children of `using Name;`.
 const USING_DIRECTIVE_PARTS: usize = 3;

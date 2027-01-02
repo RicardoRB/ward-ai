@@ -8,6 +8,12 @@ use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable, statement};
 use crate::domain::syntax::{IF_WITHOUT_ELSE_PARTS, child, is_assignment, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("coalesce-null-check-statement", coalesce_null_check_statement),
+];
 
 #[must_use]
 pub fn coalesce_null_check_statement(root: &SyntaxNode) -> Vec<Span> {

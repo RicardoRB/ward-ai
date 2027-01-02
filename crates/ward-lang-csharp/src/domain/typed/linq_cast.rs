@@ -7,6 +7,13 @@ use super::library::{FACT_KINDS, call_parts, core, type_of};
 use crate::domain::syntax::{child, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("linq-type-check-and-cast", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 

@@ -51,15 +51,18 @@ impl Facts<'_> {
 
 type Scan = fn(&Facts) -> Vec<Found>;
 
-pub(super) fn derived_hash_with_manual_eq(root: &SyntaxNode) -> Vec<Found> {
+/// A type that derives `Hash` next to a hand-written `PartialEq` impl.
+pub(crate) fn derived_hash_with_manual_eq(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| manual(facts, "PartialEq", |on| facts.derives(on, "Hash")))
 }
 
-pub(super) fn copy_iterator(root: &SyntaxNode) -> Vec<Found> {
+/// A `Copy` type that implements `Iterator`.
+pub(crate) fn copy_iterator(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| manual(facts, "Iterator", |on| facts.has(on, "Copy")))
 }
 
-pub(super) fn unsafe_derive_deserialize(root: &SyntaxNode) -> Vec<Found> {
+/// A type that derives `Deserialize` and has an unsafe method or block in an impl.
+pub(crate) fn unsafe_derive_deserialize(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let unsafe_impl = |on: &str| {
             let inherent = facts.inherent.iter().any(|(t, block)| t == on && has_unsafe(block));
@@ -82,7 +85,8 @@ fn has_unsafe(block: &SyntaxNode) -> bool {
             .any(|f| child(f, "functionQualifiers").is_some_and(|q| text(q).contains("unsafe")))
 }
 
-pub(super) fn derive_ord_xor_partial_ord(root: &SyntaxNode) -> Vec<Found> {
+/// A type that derives one of `Ord` and `PartialOrd` and writes the other by hand.
+pub(crate) fn derive_ord_xor_partial_ord(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = manual(facts, "PartialOrd", |on| facts.derives(on, "Ord"));
         found.extend(manual(facts, "Ord", |on| facts.derives(on, "PartialOrd")));
@@ -90,11 +94,13 @@ pub(super) fn derive_ord_xor_partial_ord(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
-pub(super) fn expl_impl_clone_on_copy(root: &SyntaxNode) -> Vec<Found> {
+/// A hand-written `Clone` impl for a type that is `Copy`.
+pub(crate) fn expl_impl_clone_on_copy(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| manual(facts, "Clone", |on| facts.has(on, "Copy")))
 }
 
-pub(super) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
+/// A `Clone` impl of a `Copy` type whose `clone` is not `*self`.
+pub(crate) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let copy = |on: &str| facts.has(on, "Copy");
         facts
@@ -106,7 +112,8 @@ pub(super) fn non_canonical_clone_impl(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
-pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
+/// A `PartialOrd` impl of an `Ord` type whose `partial_cmp` is not `Some(self.cmp(other))`.
+pub(crate) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         // Exactly the comparison of `Ord`: anything done with its result, such as `reverse`, disagrees with it.
         let plain = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_');
@@ -125,7 +132,8 @@ pub(super) fn non_canonical_partial_ord_impl(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
-pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
+/// A public `new` without parameters on a type that has no `Default`.
+pub(crate) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {
@@ -139,7 +147,7 @@ pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A public method that takes `self` (or `&self` with arguments) and returns `Self` without `#[must_use]`, on a type that is not `#[must_use]` itself.
-pub(super) fn return_self_not_must_use(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn return_self_not_must_use(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for item in facts.items.iter().copied() {
@@ -174,7 +182,8 @@ fn changes_self(parameters: &SyntaxNode) -> bool {
     })
 }
 
-pub(super) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
+/// A public constructor named like its type.
+pub(crate) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {
@@ -187,7 +196,8 @@ pub(super) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
-pub(super) fn new_ret_no_self(root: &SyntaxNode) -> Vec<Found> {
+/// A `new` constructor that does not return `Self`.
+pub(crate) fn new_ret_no_self(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {

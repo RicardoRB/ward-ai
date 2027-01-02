@@ -10,6 +10,13 @@ use crate::domain::syntax::{child, children, descendants_of, text};
 use super::library::{call_parts, core, string_literal, type_of};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("constant-expected-attribute-misuse", (KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Constant], find)),
+];
 
 /// The radix of hexadecimal digits.
 const HEX_RADIX: u32 = 16;

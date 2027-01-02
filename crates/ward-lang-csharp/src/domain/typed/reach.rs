@@ -7,6 +7,15 @@
 use super::tree::{TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeMembers, TypeReach, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("internal-type-not-sealed", (KINDS, &[FactKind::Members], not_sealed)),
+    ("uninstantiated-internal-class", (KINDS, &[FactKind::Members], uninstantiated)),
+    ("type-name-matches-namespace", (KINDS, &[FactKind::Members], named_like_namespace)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "union_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
 
