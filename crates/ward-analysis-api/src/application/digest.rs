@@ -9,7 +9,7 @@ const SHA256_HEX_LEN: usize = 64;
 /// The SHA-256 of the UTF-8 bytes of `text`, as lowercase hexadecimal.
 #[must_use]
 pub fn sha256(text: &str) -> String {
-    sha256_bytes(text.as_bytes())
+    sha256_bytes(text.as_bytes()) // temporary: a small change for a CI run
 }
 
 /// The SHA-256 of `bytes`, as lowercase hexadecimal.
