@@ -11,7 +11,8 @@ mod init;
 mod library;
 mod lifecycle;
 mod members;
-mod misc;
+mod annotation_placement;
+mod empty_optional;
 mod model;
 mod null_kept;
 mod optional_receivers;
@@ -67,7 +68,7 @@ const FINDERS: [(&str, Finder); 29] = [
     ("wrong-override-param-generic", generics::override_param),
     ("type-parameter-cannot-be-nullable", generics::type_parameter),
     ("generic-inference-failure", generics::inference_failure),
-    ("unrecognized-nullness-annotation-location", misc::annotation_location),
+    ("unrecognized-nullness-annotation-location", annotation_placement::annotation_location),
     ("field-no-init", init::field_no_init),
     ("method-no-init", init::method_no_init),
     ("nonnull-field-read-before-init", init::read_before_init),
@@ -78,9 +79,9 @@ const FINDERS: [(&str, Finder); 29] = [
     ("annotation-value-invalid", contracts::annotation_value_invalid),
     ("postcondition-not-satisfied", contracts::postcondition_not_satisfied),
     ("precondition-not-satisfied", contracts::precondition_not_satisfied),
-    ("nullable-on-wrong-nested-class-level", misc::wrong_nested_level),
-    ("nullable-varargs-unsupported", misc::varargs),
-    ("get-on-empty-optional", misc::get_on_empty_optional),
+    ("nullable-on-wrong-nested-class-level", annotation_placement::wrong_nested_level),
+    ("nullable-varargs-unsupported", annotation_placement::varargs),
+    ("get-on-empty-optional", empty_optional::get_on_empty_optional),
 ];
 
 /// The names of the rules this module implements.

@@ -12,7 +12,7 @@ mod shadowing;
 mod chains;
 mod classes;
 mod collections;
-mod other_files;
+mod project_calls;
 mod coupling;
 mod expressions;
 mod finally_returns;
