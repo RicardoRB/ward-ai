@@ -164,7 +164,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           python3 "$RUNNER_TEMP/plan/scripts/mutants.py" scope --event "$EVENT" --base-ref "$BASE_REF" --before "$BEFORE" \
-            --point "$RUNNER_TEMP/point.json" --out "$RUNNER_TEMP/plan" --base origin/0.14.2
+            --point "$RUNNER_TEMP/point.json" --out "$RUNNER_TEMP/plan" --base 1e2a94ceb
           # The nightly run mutates the release branch, not the branch the schedule checked out.
           if [ "$EVENT" = schedule ]; then
             head=$(jq -r '.head // empty' "$RUNNER_TEMP/plan/scope.json")
