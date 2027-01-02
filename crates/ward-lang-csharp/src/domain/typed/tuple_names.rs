@@ -13,6 +13,13 @@
 use crate::domain::modern::{single_variable, statement};
 use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("explicit-tuple-name", explicit_name),
+    ("deconstructed-variable-declaration", deconstructed),
+];
 
 /// A local tuple: its name, the written element names, the declaration and the statements after it.
 struct Local<'a> {

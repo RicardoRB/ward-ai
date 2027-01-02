@@ -4,6 +4,12 @@
 
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("string-builder-parameter-in-native-call", string_builder_parameter_in_native_call),
+];
 
 #[must_use]
 pub fn string_builder_parameter_in_native_call(root: &SyntaxNode) -> Vec<Span> {

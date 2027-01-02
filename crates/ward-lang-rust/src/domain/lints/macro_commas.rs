@@ -9,7 +9,8 @@ const FORMAT_MACROS: [&str; 12] = [
     "todo", "unimplemented",
 ];
 
-pub(super) fn unnecessary_trailing_comma(root: &SyntaxNode) -> Vec<Found> {
+/// A comma after the last argument of a one-line format macro.
+pub(crate) fn unnecessary_trailing_comma(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

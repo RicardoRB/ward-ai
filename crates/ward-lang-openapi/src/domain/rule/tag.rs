@@ -3,6 +3,18 @@ use super::{OpenApiFinding, fields, findings, javascript};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
 use std::cmp::Ordering;
 use std::collections::HashSet;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("openapi-tags", openapi_tags),
+    ("openapi-tags-alphabetical", alphabetical),
+    ("openapi-tags-uniqueness", uniqueness),
+    ("operation-singular-tag", singular_tag),
+    ("operation-tag-defined", tag_defined),
+    ("operation-tags", operation_tags),
+    ("tag-description", description),
+];
 
 /// The classes of characters, in the order they sort: blanks, other characters, digits, letters.
 const CLASS_BLANK: u8 = 0;

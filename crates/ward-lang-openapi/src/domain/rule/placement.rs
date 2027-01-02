@@ -1,6 +1,15 @@
 //! The rules about where an object may appear: callbacks, webhooks and examples.
 use super::{OpenApiFinding, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-1-callbacks-in-webhook", callbacks_in_webhook),
+    ("oas3-1-servers-in-webhook", servers_in_webhook),
+    ("oas3-callbacks-in-callbacks", callbacks_in_callbacks),
+    ("oas3-examples-value-or-external-value", example_value),
+];
 
 const CALLBACKS: &str = "callbacks";
 const EXAMPLES: &str = "examples";

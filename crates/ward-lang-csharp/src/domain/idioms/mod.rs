@@ -13,16 +13,20 @@ mod patterns;
 mod readonly_field;
 mod top_level;
 
-pub(crate) use async_await::async_method_without_await;
-pub(crate) use auto_property::auto_property_preferred;
-pub(crate) use coalesce::coalesce_null_check_statement;
-pub(crate) use keyword::identifier_matches_keyword;
-pub(crate) use local_function::local_function_instead_of_lambda;
-pub(crate) use native_call::string_builder_parameter_in_native_call;
-pub(crate) use patterns::pattern_matching_over_as_or_is_check;
-pub(crate) use readonly_field::field_could_be_readonly;
-pub(crate) use top_level::top_level_statements_preferred;
+/// The tree scans of the modules here, one table for each.
+pub(super) const SCAN_GROUPS: &[&[(&str, TreeScan)]] = &[
+    async_await::SCANS,
+    auto_property::SCANS,
+    coalesce::SCANS,
+    keyword::SCANS,
+    local_function::SCANS,
+    native_call::SCANS,
+    patterns::SCANS,
+    readonly_field::SCANS,
+    top_level::SCANS,
+];
 
+use crate::domain::syntax::TreeScan;
 use crate::domain::syntax::tokens;
 use ward_analysis_api::domain::ir::SyntaxNode;
 

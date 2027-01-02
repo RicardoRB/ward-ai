@@ -51,7 +51,7 @@ pub use matcher::DeclarativeRuleMatcher;
 pub use partition::languages_read_with;
 pub use modifiers::{ModifierTables, NoModifierTables, parse_modifier_table};
 pub use release::release;
-pub use registry::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, RegistryError};
+pub use registry::{BuiltCheck, CheckFactory, CheckGroup, CheckProvider, CheckRegistry, RegistryError};
 pub use rule_file::RuleFile;
 pub use stages::StageInputs;
 pub use symbols::architecture::{self, CYCLES, INDEPENDENCE, LAYERS};

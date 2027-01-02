@@ -9,6 +9,13 @@ use super::tree::DEFERRED;
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("cancellation-token-not-forwarded", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const DELAY_VALUES: [&str; 2] = ["System.Int32", "System.TimeSpan"];

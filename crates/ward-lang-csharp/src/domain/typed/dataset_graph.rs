@@ -16,6 +16,13 @@ use crate::domain::syntax::{child, children, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("unsafe-dataset-in-deserialized-graph", (KINDS, &[FactKind::Type, FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name", "type_", "class_declaration", "struct_declaration"];
 const DATA_TYPES: [&str; 2] = ["System.Data.DataSet", "System.Data.DataTable"];

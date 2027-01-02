@@ -144,7 +144,7 @@ fn closing(text: &str, fence: &str) -> Option<usize> {
 }
 
 /// A link whose target starts on a line and goes on in the next one.
-pub(super) fn doc_broken_link(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_broken_link(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for lines in runs(root) {
         let prose = prose(&lines);
@@ -160,7 +160,7 @@ pub(super) fn doc_broken_link(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A footnote reference `[^1]` of a doc comment that defines no footnote of that number.
-pub(super) fn doc_suspicious_footnotes(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_suspicious_footnotes(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for lines in runs(root) {
         let defined: BTreeSet<&str> = lines
@@ -182,7 +182,7 @@ pub(super) fn doc_suspicious_footnotes(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A line with a word that names an item, or a bare URL, outside backticks.
-pub(super) fn doc_markdown(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_markdown(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for lines in runs(root) {
         for (index, line) in prose(&lines) {
@@ -276,7 +276,7 @@ fn link_end(line: &str, (start, stop): (usize, usize)) -> Option<usize> {
 }
 
 /// A link whose text is code, written against another code span with no space between.
-pub(super) fn doc_link_code(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_link_code(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for lines in runs(root) {
         for (index, _) in prose(&lines) {

@@ -1,6 +1,14 @@
 //! The OWASP rules about parameters: guessable ids, credentials in URLs and URL parameters.
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api1-2023-no-numeric-ids", no_numeric_ids),
+    ("owasp-api2-2023-no-credentials-in-url", no_credentials_in_url),
+    ("owasp-api7-2023-concerning-url-parameter", concerning_url_parameter),
+];
 
 const PARAMETERS: &str = "parameters";
 const ID_ENDINGS: [&str; 3] = ["_id", "Id", "-id"];

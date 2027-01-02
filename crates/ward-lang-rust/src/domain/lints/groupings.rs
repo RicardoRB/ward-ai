@@ -15,7 +15,8 @@ struct Comparison<'a> {
     right: (String, String),
 }
 
-pub(super) fn suspicious_operation_groupings(root: &SyntaxNode) -> Vec<Found> {
+/// A comparison in a chain that pairs a field with another one than its neighbours pair.
+pub(crate) fn suspicious_operation_groupings(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

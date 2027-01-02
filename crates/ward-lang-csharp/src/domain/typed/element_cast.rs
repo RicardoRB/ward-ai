@@ -7,6 +7,13 @@ use super::library::{FACT_KINDS, call_parts, core, type_of};
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("cast-or-of-type-incompatible", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 /// The C# keyword of each primitive type and its full name.

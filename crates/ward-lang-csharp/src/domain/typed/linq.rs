@@ -8,6 +8,16 @@ use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, member_call
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("linq-call-replaceable-by-property", (KINDS, &[FactKind::Type], property_instead_of_linq)),
+    ("immutable-collection-converted-again", (KINDS, &[FactKind::Type], immutable_converted_again)),
+    ("as-parallel-in-foreach", (KINDS, &[FactKind::Type], as_parallel_in_foreach)),
+    ("dictionary-try-get-value-preferred", (KINDS, &[FactKind::Type], contains_key_then_read)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 /// The collections of `System.Collections.Generic` that have a `Count` property.

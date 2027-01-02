@@ -3,7 +3,8 @@ use super::Found;
 use crate::domain::trees::{child, children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-pub(super) fn multiple_inherent(root: &SyntaxNode) -> Vec<Found> {
+/// An inherent `impl` of a type that an earlier `impl` block of the same scope already names.
+pub(crate) fn multiple_inherent(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

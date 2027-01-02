@@ -11,6 +11,13 @@ use crate::domain::syntax::{child, children, name};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("search-values-not-cached", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = FACT_KINDS;
 const FROM: u32 = 8;

@@ -14,6 +14,13 @@ use crate::domain::modern::{statement, statements_of};
 use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text, tokens};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("primary-constructor-preferred", (&[], &[FactKind::Type], find)),
+];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     if built_lang_major(types) < Some(CSHARP_12) {

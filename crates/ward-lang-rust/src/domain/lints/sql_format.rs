@@ -102,7 +102,8 @@ fn find_let(member: &SyntaxNode) -> Option<&SyntaxNode> {
     }
 }
 
-pub(super) fn sql_string_formatting(root: &SyntaxNode) -> Vec<Found> {
+/// A query method or function that takes SQL text built with `format!` from a value that is not fixed at compile time.
+pub(crate) fn sql_string_formatting(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

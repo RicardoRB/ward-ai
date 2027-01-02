@@ -11,6 +11,13 @@ use super::library::core;
 use crate::domain::syntax::{child, contains, has_token, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("dead-conditional-code", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "object_creation_expression", "parameter", "local_variable_declarator", "identifier"];
 

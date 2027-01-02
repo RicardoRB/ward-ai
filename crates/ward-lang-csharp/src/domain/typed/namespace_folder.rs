@@ -9,6 +9,12 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use super::Own;
+
+/// The rules of this module that build their own check, by name.
+pub(super) const OWN_RULES: &[(&str, Own)] = &[
+    ("namespace-does-not-match-folder", |message| Box::new(NamespaceFolder { message })),
+];
 
 /// The check, reporting `message` at the name of the namespace.
 pub(super) struct NamespaceFolder {

@@ -58,17 +58,43 @@ impl CheckFactory {
     }
 }
 
+/// The checks of one group of a provider: the module that holds them registers them here, by name.
+pub struct CheckGroup {
+    name: &'static str,
+    checks: Vec<(String, CheckFactory)>,
+}
+
+impl CheckGroup {
+    /// The group `name` with the checks its module returns.
+    #[must_use]
+    pub fn new(name: &'static str, checks: impl IntoIterator<Item = (String, CheckFactory)>) -> Self {
+        Self { name, checks: checks.into_iter().collect() }
+    }
+
+    /// The checks of `groups` as one map, for the `checks` of a provider that has groups.
+    #[must_use]
+    pub fn joined(groups: Vec<Self>) -> BTreeMap<String, CheckFactory> {
+        groups.into_iter().flat_map(|group| group.checks).collect()
+    }
+}
+
 /// Contributes the declarative checks of one language module. Each name must be registered by
-/// exactly one provider.
+/// exactly one group of one provider.
 pub trait CheckProvider {
     /// The name of the provider, which a clash names.
     fn name(&self) -> &str;
 
     /// The factories of this provider's checks, by the `check` name of a rule body.
     fn checks(&self) -> BTreeMap<String, CheckFactory>;
+
+    /// The checks by group, which the registry reads. A provider with groups returns each of them,
+    /// so that a clash names it; one without is a single unnamed group.
+    fn groups(&self) -> Vec<CheckGroup> {
+        vec![CheckGroup::new("", self.checks())]
+    }
 }
 
-/// Two providers, or two maps of one provider, registered one check name.
+/// Two groups, of one provider or of two, or two maps of one provider registered one check name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegistryError(String);
 
@@ -96,19 +122,25 @@ impl CheckRegistry {
     /// Joins the checks of `providers`.
     ///
     /// # Errors
-    /// Fails, naming the check and both providers, when two providers register the same name.
+    /// Fails, naming the check and both providers or groups (`provider/group`), when two of them
+    /// register the same name.
     pub fn new(providers: Vec<Box<dyn CheckProvider>>) -> Result<Self, RegistryError> {
         let mut owners: BTreeMap<String, String> = BTreeMap::new();
         let mut factories = BTreeMap::new();
         for provider in &providers {
-            for (name, factory) in provider.checks() {
-                if let Some(previous) = owners.insert(name.clone(), provider.name().to_owned()) {
-                    return Err(RegistryError(format!(
-                        "check '{name}' is registered by both {previous} and {}",
-                        provider.name()
-                    )));
+            for group in provider.groups() {
+                let owner = match group.name {
+                    "" => provider.name().to_owned(),
+                    name => format!("{}/{name}", provider.name()),
+                };
+                for (name, factory) in group.checks {
+                    if let Some(previous) = owners.insert(name.clone(), owner.clone()) {
+                        return Err(RegistryError(format!(
+                            "check '{name}' is registered by both {previous} and {owner}"
+                        )));
+                    }
+                    factories.insert(name, factory);
                 }
-                factories.insert(name, factory);
             }
         }
         log::debug!(

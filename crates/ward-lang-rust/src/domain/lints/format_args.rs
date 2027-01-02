@@ -17,7 +17,8 @@ const MACROS: [(&str, usize); 9] = [
     ("writeln", 1),
 ];
 
-pub(super) fn named_arguments_used_positionally(root: &SyntaxNode) -> Vec<Found> {
+/// A format macro whose named argument is taken by a placeholder without a name.
+pub(crate) fn named_arguments_used_positionally(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

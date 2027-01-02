@@ -8,6 +8,13 @@ use super::tree::{DEFERRED, Member, type_declarations};
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("exception-in-unexpected-member", (KINDS, &[FactKind::Type, FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration", "type_"];
 const NO_EXCEPTION: &[&str] = &[];

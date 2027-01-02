@@ -4,6 +4,22 @@
 use crate::domain::syntax::{child, children, has_token, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("member-access-order", member_access_order),
+    ("static-member-order", static_member_order),
+    ("readonly-field-order", readonly_field_order),
+    ("system-using-first", system_using_after_other),
+    ("using-namespace-alphabetical", using_namespace_order),
+    ("using-alias-alphabetical", using_alias_order),
+    ("using-static-alphabetical", using_static_order),
+    ("alias-using-last", alias_using_before_others),
+    ("static-using-before-namespace", static_using_before_namespace),
+    ("block-header-comment", block_header_comment),
+    ("multiline-trailing-comma", missing_trailing_comma),
+];
 
 /// How open each access is, from the most open.
 const ACCESS_PUBLIC: u8 = 0;

@@ -13,6 +13,14 @@ use crate::domain::syntax::{child, contains, name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("static-local-function", (KINDS, &[FactKind::Members], local_functions)),
+    ("static-anonymous-function", (KINDS, &[FactKind::Members], anonymous_functions)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 

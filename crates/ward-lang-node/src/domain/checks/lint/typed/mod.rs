@@ -18,24 +18,18 @@ mod values;
 mod void_promises;
 mod voids;
 
-pub use assertions::{NonNullableAssertionStyleCheck, UnsafeTypeAssertionCheck};
-pub use booleans::BooleanLiteralCompareCheck;
-pub use conditions::{StrictBooleanCheck, UnnecessaryConditionCheck};
-pub use disposables::UseDisposablesCheck;
-pub use enum_assignment::EnumAssignmentCheck;
-pub use redundant_assertion::UnnecessaryAssertionCheck;
-pub use returns::ReturnAwaitCheck;
-pub use switches::SwitchExhaustivenessCheck;
-pub use voids::{ConfusingVoidCheck, StrictVoidReturnCheck};
-pub use operands::{
-    OperandPolicy, RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, UnsafeAnyCheck,
-    UnsafeSite,
-};
-pub use promises::{AwaitThenableCheck, FloatingPromiseCheck, MisusedPromiseCheck};
-pub use values::{
-    BaseToStringCheck, EnumComparisonCheck, NoArrayDeleteCheck, NoForInArrayCheck,
-    OnlyThrowErrorCheck, UnaryMinusCheck, UnboundMethodCheck,
-};
+pub use assertions::*;
+pub use booleans::*;
+pub use conditions::*;
+pub use disposables::*;
+pub use enum_assignment::*;
+pub use redundant_assertion::*;
+pub use returns::*;
+pub use switches::*;
+pub use voids::*;
+pub use operands::*;
+pub use promises::*;
+pub use values::*;
 
 use crate::domain::checks::TYPED_NODES;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

@@ -13,10 +13,11 @@ use crate::domain::checks::support::{
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_engine::application::rule::{
-    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
+    BodyError, BuiltCheck, CheckFactory, CheckGroup, CheckProvider, CoreCheckProvider, RuleBody,
 };
 
-/// The checks of the Python module; each family adds its map to [`PythonCheckProvider::checks`].
+/// The checks of the Python module. Each family is a group: its module names its checks, and
+/// [`PythonCheckProvider`] only joins the groups.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PythonCheckProvider;
 
@@ -115,14 +116,18 @@ impl CheckProvider for PythonCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        let mut all = BTreeMap::new();
-        all.extend(simple::checks());
-        all.extend(configured::checks());
-        all.extend(fragile::checks());
-        all.extend(scoped::checks());
-        all.extend(flowed::checks());
-        all.extend(weak_digest::checks());
-        all
+        CheckGroup::joined(self.groups())
+    }
+
+    fn groups(&self) -> Vec<CheckGroup> {
+        vec![
+            CheckGroup::new("simple", simple::checks()),
+            CheckGroup::new("configured", configured::checks()),
+            CheckGroup::new("fragile", fragile::checks()),
+            CheckGroup::new("scoped", scoped::checks()),
+            CheckGroup::new("flowed", flowed::checks()),
+            CheckGroup::new("weak_digest", weak_digest::checks()),
+        ]
     }
 }
 

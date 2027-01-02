@@ -11,6 +11,13 @@ use super::tree::{Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("dynamic-interface-castable-implementation", (KINDS, &[FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["interface_declaration"];
 const MARKER: &str = "DynamicInterfaceCastableImplementation";

@@ -14,6 +14,13 @@ use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("span-instead-of-readonly-span", (KINDS, &[FactKind::Type, FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["type_", "class_declaration", "struct_declaration", "record_declaration"];
 const SPAN: &str = "System.Span";

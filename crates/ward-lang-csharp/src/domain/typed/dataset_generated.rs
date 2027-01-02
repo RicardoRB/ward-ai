@@ -8,6 +8,13 @@ use super::library::{is_type, member_calls, type_of};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("dataset-read-xml-in-generated-class", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name"];
 const DATA_TYPES: [&str; 2] = ["System.Data.DataSet", "System.Data.DataTable"];

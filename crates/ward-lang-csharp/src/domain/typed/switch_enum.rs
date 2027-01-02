@@ -8,6 +8,13 @@ use crate::domain::syntax::{child, children, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("switch-missing-enum-cases", (KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["expression", "shift_expression", "type_", "enum_declaration"];
 

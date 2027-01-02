@@ -12,7 +12,8 @@ struct Group {
     explains: bool,
 }
 
-pub(super) fn scan(root: &SyntaxNode) -> Vec<Found> {
+/// An `unsafe` block without a `SAFETY:` comment above it.
+pub(crate) fn scan(root: &SyntaxNode) -> Vec<Found> {
     let groups = groups(root);
     let mut found = Vec::new();
     visit(root, None, &groups, &mut found);
@@ -59,7 +60,7 @@ fn explained(block: usize, statement: Option<usize>, groups: &[Group]) -> bool {
 }
 
 /// Every `SAFETY:` comment right above a statement or item that holds no `unsafe` and stands outside unsafe code.
-pub(super) fn unnecessary_safety_comment(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn unnecessary_safety_comment(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_comments(root, false, &mut found);
     found

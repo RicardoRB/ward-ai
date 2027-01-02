@@ -8,6 +8,18 @@ use crate::domain::modern::{mentions, pairs, single_variable, statement};
 use crate::domain::syntax::{child, children, contains, has_token, is_assignment, sole_descendant, text, tokens};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("modifiers-out-of-order", modifiers_out_of_order),
+    ("throw-expression-preferred", throw_expression_preferred),
+    ("tuple-swap-preferred", tuple_swap_preferred),
+    ("switch-expression-preferred", switch_expression_preferred),
+    ("property-pattern-simplifiable", property_pattern_simplifiable),
+    ("cref-prefix-in-documentation", cref_prefix_in_documentation),
+    ("duplicate-indexed-element-initialization", duplicate_indexed_element_initialization),
+];
 
 /// The statements of a swap through a temporary: save, overwrite, restore.
 const SWAP_STATEMENTS: usize = 3;

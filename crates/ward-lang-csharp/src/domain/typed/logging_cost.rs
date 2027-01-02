@@ -7,6 +7,13 @@ use super::logging::log_calls;
 use crate::domain::syntax::{between, child, contains, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("expensive-logging-argument", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = super::library::FACT_KINDS;
 const CHEAP_CALLS: [&str; 2] = ["nameof", "GetType"];

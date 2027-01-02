@@ -34,7 +34,8 @@ struct Known {
     group: &'static [&'static str],
 }
 
-pub(super) fn similar_names(root: &SyntaxNode) -> Vec<Found> {
+/// A binding whose name is one letter away from the name of another binding of the function.
+pub(crate) fn similar_names(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, false, &mut found);
     found

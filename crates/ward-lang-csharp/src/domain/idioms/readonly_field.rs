@@ -7,6 +7,12 @@ use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, is_assignment, text};
 use crate::domain::typed::{Member, TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("field-could-be-readonly", field_could_be_readonly),
+];
 
 /// Types whose value cannot change through a call on a `readonly` field.
 const PRIMITIVES: [&str; 17] = ["bool", "byte", "sbyte", "short", "ushort", "int", "uint", "long", "ulong", "char", "float", "double", "decimal", "string", "object", "nint", "nuint"];

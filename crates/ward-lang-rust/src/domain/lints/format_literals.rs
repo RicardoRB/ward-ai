@@ -25,7 +25,8 @@ struct Candidate<'a> {
     ancestors: Vec<&'a SyntaxNode>,
 }
 
-pub(super) fn literal_string_with_formatting_args(root: &SyntaxNode) -> Vec<Found> {
+/// A string outside a macro that names values in scope in braces.
+pub(crate) fn literal_string_with_formatting_args(root: &SyntaxNode) -> Vec<Found> {
     let mut candidates = Vec::new();
     collect(root, &mut Vec::new(), &mut candidates);
     let scopes = OnceCell::new();

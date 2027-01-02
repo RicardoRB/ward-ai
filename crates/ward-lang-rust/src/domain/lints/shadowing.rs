@@ -8,7 +8,8 @@ use super::Found;
 use crate::domain::trees::{child, children, leaves, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-pub(super) fn shadow_unrelated(root: &SyntaxNode) -> Vec<Found> {
+/// A binding that takes the name of another binding in scope and does not read it.
+pub(crate) fn shadow_unrelated(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

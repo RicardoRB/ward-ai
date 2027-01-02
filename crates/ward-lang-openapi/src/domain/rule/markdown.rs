@@ -1,6 +1,13 @@
 //! The rules that forbid script-like content in the descriptions and titles of a document.
 use super::{OpenApiFinding, findings};
 use crate::domain::document::{Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("no-eval-in-markdown", no_eval),
+    ("no-script-tags-in-markdown", no_script_tags),
+];
 
 const KEYS: [&str; 2] = ["description", "title"];
 

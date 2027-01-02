@@ -5,6 +5,12 @@
 use crate::domain::syntax::{child, children, name_text, text};
 use crate::domain::typed::{Member, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("identifier-matches-keyword", identifier_matches_keyword),
+];
 
 /// The reserved words of Visual Basic, in lower case.
 const RESERVED: &[&str] = &[

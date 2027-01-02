@@ -21,19 +21,23 @@ struct Section {
     needed: fn(&SyntaxNode) -> Option<Found>,
 }
 
-pub(super) fn missing_safety_doc(root: &SyntaxNode) -> Vec<Found> {
+/// A public unsafe function whose docs lack a `# Safety` section.
+pub(crate) fn missing_safety_doc(root: &SyntaxNode) -> Vec<Found> {
     sections(root, &Section { heading: "safety", needed: |f| unsafe_function(f).then(|| Found::sure(f.span)) })
 }
 
-pub(super) fn missing_errors_doc(root: &SyntaxNode) -> Vec<Found> {
+/// A public function that returns a `Result` and whose docs lack an `# Errors` section.
+pub(crate) fn missing_errors_doc(root: &SyntaxNode) -> Vec<Found> {
     sections(root, &Section { heading: "errors", needed: |f| returns_result(f).then(|| Found::sure(f.span)) })
 }
 
-pub(super) fn missing_panics_doc(root: &SyntaxNode) -> Vec<Found> {
+/// A public function that can panic and whose docs lack a `# Panics` section.
+pub(crate) fn missing_panics_doc(root: &SyntaxNode) -> Vec<Found> {
     sections(root, &Section { heading: "panics", needed: |f| panics(f).then(|| Found::unsure(f.span)) })
 }
 
-pub(super) fn unnecessary_safety_doc(root: &SyntaxNode) -> Vec<Found> {
+/// A `# Safety` section on a public function that is not unsafe.
+pub(crate) fn unnecessary_safety_doc(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for (function, docs) in public_functions(root) {
         if !unsafe_function(function) && has_heading(&docs, "safety") {
@@ -43,7 +47,8 @@ pub(super) fn unnecessary_safety_doc(root: &SyntaxNode) -> Vec<Found> {
     found
 }
 
-pub(super) fn empty_line_after_doc_comments(root: &SyntaxNode) -> Vec<Found> {
+/// A doc comment separated from its item by an empty line.
+pub(crate) fn empty_line_after_doc_comments(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for pair in siblings.windows(2) {
@@ -57,7 +62,8 @@ pub(super) fn empty_line_after_doc_comments(root: &SyntaxNode) -> Vec<Found> {
     found
 }
 
-pub(super) fn empty_line_after_outer_attr(root: &SyntaxNode) -> Vec<Found> {
+/// An outer attribute separated from its item by an empty line.
+pub(crate) fn empty_line_after_outer_attr(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for pair in siblings.windows(2) {
@@ -70,7 +76,8 @@ pub(super) fn empty_line_after_outer_attr(root: &SyntaxNode) -> Vec<Found> {
     found
 }
 
-pub(super) fn empty_docs(root: &SyntaxNode) -> Vec<Found> {
+/// A run of doc comment lines that holds no text.
+pub(crate) fn empty_docs(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for run in doc_runs(siblings) {
@@ -215,7 +222,7 @@ pub(super) fn doc_runs<'a>(siblings: &[&'a SyntaxNode]) -> Vec<Vec<&'a SyntaxNod
 const LONGEST_FIRST_PARAGRAPH: usize = 200;
 
 /// Doc comments whose first paragraph is long and followed by more paragraphs, so the summary is not a short line.
-pub(super) fn too_long_first_doc_paragraph(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn too_long_first_doc_paragraph(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for run in doc_runs(siblings).iter().filter(|run| is_doc(run[0])) {
@@ -261,7 +268,7 @@ fn paragraphs(lines: &[String]) -> Vec<String> {
 }
 
 /// Doc comments with a paragraph of plain text whose last character is not a sentence end.
-pub(super) fn doc_paragraphs_missing_punctuation(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn doc_paragraphs_missing_punctuation(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_siblings(root, &mut |siblings| {
         for run in doc_runs(siblings).iter().filter(|run| is_doc(run[0])) {

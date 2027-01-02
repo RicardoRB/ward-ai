@@ -14,6 +14,13 @@ use crate::domain::syntax::{child, children, is_assignment, name_text, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("encryptor-iv-mismatch", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "argument_value"];
 /// The algorithms whose `CreateEncryptor` the rule reads, by the type of the receiver. The call is

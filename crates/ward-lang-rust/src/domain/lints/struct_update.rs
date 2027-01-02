@@ -9,7 +9,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A struct literal `Name { a: 1, b: 2, ..base }` that names every field of the struct of the file, so the base
 /// supplies nothing.
-pub(super) fn needless_update(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn needless_update(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "structExprStruct")
         .into_iter()
@@ -29,7 +29,7 @@ pub(super) fn needless_update(root: &SyntaxNode) -> Vec<Found> {
 
 /// A hand-written `Debug` impl of a struct of the file whose `fmt` builds a `debug_struct`, never calls
 /// `finish_non_exhaustive`, and names fewer fields than the struct has.
-pub(super) fn missing_fields_in_debug(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn missing_fields_in_debug(root: &SyntaxNode) -> Vec<Found> {
     let defs = definitions(root);
     all(root, "traitImpl")
         .into_iter()

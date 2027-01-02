@@ -2,6 +2,7 @@
 
 mod rule_files;
 mod check_provider;
+mod checks;
 mod frontend;
 
 pub use check_provider::{AndroidCheckProvider, android_providers};

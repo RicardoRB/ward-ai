@@ -1,6 +1,17 @@
 //! The OWASP rules about the limits of arrays, strings and integers.
 use super::{OpenApiFinding, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api4-2023-array-limit", array_limit),
+    ("owasp-api4-2023-integer-format", integer_format),
+    ("owasp-api4-2023-integer-limit", integer_limit),
+    ("owasp-api4-2023-integer-limit-legacy", integer_limit_legacy),
+    ("owasp-api4-2023-string-limit", string_limit),
+    ("owasp-api4-2023-string-restricted", string_restricted),
+];
 
 /// `owasp-api4-2023-array-limit`: an array schema has `maxItems`.
 pub(super) fn array_limit(document: &OpenApiDocument) -> Vec<OpenApiFinding> {

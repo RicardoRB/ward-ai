@@ -2,6 +2,9 @@
 
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
+/// A scan that reads the tree alone.
+pub(super) type TreeScan = fn(&SyntaxNode) -> Vec<Span>;
+
 /// The children of an assignment expression: a target, an assignment operator and a value.
 pub const ASSIGNMENT_PARTS: usize = 3;
 

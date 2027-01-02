@@ -9,6 +9,17 @@ use super::library::{FACT_KINDS, MemberCall, core, interpolation_with_holes, is_
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("logger-message-delegate-preferred", (KINDS, &[FactKind::Type], delegate_preferred)),
+    ("logging-template-not-static", (KINDS, &[FactKind::Type], template_not_static)),
+    ("logging-placeholder-name-pascal-case", (KINDS, &[FactKind::Type], placeholder_not_pascal_case)),
+    ("logging-template-malformed", (KINDS, &[FactKind::Type], template_malformed)),
+    ("format-argument-count-mismatch", (KINDS, &[FactKind::Type], argument_count)),
+];
 
 /// How many leading arguments of a log call are searched for the template: a level, an event id, an exception or the template.
 const TEMPLATE_SEARCH_LIMIT: usize = 3;

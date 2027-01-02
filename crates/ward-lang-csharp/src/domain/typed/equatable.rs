@@ -6,6 +6,13 @@ use super::tree::{TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, name_text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("equatable-and-equals-mismatch", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], find)),
+];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();

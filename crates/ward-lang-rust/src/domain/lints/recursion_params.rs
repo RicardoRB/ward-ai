@@ -14,7 +14,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const PLAIN_ATTRIBUTES: [&str; 10] =
     ["inline", "must_use", "cfg", "allow", "warn", "deny", "expect", "doc", "track_caller", "deprecated"];
 
-pub(super) fn only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
+/// A parameter that a function uses only in its own recursive calls.
+pub(crate) fn only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, Impls::Everywhere, &Holder::Nothing, true, &mut |function, holder, plain| {
         found.extend(unused_parameters(function, holder, plain));
@@ -22,7 +23,8 @@ pub(super) fn only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     found
 }
 
-pub(super) fn self_only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
+/// A `self` that a method uses only in its own recursive calls.
+pub(crate) fn self_only_used_in_recursion(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, Impls::Inherent, &Holder::Nothing, true, &mut |function, holder, plain| {
         found.extend(unused_self(function, holder, plain));

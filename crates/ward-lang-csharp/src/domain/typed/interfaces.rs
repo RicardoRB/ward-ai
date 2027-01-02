@@ -7,6 +7,14 @@ use super::tree::{TypeDecl, has_ancestor, type_declarations};
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("comparable-operators-missing", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], comparable_operators_missing)),
+    ("non-generic-collection-type", (&["class_declaration", "struct_declaration"], &[FactKind::Members], non_generic_collection)),
+];
 
 const ORDERING: [&str; 4] = ["<", ">", "<=", ">="];
 

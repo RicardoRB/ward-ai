@@ -13,7 +13,7 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The checks of this module, by name.
-pub fn checks() -> BTreeMap<String, CheckFactory> {
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([(
         "rust-too-many-methods".to_owned(),
         CheckFactory::new(|body: &RuleBody| {

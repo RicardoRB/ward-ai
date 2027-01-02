@@ -1,6 +1,18 @@
 //! The OWASP rules about responses: rate limits, error responses and CORS.
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument, View};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api4-2023-rate-limit", rate_limit),
+    ("owasp-api4-2023-rate-limit-responses-429", too_many_requests),
+    ("owasp-api4-2023-rate-limit-retry-after", retry_after),
+    ("owasp-api8-2023-define-cors-origin", cors_origin),
+    ("owasp-api8-2023-define-error-responses-401", unauthorized),
+    ("owasp-api8-2023-define-error-responses-500", server_error),
+    ("owasp-api8-2023-define-error-validation", error_validation),
+];
 
 const RESPONSES: &str = "responses";
 const HEADERS: &str = "headers";

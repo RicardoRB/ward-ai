@@ -4,6 +4,12 @@ use crate::domain::document::{DocNode, OpenApiDocument};
 use crate::domain::schema::{
     BundledSchemas, Dialect, DocumentSchemaMessages, JsonSchemaValidator, Pointers,
 };
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-schema", oas3_schema),
+];
 
 /// Validates the entry file against the bundled schema of its OpenAPI version.
 pub(super) fn oas3_schema(document: &OpenApiDocument) -> Vec<OpenApiFinding> {

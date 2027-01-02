@@ -6,6 +6,12 @@
 use super::tree::{TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("serialization-attribute-missing", serializable_interface_without_attribute),
+];
 
 const KINDS: &[&str] = &["class_declaration", "struct_declaration"];
 

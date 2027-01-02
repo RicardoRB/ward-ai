@@ -8,6 +8,14 @@ use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, member_call
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("string-builder-typed-overload", (KINDS, &[FactKind::Type], builder_typed_overload)),
+    ("span-based-string-concat", (KINDS, &[FactKind::Type], span_concat)),
+];
 
 /// The most operands of a concatenation that a call to `Concat` can replace.
 const MAX_CONCAT_OPERANDS: usize = 4;

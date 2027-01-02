@@ -11,6 +11,13 @@ use super::scope_values::{assigned_values, scopes, walk};
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("archive-entry-path-traversal", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name", "argument_value", "type_"];
 const ENTRY: &str = "System.IO.Compression.ZipArchiveEntry";

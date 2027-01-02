@@ -1,6 +1,15 @@
 //! The OWASP rules about objects that accept properties their schema does not name.
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Kind, OpenApiDocument};
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("owasp-api3-2023-constrained-additional-properties", constrained_additional_properties),
+    ("owasp-api3-2023-constrained-unevaluated-properties", constrained_unevaluated_properties),
+    ("owasp-api3-2023-no-additional-properties", no_additional_properties),
+    ("owasp-api3-2023-no-unevaluated-properties", no_unevaluated_properties),
+];
 
 const ADDITIONAL: &str = "additionalProperties";
 const UNEVALUATED: &str = "unevaluatedProperties";

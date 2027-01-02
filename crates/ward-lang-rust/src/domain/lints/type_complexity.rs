@@ -11,7 +11,8 @@ const BARE_FUNCTION_WEIGHT: u64 = 50;
 /// The score above which a type is too complex to write in place.
 const LIMIT: u64 = 250;
 
-pub(super) fn type_complexity(root: &SyntaxNode) -> Vec<Found> {
+/// A type written out in a signature, field or binding that a `type` alias would name.
+pub(crate) fn type_complexity(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, false, &mut found);
     found

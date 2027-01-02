@@ -9,6 +9,13 @@ use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("method-should-be-property", (&["class_declaration", "struct_declaration"], &[FactKind::Members], find)),
+];
 
 const LANGUAGE_METHODS: [&str; 6] = ["GetHashCode", "GetEnumerator", "GetAsyncEnumerator", "GetAwaiter", "GetType", "GetObjectData"];
 

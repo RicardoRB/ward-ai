@@ -35,10 +35,11 @@ mod typed_declared;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_engine::application::rule::{
-    CheckFactory, CheckProvider, CoreCheckProvider, SpecSource, TaintCheckProvider,
+    CheckFactory, CheckGroup, CheckProvider, CoreCheckProvider, SpecSource, TaintCheckProvider,
 };
 
-/// The checks of the JVM module; each family adds its map to [`JvmCheckProvider::checks`].
+/// The checks of the JVM module. Each family is a group: its module names its checks, and
+/// [`JvmCheckProvider`] only joins the groups.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct JvmCheckProvider;
 
@@ -48,36 +49,41 @@ impl CheckProvider for JvmCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        let mut all = BTreeMap::new();
-        all.extend(typed::checks());
-        all.extend(companions::checks());
-        all.extend(flowed::checks());
-        all.extend(kotlin::checks());
-        all.extend(declared_state::checks());
-        all.extend(nullness::checks());
-        all.extend(serial_types::checks());
-        all.extend(singles::checks());
-        all.extend(modules::checks());
-        all.extend(leftovers::checks());
-        all.extend(javadoc_tags::checks());
-        all.extend(declaration_rules::checks());
-        all.extend(contracts::checks());
-        all.extend(member_rules::checks());
-        all.extend(targets::checks());
-        all.extend(compat::checks());
-        all.extend(configured::checks());
-        all.extend(configured_text::checks());
-        all.extend(numeric::checks());
-        all.extend(api::checks());
-        all.extend(misc::checks());
-        all.extend(style::checks());
-        all.extend(symbols::checks());
-        all.extend(bugs::checks());
-        all.extend(bugs_declared::checks());
-        all.extend(modifiers::checks());
-        all.extend(source_style::checks());
-        all.extend(modern_java::checks());
-        all
+        CheckGroup::joined(self.groups())
+    }
+
+    fn groups(&self) -> Vec<CheckGroup> {
+        let mut groups = vec![
+            CheckGroup::new("typed", typed::checks()),
+            CheckGroup::new("companions", companions::checks()),
+            CheckGroup::new("flowed", flowed::checks()),
+            CheckGroup::new("declared_state", declared_state::checks()),
+            CheckGroup::new("nullness", nullness::checks()),
+            CheckGroup::new("serial_types", serial_types::checks()),
+            CheckGroup::new("singles", singles::checks()),
+            CheckGroup::new("modules", modules::checks()),
+            CheckGroup::new("leftovers", leftovers::checks()),
+            CheckGroup::new("javadoc_tags", javadoc_tags::checks()),
+            CheckGroup::new("declaration_rules", declaration_rules::checks()),
+            CheckGroup::new("contracts", contracts::checks()),
+            CheckGroup::new("member_rules", member_rules::checks()),
+            CheckGroup::new("targets", targets::checks()),
+            CheckGroup::new("compat", compat::checks()),
+            CheckGroup::new("configured", configured::checks()),
+            CheckGroup::new("configured_text", configured_text::checks()),
+            CheckGroup::new("numeric", numeric::checks()),
+            CheckGroup::new("api", api::checks()),
+            CheckGroup::new("misc", misc::checks()),
+            CheckGroup::new("style", style::checks()),
+            CheckGroup::new("symbols", symbols::checks()),
+            CheckGroup::new("bugs", bugs::checks()),
+            CheckGroup::new("bugs_declared", bugs_declared::checks()),
+            CheckGroup::new("modifiers", modifiers::checks()),
+            CheckGroup::new("source_style", source_style::checks()),
+            CheckGroup::new("modern_java", modern_java::checks()),
+        ];
+        groups.extend(kotlin::groups());
+        groups
     }
 }
 

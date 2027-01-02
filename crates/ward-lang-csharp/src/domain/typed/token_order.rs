@@ -7,6 +7,12 @@
 
 use crate::domain::syntax::{child, children, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("cancellation-token-not-last", cancellation_token_not_last),
+];
 
 const TOKEN_TYPES: [&str; 2] = ["CancellationToken", "System.Threading.CancellationToken"];
 

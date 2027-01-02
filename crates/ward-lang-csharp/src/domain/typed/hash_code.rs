@@ -9,6 +9,13 @@ use super::tree::type_declarations;
 use crate::domain::syntax::{child, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("hash-code-combine-preferred", (KINDS, &[FactKind::Type], find)),
+];
 
 /// How many values `HashCode.Combine` takes.
 const MIN_COMBINED: usize = 2;

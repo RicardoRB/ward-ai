@@ -3,11 +3,8 @@
 mod comments;
 mod declarations;
 
-pub use comments::{ConsecutiveCommentsCheck, KdocPlacementCheck, SingleLineBlockCommentCheck};
-pub use declarations::{
-    BackingPropertyNamingCheck, EmptyFileCheck, FilenameCheck, FunctionExpressionBodyCheck,
-    StringTemplateCheck, TrailingLambdaParenthesesCheck, UnitReturnCheck,
-};
+pub use comments::*;
+pub use declarations::*;
 
 use ward_analysis_api::domain::ir::SyntaxNode;
 

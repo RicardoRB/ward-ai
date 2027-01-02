@@ -14,6 +14,12 @@ use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{FactKind, TypeKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use super::Own;
+
+/// The rules of this module that build their own check, by name.
+pub(super) const OWN_RULES: &[(&str, Own)] = &[
+    ("public-argument-not-validated", |message| Box::new(ArgumentNull { message })),
+];
 
 const KINDS: &[&str] = &["type_", "parameter"];
 

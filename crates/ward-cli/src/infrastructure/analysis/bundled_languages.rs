@@ -270,6 +270,24 @@ mod tests {
     }
 
     #[test]
+    fn every_check_that_a_bundled_rule_names_is_registered() {
+        use ward_analysis_engine::domain::rule::RuleMatcher;
+        let mut errors = Vec::new();
+        let tables = modifiers(&mut errors);
+        let registry = CheckRegistry::new(providers()).expect("registry");
+        let matcher = NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables))));
+        // The secret rules are run by the `secrets` gate, which this matcher is not.
+        let broken: Vec<String> = bundled_toolkit()
+            .catalog
+            .iter()
+            .filter(|rule| !rule.id().starts_with("ward:secrets/"))
+            .filter_map(|rule| matcher.compile(rule).err().map(|error| format!("{}: {error}", rule.id())))
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}");
+        assert!(broken.is_empty(), "rules whose check no group registers or cannot build: {broken:#?}");
+    }
+
+    #[test]
     fn a_bundled_rule_that_reads_facts_has_the_types_capability() {
         use ward_analysis_engine::domain::rule::{CompiledRule, RuleMatcher};
         let toolkit = bundled_toolkit();

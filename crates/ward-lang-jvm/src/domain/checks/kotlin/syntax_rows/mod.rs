@@ -31,28 +31,23 @@ mod tables;
 mod variables;
 mod visibility;
 
-pub use annotations::{annotation_location, annotation_on_same_line};
-pub use arrays::array_trailing_comma;
-pub use chains::{cascading_call_wrapping, max_chained_calls_on_same_line, replace_safe_call_chain_with_run};
-pub use collections::{could_be_sequence, dont_downcast_collection_types, explicit_element_access, named_arguments};
-pub use coupling::{class_data_abstraction_coupling, class_fan_out_complexity, coupling_between_objects, n_path_complexity};
-pub use finally_returns::return_from_finally;
-pub use forbidden::{forbidden_annotation, forbidden_method_call};
-pub use suspensions::suspend_fun_swallowed_cancellation;
-pub use properties::{property_used_before_declaration, unnecessary_inner_class};
-pub use public_modifier::redundant_public;
-pub use classes::{class_ordering, complex_interface, method_overloading, use_data_class};
-pub use imports::{custom_import_order, import_order, unnecessary_fully_qualified_type};
-pub use lambdas::{braces_on_when_statements, multiline_lambda_it_parameter, unnecessary_braces_around_trailing_lambda};
-pub use expressions::{
-    collapsible_if, nested_for_depth, nested_if_depth, nested_try_depth, simplify_boolean_expression,
-    simplify_boolean_return, string_literal_equality,
-};
-pub use layout::{need_braces, trailing_comment};
-pub use members::{
-    covariant_equals, equals_hash_code, mutable_exception, no_clone, protected_member_in_final_class,
-};
-pub use names::{abbreviation_as_word_in_name, modifier_order, parameter_name, redundant_import};
+pub use annotations::*;
+pub use arrays::*;
+pub use chains::*;
+pub use collections::*;
+pub use coupling::*;
+pub use finally_returns::*;
+pub use forbidden::*;
+pub use suspensions::*;
+pub use properties::*;
+pub use public_modifier::*;
+pub use classes::*;
+pub use imports::*;
+pub use lambdas::*;
+pub use expressions::*;
+pub use layout::*;
+pub use members::*;
+pub use names::*;
 
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

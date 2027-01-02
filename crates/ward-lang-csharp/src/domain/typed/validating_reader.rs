@@ -7,6 +7,13 @@ use super::library::{is_type, type_of};
 use crate::domain::syntax::{child, children};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("xml-validating-reader-without-xml-reader", (KINDS, &[FactKind::Type], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["object_creation_expression", "argument_value"];
 

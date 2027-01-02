@@ -5,6 +5,12 @@
 use crate::domain::syntax::{child, text};
 use crate::domain::typed::DEFERRED;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("async-method-without-await", async_method_without_await),
+];
 
 #[must_use]
 pub fn async_method_without_await(root: &SyntaxNode) -> Vec<Span> {

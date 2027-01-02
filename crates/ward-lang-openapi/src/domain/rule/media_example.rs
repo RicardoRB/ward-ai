@@ -3,6 +3,12 @@ use super::example_checks::{self, ExampleChecks};
 use super::{OpenApiFinding, fields, findings, nodes};
 use crate::domain::document::{DocNode, Entry, Kind, OpenApiDocument};
 use crate::domain::schema::Relax;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("oas3-valid-media-example", valid_media_example),
+];
 
 const EXAMPLE: &str = "example";
 const EXAMPLES: &str = "examples";

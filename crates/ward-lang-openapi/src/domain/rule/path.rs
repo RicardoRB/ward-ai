@@ -1,6 +1,14 @@
 //! The rules about the keys of `paths`.
 use super::{OpenApiFinding, findings};
 use crate::domain::document::OpenApiDocument;
+use super::Row;
+
+/// The rules of this module, by name.
+pub(super) const RULES: &[Row] = &[
+    ("path-declarations-must-exist", declarations_must_exist),
+    ("path-keys-no-trailing-slash", no_trailing_slash),
+    ("path-not-include-query", no_query),
+];
 
 /// `path-declarations-must-exist`: no path has an empty `{}` parameter.
 pub(super) fn declarations_must_exist(document: &OpenApiDocument) -> Vec<OpenApiFinding> {

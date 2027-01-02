@@ -10,6 +10,14 @@ use super::scope_values::{assigned_values, scopes, value_of, walk};
 use crate::domain::syntax::{is_assignment, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("account-shared-access-signature", (KINDS, &[FactKind::Type], account_signature)),
+    ("shared-access-signature-without-policy", (KINDS, &[FactKind::Type, FactKind::Call], without_policy)),
+];
 
 pub(super) const KINDS: &[&str] = &["primary_expression", "simple_name", "object_creation_expression"];
 const ACCOUNT_BUILDER: &str = "Azure.Storage.Sas.AccountSasBuilder";

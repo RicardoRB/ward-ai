@@ -8,19 +8,18 @@ mod syntax_rows;
 mod text;
 mod tree;
 
-use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::CheckFactory;
+use ward_analysis_engine::application::rule::CheckGroup;
 
-/// Every Kotlin check, by name.
-pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    let mut all = BTreeMap::new();
-    all.extend(bugs::checks());
-    all.extend(declarations::checks());
-    all.extend(linter::checks());
-    all.extend(scope::checks());
-    all.extend(style::checks());
-    all.extend(syntax_rows::checks());
-    all.extend(text::checks());
-    all.extend(tree::checks());
-    all
+/// The groups of the Kotlin checks.
+pub(crate) fn groups() -> Vec<CheckGroup> {
+    vec![
+        CheckGroup::new("kotlin/bugs", bugs::checks()),
+        CheckGroup::new("kotlin/declarations", declarations::checks()),
+        CheckGroup::new("kotlin/linter", linter::checks()),
+        CheckGroup::new("kotlin/scope", scope::checks()),
+        CheckGroup::new("kotlin/style", style::checks()),
+        CheckGroup::new("kotlin/syntax_rows", syntax_rows::checks()),
+        CheckGroup::new("kotlin/text", text::checks()),
+        CheckGroup::new("kotlin/tree", tree::checks()),
+    ]
 }

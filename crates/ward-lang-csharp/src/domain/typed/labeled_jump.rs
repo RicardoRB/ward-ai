@@ -10,6 +10,13 @@ use crate::domain::modern::statement;
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("labeled-jump-statement", (KINDS, &[FactKind::Members], find)),
+];
 
 pub(super) const KINDS: &[&str] = &["iteration_statement"];
 

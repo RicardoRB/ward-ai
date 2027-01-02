@@ -9,6 +9,13 @@ use super::library::{FACT_KINDS, MemberCall, call_of, core, is_type, member_call
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("string-comparison-kind", (KINDS, &[FactKind::Type, FactKind::Call], find)),
+];
 
 /// The fewest arguments of a static `string.Compare` with a comparison: two strings and the comparison.
 const STATIC_COMPARE_ARGS: usize = 3;

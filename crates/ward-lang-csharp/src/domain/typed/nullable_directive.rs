@@ -10,6 +10,13 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+use super::Own;
+
+/// The rules of this module that build their own check, by name.
+pub(super) const OWN_RULES: &[(&str, Own)] = &[
+    ("redundant-nullable-directive", |message| Box::new(NullableDirective { message, unnecessary: false })),
+    ("unnecessary-nullable-directive", |message| Box::new(NullableDirective { message, unnecessary: true })),
+];
 
 /// The check, reporting `message` at the `#` of each redundant directive, or with `unnecessary`
 /// of each directive that changes nothing that follows it and is not redundant.

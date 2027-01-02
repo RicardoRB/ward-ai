@@ -9,6 +9,13 @@ use super::tree::{Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("stream-memory-overload-missing", (KINDS, &[FactKind::Type, FactKind::Members], find)),
+];
 
 /// The arguments of a stream call with an array: the array, the offset and the count, and one more.
 const MIN_ARRAY_CALL_ARGS: usize = 3;

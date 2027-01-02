@@ -6,6 +6,12 @@ use crate::domain::syntax::tokens;
 use crate::domain::modern::{single_variable, statement};
 use crate::domain::syntax::{child, is_assignment, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("local-function-instead-of-lambda", local_function_instead_of_lambda),
+];
 
 #[must_use]
 pub fn local_function_instead_of_lambda(root: &SyntaxNode) -> Vec<Span> {

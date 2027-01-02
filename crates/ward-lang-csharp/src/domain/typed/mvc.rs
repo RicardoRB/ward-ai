@@ -10,6 +10,14 @@ use crate::domain::syntax::attribute_names;
 use super::tree::{TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("action-missing-antiforgery", (KINDS, &[FactKind::Members], missing_antiforgery)),
+    ("action-missing-http-verb", (KINDS, &[FactKind::Members], missing_verb)),
+];
 
 pub(super) const KINDS: &[&str] = &["class_declaration"];
 const CONTROLLERS: [&str; 2] = ["Microsoft.AspNetCore.Mvc.Controller", "System.Web.Mvc.Controller"];

@@ -8,6 +8,13 @@ use super::tree::class_and_struct_declarations;
 use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FieldRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("serialized-type-with-pointer-field", (super::serialized::KINDS, &[FactKind::Members], find)),
+];
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();

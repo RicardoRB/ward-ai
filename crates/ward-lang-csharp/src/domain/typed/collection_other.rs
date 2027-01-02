@@ -12,6 +12,13 @@ use super::project::{CSHARP_12, lang_major};
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("collection-expression-other", (KINDS, &[FactKind::Type], find)),
+];
 
 /// The children of `new T()`: `new`, the type, and the empty argument list.
 const EMPTY_CREATION_PARTS: usize = 4;

@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 const LABEL: &str = "LIFETIME_OR_LABEL";
 
 /// Every `loopLabel` whose loop or block holds no leaf that spells the label again.
-pub(super) fn unused(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn unused(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &mut found);
     found

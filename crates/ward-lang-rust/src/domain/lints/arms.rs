@@ -15,7 +15,7 @@ struct Arm {
 }
 
 /// Every arm without a guard whose body is the body of an earlier arm without a guard; the arm that would stay is not reported.
-pub(super) fn match_same_arms(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn match_same_arms(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit(root, &Variants::of(root), &mut found);
     found
@@ -105,7 +105,7 @@ struct Covered {
 }
 
 /// Every arm without a guard that covers a value which an earlier arm of literals or ranges already covers.
-pub(super) fn match_overlapping_arm(root: &SyntaxNode) -> Vec<Found> {
+pub(crate) fn match_overlapping_arm(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     visit_overlaps(root, &mut found);
     found

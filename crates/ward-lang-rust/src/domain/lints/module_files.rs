@@ -19,13 +19,13 @@ fn file_name(path: &str) -> &str {
 }
 
 /// A `mod.rs`, outside the integration tests where the file is the usual way to share code between tests.
-pub(super) fn mod_module_files(root: &SyntaxNode, path: &str) -> Vec<Found> {
+pub(crate) fn mod_module_files(root: &SyntaxNode, path: &str) -> Vec<Found> {
     let in_tests = path.split('/').take_while(|part| *part != "src").any(|part| part == "tests");
     if file_name(path) == "mod.rs" && !in_tests { vec![Found::sure(root.span)] } else { Vec::new() }
 }
 
 /// A module file that is not a `mod.rs` and declares a module that lives in a file of its own.
-pub(super) fn self_named_module_files(root: &SyntaxNode, path: &str) -> Vec<Found> {
+pub(crate) fn self_named_module_files(root: &SyntaxNode, path: &str) -> Vec<Found> {
     if file_name(path) == "mod.rs" || is_crate_root(path) || !declares_outside_modules(root) {
         return Vec::new();
     }
@@ -59,7 +59,7 @@ fn is_path_attribute(attribute: &SyntaxNode) -> bool {
 }
 
 /// A definition at the top of a `mod.rs`, where the declarations of the submodules belong.
-pub(super) fn definition_in_module_root(root: &SyntaxNode, path: &str) -> Vec<Found> {
+pub(crate) fn definition_in_module_root(root: &SyntaxNode, path: &str) -> Vec<Found> {
     if file_name(path) != "mod.rs" {
         return Vec::new();
     }

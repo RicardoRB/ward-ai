@@ -4,6 +4,13 @@
 
 use crate::domain::syntax::{child, children, has_token, is_assignment, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("object-initializer", object_initializer),
+    ("inline-out-variable", inline_out_variable),
+];
 
 /// Every pair of neighbouring children, at any depth under `node`, without their statement wrappers.
 pub(crate) fn pairs<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, &'a SyntaxNode)>) {

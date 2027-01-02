@@ -16,6 +16,13 @@ use super::tree::{Member, TypeDecl, type_declarations};
 use crate::domain::syntax::{child, children, name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use crate::domain::syntax::TreeScan;
+
+/// The scans of this module, by rule name.
+pub(super) const SCANS: &[(&str, TreeScan)] = &[
+    ("excessive-class-coupling", excessive_coupling),
+    ("unmaintainable-code", unmaintainable),
+];
 
 /// The terms of the maintainability index: its base and the weights of the Halstead volume, the cyclomatic
 /// complexity and the number of lines.

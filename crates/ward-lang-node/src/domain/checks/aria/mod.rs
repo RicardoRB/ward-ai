@@ -15,28 +15,11 @@ pub mod roles;
 mod subtags;
 pub mod table;
 
-pub use attributes::{
-    DuplicatePropsCheck, ElementSpec, HandlerPair, JsxAttributeValueCheck, JsxEmptyElementCheck,
-    JsxHandlerPairCheck, JsxRequiredAttributeCheck, MediaCaptionCheck, ValueRule,
-    VoidElementChildrenCheck,
-};
-pub use controls::{AutofocusCheck, BlankTargetCheck, ValidAutocompleteCheck};
-pub use forward_ref::ForwardRefCheck;
-pub use fragments::UselessFragmentsCheck;
-pub use interactions::{
-    AriaHiddenOnFocusableCheck, InteractiveToNoninteractiveRoleCheck, NoRedundantRolesCheck,
-    NoninteractiveElementInteractionsCheck, NoninteractiveTabindexCheck,
-    NoninteractiveToInteractiveRoleCheck, SemanticElementCheck, StaticElementInteractionsCheck,
-    SvgTitleCheck, UseFocusableInteractiveCheck,
-};
-pub use markup::{
-    AmbiguousAnchorTextCheck, GoogleFontDisplayCheck, HeaderScopeCheck, LabelWithoutControlCheck,
-    MisplacedListElementCheck, RedundantAltCheck, SuspiciousSemicolonCheck,
-    UnsafeIframeSandboxCheck, ValidLangCheck,
-};
-pub use roles::{
-    ActivedescendantTabindexCheck, AriaPropsCheck, AriaPropsForRoleCheck,
-    AriaPropsSupportedByRoleCheck, AriaRoleCheck, AriaUnsupportedElementsCheck, AriaValuesCheck,
-    TableCheck,
-};
-pub use table::{AriaRoleTable, TableError, TableText};
+pub use attributes::*;
+pub use controls::*;
+pub use forward_ref::*;
+pub use fragments::*;
+pub use interactions::*;
+pub use markup::*;
+pub use roles::*;
+pub use table::*;

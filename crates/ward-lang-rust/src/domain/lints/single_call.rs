@@ -8,7 +8,8 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 /// Attributes that a function may carry and still be a plain private function.
 const PLAIN_ATTRIBUTES: [&str; 4] = ["inline", "must_use", "cold", "doc"];
 
-pub(super) fn single_call_fn(root: &SyntaxNode) -> Vec<Found> {
+/// A private function of a file that the file calls from one place.
+pub(crate) fn single_call_fn(root: &SyntaxNode) -> Vec<Found> {
     if loads_files(root) {
         return Vec::new();
     }

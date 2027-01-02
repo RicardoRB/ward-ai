@@ -585,17 +585,6 @@ fn factories_5() -> Vec<(String, CheckFactory)> {
             }),
         ),
         (
-            "missing-deprecated".to_owned(),
-            CheckFactory::new(|body: &RuleBody| {
-                let find = javadoc_more::missing_deprecated(
-                    &body.required("tag")?,
-                    body.required("annotation")?,
-                    body.boolean_or("methods-only", false)?,
-                );
-                built(body, find)
-            }),
-        ),
-        (
             "npath".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 built(

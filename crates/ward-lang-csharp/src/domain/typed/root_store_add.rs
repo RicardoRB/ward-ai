@@ -11,6 +11,14 @@ use super::scope_values::{assigned_values, value_of};
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
+use super::Entry;
+use ward_analysis_api::domain::types::FactKind;
+
+/// The typed rules of this module, by name.
+pub(super) const RULES: &[(&str, Entry)] = &[
+    ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], find)),
+    ("certificate-flows-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], find_through_local)),
+];
 
 const STORE: &str = "System.Security.Cryptography.X509Certificates.X509Store";
 
