@@ -1,4 +1,5 @@
 //! Loop variables that the body or a nested loop changes.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
@@ -14,10 +15,6 @@ const FOR_CONTROL: &str = "forControl";
 const DENY: &str = "deny";
 
 const FIRST_ONLY: &str = "firstOnly";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// The loop variable of a `for` statement: its name, and whether it is an enhanced `for` variable.
 fn loop_variable(statement: &SyntaxNode) -> Option<(String, bool)> {

@@ -1,6 +1,6 @@
 //! Locks on fields that change or belong to another owner.
+use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::node_readers::{declared_names, fields_where};
-use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
     kid, modifiers,
 };
@@ -22,10 +22,6 @@ const BODIES: [&str; 7] = [
     "classCreatorRest",
     "enumConstant",
 ];
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 // ---- locks ----
 

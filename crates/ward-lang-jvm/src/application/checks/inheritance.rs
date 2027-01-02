@@ -5,7 +5,7 @@ use crate::domain::checks::finder_checks::{TypedCheck, TypedHitCheck};
 use crate::domain::checks::inheritance::{
     clone_return, constructor_calls, constructor_super, functional_interface, inherited, inherited_signature,
     method_override, overload_clash, override_checks, return_contracts, super_calls, symbol_members as
-    members, useless_override,
+        members, useless_override,
 };
 use crate::domain::checks::inheritance::constructor_calls::Scanned;
 use crate::domain::checks::inheritance::inherited_signature::Mode as SignatureMode;

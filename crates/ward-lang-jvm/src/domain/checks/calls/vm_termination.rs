@@ -1,12 +1,8 @@
 //! Calls that stop the virtual machine.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// `System.exit` or `Runtime.halt` outside a `main` method.
 pub fn terminate_vm() -> FindBoxed {

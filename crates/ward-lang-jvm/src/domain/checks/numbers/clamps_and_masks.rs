@@ -1,8 +1,8 @@
 //! Clamps and bit masks that can never work.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::radix::HEX_RADIX;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::regex::Captures;
 
 /// The groups of the mask pattern: the mask and the value.
@@ -11,10 +11,6 @@ const MASK_GROUP: usize = 1;
 const VALUE_GROUP: usize = 3;
 
 const EXPRESSION: &str = "expression";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn bound(found: &Captures, group: usize) -> Option<i128> {
     found.text(group).parse().ok()

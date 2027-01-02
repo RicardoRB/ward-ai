@@ -1,4 +1,5 @@
 //! Executors that never run and locks nobody else can hold.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
 use crate::domain::checks::jnodes::members_of;
 use crate::domain::checks::members;
@@ -10,10 +11,6 @@ use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// The first release whose `ScheduledThreadPoolExecutor` starts a worker for a task when it has
 /// no core thread.

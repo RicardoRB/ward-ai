@@ -1,5 +1,5 @@
 //! Booleans named for what they are not.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::jnodes::{
     holder_modifiers, kid,
 };
@@ -7,10 +7,6 @@ use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 // ---- names ----
 

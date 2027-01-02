@@ -1,7 +1,7 @@
 //! `compareTo`, `equals` and `hashCode` that break what the type promises.
+use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::node_readers::{identifier_span, classes};
 use crate::domain::tree_shapes::BINARY_PARTS;
-use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
     holder_modifiers, kid, kids, members_of, name,
     parameter_types,
@@ -21,10 +21,6 @@ const BODIES: [&str; 7] = [
     "classCreatorRest",
     "enumConstant",
 ];
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 // ---- a class that says less than it is ----
 

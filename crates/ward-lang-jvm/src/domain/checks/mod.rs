@@ -3,6 +3,7 @@
 pub mod annotations;
 mod asserted_false;
 pub mod bindings;
+pub mod builtin_sources;
 pub mod call_readers;
 pub mod calls;
 pub mod casts;

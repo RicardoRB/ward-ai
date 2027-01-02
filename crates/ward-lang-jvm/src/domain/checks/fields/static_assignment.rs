@@ -1,17 +1,13 @@
 //! Constructors that assign static fields.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{field_names, members_of, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn written_modifiers(holder: &SyntaxNode) -> Vec<String> {
     holder

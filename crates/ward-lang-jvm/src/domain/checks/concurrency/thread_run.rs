@@ -1,4 +1,5 @@
 //! `run` of a `Thread` subclass and updates of volatile fields.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::extended;
 use crate::domain::checks::shadowing::{declared_types, redefines};
 use crate::domain::checks::jnodes::holder_modifiers;
@@ -7,15 +8,10 @@ use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 const EXPRESSION: &str = "expression";
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 const NAME_SKIPPED: [&str; 5] = [
     "typeTypeOrVoid",

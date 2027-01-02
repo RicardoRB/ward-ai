@@ -5,9 +5,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The modules of `domain/checks` that several subjects share.
-const SHARED: [&str; 26] = [
+const SHARED: [&str; 27] = [
     "asserted_false",
     "bindings",
+    "builtin_sources",
     "call_readers",
     "declaration_sites",
     "declared_types",

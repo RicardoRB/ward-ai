@@ -1,5 +1,5 @@
 //! Tests that the `Enclosed` runner does not run.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{
     members_of,
     modifiers, name,
@@ -10,10 +10,6 @@ use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::visits;
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A `@Test` method in a class run with the `Enclosed` runner.
 pub fn enclosed_runner_tests() -> FindBoxed {

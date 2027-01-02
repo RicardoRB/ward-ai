@@ -1,5 +1,5 @@
 //! `compareTo` written by hand over floating operands.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::name;
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -7,10 +7,6 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
 
 const EXPRESSION: &str = "expression";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 const COMPARE_NAMES: [&str; 2] = ["compareTo", "compare"];
 

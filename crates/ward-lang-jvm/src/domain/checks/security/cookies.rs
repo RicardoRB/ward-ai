@@ -1,4 +1,5 @@
 //! Cookies that are never secured.
+use crate::domain::checks::builtin_sources::pattern;
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -10,10 +11,6 @@ use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// What `unsecured-cookie` reads.
 #[must_use]

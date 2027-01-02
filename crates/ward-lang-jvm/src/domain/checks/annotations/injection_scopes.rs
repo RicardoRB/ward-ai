@@ -1,6 +1,6 @@
 //! Injection and scope annotations in the wrong place.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::{classes};
-use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
     annotation_texts, members_of,
 };
@@ -9,10 +9,6 @@ use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A member annotated `@Inject` in a class whose constructor is annotated `@Inject` too.
 pub fn inject_on_member_and_constructor() -> FindBoxed {

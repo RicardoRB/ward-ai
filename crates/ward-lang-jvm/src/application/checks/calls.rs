@@ -4,7 +4,7 @@ use crate::domain::checks::calls::{
     api_usage as api, argument_selection, auto_value_order, call_facts, compile_time_constant,
     dropped_result_set, function_checks as functions, jdk8_api, long_conversion, message_templates,
     pure_calls, result_checks as results, static_through_instance, symbol_calls as calls, target_facts as
-    facts, typed_arguments, typed_scope, varargs_arrays, varargs_conditional, vm_termination,
+        facts, typed_arguments, typed_scope, varargs_arrays, varargs_conditional, vm_termination,
 };
 use crate::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::finder_checks::{Find, TypedCheck, TypedFind, TypedHitCheck};

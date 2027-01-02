@@ -1,17 +1,13 @@
 //! Applet constructors that need the stub too early.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::extended;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 const NEEDS_STUB: [&str; 4] = [
     "getParameter",

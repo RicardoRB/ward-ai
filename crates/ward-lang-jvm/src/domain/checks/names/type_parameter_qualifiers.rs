@@ -1,12 +1,8 @@
 //! Types written through a type parameter.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::name;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A nested type written through a type parameter, such as `T.Inner`.
 pub fn type_parameter_qualifier() -> FindBoxed {

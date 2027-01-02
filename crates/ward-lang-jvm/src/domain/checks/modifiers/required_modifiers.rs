@@ -1,4 +1,5 @@
 //! Modifiers that an annotation asks for.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
@@ -7,10 +8,6 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A constant of `Modifier`.
 static MODIFIER_NAME: LazyLock<Builtin> =

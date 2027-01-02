@@ -1,20 +1,16 @@
 //! Regular expression literals that do not compile.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::strings::literal_argument::{compiles, literal_flag};
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 /// The regular expression groups of the call: the delimiter after the literal and the rest of the call.
 const DELIMITER_GROUP: usize = 3;
 
 const REST_GROUP: usize = 4;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn unescape(quoted: &str) -> String {
     let body = &quoted[1..quoted.len() - 1];

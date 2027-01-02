@@ -1,12 +1,8 @@
 //! `putIfAbsent` whose value is read as if it had been stored.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn used_after(later: &[&ward_analysis_api::domain::ir::SyntaxNode], variable: &str) -> bool {
     later

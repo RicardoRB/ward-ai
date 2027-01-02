@@ -1,11 +1,7 @@
 //! Entries of `entrySet()` kept after the loop moves on.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn escaped(name: &str) -> String {
     name.chars()

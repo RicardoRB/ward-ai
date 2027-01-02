@@ -1,15 +1,11 @@
 //! `equals` on a value that may be `null` with a literal as argument.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 const EXPRESSION: &str = "expression";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn open_parenthesis(node: &SyntaxNode) -> ward_analysis_api::domain::ir::Span {
     kids(node, "methodCall")

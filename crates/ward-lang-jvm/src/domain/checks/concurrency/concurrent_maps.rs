@@ -1,14 +1,11 @@
 //! Writes to concurrent maps after a separate test.
+use crate::domain::checks::builtin_sources::pattern as regex;
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{imported, kid, resolves};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn regex(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 // ---- concurrent-sequence ----
 

@@ -1,14 +1,10 @@
 //! Parameters declared `Iterable<Path>`.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{
     imported, kid, resolves,
 };
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A parameter declared `Iterable<Path>`.
 pub fn iterable_path_parameter() -> FindBoxed {

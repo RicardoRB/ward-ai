@@ -1,4 +1,5 @@
 //! Results of `compareTo` compared with something else than zero.
+use crate::domain::checks::builtin_sources::pattern;
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -9,10 +10,6 @@ use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 const COMPARISON_OPERATORS: [&str; 6] = ["==", "!=", "<", ">", "<=", ">="];
 

@@ -1,13 +1,9 @@
 //! Class literals that are stored and never read.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{kid, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn uses_of(names: &[&SyntaxNode], name: &str) -> usize {
     names.iter().filter(|n| text(n) == name).count()

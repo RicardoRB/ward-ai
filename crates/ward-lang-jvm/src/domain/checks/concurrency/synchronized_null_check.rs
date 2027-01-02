@@ -1,14 +1,10 @@
 //! Locks tested against `null` inside their own `synchronized` block.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{field_names, members_of};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn escaped(name: &str) -> String {
     name.chars()

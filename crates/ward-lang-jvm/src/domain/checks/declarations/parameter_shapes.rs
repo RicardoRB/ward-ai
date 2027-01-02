@@ -1,4 +1,5 @@
 //! The last parameter of a method and assertions on parameters.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::declares_modifier;
 use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::annotations_of;
@@ -7,13 +8,8 @@ use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{spaced_text, text, visits};
-use ward_analysis_engine::domain::regex::Builtin;
 
 const STATEMENT: &str = "statement";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 fn is_main(parameters: &SyntaxNode, owner: Option<&SyntaxNode>) -> bool {
     let named = owner.is_some_and(|m| {

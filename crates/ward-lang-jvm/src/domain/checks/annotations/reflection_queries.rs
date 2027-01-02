@@ -1,14 +1,11 @@
 //! Reflective queries of annotations that are not kept.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kid};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::regex::Builtin;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A retention that ends in `RUNTIME`.
 static RUNTIME: LazyLock<Builtin> = LazyLock::new(|| pattern("RUNTIME\\)?$"));

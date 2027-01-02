@@ -1,5 +1,5 @@
 //! Empty methods of abstract classes.
-use ward_analysis_engine::domain::regex::Builtin;
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{
     kid, members_of,
     modifiers,
@@ -9,10 +9,6 @@ use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
 
 const CLASS: &str = "classDeclaration";
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A method of an abstract class whose body does nothing.
 pub fn empty_method_in_abstract_class() -> FindBoxed {

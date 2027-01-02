@@ -1,16 +1,12 @@
 //! Constructors that do not call their superclass.
+use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::{classes};
-use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
     kid, members_of,
 };
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::text;
-
-fn pattern(source: &str) -> Builtin {
-    Builtin::new(source)
-}
 
 /// A constructor of a class with `extends` whose body does not start with `this(` or `super(`.
 pub fn call_super_in_constructor() -> FindBoxed {
