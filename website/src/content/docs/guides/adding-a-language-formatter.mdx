@@ -13,7 +13,9 @@ and a test that runs them.
    Implement `language()`, which names the `AnalysisLanguage` variant, `options()`, which declares
    the options the formatter reads, and `format(source, options)`, which returns a `FormatResult`.
    Put it in `crates/ward-frontend/src/infrastructure/format/<language>/formatter.rs`, next to its
-   syntax. Keep it stateless.
+   syntax. Keep it stateless. The TypeScript and JavaScript formatters are in
+   `crates/ward-frontend-node`; what every formatter shares, such as the declared options, is in
+   `crates/ward-frontend-core/src/infrastructure/format`.
 2. **Syntax** (the `FormatSyntax` trait). `parse(source)` returns a `FormatSyntaxTree` from the
    language's parser. `FormatSafety` (`ward-analysis-engine`) parses the input, the output and the
    second format with it, so a file the parser cannot parse is refused and never written. Name the
@@ -28,7 +30,7 @@ and a test that runs them.
 5. **Fixtures.** Add cases under `testdata/frontend-antlr/format/<language>/<case>/`, each with
    `input.<ext>` and `expected.<ext>`, and a test file
    `crates/ward-frontend/tests/<language>_format.rs` that runs every case. Follow
-   `ecma_format.rs`, which runs the TypeScript and JavaScript cases.
+   `crates/ward-frontend-node/tests/ecma_format.rs`, which runs the TypeScript and JavaScript cases.
 
 ## Required cases
 

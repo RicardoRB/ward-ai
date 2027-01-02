@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")

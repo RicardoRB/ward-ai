@@ -3,7 +3,7 @@
 //! written with a `;`, or on one line, which the grammars read without a repair.
 
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 /// The trees of `text` as JavaScript, TypeScript and TSX.
 fn trees(text: &str) -> [SyntaxNode; 3] {

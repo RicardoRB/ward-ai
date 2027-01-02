@@ -2,7 +2,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::parse_type_facts;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::lint::{TypedFind, UnsafeTypeAssertionCheck};
 
 /// The number of findings on `s as Stream & <members>;` where `s` is a `Stream`.

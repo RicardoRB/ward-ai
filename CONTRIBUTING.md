@@ -57,7 +57,8 @@ target/release/ward check --profile pre-push
   tests under `crates/ward-cli/tests`.
 - `crates/ward-analysis-api`, `crates/ward-analysis-engine`: the analysis contracts and the engine.
 - `crates/ward-frontend-core`: what the parsers and formatters of every language share.
-- `crates/ward-frontend`: the parsers and formatters of the languages.
+- `crates/ward-frontend-node`: the parsers and formatters of TypeScript, JavaScript and Vue
+  scripts. `crates/ward-frontend`: those of the other languages.
 - `crates/ward-architecture`: the layer test of the workspace itself
   (infrastructure → application → domain).
 - `crates/ward-lang-*`: the rules, checks and taint specifications of each language

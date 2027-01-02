@@ -21,7 +21,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNo
 use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::ParseFaults;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::dependency::{NodeProjectLayout, bind_gives_any, index_may_be_undefined, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};

@@ -15,7 +15,7 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
-use ward_frontend::infrastructure::vue::script_view;
+use ward_frontend_node::infrastructure::vue::script_view;
 
 pub struct FileSystemSourceUnits {
     executor: Rc<dyn CommandExecutor>,

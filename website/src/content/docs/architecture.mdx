@@ -23,7 +23,8 @@ crates/ward-cli/src
 | `ward-analysis-api` | The analysis contracts: the intermediate representation, frontends, type facts. |
 | `ward-analysis-engine` | The rule engine that runs the Ward rules. |
 | `ward-frontend-core` | What the parsers and formatters share: the tree under construction, the reading of the source, the repair loop, the node count and the format options. |
-| `ward-frontend` | The parsers and formatters of the engine languages. |
+| `ward-frontend-node` | The parsers of TypeScript, JavaScript and Vue scripts, and the TypeScript and JavaScript formatters. |
+| `ward-frontend` | The parsers and formatters of the other engine languages. |
 | `ward-lang-jvm`, `ward-lang-node`, `ward-lang-python`, `ward-lang-swift`, `ward-lang-rust`, `ward-lang-csharp`, `ward-lang-android`, `ward-lang-openapi` | The rules, checks and type facts of one language. |
 | `ward-native-gates` | The gates that need no external tool: secrets, vulnerabilities, licenses, build policy, coverage, API compatibility, and the dependency inventory. |
 | `ward-architecture` | The layer test of the workspace. |

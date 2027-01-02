@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use ward_analysis_api::domain::format::{FormatOptions, FormatResult, FormatSyntax, SourceFormatter};
 use ward_analysis_engine::domain::format::FormatSafety;
 use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
-use ward_frontend::infrastructure::format::ecma::{TypeScriptFormatSyntax, TypeScriptFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 use ward_frontend::infrastructure::format::rust::{RustFormatSyntax, RustFormatter};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
@@ -23,25 +22,6 @@ fn assert_formats(formatter: &dyn SourceFormatter, syntax: &dyn FormatSyntax, so
 
 fn assert_kept(formatter: &dyn SourceFormatter, syntax: &dyn FormatSyntax, source: &str) {
     assert_formats(formatter, syntax, source, source);
-}
-
-#[test]
-fn a_brace_in_the_text_of_a_template_opens_nothing() {
-    let source = "const diagram = `class A {\n  b }} ${name}} {`;\nconst after = () => {\n  run();\n};\n";
-    assert_kept(&TypeScriptFormatter, &TypeScriptFormatSyntax, source);
-}
-
-#[test]
-fn the_sign_of_an_optional_mark_touches_it() {
-    let source = "type A<T> = { -readonly [P in keyof T]-?: T[P]; } & { [P in keyof T]+?: T[P] };\n";
-    assert_kept(&TypeScriptFormatter, &TypeScriptFormatSyntax, source);
-}
-
-#[test]
-fn a_return_type_after_a_trailing_comma_is_laid_out_once() {
-    let source = "const f = (\n  pair: number[],\n): { x: number; y: number } => pair;\n";
-    let expected = "const f = (pair: number[]): {\n  x: number;\n  y: number\n} => pair;\n";
-    assert_formats(&TypeScriptFormatter, &TypeScriptFormatSyntax, source, expected);
 }
 
 #[test]

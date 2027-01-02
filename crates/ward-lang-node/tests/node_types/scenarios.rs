@@ -8,7 +8,7 @@ use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::dependency::{NodeProjectLayout, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};

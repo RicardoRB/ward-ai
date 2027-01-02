@@ -51,6 +51,7 @@ COSTS = {
     # The frontend crates take the figure measured for the one crate they were divided from (#1430).
     "ward-frontend": (70, 200),
     "ward-frontend-core": (70, 200),
+    "ward-frontend-node": (70, 200),
     "ward-lang-csharp": (30, 150),
     "ward-lang-jvm": (35, 150),
     "ward-lang-node": (20, 100),

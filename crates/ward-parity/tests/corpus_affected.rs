@@ -69,6 +69,11 @@ fn an_engine_frontend_or_api_change_means_every_rule_of_every_language() {
 }
 
 #[test]
+fn a_change_to_the_typescript_and_javascript_frontend_means_every_node_rule() {
+    assert_eq!(affected(&["crates/ward-frontend-node/src/infrastructure/typescript/calls.rs"]), ["node *", "typescript *", "javascript *"]);
+}
+
+#[test]
 fn a_committed_report_runs_its_own_corpus_and_a_deleted_rule_file_runs_nothing() {
     assert_eq!(affected(&["testdata/benchmark/got-report.txt", "testdata/benchmark/kotlin-corpus-labels.txt"]), ["node *", "kotlin *"]);
     assert!(affected(&["crates/ward-lang-java/resources/rules/gone.toml", "crates/ward-lang-python/resources/rules/python/removed.toml"]).is_empty());

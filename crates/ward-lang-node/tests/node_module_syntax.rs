@@ -3,7 +3,7 @@
 
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::project::imports::imported_names;
 use ward_lang_node::domain::project::modules::scan;
 

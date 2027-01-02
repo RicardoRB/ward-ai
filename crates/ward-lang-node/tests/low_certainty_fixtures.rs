@@ -12,7 +12,7 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::RuleDefinition;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::NODE_RULE_FILES;
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::infrastructure::fragment::parse_fragment;

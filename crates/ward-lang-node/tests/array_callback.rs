@@ -2,7 +2,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::flow::{ArrayCallbackOptions, NodeArrayCallbackReturnCheck};
 
 /// The number of findings on a `map` callback whose `try` body is `body` and whose `catch` returns.

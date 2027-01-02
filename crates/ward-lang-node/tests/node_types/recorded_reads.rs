@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, FileSummary, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::FactKind;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::dependency::{ExportEntry, NodeFileSummarizer, NodePackage, NodeProjectLayout, NodeResolver, resolve};
 use ward_lang_node::application::outside::{ProjectResolution, ProjectSources};
 use ward_lang_node::domain::scopes::NodeScopes;

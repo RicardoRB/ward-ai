@@ -27,7 +27,7 @@ use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::structural::complexities;
 use ward_native_gates::application::coverage::{
     CoverageFiles, CoverageGate, CoverageSettings, CrapGate, CrapSettings, FunctionMeasures, SourceFile, SourceListing,

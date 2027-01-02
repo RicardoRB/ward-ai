@@ -25,6 +25,7 @@ fn affected(paths: &[&str]) -> Vec<String> {
 fn a_language_crate_affects_its_languages_alone() {
     assert_eq!(affected(&["crates/ward-lang-jvm/src/domain/flow/kotlin/guards.rs"]), ["java", "kotlin"]);
     assert_eq!(affected(&["crates/ward-lang-node/resources/rules/node/a.toml"]), ["typescript", "javascript"]);
+    assert_eq!(affected(&["crates/ward-frontend-node/src/infrastructure/typescript/calls.rs"]), ["typescript", "javascript"]);
     assert_eq!(affected(&["crates/ward-lang-openapi/src/lib.rs", "crates/ward-lang-android/src/lib.rs"]), ["android", "openapi"]);
     assert_eq!(affected(&["crates/ward-native-gates/src/lib.rs"]), ["secrets", "build"]);
     assert_eq!(affected(&["crates/ward-cli/resources/rules/secrets/a.toml"]), ["secrets"]);

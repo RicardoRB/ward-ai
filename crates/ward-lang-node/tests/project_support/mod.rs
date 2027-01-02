@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::rule::ProjectFiles;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 
 /// The syntax tree of each `(path, text)` TypeScript source, by path.
 pub fn trees(sources: &[(&str, &str)]) -> BTreeMap<String, SyntaxNode> {

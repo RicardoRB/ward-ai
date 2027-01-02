@@ -4,7 +4,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
 use ward_analysis_engine::domain::check::{ScopeView, Visit, leaf_text, leaves, visits};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::checks::written::{Written, WrittenParameter};
 use ward_lang_node::domain::scopes::NodeScopes;
 

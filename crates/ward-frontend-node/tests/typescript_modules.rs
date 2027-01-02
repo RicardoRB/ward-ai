@@ -6,8 +6,8 @@
 mod common;
 
 use common::dump;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_frontend::infrastructure::vue::script_view;
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::vue::script_view;
 
 /// The dumps of `text` as TypeScript, and as JavaScript when `javascript` says it is valid there.
 fn dumps(text: &str, javascript: bool) -> Vec<Vec<String>> {

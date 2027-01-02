@@ -6,7 +6,7 @@ use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ScopeAnaly
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::symbols::array_sort::ArraySortCompareCheck;
 use ward_lang_node::domain::scopes::NodeScopes;
 

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ScopeAnalysis};
 use ward_analysis_api::domain::scope::dump;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::scopes::NodeScopes;
 
 fn root() -> PathBuf {

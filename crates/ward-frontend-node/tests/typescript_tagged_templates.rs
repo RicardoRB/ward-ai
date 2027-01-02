@@ -7,7 +7,7 @@ mod common;
 use common::dump;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 /// The dump of `text` parsed as the unit `name`, or the number of syntax findings.
 fn tree(name: &str, text: &str) -> Result<String, usize> {

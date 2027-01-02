@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{AnalysisCache, ControlFlowLowering, LanguageFrontend, ParseResult, ProjectContext, WorkLimit};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::project_facts::StoredFacts;
 use ward_lang_node::domain::flow::NodeControlFlow;
 use ward_lang_node::domain::flow::project::FactEntries;

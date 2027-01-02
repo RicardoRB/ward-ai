@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use ward_lang_node::domain::project::dynamic_paths::{loadable, templates};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 
 fn loaded(source: &str) -> Vec<String> {
     let unit = SourceUnit::new("run/main.ts", AnalysisLanguage::TypeScript, source).expect("unit");

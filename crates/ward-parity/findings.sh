@@ -26,7 +26,7 @@ languages_of() {
     crates/*/tests/*|*.md) ;;
     crates/ward-cli/resources/rules/secrets/*) echo secrets ;;
     crates/ward-lang-jvm/*) echo "java kotlin" ;;
-    crates/ward-lang-node/*) echo "typescript javascript" ;;
+    crates/ward-lang-node/*|crates/ward-frontend-node/*) echo "typescript javascript" ;;
     crates/ward-lang-python/*) echo python ;;
     crates/ward-lang-swift/*) echo swift ;;
     crates/ward-lang-rust/*) echo rust ;;

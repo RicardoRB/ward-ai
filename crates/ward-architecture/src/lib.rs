@@ -26,6 +26,10 @@ const ALLOWED: &[(&str, &[&str])] = &[
         &["ward-analysis-api", "ward-analysis-engine", "ward-frontend-core"],
     ),
     (
+        "ward-frontend-node",
+        &["ward-analysis-api", "ward-analysis-engine", "ward-frontend-core"],
+    ),
+    (
         "ward-lang-openapi",
         &["ward-analysis-api", "ward-analysis-engine"],
     ),
@@ -35,7 +39,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ),
     ("ward-native-gates", &["ward-analysis-api", "ward-analysis-engine"]),
     ("ward-lang-jvm", FRONTEND_USERS),
-    ("ward-lang-node", FRONTEND_USERS),
+    ("ward-lang-node", NODE_FRONTEND_USERS),
     ("ward-lang-python", FRONTEND_USERS),
     ("ward-lang-swift", FRONTEND_USERS),
     ("ward-lang-rust", FRONTEND_USERS),
@@ -46,6 +50,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "ward-analysis-api",
             "ward-analysis-engine",
             "ward-frontend",
+            "ward-frontend-node",
             "ward-lang-jvm",
             "ward-lang-node",
             "ward-lang-python",
@@ -60,6 +65,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
 ];
 
 const FRONTEND_USERS: &[&str] = &["ward-analysis-api", "ward-analysis-engine", "ward-frontend"];
+const NODE_FRONTEND_USERS: &[&str] = &["ward-analysis-api", "ward-analysis-engine", "ward-frontend-node"];
 
 /// A layer a module may not reach: `(from, to)` for the folders under `src/`.
 const FORBIDDEN_MODULE_EDGES: &[(&str, &str)] = &[

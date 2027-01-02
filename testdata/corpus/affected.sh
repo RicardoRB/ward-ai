@@ -11,6 +11,7 @@
 #   crates/ward-lang-<l>/tests/*corpus*            every rule of <l>
 #   crates/ward-analysis-{api,engine}, ward-frontend{,-core} src, engine resources and corpus support tests
 #                                                  every rule of every language: a shared change moves any report
+#   crates/ward-frontend-node src                 every Node rule: only the Node rules read its parsers
 #   crates/ward-cli/src/infrastructure/analysis/** and ward-cli corpus tests   every Node rule
 #   testdata/benchmark/<corpus>-*, testdata/corpus/archives.txt                 every rule of that corpus (all for the archives)
 #
@@ -66,6 +67,8 @@ while read -r path || [ -n "$path" ]; do
       mark_all "$(corpora_of_crate "$crate")" ;;
     crates/ward-analysis-api/src/*|crates/ward-analysis-engine/src/*|crates/ward-analysis-engine/resources/*|crates/ward-analysis-engine/tests/support/*|crates/ward-frontend/src/*|crates/ward-frontend-core/src/*)
       mark_all "$all" ;;
+    crates/ward-frontend-node/src/*)
+      mark_all "typescript javascript node" ;;
     crates/ward-cli/src/infrastructure/analysis/*|crates/ward-cli/tests/*corpus*)
       mark_all "typescript javascript node" ;;
     testdata/corpus/archives.txt)

@@ -51,6 +51,14 @@ fn the_shared_frontend_crate_may_not_use_the_frontend_of_any_family() {
 }
 
 #[test]
+fn a_frontend_crate_may_not_use_the_frontend_of_another_family() {
+    assert_eq!(
+        messages(&fixture("frontend-family-edge")),
+        ["ward-frontend-node -> ward-frontend: crate edge against the layer direction"]
+    );
+}
+
+#[test]
 fn domain_module_reaching_infrastructure_is_rejected_and_named() {
     assert_eq!(
         messages(&fixture("domain-imports-infrastructure")),

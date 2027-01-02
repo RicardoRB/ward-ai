@@ -1,0 +1,5 @@
+[package]
+name = "ward-frontend-node"
+
+[dependencies]
+ward-frontend = { path = "../ward-frontend" }

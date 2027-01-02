@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::eslint::strict::{StrictDirectiveCheck, StrictMode};
 
 fn lines(path: &str, text: &str) -> Vec<usize> {

@@ -1,7 +1,7 @@
 //! The JSDoc tags of top-level declarations; the test parses a tree, which the domain unit tests cannot.
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::project::jsdoc::{Tags, declaration_tags};
 
 fn tags_of(source: &str) -> std::collections::BTreeMap<String, Tags> {

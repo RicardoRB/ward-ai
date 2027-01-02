@@ -3,7 +3,7 @@
 //! without a repair.
 
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 /// The kind and text of every node below `node`, without the `;` tokens, the empty ends of
 /// statements and the comments.

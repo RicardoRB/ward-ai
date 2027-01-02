@@ -1,45 +1,18 @@
-//! Behaviour of the piece count in every language, told by its counts and by how much it read,
-//! never by time or memory.
+//! The piece count of the languages of this crate (see `piece_checks`).
 
-use ward_frontend_core::infrastructure::measure::Measured;
 use crate::infrastructure::csharp::CSharpFrontend;
 use crate::infrastructure::java::JavaFrontend;
 use crate::infrastructure::kotlin::KotlinFrontend;
 use crate::infrastructure::python::PythonFrontend;
 use crate::infrastructure::rust::RustFrontend;
 use crate::infrastructure::swift::SwiftFrontend;
-use crate::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+
+#[path = "../../../ward-frontend-core/tests/support/piece_checks.rs"]
+mod piece_checks;
+
+use piece_checks::{Language, fill};
 use ward_analysis_api::domain::port::NodeCount;
-
-/// The bytes of the dense files that must be over the limit of [`LOW`].
-const DENSE: usize = 200_000;
-
-/// A limit that each dense file passes early.
-const LOW: u64 = 20_000;
-
-/// Head, repeated body and tail of one file.
-type Shape = (&'static str, &'static str, &'static str);
-
-struct Language {
-    name: &'static str,
-    measured: fn(&str, u64) -> Measured,
-    /// Flat statements, one huge declaration, one operator chain, statements nested in blocks.
-    shapes: [Shape; 4],
-    /// A form that the grammar reads only with a repair, in every statement.
-    repaired: Option<Shape>,
-    /// The bytes of a file that is compared with its whole count: enough for several pieces.
-    compared: usize,
-    broken: &'static str,
-}
-
-const ECMA_SHAPES: [Shape; 4] = [
-    ("", "f([1, 2]);\n", ""),
-    ("const x = [\n", "{ a: 1, b: g(2) },\n", "];\n"),
-    ("const x = 0\n", "+ a[1] * b\n", ";\n"),
-    ("class A { m() { if (x) {\n", "const y = f(a) + g(b);\n", "} } }\n"),
-];
-
-const LANGUAGES: [Language; 8] = [
+const LANGUAGES: [Language; 6] = [
     Language {
         name: "java",
         measured: JavaFrontend::measured,
@@ -78,22 +51,6 @@ const LANGUAGES: [Language; 8] = [
         repaired: Some(("", "class Box[T = int]:\n    pass\n", "")),
         compared: 70_000,
         broken: "def (:\n",
-    },
-    Language {
-        name: "typescript",
-        measured: |text, max| TypeScriptFrontend::measured(text, false, max),
-        shapes: ECMA_SHAPES,
-        repaired: Some(("", "if (n < never.length) { a(); }\n", "")),
-        compared: 70_000,
-        broken: "const = (;\n",
-    },
-    Language {
-        name: "javascript",
-        measured: JavaScriptFrontend::measured,
-        shapes: ECMA_SHAPES,
-        repaired: Some(("", "for (async of => {}; i < 10; ++i);\n", "")),
-        compared: 70_000,
-        broken: "const = (;\n",
     },
     Language {
         name: "csharp",
@@ -136,108 +93,34 @@ const LANGUAGES: [Language; 8] = [
     },
 ];
 
-/// A file of about `bytes` bytes.
-fn fill((head, body, tail): Shape, bytes: usize) -> String {
-    [head, &body.repeat(bytes / body.len()), tail].concat()
-}
-
-/// The count of the whole file: a limit just over the estimate of the pieces is too near to be
-/// decided by them, so the count reads the whole file. How near is near grows with the pieces.
-fn whole(language: &Language, text: &str) -> u64 {
-    let NodeCount::Within(estimate) = (language.measured)(text, u64::MAX / 2).count else {
-        panic!("{}: over every limit", language.name)
-    };
-    for margin in [16, 48, 80, 144, 272] {
-        let measured = (language.measured)(text, estimate + margin);
-        if let NodeCount::Within(nodes) = measured.count
-            && measured.read > text.len() * 3 / 2
-        {
-            return nodes;
-        }
-    }
-    panic!("{}: no limit near {estimate} reads the whole file", language.name)
-}
-
-fn assert_over_early(language: &Language, shape: Shape) {
-    let text = fill(shape, DENSE);
-    let measured = (language.measured)(&text, LOW);
-    assert_eq!(measured.count, NodeCount::Over, "{} {}", language.name, shape.1);
-    assert!(measured.read < text.len() / 2, "{} {} read {} of {}", language.name, shape.1, measured.read, text.len());
-}
-
 #[test]
 fn a_dense_file_of_any_shape_is_over_after_a_small_part_of_it_is_read() {
-    for language in &LANGUAGES {
-        for shape in language.shapes {
-            assert_over_early(language, shape);
-        }
-    }
+    piece_checks::a_dense_file_of_any_shape_is_over_after_a_small_part_of_it_is_read(&LANGUAGES);
 }
 
 #[test]
 fn a_dense_file_that_needs_a_repair_in_every_statement_is_counted_by_pieces() {
-    for language in &LANGUAGES {
-        if let Some(shape) = language.repaired {
-            assert_over_early(language, shape);
-        }
-    }
-}
-
-/// The verdict at `limit` is the one of the whole count, which is `all`.
-fn assert_verdict(language: &Language, text: &str, all: u64, limit: u64, shape: Shape) {
-    let count = (language.measured)(text, limit).count;
-    assert_eq!(count == NodeCount::Over, all > limit, "{} {} limit {limit} of {all}: {count:?}", language.name, shape.1);
+    piece_checks::a_dense_file_that_needs_a_repair_in_every_statement_is_counted_by_pieces(&LANGUAGES);
 }
 
 #[test]
 fn the_verdict_of_a_file_near_or_far_from_its_limit_is_that_of_the_whole_count() {
-    for language in &LANGUAGES {
-        for shape in language.shapes {
-            let text = fill(shape, language.compared);
-            let all = whole(language, &text);
-            for limit in [all / 2, all - 1, all, all + 1, all * 2] {
-                assert_verdict(language, &text, all, limit, shape);
-            }
-            assert_eq!((language.measured)(&text, all).count, NodeCount::Within(all), "{} {}", language.name, shape.1);
-        }
-    }
+    piece_checks::the_verdict_of_a_file_near_or_far_from_its_limit_is_that_of_the_whole_count(&LANGUAGES);
 }
 
 #[test]
 fn a_file_far_under_its_limit_is_within_it_with_nearly_the_whole_count() {
-    for language in &LANGUAGES {
-        for shape in language.shapes {
-            let text = fill(shape, language.compared);
-            let all = whole(language, &text);
-            let measured = (language.measured)(&text, all * 2);
-            let NodeCount::Within(nodes) = measured.count else { panic!("{} {}", language.name, shape.1) };
-            let off = nodes.abs_diff(all);
-            assert!(off <= all / 100, "{} {}: {nodes} of {all}", language.name, shape.1);
-            assert!(measured.read <= text.len(), "{} {} read {}", language.name, shape.1, measured.read);
-        }
-    }
+    piece_checks::a_file_far_under_its_limit_is_within_it_with_nearly_the_whole_count(&LANGUAGES);
 }
 
 #[test]
 fn a_file_broken_near_its_start_or_end_gets_the_count_of_the_whole_file() {
-    for language in &LANGUAGES {
-        let flat = language.shapes[0];
-        let body = fill(flat, language.compared);
-        let at_start = [language.broken, &body].concat();
-        let at_end = [&body, language.broken].concat();
-        for text in [at_start, at_end] {
-            let measured = (language.measured)(&text, u64::MAX / 2);
-            assert_eq!(measured.count, NodeCount::Within(1), "{}", language.name);
-        }
-    }
+    piece_checks::a_file_broken_near_its_start_or_end_gets_the_count_of_the_whole_file(&LANGUAGES);
 }
 
 #[test]
 fn a_file_broken_after_its_limit_is_passed_is_over() {
-    for language in &LANGUAGES {
-        let text = [&fill(language.shapes[0], DENSE), language.broken].concat();
-        assert_eq!((language.measured)(&text, LOW).count, NodeCount::Over, "{}", language.name);
-    }
+    piece_checks::a_file_broken_after_its_limit_is_passed_is_over(&LANGUAGES);
 }
 
 #[test]

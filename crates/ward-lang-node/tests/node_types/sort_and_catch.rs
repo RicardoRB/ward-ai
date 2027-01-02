@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews, visits};
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::checks::symbols::array_sort::ArraySortCompareCheck;
 use ward_lang_node::domain::checks::symbols::catch_variable::UnknownCatchVariableCheck;
 use ward_lang_node::domain::scopes::NodeScopes;

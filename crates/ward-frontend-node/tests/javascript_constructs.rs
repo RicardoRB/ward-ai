@@ -3,7 +3,7 @@
 
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 fn parse(name: &str, text: &str) -> (SyntaxNode, usize) {
     let typescript = name.ends_with(".tsx");

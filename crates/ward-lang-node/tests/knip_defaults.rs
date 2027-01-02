@@ -11,7 +11,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::{CheckRegistry, DeclarativeRuleMatcher, RuleEngine};
 use ward_analysis_engine::domain::rule::ProjectFiles;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::NODE_RULE_FILES;
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::infrastructure::fragment::parse_fragment;

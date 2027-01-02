@@ -2,7 +2,7 @@
 
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{FileSummarizer, LanguageFrontend};
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::domain::dependency::NodeFileSummarizer;
 use ward_lang_node::domain::summary::KeyedNodeSummarizer;
 

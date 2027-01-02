@@ -1,7 +1,7 @@
 //! TypeScript, TSX and JavaScript.
 
 use crate::support::{Forms, examples_of};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 
 /// Forms beside the examples of the parser's repairs that need one of them.
 const TYPESCRIPT_EXTRA: &[&str] = &[CAST_BEFORE_TEMPLATE];

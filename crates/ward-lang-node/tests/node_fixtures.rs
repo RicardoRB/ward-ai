@@ -35,8 +35,8 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, is_wanted};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_frontend::infrastructure::vue::script_view;
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::vue::script_view;
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::application::checks::taint::node_spec_source;
 use ward_lang_node::infrastructure::fragment::parse_fragment;

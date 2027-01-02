@@ -11,7 +11,7 @@ use ward_analysis_api::domain::format::{
 };
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_engine::domain::format::FormatSafety;
-use ward_frontend::infrastructure::format::ecma::{
+use ward_frontend_node::infrastructure::format::ecma::{
     JavaScriptFormatSyntax, JavaScriptFormatter, TypeScriptFormatSyntax, TypeScriptFormatter,
 };
 

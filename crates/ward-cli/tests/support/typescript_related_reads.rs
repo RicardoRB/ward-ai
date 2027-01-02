@@ -11,7 +11,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::ObservedRead;
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_cli::infrastructure::analysis::bundled_toolkit;
-use ward_frontend::infrastructure::vue::script_view;
+use ward_frontend_node::infrastructure::vue::script_view;
 
 /// Markup sinks whose values come from other files, by the ways the markup check follows an import:
 /// a constant, an object, a re-export, an array in a loop, a parameter whose caller is in another

@@ -24,6 +24,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.ward-frontend-core]
 opt-level = 1
+[profile.dev.package.ward-frontend-node]
+opt-level = 1
 [profile.dev.package.ward-frontend]
 opt-level = 1
 

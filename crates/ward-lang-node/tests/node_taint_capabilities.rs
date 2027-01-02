@@ -6,7 +6,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FlowSiteKind, SourceUnit};
 use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
 use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::flow::NodeControlFlow;
 
 fn graphs(name: &str, source: &str) -> Vec<ControlFlowGraph> {

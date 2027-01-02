@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, FileSummary, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer, LanguageFrontend, OutsideReads, ParseResult};
-use ward_frontend::infrastructure::typescript::TypeScriptFrontend;
+use ward_frontend_node::infrastructure::typescript::TypeScriptFrontend;
 use ward_lang_node::application::outside::{ProjectResolution, ProjectSources};
 use ward_lang_node::domain::dependency::{NodeProjectLayout, NodeResolver};
 use ward_lang_node::domain::summary::KeyedNodeSummarizer;

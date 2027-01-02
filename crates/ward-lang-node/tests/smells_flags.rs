@@ -4,7 +4,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use std::collections::BTreeMap;
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::checks::smells::flag_parameter::FlagParameterCheck;
 use ward_lang_node::domain::checks::smells::swallowed_rejection::SwallowedRejectionCheck;
 

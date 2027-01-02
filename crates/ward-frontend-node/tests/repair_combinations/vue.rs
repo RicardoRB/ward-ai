@@ -2,8 +2,8 @@
 
 use crate::typescript::{javascript_forms, javascript_repaired, typescript_forms, typescript_repaired};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
-use ward_frontend::infrastructure::vue::script_view;
+use ward_frontend_node::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_frontend_node::infrastructure::vue::script_view;
 
 /// The tree of a component whose only script block holds `script`.
 fn shape(script: &str, attributes: &str) -> Result<SyntaxNode, (usize, usize)> {
