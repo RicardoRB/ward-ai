@@ -1,7 +1,7 @@
-//! The factories of the tests checks.
+//! The factories of the checks on test code.
 use super::factories::{Plain, built, message_table, plain_table, with_limit};
 use crate::domain::checks::finder_checks::{Find, FindCheck, TypedCheck};
-use crate::domain::checks::tests::{
+use crate::domain::checks::test_code::{
     assert_types, cannot_mock_method, detached_tests, enclosed_runners, junit_annotations, junit_checks,
     junit_serial, swallowed_fail, test_assertions, test_bodies,
 };

@@ -32,7 +32,7 @@ mod shapes;
 mod strings;
 mod switches;
 pub mod taint;
-mod tests;
+mod test_code;
 mod unused;
 
 use std::collections::BTreeMap;
@@ -86,7 +86,7 @@ impl CheckProvider for JvmCheckProvider {
             CheckGroup::new("shapes", shapes::checks()),
             CheckGroup::new("strings", strings::checks()),
             CheckGroup::new("switches", switches::checks()),
-            CheckGroup::new("tests", tests::checks()),
+            CheckGroup::new("test_code", test_code::checks()),
             CheckGroup::new("unused", unused::checks()),
         ];
         groups.extend(kotlin::groups());

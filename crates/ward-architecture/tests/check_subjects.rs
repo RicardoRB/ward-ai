@@ -49,6 +49,20 @@ fn says_nothing(module: &str) -> bool {
         .any(|word| NAMELESS.contains(&word.trim_end_matches(|c: char| c.is_ascii_digit())))
 }
 
+/// Folder names that cargo, the coverage gate and Ward's own Rust rules read as code that is not
+/// production code: a check in one would drop out of the gate and of rules without anyone noticing.
+/// A `tests.rs` module under `#[cfg(test)]` is a file, not a folder, and is fine.
+const NOT_PRODUCTION: [&str; 3] = ["benches", "examples", "tests"];
+
+/// The folders, at any depth, whose name marks their code as not production code.
+fn not_production(folders: &[PathBuf]) -> Vec<String> {
+    folders
+        .iter()
+        .filter(|path| path.extension().is_none() && NOT_PRODUCTION.contains(&stem(path)))
+        .map(|path| format!("{}: its code would not count as production code", path.display()))
+        .collect()
+}
+
 fn stem(path: &Path) -> &str {
     path.file_stem().and_then(|stem| stem.to_str()).unwrap_or("")
 }
@@ -104,6 +118,25 @@ fn every_java_and_kotlin_check_is_in_the_folder_of_its_subject() {
 fn every_module_of_the_java_and_kotlin_checks_says_what_it_holds() {
     assert_eq!(nameless(&checks("domain")), Vec::<String>::new());
     assert_eq!(nameless(&checks("application")), Vec::<String>::new());
+}
+
+#[test]
+fn no_folder_of_the_java_and_kotlin_checks_passes_for_test_code() {
+    assert_eq!(not_production(&checks("domain")), Vec::<String>::new());
+    assert_eq!(not_production(&checks("application")), Vec::<String>::new());
+}
+
+#[test]
+fn a_folder_that_passes_for_test_code_is_named_and_a_test_module_is_not() {
+    let paths = ["tests", "casts/examples", "benches", "casts/tests.rs", "test_code"].map(PathBuf::from);
+    assert_eq!(
+        not_production(&paths),
+        [
+            "tests: its code would not count as production code",
+            "casts/examples: its code would not count as production code",
+            "benches: its code would not count as production code",
+        ]
+    );
 }
 
 #[test]

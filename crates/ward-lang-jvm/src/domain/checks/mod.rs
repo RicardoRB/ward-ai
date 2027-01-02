@@ -52,7 +52,7 @@ mod style_nodes;
 pub mod supertypes;
 pub mod switches;
 pub mod symbol_facts;
-pub mod tests;
+pub mod test_code;
 pub mod type_compat;
 mod unit_graphs;
 pub mod unit_pattern;
