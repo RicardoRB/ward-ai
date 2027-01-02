@@ -8,6 +8,9 @@ use super::unit_facts::UnitFacts;
 use crate::domain::check::{FlowView, ScopeView, SharedWork, UnitViews};
 use crate::domain::flow::RelatedGraphs;
 use crate::domain::flow::taint::FileShared;
+use crate::domain::reads::ReadLog;
+#[cfg(any(test, feature = "verify-shared"))]
+use super::related_reads::{ReadWatch, Verified, moved};
 use crate::domain::rule::{
     CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
 };
@@ -35,6 +38,9 @@ pub(super) struct Running<'a> {
     pub(super) prepared: &'a [PreparedRule],
     pub(super) file_work: &'a dyn FileWork,
     pub(super) related: &'a Related,
+    /// Verify mode: told each read of a related file.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) watch: Option<&'a ReadWatch>,
 }
 
 /// The scopes and graphs of a unit, built once for every group of its rules.
@@ -138,7 +144,7 @@ impl<'a> Running<'a> {
     fn group(self, unit: &SourceUnit, ready: &Ready<'a>, group: &[&'a PreparedRule]) -> (RuleRunCollector, bool) {
         let mut collector = RuleRunCollector::default();
         let (Some(frontend), Some(root)) = (ready.frontend, ready.root.as_ref()) else { return (collector, false) };
-        let views = || ready.built.as_ref().map_or_else(UnitViews::default, |built| self.views(unit, built.clone(), frontend));
+        let views = || ready.built.as_ref().map_or_else(Default::default, |built| self.views(unit, built.clone(), frontend));
         let read = self.run((unit, root, frontend), (group, &ready.facts), &views, &mut collector);
         (collector, read)
     }
@@ -146,26 +152,35 @@ impl<'a> Running<'a> {
     /// Runs the rules of `group` over the parsed unit; `facts` are the type facts of every rule of
     /// the unit, asked together. `views` is asked for by the first rule that reads them. The flag
     /// says whether a check read the tree of a related file.
-    fn run(self, parsed: (&SourceUnit, &SyntaxNode, &FrontendSupport), rules: (&[&'a PreparedRule], &UnitFacts<'a>), views: &dyn Fn() -> UnitViews, collector: &mut RuleRunCollector) -> bool {
+    fn run(self, parsed: (&SourceUnit, &SyntaxNode, &FrontendSupport), rules: (&[&'a PreparedRule], &UnitFacts<'a>), views: &dyn Fn() -> (UnitViews, ReadLog), collector: &mut RuleRunCollector) -> bool {
         let (unit, root, frontend) = parsed;
         let (group, facts) = rules;
-        let mut seen: Option<UnitViews> = None;
+        let mut seen: Option<(UnitViews, ReadLog)> = None;
+        #[cfg(any(test, feature = "verify-shared"))]
+        let mut verified = Verified::new(self.related, self.watch, unit);
         for rule in group {
             let Some(compiled) = &rule.rule else { continue };
             let id = compiled.definition().id();
             time(self.file_work, unit.path(), FilePhase::Analysis, id, || {
                 let none = UnitViews::default();
-                let seen = if reads_views(compiled.definition().capability()) { seen.get_or_insert_with(views) } else { &none };
+                let read = reads_views(compiled.definition().capability()).then(|| &*seen.get_or_insert_with(views));
                 // A place whose type is unknown gives no finding: partial type facts stay silent.
-                let matches = if rule.need.is_none() {
-                    compiled.matches_viewed(root, unit, seen)
-                } else {
-                    compiled.matches_typed_viewed(root, unit, &facts.of(unit, root, &rule.need), seen)
+                let matching = |views: &UnitViews| {
+                    if rule.need.is_none() {
+                        compiled.matches_viewed(root, unit, views)
+                    } else {
+                        compiled.matches_typed_viewed(root, unit, &facts.of(unit, root, &rule.need), views)
+                    }
                 };
+                let matches = matching(read.map_or(&none, |(views, _)| views));
+                #[cfg(any(test, feature = "verify-shared"))]
+                if let Some((_, log)) = read {
+                    verified.check(compiled.definition(), log, (&matches, &|| matching(&moved(views().0))));
+                }
                 record(compiled.as_ref(), unit, root, matches, frontend, collector);
             });
         }
-        seen.and_then(|views| views.flow).is_some_and(|flow| flow.files.read_a_tree())
+        seen.and_then(|(views, _)| views.flow).is_some_and(|flow| flow.files.read_a_tree())
     }
 
     /// The scopes and graphs of `unit` that its frontend provides.
@@ -184,13 +199,15 @@ impl<'a> Running<'a> {
     }
 
     /// Views over `built`, with no related tree read and no work shared yet.
-    fn views(self, unit: &SourceUnit, built: Built, frontend: &FrontendSupport) -> UnitViews {
-        UnitViews {
-            scopes: built.scopes.map(|(scopes, analysis)| ScopeView::new(scopes, analysis)),
-            flow: built.flow.map(|(graphs, related, taint)| FlowView { graphs, related, files: self.related.files_of(unit.path()), taint }),
+    fn views(self, unit: &SourceUnit, built: Built, frontend: &FrontendSupport) -> (UnitViews, ReadLog) {
+        let log = ReadLog::default();
+        let views = UnitViews {
+            scopes: built.scopes.map(|(scopes, analysis)| ScopeView::new(scopes, analysis).logged(&log)),
+            flow: built.flow.map(|(graphs, related, taint)| FlowView { graphs, related: related.logged(&log), files: self.related.files_of(unit.path()).logged(&log), taint }),
             work: SharedWork::default(),
             types: frontend.shared_type_facts(),
-        }
+        };
+        (views, log)
     }
 }
 

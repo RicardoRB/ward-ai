@@ -195,6 +195,13 @@ pub trait FileSummarizer: Send + Sync {
     /// The summary of `unit`, whose tree is `tree`.
     fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
 
+    /// The names that the text of `unit` declares and its tree does not show, which the scopes of
+    /// a file that a rule reads from another one hold; none by default. A language that gives
+    /// some hashes them into [`FileSummary::types_digest`], so that the keys hold them.
+    fn declared_names(&self, _unit: &SourceUnit) -> std::collections::BTreeSet<String> {
+        std::collections::BTreeSet::new()
+    }
+
     /// The patterns (`*` and a suffix) of the files of the project that no rule analyses but that
     /// use names of the language, such as the sources of a compiled dialect. Only the rules that
     /// ask whether a name is used read them.
