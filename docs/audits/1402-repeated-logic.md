@@ -111,7 +111,9 @@ more step to read, since the ordering is in the engine.
 No further case was moved: what is left is either small or the same shape only (below).
 
 Findings: `crates/ward-parity/findings.sh --base origin/0.14.2 java kotlin rust` says every
-finding is the same (1597 rules run for Java, 368 for Kotlin, 892 for Rust).
+finding is the same (1597 rules run for Java, 368 for Kotlin, 892 for Rust). On the five Kotlin and four Rust corpus projects, `ward check` with the `strict`
+preset and `--max-findings all` gives the same findings with both binaries (34,767 in Kotlin and
+6,095 in Rust, low confidence included).
 
 ## Decided against
 
