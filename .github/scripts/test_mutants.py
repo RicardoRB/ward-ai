@@ -333,6 +333,10 @@ class WorkflowTest(unittest.TestCase):
             never_on_schedule = ["github.event_name != 'schedule'", "github.event_name == 'pull_request'", "needs.corpus-plan.result == 'success'"]
             self.assertTrue(any(text in condition[1] for text in never_on_schedule), f"{name}: {condition[1]}")
 
+    def test_the_workflow_takes_the_scope_from_the_event_and_not_from_a_fixed_revision(self):
+        self.assertIn("mutants.py\" scope ", WORKFLOW)
+        self.assertNotRegex(WORKFLOW, r"--base(?![-\w])")
+
 
 if __name__ == "__main__":
     unittest.main()
