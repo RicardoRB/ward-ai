@@ -6,8 +6,8 @@ use super::lexer::{Channel, Token, lex};
 use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::Grammar;
-use crate::infrastructure::measure::{Measured, SWIFT, measure};
-use crate::infrastructure::source::{Shaped, Tok, span_between, token_span};
+use ward_frontend_core::infrastructure::measure::{Measured, SWIFT, measure};
+use ward_frontend_core::infrastructure::source::{Shaped, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, KindNames, SourceUnit, Span, SyntaxNode,
 };

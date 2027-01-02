@@ -7,7 +7,10 @@ mod java;
 mod kotlin;
 mod python;
 mod rust;
+#[path = "../../../ward-frontend-core/tests/support/forms.rs"]
 mod support;
 mod swift;
 mod typescript;
 mod vue;
+
+use ward_frontend::infrastructure::repair_examples::examples;

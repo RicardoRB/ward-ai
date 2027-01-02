@@ -7,7 +7,7 @@ use super::modules::{is_word, strip_word, words};
 use super::names::after_closing;
 use super::edits::{change, write};
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 
 /// The characters that make tree-sitter join a line to the one before, whatever that one ends with.
 const JOINED: [char; 8] = ['[', '(', '/', '`', '+', '-', '*', '<'];

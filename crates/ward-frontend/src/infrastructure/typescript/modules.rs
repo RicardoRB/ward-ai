@@ -1,7 +1,7 @@
 //! Imports, exports, and the declarations of classes, interfaces, enums, type aliases and
 //! namespaces.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, ch, field};
 use super::node::{J, r};
 use tree_sitter::{Node, Parser};

@@ -7,7 +7,7 @@ use super::code::Code;
 use super::functions::Functions;
 use super::edits::write;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
 
 /// The place of the `=` after the `(` of `for (var a = b`.

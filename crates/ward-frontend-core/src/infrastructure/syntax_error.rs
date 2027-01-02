@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::{
 use ward_analysis_api::domain::port::ParseResult;
 
 /// The 1-based line and code-point column of the byte `at` of `text`.
-pub(crate) fn position_at(text: &str, at: usize) -> (usize, usize) {
+pub fn position_at(text: &str, at: usize) -> (usize, usize) {
     let before = text.get(..at).unwrap_or(text);
     let line = before.rsplit('\n').next().unwrap_or_default();
     (before.matches('\n').count() + 1, line.chars().count() + 1)
@@ -20,7 +20,7 @@ const SYNTAX_RULE_ID: &str = "syntax";
 const SYNTAX_MESSAGE: &str = "syntax error";
 
 /// The 1-based line and code-point column of the start of `node` in `text`.
-pub(crate) fn position(node: Node, text: &str) -> (usize, usize) {
+pub fn position(node: Node, text: &str) -> (usize, usize) {
     let start = node.start_position();
     let line = text.split('\n').nth(start.row).unwrap_or("");
     let before = line.get(..start.column.min(line.len())).unwrap_or("");
@@ -38,7 +38,7 @@ fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFind
 
 /// The result of a parse: the shaped tree, or an empty tree of kind `root` and the syntax finding
 /// at the place of the first error.
-pub(crate) fn parse_result(
+pub fn parse_result(
     path: &str,
     root: &'static str,
     shaped: Result<SyntaxNode, (usize, usize)>,

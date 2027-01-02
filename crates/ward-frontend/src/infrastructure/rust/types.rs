@@ -1,7 +1,7 @@
 //! Types, generic parameters, bounds and where clauses.
 
 use super::builder::{B, ch, field, named};
-use crate::infrastructure::java::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 // Types and bounds of objects.

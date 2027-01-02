@@ -1,13 +1,13 @@
 //! The Java `LanguageFrontend`: parse with tree-sitter, shape the tree, report a broken file once.
 
 use super::builder::B;
-use super::node::{Comment, convert, place};
+use ward_frontend_core::infrastructure::rule_node::{Comment, convert, place};
 use super::record_types::Qualifier;
 use super::recovery::{self, Changes};
-use crate::infrastructure::repair::Repaired;
-use crate::infrastructure::syntax_error::{parse_result, position, position_at};
-use crate::infrastructure::measure::{JAVA, Measured, measure};
-use crate::infrastructure::source::{Budget, Shaped, Src};
+use ward_frontend_core::infrastructure::repair::Repaired;
+use ward_frontend_core::infrastructure::syntax_error::{parse_result, position, position_at};
+use ward_frontend_core::infrastructure::measure::{JAVA, Measured, measure};
+use ward_frontend_core::infrastructure::source::{Budget, Shaped, Src};
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
@@ -75,7 +75,7 @@ fn shape(
     src: &Src,
     case_finals: Vec<(usize, usize)>,
     qualifiers: &[Qualifier],
-) -> super::node::J {
+) -> ward_frontend_core::infrastructure::rule_node::J {
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);

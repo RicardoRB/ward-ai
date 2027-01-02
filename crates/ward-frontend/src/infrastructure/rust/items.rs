@@ -2,7 +2,7 @@
 
 use super::builder::{B, ch, field, named};
 use super::readable::visibility_start;
-use crate::infrastructure::java::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 // The crate and its items.

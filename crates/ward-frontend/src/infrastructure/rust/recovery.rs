@@ -1,5 +1,5 @@
 //! Valid Rust that tree-sitter-rust 0.24 rejects, as repairs of the shared loop
-//! ([`crate::infrastructure::repair`]), and where a file that does not parse breaks. What it
+//! ([`ward_frontend_core::infrastructure::repair`]), and where a file that does not parse breaks. What it
 //! reads wrongly without an error is rewritten before the first parse (see
 //! [`readable`](super::readable)).
 //!
@@ -13,7 +13,7 @@ use super::lexer::{Lexeme, lex};
 use super::readable::{
     break_value, extern_block_members, extern_type_visibility, may_jump, primitive_macro, return_value,
 };
-use crate::infrastructure::repair::{self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Tokens};
+use ward_frontend_core::infrastructure::repair::{self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Tokens};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use tree_sitter::{Language, Node, Parser, Tree};
@@ -347,7 +347,7 @@ fn first_leaf(node: Node) -> Option<Node> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infrastructure::repair::checks::{Read, faults, outline};
+    use ward_frontend_core::infrastructure::repair::checks::{Read, faults, outline};
 
     fn read(text: &str, lists: &Lists<View>) -> Read {
         let repaired = repair::parse(&Rust, lists, text.to_owned()).expect("parses");

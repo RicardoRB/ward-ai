@@ -3,11 +3,11 @@
 use super::builder::B;
 use super::lexer::{Lexeme, PUNCTUATION, lex};
 use super::recovery::{Parsed, parse};
-use crate::infrastructure::java::node::{Comment, comment};
-use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
-use crate::infrastructure::measure::{RUST, Measured, measure};
-use crate::infrastructure::source::{Budget, Shaped, Src};
-use crate::infrastructure::syntax_error::parse_result;
+use ward_frontend_core::infrastructure::rule_node::{Comment, comment};
+use ward_frontend_core::infrastructure::rebuilt::{finished, on_token, place_comments};
+use ward_frontend_core::infrastructure::measure::{RUST, Measured, measure};
+use ward_frontend_core::infrastructure::source::{Budget, Shaped, Src};
+use ward_frontend_core::infrastructure::syntax_error::parse_result;
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};

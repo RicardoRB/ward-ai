@@ -1,5 +1,5 @@
 //! Valid C# that tree-sitter-c-sharp 0.24 rejects or reads wrongly, as the two lists of the shared
-//! repair loop ([`crate::infrastructure::repair`]): the C# 13 `allows ref struct` anti-constraint,
+//! repair loop ([`ward_frontend_core::infrastructure::repair`]): the C# 13 `allows ref struct` anti-constraint,
 //! C# 15 unions, arrays of tuple types, the empty interpolated string and the contextual keywords
 //! used as names. A file is read
 //! from the text that the preprocessor left.
@@ -7,7 +7,7 @@
 use super::lexer::Tokens as Lexed;
 use super::names::{DECLARED_NAMES, STATEMENT_NAMES, name_use};
 use super::newer::{declaring_places, reads_as_a_method, tuple_array_as_name, union_as_class};
-use crate::infrastructure::repair::{
+use ward_frontend_core::infrastructure::repair::{
     self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Repaired, Tokens, rejected_at, sign_of,
 };
 use tree_sitter::{Language, Node, Parser, Tree};
@@ -296,7 +296,7 @@ fn allows_ref_struct(view: &View, i: usize) -> Vec<Edit> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infrastructure::repair::checks::{Read, faults, outline};
+    use ward_frontend_core::infrastructure::repair::checks::{Read, faults, outline};
 
     fn read(text: &str, lists: &Lists<View>) -> Read {
         let repaired = repair::parse(&CSharp, lists, text.to_owned()).expect("parses");

@@ -4,7 +4,7 @@
 use super::modifiers::is_simple;
 use super::parser::{C, M, P};
 use super::token::T;
-use crate::infrastructure::java::node::J;
+use ward_frontend_core::infrastructure::rule_node::J;
 
 /// One operator of a level and the newlines around it.
 type Operator = fn(&mut P, &mut C) -> M;

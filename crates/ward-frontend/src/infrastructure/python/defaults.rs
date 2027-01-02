@@ -1,11 +1,11 @@
 //! Defaults of type parameters (PEP 696), which tree-sitter-python does not know, as a repair of
-//! the shared loop ([`crate::infrastructure::repair`]): each `=` in a type parameter list is parsed
+//! the shared loop ([`ward_frontend_core::infrastructure::repair`]): each `=` in a type parameter list is parsed
 //! as a `,` of the same length, so every position stays, and the builder reads the original text to
 //! join the value to the parameter before it.
 
 use super::frontend::first_error_node;
 use super::lexer::tokens;
-use crate::infrastructure::repair::{
+use ward_frontend_core::infrastructure::repair::{
     self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Repaired, Tokens, sign_of,
 };
 use std::collections::HashMap;
@@ -195,7 +195,7 @@ fn default_of(list: &[&str], parameter: &[usize]) -> Option<DefaultValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infrastructure::repair::checks::{Read, faults, outline};
+    use ward_frontend_core::infrastructure::repair::checks::{Read, faults, outline};
 
     fn read(text: &str, lists: &Lists<View>) -> Read {
         let repaired = repair::parse(&Python, lists, text.to_owned()).expect("parses");

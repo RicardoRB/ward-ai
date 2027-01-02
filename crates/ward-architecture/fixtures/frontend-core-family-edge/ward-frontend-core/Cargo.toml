@@ -1,0 +1,5 @@
+[package]
+name = "ward-frontend-core"
+
+[dev-dependencies]
+ward-frontend = { path = "../ward-frontend" }

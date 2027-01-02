@@ -1,7 +1,7 @@
 //! The builder: tokens, the names the lexers give them, and the helpers every part shares.
 
 use super::node::{Comment, J, r};
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use tree_sitter::Node;

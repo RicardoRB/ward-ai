@@ -2,7 +2,7 @@
 
 use super::parser::{C, M, P};
 use super::token::T;
-use crate::infrastructure::java::node::J;
+use ward_frontend_core::infrastructure::rule_node::J;
 
 /// The most segments a receiver type is tried with before the parse gives up on a receiver.
 const RECEIVER_SEGMENTS: [usize; 6] = [6, 5, 4, 3, 2, 1];

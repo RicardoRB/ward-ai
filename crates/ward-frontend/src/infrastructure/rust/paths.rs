@@ -3,7 +3,7 @@
 //! tree-sitter node that starts at their token.
 
 use super::builder::{B, ch, field, named};
-use crate::infrastructure::java::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 #[derive(PartialEq, Clone, Copy)]

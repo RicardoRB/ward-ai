@@ -1,6 +1,7 @@
 //! Valid Java and Kotlin the parsers rejected (#1377): each source parses, formats without a
 //! change of its tokens and formats to itself a second time.
 
+#[path = "../../ward-frontend-core/tests/support/leaves.rs"]
 mod leaves;
 mod recent_syntax;
 

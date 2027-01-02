@@ -2,9 +2,9 @@
 //! parse. The nodes, the placing of comments and the conversion to the `SyntaxNode` of the analysis
 //! API are in `rebuilt`.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 
-pub(super) use crate::infrastructure::rebuilt::{Comment, J};
+pub(super) use ward_frontend_core::infrastructure::rebuilt::{Comment, J};
 
 /// A rule node; a child built as `__splice` gives its children to the new node instead.
 /// It counts itself and the tokens it holds against the budget of `src`; once that is spent the

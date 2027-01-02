@@ -8,16 +8,16 @@ use ward_analysis_api::domain::port::NodeCount;
 /// A token with the fields `SyntaxSpans` reads: start line, 0-based code-point column, and code-point
 /// start and stop indexes (stop inclusive, so an empty token has stop = start - 1).
 #[derive(Clone, Debug)]
-pub(crate) struct Tok {
-    pub(crate) kind: Kind,
-    pub(crate) line: usize,
-    pub(crate) col: usize,
-    pub(crate) start: i64,
-    pub(crate) stop: i64,
-    pub(crate) eof: bool,
+pub struct Tok {
+    pub kind: Kind,
+    pub line: usize,
+    pub col: usize,
+    pub start: i64,
+    pub stop: i64,
+    pub eof: bool,
 }
 
-pub(crate) enum N {
+pub enum N {
     Rule(Kind, Vec<N>),
     Tok(Tok),
 }
@@ -26,7 +26,7 @@ pub(crate) enum N {
 /// parse that only measures a file stops building at the limit, so it never holds a tree that is
 /// already known to be over it. It is a value of the parse, not shared state.
 #[derive(Debug)]
-pub(crate) struct Budget {
+pub struct Budget {
     made: std::cell::Cell<u64>,
     max: u64,
     keep: bool,
@@ -34,12 +34,12 @@ pub(crate) struct Budget {
 
 impl Budget {
     /// A budget no tree can pass: the parse that analyses.
-    pub(crate) const fn unlimited() -> Self {
+    pub const fn unlimited() -> Self {
         Self::up_to(u64::MAX)
     }
 
     /// A budget of `max` nodes.
-    pub(crate) const fn up_to(max: u64) -> Self {
+    pub const fn up_to(max: u64) -> Self {
         Self {
             made: std::cell::Cell::new(0),
             max,
@@ -48,13 +48,13 @@ impl Budget {
     }
 
     /// A budget of `max` nodes that keeps the nodes, or only counts them.
-    pub(crate) const fn of(max: u64, counting: bool) -> Self {
+    pub const fn of(max: u64, counting: bool) -> Self {
         if counting { Self::counting(max) } else { Self::up_to(max) }
     }
 
     /// A budget of `max` nodes for a parse that only counts: the builders count each node but keep
     /// none of them, so the memory of a measure does not grow with the tree (#1294).
-    pub(crate) const fn counting(max: u64) -> Self {
+    pub const fn counting(max: u64) -> Self {
         Self {
             made: std::cell::Cell::new(0),
             max,
@@ -64,13 +64,13 @@ impl Budget {
 
     /// Counts `nodes` more and says whether the builder keeps the node: it does while the count is
     /// within the limit, unless the parse only counts.
-    pub(crate) fn hold(&self, nodes: u64) -> bool {
+    pub fn hold(&self, nodes: u64) -> bool {
         self.spend(nodes) && self.keep
     }
 
     /// Counts `nodes` more; false once the count is over the limit, when the builder must stop
     /// making nodes and drop what it holds.
-    pub(crate) fn spend(&self, nodes: u64) -> bool {
+    pub fn spend(&self, nodes: u64) -> bool {
         if self.exceeded() {
             return false;
         }
@@ -80,12 +80,12 @@ impl Budget {
     }
 
     /// Whether the count went over the limit.
-    pub(crate) fn exceeded(&self) -> bool {
+    pub fn exceeded(&self) -> bool {
         self.made.get() > self.max
     }
 
     /// The nodes counted so far.
-    pub(crate) fn made(&self) -> u64 {
+    pub fn made(&self) -> u64 {
         self.made.get()
     }
 }
@@ -93,7 +93,7 @@ impl Budget {
 /// The count a measuring parse reports: the nodes of the tree, or the nodes the builder counted
 /// when it kept none, or over `max` when it stopped. A file that does not parse has the one node of
 /// its empty tree.
-pub(crate) fn counted(shaped: Result<Shaped, (usize, usize)>, max: u64) -> NodeCount {
+pub fn counted(shaped: Result<Shaped, (usize, usize)>, max: u64) -> NodeCount {
     match shaped {
         Ok((Some(tree), _)) => NodeCount::Within(tree.node_count()),
         Ok((None, made)) if made <= max => NodeCount::Within(made),
@@ -104,12 +104,12 @@ pub(crate) fn counted(shaped: Result<Shaped, (usize, usize)>, max: u64) -> NodeC
 
 /// What a shaping pass made of a file: its tree, or none when the builder stopped at the limit or
 /// only counted, and how many nodes it had counted when it ended.
-pub(crate) type Shaped = (Option<SyntaxNode>, u64);
+pub type Shaped = (Option<SyntaxNode>, u64);
 
-pub(crate) struct Src<'a> {
-    pub(crate) text: &'a str,
-    pub(crate) budget: Budget,
-    pub(crate) u16: Vec<i64>,
+pub struct Src<'a> {
+    pub text: &'a str,
+    pub budget: Budget,
+    pub u16: Vec<i64>,
     line_starts: Vec<usize>,
     /// Byte offset of each code point, plus the length of the text at the end.
     cp_bytes: Vec<usize>,
@@ -119,12 +119,12 @@ pub(crate) struct Src<'a> {
 
 // Construction, positions and tokens.
 impl<'a> Src<'a> {
-    pub(crate) fn new(text: &'a str) -> Self {
+    pub fn new(text: &'a str) -> Self {
         Self::within(text, Budget::unlimited())
     }
 
     /// The source of a parse that may build at most `budget` nodes.
-    pub(crate) fn within(text: &'a str, budget: Budget) -> Self {
+    pub fn within(text: &'a str, budget: Budget) -> Self {
         let mut u16 = vec![0_i64; text.len() + 1];
         let mut index = 0_i64;
         for (byte, ch) in text.char_indices() {
@@ -158,7 +158,7 @@ impl<'a> Src<'a> {
     }
 
     /// 1-based line and 0-based code-point column of a byte offset.
-    pub(crate) fn pos(&self, byte: usize) -> (usize, usize) {
+    pub fn pos(&self, byte: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= byte) - 1;
         (
             line + 1,
@@ -167,11 +167,11 @@ impl<'a> Src<'a> {
     }
 
     /// The kind named `name`, shared by every token of that kind in this parse.
-    pub(crate) fn kind(&self, name: &str) -> Kind {
+    pub fn kind(&self, name: &str) -> Kind {
         self.kinds.borrow_mut().kind(name)
     }
 
-    pub(crate) fn tok(&self, kind: impl AsRef<str>, start: usize, end: usize) -> Tok {
+    pub fn tok(&self, kind: impl AsRef<str>, start: usize, end: usize) -> Tok {
         let (line, col) = self.pos(start);
         Tok {
             kind: self.kind(kind.as_ref()),
@@ -184,7 +184,7 @@ impl<'a> Src<'a> {
     }
 
     /// The end-of-file token.
-    pub(crate) fn eof(&self) -> Tok {
+    pub fn eof(&self) -> Tok {
         let len = self.text.len();
         let (line, col) = self.pos(len);
         Tok {
@@ -199,7 +199,7 @@ impl<'a> Src<'a> {
 
     /// The token an empty rule starts on: the first of `leaves` (byte ranges) at or after `byte`,
     /// or the end of the file.
-    pub(crate) fn token_from(&self, leaves: &[(usize, usize)], byte: usize) -> Tok {
+    pub fn token_from(&self, leaves: &[(usize, usize)], byte: usize) -> Tok {
         let i = leaves.partition_point(|&(s, _)| s < byte);
         match leaves.get(i) {
             Some(&(s, e)) => self.tok("", s, e),
@@ -210,7 +210,7 @@ impl<'a> Src<'a> {
     /// The code-point start and the span of the comment `text` that begins at byte `s`, as
     /// `SyntaxSpans.comment` computes them (the end column counts UTF-16 units, as Java's
     /// `String.length` does).
-    pub(crate) fn comment_span(&self, s: usize, text: &str) -> (i64, Span) {
+    pub fn comment_span(&self, s: usize, text: &str) -> (i64, Span) {
         let (line, col) = self.pos(s);
         let newlines = text.matches('\n').count();
         let end_col = match text.rfind('\n') {
@@ -235,7 +235,7 @@ impl<'a> Src<'a> {
 // The text of tokens and nodes.
 impl<'a> Src<'a> {
     /// The text of a token: `<EOF>` for the end of the file.
-    pub(crate) fn token_text(&self, token: &Tok) -> &'a str {
+    pub fn token_text(&self, token: &Tok) -> &'a str {
         if token.eof {
             "<EOF>"
         } else {
@@ -244,7 +244,7 @@ impl<'a> Src<'a> {
     }
 
     /// The text of code points `start..=stop`, empty for an empty or out-of-range token.
-    pub(crate) fn slice(&self, start: i64, stop: i64) -> &'a str {
+    pub fn slice(&self, start: i64, stop: i64) -> &'a str {
         let last = self.cp_bytes.len() - 1;
         let from = usize::try_from(start).unwrap_or(0).min(last);
         let to = usize::try_from(stop + 1).unwrap_or(0).min(last);
@@ -255,7 +255,7 @@ impl<'a> Src<'a> {
         }
     }
 
-    pub(crate) fn text(&self, node: Node) -> &'a str {
+    pub fn text(&self, node: Node) -> &'a str {
         &self.text[node.byte_range()]
     }
 }
@@ -269,7 +269,7 @@ fn offset(index: i64) -> usize {
 }
 
 /// The span of one token, as `SyntaxSpans.token` computes it.
-pub(crate) fn token_span(t: &Tok) -> Span {
+pub fn token_span(t: &Tok) -> Span {
     let start = offset(t.start);
     span(
         [t.line, t.col + 1, t.line, t.col + width(t)],
@@ -291,7 +291,7 @@ fn span(lines: [usize; 4], start: usize, end: usize) -> Span {
     .unwrap_or(Span::NOWHERE)
 }
 
-pub(crate) fn first(node: &N) -> Option<&Tok> {
+pub fn first(node: &N) -> Option<&Tok> {
     match node {
         N::Tok(t) => Some(t),
         N::Rule(_, children) => children.iter().find_map(first),
@@ -306,7 +306,7 @@ fn last(node: &N) -> Option<&Tok> {
 }
 
 /// The span of a rule, as `SyntaxSpans.span` computes it from its first and last token.
-pub(crate) fn rule_span(node: &N) -> Span {
+pub fn rule_span(node: &N) -> Span {
     match (first(node), last(node)) {
         (Some(start), Some(stop)) => span_between(start, stop),
         _ => Span::NOWHERE,
@@ -314,7 +314,7 @@ pub(crate) fn rule_span(node: &N) -> Span {
 }
 
 /// The span from `start` to `stop`; a rule that consumed nothing sits on `start`.
-pub(crate) fn span_between(start: &Tok, stop: &Tok) -> Span {
+pub fn span_between(start: &Tok, stop: &Tok) -> Span {
     let from = offset(start.start);
     let zero = span(
         [start.line, start.col + 1, start.line, start.col + 1],

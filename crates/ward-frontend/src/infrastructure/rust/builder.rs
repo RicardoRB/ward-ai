@@ -2,8 +2,8 @@
 
 use super::lexer::Lexeme;
 use super::recovery::attribute_tree;
-use crate::infrastructure::java::node::{J, r};
-use crate::infrastructure::source::{Src, Tok};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
+use ward_frontend_core::infrastructure::source::{Src, Tok};
 use std::cell::RefCell;
 use std::ops::Range;
 use tree_sitter::Node;

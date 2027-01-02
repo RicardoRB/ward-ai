@@ -1,5 +1,5 @@
 //! Valid TypeScript and JavaScript that tree-sitter-typescript 0.23 and tree-sitter-javascript
-//! reject or read wrongly, as repairs of the shared loop ([`crate::infrastructure::repair`]).
+//! reject or read wrongly, as repairs of the shared loop ([`ward_frontend_core::infrastructure::repair`]).
 //! Every repair overwrites bytes of the parse text or inserts a sign, so every offset stays, and
 //! the builder reads the words from the original text.
 
@@ -23,8 +23,8 @@ mod view;
 
 use super::classes::accessor_gap;
 use super::flow::lexer::Jsx;
-use crate::infrastructure::repair::{self, Failure, Grammar, Lists, ParseText, Repaired, RepairExample, rejected_at};
-use crate::infrastructure::syntax_error::position;
+use ward_frontend_core::infrastructure::repair::{self, Failure, Grammar, Lists, ParseText, Repaired, RepairExample, rejected_at};
+use ward_frontend_core::infrastructure::syntax_error::position;
 use std::cell::Cell;
 use tree_sitter::{Language, Node, Parser, Tree};
 use view::View;

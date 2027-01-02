@@ -1,7 +1,7 @@
 //! Switch statements and expressions, and patterns.
 
 use super::builder::{B, CONTEXTUAL, ch};
-use super::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 /// True for the `ERROR` that tree-sitter-java 0.23.5 makes of `case A _, B _ ->` (Java 22): it

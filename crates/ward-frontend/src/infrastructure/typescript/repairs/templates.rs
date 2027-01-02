@@ -6,7 +6,7 @@
 
 use super::edits::{change, write};
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
 use crate::infrastructure::typescript::tagged_template::with_type_arguments;
 

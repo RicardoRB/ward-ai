@@ -48,7 +48,9 @@ COSTS = {
     "ward-analysis-api": (5, 60),
     "ward-analysis-engine": (50, 250),
     "ward-cli": (200, 1500),
+    # The frontend crates take the figure measured for the one crate they were divided from (#1430).
     "ward-frontend": (70, 200),
+    "ward-frontend-core": (70, 200),
     "ward-lang-csharp": (30, 150),
     "ward-lang-jvm": (35, 150),
     "ward-lang-node": (20, 100),

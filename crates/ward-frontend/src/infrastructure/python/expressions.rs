@@ -1,7 +1,7 @@
 //! Expressions: the precedence chain, trailers and atoms.
 
 use super::builder::{B, index_of, kids, r, unwrap};
-use crate::infrastructure::source::N;
+use ward_frontend_core::infrastructure::source::N;
 use tree_sitter::Node;
 
 // Expression lists and star expressions.

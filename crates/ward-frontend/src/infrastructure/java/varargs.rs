@@ -3,7 +3,7 @@
 //! is parsed as `... @A` (the same length), and the spans of the rebuilt tree are put back where
 //! the source has them.
 
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 

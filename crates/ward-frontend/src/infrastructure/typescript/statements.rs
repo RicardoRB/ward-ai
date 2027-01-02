@@ -1,6 +1,6 @@
 //! The program and its statements.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, ch, field, named};
 use super::node::{J, r};
 use tree_sitter::Node;

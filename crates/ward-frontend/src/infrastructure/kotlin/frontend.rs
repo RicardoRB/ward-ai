@@ -3,10 +3,10 @@
 use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
-use crate::infrastructure::java::node::{Comment, convert, place};
-use crate::infrastructure::syntax_error::parse_result;
-use crate::infrastructure::measure::{KOTLIN, Measured, measure};
-use crate::infrastructure::source::{Shaped, Src, Tok};
+use ward_frontend_core::infrastructure::rule_node::{Comment, convert, place};
+use ward_frontend_core::infrastructure::syntax_error::parse_result;
+use ward_frontend_core::infrastructure::measure::{KOTLIN, Measured, measure};
+use ward_frontend_core::infrastructure::source::{Shaped, Src, Tok};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 

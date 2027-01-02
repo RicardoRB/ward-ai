@@ -3,7 +3,7 @@
 //! token text from the original source, which tells the builder what was written.
 
 use super::lexer::Tokens;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use tree_sitter::{Node, Parser};
 
 /// The words a tuple type of a pattern or a conversion, not a call, may follow directly.

@@ -2,6 +2,7 @@
 //! modifiers on type parameters, generic call signatures that follow a member on a new line, and
 //! keywords used as names.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

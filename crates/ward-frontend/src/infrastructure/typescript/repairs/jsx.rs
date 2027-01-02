@@ -4,7 +4,7 @@
 
 use super::edits::write;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::{self, Kind};
 
 /// A JSX attribute or tag name at token `i` that is a JavaScript keyword (`for`, `default`),

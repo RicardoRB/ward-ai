@@ -2,7 +2,7 @@
 
 use super::builder::Builder;
 use super::source::Source;
-use super::super::options::{LINE_WIDTH, INDENT_WIDTH, MAX_BLANK_LINES, declared, one_final_newline, print_style};
+use ward_frontend_core::infrastructure::format::options::{LINE_WIDTH, INDENT_WIDTH, MAX_BLANK_LINES, declared, one_final_newline, print_style};
 use ward_analysis_api::domain::format::{
     FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };

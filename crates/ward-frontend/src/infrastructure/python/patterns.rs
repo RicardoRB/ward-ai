@@ -1,7 +1,7 @@
 //! Match statements, patterns, parameters and annotations.
 
 use super::builder::{B, index_of, kids, r, unwrap};
-use crate::infrastructure::source::{N, Src};
+use ward_frontend_core::infrastructure::source::{N, Src};
 use tree_sitter::Node;
 
 /// The parts of a mapping pattern entry: the key, the `:` and the pattern.

@@ -1,7 +1,7 @@
 //! Interface, enum, record and annotation type declarations.
 
 use super::builder::{B, CLASS_MODIFIERS, absent, ch, is_annotation};
-use super::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 // Interfaces and constants.

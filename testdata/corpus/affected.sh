@@ -9,7 +9,7 @@
 #                                                  a file without ids (modifier tables) means every rule of <l>
 #   crates/ward-lang-<l>/{src,resources}/**        every rule of <l> (checks, taint specs, tables)
 #   crates/ward-lang-<l>/tests/*corpus*            every rule of <l>
-#   crates/ward-analysis-{api,engine}, ward-frontend src, engine resources and corpus support tests
+#   crates/ward-analysis-{api,engine}, ward-frontend{,-core} src, engine resources and corpus support tests
 #                                                  every rule of every language: a shared change moves any report
 #   crates/ward-cli/src/infrastructure/analysis/** and ward-cli corpus tests   every Node rule
 #   testdata/benchmark/<corpus>-*, testdata/corpus/archives.txt                 every rule of that corpus (all for the archives)
@@ -64,7 +64,7 @@ while read -r path || [ -n "$path" ]; do
     crates/ward-lang-*/src/*|crates/ward-lang-*/resources/*|crates/ward-lang-*/tests/*corpus*)
       crate=${path#crates/ward-lang-}; crate=${crate%%/*}
       mark_all "$(corpora_of_crate "$crate")" ;;
-    crates/ward-analysis-api/src/*|crates/ward-analysis-engine/src/*|crates/ward-analysis-engine/resources/*|crates/ward-analysis-engine/tests/support/*|crates/ward-frontend/src/*)
+    crates/ward-analysis-api/src/*|crates/ward-analysis-engine/src/*|crates/ward-analysis-engine/resources/*|crates/ward-analysis-engine/tests/support/*|crates/ward-frontend/src/*|crates/ward-frontend-core/src/*)
       mark_all "$all" ;;
     crates/ward-cli/src/infrastructure/analysis/*|crates/ward-cli/tests/*corpus*)
       mark_all "typescript javascript node" ;;

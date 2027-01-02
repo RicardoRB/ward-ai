@@ -1,6 +1,6 @@
 //! Lexer emulation: the NEWLINE, INDENT, DEDENT and EOF tokens of `Python3LexerBase`.
 
-use crate::infrastructure::source::{Src, Tok};
+use ward_frontend_core::infrastructure::source::{Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
 

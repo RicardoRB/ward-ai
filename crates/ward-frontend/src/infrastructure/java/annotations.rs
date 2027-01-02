@@ -1,7 +1,7 @@
 //! Annotations and modifiers.
 
 use super::builder::{B, MODIFIER_ONLY, ch, is_annotation};
-use super::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 impl B<'_, '_> {

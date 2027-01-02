@@ -2,7 +2,7 @@
 
 use super::layout::Layout;
 use crate::infrastructure::kotlin::format_parse::KotlinParse;
-use super::super::options::{INDENT_STYLE, INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, TAB, declared, outcome};
+use ward_frontend_core::infrastructure::format::options::{INDENT_STYLE, INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, TAB, declared, outcome};
 use ward_analysis_api::domain::format::{
     FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };

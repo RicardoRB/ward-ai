@@ -36,6 +36,7 @@ fn a_shared_part_affects_every_language() {
         "crates/ward-analysis-engine/src/lib.rs",
         "crates/ward-analysis-api/src/lib.rs",
         "crates/ward-frontend/src/lib.rs",
+        "crates/ward-frontend-core/src/lib.rs",
         "crates/ward-cli/src/domain/project.rs",
         "crates/a-new-crate/src/lib.rs",
         "Cargo.lock",

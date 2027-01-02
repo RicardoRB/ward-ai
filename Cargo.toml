@@ -22,6 +22,8 @@ opt-level = 2
 opt-level = 1
 [profile.dev.package.ward-analysis-engine]
 opt-level = 1
+[profile.dev.package.ward-frontend-core]
+opt-level = 1
 [profile.dev.package.ward-frontend]
 opt-level = 1
 

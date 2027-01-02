@@ -1,6 +1,7 @@
 //! Type arguments before a tagged template, the escapes only a tagged template allows, `using` as a
 //! name and `await` before a parenthesis are valid code that tree-sitter alone rejects or misreads.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

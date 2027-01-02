@@ -8,10 +8,10 @@ use super::preprocess::{Prepared, prepare, prepare_with};
 use tree_sitter::{Node, Tree};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
-use crate::infrastructure::rebuilt::{finished, on_token, place_comments};
-use crate::infrastructure::syntax_error::{parse_result, position_at};
-use crate::infrastructure::measure::{CSHARP, Measured, measure};
-use crate::infrastructure::source::{Budget, Shaped, Src};
+use ward_frontend_core::infrastructure::rebuilt::{finished, on_token, place_comments};
+use ward_frontend_core::infrastructure::syntax_error::{parse_result, position_at};
+use ward_frontend_core::infrastructure::measure::{CSHARP, Measured, measure};
+use ward_frontend_core::infrastructure::source::{Budget, Shaped, Src};
 
 /// Parses C# with tree-sitter-c-sharp and rebuilds the `CSharpParser.g4` tree.
 ///

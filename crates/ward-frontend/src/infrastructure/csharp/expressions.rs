@@ -2,7 +2,7 @@
 //! lambdas. Every expression is built at its own level and wrapped up to the level its parent
 //! rule asks for.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::node::{J, r};
 use tree_sitter::Node;

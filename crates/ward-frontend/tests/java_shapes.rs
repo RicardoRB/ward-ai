@@ -1,6 +1,7 @@
 //! The tree of the Java lambda parameters, catch parameters, colon switch labels and the end of the
 //! file, node by node with spans.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

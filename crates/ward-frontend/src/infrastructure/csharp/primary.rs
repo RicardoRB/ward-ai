@@ -1,6 +1,6 @@
 //! Primary expressions: names, literals, access chains, creations and the keyword expressions.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::expressions::Lv;
 use super::node::{J, r};

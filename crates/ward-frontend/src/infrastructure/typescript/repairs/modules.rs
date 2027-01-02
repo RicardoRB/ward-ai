@@ -5,7 +5,7 @@
 
 use super::edits::change;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use std::ops::Range;
 
 const EXPORT: &str = "export";

@@ -3,7 +3,7 @@
 
 use super::builder::{B, named};
 use super::readable::arguments;
-use crate::infrastructure::java::node::{J, UNPLACED, r};
+use ward_frontend_core::infrastructure::rule_node::{J, UNPLACED, r};
 use tree_sitter::{Node, Parser, Point, Range, Tree};
 
 /// The tokens of `macro_rules! name` before the opening delimiter of the definition.

@@ -55,8 +55,9 @@ target/release/ward check --profile pre-push
 
 - `crates/ward-cli`: the `ward` binary (commands, `ward init`, gate runner) and its integration
   tests under `crates/ward-cli/tests`.
-- `crates/ward-analysis-api`, `crates/ward-analysis-engine`, `crates/ward-frontend`: the analysis
-  engine and the parsers of every language.
+- `crates/ward-analysis-api`, `crates/ward-analysis-engine`: the analysis contracts and the engine.
+- `crates/ward-frontend-core`: what the parsers and formatters of every language share.
+- `crates/ward-frontend`: the parsers and formatters of the languages.
 - `crates/ward-architecture`: the layer test of the workspace itself
   (infrastructure → application → domain).
 - `crates/ward-lang-*`: the rules, checks and taint specifications of each language

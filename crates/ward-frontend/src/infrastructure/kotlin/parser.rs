@@ -6,8 +6,8 @@
 //! still parses, as ANTLR does when more than one is viable.
 
 use super::token::T;
-use crate::infrastructure::java::node::J;
-use crate::infrastructure::source::Tok;
+use ward_frontend_core::infrastructure::rule_node::J;
+use ward_frontend_core::infrastructure::source::Tok;
 use std::collections::HashMap;
 
 /// The children a rule collects.

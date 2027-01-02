@@ -1,6 +1,7 @@
 //! The Swift syntax fixtures give the tree of the Java `SpikeTreeDumpTest`, and a broken file
 //! gives one syntax finding.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

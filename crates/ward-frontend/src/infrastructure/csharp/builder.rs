@@ -1,7 +1,7 @@
 //! The builder: tokens and the helpers every part shares.
 
 use super::node::{Comment, J, r};
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use tree_sitter::Node;
 
 /// The contextual keywords of `CSharpParser.g4`: the lexer reads each as its own token.

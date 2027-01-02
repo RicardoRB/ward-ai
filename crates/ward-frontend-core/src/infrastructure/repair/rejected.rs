@@ -29,7 +29,7 @@ impl Trace {
 
 /// The byte of `text` where the token starts that no version of the parser accepted; the end of
 /// the text when it ran out of tokens.
-pub(crate) fn rejected_at(parser: &mut Parser, text: &str, tree: &Tree) -> usize {
+pub fn rejected_at(parser: &mut Parser, text: &str, tree: &Tree) -> usize {
     let trace = Arc::new(Mutex::new(Trace::default()));
     let recovering = Arc::new(AtomicBool::new(false));
     let (seen, stop) = (Arc::clone(&trace), Arc::clone(&recovering));
@@ -97,7 +97,7 @@ fn parse_until(parser: &mut Parser, text: &str, tree: &Tree, stop: &AtomicBool) 
 }
 
 /// The first byte from `at` that is neither white space nor part of a comment.
-pub(crate) fn skip_trivia(text: &str, mut at: usize) -> usize {
+pub fn skip_trivia(text: &str, mut at: usize) -> usize {
     loop {
         let rest = text.get(at..).unwrap_or_default();
         let trimmed = rest.trim_start();

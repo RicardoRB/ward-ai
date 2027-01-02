@@ -18,8 +18,12 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("ward-analysis-api", &[]),
     ("ward-analysis-engine", &["ward-analysis-api"]),
     (
-        "ward-frontend",
+        "ward-frontend-core",
         &["ward-analysis-api", "ward-analysis-engine"],
+    ),
+    (
+        "ward-frontend",
+        &["ward-analysis-api", "ward-analysis-engine", "ward-frontend-core"],
     ),
     (
         "ward-lang-openapi",
@@ -141,7 +145,7 @@ fn crate_edges(krate: &str, manifest: &toml::Table) -> Vec<Violation> {
     let Some((_, allowed)) = ALLOWED.iter().find(|(n, _)| *n == krate) else {
         return Vec::new();
     };
-    ["dependencies", "build-dependencies"]
+    sections_of(krate)
         .iter()
         .filter_map(|section| manifest.get(*section)?.as_table())
         .flat_map(toml::Table::keys)
@@ -151,6 +155,17 @@ fn crate_edges(krate: &str, manifest: &toml::Table) -> Vec<Violation> {
             to: dep.clone(),
         })
         .collect()
+}
+
+/// The tables of a manifest whose edges are checked. A frontend crate is held to its edges in its
+/// tests too: a dev-dependency on another family would compile that family whenever the crate is
+/// tested.
+fn sections_of(krate: &str) -> &'static [&'static str] {
+    if krate.starts_with("ward-frontend") {
+        &["dependencies", "build-dependencies", "dev-dependencies"]
+    } else {
+        &["dependencies", "build-dependencies"]
+    }
 }
 
 fn module_edges(krate: &str, src: &Path) -> Result<Vec<Violation>, String> {

@@ -6,18 +6,18 @@ use crate::infrastructure::rebuilt;
 use crate::infrastructure::source::Src;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-pub(crate) use crate::infrastructure::rebuilt::{Comment, J, UNPLACED, place};
+pub use crate::infrastructure::rebuilt::{Comment, J, UNPLACED, place};
 
 /// A comment between bytes `s` and `e`, with the span `SyntaxSpans.comment` gives it (columns
 /// count UTF-16 units, as Java's `String.length` does).
-pub(crate) fn comment(src: &Src, s: usize, e: usize) -> Comment {
+pub fn comment(src: &Src, s: usize, e: usize) -> Comment {
     // LINE_COMMENT stops before \r; tree-sitter keeps it.
     Comment::at(src, s, src.text[s..e].trim_end_matches('\r'), "comment")
 }
 
 /// A rule node. It counts itself and the tokens it holds against the budget of `src`; once that
 /// is spent the node is empty and drops its children, so a measuring parse frees what it built.
-pub(crate) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
+pub fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
     let held = children.iter().filter(|c| matches!(c, J::T(_) | J::E(..))).count() as u64;
     // An `UNPLACED` group is not a node of the tree: its children join its parent.
     let own = u64::from(kind != UNPLACED);
@@ -29,6 +29,6 @@ pub(crate) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
 }
 
 /// Converts the rebuilt tree: tokens and comments carry their text, rules their children.
-pub(crate) fn convert(node: &J, src: &Src) -> SyntaxNode {
+pub fn convert(node: &J, src: &Src) -> SyntaxNode {
     rebuilt::convert(node, src, rebuilt::on_token)
 }

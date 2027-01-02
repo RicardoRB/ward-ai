@@ -3,7 +3,7 @@
 
 use super::view::View;
 use super::{additions, jsx, lines, loose_names, modules, names, separators, templates, types};
-use crate::infrastructure::repair::{Lists, Repair};
+use ward_frontend_core::infrastructure::repair::{Lists, Repair};
 
 /// What tree-sitter-typescript reads wrongly without an error.
 const TYPESCRIPT_REWRITES: [Repair<View>; 2] = [

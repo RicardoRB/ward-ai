@@ -1,8 +1,8 @@
 //! The builder: tokens and the helpers every part shares.
 
-use super::node::{Comment, J, r};
+use ward_frontend_core::infrastructure::rule_node::{Comment, J, r};
 use super::record_types::Qualifier;
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use tree_sitter::Node;
 
 /// Identifiers the Java lexer reads as keyword tokens.
@@ -104,7 +104,7 @@ pub(super) struct B<'s, 'a> {
 impl B<'_, '_> {
     /// A comment between `s` and `e`.
     pub(super) fn comment(&self, s: usize, e: usize) -> Comment {
-        super::node::comment(self.src, s, e)
+        ward_frontend_core::infrastructure::rule_node::comment(self.src, s, e)
     }
 
     pub(super) fn tk(&self, kind: &str, s: usize, e: usize) -> J {

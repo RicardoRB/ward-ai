@@ -1,5 +1,5 @@
 use super::*;
-use crate::infrastructure::repair::checks::{Read, faults, outline};
+use ward_frontend_core::infrastructure::repair::checks::{Read, faults, outline};
 
 fn read(flavor: Flavor, text: &str, lists: &Lists<View>) -> Read {
     let grammar = Ecma { flavor, original: text, first: Cell::new(None) };

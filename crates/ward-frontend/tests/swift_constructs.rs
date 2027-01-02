@@ -1,6 +1,7 @@
 //! Swift 6 constructs the grammar of 0.12.4 did not read (#1095–#1106): each example parses into
 //! the rules that hold it, and a broken near variant still gives a syntax finding.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

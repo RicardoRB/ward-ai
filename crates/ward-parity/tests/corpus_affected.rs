@@ -63,7 +63,7 @@ fn a_semgrep_derived_rule_file_is_never_opened_and_means_every_rule_of_its_langu
 #[test]
 fn an_engine_frontend_or_api_change_means_every_rule_of_every_language() {
     let all = ["python *", "java *", "swift *", "node *", "kotlin *", "csharp *", "typescript *", "javascript *", "rust *"];
-    for path in ["crates/ward-analysis-engine/src/domain/rule.rs", "crates/ward-frontend/src/lib.rs", "crates/ward-analysis-api/src/lib.rs", "testdata/corpus/archives.txt"] {
+    for path in ["crates/ward-analysis-engine/src/domain/rule.rs", "crates/ward-frontend/src/lib.rs", "crates/ward-frontend-core/src/lib.rs", "crates/ward-analysis-api/src/lib.rs", "testdata/corpus/archives.txt"] {
         assert_eq!(affected(&[path]), all, "{path}");
     }
 }

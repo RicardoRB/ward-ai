@@ -1,8 +1,8 @@
 //! Expressions: every labelled alternative of `expression` is an `expression` node.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, ch, field, named};
-use crate::infrastructure::java::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 const LITERALS: &[&str] = &[

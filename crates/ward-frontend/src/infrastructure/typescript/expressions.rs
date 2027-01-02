@@ -3,7 +3,7 @@
 //! language (`a = b = c` is `(a = b) = c`, `a ?? b << c` is `(a ?? b) << c`). The tree-sitter tree
 //! is flattened into operands and operators and parsed again by ANTLR's precedence climbing.
 
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 use super::builder::{B, Dialect, ch, field};
 use super::node::{J, r};
 use std::collections::VecDeque;

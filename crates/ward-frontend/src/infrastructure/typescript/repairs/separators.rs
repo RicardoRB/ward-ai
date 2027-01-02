@@ -6,7 +6,7 @@ use super::code::Code;
 use super::lines::plain_line_ends;
 use super::edits::change;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use crate::infrastructure::typescript::flow::kind::Kind;
 use crate::infrastructure::typescript::flow::lexer::{Raw, lex};
 use crate::infrastructure::typescript::flow::lexer_default::is_line_terminator;

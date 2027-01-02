@@ -18,7 +18,7 @@ const KOTLIN_PIECE: usize = 2 * 1024;
 
 /// Which comments, strings and character literals the language has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Literals {
+pub enum Literals {
     Java,
     Kotlin,
     Python,
@@ -30,7 +30,7 @@ pub(crate) enum Literals {
 
 /// Where a statement ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Layout {
+pub enum Layout {
     /// At `;` or at the `}` of its block.
     Terminated,
     /// Also at a line break that nothing continues.
@@ -41,7 +41,7 @@ pub(crate) enum Layout {
 
 /// The table of one language.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Syntax {
+pub struct Syntax {
     pub(super) literals: Literals,
     pub(super) layout: Layout,
     /// What a block that opens after one of these words needs after its `}` to stand alone.
@@ -63,15 +63,15 @@ impl Syntax {
     }
 }
 
-pub(crate) static JAVA: Syntax =
+pub static JAVA: Syntax =
     Syntax::new(Literals::Java, Layout::Terminated, TREE_SITTER_PIECE).with_tails(C_TAILS);
-pub(crate) static CSHARP: Syntax =
+pub static CSHARP: Syntax =
     Syntax::new(Literals::CSharp, Layout::Terminated, TREE_SITTER_PIECE).with_tails(C_TAILS);
-pub(crate) static ECMA: Syntax =
+pub static ECMA: Syntax =
     Syntax::new(Literals::Ecma, Layout::Lines, ECMA_PIECE).with_tails(C_TAILS);
-pub(crate) static RUST: Syntax = Syntax::new(Literals::Rust, Layout::Terminated, TREE_SITTER_PIECE);
-pub(crate) static PYTHON: Syntax = Syntax::new(Literals::Python, Layout::Indented, TREE_SITTER_PIECE);
-pub(crate) static KOTLIN: Syntax = Syntax::new(Literals::Kotlin, Layout::Lines, KOTLIN_PIECE)
+pub static RUST: Syntax = Syntax::new(Literals::Rust, Layout::Terminated, TREE_SITTER_PIECE);
+pub static PYTHON: Syntax = Syntax::new(Literals::Python, Layout::Indented, TREE_SITTER_PIECE);
+pub static KOTLIN: Syntax = Syntax::new(Literals::Kotlin, Layout::Lines, KOTLIN_PIECE)
     .with_tails(&[("try", "finally{}"), ("do", "while(false)")]);
-pub(crate) static SWIFT: Syntax = Syntax::new(Literals::Swift, Layout::Lines, SMALL_PIECE)
+pub static SWIFT: Syntax = Syntax::new(Literals::Swift, Layout::Lines, SMALL_PIECE)
     .with_tails(&[("repeat", "while true")]);

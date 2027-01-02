@@ -2,6 +2,7 @@
 //! lists, attributes on re-exports, import phases, import types in parentheses and a tuple label
 //! named `type`. Each form is compared with the plain form that stands at the same offsets.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

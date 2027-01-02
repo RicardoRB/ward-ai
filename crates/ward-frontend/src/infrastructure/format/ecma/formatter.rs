@@ -3,7 +3,7 @@
 
 use super::doc_builder::DocBuilder;
 use super::parse::{self, EcmaParse};
-use super::super::options::{INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, declared, outcome, print_style};
+use ward_frontend_core::infrastructure::format::options::{INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, declared, outcome, print_style};
 use ward_analysis_api::domain::format::{
     FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };

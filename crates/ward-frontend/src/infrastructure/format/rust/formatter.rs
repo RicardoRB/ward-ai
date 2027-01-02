@@ -4,7 +4,7 @@ use super::builder::Builder;
 use super::parse::parse;
 use super::spacing::Spacing;
 use super::{kinds, roles};
-use super::super::options::{INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, declared, integer, one_final_newline, outcome, print_style, syntax_refusal};
+use ward_frontend_core::infrastructure::format::options::{INDENT_WIDTH, LINE_WIDTH, MAX_BLANK_LINES, declared, integer, one_final_newline, outcome, print_style, syntax_refusal};
 use ward_analysis_api::domain::format::{
     FormatOption, FormatOptions, FormatResult, SourceFormatter,
 };

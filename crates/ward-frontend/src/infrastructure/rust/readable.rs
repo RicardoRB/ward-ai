@@ -15,7 +15,7 @@
 
 use super::lexer::Lexeme;
 use super::recovery::{View, blank_edit};
-use crate::infrastructure::repair::{Edit, overwrite};
+use ward_frontend_core::infrastructure::repair::{Edit, overwrite};
 
 /// What a `break` is written as.
 const BREAK_AS: &str = "yield";

@@ -1,7 +1,7 @@
 //! Behaviour of the piece count in every language, told by its counts and by how much it read,
 //! never by time or memory.
 
-use crate::infrastructure::measure::Measured;
+use ward_frontend_core::infrastructure::measure::Measured;
 use crate::infrastructure::csharp::CSharpFrontend;
 use crate::infrastructure::java::JavaFrontend;
 use crate::infrastructure::kotlin::KotlinFrontend;

@@ -1,6 +1,6 @@
 //! The edits the repairs are made of, each on the bytes of the parse text.
 
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 use std::ops::Range;
 
 /// `new` written over the bytes it covers from `at`.

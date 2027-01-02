@@ -15,7 +15,7 @@ mod pieces;
 mod scanner;
 mod syntax;
 
-pub(crate) use syntax::{CSHARP, ECMA, JAVA, KOTLIN, PYTHON, RUST, SWIFT, Syntax};
+pub use syntax::{CSHARP, ECMA, JAVA, KOTLIN, PYTHON, RUST, SWIFT, Syntax};
 
 use crate::infrastructure::source::{Shaped, counted};
 use pieces::Pieces;
@@ -30,14 +30,14 @@ const COUNT_STACK: usize = 256 * 1024 * 1024;
 
 /// What a count found, and how much it read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Measured {
-    pub(crate) count: NodeCount,
+pub struct Measured {
+    pub count: NodeCount,
     /// The bytes of source that were given to the parser, the skeletons not counted.
-    pub(crate) read: usize,
+    pub read: usize,
 }
 
 /// Counts the nodes of `text` up to `max`, with `parse` as the counting parse of the language.
-pub(crate) fn measure<P>(text: &str, max: u64, syntax: &Syntax, parse: P) -> Measured
+pub fn measure<P>(text: &str, max: u64, syntax: &Syntax, parse: P) -> Measured
 where
     P: Fn(&str, u64) -> Result<Shaped, (usize, usize)> + Sync,
 {

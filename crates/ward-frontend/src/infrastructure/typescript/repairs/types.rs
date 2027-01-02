@@ -5,7 +5,7 @@
 use super::modules::{is_word, strip_word};
 use super::edits::{blank, write};
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 
 /// The `type` of `export type *`, and the variance modifiers of a type parameter.
 const TYPE_KEYWORD: &str = "type";

@@ -4,7 +4,7 @@
 use super::blanking::blanked;
 use super::code::Code;
 use super::separators::normalize_line_breaks;
-use crate::infrastructure::repair::Tokens;
+use ward_frontend_core::infrastructure::repair::Tokens;
 use crate::infrastructure::typescript::flow::kind::Kind;
 use crate::infrastructure::typescript::flow::lexer::{Jsx, lex_dialect};
 use std::hash::{DefaultHasher, Hash, Hasher};

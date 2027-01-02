@@ -1,5 +1,5 @@
 //! Valid Java that tree-sitter-java 0.23.5 rejects or reads wrongly, as the two lists of the shared
-//! repair loop ([`crate::infrastructure::repair`]): the qualifier of a record pattern type, `final`
+//! repair loop ([`ward_frontend_core::infrastructure::repair`]): the qualifier of a record pattern type, `final`
 //! after `case` and on a record pattern component, and annotated varargs. The newer constructs it
 //! reports an error for and the shape pass still reads are tolerated (see
 //! [`first_error`](super::frontend::first_error)).
@@ -8,7 +8,7 @@ use super::frontend::first_error;
 use super::record_patterns::{CallPatterns, ComponentFinals, RecordPatterns};
 use super::record_types::{Qualifier, Range, Scanner, tokens};
 use super::varargs::{self, Swapped};
-use crate::infrastructure::repair::{
+use ward_frontend_core::infrastructure::repair::{
     self, Edit, Failure, Grammar, Lists, ParseText, Repair, RepairExample, Repaired, Tokens, sign_of,
 };
 use std::collections::HashMap;
@@ -243,7 +243,7 @@ fn annotated_varargs(view: &View, i: usize) -> Vec<Edit> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infrastructure::repair::checks::{Read, faults, outline};
+    use ward_frontend_core::infrastructure::repair::checks::{Read, faults, outline};
 
     fn read(text: &str, lists: &Lists<View>) -> Read {
         let repaired = repair::parse(&Java, lists, text.to_owned()).expect("parses");

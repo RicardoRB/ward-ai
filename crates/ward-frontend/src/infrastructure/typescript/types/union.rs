@@ -5,7 +5,7 @@ use super::super::node::{J, r};
 use tree_sitter::Node;
 use std::collections::VecDeque;
 use super::T;
-use crate::infrastructure::source::Src;
+use ward_frontend_core::infrastructure::source::Src;
 
 const KEYOF_PREC: u32 = 91;
 const ARRAY_PREC: u32 = 87;

@@ -1,6 +1,6 @@
 //! The rebuilt tree as the `SyntaxNode` of the analysis API.
 
-use crate::infrastructure::source::{N, Src, Tok, rule_span, token_span};
+use ward_frontend_core::infrastructure::source::{N, Src, Tok, rule_span, token_span};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The text ANTLR reports for the end-of-file token.

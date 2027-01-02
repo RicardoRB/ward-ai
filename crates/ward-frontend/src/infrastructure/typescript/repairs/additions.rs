@@ -7,7 +7,7 @@ use super::loose_names::RESERVED;
 use super::separators::default_export_end;
 use super::edits::insert;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 
 /// The `;` after `export default function () {}` when the next statement stands on its line.
 pub(super) fn default_export_semicolon(view: &View, at: usize) -> Vec<Edit> {

@@ -4,7 +4,7 @@
 
 use super::edits::write;
 use super::view::View;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 
 /// Whether the text before and after a word puts it in a place where it is a name.
 type IsName = fn(&str, &str) -> bool;

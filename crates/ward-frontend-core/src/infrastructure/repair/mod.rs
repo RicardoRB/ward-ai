@@ -14,8 +14,7 @@
 
 mod attempt;
 mod batch;
-#[cfg(test)]
-pub(crate) mod checks;
+pub mod checks;
 mod cursor;
 mod edited;
 mod insertions;
@@ -26,7 +25,7 @@ mod search;
 mod tests;
 
 use attempt::Attempt;
-pub(crate) use rejected::{rejected_at, skip_trivia};
+pub use rejected::{rejected_at, skip_trivia};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use tree_sitter::{Language, Parser, Tree};
@@ -36,7 +35,7 @@ const SIGN_AROUND: usize = 2;
 
 /// The [`Tokens::sign`] of token `index` of a lexer that gives only the words of its `count`
 /// tokens: the token itself, unless it is a literal or a number, and the kind of its neighbours.
-pub(crate) fn sign_of<'t>(word: impl Fn(usize) -> &'t str, count: usize, index: usize) -> u64 {
+pub fn sign_of<'t>(word: impl Fn(usize) -> &'t str, count: usize, index: usize) -> u64 {
     let mut hash = DefaultHasher::new();
     let token = word(index);
     let kind = kind_of(token);
@@ -59,12 +58,12 @@ fn kind_of(word: &str) -> &str {
 
 /// One change of the parse text, in the byte offsets of the source.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Edit {
+pub struct Edit {
     /// The bytes that are overwritten; empty for an insertion.
-    pub(crate) range: Range<usize>,
+    pub range: Range<usize>,
     /// What stands there: as long as `range` for an overwrite. An insertion adds a sign the source
     /// has no room for, and the tree is edited as if it were deleted again.
-    pub(crate) replacement: String,
+    pub replacement: String,
 }
 
 impl Edit {
@@ -75,7 +74,7 @@ impl Edit {
 }
 
 /// One form that a parser reads only by repairing its parse text (see
-/// [`crate::infrastructure::repair_examples`]).
+/// the `repair_examples` of a frontend crate).
 #[derive(Clone, Copy, Debug)]
 pub struct RepairExample {
     pub language: &'static str,
@@ -85,7 +84,7 @@ pub struct RepairExample {
 }
 
 /// The tokens a language reads its repairs from.
-pub(crate) trait Tokens {
+pub trait Tokens {
     /// How many tokens there are.
     fn count(&self) -> usize;
     /// The byte where token `index` starts; the starts grow with the index.
@@ -96,38 +95,38 @@ pub(crate) trait Tokens {
 }
 
 /// One form that needs a change of the parse text.
-pub(crate) struct Repair<T> {
+pub struct Repair<T> {
     /// The name, unique among the repairs and rewrites of its language.
-    pub(crate) name: &'static str,
+    pub name: &'static str,
     /// A file that the parser reads only with this repair.
-    pub(crate) example: &'static str,
+    pub example: &'static str,
     /// All the edits of the form that stands at a token, none when no such form stands there.
-    pub(crate) edits: fn(&T, usize) -> Vec<Edit>,
+    pub edits: fn(&T, usize) -> Vec<Edit>,
 }
 
 /// The two lists of one language.
-pub(crate) struct Lists<'a, T> {
+pub struct Lists<'a, T> {
     /// What the grammar reads wrongly without an error.
-    pub(crate) rewrites: &'a [Repair<T>],
+    pub rewrites: &'a [Repair<T>],
     /// What the grammar rejects.
-    pub(crate) repairs: &'a [Repair<T>],
+    pub repairs: &'a [Repair<T>],
 }
 
 /// Where a parse fails. A repair helps when the new failure is greater than the old one: the first
 /// error starts later, or is longer where it starts at the same byte, or the rejected token moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Failure {
+pub struct Failure {
     /// The byte where the first error that counts starts, or, for a grammar whose error nodes can
     /// start anywhere before the mistake, the byte of the token it rejected.
-    pub(crate) start: usize,
+    pub start: usize,
     /// The byte where it ends.
-    pub(crate) end: usize,
+    pub end: usize,
     /// The byte of the first token that is not accepted: the one that is reported.
-    pub(crate) rejected: usize,
+    pub rejected: usize,
 }
 
 /// What the loop needs to know of a language.
-pub(crate) trait Grammar {
+pub trait Grammar {
     /// Its token view.
     type Tokens: Tokens;
 
@@ -145,20 +144,20 @@ pub(crate) trait Grammar {
 }
 
 /// The texts of a tree.
-pub(crate) struct ParseText<'a> {
+pub struct ParseText<'a> {
     /// The parse text without its insertions: as long as the source, at its offsets.
-    pub(crate) text: &'a str,
+    pub text: &'a str,
     /// The text the parser read: `text` with the insertions.
-    pub(crate) whole: &'a str,
+    pub whole: &'a str,
     /// The tree of `whole`.
-    pub(crate) tree: &'a Tree,
+    pub tree: &'a Tree,
     /// The insertions, at offsets of the source, in order.
     inserted: &'a [Edit],
 }
 
 impl ParseText<'_> {
     /// The offset of the source of an offset of `whole`; one inside an insertion is where it stands.
-    pub(crate) fn in_source(&self, at: usize) -> usize {
+    pub fn in_source(&self, at: usize) -> usize {
         let mut added = 0;
         for insertion in self.inserted {
             let start = insertion.range.start + added;
@@ -176,26 +175,26 @@ impl ParseText<'_> {
 }
 
 /// The edits of one repair that were kept.
-pub(crate) struct Applied {
-    pub(crate) name: &'static str,
-    pub(crate) edits: Vec<Edit>,
+pub struct Applied {
+    pub name: &'static str,
+    pub edits: Vec<Edit>,
 }
 
 /// The outcome of a parse.
-pub(crate) struct Repaired {
+pub struct Repaired {
     /// The tree, with the offsets of the source.
-    pub(crate) tree: Tree,
+    pub tree: Tree,
     /// The text the tree was parsed from, without its insertions: as long as the source.
-    pub(crate) text: String,
+    pub text: String,
     /// The repairs that were kept; rewrites are not listed.
-    pub(crate) applied: Vec<Applied>,
+    pub applied: Vec<Applied>,
     /// Where the file still fails.
-    pub(crate) failure: Option<Failure>,
+    pub failure: Option<Failure>,
 }
 
 /// Parses `text`, rewritten and repaired where the grammar needs it. None when the grammar cannot
 /// be loaded.
-pub(crate) fn parse<G: Grammar>(grammar: &G, lists: &Lists<G::Tokens>, text: String) -> Option<Repaired> {
+pub fn parse<G: Grammar>(grammar: &G, lists: &Lists<G::Tokens>, text: String) -> Option<Repaired> {
     let length = text.len();
     let mut parser = Parser::new();
     parser.set_language(&grammar.language()).ok()?;
@@ -233,7 +232,7 @@ fn rewrite<G: Grammar>(grammar: &G, rewrites: &[Repair<G::Tokens>], text: String
 }
 
 /// Writes an edit that keeps the length into `text`.
-pub(crate) fn overwrite(text: &mut String, edit: &Edit) {
+pub fn overwrite(text: &mut String, edit: &Edit) {
     let fits = edit.range.len() == edit.replacement.len()
         && text.is_char_boundary(edit.range.start)
         && text.is_char_boundary(edit.range.end);

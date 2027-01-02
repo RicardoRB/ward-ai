@@ -1,6 +1,6 @@
 //! Tree building: the shared helpers and the token level of the rebuilt tree.
 
-use crate::infrastructure::source::{N, Src, Tok};
+use ward_frontend_core::infrastructure::source::{N, Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::Kind;

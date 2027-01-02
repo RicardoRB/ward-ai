@@ -1,7 +1,7 @@
 //! Field access, calls, creators and lambdas.
 
 use super::builder::{B, absent, ch, is_annotation};
-use super::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 /// The parts of `object . super . field`.

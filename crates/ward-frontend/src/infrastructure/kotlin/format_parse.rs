@@ -6,8 +6,8 @@ use super::frontend::tok;
 use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
-use crate::infrastructure::java::node::J;
-use crate::infrastructure::source::Tok;
+use ward_frontend_core::infrastructure::rule_node::J;
+use ward_frontend_core::infrastructure::source::Tok;
 use std::collections::{HashMap, HashSet};
 
 /// The rule that only matches newlines and semicolons, whose count a blank line changes.

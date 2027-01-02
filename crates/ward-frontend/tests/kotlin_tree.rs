@@ -2,6 +2,7 @@
 //! gives one syntax finding. `WARD_KOTLIN_GOLDEN=1` compares every `.kt` under the fixed folder
 //! `target/corpus/out/kotlin` with the dump of the same relative path under `target/corpus/golden`.
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

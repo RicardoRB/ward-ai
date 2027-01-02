@@ -2,7 +2,7 @@
 
 use super::parser::{C, M, P};
 use super::token::T;
-use crate::infrastructure::java::node::J;
+use ward_frontend_core::infrastructure::rule_node::J;
 
 // Types and their cached forms.
 impl P {

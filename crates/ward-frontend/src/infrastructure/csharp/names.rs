@@ -15,7 +15,7 @@
 //! cannot follow the keyword in its keyword use.
 
 use super::lexer::Tokens;
-use crate::infrastructure::repair::Edit;
+use ward_frontend_core::infrastructure::repair::Edit;
 
 /// Words that start a statement as a name: the next token is an operator, a member access, a call
 /// or an index, none of which can follow the modifier or the record keyword.
@@ -148,7 +148,7 @@ fn next_token(bytes: &[u8], from: usize) -> &[u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infrastructure::repair::overwrite;
+    use ward_frontend_core::infrastructure::repair::overwrite;
 
     /// The text with every name use of every token applied, none when nothing changes.
     fn rename(text: &str) -> Option<String> {

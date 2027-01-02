@@ -5,6 +5,7 @@
 //! and prints the first difference of each file (used to compare the rule fixtures while the
 //! shape pass grows).
 
+#[path = "../../ward-frontend-core/tests/support/dump.rs"]
 mod common;
 
 use common::dump;

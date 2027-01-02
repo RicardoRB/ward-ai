@@ -1,7 +1,7 @@
 //! Statements: simple and compound.
 
 use super::builder::{B, SIMPLE, index_of, kids, r, statements, unwrap};
-use crate::infrastructure::source::N;
+use ward_frontend_core::infrastructure::source::N;
 use tree_sitter::Node;
 
 /// Where the assigned value sits after the colon of an annotated assignment: `: type = value`.

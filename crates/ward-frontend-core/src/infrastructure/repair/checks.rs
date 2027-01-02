@@ -4,16 +4,16 @@ use super::{Lists, Repair};
 use tree_sitter::Node;
 
 /// How a language read one example.
-pub(crate) struct Read {
+pub struct Read {
     /// Every node of the tree with its kind and bytes (see [`outline`]).
-    pub(crate) tree: String,
-    pub(crate) failed: bool,
+    pub tree: String,
+    pub failed: bool,
     /// The names of the repairs that were kept.
-    pub(crate) applied: Vec<&'static str>,
+    pub applied: Vec<&'static str>,
 }
 
 /// Every node of a tree, so two trees are equal only when a rule could not tell them apart.
-pub(crate) fn outline(node: Node) -> String {
+pub fn outline(node: Node) -> String {
     let mut cursor = node.walk();
     let children: Vec<String> = node.children(&mut cursor).map(outline).collect();
     format!("({} {}..{} {})", node.kind(), node.start_byte(), node.end_byte(), children.join(" "))
@@ -21,7 +21,7 @@ pub(crate) fn outline(node: Node) -> String {
 
 /// What is wrong with the lists of `language`, one line each, naming the language and the repair.
 /// `read` parses a text with the lists it is given.
-pub(crate) fn faults<T>(language: &str, lists: &Lists<T>, read: impl Fn(&str, &Lists<T>) -> Read) -> Vec<String> {
+pub fn faults<T>(language: &str, lists: &Lists<T>, read: impl Fn(&str, &Lists<T>) -> Read) -> Vec<String> {
     let mut faults = Vec::new();
     let mut names = Vec::new();
     for repair in lists.rewrites.iter().chain(lists.repairs) {

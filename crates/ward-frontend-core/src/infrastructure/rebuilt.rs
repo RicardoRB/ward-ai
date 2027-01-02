@@ -8,22 +8,22 @@ use ward_analysis_api::domain::ir::{Fields, Span, SyntaxNode};
 /// The kind of a group whose nodes were parsed again on their own, as the arguments of a Rust std
 /// macro statement are in 0.12.x: a comment before one of them goes before it, a comment inside one
 /// waits for the next node after the group, and the group's nodes join its parent.
-pub(crate) const UNPLACED: &str = "#unplaced";
+pub const UNPLACED: &str = "#unplaced";
 
 /// A comment on the hidden channel, or the text of a false conditional branch.
 #[derive(Clone)]
-pub(crate) struct Comment {
+pub struct Comment {
     /// Code-point index of its first character.
-    pub(crate) start: i64,
-    pub(crate) span: Span,
-    pub(crate) text: String,
+    pub start: i64,
+    pub span: Span,
+    pub text: String,
     /// `comment` or `skipped`; the text sits under the field of the same name for `skipped`.
-    pub(crate) kind: &'static str,
+    pub kind: &'static str,
 }
 
 impl Comment {
     /// The comment `text` that begins at byte `s`, with the span `SyntaxSpans.comment` gives it.
-    pub(crate) fn at(src: &Src, s: usize, text: &str, kind: &'static str) -> Self {
+    pub fn at(src: &Src, s: usize, text: &str, kind: &'static str) -> Self {
         let (start, span) = src.comment_span(s, text);
         Self {
             start,
@@ -36,7 +36,7 @@ impl Comment {
 
 /// A node of the rebuilt tree.
 #[derive(Clone)]
-pub(crate) enum J {
+pub enum J {
     R(&'static str, Vec<J>),
     T(Tok),
     /// A token whose text the lexer rewrote (the interpolated-string parts).
@@ -48,7 +48,7 @@ pub(crate) enum J {
 
 impl J {
     /// An empty rule whose start token is the first of `leaves` at or after `byte`.
-    pub(crate) fn empty(src: &Src, leaves: &[(usize, usize)], kind: &'static str, byte: usize) -> J {
+    pub fn empty(src: &Src, leaves: &[(usize, usize)], kind: &'static str, byte: usize) -> J {
         J::E(kind, src.token_from(leaves, byte))
     }
 
@@ -117,7 +117,7 @@ impl J {
 
 /// Puts each comment before the outermost node that starts at the token after it, as
 /// `SyntaxTreeMapper.commentsBefore` does.
-pub(crate) fn place(
+pub fn place(
     node: J,
     comments: &mut std::vec::IntoIter<Comment>,
     pending: &mut Option<Comment>,
@@ -170,14 +170,14 @@ fn drain_before(
 }
 
 /// Counts `comments` against the budget of `src` and puts each before the node it precedes.
-pub(crate) fn place_comments(src: &Src, shaped: J, comments: Vec<Comment>) -> J {
+pub fn place_comments(src: &Src, shaped: J, comments: Vec<Comment>) -> J {
     src.budget.spend(comments.len() as u64);
     place(shaped, &mut comments.into_iter(), &mut None)
 }
 
 /// What a shaping pass makes of the placed tree: nothing but the count when the parse only counts
 /// or the tree went over the limit, else the converted tree and the count.
-pub(crate) fn finished(placed: &J, src: &Src, counting: bool, empty: fn(&Tok) -> Span) -> Shaped {
+pub fn finished(placed: &J, src: &Src, counting: bool, empty: fn(&Tok) -> Span) -> Shaped {
     if counting || src.budget.exceeded() {
         return (None, src.budget.made());
     }
@@ -186,7 +186,7 @@ pub(crate) fn finished(placed: &J, src: &Src, counting: bool, empty: fn(&Tok) ->
 
 /// Converts the rebuilt tree: tokens and comments carry their text, rules their children. A rule
 /// that matched nothing sits where `empty` puts the token after it.
-pub(crate) fn convert(node: &J, src: &Src, empty: fn(&Tok) -> Span) -> SyntaxNode {
+pub fn convert(node: &J, src: &Src, empty: fn(&Tok) -> Span) -> SyntaxNode {
     match node {
         J::T(token) => leaf(token, src.token_text(token)),
         J::W(token, text) => leaf(token, text),
@@ -213,12 +213,12 @@ fn leaf(token: &Tok, text: &str) -> SyntaxNode {
 }
 
 /// The span of a rule that matched nothing: the empty span on the token after it.
-pub(crate) fn on_token(token: &Tok) -> Span {
+pub fn on_token(token: &Tok) -> Span {
     span_between(token, token)
 }
 
 /// The span of a rule that matched nothing: the first column of the token after it.
-pub(crate) fn at_start(token: &Tok) -> Span {
+pub fn at_start(token: &Tok) -> Span {
     let start = usize::try_from(token.start).unwrap_or(0);
     Span::new(
         token.line,

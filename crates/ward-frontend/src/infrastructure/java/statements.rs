@@ -1,7 +1,7 @@
 //! Statements.
 
 use super::builder::{B, absent, ch, is_decl};
-use super::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 // Blocks and statements.

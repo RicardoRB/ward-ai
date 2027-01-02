@@ -1,7 +1,7 @@
 //! Enums, unions, constants, statics, traits, impls and extern blocks.
 
 use super::builder::{B, ch, field};
-use crate::infrastructure::java::node::{J, r};
+use ward_frontend_core::infrastructure::rule_node::{J, r};
 use tree_sitter::Node;
 
 // Enums and constants.
