@@ -141,7 +141,7 @@ jobs:
           cp .github/scripts/mutants.py .github/scripts/merge-mutants.sh "$RUNNER_TEMP/plan/scripts/"
       # The nightly run starts where the last complete one ended: it left that commit in an artifact.
       - name: Where the last nightly run ended
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'push' # TEMPORARY
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY_ID: ${{ github.repository_id }}
@@ -159,12 +159,12 @@ jobs:
         id: scope
         if: github.event_name != 'workflow_dispatch'
         env:
-          EVENT: ${{ github.event_name }}
+          EVENT: schedule # TEMPORARY
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: |
           python3 "$RUNNER_TEMP/plan/scripts/mutants.py" scope --event "$EVENT" --base-ref "$BASE_REF" --before "$BEFORE" \
-            --point "$RUNNER_TEMP/point.json" --out "$RUNNER_TEMP/plan" --base 1e2a94ceb
+            --point "$RUNNER_TEMP/point.json" --out "$RUNNER_TEMP/plan"
           # The nightly run mutates the release branch, not the branch the schedule checked out.
           if [ "$EVENT" = schedule ]; then
             head=$(jq -r '.head // empty' "$RUNNER_TEMP/plan/scope.json")
@@ -305,12 +305,12 @@ jobs:
       # Where the next nightly run starts. A run with a lost shard leaves the point where it was; a score under
       # a minimum moves it, because that score has been reported.
       - name: Record where this nightly run ended
-        if: ${{ !cancelled() && github.event_name == 'schedule' && steps.report.outputs.complete == 'true' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.report.outputs.complete == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/point"
           jq -c 'select(.scope.head != null) | {branch: .scope.branch, sha: .scope.head}' "$RUNNER_TEMP/plan/plan.json" > "$RUNNER_TEMP/point/point.json"
       - uses: actions/upload-artifact@v6
-        if: ${{ !cancelled() && github.event_name == 'schedule' && steps.report.outputs.complete == 'true' && needs.mutants-plan.outputs.ref != '' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.report.outputs.complete == 'true' && needs.mutants-plan.outputs.ref != '' }}
         with:
           name: mutants-nightly-point
           path: ${{ runner.temp }}/point/
