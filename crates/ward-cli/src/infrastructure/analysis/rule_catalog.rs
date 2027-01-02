@@ -114,7 +114,7 @@ mod tests {
         for folder in crates.map(|name| format!("crates/ward-lang-{name}/resources")) {
             for name in rule_files_of(&folder) {
                 let path = Path::new("../..").join(&folder).join(&name);
-                let text = std::fs::read_to_string(&path).expect("rule file");
+                let text = std::fs::read_to_string(path).expect("rule file");
                 let rules = RuleFile::read(&name, &text).unwrap_or_else(|error| panic!("{error}")).into_iter().count();
                 if rules > RULES_PER_FILE {
                     too_large.push(format!("{folder}/{name} holds {rules} rules"));
