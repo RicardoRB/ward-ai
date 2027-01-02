@@ -34,6 +34,8 @@ jobs:
     outputs:
       base: ${{ steps.plan.outputs.base }}
       languages: ${{ steps.plan.outputs.languages }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      sides: ${{ steps.plan.outputs.sides }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,23 +45,33 @@ jobs:
         env:
           TARGET: ${{ github.event.pull_request.base.sha || (inputs.base && format('origin/{0}', inputs.base)) || 'origin/0.14.2' }}
           INPUT: ${{ inputs.base }}
+          WARM: ${{ github.event_name == 'push' && github.ref_name != 'w142-1422-findings' }}
         run: |
           set -eu
+          if [ "$WARM" = true ]; then
+            { echo "languages=[]"; echo 'sides=["head"]'; } >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
           git rev-parse --verify --quiet "$TARGET^{commit}" >/dev/null || TARGET=$INPUT
           base=$(git merge-base "$TARGET" HEAD)
           git diff --name-only --no-renames "$base" HEAD >changed.txt
           languages=$(sh crates/ward-parity/findings.sh affected <changed.txt | jq -Rsc 'split("\n") | map(select(. != ""))')
           echo "base=$base" >>"$GITHUB_OUTPUT"
           echo "languages=$languages" >>"$GITHUB_OUTPUT"
+          # Rust takes three times as long as any other language, so its rules run in three parts.
+          jobs=$(echo "$languages" | jq -c '[.[] | if . == "rust" then (1, 2, 3) as $k | {language: ., part: "\($k)/3", name: "rust \($k) of 3"} else {language: ., part: "1/1", name: .} end]')
+          echo "jobs=$jobs" >>"$GITHUB_OUTPUT"
+          if [ "$languages" = "[]" ]; then sides="[]"; else sides='["base","head"]'; fi
+          echo "sides=$sides" >>"$GITHUB_OUTPUT"
           echo "Comparing with $base: $languages" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Each revision is built once and its binary shared by every language job.
   build:
     needs: plan
-    if: needs.plan.outputs.languages != '[]'
+    if: needs.plan.outputs.sides != '[]'
     strategy:
       matrix:
-        side: [base, head]
+        side: ${{ fromJSON(needs.plan.outputs.sides) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     env:
@@ -80,7 +92,7 @@ jobs:
         id: binary
         with:
           path: out/ward
-          key: findings-ward-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.tree }}
+          key: findings-cold1-ward-${{ runner.os }}-${{ runner.arch }}-${{ steps.key.outputs.tree }}
       - name: Toolchain from rust-toolchain.toml
         if: steps.binary.outputs.cache-hit != 'true' || matrix.side == 'head'
         run: rustup show active-toolchain || rustup toolchain install
@@ -91,7 +103,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/findings/target-ci
-          key: findings-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: findings-cold1-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Build ward
         if: steps.binary.outputs.cache-hit != 'true'
         run: mkdir -p out && sh crates/ward-parity/findings.sh build "$REVISION" out/ward
@@ -106,12 +118,13 @@ jobs:
           retention-days: 1
 
   compare:
-    name: findings (${{ matrix.language }})
+    name: findings (${{ matrix.name }})
     needs: [plan, build]
+    if: needs.plan.outputs.languages != '[]'
     strategy:
       fail-fast: false
       matrix:
-        language: ${{ fromJSON(needs.plan.outputs.languages) }}
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
@@ -136,28 +149,29 @@ jobs:
         with:
           name: findings-head
           path: ${{ runner.temp }}/head
-      - name: Compare every rule of ${{ matrix.language }}
+      - name: Compare every rule of ${{ matrix.name }}
         env:
           BASE: ${{ needs.plan.outputs.base }}
           LANGUAGE: ${{ matrix.language }}
+          PART: ${{ matrix.part }}
         run: |
           chmod +x "$RUNNER_TEMP"/base/ward "$RUNNER_TEMP"/head/ward "$RUNNER_TEMP"/head/ward-parity
           status=0
           "$RUNNER_TEMP"/head/ward-parity findings --reference "$RUNNER_TEMP"/base/ward \
-            --candidate "$RUNNER_TEMP"/head/ward --language "$LANGUAGE" \
+            --candidate "$RUNNER_TEMP"/head/ward --language "$LANGUAGE" --part "$PART" \
             --source . --repo . --base "$BASE" >report.txt 2>&1 || status=$?
           cat report.txt
           # The summary of a step holds 1 MiB; the log and the artifact always hold the whole report.
           if [ "$(wc -c <report.txt)" -lt 900000 ]; then
             { echo '```'; cat report.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
           else
-            echo "The report of $LANGUAGE is in the log and in the artifact findings-report-$LANGUAGE." >>"$GITHUB_STEP_SUMMARY"
+            echo "The report of $LANGUAGE is in the log and in the artifacts findings-report-$LANGUAGE-*." >>"$GITHUB_STEP_SUMMARY"
           fi
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: findings-report-${{ matrix.language }}
+          name: findings-report-${{ matrix.language }}-${{ strategy.job-index }}
           path: report.txt
           if-no-files-found: ignore
 

@@ -30,6 +30,7 @@ const USAGE: &str = "usage: ward-parity <fixtures|corpora|json|findings> [option
 findings compares the --reference binary with the --candidate binary, every rule of one language on:
   --language <name>     java, kotlin, typescript, javascript, python, swift, rust, csharp, android,
                         openapi, secrets or build
+  --part <k/n>          compare only the k-th of n equal parts of the language's rules
   --source <dir>        the directory whose testdata/ and crates/ both analyse
   --repo <dir>          the Git checkout of the change, whose testdata/findings/ files count
   --base <rev>          the revision the change is compared with";

@@ -21,6 +21,7 @@ struct Request<'a> {
     base: PathBuf,
     head: PathBuf,
     language: &'a str,
+    part: catalog::Part,
     /// The directory that holds the `testdata/` and `crates/` both binaries analyse.
     source: PathBuf,
     /// The Git checkout of the change, whose allowance files count.
@@ -37,6 +38,7 @@ fn request<'a>(map: &'a HashMap<String, String>) -> Result<Request<'a>, String> 
         base: absolute("reference")?,
         head: absolute("candidate")?,
         language: map.get("language").ok_or("--language is required")?,
+        part: map.get("part").map_or(Ok(catalog::Part::WHOLE), |part| catalog::Part::parse(part))?,
         source: absolute("source")?,
         repo: absolute("repo")?,
         revision: map.get("base").ok_or("--base is required")?,
@@ -55,7 +57,7 @@ pub fn run(map: &HashMap<String, String>, out: &mut dyn Write) -> Result<bool, S
         base: catalog::read(&request.base, scratch.path())?,
         head: catalog::read(&request.head, scratch.path())?,
     };
-    let shard = catalogs.shard(request.language)?;
+    let shard = catalogs.shard(request.language, request.part)?;
     let allowances = allow::read(&request.repo, request.revision, &catalogs)?;
     let outcome = compare(&request, &shard, scratch.path())?;
     let verdict = judge::judge(&shard, &outcome, &allowances);

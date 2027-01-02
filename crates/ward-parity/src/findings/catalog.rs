@@ -31,6 +31,34 @@ pub struct Catalogs {
     pub head: Catalog,
 }
 
+/// One of the equal parts a language's rules are split into, so that the parts run on machines of
+/// their own. Every part analyses the same whole tree, so no finding across files is lost.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Part {
+    number: usize,
+    of: usize,
+}
+
+impl Part {
+    pub const WHOLE: Part = Part { number: 1, of: 1 };
+
+    /// Reads `k/n`, with `k` from 1 to `n`.
+    pub fn parse(text: &str) -> Result<Part, String> {
+        let parsed = text.split_once('/').and_then(|(number, of)| {
+            Some(Part { number: number.parse().ok()?, of: of.parse().ok()? })
+        });
+        parsed
+            .filter(|part| part.number >= 1 && part.number <= part.of)
+            .ok_or_else(|| format!("--part {text}: expected k/n with k from 1 to n"))
+    }
+
+    /// The rules of this part among `rules`: every n-th, counted over the rules of both binaries,
+    /// so that an added or removed rule lands in the same part on both sides.
+    fn of_rules(self, rules: &BTreeSet<String>) -> BTreeSet<String> {
+        rules.iter().skip(self.number - 1).step_by(self.of).cloned().collect()
+    }
+}
+
 /// The rules of one shard.
 pub struct Shard {
     pub name: String,
@@ -41,12 +69,12 @@ pub struct Shard {
 }
 
 impl Catalogs {
-    /// The rules of the shard `name`.
+    /// The rules of the part `part` of the shard `name`.
     ///
     /// # Errors
     /// Fails for a name that is no shard, or a rule that no shard holds and so would not be
     /// compared.
-    pub fn shard(&self, name: &str) -> Result<Shard, String> {
+    pub fn shard(&self, name: &str, part: Part) -> Result<Shard, String> {
         if !SHARDS.contains(&name) {
             return Err(format!("unknown language {name}; one of {}", SHARDS.join(", ")));
         }
@@ -59,10 +87,12 @@ impl Catalogs {
         if !uncovered.is_empty() {
             return Err(format!("no language compares these rules: {}", uncovered.join(", ")));
         }
+        let (base, head) = (ids(&self.base, name), ids(&self.head, name));
+        let here = part.of_rules(&base.union(&head).cloned().collect());
         Ok(Shard {
             name: name.to_owned(),
-            base: ids(&self.base, name),
-            head: ids(&self.head, name),
+            base: base.intersection(&here).cloned().collect(),
+            head: head.intersection(&here).cloned().collect(),
             security: security(&self.base, name).chain(security(&self.head, name)).collect(),
         })
     }
@@ -140,24 +170,35 @@ mod tests {
 
     #[test]
     fn a_rule_without_a_language_belongs_to_the_shard_of_its_family() {
-        let shard = catalogs(LIST).shard("secrets").unwrap();
+        let shard = catalogs(LIST).shard("secrets", Part::WHOLE).unwrap();
         assert_eq!(shard.head.iter().collect::<Vec<_>>(), ["ward:secrets/key"]);
         assert!(shard.security.contains("ward:secrets/key"));
-        assert_eq!(catalogs(LIST).shard("build").unwrap().base.len(), 1);
+        assert_eq!(catalogs(LIST).shard("build", Part::WHOLE).unwrap().base.len(), 1);
     }
 
     #[test]
     fn a_rule_stays_a_security_rule_when_the_change_recategorizes_it() {
         let head = LIST.replace("\"security\"", "\"style\"");
-        let shard = catalogs(&head).shard("java").unwrap();
+        let shard = catalogs(&head).shard("java", Part::WHOLE).unwrap();
         assert_eq!(shard.security.iter().collect::<Vec<_>>(), ["ward:java/a"]);
     }
 
     #[test]
     fn a_rule_of_a_language_that_no_shard_compares_is_an_error() {
         let head = LIST.replace("[\"java\"],\"category\":\"style\"", "[\"cobol\"],\"category\":\"style\"");
-        assert!(catalogs(&head).shard("java").err().unwrap().contains("ward:java/b"));
-        assert!(catalogs(LIST).shard("cobol").is_err());
+        assert!(catalogs(&head).shard("java", Part::WHOLE).err().unwrap().contains("ward:java/b"));
+        assert!(catalogs(LIST).shard("cobol", Part::WHOLE).is_err());
+    }
+
+    #[test]
+    fn the_parts_of_a_language_split_its_rules_alike_for_both_binaries() {
+        let head = LIST.replace("ward:java/a", "ward:java/c");
+        let part = |number| catalogs(&head).shard("java", Part::parse(number).unwrap()).unwrap();
+        let (first, second) = (part("1/2"), part("2/2"));
+        assert_eq!(first.base.iter().collect::<Vec<_>>(), ["ward:java/a"]);
+        assert_eq!(second.base.iter().chain(&second.head).collect::<Vec<_>>(), ["ward:java/b", "ward:java/b"]);
+        assert_eq!(first.head.iter().collect::<Vec<_>>(), ["ward:java/c"]);
+        assert!(Part::parse("0/2").is_err() && Part::parse("3/2").is_err() && Part::parse("x").is_err());
     }
 
     #[test]
