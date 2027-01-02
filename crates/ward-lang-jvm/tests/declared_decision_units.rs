@@ -1,6 +1,7 @@
 //! Three rules that decide from the file alone, run with no type facts, and the same rules over the
 //! facts of a project of several files.
 
+use ward_lang_jvm::domain::checks::equality::hash_code_pairs;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
@@ -10,8 +11,10 @@ use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::support::TypedFind;
-use ward_lang_jvm::domain::checks::{more2, nested_static_import, optional_map, useless_override};
+use ward_lang_jvm::domain::checks::finder_checks::TypedFind;
+use ward_lang_jvm::domain::checks::imports::nested_static_import;
+use ward_lang_jvm::domain::checks::nullness::optional_map;
+use ward_lang_jvm::domain::checks::inheritance::useless_override;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
@@ -296,7 +299,7 @@ fn a_generic_method_of_the_jdk_is_overridden_only_with_its_type_parameter() {
 /// Whether `equals-hash-code` reports a class of `text`.
 fn breaks_the_pair(text: &str) -> bool {
     let (tree, unit) = parse("App.java", text);
-    !more2::equals_hash_code(BTreeSet::new(), false)(&tree, &unit).is_empty()
+    !hash_code_pairs::equals_hash_code(BTreeSet::new(), false)(&tree, &unit).is_empty()
 }
 
 const EQUALS: &str = "public boolean equals(Object o) { return super.equals(o); }";

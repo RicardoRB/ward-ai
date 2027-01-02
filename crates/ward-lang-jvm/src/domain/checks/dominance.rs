@@ -1,7 +1,7 @@
 //! What is known where a node is reached, from the `if`, `?:`, `&&`, `||` and early exits around
 //! it, and what a member writes.
-use super::jnodes::{kid, kids};
-use super::support::all_descendants;
+use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 

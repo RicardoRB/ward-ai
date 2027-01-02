@@ -1,5 +1,8 @@
 //! Direct cases of the statement finders and of `TypedHitCheck`, beyond what the fixtures cover.
 
+use ward_lang_jvm::domain::checks::concurrency::thread_run;
+use ward_lang_jvm::domain::checks::control_flow::control_braces;
+use ward_lang_jvm::domain::checks::expressions::boolean_chains;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
@@ -7,8 +10,8 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::statements;
-use ward_lang_jvm::domain::checks::support::{FindBoxed, Hit, TypedHitCheck};
+
+use ward_lang_jvm::domain::checks::finder_checks::{FindBoxed, Hit, TypedHitCheck};
 
 fn unit(text: &str) -> (SyntaxNode, SourceUnit) {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
@@ -33,7 +36,7 @@ fn values(find: &FindBoxed, body: &str) -> Vec<String> {
 
 #[test]
 fn bare_bodies_are_found_and_blocks_and_else_if_chains_are_not() {
-    let find = statements::control_body_braces();
+    let find = control_braces::control_body_braces();
     let body = "void f(boolean a, boolean b) {\n\
         if (a) g();\n\
         if (a) { g(); } else if (b) { g(); }\n\
@@ -48,7 +51,7 @@ fn bare_bodies_are_found_and_blocks_and_else_if_chains_are_not() {
 
 #[test]
 fn volatile_updates_are_found_only_on_volatile_fields() {
-    let find = statements::volatile_increment();
+    let find = thread_run::volatile_increment();
     let body = "volatile int a; volatile int a$b; int c;\n\
         void f() {\n\
         a++;\n\
@@ -69,21 +72,21 @@ fn volatile_updates_are_found_only_on_volatile_fields() {
 #[test]
 fn logical_chains_are_counted_per_outermost_chain() {
     let body = "boolean f(boolean a, boolean b, boolean c) { return a && b && c; }";
-    assert_eq!(values(&statements::boolean_operators(1), body), vec!["2"]);
-    assert!(values(&statements::boolean_operators(2), body).is_empty());
+    assert_eq!(values(&boolean_chains::boolean_operators(1), body), vec!["2"]);
+    assert!(values(&boolean_chains::boolean_operators(2), body).is_empty());
     let nested = "boolean f(boolean a, boolean b, boolean c) { return a && (b || c); }";
-    assert_eq!(values(&statements::boolean_operators(1), nested), vec!["2"]);
+    assert_eq!(values(&boolean_chains::boolean_operators(1), nested), vec!["2"]);
     let lambda = "boolean f(boolean a, boolean b, boolean c) { return a && g(() -> b && c); }";
-    assert!(values(&statements::boolean_operators(1), lambda).is_empty());
+    assert!(values(&boolean_chains::boolean_operators(1), lambda).is_empty());
     assert_eq!(
-        values(&statements::boolean_operators(0), lambda),
+        values(&boolean_chains::boolean_operators(0), lambda),
         vec!["1", "1"]
     );
-    assert_eq!(values(&statements::boolean_operators(0), body), vec!["2"]);
-    assert_eq!(values(&statements::boolean_operators(0), nested), vec!["2"]);
+    assert_eq!(values(&boolean_chains::boolean_operators(0), body), vec!["2"]);
+    assert_eq!(values(&boolean_chains::boolean_operators(0), nested), vec!["2"]);
     assert!(
         values(
-            &statements::boolean_operators(0),
+            &boolean_chains::boolean_operators(0),
             "int f(int a) { return a + 1; }"
         )
         .is_empty()

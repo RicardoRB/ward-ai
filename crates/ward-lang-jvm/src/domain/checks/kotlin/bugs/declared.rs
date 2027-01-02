@@ -3,7 +3,7 @@
 //! facts, and a fact the resolver could not give is no finding.
 use super::platform::{has_written_type, initializer, is_override};
 use super::{POSTFIX, nodes};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use ward_analysis_api::domain::types::{CallTarget, FactKind};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;

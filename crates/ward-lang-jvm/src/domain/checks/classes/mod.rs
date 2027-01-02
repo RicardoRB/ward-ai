@@ -1,0 +1,26 @@
+//! Checks of the shape of a class, how it is built and how it starts.
+pub mod abstract_methods;
+pub mod accessors;
+pub mod applet_constructors;
+pub mod bean_checks;
+pub mod class_contracts;
+pub mod class_shape;
+pub mod clone_refusal;
+pub mod closed_type;
+pub mod constructors;
+pub mod declaration_style;
+pub mod design;
+pub mod framework_built;
+pub mod immutable_class;
+pub mod initialization;
+pub mod inner_class_use;
+pub mod interface_constants;
+pub mod interface_types;
+pub mod lifecycle;
+pub mod private_outer_access;
+pub mod redundant_interface;
+pub mod singletons;
+pub mod static_init_order;
+pub mod static_instantiation;
+pub mod subclass_initialization;
+pub(crate) mod unchanging_value;

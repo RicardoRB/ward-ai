@@ -1,5 +1,5 @@
 //! The class-body checks: grouped constructors, overload order and hidden fields.
-use super::super::support::{children_of, descendants, first_name, overload_name, text_of};
+use crate::domain::checks::kotlin::source_tokens::{children_of, descendants, first_name, overload_name, text_of};
 use super::{visits_of, with_value};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

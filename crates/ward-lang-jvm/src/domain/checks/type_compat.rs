@@ -1,9 +1,10 @@
 //! What the type-compatibility checks share: the facts about an expression that tell whether a
 //! value of one type can ever equal, or be cast to, another, and the checks of a call whose
 //! argument can never match an element of the collection it is looked up in.
-use super::asserted_false::asserted_false;
-use super::call_match::call_arguments;
-use super::support::{Hit, TypedFind, TypedHitFind};
+use crate::domain::checks::call_readers::invoked_name;
+use crate::domain::checks::asserted_false::asserted_false;
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
@@ -57,16 +58,6 @@ pub(super) fn only_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
         [only] => Some(*only),
         _ => None,
     }
-}
-
-/// The name of the method a call invokes.
-pub(super) fn invoked_name(call: &SyntaxNode) -> String {
-    call.children
-        .iter()
-        .find(|part| part.kind == "methodCall")
-        .and_then(|invoked| invoked.children.iter().find(|c| c.kind == "identifier"))
-        .map(ward_analysis_engine::domain::check::text)
-        .unwrap_or_default()
 }
 
 /// A class that nothing can extend: final, an enum or a record.

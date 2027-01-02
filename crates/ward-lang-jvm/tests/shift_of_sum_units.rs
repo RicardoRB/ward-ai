@@ -3,7 +3,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::shift_of_sum::shift_of_sum;
+use ward_lang_jvm::domain::checks::numbers::shift_of_sum::shift_of_sum;
 
 fn values(expression: &str) -> Vec<String> {
     let source = format!("class A {{ Object f(int x, int y, char c) {{ return {expression}; }} }}");

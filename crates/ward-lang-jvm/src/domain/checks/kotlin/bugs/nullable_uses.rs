@@ -4,8 +4,8 @@
 //! never reported.
 use super::class_guard::has_own_class;
 use super::{ATOMIC, OPERATION, POSTFIX, nodes};
-use crate::domain::checks::kotlin::support::expression;
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::kotlin::source_tokens::expression;
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, Nullness, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};

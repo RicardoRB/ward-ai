@@ -4,6 +4,8 @@
 #[path = "common/fixtures.rs"]
 mod fixtures;
 
+use ward_lang_jvm::domain::checks::calls::message_templates;
+use ward_lang_jvm::domain::checks::calls::varargs_conditional;
 use fixtures::{assert_typed, expected, fixture};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
@@ -12,15 +14,15 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{RuleCheck, UnreferencedNameCheck};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::anonymous_methods::uncallable_anonymous_method;
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
-use ward_lang_jvm::domain::checks::functional_interface::functional_interface_method_changed;
-use ward_lang_jvm::domain::checks::junit_checks::unit_test_missing_annotation;
-use ward_lang_jvm::domain::checks::misc_checks as misc;
-use ward_lang_jvm::domain::checks::pure_calls::{ignored_pure_call, joda_to_self};
-use ward_lang_jvm::domain::checks::support::{FindBoxed, TypedFind, TypedHitFind};
-use ward_lang_jvm::domain::checks::unlock_checks::unlock_without_lock;
-use ward_lang_jvm::domain::checks::wildcard_checks::unsafe_wildcard;
+use ward_lang_jvm::domain::checks::unused::anonymous_methods::uncallable_anonymous_method;
+use ward_lang_jvm::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder};
+use ward_lang_jvm::domain::checks::inheritance::functional_interface::functional_interface_method_changed;
+use ward_lang_jvm::domain::checks::test_code::junit_checks::unit_test_missing_annotation;
+
+use ward_lang_jvm::domain::checks::calls::pure_calls::{ignored_pure_call, joda_to_self};
+use ward_lang_jvm::domain::checks::finder_checks::{FindBoxed, TypedFind, TypedHitFind};
+use ward_lang_jvm::domain::checks::concurrency::unlock_checks::unlock_without_lock;
+use ward_lang_jvm::domain::checks::nullness::wildcard_checks::unsafe_wildcard;
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {
     Box::new(move |root, types| find(root, types).into_iter().map(|h| h.span).collect())
@@ -96,12 +98,12 @@ fn ignored_list_calls() -> TypedFind {
 
 #[test]
 fn typed_checks_report_their_fixtures_and_spare_the_passing_ones() {
-    assert_typed("lenient-format-string-validation", hit_spans(misc::lenient_format()));
-    assert!(passing("lenient-format-string-validation", hit_spans(misc::lenient_format())).is_empty());
-    assert_typed("inexact-varargs-conditional", misc::varargs_conditional());
-    assert!(passing("inexact-varargs-conditional", misc::varargs_conditional()).is_empty());
-    assert_typed("invalid-log-message-format", hit_spans(misc::invalid_log_message_format()));
-    assert!(passing("invalid-log-message-format", hit_spans(misc::invalid_log_message_format())).is_empty());
+    assert_typed("lenient-format-string-validation", hit_spans(message_templates::lenient_format()));
+    assert!(passing("lenient-format-string-validation", hit_spans(message_templates::lenient_format())).is_empty());
+    assert_typed("inexact-varargs-conditional", varargs_conditional::varargs_conditional());
+    assert!(passing("inexact-varargs-conditional", varargs_conditional::varargs_conditional()).is_empty());
+    assert_typed("invalid-log-message-format", hit_spans(message_templates::invalid_log_message_format()));
+    assert!(passing("invalid-log-message-format", hit_spans(message_templates::invalid_log_message_format())).is_empty());
     assert_typed("joda-to-self", joda_to_self());
     assert!(passing("joda-to-self", joda_to_self()).is_empty());
     assert_typed(

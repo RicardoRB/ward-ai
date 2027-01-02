@@ -12,8 +12,8 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_jvm::application::checks::{JvmCheckProvider, java_providers, kotlin_providers};
-use ward_lang_jvm::domain::checks::close_resource::{self, Resources};
-use ward_lang_jvm::domain::checks::support::TypedHitCheck;
+use ward_lang_jvm::domain::checks::resources::close_resource::{self, Resources};
+use ward_lang_jvm::domain::checks::finder_checks::TypedHitCheck;
 
 fn fixture(rule: &str, file: &str) -> Option<String> {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/rules/java");

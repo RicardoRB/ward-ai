@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::modern_java::{NullMarkedCheck, NullMarkedSite};
+use ward_lang_jvm::domain::checks::libraries::modern_java::{NullMarkedCheck, NullMarkedSite};
 
 const CLASS: &str = "package app;\nimport org.jspecify.annotations.Nullable;\nfinal class Name {\n  @Nullable String field;\n}\n";
 const INFO: &str = "package app;\n";

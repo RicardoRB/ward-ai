@@ -1,6 +1,6 @@
 //! The types a file declares, by the names its code writes: the top-level ones, the member types of
 //! a type and the local classes of a block.
-use super::jnodes::name;
+use crate::domain::checks::jnodes::name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const TYPE_KINDS: [&str; 5] = [

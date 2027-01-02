@@ -1,5 +1,5 @@
 //! The KDoc checks: misplaced comments, missing tags and undocumented declarations.
-use super::super::support::{
+use crate::domain::checks::kotlin::source_tokens::{
     KotlinDocs, children_of, first_name, has_no_modifier, is_public, text_of,
 };
 use super::{visits_of, with_value};

@@ -2,8 +2,8 @@
 //! `assertTrue(!a.equals(b))`, `assertEquals(false, a.equals(b))` or
 //! `assertThat(a.equals(b)).isFalse()`. The test states that the values are not equal, so a
 //! comparison that can only give `false` is what it means to check.
-use super::call_match::call_arguments;
-use super::type_compat::invoked_name;
+use crate::domain::checks::call_readers::call_arguments;
+use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
 

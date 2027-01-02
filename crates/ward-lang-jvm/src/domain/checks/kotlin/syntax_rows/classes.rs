@@ -1,7 +1,7 @@
 //! The finders that read the shape of one class: the order of its members, the size of an
 //! interface, overloads of one name, and a class that only holds data.
 use super::{Options, child, function_name, has_modifier, has_token};
-use crate::domain::checks::kotlin::support::overload_name;
+use crate::domain::checks::kotlin::source_tokens::overload_name;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;

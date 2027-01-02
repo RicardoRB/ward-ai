@@ -1,5 +1,5 @@
 //! The checks of how statements and declarations sit on lines and in blocks.
-use super::super::support::{children_of, descendants, first_name, statements, text_of};
+use crate::domain::checks::kotlin::source_tokens::{children_of, descendants, first_name, statements, text_of};
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, visits};

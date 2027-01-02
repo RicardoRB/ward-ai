@@ -1,6 +1,6 @@
 //! Builds the Kotlin checks of the rows that read the syntax tree from their rule bodies. A body
 //! names its `message`, and where the rule has them a `max` and a `pattern`.
-use crate::domain::checks::support::TypedHitCheck;
+use crate::domain::checks::finder_checks::TypedHitCheck;
 use crate::domain::checks::kotlin::syntax_rows::{
     self as rows, Find, Options, SyntaxRowCheck,
 };

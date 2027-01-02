@@ -6,7 +6,7 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::concatenation_in_append::concatenation_in_append;
+use ward_lang_jvm::domain::checks::strings::concatenation_in_append::concatenation_in_append;
 
 const BUILDER: &str = "java.lang.StringBuilder";
 

@@ -6,8 +6,8 @@ use crate::domain::checks::kotlin::bugs::nullable_uses::{
 };
 use crate::domain::checks::kotlin::bugs::declared::{deprecation, implicit_unit_return_type};
 use crate::domain::checks::kotlin::bugs::platform::PlatformTypeCheck;
-use crate::domain::checks::kotlin::bugs::syntax_extra;
-use crate::domain::checks::support::{FindCheck, FindBoxed};
+use crate::domain::checks::kotlin::bugs::{null_checks, raw_strings, redundant_branches};
+use crate::domain::checks::finder_checks::{FindCheck, FindBoxed};
 use crate::domain::checks::kotlin::bugs::statements::{
     InvalidRangeCheck, RethrowCatchCheck, UnreachableStatementCheck, UnusedUnaryOperatorCheck,
 };
@@ -121,7 +121,7 @@ fn nullable(
 }
 
 /// A check that reports `message` at each place `find` returns, from the tree alone.
-fn found(body: &RuleBody, find: fn(&ward_analysis_api::domain::ir::SyntaxNode, &ward_analysis_api::domain::ir::SourceUnit) -> Vec<crate::domain::checks::support::Hit>) -> Result<BuiltCheck, BodyError> {
+fn found(body: &RuleBody, find: fn(&ward_analysis_api::domain::ir::SyntaxNode, &ward_analysis_api::domain::ir::SourceUnit) -> Vec<crate::domain::checks::finder_checks::Hit>) -> Result<BuiltCheck, BodyError> {
     let find: FindBoxed = Box::new(find);
     unit(FindCheck::new(body.required(MESSAGE)?, find))
 }
@@ -133,11 +133,11 @@ fn tree_checks() -> BTreeMap<String, CheckFactory> {
         entry("kotlin-unnecessary-not-null-check", |body| unit(unnecessary_not_null_check(body.required(MESSAGE)?))),
         entry("kotlin-implicit-unit-return-type", |body| unit(implicit_unit_return_type(body.required(MESSAGE)?))),
         entry("kotlin-deprecation", |body| unit(deprecation(body.required(MESSAGE)?))),
-        entry("kotlin-can-be-non-nullable", |body| found(body, syntax_extra::can_be_non_nullable)),
-        entry("kotlin-use-let", |body| found(body, syntax_extra::use_let)),
-        entry("kotlin-repeated-operand", |body| found(body, syntax_extra::repeated_operand)),
-        entry("kotlin-null-check-on-mutable-property", |body| found(body, syntax_extra::null_check_on_mutable_property)),
-        entry("kotlin-redundant-else-in-when", |body| found(body, syntax_extra::redundant_else_in_when)),
-        entry("kotlin-raw-string-indentation", |body| found(body, syntax_extra::raw_string_indentation)),
+        entry("kotlin-can-be-non-nullable", |body| found(body, null_checks::can_be_non_nullable)),
+        entry("kotlin-use-let", |body| found(body, null_checks::use_let)),
+        entry("kotlin-repeated-operand", |body| found(body, redundant_branches::repeated_operand)),
+        entry("kotlin-null-check-on-mutable-property", |body| found(body, null_checks::null_check_on_mutable_property)),
+        entry("kotlin-redundant-else-in-when", |body| found(body, redundant_branches::redundant_else_in_when)),
+        entry("kotlin-raw-string-indentation", |body| found(body, raw_strings::raw_string_indentation)),
     ])
 }

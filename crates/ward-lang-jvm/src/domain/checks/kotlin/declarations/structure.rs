@@ -1,6 +1,6 @@
 //! The size and complexity checks: conditions, class lines, nesting depth and function counts.
 use super::{child, fill};
-use crate::domain::checks::kotlin::support::{descendants, text_of};
+use crate::domain::checks::kotlin::source_tokens::{descendants, text_of};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{

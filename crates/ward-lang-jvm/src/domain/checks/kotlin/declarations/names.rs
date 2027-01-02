@@ -1,7 +1,7 @@
 //! The naming checks of functions, members and properties.
 use super::factory::{Subtypes, is_factory, is_test};
 use super::{child, fill, words_of};
-use crate::domain::checks::kotlin::support::children_of;
+use crate::domain::checks::kotlin::source_tokens::children_of;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{

@@ -1,7 +1,7 @@
 //! The ktlint checks that read comments: consecutive comments, KDoc placement and single-line
 //! block comments.
 use super::index_of;
-use crate::domain::checks::kotlin::support::{
+use crate::domain::checks::kotlin::source_tokens::{
     NEWLINE, comment_type, is_block, is_comment, is_kdoc, text_of, tokens,
 };
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

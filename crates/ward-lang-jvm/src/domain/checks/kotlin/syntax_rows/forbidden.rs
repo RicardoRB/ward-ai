@@ -3,7 +3,7 @@
 use super::callee::Args;
 use super::visibility::{Callee, File, Lookup};
 use super::{Options, child, imported, operand};
-use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
+use crate::domain::checks::finder_checks::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;

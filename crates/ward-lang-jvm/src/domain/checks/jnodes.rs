@@ -1,7 +1,7 @@
 //! Navigation helpers over Java declarations that several checks share.
 use ward_analysis_engine::domain::regex::Builtin;
-use super::members;
-use super::support::all_descendants;
+use crate::domain::checks::members;
+use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;

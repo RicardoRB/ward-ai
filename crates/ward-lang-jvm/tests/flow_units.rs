@@ -4,7 +4,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
 use ward_analysis_engine::domain::check::{FlowView, RuleCheck, UnitViews};
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::non_terminating_loop::NonTerminatingLoopCheck;
+use ward_lang_jvm::domain::checks::control_flow::non_terminating_loop::NonTerminatingLoopCheck;
 use ward_lang_jvm::domain::flow::JavaControlFlow;
 
 fn loop_lines(body: &str) -> Vec<usize> {

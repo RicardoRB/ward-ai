@@ -1,5 +1,5 @@
 //! Which declaration a simple name stands for at a node of the syntax tree.
-use super::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::{kid, kids};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::text;
 

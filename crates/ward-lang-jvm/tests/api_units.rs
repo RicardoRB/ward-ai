@@ -10,13 +10,13 @@ use fixtures::assert_typed;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::api_usage::{
+use ward_lang_jvm::domain::checks::calls::api_usage::{
     InternalApiCheck, Mode, UnitTypedCheck, bundle_deserialization_cast, library_call,
     restricted_api, restricted_need,
 };
-use ward_lang_jvm::domain::checks::bean_checks::{invalid_java_bean, privileged_parameter_call};
-use ward_lang_jvm::domain::checks::proto_checks as proto;
-use ward_lang_jvm::domain::checks::support::{TypedFind, TypedHitFind};
+use ward_lang_jvm::domain::checks::classes::bean_checks::{invalid_java_bean, privileged_parameter_call};
+use ward_lang_jvm::domain::checks::libraries::proto_checks as proto;
+use ward_lang_jvm::domain::checks::finder_checks::{TypedFind, TypedHitFind};
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {
     Box::new(move |root, types| find(root, types).into_iter().map(|h| h.span).collect())

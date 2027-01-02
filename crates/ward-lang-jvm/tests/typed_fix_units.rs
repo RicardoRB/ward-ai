@@ -12,14 +12,14 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_lang_jvm::domain::checks::enum_switch;
-use ward_lang_jvm::domain::checks::format_constants;
-use ward_lang_jvm::domain::checks::format_string::format_string;
-use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
-use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
-use ward_lang_jvm::domain::checks::support::TypedFind;
-use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
+use ward_lang_jvm::domain::checks::switches::enum_switch;
+use ward_lang_jvm::domain::checks::strings::format_constants;
+use ward_lang_jvm::domain::checks::strings::format_string::format_string;
+use ward_lang_jvm::domain::checks::expressions::operands::{BinaryRule, Range, Skips, binary_operand_type};
+use ward_lang_jvm::domain::checks::nullness::null_flow::{NullDataflowCheck, Pattern};
+use ward_lang_jvm::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder};
+use ward_lang_jvm::domain::checks::finder_checks::TypedFind;
+use ward_lang_jvm::domain::checks::calls::result_checks::vararg_primitive_array;
 
 /// The finder of the calls that ignore their result, on `declaring_types` and `names`.
 fn ignored_calls(declaring_types: BTreeSet<String>, names: BTreeSet<String>, exempt: Exempt) -> TypedFind {

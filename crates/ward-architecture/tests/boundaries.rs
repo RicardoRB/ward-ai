@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use ward_architecture::{check_effects, check_feature_cycles, check_toolchain_slices};
+use ward_architecture::{check_effects, check_feature_cycles, check_subject_cycles, check_toolchain_slices};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures").join(name)
@@ -91,5 +91,20 @@ fn cycles_through_groups_renames_and_layer_re_exports_are_found() {
             "ward-cli: domain features form a cycle: x, y".to_owned(),
             "ward-cli: infrastructure features form a cycle: a, b".to_owned(),
         ])
+    );
+}
+
+#[test]
+fn workspace_subjects_of_the_java_and_kotlin_checks_form_no_cycle() {
+    assert_eq!(check_subject_cycles(&workspace_crates()), Ok(Vec::new()));
+}
+
+#[test]
+fn a_cycle_between_check_subjects_is_rejected_and_names_them() {
+    // The layers of the fixture are acyclic: only the look into `domain/checks` sees the cycle.
+    assert_eq!(check_feature_cycles(&fixture("subject-cycle")), Ok(Vec::new()));
+    assert_eq!(
+        check_subject_cycles(&fixture("subject-cycle")),
+        Ok(vec!["ward-lang-jvm: domain/checks subjects form a cycle: casts, shared, strings".to_owned()])
     );
 }

@@ -6,9 +6,9 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::immutable_class::immutable;
-use ward_lang_jvm::domain::checks::method_override::{Criteria, finder};
-use ward_lang_jvm::domain::checks::non_serializable::non_serializable_write;
+use ward_lang_jvm::domain::checks::classes::immutable_class::immutable;
+use ward_lang_jvm::domain::checks::inheritance::method_override::{Criteria, finder};
+use ward_lang_jvm::domain::checks::serialization::non_serializable::non_serializable_write;
 
 fn parsed(text: &str) -> (SyntaxNode, SourceUnit) {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");

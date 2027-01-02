@@ -1,7 +1,7 @@
 //! The finders that count what a class reaches: the types it names, the types it declares, the
 //! types it instantiates, and the paths through a function.
 use super::{Options, child, declared, has_modifier, has_token, imported, operand};
-use crate::domain::checks::support::{Hit, TypedHitCheck, TypedHitFind};
+use crate::domain::checks::finder_checks::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};

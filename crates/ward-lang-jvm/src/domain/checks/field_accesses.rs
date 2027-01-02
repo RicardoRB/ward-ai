@@ -3,11 +3,11 @@
 //! A name counts as a field access when it is `x` or `this.x` for a field `x` of the class and no
 //! parameter or local variable of the member is also named `x`. The value of an assignment is read
 //! before its target is written, and a compound assignment or an increment reads before it writes.
-use super::jnodes::kid;
-use super::jsyntax::is_assignment;
-use super::scope::foreign_annotation;
-use super::members::{self, FIELD};
-use super::support::{all_descendants, descendants};
+use crate::domain::checks::jnodes::kid;
+use crate::domain::checks::jsyntax::is_assignment;
+use crate::domain::checks::scope::foreign_annotation;
+use crate::domain::checks::members::{self, FIELD};
+use crate::domain::checks::finder_checks::{all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};

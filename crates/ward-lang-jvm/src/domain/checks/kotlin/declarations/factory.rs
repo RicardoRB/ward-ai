@@ -1,7 +1,7 @@
 //! What the Kotlin conventions let a function be named that the usual pattern does not allow: a
 //! factory named after what it gives, a composable function and a test.
 use super::child;
-use crate::domain::checks::kotlin::support::{children_of, is_comment, text_of, tokens};
+use crate::domain::checks::kotlin::source_tokens::{children_of, is_comment, text_of, tokens};
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;

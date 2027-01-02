@@ -1,8 +1,8 @@
 //! What declares a simple name where it is used: a parameter, a local variable with its
 //! initializer and whether it keeps it, or a field.
-use super::jnodes::{kid, kids};
-use super::jsyntax::is_assignment;
-use super::support::all_descendants;
+use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jsyntax::is_assignment;
+use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 

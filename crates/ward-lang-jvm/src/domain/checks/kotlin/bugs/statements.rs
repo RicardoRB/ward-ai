@@ -1,7 +1,7 @@
 //! The potential-bug checks that read the tree alone: empty ranges, statements after a jump,
 //! unused unary operators and catch clauses that only rethrow.
 use super::{child, nodes};
-use crate::domain::checks::kotlin::support::{STATEMENTS, expression, statements};
+use crate::domain::checks::kotlin::source_tokens::{STATEMENTS, expression, statements};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;

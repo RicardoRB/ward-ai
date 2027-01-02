@@ -3,7 +3,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::inverted_length_guard::inverted_length_guard;
+use ward_lang_jvm::domain::checks::strings::inverted_length_guard::inverted_length_guard;
 
 const RETURN_S: &str = "    return s;\n";
 

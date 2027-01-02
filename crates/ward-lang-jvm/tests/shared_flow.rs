@@ -14,9 +14,9 @@ use ward_analysis_engine::domain::check::{FlowView, RuleCheck, UnitViews};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::JvmCheckProvider;
-use ward_lang_jvm::domain::checks::impossible_conversion::{ImpossibleConversionCheck, Mode};
-use ward_lang_jvm::domain::checks::null_flow::{self, NullDataflowCheck};
-use ward_lang_jvm::domain::checks::qualifier_flow::{self, TypeQualifierCheck};
+use ward_lang_jvm::domain::checks::casts::impossible_conversion::{ImpossibleConversionCheck, Mode};
+use ward_lang_jvm::domain::checks::nullness::null_flow::{self, NullDataflowCheck};
+use ward_lang_jvm::domain::checks::nullness::qualifier_flow::{self, TypeQualifierCheck};
 use ward_lang_jvm::domain::flow::JavaControlFlow;
 
 /// Lowers as Java does and counts the calls, or gives no graph at all.

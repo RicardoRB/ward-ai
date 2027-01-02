@@ -2,7 +2,7 @@
 //! identity and `if` statements that can be merged.
 use super::nullable::Nullables;
 use super::{Options, child, has_token, operand};
-use crate::domain::checks::kotlin::support::{expression, statements};
+use crate::domain::checks::kotlin::source_tokens::{expression, statements};
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, leaf_text, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;

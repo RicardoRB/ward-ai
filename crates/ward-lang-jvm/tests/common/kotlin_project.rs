@@ -8,7 +8,7 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::support::TypedHitCheck;
+use ward_lang_jvm::domain::checks::finder_checks::TypedHitCheck;
 use ward_lang_jvm::domain::types::KotlinTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 

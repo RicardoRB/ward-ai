@@ -5,9 +5,9 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::concurrency::unsynchronized_static_formatter;
-use ward_lang_jvm::domain::checks::inconsistent_sync::inconsistent_sync;
-use ward_lang_jvm::domain::checks::support::FindCheck;
+use ward_lang_jvm::domain::checks::concurrency::lazy_init_and_wait::unsynchronized_static_formatter;
+use ward_lang_jvm::domain::checks::concurrency::inconsistent_sync::inconsistent_sync;
+use ward_lang_jvm::domain::checks::finder_checks::FindCheck;
 
 /// `field:percent` of each report for the source `text`.
 fn reports(text: &str) -> Vec<String> {

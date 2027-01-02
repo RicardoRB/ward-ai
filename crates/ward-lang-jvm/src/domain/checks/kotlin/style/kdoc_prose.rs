@@ -1,6 +1,6 @@
 //! The KDoc checks that read the prose of a comment: the end of its first sentence and the
 //! properties its text names between square brackets.
-use super::super::support::{KotlinDocs, first_name, has_no_modifier, is_kdoc, is_public, text_of};
+use crate::domain::checks::kotlin::source_tokens::{KotlinDocs, first_name, has_no_modifier, is_kdoc, is_public, text_of};
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, visits};

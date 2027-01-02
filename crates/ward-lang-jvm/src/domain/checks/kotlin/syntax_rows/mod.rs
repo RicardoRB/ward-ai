@@ -4,7 +4,7 @@
 mod annotations;
 mod arrays;
 mod callee;
-mod known;
+mod fact_members;
 mod receivers;
 mod resolution;
 mod scopes;
@@ -12,7 +12,7 @@ mod shadowing;
 mod chains;
 mod classes;
 mod collections;
-mod elsewhere;
+mod project_calls;
 mod coupling;
 mod expressions;
 mod finally_returns;

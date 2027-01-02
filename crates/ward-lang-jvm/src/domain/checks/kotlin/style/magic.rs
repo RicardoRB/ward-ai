@@ -1,6 +1,6 @@
 //! Magic numbers: numeric literals other than -1, 0, 1 and 2, as Checkstyle's MagicNumber reports
 //! them with its default ignored numbers.
-use super::super::support::{children_of, text_of};
+use crate::domain::checks::kotlin::source_tokens::{children_of, text_of};
 use super::with_value;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::leaves;

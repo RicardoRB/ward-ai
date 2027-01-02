@@ -7,7 +7,7 @@ use ward_analysis_engine::domain::check::{RuleCheck, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::law_of_demeter::LawOfDemeterCheck;
+use ward_lang_jvm::domain::checks::metrics::law_of_demeter::LawOfDemeterCheck;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 

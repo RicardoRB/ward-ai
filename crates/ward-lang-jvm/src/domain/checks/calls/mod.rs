@@ -1,0 +1,25 @@
+//! Checks of calls judged by their resolved target, arguments or use of the result.
+pub mod api_usage;
+pub mod argument_selection;
+pub mod auto_value_order;
+pub mod call_exempt;
+pub mod call_facts;
+pub mod call_match;
+pub mod compile_time_constant;
+pub(crate) mod discards;
+pub mod dropped_result_set;
+pub mod function_checks;
+pub mod jdk8_api;
+pub mod long_conversion;
+pub mod message_templates;
+pub mod pure_calls;
+pub mod result_checks;
+pub mod static_through_instance;
+pub mod symbol_calls;
+pub mod target_facts;
+pub mod typed_arguments;
+pub mod typed_scope;
+pub mod unused_on_purpose;
+pub mod varargs_arrays;
+pub mod varargs_conditional;
+pub mod vm_termination;

@@ -3,10 +3,10 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::module_order::{
+use ward_lang_jvm::domain::checks::imports::module_order::{
     ModulePlacement, module_directive_order, module_import_order,
 };
-use ward_lang_jvm::domain::checks::support::FindBoxed;
+use ward_lang_jvm::domain::checks::finder_checks::FindBoxed;
 
 fn run(find: FindBoxed, source: &str) -> Vec<(usize, String)> {
     let unit = SourceUnit::new("module-info.java", AnalysisLanguage::Java, source).expect("unit");
