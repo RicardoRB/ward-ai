@@ -1,0 +1,3 @@
+# The defects of Ward that the repaired fixture comparison showed (#1427).
+ward:java/unnamed-variable | reports an unused local with a value, for-each variable or resource too, which its description promises and it never did
+ward:typescript/no-undef | no longer reports the globals of a runtime whose types a tsconfig.*.json or deno.*.json names, since those files are read now

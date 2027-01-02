@@ -181,6 +181,23 @@ jobs:
           "$ward" --version
           "$ward" --help > /dev/null
 
+      # The fixtures of testdata/ through `ward check`, on one system of a pull request. The Java
+      # and Kotlin type facts read the JDK of JAVA_HOME; the Rust ones the `rust-src` component
+      # that rust-toolchain.toml names.
+      - uses: actions/setup-java@v5
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+
+      - name: Compare the binary with the rule fixtures
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p ward-parity
+          target/release/ward-parity fixtures --candidate target/release/ward --resources testdata \
+            --intended crates/ward-parity/intended-fixture-differences.txt
+
       - name: Set up Bun
         if: inputs.harness-compatibility && runner.os != 'Windows'
         uses: oven-sh/setup-bun@v2

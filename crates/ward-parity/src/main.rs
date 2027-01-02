@@ -3,6 +3,7 @@
 
 mod corpora;
 mod findings;
+mod fixture_project;
 mod fixtures;
 mod json;
 mod run;

@@ -137,7 +137,8 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
         target_frameworks: known_frameworks(if own.target_frameworks.is_empty() { inherited.target_frameworks.clone() } else { own.target_frameworks }),
         lang_version: own.lang_version.or_else(|| inherited.lang_version.clone()),
         nullable: own.nullable.or_else(|| inherited.nullable.clone()),
-        root_namespace: own.root_namespace.or_else(|| inherited.root_namespace.clone()).or_else(|| Some(default_root_namespace(file_name))),
+        // A computed one is not the default that the file name gives.
+        root_namespace: own.root_namespace.or_else(|| inherited.root_namespace.clone()).or_else(|| Some(default_root_namespace(file_name))).filter(|name| name != UNKNOWN),
         output_type: own.output_type.or_else(|| inherited.output_type.clone()),
         sdk,
         usings: own.usings,
@@ -151,7 +152,7 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
 /// How a value of `TargetFrameworks` starts that keeps the targets written before it.
 const OWN_FRAMEWORKS: &str = "$(TargetFrameworks)";
 
-/// What stands for a framework or a `LangVersion` that cannot be told: it has the form of a computed
+/// What stands for a framework, a `LangVersion` or a `RootNamespace` that cannot be told: it has the form of a computed
 /// value, which every reader of these settings takes for unknown.
 const UNKNOWN: &str = "$(unknown)";
 
@@ -371,10 +372,11 @@ fn has_resources(folder: &Path) -> bool {
 /// text, or `UNKNOWN`, so that it wins over an inherited value as a written one does. A comment
 /// holds none of these.
 fn read_settings(text: &str) -> ProjectSettings {
-    let property = |name: &str| -> Option<String> {
+    let written = |name: &str| -> Option<String> {
         let pattern = StdBuiltin::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>"));
-        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty() && !is_computed(value))
+        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty())
     };
+    let property = |name: &str| written(name).filter(|value| !is_computed(value));
     let items = |attribute: &str| -> Vec<String> {
         let pattern = StdBuiltin::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
         pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
@@ -385,7 +387,7 @@ fn read_settings(text: &str) -> ProjectSettings {
         target_frameworks: written_frameworks(&versions),
         lang_version: version_property(&versions, "LangVersion"),
         nullable: property("Nullable"),
-        root_namespace: property("RootNamespace"),
+        root_namespace: written("RootNamespace").map(|value| if is_computed(&value) { UNKNOWN.to_owned() } else { value }),
         output_type: property("OutputType"),
         flags: ProjectFlags::default()
             .with(ProjectFlag::ImplicitUsings, property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")))
@@ -573,6 +575,9 @@ mod tests {
         let own = "<Project><PropertyGroup><Nullable>disable</Nullable><OutputType>Exe</OutputType><RootNamespace>Acme.Shop</RootNamespace></PropertyGroup></Project>";
         let written = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "Shop", own);
         assert_eq!((written.nullable.as_deref(), written.output_type.as_deref(), written.root_namespace.as_deref()), (Some("disable"), Some("Exe"), Some("Acme.Shop")));
+        let computed = "<Project><PropertyGroup><RootNamespace>$(Company).Shop</RootNamespace></PropertyGroup></Project>";
+        assert_eq!(settings_of(Path::new("/r"), Path::new("/r"), &inherited, "Shop", computed).root_namespace, None);
+        assert_eq!(settings_of(Path::new("/r"), Path::new("/r"), &read_settings(computed), "Shop", "<Project></Project>").root_namespace, None);
     }
     #[test]
     fn the_assembly_attributes_the_build_writes_are_read_from_the_project_text() {

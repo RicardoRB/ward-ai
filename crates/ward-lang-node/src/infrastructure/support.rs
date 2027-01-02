@@ -22,7 +22,7 @@ pub const NAMING_FILES: [&str; 2] = ["README.md", "index.html"];
 /// project runs.
 const MANIFESTS: [&str; 30] = [
     "package.json",
-    // what other configs extend; the reader of the scopes matches no `tsconfig.*.json` pattern
+    // what other configs extend, also for a reader that names no `tsconfig.*.json` pattern
     "tsconfig.base.json",
     "README.md",
     "deno.json",
