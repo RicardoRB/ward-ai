@@ -4,27 +4,15 @@
 // The script is a POSIX shell script.
 #![cfg(unix)]
 
-use std::fs;
-use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+mod support {
+    pub mod script;
 }
 
+use std::fs;
+use support::script::{self, root};
+
 fn affected(paths: &[&str]) -> Vec<String> {
-    let mut child = Command::new("sh")
-        .arg("testdata/corpus/affected.sh")
-        .current_dir(root())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("sh");
-    child.stdin.take().expect("stdin").write_all(paths.join("\n").as_bytes()).expect("paths");
-    let output = child.wait_with_output().expect("output");
-    assert!(output.status.success());
-    String::from_utf8(output.stdout).expect("utf-8").lines().map(str::to_owned).collect()
+    script::lines(&["testdata/corpus/affected.sh"], paths)
 }
 
 fn first_id(path: &str) -> String {

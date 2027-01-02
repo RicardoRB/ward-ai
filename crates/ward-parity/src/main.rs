@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod corpora;
+mod findings;
 mod fixtures;
 mod json;
 mod run;
@@ -15,7 +16,7 @@ use std::process::ExitCode;
 /// How many projects run at once when `--jobs` is not given.
 const DEFAULT_JOBS: usize = 4;
 
-const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
+const USAGE: &str = "usage: ward-parity <fixtures|corpora|json|findings> [options]
   --candidate <cmd>     program under test, e.g. 'target/release/ward' (required)
   --reference <cmd>     the 0.12.x jar, e.g. 'java -jar ward-cli/target/ward.jar' (json; corpora: compare with it instead of the reports)
   --resources <dir>     fixtures: testdata
@@ -24,7 +25,14 @@ const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
   --reports <dir>       corpora: the committed benchmark directory
   --projects <file>     json: the pinned project list
   --intended <file>     json, fixtures: the list of intended differences
-  --jobs <n>            parallel analyses (default 4)";
+  --jobs <n>            parallel analyses (default 4)
+
+findings compares the --reference binary with the --candidate binary, every rule of one language on:
+  --language <name>     java, kotlin, typescript, javascript, python, swift, rust, csharp, android,
+                        openapi, secrets or build
+  --source <dir>        the directory whose testdata/ and crates/ both analyse
+  --repo <dir>          the Git checkout of the change, whose testdata/findings/ files count
+  --base <rev>          the revision the change is compared with";
 
 fn options(args: &[String]) -> Result<HashMap<String, String>, String> {
     let mut map = HashMap::new();
@@ -71,6 +79,7 @@ fn dispatch(args: &[String], out: &mut dyn Write) -> Result<bool, String> {
             filter,
             out,
         )),
+        "findings" => findings::run(&map, out),
         "json" => {
             let reference = Ward::parse(need(&map, "reference")?)?;
             let projects = json::load_projects(Path::new(need(&map, "projects")?))?;

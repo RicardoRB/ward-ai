@@ -1,0 +1,170 @@
+name: Findings
+
+# #1422: which findings does the change move? The `ward` of the target branch and that of the change run
+# every bundled rule over the same testdata/ and crates/, one job per language the changed paths can
+# affect (crates/ward-parity/findings.sh). The whole workflow has to end within ten minutes.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Commit or branch to compare with'
+        required: true
+  push:
+    branches: [w142-1422-findings]
+
+concurrency:
+  group: findings-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      languages: ${{ steps.plan.outputs.languages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Languages the changed paths can affect
+        id: plan
+        env:
+          TARGET: ${{ github.event.pull_request.base.sha || (inputs.base && format('origin/{0}', inputs.base)) || 'origin/0.14.2' }}
+          INPUT: ${{ inputs.base }}
+        run: |
+          set -eu
+          git rev-parse --verify --quiet "$TARGET^{commit}" >/dev/null || TARGET=$INPUT
+          base=$(git merge-base "$TARGET" HEAD)
+          git diff --name-only --no-renames "$base" HEAD >changed.txt
+          languages=$(sh crates/ward-parity/findings.sh affected <changed.txt | jq -Rsc 'split("\n") | map(select(. != ""))')
+          echo "base=$base" >>"$GITHUB_OUTPUT"
+          echo "languages=$languages" >>"$GITHUB_OUTPUT"
+          echo "Comparing with $base: $languages" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Each revision is built once and its binary shared by every language job.
+  build:
+    needs: plan
+    if: needs.plan.outputs.languages != '[]'
+    strategy:
+      matrix:
+        side: [base, head]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Both sides build under one target directory name, so one cache of compiled dependencies fits both.
+      WARD_FINDINGS_SIDE: ci
+      REVISION: ${{ matrix.side == 'base' && needs.plan.outputs.base || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # A binary depends on the sources it is built from and on how: the key holds both.
+      - name: Key of the binary
+        id: key
+        run: |
+          tree=$( { git ls-tree "$REVISION" crates testdata Cargo.toml Cargo.lock rust-toolchain.toml; cat crates/ward-parity/findings.sh; } | git hash-object --stdin)
+          echo "tree=$tree" >>"$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: binary
+        with:
+          path: out/ward
+          key: findings-ward-${{ runner.os }}-${{ steps.key.outputs.tree }}
+      - name: Toolchain from rust-toolchain.toml
+        if: steps.binary.outputs.cache-hit != 'true' || matrix.side == 'head'
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/findings/target-ci
+          key: findings-deps-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Build ward
+        if: steps.binary.outputs.cache-hit != 'true'
+        run: mkdir -p out && sh crates/ward-parity/findings.sh build "$REVISION" out/ward
+      - name: Build the comparing program
+        if: matrix.side == 'head'
+        run: mkdir -p out && sh crates/ward-parity/findings.sh parity out/ward-parity
+      - uses: actions/upload-artifact@v4
+        with:
+          name: findings-${{ matrix.side }}
+          path: out/
+          compression-level: 1
+          retention-days: 1
+
+  compare:
+    name: findings (${{ matrix.language }})
+    needs: [plan, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.plan.outputs.languages) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The Java and Kotlin type facts read the JDK, so both binaries read this one.
+      - uses: actions/setup-java@v5
+        if: matrix.language == 'java' || matrix.language == 'kotlin'
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+      # The Rust type facts read rust-src of the toolchain.
+      - name: Toolchain from rust-toolchain.toml
+        if: matrix.language == 'rust'
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/download-artifact@v4
+        with:
+          name: findings-base
+          path: ${{ runner.temp }}/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: findings-head
+          path: ${{ runner.temp }}/head
+      - name: Compare every rule of ${{ matrix.language }}
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          chmod +x "$RUNNER_TEMP"/base/ward "$RUNNER_TEMP"/head/ward "$RUNNER_TEMP"/head/ward-parity
+          status=0
+          "$RUNNER_TEMP"/head/ward-parity findings --reference "$RUNNER_TEMP"/base/ward \
+            --candidate "$RUNNER_TEMP"/head/ward --language "$LANGUAGE" \
+            --source . --repo . --base "$BASE" >report.txt 2>&1 || status=$?
+          cat report.txt
+          # The summary of a step holds 1 MiB; the log and the artifact always hold the whole report.
+          if [ "$(wc -c <report.txt)" -lt 900000 ]; then
+            { echo '```'; cat report.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "The report of $LANGUAGE is in the log and in the artifact findings-report-$LANGUAGE." >>"$GITHUB_STEP_SUMMARY"
+          fi
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: findings-report-${{ matrix.language }}
+          path: report.txt
+          if-no-files-found: ignore
+
+  # One check to require: it fails when the plan, a build or a language failed.
+  verdict:
+    name: findings
+    needs: [plan, build, compare]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false
