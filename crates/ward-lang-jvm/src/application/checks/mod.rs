@@ -1,36 +1,39 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
-mod api;
-mod bugs;
-mod bugs_declared;
-mod companions;
-mod compat;
-mod configured;
-mod configured_text;
-mod contracts;
-mod declaration_rules;
-mod declared_state;
-mod flowed;
-mod javadoc_tags;
+mod annotations;
+mod calls;
+mod casts;
+mod classes;
+mod collections;
+mod concurrency;
+mod control_flow;
+mod dates;
+mod declarations;
+mod equality;
+mod exceptions;
+mod expressions;
+mod factories;
+mod fields;
+mod imports;
+mod inheritance;
+mod javadoc;
 mod kotlin;
-mod member_rules;
 pub mod kotlin_taint;
-mod leftovers;
-mod misc;
-mod modern_java;
+mod layout;
+mod libraries;
+mod metrics;
 mod modifiers;
-mod modules;
+mod names;
 mod nullness;
-mod numeric;
-mod serial_types;
-mod singles;
-mod source_style;
-mod statements;
-mod style;
-mod symbols;
-mod targets;
+mod numbers;
+mod resources;
+mod security;
+mod serialization;
+mod shapes;
+mod strings;
+mod switches;
 pub mod taint;
-mod typed;
-mod typed_declared;
+mod tests;
+mod unused;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -54,33 +57,37 @@ impl CheckProvider for JvmCheckProvider {
 
     fn groups(&self) -> Vec<CheckGroup> {
         let mut groups = vec![
-            CheckGroup::new("typed", typed::checks()),
-            CheckGroup::new("companions", companions::checks()),
-            CheckGroup::new("flowed", flowed::checks()),
-            CheckGroup::new("declared_state", declared_state::checks()),
-            CheckGroup::new("nullness", nullness::checks()),
-            CheckGroup::new("serial_types", serial_types::checks()),
-            CheckGroup::new("singles", singles::checks()),
-            CheckGroup::new("modules", modules::checks()),
-            CheckGroup::new("leftovers", leftovers::checks()),
-            CheckGroup::new("javadoc_tags", javadoc_tags::checks()),
-            CheckGroup::new("declaration_rules", declaration_rules::checks()),
-            CheckGroup::new("contracts", contracts::checks()),
-            CheckGroup::new("member_rules", member_rules::checks()),
-            CheckGroup::new("targets", targets::checks()),
-            CheckGroup::new("compat", compat::checks()),
-            CheckGroup::new("configured", configured::checks()),
-            CheckGroup::new("configured_text", configured_text::checks()),
-            CheckGroup::new("numeric", numeric::checks()),
-            CheckGroup::new("api", api::checks()),
-            CheckGroup::new("misc", misc::checks()),
-            CheckGroup::new("style", style::checks()),
-            CheckGroup::new("symbols", symbols::checks()),
-            CheckGroup::new("bugs", bugs::checks()),
-            CheckGroup::new("bugs_declared", bugs_declared::checks()),
+            CheckGroup::new("annotations", annotations::checks()),
+            CheckGroup::new("calls", calls::checks()),
+            CheckGroup::new("casts", casts::checks()),
+            CheckGroup::new("classes", classes::checks()),
+            CheckGroup::new("collections", collections::checks()),
+            CheckGroup::new("concurrency", concurrency::checks()),
+            CheckGroup::new("control_flow", control_flow::checks()),
+            CheckGroup::new("dates", dates::checks()),
+            CheckGroup::new("declarations", declarations::checks()),
+            CheckGroup::new("equality", equality::checks()),
+            CheckGroup::new("exceptions", exceptions::checks()),
+            CheckGroup::new("expressions", expressions::checks()),
+            CheckGroup::new("fields", fields::checks()),
+            CheckGroup::new("imports", imports::checks()),
+            CheckGroup::new("inheritance", inheritance::checks()),
+            CheckGroup::new("javadoc", javadoc::checks()),
+            CheckGroup::new("layout", layout::checks()),
+            CheckGroup::new("libraries", libraries::checks()),
+            CheckGroup::new("metrics", metrics::checks()),
             CheckGroup::new("modifiers", modifiers::checks()),
-            CheckGroup::new("source_style", source_style::checks()),
-            CheckGroup::new("modern_java", modern_java::checks()),
+            CheckGroup::new("names", names::checks()),
+            CheckGroup::new("nullness", nullness::checks()),
+            CheckGroup::new("numbers", numbers::checks()),
+            CheckGroup::new("resources", resources::checks()),
+            CheckGroup::new("security", security::checks()),
+            CheckGroup::new("serialization", serialization::checks()),
+            CheckGroup::new("shapes", shapes::checks()),
+            CheckGroup::new("strings", strings::checks()),
+            CheckGroup::new("switches", switches::checks()),
+            CheckGroup::new("tests", tests::checks()),
+            CheckGroup::new("unused", unused::checks()),
         ];
         groups.extend(kotlin::groups());
         groups
