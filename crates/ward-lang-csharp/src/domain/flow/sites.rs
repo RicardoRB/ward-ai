@@ -296,13 +296,8 @@ impl CSharpFlowSites {
             found.push(site);
             if chain.member && strips_line_breaks(&chain.name, &arguments) {
                 found.push(FlowSite {
-                    kind: FlowSiteKind::Call,
-                    name: LINE_BREAKS_STRIPPED.into(),
-                    receiver_type: None,
-                    qualifier: Default::default(),
-                    annotations: Default::default(),
                     arguments: vec![chain.receiver].into(),
-                    span,
+                    ..FlowSite::new(FlowSiteKind::Call, LINE_BREAKS_STRIPPED, span)
                 });
             }
         }

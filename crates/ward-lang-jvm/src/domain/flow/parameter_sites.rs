@@ -34,13 +34,9 @@ impl JavaSites {
         self.collect_annotations(formal, &mut annotations);
         if !annotations.is_empty() {
             found.push(FlowSite {
-                kind: FlowSiteKind::Parameter,
-                name: name.into(),
-                qualifier: Default::default(),
                 receiver_type: ty.and_then(|t| self.types.resolve(&text(t))).map(Into::into),
                 annotations: annotations.into(),
-                arguments: Default::default(),
-                span: formal.span,
+                ..FlowSite::new(FlowSiteKind::Parameter, name, formal.span)
             });
         }
     }

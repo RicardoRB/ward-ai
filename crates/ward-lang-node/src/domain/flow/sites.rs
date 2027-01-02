@@ -253,13 +253,9 @@ impl<'a> SiteWalk<'a> {
         } else {
             let written = text(callee);
             self.found.push(FlowSite {
-                kind: FlowSiteKind::Call,
-                name: self.types.callee_name(&written).into(),
-                qualifier: Default::default(),
                 receiver_type: self.types.callee_receiver(&written).map(Into::into),
-                annotations: Default::default(),
                 arguments: spans(values).into(),
-                span: callee.span,
+                ..FlowSite::new(FlowSiteKind::Call, self.types.callee_name(&written), callee.span)
             });
         }
     }

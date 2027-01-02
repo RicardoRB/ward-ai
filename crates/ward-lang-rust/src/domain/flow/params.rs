@@ -88,13 +88,8 @@ pub(super) fn parameter_sites(parameters: Option<&SyntaxNode>, handler: Handler,
         for binding in all(pattern, "identifierPattern") {
             let Some(identifier) = binding.find_kind("identifier") else { continue };
             found.push(FlowSite {
-                kind: FlowSiteKind::Parameter,
-                name: name(identifier).into(),
-                qualifier: Default::default(),
-                receiver_type: None,
                 annotations: vec![mark.clone()].into(),
-                arguments: Default::default(),
-                span: formal.span,
+                ..FlowSite::new(FlowSiteKind::Parameter, name(identifier), formal.span)
             });
         }
     }

@@ -22,13 +22,9 @@ pub(super) fn plain_site(
     span: Span,
 ) -> FlowSite {
     FlowSite {
-        kind,
-        name: name.into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: arguments.into(),
-        span,
+        ..FlowSite::new(kind, name, span)
     }
 }
 

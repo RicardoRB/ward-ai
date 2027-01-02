@@ -95,13 +95,9 @@ pub fn with_vector(call: FlowSite, values: &[&SyntaxNode], trailer: &SyntaxNode)
         return vec![call];
     }
     let vector = FlowSite {
-        kind: FlowSiteKind::Call,
-        name: VECTOR.into(),
-        qualifier: Default::default(),
         receiver_type: Some(SUBPROCESS.into()),
-        annotations: Default::default(),
         arguments: vec![values[0].span].into(),
-        span: call.span,
+        ..FlowSite::new(FlowSiteKind::Call, VECTOR, call.span)
     };
     vec![call, vector]
 }

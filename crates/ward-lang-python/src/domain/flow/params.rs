@@ -120,13 +120,8 @@ fn list_sites(
         let annotations = annotations_of(&identifier, marks, parts, index);
         if !annotations.is_empty() {
             sites.push(FlowSite {
-                kind: FlowSiteKind::Parameter,
-                name: identifier.into(),
-                qualifier: Default::default(),
-                receiver_type: None,
                 annotations: annotations.into(),
-                arguments: Default::default(),
-                span: name.span,
+                ..FlowSite::new(FlowSiteKind::Parameter, identifier, name.span)
             });
         }
     }

@@ -144,12 +144,7 @@ impl BodyLowering {
 
 fn parameter_site(access: &VariableAccess) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Parameter,
-        name: access.name.clone(),
-        qualifier: Default::default(),
-        receiver_type: None,
         annotations: vec![ANY.to_owned()].into(),
-        arguments: Default::default(),
-        span: access.span,
+        ..FlowSite::new(FlowSiteKind::Parameter, access.name.clone(), access.span)
     }
 }

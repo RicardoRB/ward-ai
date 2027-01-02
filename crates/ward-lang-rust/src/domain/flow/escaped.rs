@@ -64,13 +64,8 @@ fn mark(node: &SyntaxNode, function: Option<&SyntaxNode>, raw: &mut RawDebug) ->
     };
     let written: Vec<Span> = written.into_iter().filter(|v| !raw.holds(&v.words, function)).map(|v| v.span).collect();
     (!written.is_empty()).then(|| FlowSite {
-        kind: FlowSiteKind::QueryPart,
-        name: DEBUG_WRITTEN.into(),
-        qualifier: "".into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: written.into(),
-        span: node.span,
+        ..FlowSite::new(FlowSiteKind::QueryPart, DEBUG_WRITTEN, node.span)
     })
 }
 

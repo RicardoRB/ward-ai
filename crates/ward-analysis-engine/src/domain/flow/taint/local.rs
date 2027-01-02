@@ -244,13 +244,8 @@ fn marked_block(block: &BasicBlock, parameter: &str) -> BasicBlock {
     };
     let mut sites = block.sites.clone();
     sites.push(FlowSite {
-        kind: FlowSiteKind::Parameter,
-        name: parameter.into(),
-        qualifier: FlowName::default(),
-        receiver_type: None,
         annotations: vec![FlowName::from(MARK)].into(),
-        arguments: Box::default(),
-        span: access.span,
+        ..FlowSite::new(FlowSiteKind::Parameter, parameter, access.span)
     });
     BasicBlock {
         sites,

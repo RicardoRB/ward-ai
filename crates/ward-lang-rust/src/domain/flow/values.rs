@@ -118,15 +118,7 @@ fn taken(half: &'static str, source: &SyntaxNode) -> SyntaxNode {
 
 /// A call site that marks `span` for the engine.
 pub(super) fn marker(name: &str, span: Span) -> FlowSite {
-    FlowSite {
-        kind: FlowSiteKind::Call,
-        name: name.into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
-        arguments: Default::default(),
-        span,
-    }
+    FlowSite::new(FlowSiteKind::Call, name, span)
 }
 
 fn binding(span: Span, value: &SyntaxNode, pattern: &SyntaxNode) -> SyntaxNode {

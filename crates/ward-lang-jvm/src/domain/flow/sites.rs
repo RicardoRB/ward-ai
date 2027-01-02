@@ -219,13 +219,9 @@ impl JavaSites {
         span: Span,
     ) -> FlowSite {
         FlowSite {
-            kind,
-            name: text(name).into(),
             qualifier: "this".into(),
-            receiver_type: None,
-            annotations: Default::default(),
             arguments: arguments.into(),
-            span,
+            ..FlowSite::new(kind, text(name), span)
         }
     }
 
@@ -407,13 +403,9 @@ impl JavaSites {
         let qualifier = text(receiver);
         let name = text(member);
         let mut found = vec![FlowSite {
-            kind: FlowSiteKind::MemberRead,
-            name: name.clone().into(),
             qualifier: qualifier.clone().into(),
             receiver_type: self.receiver_type(&qualifier).map(Into::into),
-            annotations: Default::default(),
-            arguments: Default::default(),
-            span: node.span,
+            ..FlowSite::new(FlowSiteKind::MemberRead, name.clone(), node.span)
         }];
         if is_array_length(&name, declared) {
             found.push(synthetic(

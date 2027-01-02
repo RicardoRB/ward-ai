@@ -180,13 +180,9 @@ fn macro_call(node: &SyntaxNode) -> Option<FlowSite> {
     let path = text(node.child("simplePath")?);
     let (qualifier, called) = path.rsplit_once("::").unwrap_or(("", &path));
     Some(FlowSite {
-        kind: FlowSiteKind::Call,
-        name: format!("{called}!").into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: macro_arguments(node.child("delimTokenTree").unwrap_or(node)).into(),
-        span: node.span,
+        ..FlowSite::new(FlowSiteKind::Call, format!("{called}!"), node.span)
     })
 }
 

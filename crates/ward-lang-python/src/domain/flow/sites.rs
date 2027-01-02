@@ -285,13 +285,9 @@ impl Sites {
 
     fn read(&self, chain: &Chain) -> FlowSite {
         FlowSite {
-            kind: FlowSiteKind::MemberRead,
-            name: chain.name.clone().into(),
             qualifier: chain.qualifier.clone().into(),
             receiver_type: self.validated.receiver_of(&chain.qualifier).map(Into::into),
-            annotations: Default::default(),
-            arguments: Default::default(),
-            span: chain.span(),
+            ..FlowSite::new(FlowSiteKind::MemberRead, chain.name.clone(), chain.span())
         }
     }
 
@@ -382,13 +378,8 @@ fn encoded_field_receiver(call: &FCall, characters: &[char], token: &Span) -> Op
 
 fn encoded(receiver: Span) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Validated,
-        name: "encoded-receiver".into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: vec![receiver].into(),
-        span: receiver,
+        ..FlowSite::new(FlowSiteKind::Validated, "encoded-receiver", receiver)
     }
 }
 
