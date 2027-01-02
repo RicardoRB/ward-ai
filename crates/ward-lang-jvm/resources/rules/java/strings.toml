@@ -1,0 +1,268 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/string-buffer-instantiation-with-char"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #StringBuffer) (createdName #java '.' #lang '.' #StringBuffer)) (classCreatorRest (arguments '(' CHAR_LITERAL ')'))))",
+]
+message = "StringBuffer created from a char uses it as the capacity; pass a String"
+'''
+
+[[rules]]
+id = "ward:java/suspicious-octal-escape"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/(?<!\\\\)(?:\\\\\\\\)*\\\\[4-7][0-7][0-9]/)",
+]
+message = "octal escape followed by a digit is read as a shorter escape plus that digit"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-case-change"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression @chain '.' (methodCall #toLowerCase|toUpperCase (arguments '(' ')'))) '.' (methodCall #equals (arguments ..)))",
+]
+message = "case conversion before equals; use equalsIgnoreCase"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-conversion-temporary"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (expression (| #Integer|Long|Short|Byte|Double|Float|Boolean|Character (expression (expression #java '.' #lang) '.' #Integer|Long|Short|Byte|Double|Float|Boolean|Character)) '.' (methodCall #valueOf (arguments ..))) (expression 'new' (creator (| (createdName #Integer|Long|Short|Byte|Double|Float|Boolean|Character) (createdName #java '.' #lang '.' #Integer|Long|Short|Byte|Double|Float|Boolean|Character)) (classCreatorRest (arguments ..))))) '.' (methodCall #toString (arguments '(' ')')))",
+]
+message = "temporary wrapper object only to convert a primitive to a String; use the static toString method"
+'''
+
+[[rules]]
+id = "ward:java/use-locale-with-case-conversions"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "case-without-locale"
+message = "case conversion without a Locale depends on the default locale"
+'''
+
+[[rules]]
+id = "ward:java/dmi-invoking-tostring-on-anonymous-array"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression 'new' (creator _ (arrayCreatorRest '[' ']' .. (arrayInitializer ..)))) '.' (methodCall #toString (arguments '(' ')')))",
+]
+message = "toString() on an array returns its identity, not its contents; use Arrays.toString"
+'''
+
+[[rules]]
+id = "ward:java/re-cant-use-file-separator-as-regular-expression"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst|matches (| (arguments '(' (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ')') (arguments '(' (expressionList (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ',' ..) ')')))",
+]
+message = "File.separator is not a safe regular expression on Windows; quote it"
+'''
+
+[[rules]]
+id = "ward:java/re-possible-unintended-pattern"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst (| (arguments '(' STRING_LITERAL/^\"[.|]\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[.|]\"$/ ',' ..) ')')))",
+]
+message = "{value} uses a regular expression that matches every character or nothing; escape it"
+'''
+
+[[rules]]
+id = "ward:java/nm-lcase-tostring"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeType (| (classType (typeIdentifier #String)) (classType (typeIdentifier #String) typeArguments))) #tostring (formalParameters '(' ')') ..)",
+]
+message = "method tostring() is not toString(); it does not override Object.toString"
+'''
+
+[[rules]]
+id = "ward:java/dmi-invoking-tostring-on-array"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "array-receiver-call"
+method = "toString"
+arguments = 0
+message = "toString() on an array shows its identity; use Arrays.toString"
+'''
+
+[[rules]]
+id = "ward:java/re-bad-syntax-for-regular-expression"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "invalid-regex-literal"
+message = "the regular expression is not valid"
+'''
+
+[[rules]]
+id = "ward:java/avoid-string-buffer-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #StringBuffer ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #StringBuffer ..))))",
+]
+parent = ["fieldDeclaration"]
+message = "field of type StringBuffer; use a local builder instead"
+'''
+
+[[rules]]
+id = "ward:java/avoid-using-hard-coded-ip"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "STRING_LITERAL/^\"(?:(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?=[^\"]*\\d)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?)\"$/",
+]
+message = "string {value} looks like a hard-coded IP address; read it from configuration"
+'''
+
+[[rules]]
+id = "ward:java/literals-first-in-comparisons"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "scoped-shape"
+kind = "expression"
+# A constant with a literal value is never null.
+unless = "constant-receiver"
+shape = [
+  "(expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+]
+message = "compare with the literal as the receiver: \"literal\".equals(value)"
+'''
+
+[[rules]]
+id = "ward:java/reliance-on-default-charset"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.String", "java.io.InputStreamReader", "java.io.OutputStreamWriter", "java.io.FileReader", "java.io.FileWriter"]
+names = ["getBytes", "<init>"]
+parameter-lists = ["java.lang.String#", "java.lang.String#byte[]", "java.lang.String#byte[],int,int", "java.io.InputStreamReader#java.io.InputStream", "java.io.OutputStreamWriter#java.io.OutputStream", "java.io.FileReader#java.io.File", "java.io.FileReader#java.lang.String", "java.io.FileReader#java.io.FileDescriptor", "java.io.FileWriter#java.io.File", "java.io.FileWriter#java.lang.String", "java.io.FileWriter#java.io.FileDescriptor", "java.io.FileWriter#java.io.File,boolean", "java.io.FileWriter#java.lang.String,boolean"]
+text = '^new(java\.io\.)?(InputStreamReader|OutputStreamWriter|FileReader|FileWriter)\((?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)$|(^|\.)getBytes\(\)$|^new(java\.lang\.)?String\((?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*(,(?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*,(?:[^(),]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)?\)$'
+exempt = "harmless-default-charset"
+message = "relies on the default charset; pass an explicit charset"
+'''
+
+[[rules]]
+id = "ward:java/use-standard-charsets"
+language = "java"
+min-java-release = 7
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+# Known limit (#1031): only the calls and constructors listed below are reported, because a string equal to a charset name is otherwise ordinary
+# text (compared, asserted, written into a document). The cost: a charset name given to a call that is not listed, or kept in a variable, is not reported.
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal STRING_LITERAL/^\"(?:UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)\"$/)",
+]
+# Only where the string names a charset: an argument of a JDK call or constructor that takes one,
+# not text that is compared, asserted or written into a document.
+ancestor-kinds = ["methodCall", "creator"]
+ancestor-shape = [
+  "(methodCall #forName|isSupported|getBytes|toString|encode|decode ..)",
+  "(creator (createdName #String|InputStreamReader|OutputStreamWriter|PrintStream|PrintWriter|Scanner) ..)",
+]
+message = "charset name {value} as a string; use StandardCharsets"
+'''

@@ -1,5 +1,6 @@
 # Python rules over logging calls, f-string fields, private imports and a few annotated or
 # lambda forms. A logging rule only reports in a file that imports logging.
+# Pylint checks, part B: special methods that return a literal of the wrong type.
 
 [[rules]]
 id = "ward:python/error-instead-of-exception"
@@ -132,4 +133,87 @@ presets = ["strict"]
 body = '''
 check = "non-self-return-type"
 message = "the method returns its own instance but is annotated with the class name; annotate it with Self"
+'''
+
+[[rules]]
+id = "ward:python/logging-string-format"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+]
+message = "logging call formats its message with str.format(); pass the arguments to the logger instead"
+'''
+
+[[rules]]
+id = "ward:python/logging-percent-format"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+]
+message = "logging call formats its message with %; pass the arguments to the logger instead"
+'''
+
+[[rules]]
+id = "ward:python/logging-f-string"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+]
+message = "logging call uses an f-string; pass the arguments to the logger instead"
+'''
+
+[[rules]]
+id = "ward:python/logging-format-truncated"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "logging-format"
+problem = "truncated"
+message = "logging format string ends in the middle of a conversion specifier"
+'''
+
+[[rules]]
+id = "ward:python/logging-unsupported-format"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "logging-format"
+problem = "unsupported"
+message = "unsupported logging format character"
 '''

@@ -1,0 +1,132 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/do-not-extend-java-lang-throwable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #Throwable ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Throwable ..))))",
+]
+parent = ["classDeclaration"]
+message = "class extends Throwable; extend Exception or RuntimeException instead"
+'''
+
+[[rules]]
+id = "ward:java/do-not-throw-exception-in-finally"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'throw' ..)",
+]
+inside = ["finallyBlock"]
+message = "throw inside a finally block can mask other exceptions"
+'''
+
+[[rules]]
+id = "ward:java/return-from-finally-block"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+inside = ["finallyBlock"]
+shape = [
+  "(statement 'return' ..)",
+]
+message = "return inside a finally block can discard exceptions"
+'''
+
+[[rules]]
+id = "ward:java/avoid-instanceof-checks-in-catch-clause"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression IDENTIFIER 'instanceof' (typeType (classOrInterfaceType (classType IDENTIFIER ..))))",
+]
+inside = ["catchClause"]
+message = "instanceof check in a catch clause; catch each exception type in its own clause"
+'''
+
+[[rules]]
+id = "ward:java/rv-exception-not-thrown"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement (expression 'new' (creator (createdName .. IDENTIFIER/(?:Exception|Error|Throwable)$/) classCreatorRest)) ';')",
+]
+not-parent-path = "blockStatement>switchRuleOutcome>switchLabeledRule>switchExpression>expression"
+message = "exception is created but not thrown"
+'''
+
+[[rules]]
+id = "ward:java/avoid-print-stack-trace"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #printStackTrace (arguments '(' ')'))",
+]
+message = "printStackTrace() writes to standard error; log the exception with its logger"
+'''
+
+[[rules]]
+id = "ward:java/preserve-stack-trace"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "preserve-stack-trace"
+message = "exception is thrown without the caught exception as its cause"
+'''
+
+[[rules]]
+id = "ward:java/avoid-reassigning-catch-variables"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "avoid-reassigning-catch-variables"
+message = "catch parameter '{value}' is reassigned; use a new variable"
+'''

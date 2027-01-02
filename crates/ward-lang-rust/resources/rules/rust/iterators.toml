@@ -1,0 +1,347 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/bytes-nth"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #bytes '('  ')') '.' #nth '(' .. ')')",
+]
+message = "index the bytes instead of walking an iterator"
+'''
+
+[[rules]]
+id = "ward:rust/filter-next"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #filter '(' .. ')') '.' #next '('  ')')",
+]
+message = "use find instead of filter followed by next"
+'''
+
+[[rules]]
+id = "ward:rust/get-first"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-get-first"
+message = "use first instead of get(0)"
+'''
+
+[[rules]]
+id = "ward:rust/iter-cloned-collect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression _ '.' #iter '(' ')') '.' #cloned '(' ')') '.' (pathExprSegment #collect '::' (genericArgs '<' (typePathSegment #Vec genericArgs) '>')) '(' ')')",
+]
+certainty = "low"
+message = "use to_vec instead of cloning an iterator into a vector"
+'''
+
+[[rules]]
+id = "ward:rust/iter-nth-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #nth '(' INTEGER_LITERAL/^0$/ ')')",
+]
+message = "use next instead of nth(0)"
+'''
+
+[[rules]]
+id = "ward:rust/iter-skip-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #skip '(' INTEGER_LITERAL/^0$/ ')')",
+]
+message = "skip(0) skips nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/len-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-len-zero"
+message = "use is_empty instead of comparing the length with zero"
+'''
+
+[[rules]]
+id = "ward:rust/map-clone"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-map-clone"
+message = "use cloned or copied instead of mapping with a clone"
+'''
+
+[[rules]]
+id = "ward:rust/map-flatten"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #map '(' .. ')') '.' #flatten '('  ')')",
+]
+message = "use flat_map instead of map followed by flatten"
+'''
+
+[[rules]]
+id = "ward:rust/search-is-some"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #find|position|rposition '(' .. ')') '.' #is_some|is_none '('  ')')",
+]
+high-shape = [
+  "(expression (expression _ '.' #find|position|rposition '(' (callParams (closureExpression ..)) ')') '.' #is_some|is_none '('  ')')",
+]
+certainty = "low"
+message = "use any or all instead of searching and testing the result"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-filter-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
+]
+certainty = "low"
+message = "the closure always returns Some, so nothing is filtered; call map"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-find-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (& (callParams ..) (! (^ (expression _ '?')))) ')'))) ')')",
+]
+certainty = "low"
+message = "the closure always returns Some, so it finds the first element; call next after map"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-into-iter-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression (expression ..) '.' #into_iter '(' ')') _)",
+]
+certainty = "low"
+message = "the for loop calls into_iter itself; iterate over the value"
+'''
+
+[[rules]]
+id = "ward:rust/extend-with-drain"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #extend '(' (callParams (expression (expression ..) '.' #drain '(' (callParams '..') ')')) ')')",
+]
+certainty = "low"
+message = "extending from a full drain moves the elements one by one; call append"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-join"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (typePathSegment #Vec (genericArgs ..))) '>')) '(' ')') '.' #join '(' (callParams STRING_LITERAL/^\"\"$/) ')')",
+]
+certainty = "low"
+message = "the items are collected into a Vec only to be joined with nothing; collect them into a String"
+'''
+
+[[rules]]
+id = "ward:rust/needless-character-iteration"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #chars '(' ')') '.' #all '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression $c '.' #is_ascii '(' ')'))) ')')",
+  "(expression (expression (expression ..) '.' #chars '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression '!' (expression $c '.' #is_ascii '(' ')')))) ')')",
+]
+certainty = "low"
+message = "the loop over the characters tests a property the string has itself; call is_ascii on the string"
+'''
+
+[[rules]]
+id = "ward:rust/range-zip-with-len"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x@chain '.' #iter|iter_mut '(' ')') '.' #zip '(' (callParams (expression INTEGER_LITERAL/^0$/ '..' (expression $x '.' #len '(' ')'))) ')')",
+]
+certainty = "low"
+message = "zipping with a range of the length is enumerate; call enumerate"
+'''
+
+[[rules]]
+id = "ward:rust/map-with-unused-argument-over-ranges"
+min-target-version = "1.28"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression _ '..'|'..=' _) ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam '_')) '|' _)) ')')",
+]
+message = "the closure ignores the number it is given; use repeat_with or repeat_n with take"
+'''
+
+[[rules]]
+id = "ward:rust/iter-on-empty-collections"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-iter-on-empty-collections"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '[' ']') '.' #iter|iter_mut|into_iter '(' ')')",
+  "(expression #None '.' #iter|iter_mut|into_iter '(' ')')",
+]
+message = "the iterator is over a collection with no items; use std::iter::empty"
+'''
+
+[[rules]]
+id = "ward:rust/iter-on-single-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-iter-on-single-items"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '[' (arrayElements _) ']') '.' #iter|iter_mut|into_iter '(' ')')",
+  "(expression (expression #Some '(' (callParams _) ')') '.' #iter|iter_mut|into_iter '(' ')')",
+]
+message = "the iterator is over one item; use std::iter::once"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-sort-by"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #sort_by|sort_unstable_by '(' (callParams (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $b@chain)) '|' (expression $a '.' #cmp '(' (callParams (| $b (expression '&' $b))) ')'))) ')')",
+  "(expression (expression ..) '.' #sort_by|sort_unstable_by '(' (callParams (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $b@chain)) '|' (expression $b '.' #cmp '(' (callParams (| $a (expression '&' $a))) ')'))) ')')",
+]
+certainty = "low"
+message = "the closure compares the elements as they are; call sort, or sort_by_key with Reverse for the reversed order"
+'''

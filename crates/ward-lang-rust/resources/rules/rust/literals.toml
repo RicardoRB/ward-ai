@@ -1,0 +1,243 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/approx-constant"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-approx-constant"
+kinds = ["FLOAT_LITERAL"]
+shape = [
+  "FLOAT_LITERAL/^(3\\.14(1(59?)?)?|3\\.142|3\\.1416|3\\.14159(2|3)?|2\\.718(2|3)?|2\\.7183|6\\.28(3|32)?|6\\.2832)(f32|f64)?$/",
+]
+message = "the literal approximates a constant of std::f64::consts; use the constant"
+'''
+
+[[rules]]
+id = "ward:rust/char-lit-as-u8"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression CHAR_LITERAL/^\\x27(\\\\[nrt0\\\\\\x27\\x22]|[ -&(-\\[\\]-~])\\x27$/ 'as' #u8)",
+]
+message = "use a byte literal instead of casting a character"
+'''
+
+[[rules]]
+id = "ward:rust/mixed-case-hex-literals"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^0x(?=[0-9a-fA-F_]*[a-f])(?=[0-9a-fA-F_]*[A-F])/",
+]
+message = "the hexadecimal digits mix lower and upper case"
+'''
+
+[[rules]]
+id = "ward:rust/zero-prefixed-literal"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^0(?=[0-9_]*[1-9])[0-9][0-9_]*/",
+]
+message = "a leading zero looks like an octal literal; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/ip-constant"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Ipv4Addr '::' #new) '(' (callParams INTEGER_LITERAL/^127$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^1$/) ')')",
+  "(expression (pathInExpression .. #Ipv4Addr '::' #new) '(' (callParams INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/) ')')",
+  "(expression (pathInExpression .. #Ipv4Addr '::' #new) '(' (callParams INTEGER_LITERAL/^255$/ ',' INTEGER_LITERAL/^255$/ ',' INTEGER_LITERAL/^255$/ ',' INTEGER_LITERAL/^255$/) ')')",
+  "(expression (pathInExpression .. #Ipv6Addr '::' #new) '(' (callParams INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^0$/ ',' INTEGER_LITERAL/^[01]$/) ')')",
+]
+message = "the address has a named constant; use LOCALHOST, UNSPECIFIED or BROADCAST"
+'''
+
+[[rules]]
+id = "ward:rust/legacy-numeric-constants"
+min-target-version = "1.43"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathInExpression", "expression"]
+shape = [
+  "(pathInExpression #std|core '::' #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX|MIN)",
+  "(pathInExpression #std|core '::' #f32|f64 '::' #EPSILON|MAX|MIN|MIN_POSITIVE|INFINITY|NEG_INFINITY|NAN|DIGITS|MANTISSA_DIGITS|RADIX|MAX_EXP|MIN_EXP|MAX_10_EXP|MIN_10_EXP)",
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #max_value|min_value) '(' ')')",
+]
+message = "the constant is deprecated; use the associated constant of the type, such as u32::MAX"
+'''
+
+[[rules]]
+id = "ward:rust/big-endian-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #to_be_bytes '(' ')')",
+  "(expression (pathInExpression .. #from_be_bytes) '(' (callParams ..) ')')",
+]
+certainty = "low"
+message = "the conversion fixes the big-endian byte order; the project asks for another order"
+'''
+
+[[rules]]
+id = "ward:rust/little-endian-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #to_le_bytes '(' ')')",
+  "(expression (pathInExpression .. #from_le_bytes) '(' (callParams ..) ')')",
+]
+certainty = "low"
+message = "the conversion fixes the little-endian byte order; the project asks for another order"
+'''
+
+[[rules]]
+id = "ward:rust/host-endian-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #to_ne_bytes '(' ')')",
+  "(expression (pathInExpression .. #from_ne_bytes) '(' (callParams ..) ')')",
+]
+certainty = "low"
+message = "the conversion uses the byte order of the host, which differs between machines; name the order"
+'''
+
+[[rules]]
+id = "ward:rust/unused-rounding"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression FLOAT_LITERAL/^[0-9][0-9_]*\\.0*(?:_?f(?:32|64))?$/ '.' #round|floor|ceil|trunc '(' ')')",
+]
+message = "the literal has no fractional part, so rounding it changes nothing; remove the call"
+'''
+
+[[rules]]
+id = "ward:rust/needless-raw-string-hashes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression RAW_STRING_LITERAL/^r(#+)\"[^\"]*\"\\1$/)",
+]
+message = "the raw string holds no double quote, so its hashes are not needed; remove them"
+'''
+
+[[rules]]
+id = "ward:rust/needless-raw-strings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression RAW_STRING_LITERAL/^r#*\"[^\"\\\\]*\"#*$/)",
+]
+message = "the raw string holds no backslash and no double quote; write an ordinary string"
+'''
+
+[[rules]]
+id = "ward:rust/cast-nan-to-int"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #f32|f64 '::' #NAN) 'as' #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize)",
+]
+message = "NaN cast to an integer is always zero; write the zero or handle the NaN"
+'''
+
+[[rules]]
+id = "ward:rust/manual-bits"
+min-target-version = "1.53"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. (pathExprSegment #size_of '::' (genericArgs '<' (genericArgsTypes #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize) '>'))) '(' ')') '*' INTEGER_LITERAL/^8$/)",
+  "(expression INTEGER_LITERAL/^8$/ '*' (expression (pathInExpression .. (pathExprSegment #size_of '::' (genericArgs '<' (genericArgsTypes #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize) '>'))) '(' ')'))",
+]
+message = "the bit width of an integer type is its BITS constant"
+'''

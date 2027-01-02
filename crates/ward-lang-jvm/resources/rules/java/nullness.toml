@@ -1,0 +1,88 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+
+[[rules]]
+id = "ward:java/broken-null-check"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x:IDENTIFIER '==' 'null') '&&' (^ (expression $x '.' ..)))",
+  "(expression (expression $x:IDENTIFIER '!=' 'null') '||' (^ (expression $x '.' ..)))",
+]
+message = "null check is broken: the dereference runs when the value is null, or never when it is not"
+'''
+
+[[rules]]
+id = "ward:java/misplaced-null-check"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $a:IDENTIFIER '.' (methodCall _ (arguments ..))) '&&' (expression $a '!=' 'null'))",
+  "(expression (expression $a:IDENTIFIER '.' (methodCall _ (arguments ..))) '||' (expression $a '==' 'null'))",
+]
+message = "null check comes after the dereference; check for null first"
+'''
+
+[[rules]]
+id = "ward:java/null-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "null-assignment"
+message = "assigning null outside a declaration; reconsider the design"
+'''
+
+[[rules]]
+id = "ward:java/np-null-instanceof"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'null' 'instanceof' ..)",
+]
+message = "instanceof test of a null literal is always false"
+'''
+
+[[rules]]
+id = "ward:java/np-optional-return-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'return' 'null' ';')",
+]
+ancestor-shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble)) (classType (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble) typeArguments)))) ..)",
+]
+ancestor-kinds = ["methodDeclaration", "lambdaExpression"]
+message = "method returns Optional but returns null; return Optional.empty()"
+'''

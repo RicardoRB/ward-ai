@@ -1,4 +1,6 @@
 # TypeScript declaration rules of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
 
 [[rules]]
 id = "ward:typescript/no-evolving-types"
@@ -20,4 +22,124 @@ shape = [
   "(variableDeclaration identifierOrKeyWord '=' 'undefined')",
 ]
 message = "a variable declared without a type or a value takes the type of each later assignment; give it a type annotation"
+'''
+
+[[rules]]
+id = "ward:typescript/no-banned-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeReference"]
+shape = [
+  "(typeReference #String|Boolean|Number|Symbol|BigInt|Object|Function)",
+]
+message = "use the primitive type (string, boolean, number, ...) instead of its wrapper object type"
+'''
+
+[[rules]]
+id = "ward:typescript/use-shorthand-function-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["interfaceDeclaration"]
+shape = [
+  "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember (callSignature .. typeAnnotation))) ..) '}') ..)",
+]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration .. 'module' StringLiteral ..)",
+  "(namespaceDeclaration .. 'global' ..)",
+]
+not-shape = ["(interfaceDeclaration .. (interfaceExtendsClause ..) ..)"]
+message = "use a function type instead of an interface with one call signature"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-namespace-keyword"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["namespaceDeclaration"]
+shape = [
+  "(namespaceDeclaration 'module' namespaceName ..)",
+]
+message = "use the namespace keyword instead of module for namespaces"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-object-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectType"]
+shape = [
+  "(objectType '{' '}')",
+]
+previous-of = "unionOrIntersectionOrPrimaryType"
+not-previous-shape = [
+  "'&'",
+]
+next-of = "unionOrIntersectionOrPrimaryType"
+not-next-token = ["&"]
+# an empty interface that extends two or more interfaces gives their intersection a name no other declaration gives
+not-parent-shape = [
+  "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
+]
+# the body of an interface declared inside a `declare` module, global or namespace block can merge with the interface of another file
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration 'declare' .. (^ (interfaceDeclaration .. (objectType '{' '}'))) ..)",
+]
+message = "the empty object type {} accepts any non-nullish value; use a specific type"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-interface"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-empty-interface"
+kinds = ["interfaceDeclaration"]
+shape = [
+  "(interfaceDeclaration .. (objectType '{' '}') ..)",
+]
+not-shape = ["(interfaceDeclaration .. (interfaceExtendsClause ..) ..)"]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = ["(namespaceDeclaration .. 'declare' ..)"]
+message = "an empty interface is the same as {}; remove it or add members"
+'''
+
+[[rules]]
+id = "ward:typescript/no-const-enum"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumDeclaration"]
+shape = [
+  "(enumDeclaration .. 'const' 'enum' ..)",
+]
+message = "avoid const enum; use a regular enum or a union of literals"
 '''

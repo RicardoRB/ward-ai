@@ -1,0 +1,134 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/enum-underlying-type-not-int"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_declaration"]
+shape = [
+  "(enum_declaration 'enum' _ ':' (type_ 'byte'|'sbyte'|'short'|'ushort'|'uint'|'long'|'ulong') ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the public enum has an underlying type other than int; keep int unless the values need another size"
+'''
+
+[[rules]]
+id = "ward:csharp/duplicate-enum-value"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_body"]
+shape = [
+  "(enum_body '{' .. (enum_member_declaration _ '=' $v) .. (enum_member_declaration _ '=' $v) ..)",
+]
+message = "two enum members have the same value; give each member its own value or write the alias on purpose"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-generic-overload"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-newer-form"
+form = "enum-generic"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier) ')')) ..) ')')",
+]
+message = "the enum type is written in typeof; call the generic overload, which is type safe and avoids the boxing"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-flags-attribute-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-flags-attribute-missing"
+message = "the values of this enum are bits that can be combined; add the Flags attribute"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-flags-attribute-unjustified"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-flags-attribute-unjustified"
+message = "this enum has the Flags attribute and a value that is neither one bit nor a combination of its members"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-without-zero-value"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-without-zero-value"
+message = "give this enum a member with the value zero (named None when it has the Flags attribute, and only one)"
+'''
+
+[[rules]]
+id = "ward:csharp/has-flag-wrong-enum-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "has-flag-wrong-enum-argument"
+message = "HasFlag throws when the argument is a value of another enum than the receiver's; pass a value of the same enum"
+'''
+
+[[rules]]
+id = "ward:csharp/switch-missing-enum-cases"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "switch-missing-enum-cases"
+message = "the switch names some members of the enum but not all of them and has no default; add the missing cases or a default"
+'''

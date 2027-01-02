@@ -101,6 +101,29 @@ mod tests {
         }
     }
 
+    /// The most rules a rule file holds, so that the name of a file says where a rule is. A file
+    /// that would hold more is divided by subject.
+    const RULES_PER_FILE: usize = 49;
+
+    /// Only the rule files of the language crates: the secret rules of `ward-cli` are generated
+    /// data in one file that is not edited by hand.
+    #[test]
+    fn no_rule_file_of_a_language_holds_more_rules_than_the_limit() {
+        let crates = ["jvm", "node", "python", "swift", "rust", "csharp", "openapi", "android"];
+        let mut too_large = Vec::new();
+        for folder in crates.map(|name| format!("crates/ward-lang-{name}/resources")) {
+            for name in rule_files_of(&folder) {
+                let path = Path::new("../..").join(&folder).join(&name);
+                let text = std::fs::read_to_string(&path).expect("rule file");
+                let rules = RuleFile::read(&name, &text).unwrap_or_else(|error| panic!("{error}")).into_iter().count();
+                if rules > RULES_PER_FILE {
+                    too_large.push(format!("{folder}/{name} holds {rules} rules"));
+                }
+            }
+        }
+        assert!(too_large.is_empty(), "a rule file holds at most {RULES_PER_FILE} rules; divide it by subject: {too_large:#?}");
+    }
+
     #[test]
     fn every_bundled_file_is_read_without_error() {
         let (rules, errors) = bundled_catalog();

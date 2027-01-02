@@ -1,4 +1,5 @@
 # Rules about test suites, Playwright, Drizzle and other small shapes of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
 
 [[rules]]
 id = "ward:typescript/no-duplicate-test-hooks"
@@ -488,4 +489,60 @@ shape = [
   "(singleExpression 'this')",
 ]
 message = "this stands outside of any function and class, so it does not name an instance"
+'''
+
+[[rules]]
+id = "ward:typescript/no-focused-tests"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
+message = "focused test left in the code"
+'''
+
+[[rules]]
+id = "ward:javascript/no-focused-tests"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-focused-tests"
+member = "only"
+prefix = "f"
+message = "focused test left in the code"
+'''
+
+[[rules]]
+id = "ward:typescript/no-skipped-tests"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
+message = "skipped test left in the code"
+'''
+
+[[rules]]
+id = "ward:javascript/no-skipped-tests"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-focused-tests"
+member = "skip"
+prefix = "x"
+message = "skipped test left in the code"
 '''

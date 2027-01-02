@@ -1,0 +1,310 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/invalid-first-argument-name-for-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "first-argument"
+message = "method should have \"{value}\" as its first argument"
+'''
+
+[[rules]]
+id = "ward:python/method-cache-max-size-none"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "cache-on-method"
+message = "lru_cache(maxsize=None) or cache on a method keeps self alive; give the cache a maxsize"
+'''
+
+[[rules]]
+id = "ward:python/invalid-field-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "field-call"
+message = "field() is used outside a dataclass field assignment or make_dataclass()"
+'''
+
+[[rules]]
+id = "ward:python/invalid-enum-extension"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-protocol"
+problem = "invalid-enum-extension"
+message = "class extends an enum that already has members"
+'''
+
+[[rules]]
+id = "ward:python/invalid-metaclass"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-protocol"
+problem = "invalid-metaclass"
+message = "metaclass is not a class deriving from type"
+'''
+
+[[rules]]
+id = "ward:python/invalid-overridden-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-override"
+problem = "invalid-overridden-method"
+message = "method overrides a property of a base class, or a property overrides a method"
+'''
+
+[[rules]]
+id = "ward:python/method-hidden"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-override"
+problem = "method-hidden"
+message = "method is hidden by an attribute of the same name"
+'''
+
+[[rules]]
+id = "ward:python/non-parent-init-called"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-override"
+problem = "non-parent-init-called"
+message = "__init__ calls the __init__ of a class that is not a base"
+'''
+
+[[rules]]
+id = "ward:python/overridden-final-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-override"
+problem = "overridden-final-method"
+message = "method overrides a base method decorated with final"
+'''
+
+[[rules]]
+id = "ward:python/no-method-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "no-method-argument"
+message = "method declares no parameter; it needs the instance as its first parameter"
+'''
+
+[[rules]]
+id = "ward:python/self-cls-assignment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "self-cls-assignment"
+message = "assignment to the first parameter of a method"
+'''
+
+[[rules]]
+id = "ward:python/singledispatch-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "ancestor-check"
+kinds = ["decorated"]
+allowed = ["classdef"]
+stop = ["funcdef", "async_funcdef", "lambdef"]
+mode = "inside"
+text = '^@(?:functools\.)?singledispatch(?!\w)'
+message = "singledispatch decorates a method; use singledispatchmethod"
+'''
+
+[[rules]]
+id = "ward:python/singledispatchmethod-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "ancestor-check"
+kinds = ["decorated"]
+allowed = ["classdef"]
+stop = ["funcdef", "async_funcdef", "lambdef"]
+mode = "outside"
+text = '^@(?:functools\.)?singledispatchmethod(?!\w)'
+message = "singledispatchmethod decorates a function; use singledispatch"
+'''
+
+[[rules]]
+id = "ward:python/super-with-arguments"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #super (trailer '(' (arglist $c ',' #self|cls) ')') ..)",
+]
+every-ancestor-kinds = ["classdef"]
+every-ancestor-shape = [
+  "(classdef 'class' $c ..)",
+]
+# in a function nested in a method, zero-argument super() would see the inner function's first parameter
+ancestor-kinds = ["classdef"]
+not-ancestor-shape = [
+  "(classdef .. (^ (funcdef .. (^ (funcdef .. (^ (atom_expr #super ..)))))))",
+]
+message = "super() takes no arguments on Python 3"
+'''
+
+[[rules]]
+id = "ward:python/super-init-not-called"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-hierarchy"
+problem = "super-init-not-called"
+message = "__init__ does not call the __init__ of its base class"
+'''
+
+[[rules]]
+id = "ward:python/signature-differs"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-hierarchy"
+problem = "signature-differs"
+message = "method signature differs from the overridden method: fewer default values"
+'''
+
+[[rules]]
+id = "ward:python/subclassed-final-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "class-hierarchy"
+problem = "subclassed-final"
+message = "class subclasses a class decorated with typing.final"
+'''
+
+[[rules]]
+id = "ward:python/useless-parent-delegation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "method-body"
+problem = "useless-parent-delegation"
+message = "method only delegates to the same method of super() with its own arguments"
+'''
+
+[[rules]]
+id = "ward:python/unused-private-member"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unused-name"
+problem = "unused-private-member"
+message = "private method is never used in its class"
+'''
+
+[[rules]]
+id = "ward:python/too-many-instance-attributes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "class-limit"
+problem = "instance-attributes"
+max = 7
+message = "class has {value} instance attributes; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:python/too-many-ancestors"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "class-limit"
+problem = "ancestors"
+max = 7
+message = "class has {value} ancestors; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:python/too-few-public-methods"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.min = { type = "integer", min = 0 }
+body = '''
+check = "class-limit"
+problem = "public-methods"
+min = 2
+message = "class has {value} public methods; the minimum is {min}"
+'''

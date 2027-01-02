@@ -1,0 +1,177 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/avoid-branching-statement-as-last-in-loop"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "loop-ends-with-branch"
+message = "loop ends with a branching statement, so it never repeats; check that this is not a bug"
+'''
+
+[[rules]]
+id = "ward:java/identical-conditional-branches"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if' '(' _ ')' (statement $b:block) 'else' (statement $b:block))",
+]
+message = "if and else branches are identical; one of them is wrong or the statement is redundant"
+'''
+
+[[rules]]
+id = "ward:java/unconditional-if-statement"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if' '(' BOOL_LITERAL ')' ..)",
+]
+message = "if condition is always true or always false"
+'''
+
+[[rules]]
+id = "ward:java/avoid-literals-in-if-condition"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.ignore-magic-numbers = { type = "string-list" }
+body = '''
+check = "if-literal"
+ignore-magic-numbers = ["-1", "0", "1"]
+message = "literal '{value}' in an if condition; name it as a constant"
+'''
+
+[[rules]]
+id = "ward:java/jumbled-incrementer"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "jumbled-incrementer"
+message = "the update of this loop changes the variable of an enclosing loop"
+'''
+
+[[rules]]
+id = "ward:java/il-infinite-recursive-loop"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "self-recursive-method"
+message = "method calls itself as its first statement, so it never returns"
+'''
+
+[[rules]]
+id = "ward:java/labeled-statement"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement IDENTIFIER ':' ..)",
+]
+message = "labeled statement; restructure the loop without a label"
+'''
+
+[[rules]]
+id = "ward:java/while-loop-with-literal-boolean"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'while' '(' BOOL_LITERAL/^false$/ ')' ..)",
+  "(statement 'do' _ 'while' '(' BOOL_LITERAL ')' ';')",
+]
+message = "while loop with a literal condition"
+'''
+
+[[rules]]
+id = "ward:java/for-loop-variable-count"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.maximum-variables = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "count"
+kinds = ["forControl"]
+counted = ["variableDeclarator"]
+max = 1
+message = "for loop declares {value} variables; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:java/unused-label"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unused-label"
+message = "label '{value}' is never used by break or continue"
+'''
+
+[[rules]]
+id = "ward:java/avoid-reassigning-loop-variables"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.for-reassign = { type = "enum", values = ["allow", "deny"], parameter = "for-reassign" }
+options.foreach-reassign = { type = "enum", values = ["allow", "firstOnly", "deny"], parameter = "foreach-reassign" }
+body = '''
+check = "avoid-reassigning-loop-variables"
+for-reassign = "deny"
+foreach-reassign = "deny"
+message = "loop variable '{value}' is reassigned in its loop body"
+'''
+
+[[rules]]
+id = "ward:java/for-loop-can-be-foreach"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "for-loop-can-be-foreach"
+message = "loop only reads the elements of '{value}'; use an enhanced for loop"
+'''

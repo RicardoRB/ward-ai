@@ -1,0 +1,196 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/isinstance-second-argument-not-valid-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #isinstance (trailer '(' (arglist _ ',' (| NUMBER STRING 'None' (atom '['|'{' ..)) ..) ..) ..)",
+]
+message = "second argument of isinstance must be a class or a tuple of classes"
+'''
+
+[[rules]]
+id = "ward:python/keyword-arg-before-vararg"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "keyword-arg-before-vararg"
+message = "a parameter with a default is declared before *args"
+'''
+
+[[rules]]
+id = "ward:python/misplaced-format-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #print (trailer '(' ..) (trailer '.' #format) ..)",
+]
+message = "format function is called on the result of print()"
+'''
+
+[[rules]]
+id = "ward:python/invalid-envvar-value"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #getenv (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #getenv (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #environ (trailer '.' #get) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #environ (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+]
+message = "environment variable key or default is a literal that is not a string"
+'''
+
+[[rules]]
+id = "ward:python/no-value-for-parameter"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "same-module-call"
+problem = "no-value-for-parameter"
+message = "call omits a required positional argument of this module's function"
+'''
+
+[[rules]]
+id = "ward:python/missing-kwoa"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "same-module-call"
+problem = "missing-kwoa"
+message = "call omits a required keyword-only argument of this module's function"
+'''
+
+[[rules]]
+id = "ward:python/kwarg-superseded-by-positional-arg"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "same-module-call"
+problem = "kwarg-superseded"
+message = "keyword argument repeats a parameter the call already fills by position"
+'''
+
+[[rules]]
+id = "ward:python/positional-only-arguments-expected"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "same-module-call"
+problem = "positional-only"
+message = "positional-only parameter passed as a keyword argument"
+'''
+
+[[rules]]
+id = "ward:python/missing-parentheses-for-call-in-test"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "missing-parentheses"
+message = "function used as a condition without calling it"
+'''
+
+[[rules]]
+id = "ward:python/subprocess-run-check"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "subprocess-run-check"
+message = "subprocess.run without an explicit check argument"
+'''
+
+[[rules]]
+id = "ward:python/too-many-function-args"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-signature"
+problem = "too-many-positional"
+message = "call passes more positional arguments than the function takes"
+'''
+
+[[rules]]
+id = "ward:python/unexpected-keyword-arg"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-signature"
+problem = "unexpected-keyword"
+message = "call passes a keyword argument the function does not accept"
+'''
+
+[[rules]]
+id = "ward:python/redundant-keyword-arg"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "call-signature"
+problem = "redundant-keyword"
+message = "argument is passed by position and by keyword"
+'''
+
+[[rules]]
+id = "ward:python/repeated-keyword"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "repeated-keyword"
+message = "argument is passed more than once in the call"
+'''

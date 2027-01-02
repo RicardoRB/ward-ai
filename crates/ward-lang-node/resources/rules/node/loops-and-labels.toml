@@ -1,0 +1,324 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "suggestion" (#326). Node text has no whitespace: match tokens, not spaces.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/use-while"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' ';' expressionSequence ';' ')' ..)",
+]
+message = "a for loop with only a condition is a while loop; use while"
+'''
+
+[[rules]]
+id = "ward:javascript/use-while"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' ';' expressionSequence ';' ')' ..)",
+]
+message = "a for loop with only a condition is a while loop; use while"
+'''
+
+[[rules]]
+id = "ward:javascript/no-confusing-labels"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+options.allowed-labels = { type = "string-list" }
+body = '''
+allowed-labels = []
+check = "node-confusing-labels"
+message = "a label should only mark a loop"
+'''
+
+[[rules]]
+id = "ward:typescript/no-for-each"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #forEach) arguments)",
+]
+message = "use a for...of loop instead of forEach"
+'''
+
+[[rules]]
+id = "ward:javascript/no-for-each"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #forEach) arguments)",
+]
+message = "use a for...of loop instead of forEach"
+'''
+
+[[rules]]
+id = "ward:typescript/no-for-in"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+with-child = ["'in'"]
+message = "use for...of over Object.keys instead of for...in"
+'''
+
+[[rules]]
+id = "ward:javascript/no-for-in"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+with-child = ["'in'"]
+message = "use for...of over Object.keys instead of for...in"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unused-labels"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement"]
+not-shape = [
+  "(labelledStatement $l ':' (^ (| (breakStatement 'break' $l ..) (continueStatement 'continue' $l ..))))",
+]
+message = "label is defined but never used"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unused-labels"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement"]
+not-shape = [
+  "(labelledStatement $l ':' (^ (| (breakStatement 'break' $l ..) (continueStatement 'continue' $l ..))))",
+]
+message = "label is defined but never used"
+'''
+
+[[rules]]
+id = "ward:typescript/no-confusing-labels"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+options.allowed-labels = { type = "string-list" }
+body = '''
+allowed-labels = []
+check = "node-confusing-labels"
+message = "a label should only mark a loop"
+'''
+
+[[rules]]
+id = "ward:typescript/use-valid-for-direction"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '<'|'<=' _)) ';' (expressionSequence (singleExpression identifier '--')) ')' ..)",
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '>'|'>=' _)) ';' (expressionSequence (singleExpression identifier '++')) ')' ..)",
+]
+message = "the loop update moves away from the condition, so the loop never ends or never runs"
+'''
+
+[[rules]]
+id = "ward:javascript/use-valid-for-direction"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '<'|'<=' _)) ';' (expressionSequence (singleExpression identifier '--')) ')' ..)",
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '>'|'>=' _)) ';' (expressionSequence (singleExpression identifier '++')) ')' ..)",
+]
+message = "the loop update moves away from the condition, so the loop never ends or never runs"
+'''
+
+[[rules]]
+id = "ward:typescript/for-direction"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '<'|'<=' _)) ';' (expressionSequence (| (singleExpression $v '--') (singleExpression '--' $v) (singleExpression $v '-=' DecimalLiteral))) ')' ..)",
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '>'|'>=' _)) ';' (expressionSequence (| (singleExpression $v '++') (singleExpression '++' $v) (singleExpression $v '+=' DecimalLiteral))) ')' ..)",
+]
+message = "the loop counter moves away from its limit"
+'''
+
+[[rules]]
+id = "ward:javascript/for-direction"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '<'|'<=' _)) ';' (expressionSequence (| (singleExpression $v '--') (singleExpression '--' $v) (singleExpression $v '-=' DecimalLiteral))) ')' ..)",
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '>'|'>=' _)) ';' (expressionSequence (| (singleExpression $v '++') (singleExpression '++' $v) (singleExpression $v '+=' DecimalLiteral))) ')' ..)",
+]
+message = "the loop counter moves away from its limit"
+'''
+
+[[rules]]
+id = "ward:typescript/no-continue"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["continueStatement"]
+message = "continue makes the loop body harder to follow; restructure the condition"
+'''
+
+[[rules]]
+id = "ward:javascript/no-continue"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["continueStatement"]
+message = "continue makes the loop body harder to follow; restructure the condition"
+'''
+
+[[rules]]
+id = "ward:typescript/no-labels"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement", "breakStatement", "continueStatement"]
+shape = [
+  "(labelledStatement ..)",
+  "(breakStatement 'break' identifier ..)",
+  "(continueStatement 'continue' identifier ..)",
+]
+message = "labels make control flow hard to follow"
+'''
+
+[[rules]]
+id = "ward:javascript/no-labels"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement", "breakStatement", "continueStatement"]
+shape = [
+  "(labelledStatement ..)",
+  "(breakStatement 'break' identifier ..)",
+  "(continueStatement 'continue' identifier ..)",
+]
+message = "labels make control flow hard to follow"
+'''
+
+[[rules]]
+id = "ward:typescript/guard-for-in"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' .. 'in' ..)",
+]
+not-shape = [
+  "(iterationStatement .. 'in' .. (block '{' (statementList (ifStatement ..) ..) '}'))",
+  "(iterationStatement .. 'in' .. (ifStatement ..))",
+]
+message = "a for-in loop also visits inherited properties; start the body with an if that filters them"
+'''
+
+[[rules]]
+id = "ward:javascript/guard-for-in"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' .. 'in' ..)",
+]
+not-shape = [
+  "(iterationStatement .. 'in' .. (block '{' (statementList (ifStatement ..) ..) '}'))",
+  "(iterationStatement .. 'in' .. (ifStatement ..))",
+]
+message = "a for-in loop also visits inherited properties; start the body with an if that filters them"
+'''

@@ -1,0 +1,359 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+# Performance, reliability and usage rules.
+
+[[rules]]
+id = "ward:csharp/multidimensional-array"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["rank_specifier"]
+shape = [
+  "(rank_specifier '[' ',' ..)",
+]
+ancestor-kinds = ["array_creation_expression", "local_variable_declaration", "field_declaration", "parameter", "property_declaration", "method_declaration"]
+ancestor-shape = [
+  "(local_variable_declaration ..)",
+  "(field_declaration ..)",
+  "(parameter ..)",
+  "(property_declaration ..)",
+  "(method_declaration ..)",
+]
+message = "a multidimensional array is slow to index and cannot be used through IEnumerable<T>; use a jagged array or a flat array with an index calculation"
+'''
+
+[[rules]]
+id = "ward:csharp/array-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "csharp-unless"
+of = "forbidden-node"
+unless = "attribute-property"
+certainty = "low"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (property_declaration (type_ .. (rank_specifier '[' ']')) ..)))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "a property that returns an array hands out the array or a copy of it on every read; return a read-only collection or add a method"
+'''
+
+[[rules]]
+id = "ward:csharp/count-instead-of-any"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #Count|LongCount) '(' ')') '>'|'!='|'==' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression _ '.' #Count|LongCount) '(' ')') '>='|'<' Integer_Literal/^1$/)",
+]
+message = "Count() walks the whole sequence to compare it with zero; use Any() or !Any()"
+'''
+
+[[rules]]
+id = "ward:csharp/dictionary-keys-contains"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dictionary-keys-contains"
+message = "call ContainsKey or ContainsValue on the dictionary instead of Keys.Contains or Values.Contains"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-key-before-remove"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')')) ')' (embedded_statement (expression_statement (primary_expression (primary_expression $d '.' #Remove) '(' (argument_list $k) ')') ';')))",
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')')) ')' (embedded_statement (block '{' (statement_list (expression_statement (primary_expression (primary_expression $d '.' #Remove) '(' (argument_list $k) ')') ';')) '}')))",
+]
+message = "Remove already does nothing when the key is missing; drop the ContainsKey check"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-key-before-add"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (unary_expression (logical_negation_operator '!') (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')'))) ')' (embedded_statement (expression_statement (primary_expression (primary_expression $d '.' #Add) '(' (argument_list (argument $k) ',' (argument _)) ')') ';')))",
+  "(if_statement 'if' '(' (boolean_expression (unary_expression (logical_negation_operator '!') (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')'))) ')' (embedded_statement (block '{' (statement_list (expression_statement (primary_expression (primary_expression $d '.' #Add) '(' (argument_list (argument $k) ',' (argument _)) ')') ';')) '}')))",
+]
+message = "use TryAdd, which checks and adds with one lookup"
+'''
+
+[[rules]]
+id = "ward:csharp/settable-collection-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "settable-collection-property"
+message = "a collection property with a setter lets callers replace the whole collection; make the setter private or remove it and let callers change the items"
+'''
+
+[[rules]]
+id = "ward:csharp/duplicate-indexed-element-initialization"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "duplicate-indexed-element-initialization"
+message = "a later element of this initializer sets the same index, so this one is overwritten"
+'''
+
+[[rules]]
+id = "ward:csharp/indexer-argument-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "indexer-argument-type"
+message = "an indexer takes an integer, a string or an object; use a method for another index type"
+'''
+
+[[rules]]
+id = "ward:csharp/non-generic-collection-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-generic-collection-type"
+message = "this collection implements only the non-generic IEnumerable; implement IEnumerable<T> too so generic collections and LINQ can use it"
+'''
+
+[[rules]]
+id = "ward:csharp/block-copy-count-in-elements"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "block-copy-count-in-elements"
+message = "BlockCopy counts bytes, and the array's Length counts elements wider than a byte; multiply by the element size"
+'''
+
+[[rules]]
+id = "ward:csharp/linq-call-replaceable-by-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "linq-call-replaceable-by-property"
+message = "the type answers this with a property or an indexer, with no enumeration; use Length, Count, IsEmpty or the indexer"
+'''
+
+[[rules]]
+id = "ward:csharp/immutable-collection-converted-again"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "immutable-collection-converted-again"
+message = "the value is already this immutable collection, so the conversion copies it again or returns it unchanged; use it directly"
+'''
+
+[[rules]]
+id = "ward:csharp/dictionary-try-get-value-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dictionary-try-get-value-preferred"
+message = "the key is looked up twice; call TryGetValue once"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-call-redundant-for-sets"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "contains-call-redundant-for-sets"
+message = "Add and Remove already test for the item and return the answer; drop the Contains check and use the result"
+'''
+
+[[rules]]
+id = "ward:csharp/index-from-end"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-newer-form"
+form = "index-from-end"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression $a '[' (argument_list (shift_expression (primary_expression $a '.' #Length|Count) '-' Integer_Literal)) ']')",
+]
+message = "use the index-from-end operator (a[^1]) instead of subtracting from the length"
+'''
+
+[[rules]]
+id = "ward:csharp/where-then-terminal-linq"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression (primary_expression _ '.' #Where) '(' (argument_list (argument _)) ')') '.' #Any|First|FirstOrDefault|Single|SingleOrDefault|Last|LastOrDefault|Count|LongCount) '(' ')')",
+]
+message = "pass the predicate to the last method instead of filtering with Where first"
+'''
+
+[[rules]]
+id = "ward:csharp/range-operator-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "range-operator-preferred"
+message = "the slice can be written with a range: index the value with start..end"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-expression-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-preferred"
+message = "a collection expression says the same; write the elements in square brackets"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-initializer-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-initializer-preferred"
+message = "the elements added right after the creation can go in a collection initializer"
+'''
+
+[[rules]]
+id = "ward:csharp/linq-type-check-and-cast"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "linq-type-check-and-cast"
+message = "a type check followed by a cast of the same type is what OfType does; call OfType"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-expression-other"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-other"
+message = "a collection expression says the same; write the elements in square brackets, or `[]` for an empty collection"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-expression-builder"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-builder"
+message = "a collection expression builds this collection directly; write the elements in square brackets instead of filling a builder or chaining ToList or ToArray"
+'''

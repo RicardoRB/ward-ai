@@ -1,0 +1,285 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/no-else-return"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "else-after-jump"
+jump = "return"
+message = "no else after a branch that returns; dedent the else code"
+'''
+
+[[rules]]
+id = "ward:python/no-else-raise"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "else-after-jump"
+jump = "raise"
+message = "no else after a branch that raises; dedent the else code"
+'''
+
+[[rules]]
+id = "ward:python/no-else-break"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "else-after-jump"
+jump = "break"
+message = "no else after a branch that breaks; dedent the else code"
+'''
+
+[[rules]]
+id = "ward:python/no-else-continue"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "else-after-jump"
+jump = "continue"
+message = "no else after a branch that continues; dedent the else code"
+'''
+
+[[rules]]
+id = "ward:python/pointless-string-statement"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "pointless-string"
+message = "string statement has no effect; remove it or make it a docstring"
+'''
+
+[[rules]]
+id = "ward:python/pointless-exception-statement"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "exception-statement"
+message = "exception instance created but not raised"
+'''
+
+[[rules]]
+id = "ward:python/modified-iterating-dict"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "modified-iteration"
+kind = "dict"
+message = "dict is changed while it is iterated"
+'''
+
+[[rules]]
+id = "ward:python/modified-iterating-list"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "modified-iteration"
+kind = "list"
+message = "list is changed while it is iterated"
+'''
+
+[[rules]]
+id = "ward:python/modified-iterating-set"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "modified-iteration"
+kind = "set"
+message = "set is changed while it is iterated"
+'''
+
+[[rules]]
+id = "ward:python/raising-format-tuple"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["raise_stmt"]
+# The leaf text has no whitespace between tokens (SyntaxWalk.text).
+shape = [
+  "(raise_stmt 'raise' (atom_expr #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError (trailer '(' (arglist STRING/^[bB]?(?:'[^']*[%{][^']*'|\"[^\"]*[%{][^\"]*\")$/ ',' ..) ')')))",
+  "(raise_stmt 'raise' (atom_expr #builtins (trailer '.' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError) (trailer '(' (arglist STRING/^[bB]?(?:'[^']*[%{][^']*'|\"[^\"]*[%{][^\"]*\")$/ ',' ..) ')')))",
+]
+message = "exception arguments suggest string formatting was intended; format the message instead"
+'''
+
+[[rules]]
+id = "ward:python/redundant-unittest-assert"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #self (trailer '.' #assertTrue|assertFalse) (trailer '(' (| (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) (arglist (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) ',' ..) (arglist STRING ',' ..)) ')'))",
+  "(atom_expr #self (trailer '.' #assertTrue|assertFalse) (trailer '(' STRING ')'))",
+]
+message = "assertion on a constant value always has the same result"
+'''
+
+[[rules]]
+id = "ward:python/simplifiable-if-expression"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test 'True' 'if' _ 'else' 'False')",
+  "(test 'False' 'if' _ 'else' 'True')",
+]
+message = "the if expression can be replaced with the boolean test"
+'''
+
+[[rules]]
+id = "ward:python/trailing-comma-tuple"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt _ '=' (testlist_star_expr _ ','))",
+]
+message = "trailing comma makes a tuple; add parentheses to show it"
+'''
+
+[[rules]]
+id = "ward:python/use-yield-from"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "ancestor-check"
+mode = "outside"
+kinds = ["for_stmt"]
+allowed = ["async_funcdef", "async_stmt"]
+stop = ["funcdef"]
+text = '^for\s*(\w+)\s*in\s*[^:]+:\s*yield\s*\1\s*$'
+message = "yield each element of the loop with yield from"
+'''
+
+[[rules]]
+id = "ward:python/using-constant-test"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt", "test>'if'"]
+# shortcut: the node text has no spaces, so a name that ends in "if" before a constant and "else" also matches
+shape = [
+  "(if_stmt 'if' (| NUMBER STRING 'None' 'True' 'False') ':' ..)",
+  "(test _ 'if' (| NUMBER STRING 'None' 'True' 'False') 'else' _)",
+]
+message = "conditional statement with a constant test"
+'''
+
+[[rules]]
+id = "ward:python/try-except-raise"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "handler-body"
+body = "(?s)raise\\b.*"
+unless-later = true
+message = "the except handler raises immediately"
+'''
+
+[[rules]]
+id = "ward:python/raising-non-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "raise-non-exception"
+message = "raising a class that does not inherit from BaseException"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-pass"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "statement-list"
+problem = "unnecessary-pass"
+message = "pass statement is unnecessary next to other statements"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-ellipsis"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "statement-list"
+problem = "unnecessary-ellipsis"
+message = "ellipsis is unnecessary next to other statements"
+'''
+
+[[rules]]
+id = "ward:python/simplifiable-condition"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "simplifiable-condition"
+message = "boolean condition with a literal operand may be simplified"
+'''

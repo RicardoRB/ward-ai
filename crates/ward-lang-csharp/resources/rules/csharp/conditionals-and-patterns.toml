@@ -1,0 +1,261 @@
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/conditional-boolean-literals"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression _ '?' 'true' ':' 'false')",
+  "(conditional_expression _ '?' 'false' ':' 'true')",
+]
+message = "the conditional expression only yields a boolean literal; use the condition itself or its negation"
+'''
+
+[[rules]]
+id = "ward:csharp/negated-pattern-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["unary_expression"]
+shape = [
+  "(unary_expression (logical_negation_operator '!') (parenthesized_expression '(' (operator_expression _ 'is' _) ')'))",
+]
+message = "use the 'is not' pattern instead of negating an 'is' check"
+'''
+
+[[rules]]
+id = "ward:csharp/null-coalescing-expression"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '==' 'null') '?' _ ':' $a)",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' $a ':' _)",
+]
+message = "use the null-coalescing operator (??) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/null-propagation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression $a '.' _) ':' 'null')",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression (primary_expression $a '.' _) '(' .. ')') ':' 'null')",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression $a '.' _))",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression (primary_expression $a '.' _) '(' .. ')'))",
+]
+message = "use null propagation (?.) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/or-pattern-equality-chain"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (operator_expression $a:Simple_Identifier '==' Integer_Literal|String_Literal|Character_Literal) '||' (operator_expression $a:Simple_Identifier '==' Integer_Literal|String_Literal|Character_Literal))",
+  "(operator_expression (operator_expression $a:Simple_Identifier '!=' Integer_Literal|String_Literal|Character_Literal) '&&' (operator_expression $a:Simple_Identifier '!=' Integer_Literal|String_Literal|Character_Literal))",
+]
+message = "use a pattern with 'or' instead of comparing the same value with each constant (x is 1 or 2, or x is not (1 or 2))"
+'''
+
+[[rules]]
+id = "ward:csharp/if-else-assignment-conditional"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' _ ')' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))) 'else' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))))",
+]
+without-directive-lines = "true"
+message = "both branches assign the same target; assign once with a conditional expression"
+'''
+
+[[rules]]
+id = "ward:csharp/if-else-return-conditional"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' _ ')' (embedded_statement (| (return_statement 'return' _ ';') (block '{' (statement_list (return_statement 'return' _ ';')) '}'))) 'else' (embedded_statement (| (return_statement 'return' _ ';') (block '{' (statement_list (return_statement 'return' _ ';')) '}'))))",
+]
+message = "both branches return a value; return one conditional expression"
+'''
+
+[[rules]]
+id = "ward:csharp/object-type-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ 'is' 'object')",
+]
+message = "'is object' only tests for null; write 'is not null' for the opposite or use a null check"
+'''
+
+[[rules]]
+id = "ward:csharp/property-pattern-simplifiable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-pattern-simplifiable"
+certainty = "low"
+message = "write the nested property pattern as an extended property pattern, such as { A.B: value }"
+'''
+
+[[rules]]
+id = "ward:csharp/switch-expression-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "switch-expression-preferred"
+certainty = "low"
+message = "every section of this switch statement returns or assigns one variable; use a switch expression"
+'''
+
+[[rules]]
+id = "ward:csharp/throw-expression-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "throw-expression-preferred"
+message = "throw in the assignment instead: target = value ?? throw ..."
+'''
+
+[[rules]]
+id = "ward:csharp/coalesce-null-check-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "coalesce-null-check-statement"
+message = "the null check right after the declaration can be folded into the initializer with ??"
+'''
+
+[[rules]]
+id = "ward:csharp/pattern-matching-over-as-or-is-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "pattern-matching-over-as-or-is-check"
+message = "use a type pattern instead of an as or is check followed by a null test, a cast or a null-conditional access"
+'''
+
+[[rules]]
+id = "ward:csharp/unnecessary-discard"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_pattern"]
+shape = [
+  "(declaration_pattern _ (simple_designation (discard_designation _)))",
+]
+message = "a type pattern needs no discard; write the type alone"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-nullable-directive"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "redundant-nullable-directive"
+message = "the directive repeats the nullable context already in force; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/unnecessary-nullable-directive"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "unnecessary-nullable-directive"
+message = "the directive changes the nullable context for no code that follows; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/labeled-jump-statement"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "labeled-jump-statement"
+message = "a labeled break or continue leaves the nested loops without a goto; label the outer loop and jump to it"
+'''

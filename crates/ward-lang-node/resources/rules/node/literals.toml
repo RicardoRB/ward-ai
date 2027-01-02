@@ -1,0 +1,404 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "suggestion" (#326). Node text has no whitespace: match tokens, not spaces.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:javascript/no-octal"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["OctalIntegerLiteral"]
+message = "octal literals are not allowed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-string-raw"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #String '.' #raw) templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression .. (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[`$\\\\]/)))",
+]
+message = "String.raw is useless without escape sequences"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-string-raw"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #String '.' #raw) templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression .. (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[`$\\\\]/)))",
+]
+message = "String.raw is useless without escape sequences"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unused-template-literal"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[\"'$\\\\\\r\\n]/)))",
+]
+message = "use a plain string; the template literal has no placeholders"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unused-template-literal"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[\"'$\\\\\\r\\n]/)))",
+]
+message = "use a plain string; the template literal has no placeholders"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-numeric-literals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' (argumentList (argument StringLiteral/^[\"'][01]+[\"']$/) ',' (argument DecimalLiteral/^2$/)) ')') (arguments '(' (argumentList (argument StringLiteral/^[\"'][0-7]+[\"']$/) ',' (argument DecimalLiteral/^8$/)) ')') (arguments '(' (argumentList (argument StringLiteral/^[\"'][0-9a-fA-F]+[\"']$/) ',' (argument DecimalLiteral/^16$/)) ')')))",
+]
+message = "use a binary, octal or hexadecimal literal instead of parseInt()"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-numeric-literals"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' (argument StringLiteral/^[\"'][01]+[\"']$/) ',' (argument DecimalLiteral/^2$/) ')') (arguments '(' (argument StringLiteral/^[\"'][0-7]+[\"']$/) ',' (argument DecimalLiteral/^8$/) ')') (arguments '(' (argument StringLiteral/^[\"'][0-9a-fA-F]+[\"']$/) ',' (argument DecimalLiteral/^16$/) ')')))",
+]
+message = "use a binary, octal or hexadecimal literal instead of parseInt()"
+'''
+
+[[rules]]
+id = "ward:typescript/no-octal-escape"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-string-escape"
+decimal = false
+message = "don't use octal escape sequences"
+'''
+
+[[rules]]
+id = "ward:javascript/no-octal-escape"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-string-escape"
+decimal = false
+message = "don't use octal escape sequences"
+'''
+
+[[rules]]
+id = "ward:typescript/no-nonoctal-decimal-escape"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-string-escape"
+decimal = true
+message = "don't use the non-octal decimal escape sequence"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nonoctal-decimal-escape"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-string-escape"
+decimal = true
+message = "don't use the non-octal decimal escape sequence"
+'''
+
+[[rules]]
+id = "ward:typescript/no-sparse-arrays"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["elementList"]
+parent-path = "arrayLiteral>singleExpression"
+not-parent-path = "arrayLiteral>singleExpression>arrayElement>elementList>arrayLiteral>variableDeclaration"
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
+shape = [
+  "(elementList ',' ..)",
+  "(elementList .. ',' ',' ..)",
+  "(elementList .. (arrayElement _ ',') ',' ..)",
+]
+message = "unexpected comma in middle of array"
+'''
+
+[[rules]]
+id = "ward:javascript/no-sparse-arrays"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (arrayLiteral '[' (elementList ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. ',' ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. (arrayElement _ ',') ',' ..) ']'))",
+]
+not-parent-shape = ["(singleExpression (singleExpression (arrayLiteral ..)) '=' _)"]
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
+message = "unexpected comma in middle of array"
+'''
+
+[[rules]]
+id = "ward:typescript/no-dupe-keys"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["objectLiteral"]
+items = ["propertyAssignment"]
+key = "propertyName"
+accessors = ["getter", "setter"]
+# the parameter of `n => n` in a value is a `propertyName` too, never a key of the object
+opaque = ["singleExpression"]
+message = "duplicate key '{value}'"
+'''
+
+[[rules]]
+id = "ward:javascript/no-dupe-keys"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "duplicate"
+kinds = ["objectLiteral"]
+items = ["propertyAssignment"]
+key = "propertyName"
+accessors = ["getter", "setter"]
+# the parameter of `n => n` in a value is a `propertyName` too, never a key of the object
+opaque = ["singleExpression"]
+message = "duplicate key '{value}'"
+'''
+
+[[rules]]
+id = "ward:typescript/no-template-curly-in-string"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["StringLiteral"]
+shape = [
+  "StringLiteral/\\$\\{[^}]+\\}/",
+]
+message = "template placeholder in a regular string; use a template literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-template-curly-in-string"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["StringLiteral"]
+shape = [
+  "StringLiteral/\\$\\{[^}]+\\}/",
+]
+message = "template placeholder in a regular string; use a template literal"
+'''
+
+[[rules]]
+id = "ward:typescript/no-multi-str"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "StringLiteral/\\\\(\\r\\n|\\n|\\r)/",
+]
+message = "do not continue a string over lines with a backslash; concatenate or use a template literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-multi-str"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "StringLiteral/\\\\(\\r\\n|\\n|\\r)/",
+]
+message = "do not continue a string over lines with a backslash; concatenate or use a template literal"
+'''
+
+[[rules]]
+id = "ward:typescript/object-shorthand"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName $k) ':' $k)",
+]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
+message = "use the shorthand property"
+'''
+
+[[rules]]
+id = "ward:javascript/object-shorthand"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName $k:Identifier) ':' $k:Identifier)",
+]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
+message = "use the shorthand property"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-computed-key"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyName"]
+shape = [
+  "(propertyName '[' (singleExpression literal) ']')",
+]
+not-shape = [
+  "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
+]
+message = "the computed key is a literal; write the key directly"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-computed-key"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyName"]
+shape = [
+  "(propertyName '[' (singleExpression literal) ']')",
+]
+not-shape = [
+  "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
+]
+message = "the computed key is a literal; write the key directly"
+'''

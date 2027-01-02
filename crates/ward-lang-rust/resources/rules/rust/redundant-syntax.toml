@@ -1,0 +1,277 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/deref-addrof"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '*' (expression '&' @chain))",
+  "(expression '*' (expression '&' 'mut' @chain))",
+]
+message = "dereferencing a fresh reference gives the value back; remove both"
+'''
+
+[[rules]]
+id = "ward:rust/double-parens"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '(' (expression '(' .. ')') ')')",
+]
+message = "the expression is wrapped in two pairs of parentheses"
+'''
+
+[[rules]]
+id = "ward:rust/needless-bool"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' 'true'|'false' '}') 'else' (blockExpression '{' 'true'|'false' '}'))",
+  "(ifExpression 'if' _ (blockExpression '{' (| (expressionStatement (expression 'return' 'true'|'false') ';') (expression 'return' 'true'|'false')) '}') 'else' (blockExpression '{' (| (expressionStatement (expression 'return' 'true'|'false') ';') (expression 'return' 'true'|'false')) '}'))",
+]
+message = "the condition can be returned instead of the two literals"
+'''
+
+[[rules]]
+id = "ward:rust/needless-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression .. 'else' (blockExpression '{' '}'))",
+]
+message = "the else branch is empty; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-if"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' '}'))",
+]
+message = "the if has an empty body; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-pub-self"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visibility"]
+shape = [
+  "(visibility 'pub' '(' 'self' ')')",
+]
+message = "pub(self) is the default visibility; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-return"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'return' ..)",
+]
+parent-path = "expressionStatement>statement>statements>blockExpression>function_"
+last-in = "statement"
+message = "the return is the last thing the function does; the value alone is enough"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-closure"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-redundant-closure"
+message = "the closure only calls a function with its argument; pass the function itself"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-field-names"
+min-target-version = "1.17"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structExprField"]
+shape = [
+  "(structExprField $a ':' $a)",
+]
+message = "the field name is repeated; use the shorthand"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-static-lifetimes"
+min-target-version = "1.17"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constantItem", "staticItem"]
+not-parent-path = "associatedItem"
+shape = [
+  "(constantItem|staticItem _ _ ':' (referenceType '&' lifetime/^\\x27static$/ ..) ..)",
+  "(staticItem 'static' 'mut' _ ':' (referenceType '&' lifetime/^\\x27static$/ ..) ..)",
+]
+message = "constants and statics are already 'static; drop the lifetime"
+'''
+
+[[rules]]
+id = "ward:rust/single-component-path-imports"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration"]
+shape = [
+  "(useDeclaration 'use' NON_KEYWORD_IDENTIFIER|'self'|'crate'|'super' ';')",
+]
+not-parent-shape = [
+  "(visItem visibility ..)",
+]
+message = "a single-component import is redundant since the 2018 edition"
+'''
+
+[[rules]]
+id = "ward:rust/unused-unit"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionReturnType"]
+shape = [
+  "(functionReturnType '->' (tupleType '(' ')'))",
+]
+message = "the unit return type is the default; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-async-block"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["asyncBlockExpression"]
+shape = [
+  "(asyncBlockExpression 'async' .. (blockExpression '{' (statements (expression @chain '.' 'await')) '}'))",
+]
+message = "the async block only awaits a future; use the future itself"
+'''
+
+[[rules]]
+id = "ward:rust/if-same-then-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ $b 'else' $b)",
+  "(ifExpression 'if' _ $b 'else' (ifExpression 'if' _ $b ..))",
+]
+not-shape = [
+  "(ifExpression 'if' _ (blockExpression '{' '}') 'else' ..)",
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' (expression 'let' ..) ..))",
+]
+message = "two branches of the if are the same; merge their conditions or remove the repeated branch"
+'''
+
+[[rules]]
+id = "ward:rust/obfuscated-if-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #then_some|then '(' (callParams ..) ')') '.' #unwrap_or|unwrap_or_else '(' (callParams ..) ')')",
+  "(expression (expression (expression ..) '.' #then_some|then '(' (callParams ..) ')') '.' #unwrap_or_default '(' ')')",
+]
+certainty = "low"
+message = "then and unwrap_or are an if written backwards; write the if and else"
+'''
+
+[[rules]]
+id = "ward:rust/deref-by-slicing"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression _ '[' (expression '..') ']'))",
+  "(expression '&' 'mut' (expression _ '[' (expression '..') ']'))",
+]
+message = "slicing the whole value is a dereference; write the dereference or as_slice"
+'''

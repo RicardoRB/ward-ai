@@ -1,0 +1,261 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/no-with"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["withStatement"]
+message = "unexpected use of with statement"
+'''
+
+[[rules]]
+id = "ward:javascript/no-with"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["withStatement"]
+message = "unexpected use of with statement"
+'''
+
+[[rules]]
+id = "ward:typescript/no-caller"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #caller|callee)",
+]
+message = "do not use arguments.callee or fn.caller"
+'''
+
+[[rules]]
+id = "ward:javascript/no-caller"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #caller|callee)",
+]
+message = "do not use arguments.callee or fn.caller"
+'''
+
+[[rules]]
+id = "ward:typescript/no-eval"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #eval (singleExpression #window '.' #eval)) arguments)",
+]
+message = "eval can be harmful"
+'''
+
+[[rules]]
+id = "ward:javascript/no-eval"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #eval (singleExpression #window '.' #eval)) arguments)",
+]
+message = "eval can be harmful"
+'''
+
+[[rules]]
+id = "ward:typescript/no-iterator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #__iterator__)",
+]
+message = "do not use __iterator__"
+'''
+
+[[rules]]
+id = "ward:javascript/no-iterator"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #__iterator__)",
+]
+message = "do not use __iterator__"
+'''
+
+[[rules]]
+id = "ward:typescript/no-proto"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #__proto__)",
+]
+message = "use Object.getPrototypeOf instead of __proto__"
+'''
+
+[[rules]]
+id = "ward:javascript/no-proto"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["identifierName"]
+shape = [
+  "(singleExpression _ '.' #__proto__)",
+]
+message = "use Object.getPrototypeOf instead of __proto__"
+'''
+
+[[rules]]
+id = "ward:typescript/no-new-func"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression 'new' #Function arguments)",
+  "(singleExpression #Function arguments)",
+]
+message = "the Function constructor is not allowed"
+'''
+
+[[rules]]
+id = "ward:javascript/no-new-func"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression 'new' #Function arguments)",
+  "(singleExpression #Function arguments)",
+]
+message = "the Function constructor is not allowed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-script-url"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["StringLiteral"]
+shape = [
+  "StringLiteral/^[\"'](?i:javascript:)/",
+]
+message = "javascript: URLs are not allowed"
+'''
+
+[[rules]]
+id = "ward:javascript/no-script-url"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["StringLiteral"]
+shape = [
+  "StringLiteral/^[\"'](?i:javascript:)/",
+]
+message = "javascript: URLs are not allowed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-implied-eval"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #setTimeout|setInterval|setImmediate (singleExpression #window|globalThis '.' #setTimeout|setInterval|setImmediate)) (arguments '(' (argumentList (argument StringLiteral|templateStringLiteral) ..) ')'))",
+]
+message = "implied eval; pass a function instead of a string"
+'''
+
+[[rules]]
+id = "ward:javascript/no-implied-eval"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #setTimeout|setInterval|setImmediate (singleExpression #window|globalThis '.' #setTimeout|setInterval|setImmediate)) (arguments '(' (argument StringLiteral|templateStringLiteral) ..))",
+]
+message = "implied eval; pass a function instead of a string"
+'''

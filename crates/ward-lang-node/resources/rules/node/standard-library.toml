@@ -1,0 +1,530 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# ESLint core rules of type "suggestion" (#326). Node text has no whitespace: match tokens, not spaces.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-useless-call"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression $a '.' #call|apply) (arguments '(' (argumentList (argument $a) ..) ')'))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call|apply) (arguments '(' (argumentList (argument $a) ..) ')'))",
+]
+message = "unnecessary call; call the function directly"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-call"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression $a '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression $a '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
+]
+message = "unnecessary call; call the function directly"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-object-has-own"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Object '.' #prototype) '.' #hasOwnProperty) '.' #call) arguments)",
+]
+message = "use Object.hasOwn() instead"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-object-has-own"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Object '.' #prototype) '.' #hasOwnProperty) '.' #call) arguments)",
+]
+message = "use Object.hasOwn() instead"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-spread"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argumentList (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..) ')'))",
+]
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
+# the functions of `Math`, `String`, `Object` and `path` take no `this`
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! (| #Math #String #Object #path))) (| '.' '?.' '[') ..) ..) ..)",
+]
+message = "use the spread operator instead of .apply()"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-spread"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+with-child = ["arguments"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..))",
+]
+# `object.method.apply(null, ..)` takes `this` away from the method, which a spread call keeps;
+# the functions of `Math`, `String`, `Object` and `path` take no `this`
+not-shape = [
+  "(singleExpression (singleExpression (singleExpression (& singleExpression (! (| #Math #String #Object #path))) (| '.' '?.' '[') ..) ..) ..)",
+]
+message = "use the spread operator instead of .apply()"
+'''
+
+[[rules]]
+id = "ward:typescript/no-substr"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #substr) arguments)",
+]
+message = "use slice instead of the deprecated substr"
+'''
+
+[[rules]]
+id = "ward:javascript/no-substr"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #substr) arguments)",
+]
+message = "use slice instead of the deprecated substr"
+'''
+
+[[rules]]
+id = "ward:typescript/no-flat-map-identity"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #flatMap) (arguments '(' (argumentList (argument (| (arrowFunctionDeclaration $p '=>' $p) (arrowFunctionDeclaration (arrowFunctionParameters '(' $p ')') '=>' $p)))) ')'))",
+]
+message = "flatMap with an identity callback; use flat instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-flat-map-identity"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #flatMap) (arguments '(' (argument (| (anonymousFunction $p '=>' $p) (anonymousFunction (arrowFunctionParameters '(' $p ')') '=>' $p))) ')'))",
+]
+message = "flatMap with an identity callback; use flat instead"
+'''
+
+[[rules]]
+id = "ward:typescript/use-date-now"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Date (arguments '(' ')')) '.' #getTime) (arguments '(' ')'))",
+]
+message = "use Date.now() instead of new Date().getTime()"
+'''
+
+[[rules]]
+id = "ward:javascript/use-date-now"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Date (arguments '(' ')')) '.' #getTime) (arguments '(' ')'))",
+]
+message = "use Date.now() instead of new Date().getTime()"
+'''
+
+[[rules]]
+id = "ward:typescript/use-flat-map"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #map) arguments) '.' #flat) (arguments '(' ')'))",
+]
+message = "use flatMap instead of map followed by flat"
+'''
+
+[[rules]]
+id = "ward:javascript/use-flat-map"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #map) arguments) '.' #flat) (arguments '(' ')'))",
+]
+message = "use flatMap instead of map followed by flat"
+'''
+
+[[rules]]
+id = "ward:typescript/use-array-find"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '[' (expressionSequence DecimalLiteral/^0$/) ']')",
+]
+message = "use find instead of filter followed by the first element"
+'''
+
+[[rules]]
+id = "ward:javascript/use-array-find"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '[' (expressionSequence DecimalLiteral/^0$/) ']')",
+]
+message = "use find instead of filter followed by the first element"
+'''
+
+[[rules]]
+id = "ward:typescript/no-accumulating-spread"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argumentList (argument (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg $a) ',' _) ')') '=>' (arrowFunctionBody (^ (objectLiteral '{' (propertyAssignment '...' $a) ..))))) ..) ')'))",
+]
+message = "do not spread the accumulator in reduce; it copies it on every step"
+'''
+
+[[rules]]
+id = "ward:javascript/no-accumulating-spread"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argument (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg $a) ',' _) ')') '=>' (arrowFunctionBody (^ (objectLiteral '{' (propertyAssignment '...' $a) ..))))) ..))",
+]
+message = "do not spread the accumulator in reduce; it copies it on every step"
+'''
+
+[[rules]]
+id = "ward:typescript/use-index-of"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #findIndex) (arguments '(' (argumentList (argument (| (arrowFunctionDeclaration $p '=>' (arrowFunctionBody (singleExpression $p '===' @chain))) (arrowFunctionDeclaration (arrowFunctionParameters '(' $p ')') '=>' (arrowFunctionBody (singleExpression $p '===' @chain)))))) ')'))",
+]
+message = "use indexOf instead of findIndex with a strict equality check"
+'''
+
+[[rules]]
+id = "ward:javascript/use-index-of"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #findIndex) (arguments '(' (argument (| (anonymousFunction $p '=>' (arrowFunctionBody (singleExpression $p '===' @chain))) (anonymousFunction (arrowFunctionParameters '(' $p ')') '=>' (arrowFunctionBody (singleExpression $p '===' @chain))))) ')'))",
+]
+message = "use indexOf instead of findIndex with a strict equality check"
+'''
+
+[[rules]]
+id = "ward:typescript/use-trim-start-end"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #trimLeft|trimRight) (arguments '(' ')'))",
+]
+message = "use trimStart or trimEnd instead of trimLeft or trimRight"
+'''
+
+[[rules]]
+id = "ward:javascript/use-trim-start-end"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression @chain '.' #trimLeft|trimRight) (arguments '(' ')'))",
+]
+message = "use trimStart or trimEnd instead of trimLeft or trimRight"
+'''
+
+[[rules]]
+id = "ward:typescript/radix"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' ')') (arguments '(' (argumentList (argument _)) ')')))",
+]
+message = "missing radix parameter"
+'''
+
+[[rules]]
+id = "ward:javascript/radix"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' ')') (arguments '(' (argument _) ')')))",
+]
+message = "missing radix parameter"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-exponentiation-operator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #Math '.' #pow) arguments)",
+]
+message = "use the ** operator instead of Math.pow()"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-exponentiation-operator"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #Math '.' #pow) arguments)",
+]
+message = "use the ** operator instead of Math.pow()"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-rest-params"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-prefer-rest-params"
+message = "use the rest parameters instead of 'arguments'"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-rest-params"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-prefer-rest-params"
+message = "use the rest parameters instead of 'arguments'"
+'''
+
+[[rules]]
+id = "ward:typescript/use-number-to-fixed-digits-argument"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #toFixed) (arguments '(' ')'))",
+]
+message = "pass the digits argument to toFixed"
+'''
+
+[[rules]]
+id = "ward:javascript/use-number-to-fixed-digits-argument"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #toFixed) (arguments '(' ')'))",
+]
+message = "pass the digits argument to toFixed"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-object-spread"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argumentList (argument objectLiteral) ',' ..) ')'))",
+]
+not-root-shape = ["(^ (| StringLiteral/__proto__/ Identifier/^__proto__$/))"]
+message = "use object spread instead of Object.assign with an object literal first argument"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-object-spread"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argument objectLiteral) ',' ..))",
+]
+not-root-shape = ["(^ (| StringLiteral/__proto__/ Identifier/^__proto__$/))"]
+message = "use object spread instead of Object.assign with an object literal first argument"
+'''

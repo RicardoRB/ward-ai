@@ -1,0 +1,217 @@
+# Biome rules of the a11y group for JavaScript JSX (catalog rows of #329). The TypeScript side waits for .tsx fixtures.
+
+[[rules]]
+id = "ward:javascript/no-redundant-roles"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-no-redundant-roles"
+message = "this role repeats the implicit role of the element; remove it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-redundant-roles"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-no-redundant-roles"
+message = "this role repeats the implicit role of the element; remove it"
+'''
+
+[[rules]]
+id = "ward:javascript/use-valid-aria-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props"
+message = "an aria-* attribute must be a known ARIA attribute"
+'''
+
+[[rules]]
+id = "ward:javascript/use-valid-aria-role"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-role"
+message = "a role must name a concrete ARIA role"
+'''
+
+[[rules]]
+id = "ward:javascript/use-valid-aria-values"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-values"
+message = "an ARIA attribute must have a value its type allows"
+'''
+
+[[rules]]
+id = "ward:typescript/use-valid-aria-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props"
+message = "an aria-* attribute must be a known ARIA attribute"
+'''
+
+[[rules]]
+id = "ward:typescript/use-valid-aria-role"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-role"
+message = "a role must name a concrete ARIA role"
+'''
+
+[[rules]]
+id = "ward:typescript/use-valid-aria-values"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-values"
+message = "an ARIA attribute must have a value its type allows"
+'''
+
+[[rules]]
+id = "ward:javascript/use-aria-props-for-role"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props-for-role"
+message = "the element with this role lacks a required ARIA attribute"
+'''
+
+[[rules]]
+id = "ward:typescript/use-aria-props-for-role"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props-for-role"
+message = "the element with this role lacks a required ARIA attribute"
+'''
+
+[[rules]]
+id = "ward:javascript/use-aria-props-supported-by-role"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props-supported-by-role"
+message = "this ARIA attribute is not supported by the element"
+'''
+
+[[rules]]
+id = "ward:typescript/use-aria-props-supported-by-role"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-props-supported-by-role"
+message = "this ARIA attribute is not supported by the element"
+'''
+
+[[rules]]
+id = "ward:javascript/use-semantic-elements"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-semantic-element"
+message = "this role can be expressed by an HTML element; use that element instead"
+'''
+
+[[rules]]
+id = "ward:typescript/use-semantic-elements"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-semantic-element"
+message = "this role can be expressed by an HTML element; use that element instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-aria-unsupported-elements"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-unsupported-elements"
+message = "avoid a role and an aria-* attribute on meta, html, script and style elements"
+'''
+
+[[rules]]
+id = "ward:typescript/no-aria-unsupported-elements"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-unsupported-elements"
+message = "avoid a role and an aria-* attribute on meta, html, script and style elements"
+'''
+
+[[rules]]
+id = "ward:javascript/no-aria-hidden-on-focusable"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-hidden-on-focusable"
+message = "aria-hidden must not be set on an element that can take focus."
+'''
+
+[[rules]]
+id = "ward:typescript/no-aria-hidden-on-focusable"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "accessibility"
+presets = ["standard", "strict"]
+body = '''
+check = "node-aria-hidden-on-focusable"
+message = "aria-hidden must not be set on an element that can take focus."
+'''

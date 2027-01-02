@@ -1,0 +1,244 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/chars-next-cmp"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression _ '.' #chars '('  ')') '.' #next '('  ')') (comparisonOperator '==') (expression #Some '(' CHAR_LITERAL/^\\x27(?:\\\\.|[^\\x27\\\\])+\\x27$/ ')'))",
+]
+message = "use starts_with instead of comparing the first character"
+'''
+
+[[rules]]
+id = "ward:rust/print-literal"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')' ';')",
+  "(macroInvocation #print|println|eprint|eprintln '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')'))",
+]
+message = "the literal argument can be written in the format string"
+'''
+
+[[rules]]
+id = "ward:rust/print-with-newline"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #print '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')' ';')",
+  "(macroInvocation #print '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')'))",
+]
+message = "use println instead of print with a trailing newline"
+'''
+
+[[rules]]
+id = "ward:rust/println-empty-string"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #println '!' '(' STRING_LITERAL/^\"\"$/ ')' ';')",
+  "(macroInvocation #println '!' (delimTokenTree '(' STRING_LITERAL/^\"\"$/ ')'))",
+]
+message = "println with an empty string; call println without arguments"
+'''
+
+[[rules]]
+id = "ward:rust/single-char-add-str"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #push_str '(' STRING_LITERAL/^\"(\\\\.|[^\"\\\\])\"$/ ')')",
+]
+message = "push a character instead of a one-character string"
+'''
+
+[[rules]]
+id = "ward:rust/useless-format"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #format '!' '(' (| STRING_LITERAL/^\"(?:[^\"{}\\\\]++|\\\\.|\\{\\{|\\}\\})*+\"$/ RAW_STRING_LITERAL/^r(#*)\"(?:(?!\"\\1)[^{}]|\\{\\{|\\}\\})*+\"\\1$/) ')' ';')",
+  "(macroInvocation #format '!' (delimTokenTree '(' (| STRING_LITERAL/^\"(?:[^\"{}\\\\]++|\\\\.|\\{\\{|\\}\\})*+\"$/ RAW_STRING_LITERAL/^r(#*)\"(?:(?!\"\\1)[^{}]|\\{\\{|\\}\\})*+\"\\1$/) ')'))",
+]
+message = "formatting a literal without arguments; use to_string or to_owned"
+'''
+
+[[rules]]
+id = "ward:rust/write-with-newline"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #write '!' '(' @chain ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')' ';')",
+  "(macroInvocation #write '!' (delimTokenTree '(' @chain ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')'))",
+]
+message = "use writeln instead of write with a trailing newline"
+'''
+
+[[rules]]
+id = "ward:rust/writeln-empty-string"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #writeln '!' '(' @chain ',' STRING_LITERAL/^\"\"$/ ')' ';')",
+  "(macroInvocation #writeln '!' (delimTokenTree '(' @chain ',' STRING_LITERAL/^\"\"$/ ')'))",
+]
+message = "writeln with an empty string; call writeln with the writer alone"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-owned-empty-strings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression (pathInExpression #String '::' #new) '(' ')'))",
+  "(expression '&' (expression (pathInExpression #String '::' #from) '(' (callParams STRING_LITERAL/^\"\"$/) ')'))",
+  "(expression '&' (expression STRING_LITERAL/^\"\"$/ '.' #to_owned|to_string '(' ')'))",
+]
+certainty = "low"
+message = "the empty String is built only to be borrowed; write the empty string literal when the function takes a str"
+'''
+
+[[rules]]
+id = "ward:rust/format-push-string"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #push_str '(' (callParams (expression '&' (macroInvocation #format '!' ..))) ')')",
+  "(expression _ (compoundAssignOperator '+=') (expression '&' (macroInvocation #format '!' ..)))",
+]
+certainty = "low"
+message = "format allocates a String that is appended and dropped; write into the string with write"
+'''
+
+[[rules]]
+id = "ward:rust/str-split-at-newline"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #trim '(' ')') '.' #split '(' (callParams (| CHAR_LITERAL/^'\\\\n'$/ STRING_LITERAL/^\"(?:\\\\n|\\\\r\\\\n)\"$/)) ')')",
+]
+certainty = "low"
+message = "splitting the trimmed text at newlines is lines; call lines"
+'''
+
+[[rules]]
+id = "ward:rust/needless-splitn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #splitn|rsplitn '(' (callParams INTEGER_LITERAL/^[1-9]/ ',' _) ')') '.' #next '(' ')')",
+]
+certainty = "low"
+message = "the first piece of splitn is the first piece of split; call split or rsplit"
+'''
+
+[[rules]]
+id = "ward:rust/sliced-string-as-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '[' (expression .. '..'|'..=' ..) ']') '.' #as_bytes '(' ')')",
+]
+certainty = "low"
+message = "the string is sliced and then viewed as bytes; view it as bytes and slice the bytes"
+'''
+
+[[rules]]
+id = "ward:rust/collapsible-str-replace"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #replace '(' (callParams CHAR_LITERAL ',' $\"r) ')') '.' #replace '(' (callParams CHAR_LITERAL ',' $\"r) ')')",
+]
+certainty = "low"
+message = "the chained replaces use the same replacement; pass an array of the characters to one replace"
+'''

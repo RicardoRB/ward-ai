@@ -1,0 +1,237 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/missing-static-method-in-non-instantiatable-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "guarded-shape"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}')) (! (^ 'static')) (! (classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))))",
+]
+# A framework calls an injected constructor, and Lombok builds through an annotated one.
+unless = "framework-built"
+message = "class has only private constructors and no static member, so it can never be used"
+'''
+
+[[rules]]
+id = "ward:java/non-static-initializer"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration block)",
+]
+message = "instance initializer runs before every constructor; move the code into the constructor"
+'''
+
+[[rules]]
+id = "ward:java/singleton-class-returning-new-instance"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration _ #getInstance (formalParameters '(' ')') (methodBody (block '{' (statement 'return' (expression 'new' ..) ';') ..)))",
+]
+message = "getInstance returns a new instance on every call; cache one instance"
+'''
+
+[[rules]]
+id = "ward:java/avoid-field-name-matching-type-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "member-named-after-class"
+member = "field"
+message = "field {value} has the name of its class; rename it"
+'''
+
+[[rules]]
+id = "ward:java/method-with-same-name-as-enclosing-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "member-named-after-class"
+member = "method"
+message = "method {value} has the name of its class and is not a constructor; remove the return type or rename it"
+'''
+
+[[rules]]
+id = "ward:java/static-ejb-field-should-be-final"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "static-ejb-field"
+message = "an EJB must not have a non-final static field"
+'''
+
+[[rules]]
+id = "ward:java/single-method-singleton"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "single-method-singleton"
+message = "class has more than one getInstance method; the overload does not return the cached instance"
+'''
+
+[[rules]]
+id = "ward:java/assignment-to-non-final-static"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "assignment-to-non-final-static"
+message = "constructor assigns the non-final static field {value}; every instance changes it"
+'''
+
+[[rules]]
+id = "ward:java/sing-singleton-implements-cloneable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Cloneable) ..) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Cloneable) ..))) ..) ..))",
+]
+message = "singleton implements Cloneable, so clone() can create a second instance"
+'''
+
+[[rules]]
+id = "ward:java/sing-singleton-implements-clone-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "guarded-shape"
+unless = "refused-clone"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #clone (formalParameters '(' ')') ..))))",
+]
+message = "singleton declares clone(), which can create a second instance"
+'''
+
+[[rules]]
+id = "ward:java/nm-method-constructor-confusion"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' $n:IDENTIFIER .. (^ (methodDeclaration (typeTypeOrVoid (| 'void' (typeType 'int'|'long'|'boolean') (typeType (classType (typeIdentifier #String|Object))))) $n:IDENTIFIER (formalParameters ..) ..)))",
+]
+message = "method has the name of its class; it is not a constructor"
+'''
+
+[[rules]]
+id = "ward:java/avoid-message-digest-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #MessageDigest ..)) (classOrInterfaceType (classType (packageName #java '.' #security) '.' #MessageDigest ..))))",
+]
+parent = ["fieldDeclaration"]
+message = "field of type MessageDigest; create the digest where it is used"
+'''
+
+[[rules]]
+id = "ward:java/constants-in-interface"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "constants-in-interface"
+message = "constant declared in an interface; move it to a class or an enum"
+'''
+
+[[rules]]
+id = "ward:java/type-name-mismatch"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+body = '''
+check = "type-name-mismatch"
+message = "type '{value}' is not named after its file"
+'''
+
+[[rules]]
+id = "ward:java/accessor-class-generation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.java-release = { type = "integer", min = 0 }
+body = '''
+check = "accessor-class-generation"
+java-release = 0
+message = "private constructor of '{value}' is called from outside its class; before Java 11 this needs an accessor class"
+'''
+
+[[rules]]
+id = "ward:java/accessor-method-generation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.java-release = { type = "integer", min = 0 }
+body = '''
+check = "accessor-method-generation"
+java-release = 0
+message = "private method '{value}' is called from outside its class; before Java 11 this needs an accessor method"
+'''

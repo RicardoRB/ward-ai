@@ -1,0 +1,180 @@
+# Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
+# shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
+# Rust rules for operators, casts, constants, literals and loops that a clearer form replaces, decided by the shape of the syntax tree alone.
+# A rule whose method names are also valid on other types reports with low certainty.
+
+[[rules]]
+id = "ward:rust/empty-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression"]
+shape = [
+  "(infiniteLoopExpression 'loop' (blockExpression '{' '}'))",
+]
+message = "an empty loop wastes the processor; wait on something or call a spin hint"
+'''
+
+[[rules]]
+id = "ward:rust/zero-ptr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression INTEGER_LITERAL/^0$/ 'as' (rawPointerType '*' 'const'|'mut' ..))",
+]
+message = "use a null pointer function instead of casting zero"
+'''
+
+[[rules]]
+id = "ward:rust/uninit-assumed-init"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-uninit-assumed-init"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #MaybeUninit '::' #uninit) '(' ')') '.' #assume_init '(' ')')",
+]
+certainty = "low"
+message = "assume_init on a fresh MaybeUninit claims uninitialized memory is a valid value; initialize it first"
+'''
+
+[[rules]]
+id = "ward:rust/useless-nonzero-new-unchecked"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #NonZero|NonZeroU8|NonZeroU16|NonZeroU32|NonZeroU64|NonZeroU128|NonZeroUsize|NonZeroI8|NonZeroI16|NonZeroI32|NonZeroI64|NonZeroI128|NonZeroIsize '::' #new_unchecked) '(' (callParams INTEGER_LITERAL/^[1-9]/) ')')",
+]
+message = "the value is a nonzero literal, so unsafe is not needed; build it in a const block with new and unwrap"
+'''
+
+[[rules]]
+id = "ward:rust/inline-asm-x86-att-syntax"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(& (macroInvocationSemi #asm|global_asm|naked_asm '!' ..) (^ #att_syntax))",
+  "(& (macroInvocation #asm|global_asm|naked_asm '!' ..) (^ #att_syntax))",
+]
+message = "the assembly is written in AT&T syntax; write it in Intel syntax"
+'''
+
+[[rules]]
+id = "ward:rust/missing-spin-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["predicateLoopExpression"]
+shape = [
+  "(predicateLoopExpression 'while' (expression (expression ..) '.' #load '(' (callParams (pathInExpression .. #Ordering '::' #Relaxed|Acquire|SeqCst)) ')') (blockExpression '{' '}'))",
+  "(predicateLoopExpression 'while' (expression '!' (expression (expression ..) '.' #load '(' (callParams (pathInExpression .. #Ordering '::' #Relaxed|Acquire|SeqCst)) ')')) (blockExpression '{' '}'))",
+]
+message = "the loop spins on an atomic with an empty body; call std::hint::spin_loop inside it"
+'''
+
+[[rules]]
+id = "ward:rust/deprecated-cfg-attr"
+min-target-version = "1.30"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute", "innerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' (attr #cfg_attr (attrInput (delimTokenTree '(' (tokenTree (tokenTreeToken #rustfmt) (tokenTreeToken ',') (tokenTreeToken #rustfmt_skip)) ')'))) ']')",
+  "(innerAttribute '#' '!' '[' (attr #cfg_attr (attrInput (delimTokenTree '(' (tokenTree (tokenTreeToken #rustfmt) (tokenTreeToken ',') (tokenTreeToken #rustfmt_skip)) ')'))) ']')",
+]
+message = "cfg_attr(rustfmt, rustfmt_skip) is the old spelling; write the rustfmt::skip attribute"
+'''
+
+[[rules]]
+id = "ward:rust/repr-packed-without-abi"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' (attr #repr (attrInput (delimTokenTree '(' (tokenTree .. (tokenTreeToken #packed) ..) ')'))) ']')",
+]
+not-shape = [
+  "(outerAttribute '#' '[' (attr #repr (attrInput (delimTokenTree '(' (tokenTree .. (tokenTreeToken #C) ..) ')'))) ']')",
+]
+message = "a packed struct without repr(C) has no defined field order; add C"
+'''
+
+[[rules]]
+id = "ward:rust/borrow-as-ptr"
+min-target-version = "1.82"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '&' ..) 'as' (rawPointerType ..))",
+]
+message = "the borrow is cast to a raw pointer, which creates a reference first; write &raw const or &raw mut"
+'''
+
+[[rules]]
+id = "ward:rust/inline-asm-x86-intel-syntax"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #asm|global_asm|naked_asm '!' ..)",
+  "(macroInvocation #asm|global_asm|naked_asm '!' ..)",
+]
+not-shape = [
+  "(& (macroInvocationSemi ..) (^ #att_syntax))",
+  "(& (macroInvocation ..) (^ #att_syntax))",
+]
+certainty = "low"
+message = "the assembly is written in Intel syntax, which is the default; write it in AT&T syntax"
+'''

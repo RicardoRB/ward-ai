@@ -1,0 +1,84 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/more-than-one-logger"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "more-than-one-logger"
+message = "class declares more than one logger"
+'''
+
+[[rules]]
+id = "ward:java/invalid-log-message-format"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "invalid-log-message-format"
+message = "the log message does not fit its arguments ({value})"
+'''
+
+[[rules]]
+id = "ward:java/proper-logger"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "proper-logger"
+logger-class = "org.apache.commons.logging.Log"
+static-logger-name = "LOG"
+logger-name = "log"
+message = "logger should be private static final, named as configured, and created for its own class"
+'''
+
+[[rules]]
+id = "ward:java/use-correct-exception-logging"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "use-correct-exception-logging"
+message = "log the exception with a message and the throwable so the stack trace is printed"
+'''
+
+[[rules]]
+id = "ward:java/system-println"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression #System '.' #out|err) '.' (methodCall #print|println|printf ..))",
+]
+message = "console output; log through the logger instead"
+'''
+
+[[rules]]
+id = "ward:java/guard-log-statement"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "guard-log-statement"
+message = "log message built by concatenation; guard the call or pass arguments"
+'''

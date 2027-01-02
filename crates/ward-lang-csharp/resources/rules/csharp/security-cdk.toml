@@ -1,0 +1,76 @@
+# Security rules for C# that read the syntax tree: cookies, TLS and cryptography settings, CORS and anti-forgery switches,
+# XML parsing, cloud-infrastructure code and SQL text built by interpolation. Each is written from the .NET, ASP.NET Core
+# and AWS CDK documentation of the types it names, and matches nodes and tokens, so the same characters in a string
+# literal or a comment never report. A property set in an object initializer is either `(expression name '=' value)`
+# (`new T { A = 1 }`, which the grammar reads as an array initializer) or `(member_initializer name '=' value)`
+# (`new T() { A = 1 }`); a property set after construction is `(expression (primary_expression x '.' name) '=' value)`.
+
+[[rules]]
+id = "ward:csharp/cdk-public-bucket"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer", "primary_expression"]
+shape = [
+  "(expression (| #PublicReadAccess (primary_expression _ '.' #PublicReadAccess)) '=' 'true')",
+  "(member_initializer #PublicReadAccess '=' 'true')",
+  "(primary_expression (primary_expression .. '.' #GrantPublicAccess) '(' ..)",
+]
+message = "this bucket is readable by anyone on the internet; keep it private and grant access to named principals"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-unencrypted-storage"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer", "primary_expression"]
+shape = [
+  "(expression (| #Encrypted|StorageEncrypted (primary_expression _ '.' #Encrypted|StorageEncrypted)) '=' 'false')",
+  "(member_initializer #Encrypted|StorageEncrypted '=' 'false')",
+  "(primary_expression #BucketEncryption '.' #UNENCRYPTED)",
+]
+message = "this storage is not encrypted at rest; turn encryption on"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-wildcard-iam-policy"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Actions|Resources (primary_expression _ '.' #Actions|Resources)) '=' (^ String_Literal/^@?\"[*]\"$/))",
+  "(member_initializer #Actions|Resources '=' (^ String_Literal/^@?\"[*]\"$/))",
+]
+message = "this policy statement allows every action or every resource; list the actions and resources that are needed"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-open-security-group"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #AddIngressRule) '(' (argument_list (^ (primary_expression (primary_expression #Peer '.' #AnyIpv4|AnyIpv6) '(' ')')) ',' (^ (primary_expression (primary_expression #Port '.' #AllTraffic|AllTcp|AllUdp) '(' ')')) ..) ')')",
+  "(primary_expression (primary_expression .. '.' #AddIngressRule) '(' (argument_list (^ (primary_expression (primary_expression #Peer '.' #AnyIpv4|AnyIpv6) '(' ')')) ',' (^ (primary_expression (primary_expression #Port '.' #Tcp) '(' (argument_list Integer_Literal/^(?:22|3389|3306|5432|1433|6379|27017)$/) ')')) ..) ')')",
+]
+message = "this rule opens a sensitive port or every port to the whole internet; allow only the addresses that need access"
+'''

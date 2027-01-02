@@ -1,0 +1,238 @@
+# Security rules for C# that read the syntax tree: cookies, TLS and cryptography settings, CORS and anti-forgery switches,
+# XML parsing, cloud-infrastructure code and SQL text built by interpolation. Each is written from the .NET, ASP.NET Core
+# and AWS CDK documentation of the types it names, and matches nodes and tokens, so the same characters in a string
+# literal or a comment never report. A property set in an object initializer is either `(expression name '=' value)`
+# (`new T { A = 1 }`, which the grammar reads as an array initializer) or `(member_initializer name '=' value)`
+# (`new T() { A = 1 }`); a property set after construction is `(expression (primary_expression x '.' name) '=' value)`.
+
+[[rules]]
+id = "ward:csharp/cookie-missing-secure"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #Secure)",
+]
+message = "the cookie options do not set Secure, so the browser sends the cookie over plain HTTP; set Secure = true"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-missing-http-only"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #HttpOnly)",
+]
+message = "the cookie options do not set HttpOnly, so a script on the page can read the cookie; set HttpOnly = true"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-missing-same-site"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #SameSite)",
+]
+message = "the cookie options do not set SameSite, so the browser decides whether other sites may send the cookie; set SameSite = SameSiteMode.Lax or Strict"
+'''
+
+[[rules]]
+id = "ward:csharp/insecure-cookie"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Secure #HttpOnly (primary_expression _ '.' #Secure|HttpOnly)) '=' 'false')",
+  "(member_initializer #Secure|HttpOnly '=' 'false')",
+  "(expression (| #SecurePolicy (primary_expression _ '.' #SecurePolicy)) '=' (primary_expression #CookieSecurePolicy '.' #None|SameAsRequest))",
+  "(member_initializer #SecurePolicy '=' (primary_expression #CookieSecurePolicy '.' #None|SameAsRequest))",
+  "(expression (| #HttpOnly (primary_expression _ '.' #HttpOnly)) '=' (primary_expression #HttpOnlyPolicy '.' #None))",
+  "(member_initializer #HttpOnly '=' (primary_expression #HttpOnlyPolicy '.' #None))",
+]
+message = "this cookie setting turns off a protection of the cookie; set Secure and HttpOnly to true and SecurePolicy to Always"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-broad-scope"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Domain (primary_expression _ '.' #Domain)) '=' String_Literal/^@?\"[.]/)",
+  "(member_initializer #Domain '=' String_Literal/^@?\"[.]/)",
+]
+message = "a cookie domain that starts with a dot shares the cookie with every subdomain; set the narrowest host name"
+'''
+
+[[rules]]
+id = "ward:csharp/permissive-cors"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #AllowAnyOrigin) '(' ')')",
+  "(primary_expression (primary_expression .. '.' #WithOrigins) '(' (argument_list (^ String_Literal/^@?\"[*]\"$/)) ')')",
+  "(primary_expression (primary_expression .. '.' #SetIsOriginAllowed) '(' (argument_list (lambda_expression .. 'true')) ')')",
+]
+message = "this policy lets every site call the service from a browser; list the origins that may"
+'''
+
+[[rules]]
+id = "ward:csharp/csrf-protection-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute", "object_creation_expression", "primary_expression"]
+shape = [
+  "(attribute #IgnoreAntiforgeryToken|IgnoreAntiforgeryTokenAttribute ..)",
+  "(object_creation_expression 'new' #IgnoreAntiforgeryTokenAttribute ..)",
+  "(primary_expression (primary_expression .. '.' #DisableAntiforgery) '(' ')')",
+]
+message = "this turns off the anti-forgery check, so another site can make a signed-in user send this request; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/jwt-without-verification"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #ValidateIssuerSigningKey|RequireSignedTokens (primary_expression _ '.' #ValidateIssuerSigningKey|RequireSignedTokens)) '=' 'false')",
+  "(member_initializer #ValidateIssuerSigningKey|RequireSignedTokens '=' 'false')",
+]
+message = "the token signature is not checked, so anyone can forge a token; set ValidateIssuerSigningKey and RequireSignedTokens to true"
+'''
+
+[[rules]]
+id = "ward:csharp/missing-frame-protection"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-frame-protection"
+message = "the startup code of this web application never sets X-Frame-Options or a frame-ancestors policy, so other sites can show its pages in a frame; add the header to every response"
+'''
+
+[[rules]]
+id = "ward:csharp/token-validation-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #ValidateAudience|ValidateIssuer|ValidateLifetime (primary_expression _ '.' #ValidateAudience|ValidateIssuer|ValidateLifetime)) '=' 'false')",
+  "(member_initializer #ValidateAudience|ValidateIssuer|ValidateLifetime '=' 'false')",
+]
+message = "this check of the token is off, so a token for another audience, from another issuer or past its end is accepted; set it to true"
+'''
+
+[[rules]]
+id = "ward:csharp/request-validation-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #ValidateInput) (attribute_arguments '(' (attribute_argument 'false') ')'))",
+]
+message = "ValidateInput(false) turns off request validation, which blocks script injection in request data"
+'''
+
+[[rules]]
+id = "ward:csharp/header-checking-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary_expression _ '.' #EnableHeaderChecking) (assignment_operator '=') 'false')",
+]
+message = "EnableHeaderChecking = false lets line breaks into response headers; keep it true"
+'''
+
+[[rules]]
+id = "ward:csharp/token-validator-always-true"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #AudienceValidator|LifetimeValidator (primary_expression _ '.' #AudienceValidator|LifetimeValidator)) '=' (lambda_expression _ '=>' 'true'))",
+  "(expression (| #AudienceValidator|LifetimeValidator (primary_expression _ '.' #AudienceValidator|LifetimeValidator)) '=' (lambda_expression _ '=>' (block '{' (statement_list (return_statement 'return' 'true' ';')) '}')))",
+  "(member_initializer #AudienceValidator|LifetimeValidator '=' (lambda_expression _ '=>' 'true'))",
+  "(member_initializer #AudienceValidator|LifetimeValidator '=' (lambda_expression _ '=>' (block '{' (statement_list (return_statement 'return' 'true' ';')) '}')))",
+]
+message = "the validator always returns true, so tokens for any audience or past their lifetime are accepted; check the value and return false or throw when it is wrong"
+'''

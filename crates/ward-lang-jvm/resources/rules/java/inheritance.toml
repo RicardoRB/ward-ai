@@ -1,0 +1,242 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/avoid-calling-finalize"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #finalize (arguments '(' ')'))",
+]
+message = "finalize is called by the garbage collector and must not be invoked by application code"
+'''
+
+[[rules]]
+id = "ward:java/clone-method-must-be-public"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration .. #clone (formalParameters '(' ')') ..)",
+]
+not-modifiers = ["public"]
+message = "clone method must be public; Cloneable classes override Object.clone with a public method"
+'''
+
+[[rules]]
+id = "ward:java/clone-method-must-implement-cloneable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(& (! (classDeclaration .. 'extends' ..)) (! (^ #Cloneable)) (^ (methodDeclaration .. #clone (formalParameters '(' ')') ..)))",
+]
+# A clone() that only refuses, final itself, forbids cloning on purpose.
+not-shape = [
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))))",
+]
+not-parent-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier 'final') .. (classDeclaration .. (classBody .. (classBodyDeclaration .. (memberDeclaration (methodDeclaration _ #clone (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName .. #CloneNotSupportedException) ..)) ';')) '}'))))) ..)))",
+]
+message = "class declares clone but does not implement Cloneable"
+'''
+
+[[rules]]
+id = "ward:java/clone-method-return-type-must-match-class-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "clone-return-type"
+message = "clone returns Object; return the class type so callers need no cast"
+'''
+
+[[rules]]
+id = "ward:java/empty-finalizer"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' '}')))",
+]
+message = "empty finalize method serves no purpose; remove it"
+'''
+
+[[rules]]
+id = "ward:java/finalize-does-not-call-super-finalize"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement ..) .. '}')))",
+]
+not-shape = [
+  "(methodDeclaration .. (methodBody (block '{' .. (blockStatement (statement (expression 'super' '.' (methodCall #finalize (arguments '(' ')'))) ';')) '}')))",
+]
+message = "finalize does not end by calling super.finalize"
+'''
+
+[[rules]]
+id = "ward:java/finalize-only-calls-super-finalize"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement (expression 'super' '.' (methodCall #finalize (arguments '(' ')'))) ';')) '}')))",
+]
+message = "finalize only calls super.finalize; remove it"
+'''
+
+[[rules]]
+id = "ward:java/finalize-overloaded"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration .. #finalize (formalParameters '(' _ .. ')') ..)",
+]
+message = "finalize with parameters is an overload, not the finalizer; rename it"
+'''
+
+[[rules]]
+id = "ward:java/finalize-should-be-protected"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') ..)",
+]
+not-modifiers = ["protected"]
+message = "finalize should be protected, not public or package-private"
+'''
+
+[[rules]]
+id = "ward:java/proper-clone-implementation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration _ #clone (formalParameters '(' ')') ..)",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #clone ..)))",
+]
+message = "clone should be implemented with super.clone()"
+'''
+
+[[rules]]
+id = "ward:java/constructor-calls-overridable-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "constructor-calls-overridable-method"
+message = "constructor calls the overridable method {value}; make it private, static or final"
+'''
+
+[[rules]]
+id = "ward:java/call-super-first"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-super"
+position = "first"
+ancestors = ["android.app.Activity", "android.app.Application", "android.app.Service"]
+methods = ["onCreate", "onConfigurationChanged", "onPostCreate", "onPostResume", "onRestart", "onRestoreInstanceState", "onResume", "onStart"]
+message = "{value} must call super at its start"
+'''
+
+[[rules]]
+id = "ward:java/call-super-last"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-super"
+position = "last"
+ancestors = ["android.app.Activity", "android.app.Application", "android.app.Service"]
+methods = ["finish", "onDestroy", "onPause", "onSaveInstanceState", "onStop", "onTerminate"]
+message = "{value} must call super at its end"
+'''
+
+[[rules]]
+id = "ward:java/abstract-class-without-abstract-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "abstract-class-without-abstract-method"
+message = "abstract class declares no abstract method; remove the abstract modifier or add one"
+'''
+
+[[rules]]
+id = "ward:java/implicit-functional-interface"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "implicit-functional-interface"
+message = "interface has one abstract method; annotate it @FunctionalInterface or add methods"
+'''

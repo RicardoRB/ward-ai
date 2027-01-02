@@ -1,0 +1,98 @@
+# Pylint checks, part B: special methods that return a literal of the wrong type.
+# Pylint 4.1.3 checks for Python, part C (#336): the rows that a syntax-tree shape or a line pattern
+# decides. Rows that need inference or cross-statement facts are not here; see the change's tasks.
+
+[[rules]]
+id = "ward:python/nonlocal-without-binding"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "nonlocal"
+problem = "nonlocal-without-binding"
+message = "nonlocal name is not bound by an enclosing function"
+'''
+
+[[rules]]
+id = "ward:python/possibly-unused-variable"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "possibly-unused-variable"
+message = "local variable is never read, but a later locals() call may read it"
+'''
+
+[[rules]]
+id = "ward:python/redefined-builtin"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt", "tfpdef"]
+shape = [
+  "(expr_stmt #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip '=' ..)",
+  "(expr_stmt #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip annassign)",
+  "(tfpdef #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip ..)",
+]
+# A class attribute such as help hides no built-in: it is reached as an attribute.
+not-parent-path = "simple_stmt>simple_stmts>stmt>block>classdef"
+message = "{value} redefines a built-in name"
+'''
+
+[[rules]]
+id = "ward:python/used-prior-global-declaration"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "method-body"
+problem = "used-prior-global"
+message = "name is used before its global declaration"
+'''
+
+[[rules]]
+id = "ward:python/unused-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "unused-name"
+problem = "unused-argument"
+message = "function argument is never used"
+'''
+
+[[rules]]
+id = "ward:python/reimported"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "reimported"
+message = "'{value}' repeats an earlier import of the same module; remove the duplicate"
+'''
+
+[[rules]]
+id = "ward:python/shadowed-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "shadowed-import"
+message = "import alias shadows a name that an earlier import binds"
+'''

@@ -1,0 +1,184 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/avoid-accessibility-alteration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #setAccessible (arguments ..))",
+]
+not-shape = [
+  "(methodCall #setAccessible (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')'))",
+]
+not-parent-shape = [
+  "(expression 'this' '.' _)",
+  "(expression methodCall)",
+  "(expression (& IDENTIFIER/^[A-Z][A-Z0-9_]*[a-z]\\w*$/ (! #AccessibleObject)) '.' _)",
+]
+message = "setAccessible alters access to private members; avoid it or justify the use"
+'''
+
+[[rules]]
+id = "ward:java/do-not-call-garbage-collection-explicitly"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (| #System (expression (expression (expression #java) '.' #lang) '.' #System)) (expression (expression #Runtime) '.' (methodCall #getRuntime (arguments '(' ')')))) '.' (methodCall #gc|runFinalization (arguments '(' ')')))",
+]
+message = "explicit garbage collection is not advised; let the JVM collect"
+'''
+
+[[rules]]
+id = "ward:java/do-not-hard-code-sd-card"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "STRING_LITERAL/^\"\\/sdcard/",
+]
+message = "hard-coded /sdcard path; use Environment.getExternalStorageDirectory"
+'''
+
+[[rules]]
+id = "ward:java/instantiation-to-get-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression 'new' (creator (createdName ..) (classCreatorRest (arguments ..)))) '.' (methodCall #getClass (arguments '(' ')')))",
+]
+message = "instance created only to call getClass; use the class literal"
+'''
+
+[[rules]]
+id = "ward:java/use-proper-class-loader"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (& expression (! (expression (primary identifier)))) '.' (methodCall #getClassLoader (arguments '(' ')')))",
+]
+message = "getClassLoader may not work in J2EE; use Thread.currentThread().getContextClassLoader()"
+'''
+
+[[rules]]
+id = "ward:java/do-not-terminate-vm"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+body = '''
+check = "terminate-vm"
+message = "System.exit terminates the JVM; only the application entry point should do it"
+'''
+
+[[rules]]
+id = "ward:java/unsupported-jdk-api-usage"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importDeclaration"]
+shape = [
+  "(importDeclaration .. (qualifiedName #sun '.' ..) ..)",
+  "(importDeclaration .. (qualifiedName #jdk '.' #internal '.' ..) ..)",
+]
+message = "do not import unsupported JDK API from sun.* or jdk.internal.*"
+'''
+
+[[rules]]
+id = "ward:java/unused-return-value"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.String", "java.math.BigDecimal", "java.math.BigInteger", "java.time.LocalDate", "java.time.LocalDateTime", "java.time.LocalTime", "java.time.Instant", "java.time.Duration", "java.time.ZonedDateTime", "java.time.OffsetDateTime"]
+names = ["concat", "replace", "replaceAll", "replaceFirst", "substring", "toLowerCase", "toUpperCase", "trim", "strip", "stripLeading", "stripTrailing", "repeat", "formatted", "stripIndent", "translateEscapes", "add", "subtract", "multiply", "divide", "remainder", "negate", "abs", "pow", "sqrt", "setScale", "round", "mod", "gcd", "plus", "minus", "plusDays", "plusWeeks", "plusMonths", "plusYears", "plusHours", "plusMinutes", "plusSeconds", "plusNanos", "minusDays", "minusWeeks", "minusMonths", "minusYears", "minusHours", "minusMinutes", "minusSeconds", "minusNanos", "withDayOfMonth", "withMonth", "withYear", "withHour", "withMinute", "withSecond", "withNano"]
+ignored = true
+message = "the result of this call is ignored; it returns a new value and changes nothing"
+'''
+
+[[rules]]
+id = "ward:java/rv-check-compareto-for-specific-return-value"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (methodCall IDENTIFIER/^compareTo\\w*$/ ..) (expression _ '.' (methodCall IDENTIFIER/^compareTo\\w*$/ ..))) '=='|'!=' (| DECIMAL_LITERAL/^1$/ (expression '-' DECIMAL_LITERAL/^1$/)))",
+]
+message = "{value} relies on compareTo returning exactly 1 or -1; compare the sign instead"
+'''
+
+[[rules]]
+id = "ward:java/rv-return-value-ignored"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "ignored-result"
+types = ["java.lang.String", "java.math.BigInteger", "java.math.BigDecimal", "java.lang.Integer", "java.lang.Long", "java.lang.Double", "java.lang.Boolean", "java.util.Optional", "java.nio.file.Path"]
+message = "the result of this call is ignored; the receiver is immutable, so the call does nothing"
+'''
+
+[[rules]]
+id = "ward:java/primitive-wrapper-instantiation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["creator"]
+shape = [
+  "(creator (| (createdName #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..) (createdName #java '.' #lang '.' #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..)) classCreatorRest)",
+]
+message = "wrapper created with a constructor; use valueOf or the literal instead"
+'''

@@ -1,0 +1,436 @@
+# Error-prone checks for Java that mirror PMD 7.29.0 errorprone rules, as generic syntax
+# checks over the syntax tree. Each is a text approximation of PMD's XPath; the catalog row
+# and the message name what differs.
+# SpotBugs CORRECTNESS patterns for Java, part 1 (bug patterns A to IP). Most rules match the text of a
+# node with a pattern, so they are approximations of SpotBugs' detectors: each one notes its limit in
+# the catalog row and in its fixtures. Node text has no separators between tokens, so patterns match adjacent words. Rules that need types or data flow are left for a later part.
+# Best-practice rules for Java, mirroring PMD 7's bestpractices category. Each rule is a generic check
+# over the syntax tree; a few are approximations that match on the text of a node, noted in the PR.
+
+[[rules]]
+id = "ward:java/assert-equals-argument-order"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #assertEquals (arguments '(' (expressionList (! (| literal (expression '-' literal))) ',' (| literal (expression '-' literal))) ')'))",
+]
+message = "assertEquals passes a constant as the actual value; put the expected value first"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-jupiter-test-no-private-modifier"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier (annotation '@' (| (qualifiedName #ParameterizedTest|RepeatedTest|TestFactory|Test) (qualifiedName #org '.' #junit '.' #jupiter '.' #api '.' #ParameterizedTest|RepeatedTest|TestFactory|Test)) ..))) .. (modifier (classOrInterfaceModifier 'private')) ..)",
+]
+message = "JUnit Jupiter test method is private and will not be run"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-spelling"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration (+ (modifier (classOrInterfaceModifier 'public'|'protected'|'final'))) (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
+]
+# Only a class that can be a test: one that extends another, or one named as a test.
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = [
+  "(classDeclaration .. 'extends' ..)",
+  "(classDeclaration 'class' IDENTIFIER/^Test|(?:Test|Tests|TestCase)$/ ..)",
+]
+message = "misspelled JUnit 3 fixture method; it is not called as setUp or tearDown"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-static-suite"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #suite (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'public')) .. (modifier (classOrInterfaceModifier 'static')) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'public')) ..)",
+]
+message = "JUnit suite method must be public and static"
+'''
+
+[[rules]]
+id = "ward:java/test-class-without-test-cases"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/(?:Test|Tests|TestCase)$/ ..)",
+]
+not-shape = [
+  "(^ (annotation '@' (qualifiedName .. IDENTIFIER/^(?:Test|ArchTest|ParameterizedTest|RepeatedTest|TestFactory|Nested)$/) ..))",
+  "(^ (methodDeclaration 'void' IDENTIFIER/^test\\w*$/ ..))",
+  "(classDeclaration .. 'extends' (typeType (^ IDENTIFIER/(?:Test|Tests|TestCase)$/)) ..)",
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/Test$/) ..))) ..))",
+]
+not-parent-shape = ["(typeDeclaration .. (classOrInterfaceModifier 'abstract') ..)"]
+message = "class named as a test has no test methods"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-boolean-assertion"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' BOOL_LITERAL ')') (arguments '(' (expressionList BOOL_LITERAL ',' ..) ')')))",
+]
+message = "assertion with a boolean literal always evaluates the same way"
+'''
+
+[[rules]]
+id = "ward:java/detached-test-case"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "detached-test-case"
+message = "method looks like a test but has no annotation; annotate it or make it private"
+'''
+
+[[rules]]
+id = "ward:java/wrong-test-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "wrong-test-annotation"
+message = "this @Test is from a JUnit generation the other imports of the file do not use, so the test will not run"
+'''
+
+[[rules]]
+id = "ward:java/iju-assert-method-invoked-from-run-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') #run (formalParameters '(' ')') .. (methodBody (^ (| (methodCall IDENTIFIER/^assert\\w*$/ ..) (statement 'assert' ..)))))))",
+]
+message = "assertion in run() is not reported to the test runner; assert on the test thread"
+'''
+
+[[rules]]
+id = "ward:java/iju-bad-suite-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid _) #suite (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #suite (formalParameters '(' _ .. ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') .. (methodBody (block ..)))))",
+]
+message = "suite() must be static, take no arguments and return Test"
+'''
+
+[[rules]]
+id = "ward:java/iju-no-tests"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeDeclaration"]
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) ..))",
+]
+not-shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^test/ ..))",
+]
+message = "TestCase declares no test methods"
+'''
+
+[[rules]]
+id = "ward:java/iju-setup-no-super"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeDeclaration"]
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) .. (^ (methodDeclaration (typeTypeOrVoid 'void') #setUp ..))))",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #setUp ..)))",
+]
+message = "TestCase defines setUp() that does not call super.setUp()"
+'''
+
+[[rules]]
+id = "ward:java/iju-suite-not-static"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier 'public'|'protected'|'private')) (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') ..)))",
+]
+message = "TestCase implements a non-static suite() method"
+'''
+
+[[rules]]
+id = "ward:java/iju-teardown-no-super"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeDeclaration"]
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) .. (^ (methodDeclaration (typeTypeOrVoid 'void') #tearDown ..))))",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #tearDown ..)))",
+]
+message = "TestCase defines tearDown() that does not call super.tearDown()"
+'''
+
+[[rules]]
+id = "ward:java/assert-statement-in-test"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+with-child = ["'assert'"]
+sources = "test"
+message = "assert statement; use an assertion method of the test framework"
+'''
+
+[[rules]]
+id = "ward:java/simplifiable-test-assertion"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression _ '=='|'!=' _) ')') (arguments '(' (expressionList (expression _ '=='|'!=' _) ',' ..) ')')))",
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression '!' _) ')') (arguments '(' (expressionList (expression '!' _) ',' ..) ')')))",
+  "(methodCall #assertEquals (| (arguments '(' BOOL_LITERAL ')') (arguments '(' (expressionList BOOL_LITERAL ',' ..) ')')))",
+]
+message = "assertion can be simplified to a more specific assertion"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-assertions-should-include-message"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+shape = [
+  "(methodCall #assertTrue|assertFalse|assertNull|assertNotNull (arguments '(' (expression ..) ')'))",
+  "(methodCall #assertEquals|assertNotEquals|assertSame|assertNotSame (arguments '(' (expressionList _ ',' _) ')'))",
+]
+message = "assertion has no failure message"
+'''
+
+[[rules]]
+id = "ward:java/j-unit4-suites-should-use-suite-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite ..)",
+]
+message = "JUnit 3 suite() method; declare the suite with @RunWith(Suite.class)"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-use-expected"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'try' (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') ..)",
+  # with resources, only where a catch expects the exception
+  "(statement 'try' (resourceSpecification ..) (block '{' .. (blockStatement (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..))))) .. '}') (catchClause ..) ..)",
+]
+message = "test expects an exception with try and fail(); use assertThrows, or in JUnit 4 @Test(expected = ...)"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-jupiter-test-should-be-package-private"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName #Test) ..))) (modifier (classOrInterfaceModifier 'public')) ..)",
+]
+message = "test method is public; JUnit Jupiter test methods are package-private"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-should-include-assert"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unit-test-without-assert"
+message = "test method '{value}' calls no assertion"
+'''
+
+[[rules]]
+id = "ward:java/control-flow-in-test"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "control-flow-in-test"
+message = "control flow in a test method; split it into separate tests"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-contains-too-many-asserts"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.maximum-asserts = { type = "integer", min = 0, parameter = "max" }
+body = '''
+check = "unit-test-assert-count"
+max = 1
+message = "test method has {value} assertions; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-should-use-test-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+options.test-class-pattern = { type = "regex", parameter = "class-pattern" }
+body = '''
+check = "unit-test-missing-annotation"
+class-pattern = "Test(?!er)"
+message = "public test method '{value}' has no @Test annotation"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-should-use-after-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unit-test-lifecycle"
+method = "tearDown"
+annotations = ["After", "AfterEach", "AfterAll", "AfterMethod", "AfterClass"]
+message = "'{value}' is not annotated @After, @AfterEach, @AfterAll, @AfterClass or @AfterMethod"
+'''
+
+[[rules]]
+id = "ward:java/unit-test-should-use-before-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "unit-test-lifecycle"
+method = "setUp"
+annotations = ["Before", "BeforeEach", "BeforeAll", "BeforeMethod", "BeforeClass"]
+message = "'{value}' is not annotated @Before, @BeforeEach, @BeforeAll, @BeforeClass or @BeforeMethod"
+'''

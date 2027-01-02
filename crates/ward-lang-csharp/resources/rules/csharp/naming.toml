@@ -1,0 +1,230 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/literal-argument-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #ArgumentNullException|ArgumentOutOfRangeException) '(' (argument_list (argument String_Literal/^\"[A-Za-z_][A-Za-z0-9_]*\"$/) ..) ')')",
+  "(object_creation_expression 'new' (type_ #ArgumentException) '(' (argument_list (argument _) ',' (argument String_Literal/^\"[A-Za-z_][A-Za-z0-9_]*\"$/) ..) ')')",
+]
+message = "name the parameter with nameof instead of a string literal, so a rename keeps the argument name in step"
+'''
+
+[[rules]]
+id = "ward:csharp/base-type-name-suffix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_declaration"]
+shape = [
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Attribute$).*$/ (class_base ':' (base_type #Attribute) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Exception$).*$/ (class_base ':' (base_type #Exception|ApplicationException|SystemException) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*EventArgs$).*$/ (class_base ':' (base_type #EventArgs) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Stream$).*$/ (class_base ':' (base_type #Stream) ..) ..)",
+]
+message = "the name of a class that derives from Attribute, Exception, EventArgs or Stream ends with that base name"
+'''
+
+[[rules]]
+id = "ward:csharp/event-before-after-prefix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["event_declaration"]
+shape = [
+  "(event_declaration 'event' _ (variable_declarators .. (variable_declarator Simple_Identifier/^(?:Before|After)[A-Z]\\w*$/ ..) ..) ';')",
+]
+message = "name the event for the moment it signals with a present or past tense verb, such as Closing and Closed, not with a Before or After prefix"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-reserved-member"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_member_declaration"]
+shape = [
+  "(enum_member_declaration Simple_Identifier/(?i)^reserved$/ ..)",
+]
+message = "a member named Reserved promises future use that a new version cannot keep; remove it or give it a real name"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-member-prefixed-with-type-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-member-prefixed-with-type-name"
+message = "this enum member starts with the name of its enum; drop the prefix"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-contains-type-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "identifier-contains-type-name"
+certainty = "low"
+message = "this name has a data type name as one of its words; name it for its meaning"
+'''
+
+[[rules]]
+id = "ward:csharp/identifiers-differ-by-case-only"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "identifiers-differ-by-case-only"
+message = "the identifier differs from another one in this scope only by letter case; languages that ignore case cannot tell them apart"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-matches-keyword"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = []
+body = '''
+check = "csharp-scan"
+rule = "identifier-matches-keyword"
+message = "the name is a reserved word of Visual Basic, so code written in that language cannot use it without escaping; choose another name"
+'''
+
+[[rules]]
+id = "ward:csharp/property-name-matches-get-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "property-name-matches-get-method"
+message = "a method named Get plus the name of this property exists, so the two do the same thing under two names; rename one"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-incorrect-suffix"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "identifier-incorrect-suffix"
+message = "the suffix of the type name is reserved for another kind of type; rename the type or derive it from the type the suffix stands for"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-name-differs-from-base"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "parameter-name-differs-from-base"
+message = "the override names this parameter differently from the method it overrides; keep the base name so callers using named arguments and readers see one method"
+'''
+
+[[rules]]
+id = "ward:csharp/type-name-matches-namespace"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+certainty = "low"
+body = '''
+check = "csharp-typed"
+rule = "type-name-matches-namespace"
+message = "the name of this public type is also the name of a namespace of the framework; rename it so that users of the library are not confused"
+'''
+
+[[rules]]
+id = "ward:csharp/anonymous-member-name-inferrable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declarator", "tuple_element"]
+shape = [
+  "(member_declarator $n '=' $n)",
+  "(tuple_element $n ':' $n)",
+]
+message = "the name is inferred from the expression; leave out the explicit name"
+'''
+
+[[rules]]
+id = "ward:csharp/unbound-generic-in-nameof"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+min-target-version = 14
+body = '''
+check = "csharp-typed"
+rule = "unbound-generic-in-nameof"
+message = "nameof can take the generic type without its type arguments; write the name with an empty argument list"
+'''
+
+[[rules]]
+id = "ward:csharp/explicit-tuple-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "explicit-tuple-name"
+message = "the tuple element has a name; use it instead of ItemN"
+'''

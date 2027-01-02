@@ -1,0 +1,213 @@
+# Structural rules of the "suggestion" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Structural rules of the "problem" category for TypeScript and JavaScript. Each rule runs on the shared syntax tree.
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-alert"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
+]
+message = "unexpected alert"
+'''
+
+[[rules]]
+id = "ward:javascript/no-alert"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-built-in-name"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
+]
+message = "unexpected alert"
+'''
+
+[[rules]]
+id = "ward:typescript/no-process-env"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #process '.' #env) '.' _)",
+  "(singleExpression (singleExpression #process '.' #env) '[' ..)",
+]
+message = "read configuration through the project's config, not process.env"
+'''
+
+[[rules]]
+id = "ward:javascript/no-process-env"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #process '.' #env) '.' _)",
+  "(singleExpression (singleExpression #process '.' #env) '[' ..)",
+]
+message = "read configuration through the project's config, not process.env"
+'''
+
+[[rules]]
+id = "ward:typescript/use-global-this"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-environment-global"
+names = 'window|self|global'
+message = "use globalThis instead of the environment specific global"
+'''
+
+[[rules]]
+id = "ward:javascript/use-global-this"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-environment-global"
+names = 'window|self|global'
+message = "use globalThis instead of the environment specific global"
+'''
+
+[[rules]]
+id = "ward:typescript/no-debugger"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["debuggerStatement"]
+message = "unexpected debugger statement"
+'''
+
+[[rules]]
+id = "ward:javascript/no-debugger"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["debuggerStatement"]
+message = "unexpected debugger statement"
+'''
+
+[[rules]]
+id = "ward:typescript/no-document-cookie"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+# reading the cookies is not judged, only writing them
+shape = [
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) '=' _)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) assignmentOperator _)",
+]
+message = "use a cookie library or the Cookie Store API instead of document.cookie"
+'''
+
+[[rules]]
+id = "ward:javascript/no-document-cookie"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+# reading the cookies is not judged, only writing them
+shape = [
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) '=' _)",
+  "(singleExpression (singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie) assignmentOperator _)",
+]
+message = "use a cookie library or the Cookie Store API instead of document.cookie"
+'''
+
+[[rules]]
+id = "ward:typescript/no-global-dirname-filename"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-global-dirname-filename"
+message = "use import.meta.dirname or import.meta.filename instead of __dirname or __filename"
+'''
+
+[[rules]]
+id = "ward:javascript/no-global-dirname-filename"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-global-dirname-filename"
+message = "use import.meta.dirname or import.meta.filename instead of __dirname or __filename"
+'''
+
+[[rules]]
+id = "ward:typescript/no-console"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #console) '.' _)",
+]
+message = "do not leave console calls in code; use a logger"
+'''
+
+[[rules]]
+id = "ward:javascript/no-console"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #console) '.' _)",
+]
+message = "do not leave console calls in code; use a logger"
+'''
