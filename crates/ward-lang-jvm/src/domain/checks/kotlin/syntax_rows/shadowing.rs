@@ -1,7 +1,7 @@
 //! A declaration of the file for a call that something the file does not read might take instead:
 //! an unread supertype or implicit receiver. It stands unless the facts show such a function.
 use super::callee::{Args, Signature};
-use super::known::takes;
+use super::fact_members::takes;
 use super::scopes::{CLASS_LIKE, Extension, Given, extension_receiver, lambda_receiver};
 use super::visibility::{Callee, File, Lookup};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

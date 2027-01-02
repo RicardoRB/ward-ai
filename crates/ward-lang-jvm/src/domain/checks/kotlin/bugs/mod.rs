@@ -7,7 +7,9 @@ pub mod platform;
 pub mod declared;
 pub mod statements;
 pub mod suspend;
-pub mod syntax_extra;
+pub mod null_checks;
+pub mod raw_strings;
+pub mod redundant_branches;
 pub mod typed;
 
 use ward_analysis_api::domain::ir::SyntaxNode;
