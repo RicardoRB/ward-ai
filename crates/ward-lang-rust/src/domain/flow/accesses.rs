@@ -1,12 +1,13 @@
 //! The variable accesses of a lowered node: the reads and writes of the locals of one body, with a
-//! write ordered at the end of the statement that makes it, and a use inside a closure as a capture.
+//! use inside a closure as a capture.
 use super::values::{BOUND, JOINED};
 use crate::domain::trees::{child, find, is_token};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{AccessKind, Span, SyntaxNode, VariableAccess, VariableAccesses};
-use ward_analysis_api::domain::scope::{BindingKind, NameReference, ReferenceAccess, UnitScopes};
+use ward_analysis_api::domain::scope::{NameReference, ReferenceAccess, UnitScopes};
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 
 /// Bodies that run later than the code around them.
 pub(super) const DEFERRED: [&str; 2] = ["closureExpression", "asyncBlockExpression"];
@@ -16,10 +17,9 @@ const OPERATION: usize = 3;
 pub(super) type Lowered = Rc<RefCell<Vec<Span>>>;
 
 pub(super) struct RustAccesses {
+    pub(super) locals: ScopedAccesses,
+    /// Every reference of the file.
     pub(super) references: Rc<[NameReference]>,
-    pub(super) body: Span,
-    pub(super) nested: Vec<Span>,
-    pub(super) write_ends: Rc<HashMap<usize, usize>>,
     pub(super) lowered: Lowered,
 }
 
@@ -72,89 +72,43 @@ impl RustAccesses {
     }
 
     fn within(&self, node: &SyntaxNode) -> Vec<VariableAccess> {
-        let span = node.span;
         let mut closures = Vec::new();
         closure_spans(node, &mut closures);
-        let first = self
-            .references
-            .partition_point(|r| r.span.start_offset() < span.start_offset());
-        let mut found: Vec<(usize, VariableAccess)> = self.references[first..]
-            .iter()
-            .take_while(|r| r.span.start_offset() < span.end_offset())
-            .filter(|r| contains(span, r.span) && self.is_local(r))
-            .filter_map(|r| self.keyed(r, &closures))
-            .collect();
-        found.sort_by_key(|(key, _)| *key);
-        found.into_iter().map(|(_, access)| access).collect()
+        self.locals
+            .ordered(&node.span)
+            .into_iter()
+            .filter_map(|(_, access)| self.seen(access, &closures))
+            .collect()
     }
 
-    fn keyed(&self, reference: &NameReference, closures: &[Span]) -> Option<(usize, VariableAccess)> {
-        let binding = reference.resolved.as_ref()?;
-        let write = reference.access == ReferenceAccess::Write;
+    /// What `access` is here: none for a write that the lowering already lowered, or for a use in a
+    /// closure that writes or that is of the closure's own name; else a use in a closure captures.
+    fn seen(&self, mut access: VariableAccess, closures: &[Span]) -> Option<VariableAccess> {
+        let write = access.kind == AccessKind::Write;
         let around: Vec<&Span> = closures
             .iter()
-            .filter(|c| contains(**c, reference.span))
+            .filter(|c| contains(**c, access.span))
             .collect();
         let captured = !around.is_empty();
-        if write && self.lowered.borrow().iter().any(|s| contains(*s, reference.span)) {
+        if write && self.lowered.borrow().iter().any(|s| contains(*s, access.span)) {
             return None;
         }
-        if captured && (write || around.iter().any(|c| contains(**c, binding.declaration))) {
+        if captured && (write || around.iter().any(|c| contains(**c, access.declaration))) {
             return None;
         }
-        let kind = if captured {
-            AccessKind::Capture
-        } else if write {
-            AccessKind::Write
-        } else {
-            AccessKind::Read
-        };
-        let start = reference.span.start_offset();
-        let key = if write {
-            self.write_ends
-                .get(&start)
-                .copied()
-                .unwrap_or(reference.span.end_offset())
-        } else {
-            start
-        };
-        let access = VariableAccess {
-            name: reference.name.clone().into(),
-            kind,
-            span: reference.span,
-            declaration: binding.declaration,
-        };
-        Some((key, access))
-    }
-
-    fn is_local(&self, reference: &NameReference) -> bool {
-        let Some(binding) = reference.resolved.as_ref() else {
-            return false;
-        };
-        reference.access != ReferenceAccess::Delete
-            && matches!(
-                binding.kind,
-                BindingKind::Variable | BindingKind::Constant | BindingKind::Parameter
-            )
-            && contains(self.body, binding.declaration)
-            && !self.nested.iter().any(|inner| contains(*inner, reference.span))
+        if captured {
+            access.kind = AccessKind::Capture;
+        }
+        Some(access)
     }
 }
 
 /// The parameters declared inside `parameters`, as the accesses of the entry block. A `self`
 /// receiver is none: a call passes it no argument, and the graph's arity does not count it.
 pub(super) fn parameters(scopes: &UnitScopes, parameters: Span) -> Vec<VariableAccess> {
-    scopes
-        .bindings()
-        .into_iter()
-        .filter(|b| b.kind == BindingKind::Parameter && b.name != "self" && contains(parameters, b.declaration))
-        .map(|b| VariableAccess {
-            name: b.name.clone().into(),
-            kind: AccessKind::Parameter,
-            span: b.declaration,
-            declaration: b.declaration,
-        })
-        .collect()
+    let mut found = ScopedAccesses::parameters(scopes, &parameters);
+    found.retain(|access| access.name.as_str() != "self");
+    found
 }
 
 fn closure_spans(node: &SyntaxNode, out: &mut Vec<Span>) {

@@ -1,8 +1,13 @@
 //! The accesses of the locals and parameters of one body, from the file's scope analysis, shared
 //! by the languages whose bodies lower to a control-flow graph. A write is ordered at the end of
 //! its assignment or binding, so `x = f(x)` reads `x` before it writes it.
+//!
+//! A language gives the scopes of the file, the span of the body, the spans of the bodies nested
+//! in it and where each write takes effect. One that has accesses of its own, or reads some of
+//! these otherwise, starts from [`ScopedAccesses::ordered`].
 
 use std::collections::HashMap;
+use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, Span, SyntaxNode, VariableAccess, VariableAccesses,
 };
@@ -13,25 +18,26 @@ pub struct ScopedAccesses {
     references: Vec<(usize, NameReference)>,
     body: Span,
     nested: Vec<Span>,
-    write_ends: HashMap<usize, usize>,
+    write_ends: Rc<HashMap<usize, usize>>,
 }
 
 impl ScopedAccesses {
     /// The accesses inside `body` but not inside one of `nested`; `write_ends` maps the start of a
-    /// written name to the offset where its write takes effect.
+    /// written name to the offset where its write takes effect. A language that builds these for
+    /// every body of a file shares one map in an `Rc`.
     #[must_use]
     pub fn new(
         scopes: &UnitScopes,
         body: Span,
         nested: Vec<Span>,
-        write_ends: HashMap<usize, usize>,
+        write_ends: impl Into<Rc<HashMap<usize, usize>>>,
     ) -> Self {
         Self {
             // only those of this body's own names: every body of a file builds one of these
             references: by_start(scopes, &body),
             body,
             nested,
-            write_ends,
+            write_ends: write_ends.into(),
         }
     }
 
@@ -49,6 +55,35 @@ impl ScopedAccesses {
                 declaration: b.declaration,
             })
             .collect()
+    }
+
+    /// The references inside `span` to the locals and parameters of the body, outside the nested
+    /// bodies, in source order. A deletion is none.
+    pub fn locals<'a>(&'a self, span: &'a Span) -> impl Iterator<Item = &'a NameReference> {
+        self.places(span).map(|(_, reference)| reference)
+    }
+
+    /// The accesses that [`VariableAccesses::of`] gives for a node over `span`, each with the offset
+    /// where it takes effect, by which they are in order. A language adds accesses of its own at
+    /// their offsets and sorts again by them, or changes what one of these is.
+    #[must_use]
+    pub fn ordered(&self, span: &Span) -> Vec<(usize, VariableAccess)> {
+        let mut found: Vec<((usize, usize), VariableAccess)> = self
+            .places(span)
+            .filter_map(|(at, r)| self.ordered_access(r).map(|(key, access)| ((key, at), access)))
+            .collect();
+        found.sort_by_key(|(key, _)| *key);
+        found.into_iter().map(|((key, _), access)| (key, access)).collect()
+    }
+
+    fn places<'a>(&'a self, span: &'a Span) -> impl Iterator<Item = (usize, &'a NameReference)> {
+        // asked for many nodes of a body: only the references that start within the node are read
+        let first = self.references.partition_point(|(_, r)| r.span.start_offset() < span.start_offset());
+        self.references[first..]
+            .iter()
+            .take_while(|(_, r)| r.span.start_offset() <= span.end_offset())
+            .filter(|(_, r)| covers(span, &r.span) && self.is_local(r))
+            .map(|(at, r)| (*at, r))
     }
 
     fn is_local(&self, reference: &NameReference) -> bool {
@@ -97,16 +132,7 @@ impl ScopedAccesses {
 
 impl VariableAccesses for ScopedAccesses {
     fn of(&self, node: &SyntaxNode) -> Vec<VariableAccess> {
-        // asked for many nodes of a body: only the references that start within the node are read
-        let first = self.references.partition_point(|(_, r)| r.span.start_offset() < node.span.start_offset());
-        let mut found: Vec<((usize, usize), VariableAccess)> = self.references[first..]
-            .iter()
-            .take_while(|(_, r)| r.span.start_offset() <= node.span.end_offset())
-            .filter(|(_, r)| covers(&node.span, &r.span) && self.is_local(r))
-            .filter_map(|(at, r)| self.ordered_access(r).map(|(key, access)| ((key, *at), access)))
-            .collect();
-        found.sort_by_key(|(key, _)| *key);
-        found.into_iter().map(|ordered| ordered.1).collect()
+        self.ordered(&node.span).into_iter().map(|(_, access)| access).collect()
     }
 }
 
@@ -207,6 +233,27 @@ mod tests {
             found(0, 100),
             ["x:Read@20", "x:Read@35", "x:Write@30", "q:Read@80"]
         );
+    }
+
+    #[test]
+    fn each_ordered_access_carries_the_offset_where_it_takes_effect() {
+        let offsets: Vec<usize> = accesses().ordered(&span(0, 100)).iter().map(|(at, _)| *at).collect();
+        assert_eq!(offsets, [20, 35, 40, 80]);
+    }
+
+    #[test]
+    fn the_locals_inside_a_span_are_the_references_to_them_in_source_order() {
+        let accesses = accesses();
+        let starts: Vec<usize> = accesses.locals(&span(0, 50)).map(|r| r.span.start_offset()).collect();
+        assert_eq!(starts, [20, 30, 35]);
+    }
+
+    #[test]
+    fn bodies_of_one_file_can_share_where_writes_take_effect() {
+        let write_ends = Rc::new(HashMap::from([(30, 32)]));
+        let shared = ScopedAccesses::new(&function_scopes(), span(10, 100), Vec::new(), Rc::clone(&write_ends));
+        let offsets: Vec<usize> = shared.ordered(&span(25, 40)).iter().map(|(at, _)| *at).collect();
+        assert_eq!(offsets, [32, 35]);
     }
 
     #[test]

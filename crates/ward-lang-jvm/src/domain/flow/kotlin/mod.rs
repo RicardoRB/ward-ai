@@ -26,6 +26,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 use ward_analysis_api::domain::ir::{
     AccessKind, AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
     VariableAccess,
@@ -191,7 +192,7 @@ impl Collector<'_> {
             .into_iter()
             .collect();
         if let Some(parameters) = body.parameters {
-            entry.extend(accesses::parameters(&self.scopes, parameters.span));
+            entry.extend(ScopedAccesses::parameters(&self.scopes, &parameters.span));
         }
         let sites = Sites::new(Rc::clone(&self.types), Rc::clone(&view), Rc::clone(&self.file_types));
         let lowering = Lowering::new(

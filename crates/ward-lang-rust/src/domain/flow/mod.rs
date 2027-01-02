@@ -31,6 +31,7 @@ use ward_analysis_api::domain::ir::{
 };
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -201,10 +202,8 @@ impl Collector<'_> {
     ) {
         let lowered: Lowered = Lowered::default();
         let accesses = RustAccesses {
+            locals: ScopedAccesses::new(self.scopes, span, nested(body), Rc::clone(&self.write_ends)),
             references: Rc::clone(&self.references),
-            body: span,
-            nested: nested(body),
-            write_ends: Rc::clone(&self.write_ends),
             lowered: Rc::clone(&lowered),
         };
         let variables = Rc::new(Variables::of(params, body));
