@@ -133,6 +133,12 @@ jobs:
           fetch-depth: 0
       - name: Tests of the mutation script
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      # Every later step and job runs these copies: the nightly run checks out a release branch, whose own
+      # scripts may be older than this workflow.
+      - name: Scripts of this workflow
+        run: |
+          mkdir -p "$RUNNER_TEMP/plan/scripts"
+          cp .github/scripts/mutants.py .github/scripts/merge-mutants.sh "$RUNNER_TEMP/plan/scripts/"
       # The nightly run starts where the last complete one ended: it left that commit in an artifact.
       - name: Where the last nightly run ended
         if: github.event_name == 'schedule'
@@ -157,8 +163,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: |
-          cp .github/scripts/mutants.py "$RUNNER_TEMP/mutants.py"
-          python3 "$RUNNER_TEMP/mutants.py" scope --event "$EVENT" --base-ref "$BASE_REF" --before "$BEFORE" \
+          python3 "$RUNNER_TEMP/plan/scripts/mutants.py" scope --event "$EVENT" --base-ref "$BASE_REF" --before "$BEFORE" \
             --point "$RUNNER_TEMP/point.json" --out "$RUNNER_TEMP/plan" --base v0.14.0
           # The nightly run mutates the release branch, not the branch the schedule checked out.
           if [ "$EVENT" = schedule ]; then
@@ -178,10 +183,8 @@ jobs:
       - name: Sample and shards
         id: plan
         run: |
-          mkdir -p "$RUNNER_TEMP/plan"
           test "$GITHUB_EVENT_NAME" != workflow_dispatch || echo '{"event":"workflow_dispatch"}' > "$RUNNER_TEMP/plan/scope.json"
-          script="$RUNNER_TEMP/mutants.py"; test -f "$script" || script=.github/scripts/mutants.py
-          python3 "$script" plan --dir "$RUNNER_TEMP/plan" --list "$RUNNER_TEMP/list.json"
+          python3 "$RUNNER_TEMP/plan/scripts/mutants.py" plan --dir "$RUNNER_TEMP/plan" --list "$RUNNER_TEMP/list.json"
       - uses: actions/upload-artifact@v6
         with:
           name: mutants-plan
@@ -244,7 +247,7 @@ jobs:
             *) exit $code ;;
           esac
           # Only what the gate and the summary read: each mutant's name, package, result and seconds.
-          python3 .github/scripts/mutants.py collect --outcomes mutants.out/outcomes.json --out counts/outcomes.json
+          python3 "$RUNNER_TEMP/plan/scripts/mutants.py" collect --outcomes mutants.out/outcomes.json --out counts/outcomes.json
       - uses: actions/upload-artifact@v6
         with:
           name: mutants-shard-${{ matrix.shard }}
@@ -281,7 +284,7 @@ jobs:
       - name: How many mutants ran
         id: report
         run: >
-          python3 .github/scripts/mutants.py report --dir "$RUNNER_TEMP/plan" --results "$RUNNER_TEMP/results"
+          python3 "$RUNNER_TEMP/plan/scripts/mutants.py" report --dir "$RUNNER_TEMP/plan" --results "$RUNNER_TEMP/results"
           --weighted "$RUNNER_TEMP/weighted/outcomes.json" --summary "$GITHUB_STEP_SUMMARY"
       # The cargo-mutants gate of ward.toml scores the outcomes: the total against `minimum` and each package
       # against its own `minimums`, with mutants-equivalent.txt applied. Only its command changes here, from
@@ -293,12 +296,12 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           export MUTANTS_OUTCOMES="$RUNNER_TEMP/weighted/outcomes.json"
-          sed -i 's|^command = \["cargo", "mutants", "--workspace"\]|command = ["sh", ".github/scripts/merge-mutants.sh"]|' ward.toml
+          sed -i 's|^command = \["cargo", "mutants", "--workspace"\]|command = ["sh", "'"$RUNNER_TEMP"'/plan/scripts/merge-mutants.sh"]|' ward.toml
           grep -q 'merge-mutants.sh' ward.toml
           set -o pipefail
           code=0
           cargo run --locked -q -p ward-cli -- check --gate cargo-mutants 2>&1 | tee "$RUNNER_TEMP/gate.txt" || code=$?
-          python3 .github/scripts/mutants.py note --gate-output "$RUNNER_TEMP/gate.txt" --summary "$GITHUB_STEP_SUMMARY"
+          python3 "$RUNNER_TEMP/plan/scripts/mutants.py" note --gate-output "$RUNNER_TEMP/gate.txt" --summary "$GITHUB_STEP_SUMMARY"
           exit $code
       # Where the next nightly run starts. A run with a lost shard leaves the point where it was; a score under
       # a minimum moves it, because that score has been reported.
