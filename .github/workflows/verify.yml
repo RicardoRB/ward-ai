@@ -5,9 +5,6 @@ name: Verify
 # main and pull requests into main the agent-harness suites run against it too. The compile check, the tests,
 # coverage and mutation testing on every OS live in rust.yml.
 on:
-  # TEMPORARY (#1427): runs the Linux binary job once from this branch; removed in the next commit.
-  push:
-    branches: [w142-1427-fixture-certainty]
   workflow_call:
     inputs:
       native-runners:
@@ -55,7 +52,6 @@ jobs:
 
   quality:
     name: Ward ci profile
-    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -155,7 +151,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.native-runners || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.native-runners) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -189,13 +185,13 @@ jobs:
       # and Kotlin type facts read the JDK of JAVA_HOME; the Rust ones the `rust-src` component
       # that rust-toolchain.toml names.
       - uses: actions/setup-java@v5
-        if: (github.event_name == 'pull_request' || github.event_name == 'push') && runner.os == 'Linux'
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
         with:
           distribution: temurin
           java-version: '25.0.5'
 
       - name: Compare the binary with the rule fixtures
-        if: (github.event_name == 'pull_request' || github.event_name == 'push') && runner.os == 'Linux'
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
         run: |
           set -euo pipefail
           cargo build --release --locked -p ward-parity
