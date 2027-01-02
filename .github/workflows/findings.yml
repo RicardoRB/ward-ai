@@ -3,6 +3,8 @@ name: Findings
 # #1422: which findings does the change move? The `ward` of the target branch and that of the change run
 # every bundled rule over the same testdata/ and crates/, one job per language the changed paths can
 # affect (crates/ward-parity/findings.sh). The whole workflow has to end within ten minutes.
+# With every language it took 7 min 27 s with the dependencies cached and neither binary (2027-01-02);
+# jobs that wait for a runner add to that.
 on:
   pull_request:
   workflow_dispatch:
