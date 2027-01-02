@@ -1,0 +1,149 @@
+# Logic that the language crates repeat (#1402)
+
+The modules `sites`, `lowering` (with `loops`, `control` and `body`), `accesses`, `refs` and
+`flag_parameter` (with its callers and facts) of the six language crates, and the modules found with
+the same role (`syntax`, `trees`, `builtins`, codecs), compared by their bodies.
+
+- **same logic**: the same steps on the same types; what differs can come in as data.
+- **same shape, different data**: the same outline, but the steps follow the node kinds, child
+  positions or names of one grammar, so a shared form would be an outline around hooks that hold
+  almost all of the code.
+- **different**: the same name or role, other work.
+
+Crate names are short: `jvm` is Java and Kotlin, `node` is TypeScript and JavaScript.
+
+## Functions in three or more crates
+
+### sites
+
+| Function | Answer | Crates | Reason |
+|---|---|---|---|
+| `of` (the sites of a node) | same shape, different data | csharp, jvm, node, python, rust, swift | Collects by a walk of its own; five lines around `walk`. |
+| `walk` | same shape, different data | csharp, jvm, node, python, rust, swift | Each stops at the bodies and kinds of its grammar. |
+| `call` | same shape, different data | csharp, jvm, node, python | Callee, receiver and arguments are read from other children in each grammar. |
+| `Chain::member`, `Chain::span`, `Chain` after a call | same logic | csharp, python, swift | Grows the path, qualifier, name and span of a member chain. The suffix text and the span join differ as data. |
+| `new` (the constructor of the walker) | different | csharp, jvm, python, swift | Stores what that language knows of the file. |
+| `site` (a `FlowSite` with its defaults) | same logic | csharp, jvm, swift | Fills a struct of `ward-analysis-api`. |
+| receiver type of a call | same shape, different data | csharp, jvm, node, python, rust, swift | Each asks its own type facts. |
+| literal sites, assignment to a member | same shape, different data | all six | Other literal kinds and assignment forms. |
+
+### lowering
+
+| Function | Answer | Crates | Reason |
+|---|---|---|---|
+| `new`, `lower` | same shape, different data | csharp, jvm, node, python, rust, swift | Builds a `ControlFlowBuilder` around the language's accesses and sites, records the entry, lowers the statements. |
+| `statement` | same shape, different data | csharp, jvm, node, python, rust, swift | A `match` on node kinds. |
+| `if_statement`, `while_statement`, `do_statement`, `for_statement`, for each, switch, try | same shape, different data | csharp, jvm, node, python, swift | Condition, body and clauses are found by other kinds and positions. The blocks and edges they share are already in the engine (`domain::flow::branches`) and the API (`ControlFlowBuilder`). |
+| `jump` | same shape, different data | csharp, jvm, node, python | Already calls the builder's jump frames; what is left is reading the keyword and label. |
+| `loop_body` | same logic | csharp, jvm, node, rust | The work is `branches::loop_body`, which jvm and node call through an identical 15-line adapter. csharp and rust have other bodies under the same name. |
+| `compound` (a compound assignment) | different | jvm, node, python | Other operands and order. |
+
+### accesses
+
+| Function | Answer | Crates | Reason |
+|---|---|---|---|
+| `of`, `keyed`, `is_local` | same logic | csharp and swift (engine `ScopedAccesses`), jvm (Kotlin), rust | Local references inside a node, ordered by where they take effect. Kotlin and Rust each had a copy of the engine's code. **Moved.** |
+| `parameters` | same logic | csharp, swift, jvm (Kotlin), rust | Parameter bindings declared in a span; Rust leaves out `self`. **Moved.** |
+| `of` over a scope stack or a declaration table | different | jvm (Java), node, python | These languages resolve names themselves, without `UnitScopes`. |
+| `declare`, `new` | same shape, different data | jvm, node, python | Java and Node keep a scope stack (two crates), Python one table. |
+| `clean` (a write then a read of one declaration) | same logic | jvm, node, python | A few lines that build two `VariableAccess` values after each language's own lookup. |
+| `write_ends` | same shape, different data | csharp, jvm (Kotlin), rust, swift | Node kinds of one grammar. |
+
+### refs
+
+No function name is in three crates. `types/refs` (jvm, node, swift) turns each language's types
+into `TypeRef`; `api/refs` (csharp, rust) reads API references from tokens or text; openapi's
+`rule/refs` is another thing. Answer: **different**. The nearest pair, `variables` and
+`type_parameters` of csharp and rust, is two crates and reads other node kinds.
+
+### flag_parameter
+
+| Function | Answer | Crates | Reason |
+|---|---|---|---|
+| candidate functions (visibility, boolean type, decorators, arity) | same shape, different data | csharp, node, python, rust, swift | Each condition is a fact of one language. |
+| `only_tested` (`is_only_tested`, `only_selects_branch`): the parameter has uses and all are tests | same logic | node, python, rust, swift | One line over the uses. What makes a use a test is found by each grammar. |
+| `visit`, `of` (find the uses and the calls) | same shape, different data | csharp, node, python, rust, swift | Tree walks over other kinds. |
+| a call passes a literal to the parameter | different | csharp, node, python, swift | Positions, keywords, labels and `params` follow other rules. |
+| join over files | same shape, different data | csharp, node, swift | Reports when the declaring file or another one passes the literal; the facts and the way a call names its function differ. |
+
+### Other modules with the same role
+
+| Function | Answer | Crates | Reason |
+|---|---|---|---|
+| `builtins`: `of` (the names of a list file) | same logic | csharp, jvm, node, python, rust, swift | Trim, drop blank lines and `#` comments, collect. node also joins environments. |
+| `child`, `children` | same logic | csharp, jvm, node, rust, swift | One iterator call over `SyntaxNode`. python returns a list. |
+| `find` (first node of a kind at or below) | same logic | jvm, rust, swift | Four lines. |
+| `text` (leaves joined) | same shape, different data | csharp, jvm, node, rust, swift | Comments are left out by some and kept by others, and a comment has a language's kind. |
+| `leaves`, `tokens` | same shape, different data | csharp, jvm, node, python, rust, swift | The same difference for comments. |
+| `parts` (children without comments and errors) | same logic | jvm, node | Two crates only (Java and Kotlin count as one). |
+| `between` / `join` (a span from two spans) | same logic | csharp, python, swift | Eight lines over `Span`. |
+| `contains` / `covers` (a span inside another) | same logic | csharp, jvm, rust, and the engine | One line over `Span`. |
+| `may_throw` | same shape, different data | jvm, node, python, swift | Other call, creation and lambda kinds. |
+| codecs of stored facts | different | csharp, jvm, node, swift | Four formats. One form would change stored entries and their `FORMAT`. |
+
+## What was moved
+
+One case: the accesses of the locals of a body (`of` and `parameters`). The engine's
+`ScopedAccesses` already held this logic for C# and Swift, and Kotlin and Rust each had a copy of
+it. It now has two more methods, `ordered` (the accesses with the offset where each takes effect)
+and `locals` (the references to the body's locals inside a span), and takes the map of write ends
+as an `Rc`, so the bodies of a file share one. No branch on the language.
+
+- Kotlin keeps what is its own: it adds the implicit reads of an extension receiver at their
+  offsets, drops what its view hides, and finds the write-then-read of a guarded name.
+- Rust keeps what is its own: the binding nodes of its lowering, and `seen`, which leaves out what
+  the lowering already lowered and turns a use in a closure into a capture. It drops `self` from
+  the parameters.
+
+| Lines of production code | added | removed |
+|---|---|---|
+| `ward-analysis-engine` | 40 | 14 |
+| `ward-lang-jvm` | 11 | 70 |
+| `ward-lang-rust` | 26 | 73 |
+| total | 77 | 157 |
+
+The engine also gains 21 lines of unit tests.
+
+How each side reads: the two language files now hold only what differs from the shared rule, and
+the rule for what is a local, and where a write counts, is written once. Each of them takes one
+more step to read, since the ordering is in the engine.
+
+No further case was moved: what is left is either small or the same shape only (below).
+
+Findings: `crates/ward-parity/findings.sh --base origin/0.14.2 java kotlin rust` says every
+finding is the same (1597 rules run for Java, 368 for Kotlin, 892 for Rust).
+
+## Decided against
+
+| Case | Reason |
+|---|---|
+| `only_tested` of flag_parameter | The shared part is `!uses.is_empty() && uses.all(..)`. A function for it says less than the line. |
+| `Chain` of sites | The three differ in what ends a chain: csharp keeps a receiver and a `member` flag, python keeps the receiver but leaves the end of the span, swift has neither. A shared type needs each as an option, for about 15 lines saved in each crate, in code that decides which taint entries match. |
+| `loop_body` adapter of jvm and node | Two crates (three need the same logic), and it is only the forwarding of the engine's trait. |
+| `clean` | Each copy is the lookup, which differs, and two struct literals. A helper would save about six lines in each of three crates. |
+| `builtins::of` | Identical, but five lines. The engine has no feature for a language's builtin names (`BuiltinNames` is a port of the API), so sharing adds a module for less code than it removes in all. |
+| `child`, `children`, `find`, `between`, `contains`, `site` | Methods of `SyntaxNode`, `Span` or `FlowSite`, which are types of `ward-analysis-api`, not of the engine. Worth an issue of their own for that crate, not a part of this move. |
+| `text`, `leaves`, `tokens`, `may_throw` | What is left out is a fact of each grammar; one function would take it as a parameter at every call and read worse than eight local lines. |
+| lowering of statements, sites walks, flag_parameter detection | Same shape, different data: the hooks would be the code. |
+| codecs | Different formats; a change raises `FORMAT` and drops every cache. |
+
+The cases worth an issue of their own are the `SyntaxNode`, `Span` and `FlowSite` methods in
+`ward-analysis-api`.
+
+## Cost
+
+`ward check` with the `strict` preset on a copy of one corpus project for each language whose
+code changed, the binary of 0.14.2 (79df1d34f) and this one, both built with the same profile
+(release without LTO), runs interleaved on 4 cores with nothing else running. Cold is an empty
+cache; warm follows one added line in the largest source file. Wall-clock medians in seconds, with
+the range, and median user CPU. Java has no changed code.
+
+| Project | Run | Runs | 0.14.2 | this change |
+|---|---|---|---|---|
+| okio 3.18.2 (Kotlin, 344 files) | cold | 5 | 10.60 (9.93-11.19), 29.9 | 10.38 (9.95-10.54), 29.7 |
+| okio 3.18.2 | warm | 5 | 3.74 (3.29-3.80), 5.6 | 3.34 (3.26-3.50), 5.0 |
+| tokio 1.54.1 (Rust, 811 files) | cold | 10 | 14.33 (13.61-14.51), 44.3 | 14.21 (13.59-15.07), 44.0 |
+| tokio 1.54.1 | warm | 10 | 2.35 (2.25-2.92), 2.7 | 2.35 (2.33-2.66), 2.7 |
+
+A first round of five runs of tokio gave 18.28 against 18.90 cold and 3.42 against 3.37 warm, with
+overlapping ranges; the ten runs above repeat it.
