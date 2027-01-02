@@ -40,21 +40,22 @@ MINIMUM_PER_PACKAGE = 10
 
 # Per package: (seconds of one shard for each mutant, seconds of the baseline build and test of the package).
 # A shard runs 2 mutants at a time, so a mutant costs half of its build and test.
-# Source: the shard logs of the 0.14.0 and 0.14.1 runs of rust.yml on ubuntu-24.04 (runs 51939505733 and
-# 53205530358), "Unmutated baseline" and the build and test times of the mutants that survived, with full debug
-# information. Without it builds are shorter, so these err on the slow side.
+# Source: run 53229015962 of rust.yml (2027-01-02, ubuntu-24.04, without debug information, 161 mutants of the
+# change from 0.14.0 to 0.14.1): "Seconds per mutant" of its summary halved, and the "Unmutated baseline" lines
+# of its shard logs. Rounded up, ward-lang-rust the most: its shards ranged from 380 to 720 seconds a mutant.
+# The summary of every run shows the seconds per mutant again; raise a figure that they pass.
 COSTS = {
-    "ward-analysis-api": (8, 60),
-    "ward-analysis-engine": (75, 250),
-    "ward-cli": (600, 1500),
-    "ward-frontend": (70, 320),
-    "ward-lang-csharp": (66, 340),
-    "ward-lang-jvm": (80, 260),
-    "ward-lang-node": (40, 180),
-    "ward-lang-python": (14, 150),
-    "ward-lang-rust": (950, 1400),
-    "ward-lang-swift": (40, 250),
-    "ward-native-gates": (40, 200),
+    "ward-analysis-api": (5, 60),
+    "ward-analysis-engine": (50, 250),
+    "ward-cli": (200, 1500),
+    "ward-frontend": (70, 200),
+    "ward-lang-csharp": (30, 150),
+    "ward-lang-jvm": (35, 150),
+    "ward-lang-node": (20, 100),
+    "ward-lang-python": (20, 100),
+    "ward-lang-rust": (600, 1100),
+    "ward-lang-swift": (15, 120),
+    "ward-native-gates": (10, 100),
 }
 # A package with no measurement, such as a new one.
 DEFAULT_COST = (120, 600)
