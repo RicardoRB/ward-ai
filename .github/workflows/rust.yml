@@ -159,7 +159,7 @@ jobs:
         id: scope
         if: github.event_name != 'workflow_dispatch'
         env:
-          EVENT: schedule # TEMPORARY
+          EVENT: schedule # TEMPORARY, second run
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: |
