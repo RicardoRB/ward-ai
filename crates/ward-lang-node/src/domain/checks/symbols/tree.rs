@@ -77,7 +77,7 @@ fn dotted_text(text: String) -> Option<String> {
 
 /// The function an argument expression is, when it is an arrow function or a function expression.
 pub fn function_of(argument: &SyntaxNode) -> Option<&SyntaxNode> {
-    argument.children.iter().find(|child| child.kind == "anonymousFunction")
+    argument.child("anonymousFunction")
 }
 
 /// Whether the node is a function-like construct.

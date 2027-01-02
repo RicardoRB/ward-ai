@@ -351,10 +351,7 @@ fn simple_pattern_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == IDENTIFIER {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind(IDENTIFIER)
 }
 
 fn collect_assignments(node: &SyntaxNode, excluded: &mut HashSet<Span>, assigned: &mut BTreeSet<String>) {

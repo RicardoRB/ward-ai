@@ -273,10 +273,7 @@ fn underscored(name: &str) -> bool {
 }
 
 fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == IDENTIFIER {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind(IDENTIFIER)
 }
 
 /// `root` without the error nodes the parser inserts where the source is broken.

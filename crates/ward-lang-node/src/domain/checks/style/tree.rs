@@ -36,10 +36,7 @@ pub(super) fn first_leaf(node: &SyntaxNode) -> &SyntaxNode {
 
 /// The first `Identifier` token at or below `node`, in source order.
 pub(super) fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == "Identifier" {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind("Identifier")
 }
 
 /// The children of `node` that are not comments, in source order.

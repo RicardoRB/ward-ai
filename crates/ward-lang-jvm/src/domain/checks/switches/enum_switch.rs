@@ -65,7 +65,7 @@ impl EnumSwitch<'_> {
 }
 
 fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    node.children.iter().find(|c| c.kind == IDENTIFIER)
+    node.child(IDENTIFIER)
 }
 
 fn declared_constants(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {

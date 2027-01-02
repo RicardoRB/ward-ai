@@ -51,7 +51,7 @@ fn fails(statement: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
 }
 
 pub(in crate::domain::checks) fn holds(span: &Span, node: &SyntaxNode) -> bool {
-    span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= span.end_offset()
+    span.covers(node.span)
 }
 
 /// A null, or a nullable name, assigned to a primitive local or returned as a primitive.

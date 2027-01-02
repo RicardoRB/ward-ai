@@ -38,8 +38,7 @@ fn private_members(nested: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn inside(nested: &SyntaxNode, span: &Span) -> bool {
-    span.start_offset() >= nested.span.start_offset()
-        && span.end_offset() <= nested.span.end_offset()
+    nested.span.covers(*span)
 }
 
 fn first_identifier(node: &SyntaxNode) -> String {

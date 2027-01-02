@@ -68,7 +68,7 @@ fn declared_as<'a>(visit: &Visit<'a>, name: &str) -> Option<String> {
 
 /// The body of a loop statement.
 fn body(around: &SyntaxNode) -> Option<&SyntaxNode> {
-    around.children.iter().find(|child| child.kind == "statement")
+    around.child("statement")
 }
 
 fn within(node: &SyntaxNode, outer: &SyntaxNode) -> bool {

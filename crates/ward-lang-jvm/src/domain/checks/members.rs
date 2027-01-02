@@ -26,7 +26,7 @@ pub fn members(class_body: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The body of a class declaration.
 #[must_use]
 pub fn body(class: &SyntaxNode) -> Option<&SyntaxNode> {
-    class.children.iter().find(|child| child.kind == CLASS_BODY)
+    class.child(CLASS_BODY)
 }
 
 /// The declaration a member wraps.

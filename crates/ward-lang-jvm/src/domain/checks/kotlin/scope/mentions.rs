@@ -92,5 +92,5 @@ fn persisted(root: &SyntaxNode, class: &SyntaxNode, declaration: Span) -> bool {
 }
 
 fn holds(node: &SyntaxNode, at: Span) -> bool {
-    node.span.start_offset() <= at.start_offset() && at.end_offset() <= node.span.end_offset()
+    node.span.covers(at)
 }

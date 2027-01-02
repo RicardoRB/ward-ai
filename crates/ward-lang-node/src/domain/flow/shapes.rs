@@ -166,7 +166,5 @@ pub(super) fn template_text(template: &SyntaxNode) -> String {
 }
 
 fn substitution_of(atom: &SyntaxNode) -> Option<&SyntaxNode> {
-    atom.children
-        .iter()
-        .find(|child| child.kind == "singleExpression")
+    atom.child("singleExpression")
 }

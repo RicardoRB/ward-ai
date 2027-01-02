@@ -119,10 +119,7 @@ fn collect_leaves(node: &SyntaxNode, out: &mut Vec<String>) {
 
 /// The first `Identifier` token under the node, depth first.
 pub fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == IDENTIFIER {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind(IDENTIFIER)
 }
 
 /// The first `Identifier` leaf under the node, depth first.

@@ -38,7 +38,7 @@ pub(super) fn body(block: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 pub(super) fn block_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    node.children.iter().find(|c| c.kind == "block")
+    node.child("block")
 }
 
 pub(super) fn has_token(node: &SyntaxNode, word: &str) -> bool {
