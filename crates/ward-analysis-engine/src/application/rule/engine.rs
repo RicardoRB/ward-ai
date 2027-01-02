@@ -12,6 +12,8 @@ use super::symbols::outside_unchanged;
 use super::stages::StageInputs;
 use super::unit_run::Running;
 #[cfg(any(test, feature = "verify-shared"))]
+use super::related_reads::ReadWatch;
+#[cfg(any(test, feature = "verify-shared"))]
 use crate::domain::flow::taint::ProjectCalls;
 use crate::domain::flow::taint::{ProjectShared, RoundStore};
 #[cfg(any(test, feature = "verify-shared"))]
@@ -35,6 +37,9 @@ pub struct RuleEngine {
     limit: Arc<WorkLimit>,
     file_work: Arc<dyn FileWork>,
     dependencies: Arc<[DependencySupport]>,
+    /// Verify mode: told each read of a related file.
+    #[cfg(any(test, feature = "verify-shared"))]
+    watch: Option<Arc<ReadWatch>>,
 }
 
 // Configuring the engine.
@@ -53,6 +58,8 @@ impl RuleEngine {
             limit,
             file_work: Arc::new(UntimedFileWork),
             dependencies: Arc::from(Vec::new()),
+            #[cfg(any(test, feature = "verify-shared"))]
+            watch: None,
         }
     }
 
@@ -75,6 +82,15 @@ impl RuleEngine {
     #[must_use]
     pub fn with_dependencies(mut self, dependencies: Vec<DependencySupport>) -> Self {
         self.dependencies = Arc::from(dependencies);
+        self
+    }
+
+    /// Verify mode: the same engine, telling `watch` each read that a check makes of a related
+    /// file.
+    #[cfg(any(test, feature = "verify-shared"))]
+    #[must_use]
+    pub fn watching_related_reads(mut self, watch: Arc<ReadWatch>) -> Self {
+        self.watch = Some(watch);
         self
     }
 
@@ -124,7 +140,7 @@ impl RuleEngine {
         let related = self.related(units, frontends, rules, None, None);
         self.prepare_project(&prepared, &related, None);
         self.file_work.begin(units.len());
-        let running = Running { support: &support, prepared: &prepared, file_work: self.file_work.as_ref(), related: &related };
+        let running = Running { support: &support, prepared: &prepared, file_work: self.file_work.as_ref(), related: &related, #[cfg(any(test, feature = "verify-shared"))] watch: self.watch.as_deref() };
         let runs = phase(self.file_work.as_ref(), "rules", || {
             self.limit.map(units, |unit| {
                 let started = Instant::now();
@@ -281,7 +297,7 @@ impl RuleEngine {
         let missed = |unit: &SourceUnit| !cache::holds(cache, &keys[unit.path()], || related.trees_digest(unit.path()));
         phase(self.file_work.as_ref(), "prefetch facts", || prefetch_facts(&missed, run.support, run.rules, run.targets));
         self.file_work.begin(run.targets.len());
-        let running = Running { support: run.support, prepared: run.prepared, file_work: self.file_work.as_ref(), related: &related };
+        let running = Running { support: run.support, prepared: run.prepared, file_work: self.file_work.as_ref(), related: &related, #[cfg(any(test, feature = "verify-shared"))] watch: self.watch.as_deref() };
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.unit_outcomes(running, cache, run.targets, &keys));
         let (outcomes, stored): (Vec<_>, Vec<String>) = outcomes.into_iter().unzip();
         let keys = run.targets.iter().map(|unit| unit.path()).zip(stored).collect();

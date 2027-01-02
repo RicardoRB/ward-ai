@@ -282,6 +282,14 @@ mod tests {
         node
     }
 
+    /// Names every part of a node, so that a new one does not compile until it is looked at: the
+    /// digest must hold it, or verify mode must move it as it moves the place.
+    #[test]
+    fn every_part_of_a_node_is_hashed_or_is_its_place() {
+        let SyntaxNode { kind, span, fields, children } = node("program", 2, Vec::new());
+        assert_eq!((kind.as_str(), span.start_offset(), fields.iter().count(), children.len()), ("program", 2, 0, 0));
+    }
+
     #[test]
     fn the_tree_digest_leaves_out_comments_and_places_and_holds_the_shape() {
         let base = tree_digest(&node("program", 0, vec![node("statement", 0, vec![node("name", 0, vec![])]), node("statement", 1, vec![])]));

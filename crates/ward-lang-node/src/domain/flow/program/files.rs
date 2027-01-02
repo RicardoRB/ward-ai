@@ -4,14 +4,13 @@
 //! a file the analysis never reaches costs nothing.
 
 use super::super::names::{directory_of, module_of, resolve};
-use crate::domain::scopes::NodeScopes;
+use crate::domain::scopes::{NodeScopes, declared_names};
 use crate::domain::syntax::text;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::ScopeAnalysis;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, UnitScopes};
 use ward_analysis_engine::domain::check::RelatedFiles;
 
@@ -37,7 +36,8 @@ pub(super) struct Index<'a> {
 
 /// The files of one analysis.
 pub(super) struct Files<'a> {
-    units: Vec<&'a SourceUnit>,
+    unit: &'a SourceUnit,
+    paths: Vec<&'a str>,
     /// The tree of the file with the sink.
     root: &'a SyntaxNode,
     /// The other files, in the order of `units`, whose trees are read when first indexed.
@@ -49,14 +49,15 @@ pub(super) struct Files<'a> {
 impl<'a> Files<'a> {
     /// The file with the sink and the files it depends on.
     pub(super) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a RelatedFiles) -> Self {
-        let mut units = vec![unit];
+        let mut paths = vec![unit.path()];
         let mut modules = HashMap::new();
-        for other in related.units() {
-            modules.entry(module_of(other.path())).or_insert(units.len());
-            units.push(other);
+        for other in related.paths() {
+            modules.entry(module_of(other)).or_insert(paths.len());
+            paths.push(other);
         }
         Self {
-            units,
+            unit,
+            paths,
             root,
             related,
             modules,
@@ -65,15 +66,19 @@ impl<'a> Files<'a> {
     }
 
     pub(super) fn path(&self, file: FileId) -> &str {
-        self.units[file].path()
+        self.paths[file]
     }
 
     pub(super) fn index(&self, file: FileId) -> Rc<Index<'a>> {
         if let Some(known) = self.indexes.borrow().get(&file) {
             return Rc::clone(known);
         }
-        let root = if file == OWN { self.root } else { self.related.tree(file - 1) };
-        let built = Rc::new(index_of(self.units[file], root));
+        let built = Rc::new(if file == OWN {
+            index_of(self.unit.path(), self.unit.language(), declared_names(self.unit), self.root)
+        } else {
+            let at = file - 1;
+            index_of(self.paths[file], self.related.language(at), self.related.declared_names(at), self.related.tree(at))
+        });
         self.indexes.borrow_mut().insert(file, Rc::clone(&built));
         built
     }
@@ -134,9 +139,9 @@ fn address(node: &SyntaxNode) -> usize {
     std::ptr::from_ref(node).addr()
 }
 
-fn index_of<'a>(unit: &SourceUnit, root: &'a SyntaxNode) -> Index<'a> {
+fn index_of<'a>(path: &str, language: AnalysisLanguage, declared: BTreeSet<String>, root: &'a SyntaxNode) -> Index<'a> {
     let analysis = NodeScopes::new(Arc::new(|_: &BTreeSet<String>| BTreeSet::new()));
-    let scopes = analysis.analyze(unit, root);
+    let scopes = analysis.analyze_declaring(path, language, declared, root);
     let mut references = HashMap::new();
     for (position, reference) in scopes.references().iter().enumerate() {
         references.entry(reference.span.start_offset()).or_insert(position);
@@ -165,7 +170,6 @@ fn walk<'a>(node: &'a SyntaxNode, index: &mut Index<'a>) {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use ward_analysis_api::domain::ir::AnalysisLanguage;
     use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
     use ward_analysis_engine::domain::check::RelatedFile;
 

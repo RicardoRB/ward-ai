@@ -5,6 +5,9 @@
 
 use super::{Edit, Project, configuration, unchanged_run_builds_nothing};
 
+#[path = "typescript_related_reads.rs"]
+mod related_reads;
+
 /// The file that the other files of the project import, directly or through `src/index.ts`.
 const LIBRARY: &str = "export function load(): Uint8Array { return new Uint8Array(1); }\nexport function label(): string {\n  const text = 'a';\n  return text;\n}\nexport const TITLE: string = '<b>x</b>';\nexport const NAMES = { a: '<b>y</b>' };\n";
 
@@ -45,6 +48,8 @@ fn changes() -> Vec<Change> {
         library("return type", "load(): Uint8Array { return new Uint8Array(1); }", "load(): number[] { return []; }", [6, 6]),
         library("constant written as markup", "'<b>x</b>';", "location.hash;", [1, 2]),
         library("later write of an object", "{ a: '<b>y</b>' };\n", "{ a: '<b>y</b>' };\nNAMES.a = location.hash;\n", [1, 2]),
+        // The one thing read of the text of a related file: the names its comments declare.
+        library("global comment", "export function load", "/* global host */\nexport function load", [6, 6]),
         library("renamed export", "export function load", "export function fetchAll", [6, 6]),
         Change { name: "added file", edit: Edit::Write("src/extra.ts", "export const extra = 2;\n"), analysed: [1, 1] },
         Change { name: "removed file", edit: Edit::Remove("src/lib.ts"), analysed: [5, 5] },

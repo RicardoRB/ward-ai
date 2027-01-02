@@ -24,6 +24,8 @@ mod reach;
 mod read_keys;
 mod registry;
 mod related;
+#[cfg(any(test, feature = "verify-shared"))]
+mod related_reads;
 mod release;
 mod rule_file;
 mod stages;
@@ -56,3 +58,5 @@ pub use symbols::architecture::{self, CYCLES, INDEPENDENCE, LAYERS};
 pub use symbols::{is_symbols_rule, name_only_patterns};
 pub use taint_checks::{SpecSource, TaintCheckProvider, parse_spec};
 pub use type_facts_json::{FixtureTypeFacts, parse_type_facts};
+#[cfg(any(test, feature = "verify-shared"))]
+pub use related_reads::{ObservedRead, ReadWatch};
