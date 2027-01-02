@@ -10,8 +10,9 @@ use crate::infrastructure::swift::SwiftFrontend;
 #[path = "../../../ward-frontend-core/tests/support/piece_checks.rs"]
 mod piece_checks;
 
-use piece_checks::{Language, fill};
+use piece_checks::Language;
 use ward_analysis_api::domain::port::NodeCount;
+
 const LANGUAGES: [Language; 6] = [
     Language {
         name: "java",

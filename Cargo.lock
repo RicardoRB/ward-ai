@@ -2187,6 +2187,7 @@ dependencies = [
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
+ "ward-frontend-node",
  "ward-lang-android",
  "ward-lang-csharp",
  "ward-lang-jvm",
@@ -2215,14 +2216,37 @@ dependencies = [
  "log",
  "tree-sitter",
  "tree-sitter-c-sharp",
- "tree-sitter-html",
  "tree-sitter-java",
- "tree-sitter-javascript",
  "tree-sitter-python",
  "tree-sitter-rust",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend-core",
+]
+
+[[package]]
+name = "ward-frontend-core"
+version = "0.14.1"
+dependencies = [
+ "log",
+ "tree-sitter",
+ "tree-sitter-rust",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+]
+
+[[package]]
+name = "ward-frontend-node"
+version = "0.14.1"
+dependencies = [
+ "log",
+ "tree-sitter",
+ "tree-sitter-html",
+ "tree-sitter-javascript",
  "tree-sitter-typescript",
  "ward-analysis-api",
  "ward-analysis-engine",
+ "ward-frontend-core",
 ]
 
 [[package]]
@@ -2268,7 +2292,7 @@ dependencies = [
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",
- "ward-frontend",
+ "ward-frontend-node",
 ]
 
 [[package]]

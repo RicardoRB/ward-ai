@@ -26,7 +26,7 @@ pub(super) struct Language {
 }
 
 /// A file of about `bytes` bytes.
-pub(super) fn fill((head, body, tail): Shape, bytes: usize) -> String {
+fn fill((head, body, tail): Shape, bytes: usize) -> String {
     [head, &body.repeat(bytes / body.len()), tail].concat()
 }
 
@@ -68,6 +68,12 @@ pub(super) fn a_dense_file_that_needs_a_repair_in_every_statement_is_counted_by_
             assert_over_early(language, shape);
         }
     }
+}
+
+/// The verdict at `limit` is the one of the whole count, which is `all`.
+fn assert_verdict(language: &Language, text: &str, all: u64, limit: u64, shape: Shape) {
+    let count = (language.measured)(text, limit).count;
+    assert_eq!(count == NodeCount::Over, all > limit, "{} {} limit {limit} of {all}: {count:?}", language.name, shape.1);
 }
 
 pub(super) fn the_verdict_of_a_file_near_or_far_from_its_limit_is_that_of_the_whole_count(languages: &[Language]) {
