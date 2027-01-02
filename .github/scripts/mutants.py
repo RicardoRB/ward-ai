@@ -333,6 +333,12 @@ def table(packages, totals):
     return "\n".join(lines)
 
 
+def weighted_total(outcomes, totals):
+    """The score of the whole change as the gate sees it, before mutants-equivalent.txt."""
+    packages = tally(weigh(outcomes, totals))
+    return score({key: sum(row[key] for row in packages.values()) for key in ("caught", "missed", "timeout")})
+
+
 def describe(scoped):
     if not scoped.get("head"):
         return ""
@@ -377,7 +383,10 @@ def summarize(made, outcomes):
     else:
         head += (f"Ran {len(planned)} of {total} mutants: a sample spread evenly over each package, at least {made['minimum_per_package']} of each. "
                  "The gate scores the total with each package weighted by its mutants in the change.\n\n")
-    return head + table(tally(outcomes), totals) + "\n", not missing
+    total_line = ""
+    if not missing and made["mode"] == "sample":
+        total_line = f"\nTotal, weighted by the mutants of each package in the change: **{weighted_total(outcomes, totals)}** (before mutants-equivalent.txt).\n"
+    return head + table(tally(outcomes), totals) + "\n" + total_line, not missing
 
 
 def report(args):
@@ -400,11 +409,19 @@ def report(args):
     return 0 if complete else 1
 
 
+def verdict(text):
+    """The status and summary of each check of `ward check --format json`; any other output as it is."""
+    try:
+        return "\n".join(f"**{check['status']}** {check.get('summary') or ''}".rstrip() for check in json.loads(text)["checks"])
+    except (ValueError, KeyError, TypeError):
+        return f"```\n{text.strip()[-4000:]}\n```"
+
+
 def note(args):
-    text = Path(args.gate_output).read_text(errors="replace")
-    text = re.sub(r"\x1b\[[0-9;]*m", "", text).strip()
+    text = verdict(Path(args.gate_output).read_text(errors="replace"))
     with open(args.summary, "a", encoding="utf-8") as file:
-        file.write(f"\n### The cargo-mutants gate\n\n```\n{text[-4000:]}\n```\n")
+        file.write(f"\n### The cargo-mutants gate\n\n{text}\n")
+    print(text)
 
 
 def main(argv):

@@ -152,6 +152,17 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(f"Ran {len(planned(made))} of 300 mutants: a sample", summary)
 
+    def test_the_summary_of_a_sample_gives_the_weighted_total(self):
+        made, outcomes = self.sampled()
+
+        self.assertIn("**100%** (before mutants-equivalent.txt)", self.report(made, outcomes)[1])
+
+    def test_the_gate_verdict_is_read_from_its_json_report(self):
+        report = {"checks": [{"name": "cargo-mutants", "status": "FAILED", "summary": "Packages below their minimum: p 1% (minimum 75%)."}]}
+
+        self.assertEqual(mutants.verdict(json.dumps(report)), "**FAILED** Packages below their minimum: p 1% (minimum 75%).")
+        self.assertIn("error: no such package", mutants.verdict("error: no such package\n"))
+
     def test_a_lost_shard_fails_and_gives_no_score(self):
         made, outcomes = self.sampled()
 
@@ -159,6 +170,7 @@ class ReportTest(unittest.TestCase):
 
         self.assertEqual(code, 1)
         self.assertIn("INCOMPLETE, there is no score", summary)
+        self.assertNotIn("Total, weighted", summary)
 
     def test_a_shard_stopped_at_its_deadline_fails(self):
         made, outcomes = self.sampled()
