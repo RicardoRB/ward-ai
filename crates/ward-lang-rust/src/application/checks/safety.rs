@@ -1,5 +1,5 @@
 //! The checks on unsafe code, SQL and wakers.
-use super::factories::{lint};
+use super::factories::lint;
 use crate::domain::lints::{sql_format, unsafe_blocks, wakers};
 use crate::domain::lints;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody, forbidden_node};

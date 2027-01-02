@@ -1,7 +1,7 @@
 //! The checks on spacing and format strings.
-use super::factories::{lint};
+use super::factories::lint;
 use crate::domain::lints::{array_commas, format_args, format_literals, macro_commas, spacing};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

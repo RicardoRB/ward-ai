@@ -1,7 +1,7 @@
 //! The checks on how a value is used.
-use super::super::factories::{message_only};
+use super::super::factories::message_only;
 use crate::domain::fact_lints as facts;
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

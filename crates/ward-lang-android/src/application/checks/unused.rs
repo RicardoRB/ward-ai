@@ -1,5 +1,5 @@
 //! The checks on unused resources.
-use crate::domain::rule::{UnusedResourcesCheck};
+use crate::domain::rule::UnusedResourcesCheck;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory};
 
 pub(crate) fn checks() -> Vec<(String, CheckFactory)> {

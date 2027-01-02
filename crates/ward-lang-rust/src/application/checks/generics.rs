@@ -1,7 +1,7 @@
 //! The checks on generic parameters.
-use super::factories::{lint};
-use crate::domain::lints::{generics};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use super::factories::lint;
+use crate::domain::lints::generics;
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

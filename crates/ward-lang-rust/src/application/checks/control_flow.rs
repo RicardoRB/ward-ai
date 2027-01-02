@@ -1,7 +1,7 @@
 //! The checks on arms, branches, ranges and operands.
-use super::factories::{lint};
+use super::factories::lint;
 use crate::domain::lints::{arms, branches, evaluation_order, groupings, masks, numbers, ranges, redundant_comparisons};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

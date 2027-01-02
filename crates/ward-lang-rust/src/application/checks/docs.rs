@@ -1,7 +1,7 @@
 //! The checks on doc comments.
-use super::factories::{lint};
+use super::factories::lint;
 use crate::domain::lints::{doc_lists, doc_markup, doc_sections, doc_tests, docs};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

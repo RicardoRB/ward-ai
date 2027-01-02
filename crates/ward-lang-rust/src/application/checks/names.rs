@@ -1,7 +1,7 @@
 //! The checks on names, bindings and recursion.
-use super::factories::{lint};
+use super::factories::lint;
 use crate::domain::lints::{bindings, labels, recursion, recursion_params, shadowing, similar_names, single_call, type_complexity};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

@@ -1,7 +1,7 @@
 //! The checks on types, impls and modules.
 use super::factories::{lint, lint_by_path};
 use crate::domain::lints::{derives, impls, module_files, modules, struct_update, structs};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

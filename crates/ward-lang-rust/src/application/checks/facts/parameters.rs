@@ -1,7 +1,7 @@
 //! The checks on parameters taken by more than needed, and transmutes (#1281).
-use super::super::factories::{message_only};
+use super::super::factories::message_only;
 use crate::domain::fact_lints as facts;
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![

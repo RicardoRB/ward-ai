@@ -1,8 +1,8 @@
 //! The checks on types the source states.
-use super::factories::{message_only};
+use super::factories::message_only;
 use crate::domain::lints;
 use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, IterKvMapCheck, LenZeroCheck, ManualContainsCheck, MapCloneCheck, RedundantClosureCheck};
-use ward_analysis_engine::application::rule::{CheckFactory};
+use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     vec![
