@@ -86,6 +86,7 @@ match = [
   "website/public/schemas/**",
   "website/src/content/docs/**",
   "packaging/**",
+  ".github/scripts/**",
   ".github/workflows/rust-package.yml",
   ".github/workflows/release.yml",
 ]
@@ -122,6 +123,7 @@ match = [
   "website/public/schemas/**",
   "website/src/content/docs/**",
   "packaging/**",
+  ".github/scripts/**",
   ".github/workflows/rust-package.yml",
   ".github/workflows/release.yml",
 ]
@@ -175,6 +177,7 @@ match = [
   "website/public/schemas/**",
   "website/src/content/docs/**",
   "packaging/**",
+  ".github/scripts/**",
   ".github/workflows/rust-package.yml",
   ".github/workflows/release.yml",
 ]

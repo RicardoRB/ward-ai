@@ -67,6 +67,8 @@ fn a_push_with_code_data_or_a_file_the_tests_read_runs_the_test_gates() {
         ".editorconfig",
         "website/public/schemas/ward-rules.schema.json",
         "website/src/content/docs/commands/check.mdx",
+        // Run by the tests of crates/ward-cli: the merge of the mutation shards.
+        ".github/scripts/merge-mutants.sh",
         // Read by the packaging tests of crates/ward-cli.
         "packaging/render.sh",
         ".github/workflows/release.yml",
@@ -160,7 +162,7 @@ fn the_engine_and_every_language_crate_need_seventy_five_percent_of_their_change
 fn the_rust_workflow_runs_for_the_files_that_decide_the_presets() {
     let workflow = fs::read_to_string(repository().join(".github/workflows/rust.yml")).expect("rust.yml");
     let trigger = workflow.lines().skip_while(|line| *line != "  pull_request:").nth(1).expect("the paths of pull_request");
-    for path in ["crates/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**"] {
+    for path in ["crates/**", "testdata/presets/**", "testdata/catalog/**", "testdata/fixtures/**", ".github/scripts/**"] {
         assert!(trigger.contains(&format!("\"{path}\"")), "pull requests changing {path} do not run rust.yml: {trigger}");
     }
     assert!(workflow.contains("cargo test --locked -p ward-cli --test preset_clean_fixtures"), "rust.yml has no job for the clean fixtures of the presets");
