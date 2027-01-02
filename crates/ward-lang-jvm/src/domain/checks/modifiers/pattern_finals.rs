@@ -1,6 +1,6 @@
 //! Pattern variables not declared `final`.
 use crate::domain::checks::node_readers::has;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
@@ -25,7 +25,7 @@ fn unfinal_pattern_name(target: &SyntaxNode) -> Option<String> {
     let tokens: Vec<&str> = leaves(target).into_iter().map(leaf_text).collect();
     match target.kind.as_str() {
         "pattern" => (!tokens.contains(&"(") && !kids(target, "variableModifier").iter().any(|m| text(m) == "final"))
-            .then(|| kid(target, "variableDeclarators").map(text))
+            .then(|| target.child("variableDeclarators").map(text))
             .flatten(),
         "typeType" => binds_variable(&tokens).then(|| tokens[tokens.len() - 1].to_owned()),
         _ => None,
@@ -48,7 +48,7 @@ fn assigned_in(scope: &SyntaxNode, name: &str) -> bool {
 /// group of statements the label leads to.
 fn unfinal_colon_label(visit: &Visit<'_>, root: &SyntaxNode) -> Option<Hit> {
     let label = visit.node;
-    let name = kid(label, "identifier").filter(|_| has(label, "typeType")).map(text)?;
+    let name = label.child("identifier").filter(|_| has(label, "typeType")).map(text)?;
     if kids(label, "variableModifier").iter().any(|m| text(m) == "final") {
         return None;
     }

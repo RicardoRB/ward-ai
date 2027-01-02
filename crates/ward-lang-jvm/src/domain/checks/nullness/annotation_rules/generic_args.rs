@@ -2,7 +2,7 @@
 //! next to them: `List<@Nullable String>` is one nullable argument. An argument without an
 //! annotation is non-null in a `@NullMarked` scope, which the callers require.
 use super::model::{Method, Type};
-use super::syntax::{self, Notes, first, first_descendant, scan};
+use super::syntax::{self, Notes, first_descendant, scan};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -49,7 +49,7 @@ pub(super) fn of(node: &SyntaxNode) -> Option<Vec<Argument>> {
 
 fn argument(node: &SyntaxNode) -> Argument {
     let mut notes = syntax::annotations(node);
-    if let Some(inner) = first(node, TYPE_TYPE) {
+    if let Some(inner) = node.child(TYPE_TYPE) {
         notes.extend(syntax::annotations(inner));
     }
     let has = |word: &str| node.children.iter().any(|child| text(child) == word);
@@ -64,14 +64,14 @@ fn argument(node: &SyntaxNode) -> Argument {
 
 /// The type arguments of the written type of a declaration, when it has any.
 pub(super) fn declared_of(declaration: &SyntaxNode) -> Option<Vec<Argument>> {
-    first(declaration, TYPE_TYPE).and_then(of)
+    declaration.child(TYPE_TYPE).and_then(of)
 }
 
 /// The type arguments an expression has: those of `new T<...>()` or of a known name.
 pub(super) fn of_value(expression: &SyntaxNode, env: &Env) -> Option<Vec<Argument>> {
     let parts = &expression.children;
     if parts.len() == 2 && text(&parts[0]) == "new" {
-        return first(&parts[1], "createdName").and_then(of);
+        return parts[1].child("createdName").and_then(of);
     }
     env.get(&syntax::name(expression)).cloned()
 }

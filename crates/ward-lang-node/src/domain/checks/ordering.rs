@@ -11,25 +11,21 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 const SINGLE: &str = "singleExpression";
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 fn is_classic_for(node: &SyntaxNode) -> bool {
     node.children.iter().any(|part| part.kind == "';'")
 }
 
 /// The name a declarator binds when it is a plain identifier, in either grammar.
 fn declared_name(declarator: &SyntaxNode) -> Option<String> {
-    if let Some(name) = child(declarator, "identifierOrKeyWord") {
+    if let Some(name) = declarator.child("identifierOrKeyWord") {
         return Some(text(name));
     }
-    let target = child(declarator, "assignable")?;
+    let target = declarator.child("assignable")?;
     matches!(target.children.as_slice(), [only] if only.kind == "identifier").then(|| text(target))
 }
 
 fn declaration_list(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, "forVariableDeclarationList").or_else(|| child(node, "variableDeclarationList"))
+    node.child("forVariableDeclarationList").or_else(|| node.child("variableDeclarationList"))
 }
 
 /// The declared names, the test and the update of a classic `for` loop.
@@ -45,7 +41,7 @@ fn for_header(node: &SyntaxNode) -> Option<ForHeader<'_>> {
         return None;
     }
     let list = declaration_list(node)?;
-    if child(list, "varModifier").is_some_and(|modifier| text(modifier) == "const") {
+    if list.child("varModifier").is_some_and(|modifier| text(modifier) == "const") {
         return None;
     }
     let declarations: Vec<&SyntaxNode> = list.children.iter().filter(|part| part.kind == "variableDeclaration").collect();
@@ -211,7 +207,7 @@ fn terminates(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         "breakStatement" | "returnStatement" | "throwStatement" | "continueStatement" => true,
         "statement" => node.children.iter().filter(|part| part.kind != COMMENT_KIND).all(terminates),
-        "block" => child(node, "statementList").and_then(last_statement).is_some_and(terminates),
+        "block" => node.child("statementList").and_then(last_statement).is_some_and(terminates),
         "ifStatement" => {
             let branches: Vec<&SyntaxNode> = node.children.iter().filter(|part| part.kind == "statement").collect();
             branches.len() == 2 && branches.iter().all(|branch| terminates(branch))
@@ -242,7 +238,7 @@ fn has_falls_through_comment(switch: &SyntaxNode, from: usize, to: usize) -> boo
 }
 
 fn falls_into_next(switch: &SyntaxNode, current: &SyntaxNode, next: &SyntaxNode) -> bool {
-    let Some(list) = child(current, "statementList") else {
+    let Some(list) = current.child("statementList") else {
         return false;
     };
     let Some(last) = last_statement(list) else {
@@ -256,10 +252,10 @@ fn falls_into_next(switch: &SyntaxNode, current: &SyntaxNode, next: &SyntaxNode)
 /// Whether the clause is one block and the comment is the last thing inside it.
 fn ends_its_block_with_the_comment(switch: &SyntaxNode, list: &SyntaxNode, last: &SyntaxNode) -> bool {
     let alone = list.children.iter().filter(|part| part.kind == "statement").count() == 1;
-    let Some(block) = child(last, "block").filter(|_| alone) else {
+    let Some(block) = last.child("block").filter(|_| alone) else {
         return false;
     };
-    let from = child(block, "statementList")
+    let from = block.child("statementList")
         .and_then(last_statement)
         .map_or(block.span.start_offset(), |inner| inner.span.end_offset());
     has_falls_through_comment(switch, from, block.span.end_offset())
@@ -272,7 +268,7 @@ pub fn fall_through(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     visits(root, &|kind| kind == "switchStatement")
         .into_iter()
         .filter_map(|visit| {
-            let found = clauses(child(visit.node, "caseBlock")?);
+            let found = clauses(visit.node.child("caseBlock")?);
             Some(
                 found
                     .windows(2)
@@ -291,13 +287,6 @@ enum Key {
     Name(String),
 }
 
-fn find_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|part| find_kind(part, kind))
-}
-
 fn unquoted(name: &str) -> String {
     let inner = name.strip_prefix(['"', '\'']).and_then(|rest| rest.strip_suffix(['"', '\'']));
     inner.unwrap_or(name).to_owned()
@@ -313,7 +302,7 @@ fn key_of(property: &SyntaxNode) -> Key {
     if first.kind == "identifierOrKeyWord" || property.children.len() == 1 && first.kind == SINGLE {
         return Key::Name(text(first));
     }
-    match find_kind(property, "propertyName") {
+    match property.find_kind("propertyName") {
         Some(name) if name.children.first().is_some_and(|part| part.kind == "'['") => Key::Computed,
         Some(name) => Key::Name(unquoted(&text(name))),
         None => Key::Computed,
@@ -459,8 +448,8 @@ const CONSTRUCTOR: u8 = 2;
 const METHOD: u8 = 3;
 
 fn is_function_valued(member: &SyntaxNode) -> bool {
-    child(member, "initializer")
-        .and_then(|initializer| child(initializer, SINGLE))
+    member.child("initializer")
+        .and_then(|initializer| initializer.child(SINGLE))
         .and_then(|value| value.children.first())
         .is_some_and(|first| first.kind == "anonymousFunction")
 }
@@ -471,9 +460,9 @@ fn has_static_marker(parts: &[SyntaxNode]) -> bool {
 
 /// The group of a TypeScript member; its modifiers sit in the `propertyMemberBase`.
 fn typescript_rank(member: &SyntaxNode) -> u8 {
-    let base = child(member, "propertyMemberBase");
-    let accessor = child(member, "getAccessor").is_some() || child(member, "setAccessor").is_some();
-    if accessor || child(member, "callSignature").is_some() || is_function_valued(member) {
+    let base = member.child("propertyMemberBase");
+    let accessor = member.child("getAccessor").is_some() || member.child("setAccessor").is_some();
+    if accessor || member.child("callSignature").is_some() || is_function_valued(member) {
         return METHOD;
     }
     if base.is_some_and(|base| has_static_marker(&base.children)) { STATIC_FIELD } else { INSTANCE_FIELD }
@@ -482,7 +471,7 @@ fn typescript_rank(member: &SyntaxNode) -> u8 {
 /// The group of a JavaScript member; `static` is an identifier next to the definition.
 fn javascript_rank(element: &SyntaxNode, member: &SyntaxNode) -> u8 {
     if member.kind == "methodDefinition" {
-        let constructor = child(member, "classElementName").is_some_and(|name| text(name) == "constructor");
+        let constructor = member.child("classElementName").is_some_and(|name| text(name) == "constructor");
         return if constructor { CONSTRUCTOR } else { METHOD };
     }
     if is_function_valued(member) {

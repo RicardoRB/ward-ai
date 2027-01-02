@@ -8,7 +8,7 @@
 
 use super::serialized::has_attribute;
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
 use super::Entry;
@@ -54,7 +54,7 @@ fn not_static_or_explicit(member: &Member<'_>) -> bool {
 
 /// The written name of a member, with the explicit interface it names.
 fn member_name(member: &Member<'_>) -> Option<String> {
-    child(member.body, "member_name").or_else(|| child(member.body, "variable_declarators")).map(text)
+    member.body.child("member_name").or_else(|| member.body.child("variable_declarators")).map(text)
 }
 
 fn without_arguments(written: &str) -> String {

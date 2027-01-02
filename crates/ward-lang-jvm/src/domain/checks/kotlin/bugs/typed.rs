@@ -1,14 +1,13 @@
 //! The potential-bug checks that read type facts: identity comparisons, map lookups asserted not
 //! null, dropped results, casts that cannot succeed and catch clauses an earlier one shadows. A
 //! fact the resolver could not give is unknown, and nothing that depends on it is reported.
-use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
+use super::{ATOMIC, OPERATION, POSTFIX, nodes};
 use crate::domain::checks::kotlin::source_tokens::expression;
 use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{
-    FactKind, TypeKind, TypeMembers, TypeRef, TypeShape, UnitTypeFacts,
-};
+    FactKind, TypeKind, TypeMembers, TypeRef, TypeShape, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;
 use ward_analysis_engine::domain::rule::FactNeed;
 
@@ -280,7 +279,7 @@ fn unreachable_clauses(try_node: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span
 }
 
 fn is_shadowed(clause: &SyntaxNode, earlier: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
-    let Some(user_type) = child(clause, USER_TYPE) else {
+    let Some(user_type) = clause.child(USER_TYPE) else {
         return false;
     };
     let Some(current) = types.type_of(&user_type.span) else {
@@ -294,6 +293,6 @@ fn is_shadowed(clause: &SyntaxNode, earlier: &[&SyntaxNode], types: &UnitTypeFac
 }
 
 fn caught_name<'a>(clause: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a str> {
-    let user_type = child(clause, USER_TYPE)?;
+    let user_type = clause.child(USER_TYPE)?;
     types.type_of(&user_type.span).map(|ty| ty.name.as_str())
 }

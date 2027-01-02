@@ -208,7 +208,7 @@ fn establishes(unit: &Unit<'_>, ty: &Type<'_>, method: &Method<'_>, field: &str)
             body.children
                 .iter()
                 .take_while(|holder| !syntax::returns(holder))
-                .filter_map(|holder| syntax::first(holder, "statement"))
+                .filter_map(|holder| holder.child("statement"))
                 .any(|statement| rules_out_null(unit.root, ty, statement, field))
         })
 }
@@ -221,7 +221,7 @@ fn rules_out_null(root: &SyntaxNode, ty: &Type<'_>, statement: &SyntaxNode, fiel
             && compares_to_null(&parts[CONDITION], field, "==")
             && exits(&parts[THEN], "throw");
     }
-    syntax::first(statement, "expression")
+    statement.child("expression")
         .and_then(call)
         .is_some_and(|found| {
             let required = found.name == "requireNonNull"
@@ -255,12 +255,12 @@ fn compares_to_null(condition: &SyntaxNode, field: &str, operator: &str) -> bool
 
 /// Whether the statement, or the block it is, ends by leaving with one of `words`.
 fn exits(statement: &SyntaxNode, words: &str) -> bool {
-    let last = syntax::first(statement, "block").map_or(Some(statement), |block| {
+    let last = statement.child("block").map_or(Some(statement), |block| {
         block
             .children
             .iter()
             .rev()
-            .find_map(|holder| syntax::first(holder, "statement"))
+            .find_map(|holder| holder.child("statement"))
     });
     last.is_some_and(|last| words.split(' ').any(|word| syntax::starts(last, word)))
 }
@@ -333,7 +333,7 @@ fn established_before(root: &SyntaxNode, ty: &Type<'_>, chain: &[&SyntaxNode], f
         match index {
             Some(index) if outer.kind == "block" => outer.children[..index]
                 .iter()
-                .filter_map(|holder| syntax::first(holder, "statement"))
+                .filter_map(|holder| holder.child("statement"))
                 .any(|statement| {
                     rules_out_null(root, ty, statement, field) || leaves_unless(ty, statement, field)
                 }),
@@ -347,7 +347,7 @@ fn established_before(root: &SyntaxNode, ty: &Type<'_>, chain: &[&SyntaxNode], f
 
 /// Whether the block ends by returning or throwing.
 fn leaves_method(block: &SyntaxNode) -> bool {
-    let last = block.children.iter().rev().find_map(|holder| syntax::first(holder, "statement"));
+    let last = block.children.iter().rev().find_map(|holder| holder.child("statement"));
     last.is_some_and(|last| syntax::starts(last, "return") || syntax::starts(last, "throw"))
 }
 
@@ -364,7 +364,7 @@ fn leaves_unless(ty: &Type<'_>, statement: &SyntaxNode, field: &str) -> bool {
 fn tests(ty: &Type<'_>, condition: &SyntaxNode, field: &str, outcome: bool) -> bool {
     let parts = &condition.children;
     match parts.as_slice() {
-        [primary] if primary.kind == "primary" => syntax::first(primary, "expression")
+        [primary] if primary.kind == "primary" => primary.child("expression")
             .is_some_and(|inner| tests(ty, inner, field, outcome)),
         [not, inner] if text(not) == "!" => tests(ty, inner, field, !outcome),
         [left, operator, right] if text(operator) == if outcome { "&&" } else { "||" } => {

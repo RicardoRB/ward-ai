@@ -7,7 +7,7 @@
 //! caller assigns or shadows, and a helper called only by other helpers all keep the finding.
 use super::flow::call;
 use super::model::{Method, Type};
-use super::syntax::{self, BINARY, first};
+use super::syntax::{self, BINARY};
 use crate::domain::checks::finder_checks::Hit;
 use std::collections::BTreeSet;
 use std::ptr;
@@ -141,7 +141,7 @@ fn checks(node: &SyntaxNode, next: &SyntaxNode, field: &str) -> bool {
 
 /// Whether the block statement ends the block when the field is null, or checks it.
 fn exits_when_null(block_statement: &SyntaxNode, field: &str) -> bool {
-    let Some(statement) = first(block_statement, STATEMENT) else {
+    let Some(statement) = block_statement.child(STATEMENT) else {
         return false;
     };
     let parts = &statement.children;
@@ -167,7 +167,7 @@ fn exits(statement: &SyntaxNode) -> bool {
     }
     let inner = &head.children;
     inner.len() > 2
-        && first(&inner[inner.len() - 2], STATEMENT).is_some_and(exits)
+        && inner[inner.len() - 2].child(STATEMENT).is_some_and(exits)
 }
 
 /// Whether `condition` holds only if `field operator null`, joined by `join`.

@@ -1,8 +1,7 @@
 //! Classes with more than one logger.
 use crate::domain::checks::node_readers::classes;
 use crate::domain::checks::jnodes::{
-    field_names, kid, members_of, simple_name,
-};
+    field_names, members_of, simple_name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::text;
@@ -18,7 +17,7 @@ pub fn more_than_one_logger() -> FindBoxed {
                     .map(|m| m.node)
                     .filter(|n| n.kind == members::FIELD)
                     .filter(|field| {
-                        let written = kid(field, "typeType").map(text).unwrap_or_default();
+                        let written = field.child("typeType").map(text).unwrap_or_default();
                         matches!(simple_name(&written), "Logger" | "Log")
                     })
                     .map(|field| field_names(field).len())

@@ -8,7 +8,7 @@
 
 use super::body_locals::{Owner, Role, Use, Variable, scopes_of, variables};
 use super::tree::{Member, type_declarations};
-use crate::domain::syntax::{child, children, contains, name, text};
+use crate::domain::syntax::{name, text};
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -47,7 +47,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 
 /// Whether the signature of the method can change without breaking an interface it implements.
 fn changeable(method: &Member<'_>, members: &TypeMembers) -> bool {
-    let explicit = child(method.body, "member_name").is_some_and(|n| text(n).contains('.'));
+    let explicit = method.body.child("member_name").is_some_and(|n| text(n).contains('.'));
     let kinds_known = members.ancestor_kinds.len() == members.ancestors.len();
     let may_implement = method.mods.contains("public") && (!kinds_known || members.ancestor_kinds.contains(&TypeKind::Interface));
     !explicit && !may_implement && FIXED.iter().all(|m| !method.mods.contains(*m))
@@ -55,7 +55,7 @@ fn changeable(method: &Member<'_>, members: &TypeMembers) -> bool {
 
 /// Whether the name of the method appears in the file anywhere but as a call or its declaration.
 fn used_as_value(method: &Member<'_>, values: &HashSet<String>) -> bool {
-    child(method.body, "member_name").map(text).is_none_or(|name| values.contains(&name))
+    method.body.child("member_name").map(text).is_none_or(|name| values.contains(&name))
 }
 
 /// Every name that appears in the file anywhere but as a call of that name or its declaration.
@@ -112,7 +112,7 @@ impl Names {
 /// The last name of a callee: `Name`, `x.Name` or `x.Name<T>`.
 fn callee_name(callee: &SyntaxNode) -> Option<String> {
     match callee.children.as_slice() {
-        [only] if only.kind == "simple_name" => child(only, "identifier").map(text),
+        [only] if only.kind == "simple_name" => only.child("identifier").map(text),
         [_, dot, name, ..] if text(dot) == "." => Some(text(name)),
         _ => None,
     }
@@ -120,7 +120,7 @@ fn callee_name(callee: &SyntaxNode) -> Option<String> {
 
 fn parameters(method: &SyntaxNode, types: &UnitTypeFacts, scopes: &UnitScopes) -> Vec<Span> {
     let targets = write_targets(method);
-    let modified: Vec<usize> = child(method, "parameter_list").into_iter().flat_map(|list| children(list, "parameter")).filter(|p| child(p, "parameter_modifier").is_some()).filter_map(|p| name(p)).map(|n| n.span.start_offset()).collect();
+    let modified: Vec<usize> = method.child("parameter_list").into_iter().flat_map(|list| list.children_of("parameter")).filter(|p| p.child("parameter_modifier").is_some()).filter_map(|p| name(p)).map(|n| n.span.start_offset()).collect();
     variables(method, scopes)
         .iter()
         .filter(|v| v.owner == Owner::Parameter && !modified.contains(&v.ident.span.start_offset()) && writable_type(v, types) && !v.uses.is_empty() && v.uses.iter().all(|u| reads_only(u, &targets)))
@@ -130,7 +130,7 @@ fn parameters(method: &SyntaxNode, types: &UnitTypeFacts, scopes: &UnitScopes) -
 
 /// Whether a parameter of the method is written as a `Span<T>`, asked before its uses are followed.
 fn takes_span(method: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    child(method, "parameter_list").into_iter().flat_map(|list| children(list, "parameter")).any(|p| is_span(child(p, "type_"), types))
+    method.child("parameter_list").into_iter().flat_map(|list| list.children_of("parameter")).any(|p| is_span(p.child("type_"), types))
 }
 
 fn writable_type(variable: &Variable<'_>, types: &UnitTypeFacts) -> bool {
@@ -143,10 +143,10 @@ fn is_span(written: Option<&SyntaxNode>, types: &UnitTypeFacts) -> bool {
 
 fn reads_only(use_: &Use<'_>, targets: &[Span]) -> bool {
     match use_.role {
-        Role::Foreach => child(use_.parent, "ref_kind").is_none(),
+        Role::Foreach => use_.parent.child("ref_kind").is_none(),
         Role::Receiver => match use_.member() {
             Some(member) => READS.contains(&member.as_str()),
-            None => use_.parent.children.get(1).is_some_and(|open| text(open) == "[") && !targets.iter().any(|t| contains(t, &use_.parent.span)),
+            None => use_.parent.children.get(1).is_some_and(|open| text(open) == "[") && !targets.iter().any(|t| t.covers(use_.parent.span)),
         },
         _ => false,
     }

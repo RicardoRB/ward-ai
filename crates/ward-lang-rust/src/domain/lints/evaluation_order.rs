@@ -5,7 +5,7 @@
 //! call, and the elements of an array, tuple or struct literal; a variable is a plain name, and an operand that
 //! binds the name itself reads nothing; upgrade with the scopes when a shadowing the check cannot see is reported.
 use super::Found;
-use crate::domain::trees::{child, children, name, text};
+use crate::domain::trees::{name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -36,13 +36,13 @@ fn unordered_operands(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     match (node.kind.as_str(), node.children.as_slice()) {
         ("expression", [left, operator, right]) if is_unsequenced(operator) => vec![left, right],
         ("expression", [receiver, dot, _, _, params, _]) if dot.kind == "'.'" && params.kind == "callParams" => {
-            std::iter::once(receiver).chain(children(params, "expression")).collect()
+            std::iter::once(receiver).chain(params.children_of("expression")).collect()
         }
         ("expression", [_, open, params, _]) if open.kind == "'('" && params.kind == "callParams" => {
-            children(params, "expression").collect()
+            params.children_of("expression").collect()
         }
-        ("arrayElements" | "tupleElements", _) => children(node, "expression").collect(),
-        ("structExprFields", _) => children(node, "structExprField").collect(),
+        ("arrayElements" | "tupleElements", _) => node.children_of("expression").collect(),
+        ("structExprFields", _) => node.children_of("structExprField").collect(),
         _ => Vec::new(),
     }
 }
@@ -95,14 +95,14 @@ fn collect_reads<'a>(node: &'a SyntaxNode, out: &mut Vec<(String, &'a SyntaxNode
         _ if assigned_variable(node).is_some() => node.children[2..].iter().for_each(|c| collect_reads(c, out)),
         "pathExpression" => out.extend(variable(node).map(|spelled| (spelled, node))),
         "structExprField" if node.children.len() == 1 => {
-            out.extend(child(node, "identifier").map(|ident| (name(ident), node)));
+            out.extend(node.child("identifier").map(|ident| (name(ident), node)));
         }
         _ => node.children.iter().for_each(|c| collect_reads(c, out)),
     }
 }
 
 fn collect_bindings(node: &SyntaxNode, out: &mut BTreeSet<String>) {
-    if node.kind == "identifierPattern" && let Some(ident) = child(node, "identifier") {
+    if node.kind == "identifierPattern" && let Some(ident) = node.child("identifier") {
         out.insert(name(ident));
     }
     node.children.iter().for_each(|c| collect_bindings(c, out));

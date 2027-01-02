@@ -1,6 +1,6 @@
 //! The type references, type parameters and imports of one Rust file, read from its syntax.
 
-use crate::domain::trees::{child, children, leaf, name, text};
+use crate::domain::trees::{leaf, name, text};
 use regex::{NoExpand, Regex};
 use ward_analysis_api::domain::api::{ApiTypeParameter, ApiTypeRef};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -75,7 +75,7 @@ fn without_spaces_at_symbols(text: &str) -> String {
 
 fn type_params(generics: Option<&SyntaxNode>) -> Vec<&SyntaxNode> {
     generics.map_or_else(Vec::new, |node| {
-        children(node, "genericParam").filter_map(|param| child(param, "typeParam")).collect()
+        node.children_of("genericParam").filter_map(|param| param.child("typeParam")).collect()
     })
 }
 
@@ -90,8 +90,8 @@ pub(super) fn parameters(refs: &TypeRefs<'_>, generics: Option<&SyntaxNode>) -> 
         .into_iter()
         .map(|param| ApiTypeParameter {
             name: identifier(param),
-            bounds: child(param, "typeParamBounds")
-                .map_or_else(Vec::new, |bounds| children(bounds, "typeParamBound").map(|b| refs.of(b)).collect()),
+            bounds: param.child("typeParamBounds")
+                .map_or_else(Vec::new, |bounds| bounds.children_of("typeParamBound").map(|b| refs.of(b)).collect()),
             variance: String::new(),
         })
         .collect()
@@ -99,7 +99,7 @@ pub(super) fn parameters(refs: &TypeRefs<'_>, generics: Option<&SyntaxNode>) -> 
 
 /// The name of the `identifier` child of `node`.
 pub(super) fn identifier(node: &SyntaxNode) -> String {
-    child(node, "identifier").map(name).unwrap_or_default()
+    node.child("identifier").map(name).unwrap_or_default()
 }
 
 /// A path that a `use` imports, and the name it is visible under.
@@ -111,7 +111,7 @@ pub(super) struct Imported {
 /// The imports of a `useDeclaration`, one path and name each.
 pub(super) fn imports(declaration: &SyntaxNode) -> Vec<Imported> {
     let mut found = Vec::new();
-    if let Some(tree) = child(declaration, "useTree") {
+    if let Some(tree) = declaration.child("useTree") {
         expand(tree, &[], &mut found);
     }
     found
@@ -119,10 +119,10 @@ pub(super) fn imports(declaration: &SyntaxNode) -> Vec<Imported> {
 
 fn expand(tree: &SyntaxNode, prefix: &[String], found: &mut Vec<Imported>) {
     let mut path = prefix.to_vec();
-    if let Some(simple) = child(tree, "simplePath") {
-        path.extend(children(simple, "simplePathSegment").map(text));
+    if let Some(simple) = tree.child("simplePath") {
+        path.extend(simple.children_of("simplePathSegment").map(text));
     }
-    let inner: Vec<&SyntaxNode> = children(tree, "useTree").collect();
+    let inner: Vec<&SyntaxNode> = tree.children_of("useTree").collect();
     if leaf(tree, "'{'").is_some() && !inner.is_empty() {
         inner.into_iter().for_each(|nested| expand(nested, &path, found));
     } else if !path.is_empty() {
@@ -134,7 +134,7 @@ fn imported(tree: &SyntaxNode, mut path: Vec<String>) -> Imported {
     if path.len() > 1 && path.last().is_some_and(|last| last == "self") {
         path.pop();
     }
-    let alias = match (leaf(tree, "'as'"), child(tree, "identifier")) {
+    let alias = match (leaf(tree, "'as'"), tree.child("identifier")) {
         (Some(_), Some(alias)) => name(alias),
         _ => path.last().cloned().unwrap_or_default(),
     };

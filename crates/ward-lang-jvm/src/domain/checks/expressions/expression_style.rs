@@ -1,8 +1,8 @@
 //! Java checks on expressions and statements that the syntax tree decides: operators mixed without
 //! parentheses, constant conditions, casts after `instanceof`, calls that undo themselves, and
 //! control variables changed in the body of their loop.
-use crate::domain::checks::jnodes::{kid, kids};
-use crate::domain::checks::style_nodes::{binary, call_arguments, call_name, call_on, call_or_bare, has_token, token, type_name, unparenthesized};
+use crate::domain::checks::jnodes::kids;
+use crate::domain::checks::style_nodes::{binary, call_arguments, call_name, call_on, call_or_bare, has_token, type_name, unparenthesized};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -12,8 +12,8 @@ const ASSIGNMENTS: [&str; 11] = ["'='", "'+='", "'-='", "'*='", "'/='", "'%='", 
 const COMPARISONS: [&str; 8] = ["'&&'", "'||'", "'=='", "'!='", "'<'", "'>'", "'<='", "'>='"];
 
 fn identifier_text(expression: &SyntaxNode) -> Option<String> {
-    let primary = kid(expression, "primary")?;
-    kid(primary, "identifier").map(text)
+    let primary = expression.child("primary")?;
+    primary.child("identifier").map(text)
 }
 
 fn changed_variable(expression: &SyntaxNode) -> Option<String> {
@@ -26,10 +26,10 @@ fn changed_variable(expression: &SyntaxNode) -> Option<String> {
 }
 
 fn control_variables(control: &SyntaxNode) -> BTreeSet<String> {
-    if let Some(enhanced) = kid(control, "enhancedForControl") {
-        return kid(enhanced, "variableDeclaratorId").map(text).into_iter().collect();
+    if let Some(enhanced) = control.child("enhancedForControl") {
+        return enhanced.child("variableDeclaratorId").map(text).into_iter().collect();
     }
-    let declared = kid(control, "forInit").map(all_descendants).unwrap_or_default();
+    let declared = control.child("forInit").map(all_descendants).unwrap_or_default();
     declared.into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect()
 }
 
@@ -38,7 +38,7 @@ pub fn modified_control_variable() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "statement") {
-            let Some(control) = token(visit.node, "'for'").and_then(|_| kid(visit.node, "forControl")) else { continue };
+            let Some(control) = visit.node.child("'for'").and_then(|_| visit.node.child("forControl")) else { continue };
             let names = control_variables(control);
             let Some(body) = kids(visit.node, "statement").last().copied() else { continue };
             let changes = all_descendants(body).into_iter().filter(|n| n.kind == "expression");
@@ -105,7 +105,7 @@ pub fn throw_specific_exceptions() -> FindBoxed {
 
 fn constant(expression: &SyntaxNode) -> bool {
     let inner = unparenthesized(expression);
-    if let Some(literal) = kid(inner, "primary").and_then(|p| kid(p, "literal")) {
+    if let Some(literal) = inner.child("primary").and_then(|p| p.child("literal")) {
         return !has_token(literal, "'null'");
     }
     if let Some((left, op, right)) = binary(inner) {
@@ -128,7 +128,7 @@ pub fn complex_boolean_constant() -> FindBoxed {
 }
 
 fn string_literal(expression: &SyntaxNode) -> Option<String> {
-    let literal = kid(kid(expression, "primary")?, "literal")?;
+    let literal = expression.child("primary")?.child("literal")?;
     let token = literal.children.first().filter(|t| t.kind == "STRING_LITERAL")?;
     token.fields.get("text").cloned()
 }
@@ -193,8 +193,8 @@ pub fn pattern_matching_instanceof() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "statement") {
-            let Some(condition) = token(visit.node, "'if'").and_then(|_| kid(visit.node, "expression")) else { continue };
-            let Some(then) = kid(visit.node, "statement") else { continue };
+            let Some(condition) = visit.node.child("'if'").and_then(|_| visit.node.child("expression")) else { continue };
+            let Some(then) = visit.node.child("statement") else { continue };
             let tested = conjuncts(condition).into_iter().find_map(|c| plain_instanceof(c).filter(|(v, t)| casts_to(then, v, t)));
             if tested.is_some() {
                 hits.push(Hit::at(condition.span));
@@ -233,7 +233,7 @@ fn sets_itself(expression: &SyntaxNode) -> bool {
 }
 
 fn is_fail_call(statement: &SyntaxNode) -> bool {
-    let Some(expression) = kid(statement, "expression") else { return false };
+    let Some(expression) = statement.child("expression") else { return false };
     let Some((qualifier, call)) = call_or_bare(expression) else { return false };
     call_name(call) == "fail" && matches!(qualifier.as_str(), "" | "Assert" | "Assertions" | "TestCase")
 }
@@ -243,9 +243,9 @@ pub fn catch_fail() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "catchClause") {
-            let Some(block) = kid(visit.node, "block") else { continue };
+            let Some(block) = visit.node.child("block") else { continue };
             for holder in kids(block, "blockStatement") {
-                if let Some(statement) = kid(holder, "statement").filter(|s| is_fail_call(s)) {
+                if let Some(statement) = holder.child("statement").filter(|s| is_fail_call(s)) {
                     hits.push(Hit::at(statement.span));
                 }
             }

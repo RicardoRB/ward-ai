@@ -2,10 +2,9 @@
 //! `SwiftConditions` and `SwiftJumpLowering` do. A nested function or type is a body of its own,
 //! and a `defer` block or a compiler directive adds no step.
 
-use super::syntax::{OTHER_BODIES, child, children, statements, step, text};
+use super::syntax::{OTHER_BODIES, statements, step, text};
 use ward_analysis_api::domain::ir::{
-    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, VariableAccess, VariableAccesses,
-};
+    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, VariableAccess, VariableAccesses};
 
 const CODE_BLOCK: &str = "code_block";
 const CONDITION_LIST: &str = "condition_list";
@@ -60,7 +59,7 @@ impl BodyLowering {
     }
 
     fn labeled(&mut self, node: &SyntaxNode) {
-        let label = child(node, "statement_label").map(text).unwrap_or_default();
+        let label = node.child("statement_label").map(text).unwrap_or_default();
         let name = label.strip_suffix(':').unwrap_or(&label).to_owned();
         let Some(inner) = node.children.get(1) else { return };
         match inner.kind.as_str() {
@@ -85,7 +84,7 @@ impl BodyLowering {
 
     /// Adds each condition as a step: control goes on while it holds, else to `otherwise`.
     pub(super) fn conditions(&mut self, list: Option<&SyntaxNode>, otherwise: usize) {
-        for condition in list.into_iter().flat_map(|list| children(list, "condition")) {
+        for condition in list.into_iter().flat_map(|list| list.children_of("condition")) {
             step(&mut self.flow, condition);
             let pass = self.flow.new_block();
             self.flow.branch(pass, otherwise);
@@ -96,14 +95,14 @@ impl BodyLowering {
     fn if_statement(&mut self, node: &SyntaxNode) {
         let after = self.flow.new_block();
         let otherwise = self.flow.new_block();
-        self.conditions(child(node, CONDITION_LIST), otherwise);
-        self.statements(child(node, CODE_BLOCK));
+        self.conditions(node.child(CONDITION_LIST), otherwise);
+        self.statements(node.child(CODE_BLOCK));
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         self.flow.move_to(otherwise);
-        if let Some(clause) = child(node, "else_clause") {
-            match child(clause, "if_statement") {
+        if let Some(clause) = node.child("else_clause") {
+            match clause.child("if_statement") {
                 Some(chained) => self.if_statement(chained),
-                None => self.statements(child(clause, CODE_BLOCK)),
+                None => self.statements(clause.child(CODE_BLOCK)),
             }
         }
         self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -112,15 +111,15 @@ impl BodyLowering {
 
     fn guard_statement(&mut self, node: &SyntaxNode) {
         let fail = self.flow.new_block();
-        self.conditions(child(node, CONDITION_LIST), fail);
+        self.conditions(node.child(CONDITION_LIST), fail);
         let pass = self.flow.current();
         self.flow.move_to(fail);
-        self.statements(child(node, CODE_BLOCK));
+        self.statements(node.child(CODE_BLOCK));
         self.flow.move_to(pass);
     }
 
     fn transfer(&mut self, node: &SyntaxNode) {
-        let label = child(node, "label_name").map(text);
+        let label = node.child("label_name").map(text);
         match node.kind.as_str() {
             "return_statement" => {
                 step(&mut self.flow, node);
@@ -145,12 +144,7 @@ impl BodyLowering {
 
 fn parameter_site(access: &VariableAccess) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Parameter,
-        name: access.name.clone(),
-        qualifier: Default::default(),
-        receiver_type: None,
         annotations: vec![ANY.to_owned()].into(),
-        arguments: Default::default(),
-        span: access.span,
+        ..FlowSite::new(FlowSiteKind::Parameter, access.name.clone(), access.span)
     }
 }

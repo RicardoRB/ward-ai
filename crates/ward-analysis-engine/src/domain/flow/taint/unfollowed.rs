@@ -6,7 +6,6 @@ use super::postings::ClosureDeclarations;
 use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
 use super::own_calls;
-use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
@@ -22,8 +21,8 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
         .sites
         .iter()
         .filter(|site| site.annotations.iter().any(|a| a == MARK))
-        .filter(|site| contains(within, site.span))
-        .find(|site| site.arguments.iter().any(|arg| contains(*arg, span)))
+        .filter(|site| within.covers(site.span))
+        .find(|site| site.arguments.iter().any(|arg| arg.covers(span)))
         .map(|site| {
             let name = if site.qualifier.is_empty() {
                 site.name.to_string()

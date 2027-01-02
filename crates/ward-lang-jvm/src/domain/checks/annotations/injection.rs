@@ -1,8 +1,7 @@
 //! Dependency injection annotations and Guice modules.
 use crate::domain::checks::node_readers::{identifier_span, classes};
 use crate::domain::checks::jnodes::{
-    field_names, holder_modifiers, imported, kid, kids, members_of, modifiers, simple_name,
-};
+    field_names, holder_modifiers, imported, kids, members_of, modifiers, simple_name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -91,10 +90,10 @@ pub fn use_binds() -> FindBoxed {
                 let params: Vec<String> = all_descendants(method)
                     .into_iter()
                     .filter(|n| n.kind == "formalParameter")
-                    .filter_map(|p| kid(p, "variableDeclaratorId").map(text))
+                    .filter_map(|p| p.child("variableDeclaratorId").map(text))
                     .collect();
-                let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
-                    .and_then(|b| kid(b, "block"))
+                let statements: Vec<&SyntaxNode> = method.child("methodBody")
+                    .and_then(|b| b.child("block"))
                     .map(|b| kids(b, "blockStatement"))
                     .unwrap_or_default();
                 let returns_parameter = params.len() == 1
@@ -134,8 +133,8 @@ pub fn mutable_guice_module() -> FindBoxed {
         }
         let mut hits = Vec::new();
         for class in classes(root) {
-            let module = kid(class, "'extends'").is_some()
-                && kid(class, "typeType").is_some_and(|t| MODULE_BASES.contains(&text(t).as_str()));
+            let module = class.child("'extends'").is_some()
+                && class.child("typeType").is_some_and(|t| MODULE_BASES.contains(&text(t).as_str()));
             if !module {
                 continue;
             }

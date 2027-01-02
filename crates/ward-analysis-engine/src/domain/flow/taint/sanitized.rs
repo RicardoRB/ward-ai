@@ -1,6 +1,5 @@
 //! The arguments that a sanitizer cleans, and the parts of a value that a split value covers.
 
-use super::spans::contains;
 use super::spec::{Entries, TaintSpec};
 use ward_analysis_api::domain::ir::{BasicBlock, FlowSiteKind, Span};
 
@@ -11,7 +10,7 @@ pub(super) const SPLIT: &str = "<value-split>";
 pub(super) fn sanitized(block: &BasicBlock, span: Span, spec: &TaintSpec) -> bool {
     arguments(block, spec)
         .iter()
-        .any(|argument| contains(*argument, span))
+        .any(|argument| argument.covers(span))
 }
 
 /// The arguments of the sanitizer sites of `block`.
@@ -43,5 +42,5 @@ pub(super) fn split_covers(block: &BasicBlock, span: Span) -> bool {
     block
         .sites
         .iter()
-        .any(|site| site.name == SPLIT && contains(site.span, span))
+        .any(|site| site.name == SPLIT && site.span.covers(span))
 }

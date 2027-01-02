@@ -4,7 +4,7 @@
 
 use super::support::is_class;
 use crate::domain::checks::type_text::{is_function_type, split_outer, written_text};
-use crate::domain::checks::written::syntax::{child, declared_name, fields, initial_value, joined};
+use crate::domain::checks::written::syntax::{declared_name, fields, initial_value, joined};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::ReferenceAccess;
@@ -133,7 +133,7 @@ impl<'u> Arrays<'u> {
         if matches!(node.kind.as_str(), "restParameter" | "lastFormalParameterArg") {
             return true;
         }
-        if child(node, "typeAnnotation").is_some() {
+        if node.child("typeAnnotation").is_some() {
             return writes_array_type(node);
         }
         node.kind == "variableDeclaration"
@@ -156,7 +156,7 @@ impl<'u> Arrays<'u> {
 }
 
 fn writes_array_type(declaration: &SyntaxNode) -> bool {
-    child(declaration, "typeAnnotation")
+    declaration.child("typeAnnotation")
         .and_then(|annotation| annotation.children.last())
         .is_some_and(|ty| is_array_text(&written_text(ty)))
 }

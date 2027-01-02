@@ -1,6 +1,6 @@
 //! The check of the word a test is declared with: `test` outside a suite, `it` inside one.
 
-use super::support::{ViewedCheck, covers, text};
+use super::support::{ViewedCheck, text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, UnitScopes};
 use ward_analysis_engine::domain::check::{ScopeView, visits};
@@ -38,7 +38,7 @@ fn is_runner_name(scopes: &UnitScopes, callee: &SyntaxNode, name: &str) -> bool 
     scopes
         .references()
         .iter()
-        .find(|reference| reference.name == name && covers(&callee.span, &reference.span))
+        .find(|reference| reference.name == name && callee.span.covers(reference.span))
         .is_some_and(|reference| match &reference.resolved {
             None => true,
             Some(binding) => {

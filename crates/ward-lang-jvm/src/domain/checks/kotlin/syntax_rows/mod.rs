@@ -135,11 +135,6 @@ pub(crate) fn operand(node: &SyntaxNode) -> &SyntaxNode {
     current
 }
 
-/// The first child of `node` of `kind`.
-pub(crate) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 /// Whether `node` has a token child spelled `word`, as `'else'` or `'var'`.
 pub(crate) fn has_token(node: &SyntaxNode, word: &str) -> bool {
     node.children.iter().any(|c| leaf_text(c) == word)
@@ -157,18 +152,18 @@ pub(crate) fn has_modifier(declaration: &SyntaxNode, word: &str) -> bool {
 
 /// The name of a function declaration.
 pub(crate) fn function_name(function: &SyntaxNode) -> String {
-    child(function, "identifier").map(text).unwrap_or_default()
+    function.child("identifier").map(text).unwrap_or_default()
 }
 
 /// The types of the parameters of a function declaration, without spaces.
 pub(crate) fn parameter_types(function: &SyntaxNode) -> Vec<String> {
-    child(function, "functionValueParameters")
+    function.child("functionValueParameters")
         .into_iter()
         .flat_map(|list| list.children.iter())
         .filter(|c| c.kind == "functionValueParameter")
         .map(|parameter| {
-            child(parameter, "parameter")
-                .and_then(|p| child(p, "type"))
+            parameter.child("parameter")
+                .and_then(|p| p.child("type"))
                 .map(text)
                 .unwrap_or_default()
         })
@@ -180,7 +175,7 @@ pub(crate) fn member_functions(body: &SyntaxNode) -> Vec<&SyntaxNode> {
     body.children
         .iter()
         .filter(|member| member.kind == "classMemberDeclaration")
-        .filter_map(|member| child(member, "functionDeclaration"))
+        .filter_map(|member| member.child("functionDeclaration"))
         .collect()
 }
 
@@ -188,7 +183,7 @@ pub(crate) fn member_functions(body: &SyntaxNode) -> Vec<&SyntaxNode> {
 pub(crate) fn imported(root: &SyntaxNode) -> Vec<String> {
     visits(root, &|kind| kind == "importHeader")
         .into_iter()
-        .filter_map(|visit| child(visit.node, "identifier").map(text))
+        .filter_map(|visit| visit.node.child("identifier").map(text))
         .collect()
 }
 
@@ -196,7 +191,7 @@ pub(crate) fn imported(root: &SyntaxNode) -> Vec<String> {
 pub(crate) fn declared(root: &SyntaxNode, kinds: &[&str]) -> BTreeSet<String> {
     visits(root, &|kind| kinds.contains(&kind))
         .into_iter()
-        .filter_map(|visit| child(visit.node, "identifier").or_else(|| child(visit.node, "simpleIdentifier")))
+        .filter_map(|visit| visit.node.child("identifier").or_else(|| visit.node.child("simpleIdentifier")))
         .map(text)
         .collect()
 }

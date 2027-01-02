@@ -2,7 +2,7 @@
 //! class and the receiver that an extension or a lambda has.
 use super::callee::{class_body, declarations, values};
 use super::collections::type_name;
-use super::{child, has_token, operand};
+use super::{has_token, operand};
 use crate::domain::types::kotlin::signatures::spells;
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -15,7 +15,7 @@ pub(super) const CLASS_LIKE: [&str; 5] =
 pub(super) fn package_of(root: &SyntaxNode) -> String {
     visits(root, &|kind| kind == "packageHeader")
         .first()
-        .and_then(|header| child(header.node, "identifier").or_else(|| child(header.node, "simpleIdentifier")))
+        .and_then(|header| header.node.child("identifier").or_else(|| header.node.child("simpleIdentifier")))
         .map(text)
         .unwrap_or_default()
 }
@@ -25,8 +25,8 @@ pub(super) fn imports_of(root: &SyntaxNode) -> Vec<(String, String)> {
         .into_iter()
         .filter(|visit| !has_token(visit.node, "*"))
         .filter_map(|visit| {
-            let path = child(visit.node, "identifier").or_else(|| child(visit.node, "simpleIdentifier")).map(text)?;
-            let alias = child(visit.node, "importAlias").and_then(|a| child(a, "simpleIdentifier")).map(text);
+            let path = visit.node.child("identifier").or_else(|| visit.node.child("simpleIdentifier")).map(text)?;
+            let alias = visit.node.child("importAlias").and_then(|a| a.child("simpleIdentifier")).map(text);
             let simple = alias.unwrap_or_else(|| path.rsplit('.').next().unwrap_or_default().to_owned());
             Some((simple, path))
         })
@@ -38,13 +38,13 @@ pub(super) fn wildcard_imports(root: &SyntaxNode) -> Vec<String> {
     visits(root, &|kind| kind == "importHeader")
         .into_iter()
         .filter(|visit| has_token(visit.node, "*"))
-        .filter_map(|visit| child(visit.node, "identifier").or_else(|| child(visit.node, "simpleIdentifier")).map(text))
+        .filter_map(|visit| visit.node.child("identifier").or_else(|| visit.node.child("simpleIdentifier")).map(text))
         .collect()
 }
 
 /// Whether `node` or a node below it declares a variable or parameter `name`.
 pub(super) fn declares_under(node: &SyntaxNode, name: &str) -> bool {
-    let named = |holder: &SyntaxNode| child(holder, "simpleIdentifier").is_some_and(|n| text(n) == name);
+    let named = |holder: &SyntaxNode| holder.child("simpleIdentifier").is_some_and(|n| text(n) == name);
     named(node) && matches!(node.kind.as_str(), "variableDeclaration" | "parameter")
         || node.children.iter().filter(|c| c.kind != "expression").any(|c| declares_under(c, name))
 }
@@ -53,7 +53,7 @@ pub(super) fn declares_under(node: &SyntaxNode, name: &str) -> bool {
 /// that [`declares_under`] finds.
 pub(super) fn declared_names(node: &SyntaxNode, into: &mut HashSet<String>) {
     if matches!(node.kind.as_str(), "variableDeclaration" | "parameter") {
-        into.extend(child(node, "simpleIdentifier").map(text));
+        into.extend(node.child("simpleIdentifier").map(text));
     }
     node.children.iter().filter(|c| c.kind != "expression").for_each(|c| declared_names(c, into));
 }
@@ -67,7 +67,7 @@ pub(super) fn binds(node: &SyntaxNode, name: &str) -> bool {
         "functionDeclaration" | "secondaryConstructor" => holds(&["functionValueParameters"]),
         "functionLiteral" => holds(&["lambdaParameters"]),
         "forExpression" => holds(&["variableDeclaration", "multiVariableDeclaration"]),
-        "catchBlock" => child(node, "simpleIdentifier").is_some_and(|n| text(n) == name),
+        "catchBlock" => node.child("simpleIdentifier").is_some_and(|n| text(n) == name),
         _ => false,
     }
 }

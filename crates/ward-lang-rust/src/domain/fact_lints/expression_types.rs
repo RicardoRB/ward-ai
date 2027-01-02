@@ -5,7 +5,7 @@
 use super::shapes::{cast, every, method_call};
 use super::usage::spans_noted;
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -67,7 +67,7 @@ fn casts_outside_constants<'a>(root: &'a SyntaxNode, found: &mut Vec<&'a SyntaxN
 fn makes_constant(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         "constantItem" | "staticItem" | "constBlockExpression" | "enumItemDiscriminant" => true,
-        "function_" => child(node, "functionQualifiers").is_some_and(|qualifiers| qualifiers.children.iter().any(|each| each.kind == "'const'")),
+        "function_" => node.child("functionQualifiers").is_some_and(|qualifiers| qualifiers.children.iter().any(|each| each.kind == "'const'")),
         _ => false,
     }
 }
@@ -308,7 +308,7 @@ pub fn large_enum_variant(message: String) -> Box<dyn RuleCheck> {
         every(root, "enumeration")
             .into_iter()
             .filter(|node| pair(types, &node.span, "enum_variant_sizes:").is_some_and(|(largest, second)| largest - second >= VARIANT_GAP))
-            .filter_map(|node| child(node, "identifier").map(|name| name.span))
+            .filter_map(|node| node.child("identifier").map(|name| name.span))
             .collect()
     })
 }
@@ -331,7 +331,7 @@ pub fn missing_trait_methods(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &["typePath"], |root, types| {
         every(root, "traitImpl")
             .into_iter()
-            .filter_map(|node| child(node, "typePath"))
+            .filter_map(|node| node.child("typePath"))
             .filter(|path| has_note(types, &path.span, "missing_provided_methods"))
             .map(|path| path.span)
             .collect()

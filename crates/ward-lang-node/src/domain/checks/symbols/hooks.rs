@@ -18,7 +18,7 @@
 
 use super::stability::{Declared, Imports, declared, hook_of as react_hook, react_imports};
 use super::tree::{Call, calls, dotted_name, function_of};
-use crate::domain::checks::scoped::support::{ViewedCheck, covers, fill, sort_by_start};
+use crate::domain::checks::scoped::support::{ViewedCheck, fill, sort_by_start};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingKind, ScopeKind, UnitScopes};
@@ -91,7 +91,7 @@ impl ExhaustiveDependenciesCheck {
         };
         let Some(entries) = listed(literal) else { return Vec::new() };
         let scopes = view.scopes();
-        let inside = |span: &Span| covers(&callback.span, span);
+        let inside = |span: &Span| callback.span.covers(*span);
         let mut captured: BTreeMap<String, Span> = BTreeMap::new();
         let mut read: BTreeSet<&str> = BTreeSet::new();
         for reference in scopes.references().iter().filter(|r| inside(&r.span)) {
@@ -149,7 +149,7 @@ fn derived_from_reads(expression: &SyntaxNode, scopes: &UnitScopes, facts: &Decl
     let Some(leaf) = first_leaf(expression) else { return false };
     let Some(binding) = scopes.references().iter().find(|r| r.span == leaf.span).and_then(|r| r.resolved.as_ref()) else { return false };
     let Some(init) = facts.initializers.get(&binding.declaration.start_offset()) else { return false };
-    scopes.references().iter().filter(|r| covers(init, &r.span)).any(|r| {
+    scopes.references().iter().filter(|r| init.covers(r.span)).any(|r| {
         r.name != binding.name && read.contains(r.name.as_str()) && r.resolved.as_ref().is_some_and(|source| is_local(source, scopes))
     })
 }

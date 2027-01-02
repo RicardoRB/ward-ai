@@ -5,7 +5,7 @@
 //! library type; a call outside such a method is the business of the rule on untrusted input.
 
 use super::library::{is_type, member_calls, type_of};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -35,8 +35,8 @@ fn visit(node: &SyntaxNode, designed: bool, types: &UnitTypeFacts, found: &mut V
 
 /// The `ReadXml` calls on a data set or table in the body of `ReadXmlSerializable`, when `member` is that method.
 fn read_calls(member: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    let Some(method) = child(member, "member_body").and_then(|body| child(body, "method_declaration")) else { return Vec::new() };
-    let named = child(method, "member_name").is_some_and(|name| text(name) == "ReadXmlSerializable");
+    let Some(method) = member.child("member_body").and_then(|body| body.child("method_declaration")) else { return Vec::new() };
+    let named = method.child("member_name").is_some_and(|name| text(name) == "ReadXmlSerializable");
     if !named {
         return Vec::new();
     }
@@ -46,10 +46,10 @@ fn read_calls(member: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 
 /// Whether the declaration carries the attribute `name`, in or out of its namespace and with or without the suffix.
 fn marked(declaration: &SyntaxNode, name: &str) -> bool {
-    children(declaration, "attributes")
-        .flat_map(|attributes| children(attributes, "attribute_section"))
-        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
-        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
+    declaration.children_of("attributes")
+        .flat_map(|attributes| attributes.children_of("attribute_section"))
+        .flat_map(|section| section.child("attribute_list").into_iter().flat_map(|list| list.children_of("attribute")))
+        .filter_map(|attribute| attribute.child("attribute_name").map(text))
         .any(|written| {
             let last = written.rsplit('.').next().unwrap_or_default();
             last == name || last.strip_suffix("Attribute") == Some(name)

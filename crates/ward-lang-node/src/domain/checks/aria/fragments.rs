@@ -80,10 +80,10 @@ pub(super) fn references_by_start(scopes: &UnitScopes) -> BTreeMap<usize, &NameR
 }
 
 fn is_fragment_element(element: &SyntaxNode, by_start: &BTreeMap<usize, &NameReference>) -> bool {
-    let Some(opening) = jsx::child(element, jsx::OPENING) else {
+    let Some(opening) = element.child(jsx::OPENING) else {
         return false;
     };
-    jsx::child(opening, NAME).is_some_and(|name| names_react_fragment(name, by_start))
+    opening.child(NAME).is_some_and(|name| names_react_fragment(name, by_start))
         && !jsx::has_attribute(opening, "key")
 }
 

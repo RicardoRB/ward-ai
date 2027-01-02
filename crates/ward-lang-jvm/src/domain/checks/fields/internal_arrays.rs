@@ -1,7 +1,6 @@
 //! Returned array fields.
 use crate::domain::checks::jnodes::{
-    array_names, kid, name,
-};
+    array_names, name};
 use crate::domain::checks::jsyntax::modifier_texts;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
@@ -24,7 +23,7 @@ fn stays_inside(root: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         return false;
     };
     // an element of an array of arrays is an array of the field itself
-    let one_dimension = kid(ancestors[at], "typeTypeOrVoid").map(text).is_some_and(|ty| !ty.ends_with("[][]"));
+    let one_dimension = ancestors[at].child("typeTypeOrVoid").map(text).is_some_and(|ty| !ty.ends_with("[][]"));
     if !one_dimension || !modifier_texts(holder).iter().any(|m| m == "private") {
         return false;
     }

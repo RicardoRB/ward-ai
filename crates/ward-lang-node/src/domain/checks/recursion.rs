@@ -11,10 +11,6 @@ use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 const PARAMETERS: [&str; 4] = ["requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg"];
 const PATTERNS: [&str; 4] = ["bindingPattern", "objectLiteral", "arrayLiteral", "'...'"];
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 /// The identifier tokens of the node with the text of `name`, by offset.
 fn occurrences(node: &SyntaxNode, name: &str) -> BTreeSet<usize> {
     leaves(node)
@@ -54,7 +50,7 @@ fn handed_back(body: &SyntaxNode, function: &str, position: usize, name: &str) -
             (arguments.kind == "arguments" && text(callee) == function).then_some(arguments)
         })
         .filter_map(|arguments| {
-            let list = child(arguments, "argumentList").unwrap_or(arguments);
+            let list = arguments.child("argumentList").unwrap_or(arguments);
             let argument = list.children.iter().filter(|part| part.kind == "argument").nth(position)?;
             let tokens = leaves(argument);
             let [token] = tokens.as_slice() else {
@@ -86,7 +82,7 @@ pub fn parameters_only_used_in_recursion(root: &SyntaxNode, _unit: &SourceUnit) 
         .into_iter()
         .flat_map(|visit| {
             let function = visit.node;
-            let (Some(name), Some(body)) = (child(function, "identifier").map(text), child(function, "functionBody")) else {
+            let (Some(name), Some(body)) = (function.child("identifier").map(text), function.child("functionBody")) else {
                 return Vec::new();
             };
             // a name that the body also binds or reads other than as a callee may be another function

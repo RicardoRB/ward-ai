@@ -4,7 +4,7 @@
 
 use super::Written;
 use super::functions::annotation;
-use super::syntax::{child, joined, only_child_chain, peeled, unwrap};
+use super::syntax::{joined, only_child_chain, peeled, unwrap};
 use super::types::{element_of, union};
 use crate::domain::checks::type_text::written_text;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -103,7 +103,7 @@ impl<'u> Written<'u> {
         let interfaces = self.index.interfaces.get(&name).map_or(&[][..], Vec::as_slice);
         let aliases = self.index.aliases.get(&name).map_or(&[][..], Vec::as_slice);
         let object = match (interfaces, aliases) {
-            ([only], []) => child(only, "typeParameters").is_none().then(|| child(only, "objectType")).flatten()?,
+            ([only], []) => only.child("typeParameters").is_none().then(|| only.child("objectType")).flatten()?,
             ([], [Some(value)]) => only_child_chain(value),
             _ => return None,
         };
@@ -111,15 +111,15 @@ impl<'u> Written<'u> {
     }
 
     fn property_type(&self, object: &SyntaxNode, key: &str, ancestors: &[&SyntaxNode]) -> Option<String> {
-        let list = child(child(object, "typeBody")?, "typeMemberList")?;
+        let list = object.child("typeBody")?.child("typeMemberList")?;
         let mut named = list
             .children
             .iter()
-            .filter_map(|member| child(member, "propertySignatur"))
-            .filter(|property| child(property, "propertyName").is_some_and(|name| joined(name) == key));
+            .filter_map(|member| member.child("propertySignatur"))
+            .filter(|property| property.child("propertyName").is_some_and(|name| joined(name) == key));
         let (Some(property), None) = (named.next(), named.next()) else { return None };
         let ty = self.known_type(&self.expanded(&written_text(annotation(property)?)), ancestors)?;
-        let optional = child(property, "'?'").is_some();
+        let optional = property.child("'?'").is_some();
         Some(if optional { union([ty.as_str(), "undefined"]) } else { ty })
     }
 }

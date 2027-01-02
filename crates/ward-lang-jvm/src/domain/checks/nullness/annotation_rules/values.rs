@@ -1,7 +1,7 @@
 //! The rules that follow a null value out of a method: returns, assignments and uses.
 use super::flow::{Known, non_null, returned};
 use super::model::{Method, Returns, Type};
-use super::syntax::{self, first, scan};
+use super::syntax::{self, scan};
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::finder_checks::Hit;
 use std::collections::BTreeSet;
@@ -44,14 +44,14 @@ pub(in crate::domain::checks) fn after_failure(body: Option<&SyntaxNode>, facts:
 
 /// Whether the block statement is a call, and the call never returns.
 fn fails(statement: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
-    first(statement, "statement")
-        .and_then(|statement| first(statement, "expression"))
+    statement.child("statement")
+        .and_then(|statement| statement.child("expression"))
         .and_then(|expression| facts.call_target(&expression.span))
         .is_some_and(|target| target.never_returns)
 }
 
 pub(in crate::domain::checks) fn holds(span: &Span, node: &SyntaxNode) -> bool {
-    span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= span.end_offset()
+    span.covers(node.span)
 }
 
 /// A null, or a nullable name, assigned to a primitive local or returned as a primitive.
@@ -66,7 +66,7 @@ pub(super) fn unbox_nullable(unit: &Unit<'_>) -> Vec<Hit> {
             }
         }
         for local in scan(method.body, &[LOCAL]) {
-            let primitive = first(local, "typeType").is_some_and(syntax::is_primitive);
+            let primitive = local.child("typeType").is_some_and(syntax::is_primitive);
             if primitive {
                 for value in initializers(local) {
                     if known.nullable(value) {
@@ -134,7 +134,7 @@ pub(super) fn switch_expression(unit: &Unit<'_>) -> Vec<Hit> {
             return;
         }
         for value in returned(method.body) {
-            let Some(switch) = first(value, "switchExpression") else {
+            let Some(switch) = value.child("switchExpression") else {
                 continue;
             };
             for visit in visits(switch, &|kind| kind == "switchRuleOutcome") {

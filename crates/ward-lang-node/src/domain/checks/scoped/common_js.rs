@@ -2,7 +2,7 @@
 //! A `require` that the file binds, as with `createRequire`, is not CommonJS's; an ambient
 //! `declare` of it binds nothing.
 
-use super::support::{ViewedCheck, covers};
+use super::support::ViewedCheck;
 use crate::domain::scopes::VERBATIM_COMMONJS;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -56,5 +56,5 @@ fn bound_requires(root: &SyntaxNode, scopes: &UnitScopes) -> BTreeSet<usize> {
 /// Whether `declare` stands on `node` or on a node around the declaration, so nothing exists at
 /// run time.
 fn is_ambient(node: &SyntaxNode, declaration: &Span) -> bool {
-    covers(&node.span, declaration) && (node.children.iter().any(|child| child.kind == "'declare'") || node.children.iter().any(|child| is_ambient(child, declaration)))
+    node.span.covers(*declaration) && (node.children.iter().any(|child| child.kind == "'declare'") || node.children.iter().any(|child| is_ambient(child, declaration)))
 }

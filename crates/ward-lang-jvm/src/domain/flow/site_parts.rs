@@ -28,13 +28,8 @@ pub(super) fn formals_in<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNod
 pub(super) fn literal_site(value: &SyntaxNode, role: &str) -> Option<FlowSite> {
     let found = WHOLE_LITERAL.captures(&text(value))?;
     Some(FlowSite {
-        kind: FlowSiteKind::Literal,
-        name: found.text(1).into(),
         qualifier: role.into(),
-        receiver_type: None,
-        annotations: Default::default(),
-        arguments: Default::default(),
-        span: value.span,
+        ..FlowSite::new(FlowSiteKind::Literal, found.text(1), value.span)
     })
 }
 
@@ -51,12 +46,8 @@ pub(super) fn store_site(target: &SyntaxNode, value: &SyntaxNode, span: Span) ->
         None => (found.text(1).to_owned(), written.rsplit('.').next().unwrap_or("").to_owned()),
     };
     Some(FlowSite {
-        kind: FlowSiteKind::MemberWrite,
-        name: name.into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: vec![value.span].into(),
-        span,
+        ..FlowSite::new(FlowSiteKind::MemberWrite, name, span)
     })
 }

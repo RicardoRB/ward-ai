@@ -1,6 +1,6 @@
 //! The names a pattern binds: a parameter, a `let`, a loop item, a match arm or an `if let`.
 use super::walk::Walk;
-use crate::domain::trees::{child, is_token, name};
+use crate::domain::trees::{is_token, name};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ReferenceAccess};
@@ -63,11 +63,11 @@ impl Walk {
     }
 
     fn identifier_pattern(&mut self, node: &SyntaxNode, binder: &mut Binder, nested: bool) {
-        let Some(identifier) = child(node, "identifier") else {
+        let Some(identifier) = node.child("identifier") else {
             return;
         };
         let mutable = has_token(node, "'mut'");
-        let sub = child(node, "pattern");
+        let sub = node.child("pattern");
         let text = name(identifier);
         let constant = sub.is_none()
             && !mutable
@@ -86,10 +86,10 @@ impl Walk {
 
     fn pattern_field(&mut self, node: &SyntaxNode, binder: &mut Binder) {
         if has_token(node, "':'") {
-            if let Some(pattern) = child(node, "pattern") {
+            if let Some(pattern) = node.child("pattern") {
                 self.pattern_node(pattern, binder, true);
             }
-        } else if let Some(identifier) = child(node, "identifier") {
+        } else if let Some(identifier) = node.child("identifier") {
             self.declare_bound(identifier, has_token(node, "'mut'"), true, binder);
         }
     }

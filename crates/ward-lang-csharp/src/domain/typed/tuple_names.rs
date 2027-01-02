@@ -11,7 +11,7 @@
 //! element called `ItemN`, or a name that something else in the member also uses, is left alone.
 
 use crate::domain::modern::{single_variable, statement};
-use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
+use crate::domain::syntax::{name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -110,11 +110,11 @@ fn collect<'a>(node: &'a SyntaxNode, body: &'a SyntaxNode, found: &mut Vec<Local
 /// The variable, the written element names and the statement of `T x = ...;` that declares a tuple.
 fn tuple_declaration(statement: &SyntaxNode) -> Option<(String, Vec<Option<String>>, &SyntaxNode)> {
     let (name, declarator) = single_variable(statement)?;
-    let declaration = child(statement, "local_variable_declaration")?;
-    let written = child(declaration, "local_variable_type")?;
-    let names = match child(written, "type_") {
-        Some(ty) => children(sole_descendant(ty, "tuple_type")?, "tuple_type_element").map(|e| child(e, "identifier").map(text)).collect(),
-        None if text(written) == "var" => literal_names(child(declarator, "local_variable_initializer")?)?,
+    let declaration = statement.child("local_variable_declaration")?;
+    let written = declaration.child("local_variable_type")?;
+    let names = match written.child("type_") {
+        Some(ty) => sole_descendant(ty, "tuple_type")?.children_of("tuple_type_element").map(|e| e.child("identifier").map(text)).collect(),
+        None if text(written) == "var" => literal_names(declarator.child("local_variable_initializer")?)?,
         None => return None,
     };
     Some((name, names, statement))
@@ -122,5 +122,5 @@ fn tuple_declaration(statement: &SyntaxNode) -> Option<(String, Vec<Option<Strin
 
 fn literal_names(initializer: &SyntaxNode) -> Option<Vec<Option<String>>> {
     let tuple = sole_descendant(initializer, "tuple_expression")?;
-    Some(children(tuple, "tuple_element").map(|e| e.children.first().filter(|c| c.kind == "identifier" && e.children.get(1).is_some_and(|x| text(x) == ":")).map(text)).collect())
+    Some(tuple.children_of("tuple_element").map(|e| e.children.first().filter(|c| c.kind == "identifier" && e.children.get(1).is_some_and(|x| text(x) == ":")).map(text)).collect())
 }

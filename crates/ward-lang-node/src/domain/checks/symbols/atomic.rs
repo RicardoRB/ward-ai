@@ -17,7 +17,7 @@
 //! walking the control-flow graph of the function.
 
 use super::tree::{dotted_name, is_function};
-use crate::domain::checks::scoped::support::{ViewedCheck, covers, sort_by_start};
+use crate::domain::checks::scoped::support::{ViewedCheck, sort_by_start};
 use crate::domain::project::occurrences::{Occurrence, Role, occurrences};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -184,7 +184,7 @@ impl Walker<'_> {
         let Some(binding) = self.references.get(&span.start_offset()).and_then(|reference| reference.resolved.as_ref()) else {
             return true;
         };
-        let outside = !covers(&self.function.span, &binding.declaration);
+        let outside = !self.function.span.covers(binding.declaration);
         outside || (property && binding.kind == BindingKind::Parameter)
     }
 }

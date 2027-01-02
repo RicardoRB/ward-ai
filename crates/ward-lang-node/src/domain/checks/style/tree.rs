@@ -36,10 +36,7 @@ pub(super) fn first_leaf(node: &SyntaxNode) -> &SyntaxNode {
 
 /// The first `Identifier` token at or below `node`, in source order.
 pub(super) fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == "Identifier" {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind("Identifier")
 }
 
 /// The children of `node` that are not comments, in source order.
@@ -50,14 +47,9 @@ pub(super) fn code(node: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
-/// The first direct child of `node` of `kind`.
-pub(super) fn child_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 /// Whether `node` has a direct child of `kind`.
 pub(super) fn has_child(node: &SyntaxNode, kind: &str) -> bool {
-    child_of_kind(node, kind).is_some()
+    node.child(kind).is_some()
 }
 
 /// Whether the node has a token child with this text, such as the `=` of a declaration.

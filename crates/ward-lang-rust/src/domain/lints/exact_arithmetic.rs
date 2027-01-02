@@ -1,7 +1,7 @@
 //! Arithmetic on values that the file declares as floats, `Wrapping`, `Saturating` or strings, which does not
 //! overflow. Each name means its binding in the scope of the operation.
 use super::declared_paths::is_standard;
-use crate::domain::trees::{all, child, text};
+use crate::domain::trees::{all, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -47,11 +47,11 @@ impl Scan {
             "matchArms" => self.arms(node, names),
             "letStatement" => self.binding(node, names),
             "functionParam" => {
-                if let Some(typed) = child(node, "functionParamPattern") {
-                    self.bind(typed, child(typed, "type_").map(|t| self.of_type(&text(t))), names);
+                if let Some(typed) = node.child("functionParamPattern") {
+                    self.bind(typed, typed.child("type_").map(|t| self.of_type(&text(t))), names);
                 }
             }
-            "closureParam" => self.bind(node, child(node, "type_").map(|t| self.of_type(&text(t))), names),
+            "closureParam" => self.bind(node, node.child("type_").map(|t| self.of_type(&text(t))), names),
             "pattern" => self.bind(node, None, names),
             _ => {
                 if node.kind == "expression" && self.is_exact(node, names) {
@@ -80,18 +80,18 @@ impl Scan {
     }
 
     fn binding(&mut self, node: &SyntaxNode, names: &mut Names) {
-        let value = child(node, "expression");
+        let value = node.child("expression");
         if let Some(value) = value {
             self.visit(value, names);
         }
-        let kind = match child(node, "type_") {
+        let kind = match node.child("type_") {
             Some(written) => Some(self.of_type(&text(written))),
             None => value.map(|v| self.kind_of(v, names)),
         };
-        if let Some(pattern) = child(node, "patternNoTopAlt") {
+        if let Some(pattern) = node.child("patternNoTopAlt") {
             let elements = value.map_or_else(Vec::new, tuple_elements);
             let bound = all(pattern, "identifierPattern");
-            if elements.len() > 1 && elements.len() == bound.len() && child(node, "type_").is_none() {
+            if elements.len() > 1 && elements.len() == bound.len() && node.child("type_").is_none() {
                 let kinds: Vec<Kind> = elements.iter().map(|element| self.kind_of(element, names)).collect();
                 bound.iter().zip(kinds).for_each(|(one, kind)| self.bind(one, Some(kind), names));
             } else {
@@ -103,7 +103,7 @@ impl Scan {
     /// Gives every name of `pattern` the kind, or `Other`, which shadows what was there.
     fn bind(&self, pattern: &SyntaxNode, kind: Option<Kind>, names: &mut Names) {
         for one in all(pattern, "identifierPattern") {
-            if let Some(name) = child(one, "identifier").map(text) {
+            if let Some(name) = one.child("identifier").map(text) {
                 names.insert(name, kind.unwrap_or(Kind::Other));
             }
         }
@@ -158,7 +158,7 @@ impl Scan {
 
     /// A method of a float or one that makes a string.
     fn of_call(&self, value: &SyntaxNode, names: &Names) -> Kind {
-        let method = child(value, "pathExprSegment").map(text);
+        let method = value.child("pathExprSegment").map(text);
         let receiver = value.children.first();
         match (method, receiver) {
             (Some(method), _) if method == "to_string" => Kind::Text,

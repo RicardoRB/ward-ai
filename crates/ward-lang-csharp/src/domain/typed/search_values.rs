@@ -7,7 +7,7 @@ use super::body_locals::scopes_of;
 use super::framework::targets_net;
 use super::library::{FACT_KINDS, core, member_calls, string_literal, type_of};
 use super::tree::type_declarations;
-use crate::domain::syntax::{child, children, name};
+use crate::domain::syntax::name;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -55,8 +55,8 @@ fn size(argument: &SyntaxNode, root: &SyntaxNode, scopes: &UnitScopes) -> Option
 
 /// The elements of an array whose items are all literals.
 fn constants(node: &SyntaxNode) -> Option<usize> {
-    let initializer = if node.kind == "array_initializer" { node } else { child(node, "array_initializer")? };
-    let items: Vec<&SyntaxNode> = child(initializer, "variable_initializer_list").map(|list| children(list, "variable_initializer").collect())?;
+    let initializer = if node.kind == "array_initializer" { node } else { node.child("array_initializer")? };
+    let items: Vec<&SyntaxNode> = initializer.child("variable_initializer_list").map(|list| list.children_of("variable_initializer").collect())?;
     items.iter().all(|item| item.children.first().is_some_and(|value| core(value).kind == "literal")).then_some(items.len())
 }
 
@@ -64,5 +64,5 @@ fn constants(node: &SyntaxNode) -> Option<usize> {
 fn field_initializer<'a>(reference: &SyntaxNode, root: &'a SyntaxNode, scopes: &UnitScopes) -> Option<&'a SyntaxNode> {
     let ident = name(reference)?;
     let declaration = scopes.references().iter().find(|r| r.span.start_offset() == ident.span.start_offset())?.resolved.as_ref()?.declaration.start_offset();
-    type_declarations(root).into_iter().flat_map(|d| d.members).filter(|m| m.mods.contains("static") && m.mods.contains("readonly")).filter_map(|m| child(m.body, "variable_declarators")).flat_map(|list| children(list, "variable_declarator")).find(|d| name(d).is_some_and(|n| n.span.start_offset() == declaration)).and_then(|d| child(d, "variable_initializer")).and_then(|init| init.children.first()).map(core)
+    type_declarations(root).into_iter().flat_map(|d| d.members).filter(|m| m.mods.contains("static") && m.mods.contains("readonly")).filter_map(|m| m.body.child("variable_declarators")).flat_map(|list| list.children_of("variable_declarator")).find(|d| name(d).is_some_and(|n| n.span.start_offset() == declaration)).and_then(|d| d.child("variable_initializer")).and_then(|init| init.children.first()).map(core)
 }

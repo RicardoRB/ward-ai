@@ -1,6 +1,6 @@
 //! Generic parameters and function parameters that the item never uses again, or uses once.
 use super::Found;
-use crate::domain::trees::{child, children, count_tokens, is_token, leaf, leaves, name, text};
+use crate::domain::trees::{count_tokens, is_token, leaf, leaves, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// How often a lifetime that could be elided is written: in the generics, in the inputs and in the output.
@@ -34,10 +34,10 @@ fn owned<'a>(root: &'a SyntaxNode, kinds: &[&str]) -> Vec<(&'a SyntaxNode, bool)
 
 /// The generic parameters of `owner` of one kind, such as `lifetimeParam`.
 fn parameters<'a>(owner: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
-    child(owner, "genericParams")
+    owner.child("genericParams")
         .into_iter()
-        .flat_map(|generics| children(generics, "genericParam"))
-        .filter_map(|param| child(param, kind))
+        .flat_map(|generics| generics.children_of("genericParam"))
+        .filter_map(|param| param.child(kind))
         .collect()
 }
 
@@ -90,13 +90,13 @@ pub(crate) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
     owned(root, &["function_"])
         .into_iter()
         .filter(|(_, in_trait)| !in_trait)
-        .filter(|(function, _)| child(function, "identifier").is_none_or(|ident| !name(ident).starts_with('_')))
+        .filter(|(function, _)| function.child("identifier").is_none_or(|ident| !name(ident).starts_with('_')))
         .flat_map(|(function, _)| {
             parameters(function, "typeParam")
                 .into_iter()
-                .filter(|param| child(param, "typeParamBounds").is_none())
+                .filter(|param| param.child("typeParamBounds").is_none())
                 .filter(move |param| {
-                    child(param, "identifier")
+                    param.child("identifier")
                         .is_some_and(|ident| count_tokens(function, IDENTIFIER, &name(ident)) == 1)
                 })
                 .map(|param| Found::sure(param.span))
@@ -106,20 +106,20 @@ pub(crate) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
 
 /// The `identifierPattern` that a parameter binds as a whole, if it is a plain name.
 fn bound_name(param: &SyntaxNode) -> Option<&SyntaxNode> {
-    let pattern = child(child(param, "functionParamPattern")?, "pattern")?;
-    let plain = child(child(pattern, "patternNoTopAlt")?, "patternWithoutRange")?;
-    child(plain, "identifierPattern")
+    let pattern = param.child("functionParamPattern")?.child("pattern")?;
+    let plain = pattern.child("patternNoTopAlt")?.child("patternWithoutRange")?;
+    plain.child("identifierPattern")
 }
 
 /// A function parameter `_a` next to a parameter `a`.
 pub(crate) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     for (function, _) in owned(root, &["function_"]) {
-        let names: Vec<(String, &SyntaxNode)> = child(function, "functionParameters")
+        let names: Vec<(String, &SyntaxNode)> = function.child("functionParameters")
             .into_iter()
-            .flat_map(|params| children(params, "functionParam"))
+            .flat_map(|params| params.children_of("functionParam"))
             .filter_map(bound_name)
-            .filter_map(|pattern| Some((name(child(pattern, "identifier")?), pattern)))
+            .filter_map(|pattern| Some((name(pattern.child("identifier")?), pattern)))
             .collect();
         for (spelled, pattern) in &names {
             let twin = spelled.strip_prefix('_').filter(|rest| !rest.is_empty());
@@ -158,9 +158,9 @@ fn declared_types(root: &SyntaxNode) -> Vec<(String, bool)> {
 
 fn declarations(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
     if matches!(node.kind.as_str(), "structStruct" | "tupleStruct" | "enumeration" | "union_" | "typeAlias" | "trait_")
-        && let Some(ident) = child(node, "identifier")
+        && let Some(ident) = node.child("identifier")
     {
-        let lifetime = child(node, "genericParams").is_some_and(|generics| leaf(generics, LIFETIME).is_some());
+        let lifetime = node.child("genericParams").is_some_and(|generics| leaf(generics, LIFETIME).is_some());
         found.push((name(ident), lifetime));
     }
     node.children.iter().for_each(|c| declarations(c, found));
@@ -169,8 +169,8 @@ fn declarations(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
 /// Whether every type an input names is known to take no lifetime.
 fn inputs_hide_no_lifetime(node: &SyntaxNode, declared: &[(String, bool)]) -> bool {
     let known = |segment: &SyntaxNode| {
-        child(segment, "pathIdentSegment")
-            .and_then(|path| child(path, "identifier"))
+        segment.child("pathIdentSegment")
+            .and_then(|path| path.child("identifier"))
             .map(name)
             .is_some_and(|spelled| {
                 WITHOUT_LIFETIME.contains(&spelled.as_str())
@@ -189,14 +189,14 @@ fn lifetime_arguments(node: &SyntaxNode, lifetime: &str) -> usize {
 }
 
 fn needless_lifetime(function: &SyntaxNode, declared: &[(String, bool)]) -> Option<Found> {
-    let generics = child(function, "genericParams")?;
-    let mut declared_params = children(generics, "genericParam");
+    let generics = function.child("genericParams")?;
+    let mut declared_params = generics.children_of("genericParam");
     let only = declared_params.next().filter(|_| declared_params.next().is_none())?;
-    let spelled = text(leaf(child(only, "lifetimeParam")?, LIFETIME)?);
-    let inputs = child(function, "functionParameters")?;
-    let output = child(function, "functionReturnType")?;
+    let spelled = text(leaf(only.child("lifetimeParam")?, LIFETIME)?);
+    let inputs = function.child("functionParameters")?;
+    let output = function.child("functionReturnType")?;
     let named = |node: &SyntaxNode, wanted: usize| count_tokens(node, LIFETIME, &spelled) == wanted;
-    let elidable = child(function, "whereClause").is_none()
+    let elidable = function.child("whereClause").is_none()
         && named(function, LIFETIME_USES_WHEN_ELIDABLE)
         && named(inputs, 1)
         && named(output, 1)
@@ -219,7 +219,7 @@ fn only_lifetime_of(inputs: &SyntaxNode) -> bool {
 /// Whether `lifetime` is written on a reference of `node`, as in `&'a str`, not inside a path such as `Parser<'a>`.
 fn on_reference(node: &SyntaxNode, lifetime: &str) -> bool {
     let borrowed = matches!(node.kind.as_str(), "referenceType" | "shorthandSelf")
-        && child(node, "lifetime").is_some_and(|l| text(l) == lifetime);
+        && node.child("lifetime").is_some_and(|l| text(l) == lifetime);
     borrowed || node.children.iter().any(|c| on_reference(c, lifetime))
 }
 
@@ -251,16 +251,16 @@ fn has_opaque_type(node: &SyntaxNode) -> bool {
 /// A function lifetime that the elision rules would give back as `'_`: it is named once in the inputs, in the
 /// arguments of a path, and at most in the output.
 fn elidable_in_function(function: &SyntaxNode) -> Vec<Found> {
-    let (Some(inputs), Some(generics)) = (child(function, "functionParameters"), child(function, "genericParams")) else {
+    let (Some(inputs), Some(generics)) = (function.child("functionParameters"), function.child("genericParams")) else {
         return Vec::new();
     };
-    let output = child(function, "functionReturnType");
+    let output = function.child("functionReturnType");
     if has_opaque_type(function) {
         return Vec::new();
     }
-    let params = children(inputs, "functionParam").count() + children(inputs, "selfParam").count();
-    children(generics, "genericParam")
-        .filter_map(|param| child(param, "lifetimeParam"))
+    let params = inputs.children_of("functionParam").count() + inputs.children_of("selfParam").count();
+    generics.children_of("genericParam")
+        .filter_map(|param| param.child("lifetimeParam"))
         .filter(|param| param.children.len() == 1)
         .filter_map(|param| leaf(param, LIFETIME).map(|declared| (param, text(declared))))
         .filter(|(_, spelled)| {
@@ -278,9 +278,9 @@ fn elidable_in_function(function: &SyntaxNode) -> Vec<Found> {
 
 /// An impl lifetime that the header names once and the items never use.
 fn elidable_in_impl(block: &SyntaxNode) -> Vec<Found> {
-    let Some(generics) = child(block, "genericParams") else { return Vec::new() };
-    children(generics, "genericParam")
-        .filter_map(|param| child(param, "lifetimeParam"))
+    let Some(generics) = block.child("genericParams") else { return Vec::new() };
+    generics.children_of("genericParam")
+        .filter_map(|param| param.child("lifetimeParam"))
         .filter(|param| param.children.len() == 1)
         .filter_map(|param| leaf(param, LIFETIME).map(|declared| (param, text(declared))))
         .filter(|(_, spelled)| {

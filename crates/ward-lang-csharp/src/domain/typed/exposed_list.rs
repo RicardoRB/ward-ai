@@ -5,7 +5,6 @@
 //! must resolve to `System.Collections.Generic.List`.
 
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
 use super::Entry;
@@ -51,7 +50,7 @@ fn reachable(member: &Member<'_>) -> bool {
 fn type_nodes<'a>(member: &Member<'a>) -> Vec<&'a SyntaxNode> {
     let body = member.body;
     match body.kind.as_str() {
-        "field_declaration" | "property_declaration" | "indexer_declaration" => child(body, "type_").into_iter().collect(),
+        "field_declaration" | "property_declaration" | "indexer_declaration" => body.child("type_").into_iter().collect(),
         "method_declaration" | "delegate_declaration" => returned(body).into_iter().chain(parameters(body)).collect(),
         "constructor_declaration" => parameters(body).collect(),
         _ => Vec::new(),
@@ -59,11 +58,11 @@ fn type_nodes<'a>(member: &Member<'a>) -> Vec<&'a SyntaxNode> {
 }
 
 fn returned(method: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(method, "return_type").and_then(|r| child(r, "type_"))
+    method.child("return_type").and_then(|r| r.child("type_"))
 }
 
 fn parameters(method: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
-    child(method, "parameter_list").into_iter().flat_map(|l| children(l, "parameter")).filter_map(|p| child(p, "type_"))
+    method.child("parameter_list").into_iter().flat_map(|l| l.children_of("parameter")).filter_map(|p| p.child("type_"))
 }
 
 fn is_list(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {

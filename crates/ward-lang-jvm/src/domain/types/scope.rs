@@ -2,7 +2,7 @@
 //! package and `java.lang`.
 use super::jtype::JType;
 use super::model::TypeParam;
-use super::syntax::{child, children, has_token, text};
+use super::syntax::{children, has_token, text};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -23,14 +23,14 @@ pub(super) struct Imports {
 impl Imports {
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let mut imports = Self {
-            package: child(root, "packageDeclaration")
-                .and_then(|node| child(node, "qualifiedName"))
+            package: root.child("packageDeclaration")
+                .and_then(|node| node.child("qualifiedName"))
                 .map(text)
                 .unwrap_or_default(),
             ..Self::default()
         };
         for node in children(root, "importDeclaration") {
-            let Some(name) = child(node, "qualifiedName").map(text) else { continue };
+            let Some(name) = node.child("qualifiedName").map(text) else { continue };
             imports.add(&name, has_token(node, "*"), has_token(node, "static"));
         }
         imports

@@ -1,11 +1,10 @@
 //! The functions, fields, constants and variants of one Rust file as API members.
 
 use super::refs::{TypeRefs, identifier, parameters, variables};
-use crate::domain::trees::{child, children, find, leaf, text};
+use crate::domain::trees::{leaf, text};
 use ward_analysis_api::domain::api::{
     ApiModifier, ApiModifiers,
-    ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeRef, ApiVisibility,
-};
+    ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const GENERICS: &str = "genericParams";
@@ -23,11 +22,11 @@ pub(super) struct Members<'a> {
 impl Members<'_> {
     /// The function of a `function_` node; in a trait, one without a body is abstract.
     pub(super) fn function(&self, node: &SyntaxNode, public: bool, in_trait: bool) -> ApiMember {
-        let generics = child(node, GENERICS);
+        let generics = node.child(GENERICS);
         let own = Members { path: self.path, refs: self.refs.with(variables(generics)) };
-        let params = child(node, "functionParameters");
-        let method = params.is_some_and(|p| child(p, "selfParam").is_some());
-        let has_body = child(node, "blockExpression").is_some();
+        let params = node.child("functionParameters");
+        let method = params.is_some_and(|p| p.child("selfParam").is_some());
+        let has_body = node.child("blockExpression").is_some();
         ApiMember {
             kind: ApiMemberKind::Method,
             name: identifier(node),
@@ -39,24 +38,24 @@ impl Members<'_> {
             type_parameters: parameters(&self.refs, generics),
             parameters: own.parameters(params),
             type_ref: own.returned(node),
-            location: self.at(child(node, "identifier").unwrap_or(node)),
+            location: self.at(node.child("identifier").unwrap_or(node)),
         }
     }
 
     fn parameters(&self, params: Option<&SyntaxNode>) -> Vec<ApiParameter> {
         params.map_or_else(Vec::new, |node| {
-            children(node, "functionParam")
-                .filter_map(|param| find(param, TYPE))
+            node.children_of("functionParam")
+                .filter_map(|param| param.find_kind(TYPE))
                 .map(|written| ApiParameter { type_ref: self.refs.of(written), has_default: false })
                 .collect()
         })
     }
 
     fn returned(&self, function: &SyntaxNode) -> ApiTypeRef {
-        let written = child(function, "functionReturnType")
-            .and_then(|result| child(result, TYPE))
+        let written = function.child("functionReturnType")
+            .and_then(|result| result.child(TYPE))
             .map_or_else(|| UNIT.to_owned(), |node| self.refs.text(node));
-        let prefix: String = child(function, "functionQualifiers").map_or_else(String::new, |qualifiers| {
+        let prefix: String = function.child("functionQualifiers").map_or_else(String::new, |qualifiers| {
             SIGNATURE_QUALIFIERS
                 .iter()
                 .filter(|word| leaf(qualifiers, &format!("'{word}'")).is_some())
@@ -76,7 +75,7 @@ impl Members<'_> {
     pub(super) fn variant(&self, item: &SyntaxNode) -> ApiMember {
         let payload = item.children.iter().find(|c| c.kind.starts_with("enumItem"));
         let written = payload.map_or_else(|| UNIT.to_owned(), |node| self.refs.text(node));
-        let at = child(item, "identifier").unwrap_or(item);
+        let at = item.child("identifier").unwrap_or(item);
         self.value(identifier(item), self.refs.reference(&written), true, true, at)
     }
 

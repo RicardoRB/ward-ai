@@ -6,7 +6,7 @@
 //! of the same name, so only the call by the trait's path counts there; upgrade by resolving the call with the facts.
 //! A `use`, nested function or `let` of the function's name in the body hides it from the call.
 use super::Found;
-use crate::domain::trees::{child, children, count_tokens, name, text};
+use crate::domain::trees::{count_tokens, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Attributes that leave the body of a function as it is written; another attribute may expand it into uses of the
@@ -61,7 +61,7 @@ fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, plain: bool, check: &
     }
     let inside = match node.kind.as_str() {
         "function_" => Holder::Nothing,
-        "traitImpl" => Holder::TraitImpl(child(node, "typePath").map(text).unwrap_or_default()),
+        "traitImpl" => Holder::TraitImpl(node.child("typePath").map(text).unwrap_or_default()),
         "trait_" | "inherentImpl" => Holder::Own,
         _ => holder.clone(),
     };
@@ -70,7 +70,7 @@ fn visit(node: &SyntaxNode, impls: Impls, holder: &Holder, plain: bool, check: &
 
 /// Whether the outer attributes of an item (they are children of the item, not of its function) leave its body alone.
 fn is_plain(item: &SyntaxNode) -> bool {
-    children(item, "outerAttribute").all(|attribute| {
+    item.children_of("outerAttribute").all(|attribute| {
         let written = text(attribute);
         let head = written.trim_start_matches("#[").split(['(', ']', ' ', '=']).next().unwrap_or("");
         PLAIN_ATTRIBUTES.contains(&head)
@@ -79,9 +79,9 @@ fn is_plain(item: &SyntaxNode) -> bool {
 
 /// The function name and its body, for a function whose attributes leave the body alone.
 fn recursive_parts(function: &SyntaxNode, plain: bool) -> Option<(String, &SyntaxNode)> {
-    let own = name(child(function, "identifier")?);
+    let own = name(function.child("identifier")?);
     plain.then_some(())?;
-    let body = child(function, "blockExpression")?;
+    let body = function.child("blockExpression")?;
     (!hides(body, &own)).then_some(())?;
     Some((own, body))
 }
@@ -91,8 +91,8 @@ fn recursive_parts(function: &SyntaxNode, plain: bool) -> Option<(String, &Synta
 fn hides(node: &SyntaxNode, own: &str) -> bool {
     let hidden = match node.kind.as_str() {
         "useDeclaration" => count_tokens(node, "NON_KEYWORD_IDENTIFIER", own) > 0,
-        "function_" => child(node, "identifier").is_some_and(|n| name(n) == own),
-        "letStatement" => child(node, "patternNoTopAlt").is_some_and(|p| text(p) == own),
+        "function_" => node.child("identifier").is_some_and(|n| name(n) == own),
+        "letStatement" => node.child("patternNoTopAlt").is_some_and(|p| text(p) == own),
         _ => false,
     };
     hidden || node.children.iter().any(|c| hides(c, own))
@@ -100,20 +100,20 @@ fn hides(node: &SyntaxNode, own: &str) -> bool {
 
 /// The parameters bound to a plain name, with their position among the parameters after `self`.
 fn parameters(function: &SyntaxNode) -> Vec<(usize, String, &SyntaxNode)> {
-    let list = child(function, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
+    let list = function.child("functionParameters").into_iter().flat_map(|p| p.children_of("functionParam"));
     list.enumerate()
         .filter_map(|(position, param)| {
-            let pattern = child(child(param, "functionParamPattern")?, "pattern")?;
-            let plain = child(child(pattern, "patternNoTopAlt")?, "patternWithoutRange")?;
-            let binding = child(plain, "identifierPattern")?;
-            Some((position, name(child(binding, "identifier")?), binding))
+            let pattern = param.child("functionParamPattern")?.child("pattern")?;
+            let plain = pattern.child("patternNoTopAlt")?.child("patternWithoutRange")?;
+            let binding = plain.child("identifierPattern")?;
+            Some((position, name(binding.child("identifier")?), binding))
         })
         .collect()
 }
 
 fn unused_parameters(function: &SyntaxNode, holder: &Holder, plain: bool) -> Vec<Found> {
     let Some((own, body)) = recursive_parts(function, plain) else { return Vec::new() };
-    let method = child(function, "functionParameters").is_some_and(|p| child(p, "selfParam").is_some());
+    let method = function.child("functionParameters").is_some_and(|p| p.child("selfParam").is_some());
     let shape = Shape { own: &own, method, holder };
     parameters(function)
         .into_iter()
@@ -129,7 +129,7 @@ fn unused_parameters(function: &SyntaxNode, holder: &Holder, plain: bool) -> Vec
 
 fn unused_self(function: &SyntaxNode, holder: &Holder, plain: bool) -> Vec<Found> {
     let Some((own, body)) = recursive_parts(function, plain) else { return Vec::new() };
-    let selfish = child(function, "functionParameters").and_then(|p| child(p, "selfParam"));
+    let selfish = function.child("functionParameters").and_then(|p| p.child("selfParam"));
     let Some(selfish) = selfish.filter(|_| *holder != Holder::Nothing) else { return Vec::new() };
     let mut tally = Tally::default();
     tally.walk(body, &Shape { own: &own, method: true, holder }, &Wanted::SelfValue);
@@ -246,7 +246,7 @@ fn reaches_by_path(spelled: &str, shape: &Shape<'_>) -> bool {
 }
 
 fn arguments(rest: &[SyntaxNode]) -> Vec<&SyntaxNode> {
-    rest.iter().find(|c| c.kind == "callParams").map(|p| children(p, "expression").collect()).unwrap_or_default()
+    rest.iter().find(|c| c.kind == "callParams").map(|p| p.children_of("expression").collect()).unwrap_or_default()
 }
 
 /// Whether an expression is the bare name.

@@ -178,17 +178,12 @@ impl Walk {
 
 /// The first `simpleIdentifier` child of `node`.
 pub(super) fn simple(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, "simpleIdentifier")
-}
-
-/// The first child of `node` of `kind`.
-pub(super) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
+    node.child("simpleIdentifier")
 }
 
 /// Whether `node` has a child of `kind`.
 pub(super) fn has(node: &SyntaxNode, kind: &str) -> bool {
-    child(node, kind).is_some()
+    node.child(kind).is_some()
 }
 
 /// Whether a child of `node` has the text `word`.

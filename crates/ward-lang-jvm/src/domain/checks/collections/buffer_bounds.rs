@@ -5,7 +5,6 @@
 use crate::domain::checks::declaration_sites::local_declaration;
 use crate::domain::checks::collections::buffer_fill::{array_of_filled_allocation, array_of_local_buffer};
 use crate::domain::checks::call_readers::call_arguments;
-use crate::domain::checks::jnodes::kid;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, TypeMembers, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -59,7 +58,7 @@ fn buffer(call: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<Buffer> {
     let receiver = call.children.first().filter(|part| part.kind == EXPRESSION)?;
     match receiver.children.as_slice() {
         [primary] if primary.kind == "primary" => {
-            let name = text(kid(primary, "identifier")?);
+            let name = text(primary.child("identifier")?);
             let local = local_declaration(&name, ancestors, call);
             Some(Buffer { name, local })
         }
@@ -72,7 +71,7 @@ fn buffer(call: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<Buffer> {
 }
 
 fn is_this(expression: &SyntaxNode) -> bool {
-    kid(expression, "primary").is_some_and(|primary| kid(primary, "'this'").is_some())
+    expression.child("primary").is_some_and(|primary| primary.child("'this'").is_some())
 }
 
 /// Whether the member that holds the call also reads the bounds of the same buffer.

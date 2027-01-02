@@ -2,7 +2,7 @@
 //! type of another crate. Each reads the facts the resolver gives for the spans it asks about.
 use super::shapes::{call, cast, every};
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -27,7 +27,7 @@ pub fn cast_enum_constructor(message: String) -> Box<dyn RuleCheck> {
 
 /// The field names a struct pattern lists.
 fn listed(pattern: &SyntaxNode) -> BTreeSet<String> {
-    every(pattern, "structPatternField").into_iter().filter_map(|field| find(field, "identifier")).map(name).collect()
+    every(pattern, "structPatternField").into_iter().filter_map(|field| field.find_kind("identifier")).map(name).collect()
 }
 
 /// The fields of the struct a pattern names, with whether each is public, and whether the struct
@@ -46,7 +46,7 @@ pub fn rest_pat_in_fully_bound_structs(message: String) -> Box<dyn RuleCheck> {
         every(root, "structPattern")
             .into_iter()
             .filter_map(|pattern| {
-                let rest = find(pattern, "structPatternEtCetera")?;
+                let rest = pattern.find_kind("structPatternEtCetera")?;
                 let (fields, non_exhaustive) = fields_of(pattern, types)?;
                 let named = listed(pattern);
                 let all = !fields.is_empty() && fields.iter().all(|(field, _)| named.contains(*field));
@@ -63,7 +63,7 @@ pub fn rest_pattern_accessible_field(message: String) -> Box<dyn RuleCheck> {
         every(root, "structPattern")
             .into_iter()
             .filter_map(|pattern| {
-                let rest = find(pattern, "structPatternEtCetera")?;
+                let rest = pattern.find_kind("structPatternEtCetera")?;
                 let (fields, non_exhaustive) = fields_of(pattern, types)?;
                 let named = listed(pattern);
                 let leaves_public = fields.iter().any(|(field, public)| *public && !named.contains(*field));
@@ -149,13 +149,13 @@ pub fn serde_api_misuse(message: String) -> Box<dyn RuleCheck> {
         every(root, "traitImpl")
             .into_iter()
             .filter(|implementation| {
-                child(implementation, "typePath").and_then(|path| types.type_of(&path.span)).is_some_and(|ty| ty.name == "serde::de::Visitor")
+                implementation.child("typePath").and_then(|path| types.type_of(&path.span)).is_some_and(|ty| ty.name == "serde::de::Visitor")
             })
             .filter_map(|implementation| {
-                let functions: Vec<&SyntaxNode> = children(implementation, "associatedItem").filter_map(|item| child(item, "function_")).collect();
-                let named = |wanted: &str| functions.iter().find(|f| child(f, "identifier").is_some_and(|id| name(id) == wanted)).copied();
+                let functions: Vec<&SyntaxNode> = implementation.children_of("associatedItem").filter_map(|item| item.child("function_")).collect();
+                let named = |wanted: &str| functions.iter().find(|f| f.child("identifier").is_some_and(|id| name(id) == wanted)).copied();
                 let string = named("visit_string")?;
-                named("visit_str").is_none().then(|| child(string, "identifier").map_or(string.span, |id| id.span))
+                named("visit_str").is_none().then(|| string.child("identifier").map_or(string.span, |id| id.span))
             })
             .collect()
     })
@@ -181,13 +181,13 @@ impl RuleCheck for UnusedAsyncTraitImpl {
 
 /// The attribute `#[async_trait]` rewrites the methods of the impl it marks into boxed futures.
 fn is_async_trait(item: &SyntaxNode) -> bool {
-    children(item, "outerAttribute").any(|attribute| text(attribute).contains("async_trait"))
+    item.children_of("outerAttribute").any(|attribute| text(attribute).contains("async_trait"))
 }
 
 fn collect_unused(node: &SyntaxNode, found: &mut Vec<Span>) {
     if node.kind == "item" && !is_async_trait(node) {
         for block in every(node, "traitImpl") {
-            found.extend(children(block, "associatedItem").filter_map(|item| child(item, "function_")).filter_map(unused_async));
+            found.extend(block.children_of("associatedItem").filter_map(|item| item.child("function_")).filter_map(unused_async));
         }
         return;
     }
@@ -195,10 +195,10 @@ fn collect_unused(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn unused_async(function: &SyntaxNode) -> Option<Span> {
-    let qualifiers = child(function, "functionQualifiers")?;
-    let body = child(function, "blockExpression")?;
+    let qualifiers = function.child("functionQualifiers")?;
+    let body = function.child("blockExpression")?;
     let never_awaits = every(body, "'await'").is_empty();
-    (children(qualifiers, "'async'").next().is_some() && never_awaits).then(|| child(function, "identifier").map_or(function.span, |id| id.span))
+    (qualifiers.children_of("'async'").next().is_some() && never_awaits).then(|| function.child("identifier").map_or(function.span, |id| id.span))
 }
 
 #[cfg(test)]

@@ -108,6 +108,28 @@ impl Span {
         self.end_offset as usize
     }
 
+    /// Whether `inner` lies within this span. A span covers itself, and an empty span at either
+    /// end of it.
+    #[must_use]
+    pub const fn covers(self, inner: Self) -> bool {
+        self.start_offset <= inner.start_offset && inner.end_offset <= self.end_offset
+    }
+
+    /// The span from the start of this one to the end of `end`; this one when that is no span,
+    /// because `end` ends before this one starts.
+    #[must_use]
+    pub fn through(self, end: Self) -> Self {
+        Self::new(
+            self.start_line(),
+            self.start_column(),
+            end.end_line(),
+            end.end_column(),
+            self.start_offset(),
+            end.end_offset(),
+        )
+        .unwrap_or(self)
+    }
+
     /// The bytes of `text` this span covers, or `None` when the span ends after the text.
     #[must_use]
     pub fn byte_range(&self, text: &str) -> Option<Range<usize>> {
@@ -165,5 +187,43 @@ fn position(text: &str, byte: usize) -> Position {
         line: 1 + before.matches('\n').count(),
         column: 1 + before[line_start..].chars().count(),
         offset: before.chars().count(),
+    }
+}
+
+#[cfg(test)]
+mod relation_tests {
+    use super::Span;
+
+    fn span(start: usize, end: usize) -> Span {
+        Span::new(1, start + 1, 1, end + 1, start, end).expect("a valid span")
+    }
+
+    #[test]
+    fn a_span_covers_itself_what_lies_within_it_and_the_empty_spans_at_its_ends() {
+        let outer = span(2, 10);
+        assert!(outer.covers(outer));
+        assert!(outer.covers(span(4, 6)));
+        assert!(outer.covers(span(2, 2)));
+        assert!(outer.covers(span(10, 10)));
+        assert!(span(5, 5).covers(span(5, 5)));
+    }
+
+    #[test]
+    fn a_span_does_not_cover_what_starts_before_it_or_ends_after_it() {
+        assert!(!span(2, 10).covers(span(1, 4)));
+        assert!(!span(2, 10).covers(span(8, 11)));
+        assert!(!span(4, 6).covers(span(2, 10)));
+    }
+
+    #[test]
+    fn a_span_through_another_goes_from_its_start_to_the_end_of_the_other() {
+        assert_eq!(span(2, 4).through(span(6, 9)), span(2, 9));
+        assert_eq!(span(2, 4).through(span(2, 4)), span(2, 4));
+        assert_eq!(span(2, 4).through(span(2, 2)), span(2, 2));
+    }
+
+    #[test]
+    fn a_span_through_one_that_ends_before_it_starts_is_itself() {
+        assert_eq!(span(6, 9).through(span(1, 3)), span(6, 9));
     }
 }

@@ -113,15 +113,6 @@ pub(super) fn may_throw(node: &SyntaxNode) -> bool {
     node.children.iter().any(may_throw)
 }
 
-/// A span from the start of `first` to the end of `last`.
-pub(super) fn between(first: Span, last: Span) -> Span {
-    span(
-        (first.start_line(), first.start_column(), first.start_offset()),
-        (last.end_line(), last.end_column(), last.end_offset()),
-        first,
-    )
-}
-
 /// The empty span at the start of `node`.
 pub(super) fn start_of(node: Span) -> Span {
     let at = (node.start_line(), node.start_column(), node.start_offset());
@@ -131,11 +122,6 @@ pub(super) fn start_of(node: Span) -> Span {
 /// A span between two `(line, column, offset)` positions, or `fallback` when they make none.
 pub(super) fn span(start: (usize, usize, usize), end: (usize, usize, usize), fallback: Span) -> Span {
     Span::new(start.0, start.1, end.0, end.1, start.2, end.2).unwrap_or(fallback)
-}
-
-/// Whether `outer` holds `inner`.
-pub(super) const fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// A synthetic node of `kind` over `span`.

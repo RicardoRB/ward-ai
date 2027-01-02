@@ -9,7 +9,7 @@
 use super::body_locals::{Owner, Role, Variable, methods, scopes_of, variables};
 use super::library::{as_call, call_parts, core, sole_expression};
 use super::tree::DEFERRED;
-use crate::domain::syntax::{child, contains, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{TypeMembers, UnitTypeFacts};
@@ -36,7 +36,7 @@ fn implements_disposable(members: &TypeMembers) -> bool {
 
 /// Whether `node` creates an object of a disposable type that has something to release.
 fn creates_disposable(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let Some(written) = (node.kind == "object_creation_expression").then(|| child(node, "type_")).flatten() else { return false };
+    let Some(written) = (node.kind == "object_creation_expression").then(|| node.child("type_")).flatten() else { return false };
     let named = types.type_of(&node.span).filter(|t| t.array_depth == 0).map(|t| t.name.as_str());
     named.is_some_and(|n| !n.starts_with(TASK) && !NOTHING_TO_RELEASE.contains(&n)) && types.members_of(&written.span).is_some_and(implements_disposable)
 }
@@ -70,7 +70,7 @@ fn leaks(method: &SyntaxNode, variable: &Variable<'_>, creation: &SyntaxNode) ->
 
 /// The innermost list of statements that holds `target`.
 fn enclosing_list<'a>(node: &'a SyntaxNode, target: &Span) -> Option<&'a SyntaxNode> {
-    if !contains(&node.span, target) {
+    if !node.span.covers(*target) {
         return None;
     }
     node.children.iter().find_map(|c| enclosing_list(c, target)).or_else(|| (node.kind == "statement_list").then_some(node))
@@ -79,7 +79,7 @@ fn enclosing_list<'a>(node: &'a SyntaxNode, target: &Span) -> Option<&'a SyntaxN
 /// Whether `release` is a statement of `list` after the one with `declaration`, and an earlier
 /// statement in between can leave the method.
 fn skipped_by_exit(list: &SyntaxNode, declaration: &Span, release: &SyntaxNode) -> bool {
-    let position = |span: &Span| list.children.iter().position(|c| contains(&c.span, span));
+    let position = |span: &Span| list.children.iter().position(|c| c.span.covers(*span));
     let (Some(from), Some(to)) = (position(declaration), position(&release.span)) else { return false };
     let plain_statement = sole_expression(&list.children[to]).is_some_and(|e| e.span == release.span);
     plain_statement && from < to && list.children[from + 1..to].iter().any(leaves_method)
@@ -150,5 +150,5 @@ fn returns_task(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 fn hands_on(call: &SyntaxNode, arg: &SyntaxNode, owned: &[&Variable<'_>], types: &UnitTypeFacts) -> bool {
     let value = core(arg);
     let starts_task = starts_task(call);
-    owned.iter().flat_map(|v| &v.uses).any(|u| (u.role == Role::Argument && u.top.span == value.span) || (starts_task && u.captured && contains(&value.span, &u.ident.span) && types.type_of(&u.top.span).is_some()))
+    owned.iter().flat_map(|v| &v.uses).any(|u| (u.role == Role::Argument && u.top.span == value.span) || (starts_task && u.captured && value.span.covers(u.ident.span) && types.type_of(&u.top.span).is_some()))
 }

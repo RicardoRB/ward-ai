@@ -3,7 +3,7 @@
 use super::flag_facts::{Binders, Call, Expr, FlagFacts, FlagParameter, Frame, Function, Literal, Receiver, Says, TypeFacts};
 use super::flag_parameter::{arguments_of, declared_name, flags, modifier_words};
 use super::over_facts::Place;
-use super::trees::{child, compact, descendants, token};
+use super::trees::{compact, descendants, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const TYPES: [&str; 5] = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "protocol_declaration"];
@@ -73,12 +73,12 @@ impl<'a> Reader<'a> {
     }
 
     fn function(&mut self, node: &'a SyntaxNode, above: &[&'a SyntaxNode]) {
-        let Some(name) = child(node, "function_name").and_then(declared_name) else { return };
+        let Some(name) = node.child("function_name").and_then(declared_name) else { return };
         let owner = enclosing_type(above).and_then(type_name);
         let is_static = modifier_words(node).iter().any(|word| matches!(*word, "static" | "class"));
         let result = result_of(node, owner.as_deref());
         self.facts.functions.push(Function { name: name.to_owned(), owner, is_static, result });
-        self.bodies.push(child(node, "function_body"));
+        self.bodies.push(node.child("function_body"));
     }
 
     fn call(&mut self, node: &'a SyntaxNode, above: &[&'a SyntaxNode]) {
@@ -134,7 +134,7 @@ impl<'a> Reader<'a> {
 
     /// What the declaration above an identifier writes or creates.
     fn says(&mut self, path: &[&'a SyntaxNode]) -> Says {
-        let annotated = |node: &SyntaxNode| child(node, "type_annotation").map(written);
+        let annotated = |node: &SyntaxNode| node.child("type_annotation").map(written);
         let holder = |kind: &str| path.iter().rev().take(DECLARATION_DEPTH).position(|node| node.kind == kind).map(|back| path.len() - 1 - back);
         if let Some(at) = holder("parameter").or_else(|| holder("closure_parameter")).or_else(|| holder("variable_declaration")) {
             return annotated(path[at]).map_or(Says::Nothing, Says::Written);
@@ -143,10 +143,10 @@ impl<'a> Reader<'a> {
             return self.element_of(path);
         }
         let Some(initializer) = holder("pattern_initializer").map(|at| path[at]) else { return Says::Nothing };
-        if let Some(written) = child(initializer, "pattern").and_then(annotated) {
+        if let Some(written) = initializer.child("pattern").and_then(annotated) {
             return Says::Written(written);
         }
-        let value = child(initializer, "initializer").and_then(|initializer| child(initializer, "expression"));
+        let value = initializer.child("initializer").and_then(|initializer| initializer.child("expression"));
         match value.map_or(Expr::Unknown, expr) {
             Expr::Unknown => Says::Nothing,
             value => Says::Value(value),
@@ -234,7 +234,7 @@ fn written(node: &SyntaxNode) -> String {
 
 /// The type a function declaration returns.
 fn result_of(function: &SyntaxNode, owner: Option<&str>) -> Option<String> {
-    let result = child(child(function, "function_signature")?, "function_result")?;
+    let result = function.child("function_signature")?.child("function_result")?;
     let named = written(result);
     if named == "Self" { owner.map(str::to_owned) } else { Some(named) }
 }
@@ -308,12 +308,12 @@ fn called_value(callee: &SyntaxNode) -> Expr {
 
 /// The type of a closure of one statement: its written result, else that of the expression.
 fn closure(node: &SyntaxNode) -> Expr {
-    if let Some(result) = child(node, "closure_signature").and_then(|signature| child(signature, "function_result")) {
+    if let Some(result) = node.child("closure_signature").and_then(|signature| signature.child("function_result")) {
         return Expr::ClosureWritten(written(result));
     }
-    let list = child(node, "statements").and_then(|statements| child(statements, "statements_impl"));
-    let statement = list.filter(|list| child(list, "statements_impl").is_none()).and_then(|list| child(list, "statement"));
-    match statement.and_then(|statement| child(statement, "expression")).map_or(Expr::Unknown, expr) {
+    let list = node.child("statements").and_then(|statements| statements.child("statements_impl"));
+    let statement = list.filter(|list| list.child("statements_impl").is_none()).and_then(|list| list.child("statement"));
+    match statement.and_then(|statement| statement.child("expression")).map_or(Expr::Unknown, expr) {
         Expr::Unknown => Expr::Unknown,
         body => Expr::Closure(Box::new(body)),
     }
@@ -321,7 +321,7 @@ fn closure(node: &SyntaxNode) -> Expr {
 
 /// The types that a type declaration or extension lists after its name.
 fn supertypes(node: &SyntaxNode) -> Vec<String> {
-    child(node, "type_inheritance_clause")
+    node.child("type_inheritance_clause")
         .into_iter()
         .flat_map(|clause| descendants(clause, "type_inheritance_item"))
         .filter_map(|item| descendants(item, "type_name").first().and_then(|name| declared_name(name)).map(str::to_owned))
@@ -342,8 +342,8 @@ fn is_global(above: &[&SyntaxNode]) -> bool {
 fn held_method<'a>(above: &[&'a SyntaxNode], name: &str) -> Option<(&'a SyntaxNode, &'a str)> {
     let scope = above.iter().rev().find(|node| node.kind == "function_declaration")?;
     descendants(scope, "pattern_initializer").into_iter().find_map(|initializer| {
-        child(initializer, "pattern").and_then(declared_name).filter(|bound| *bound == name)?;
-        let value = descendants(child(initializer, "initializer")?, "postfix_expression").into_iter().next()?;
+        initializer.child("pattern").and_then(declared_name).filter(|bound| *bound == name)?;
+        let value = descendants(initializer.child("initializer")?, "postfix_expression").into_iter().next()?;
         match value.children.as_slice() {
             [receiver, dot, member] if dot.kind == "'.'" => Some((receiver, declared_name(member)?)),
             _ => None,

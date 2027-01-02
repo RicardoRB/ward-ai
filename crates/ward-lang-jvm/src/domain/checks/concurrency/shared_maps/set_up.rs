@@ -2,7 +2,7 @@
 //! after a check of a flag of the object that refuses it once set up, so the reads that hold no lock
 //! run once nothing writes.
 use crate::domain::checks::bindings::{plain_name, unwrapped};
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::finder_checks::{all_descendants, descendants};
 use super::{Access, Subject, locks};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -44,7 +44,7 @@ fn flags(subject: &Subject<'_>) -> Vec<String> {
         .bodies
         .iter()
         .flat_map(|body| kids(body, "classBodyDeclaration"))
-        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")))
+        .filter_map(|member| member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")))
         .flat_map(|field| descendants(field, "variableDeclaratorId"))
         .map(name)
         .filter(|field| !subject.names.contains(field) && !CLOSING.iter().any(|word| field.to_ascii_lowercase().contains(word)))
@@ -63,10 +63,10 @@ fn asks_set_up(condition: &SyntaxNode) -> bool {
 
 /// `if (flag) throw ...`: the condition is one flag as it is, neither negated nor compared.
 fn refuses(statement: &SyntaxNode, flags: &[String]) -> bool {
-    let Some(statement) = kid(statement, "statement") else { return false };
+    let Some(statement) = statement.child("statement") else { return false };
     let is_if = statement.children.first().is_some_and(|c| c.kind == "'if'");
     let condition = statement.children.iter().find(|c| matches!(c.kind.as_str(), "expression" | "parExpression"));
-    let condition = condition.map(|c| kid(c, "expression").filter(|_| c.kind == "parExpression").unwrap_or(c));
+    let condition = condition.map(|c| c.child("expression").filter(|_| c.kind == "parExpression").unwrap_or(c));
     let flag = condition.and_then(|c| plain_name(unwrapped(c)).or_else(|| text(c).strip_prefix("this.").map(str::to_owned)));
     let refused = flag.is_some_and(|flag| flags.contains(&flag)) || condition.is_some_and(asks_set_up);
     is_if && refused && all_descendants(statement).into_iter().any(|n| n.kind == "'throw'")

@@ -1,6 +1,6 @@
 //! The properties, loops and lambdas of Kotlin bodies.
 
-use super::walk::{Walk, child, has_text, simple};
+use super::walk::{Walk, has_text, simple};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind};
@@ -119,7 +119,7 @@ impl Walk {
     }
 
     pub(super) fn lambda(&mut self, node: &SyntaxNode) {
-        let explicit = child(node, "lambdaParameters").is_some_and(|p| !p.children.is_empty());
+        let explicit = node.child("lambdaParameters").is_some_and(|p| !p.children.is_empty());
         let scope = self.builder.open(ScopeKind::Lambda, node.span);
         if !explicit {
             self.builder.mark_open(scope);

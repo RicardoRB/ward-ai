@@ -2,7 +2,7 @@
 //! parameters and result.
 
 use super::Written;
-use super::syntax::{child, initial_value, is_function, only_child_chain};
+use super::syntax::{initial_value, is_function, only_child_chain};
 use super::types::members;
 use crate::domain::checks::type_text::written_text;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -86,7 +86,7 @@ impl<'u> Written<'u> {
     }
 
     pub(super) fn signature(&self, node: &SyntaxNode, outer: Option<&SyntaxNode>) -> Signature {
-        let head = child(node, "callSignature").unwrap_or(node);
+        let head = node.child("callSignature").unwrap_or(node);
         let mut type_parameters = type_parameter_names(head);
         type_parameters.extend(outer.map(type_parameter_names).unwrap_or_default());
         let parameters = parameter_nodes(node, head).into_iter().filter_map(|part| self.parameter(part)).collect();
@@ -100,17 +100,17 @@ impl<'u> Written<'u> {
             return None;
         }
         let rest = matches!(part.kind.as_str(), "restParameter" | "lastFormalParameterArg");
-        let optional = ["'?'", "'='", "initializer"].iter().any(|kind| child(part, kind).is_some());
+        let optional = ["'?'", "'='", "initializer"].iter().any(|kind| part.child(kind).is_some());
         let type_text = annotation(part).map(|ty| self.expanded(&written_text(ty)));
         Some(WrittenParameter { type_text, rest, optional })
     }
 
     fn result_of(&self, node: &SyntaxNode, head: &SyntaxNode, type_parameters: &[String]) -> Option<String> {
-        let written = if node.kind == "functionType" { child(node, "type_") } else { annotation(head) };
+        let written = if node.kind == "functionType" { node.child("type_") } else { annotation(head) };
         let Some(written) = written else {
-            let words = child(node, "propertyMemberBase").unwrap_or(node);
-            let is_async = child(words, "'async'").is_some();
-            let generator = child(node, "'*'").is_some();
+            let words = node.child("propertyMemberBase").unwrap_or(node);
+            let is_async = words.child("'async'").is_some();
+            let generator = node.child("'*'").is_some();
             return (is_async && !generator).then(|| "Promise<unknown>".to_owned());
         };
         let text = written_text(written);
@@ -132,9 +132,9 @@ pub(super) fn names_a_parameter(ty: &str, type_parameters: &[String]) -> bool {
 
 /// The names of the type parameters a node declares.
 pub(crate) fn type_parameter_names(node: &SyntaxNode) -> Vec<String> {
-    let head = child(node, "callSignature").unwrap_or(node);
-    child(head, "typeParameters")
-        .and_then(|parameters| child(parameters, "typeParameterList"))
+    let head = node.child("callSignature").unwrap_or(node);
+    head.child("typeParameters")
+        .and_then(|parameters| parameters.child("typeParameterList"))
         .map(|list| {
             list.children
                 .iter()
@@ -148,7 +148,7 @@ pub(crate) fn type_parameter_names(node: &SyntaxNode) -> Vec<String> {
 
 /// The type a node is annotated with.
 pub(super) fn annotation(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, "typeAnnotation").and_then(|annotation| annotation.children.last())
+    node.child("typeAnnotation").and_then(|annotation| annotation.children.last())
 }
 
 /// The function of a variable: the function type it is annotated with, or else its value.
@@ -163,12 +163,12 @@ fn held_function<'u>(declaration: &Visit<'u>) -> Option<(&'u SyntaxNode, Option<
 }
 
 fn parameter_nodes<'a>(node: &'a SyntaxNode, head: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    let arrow = child(node, "arrowFunctionParameters");
+    let arrow = node.child("arrowFunctionParameters");
     let owner = arrow.unwrap_or(head);
-    let list = child(owner, "parameterList").or_else(|| child(owner, "formalParameterList"));
+    let list = owner.child("parameterList").or_else(|| owner.child("formalParameterList"));
     let Some(list) = list else {
         // `x => x` has a bare name, which is a parameter
-        return arrow.and_then(|arrow| child(arrow, "propertyName")).into_iter().collect();
+        return arrow.and_then(|arrow| arrow.child("propertyName")).into_iter().collect();
     };
     list.children.iter().filter(|part| !part.children.is_empty()).collect()
 }

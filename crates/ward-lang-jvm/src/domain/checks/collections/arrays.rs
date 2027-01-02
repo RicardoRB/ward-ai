@@ -1,6 +1,5 @@
 //! The `array-range` check: a literal index, offset or length outside a local array.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,11 +41,11 @@ fn pattern(source: &str) -> Builtin {
 }
 
 fn declared_length(declarator: &SyntaxNode, new_array: &Builtin) -> Option<i64> {
-    let init = kid(declarator, INITIALIZER)?;
+    let init = declarator.child(INITIALIZER)?;
     if let Some(created) = new_array.whole_captures(&text(init)) {
         return created.text(1).parse().ok();
     }
-    let array = kid(init, "arrayInitializer")?;
+    let array = init.child("arrayInitializer")?;
     i64::try_from(
         array
             .children

@@ -5,7 +5,7 @@
 //! `Dispose(bool)` is visible.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -38,8 +38,8 @@ fn check_class(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>], members: &TypeMembers,
 
 /// The interface and the method of `IFoo.Bar`, written as a member name.
 fn explicit_name(method: &SyntaxNode) -> Option<(String, String)> {
-    let name = child(method, "member_name")?;
-    let ids: Vec<String> = children(name, "identifier").map(text).collect();
+    let name = method.child("member_name")?;
+    let ids: Vec<String> = name.children_of("identifier").map(text).collect();
     (ids.len() >= 2 && name.children.iter().any(|c| text(c) == ".")).then(|| (ids[ids.len() - 2].clone(), ids[ids.len() - 1].clone()))
 }
 
@@ -66,5 +66,5 @@ fn has_alternative(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>], members: &TypeMemb
 }
 
 fn name_of_method(method: &SyntaxNode) -> String {
-    child(method, "member_name").map(name_text).unwrap_or_default()
+    method.child("member_name").map(name_text).unwrap_or_default()
 }

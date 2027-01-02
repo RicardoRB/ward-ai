@@ -1,6 +1,6 @@
 //! A method that fills an object only once: a boolean field, set by the method and never cleared,
 //! stops every later call before it writes.
-use crate::domain::checks::jnodes::{kid, members_of, name};
+use crate::domain::checks::jnodes::{members_of, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -24,22 +24,22 @@ pub fn filled_once(visit: &Visit<'_>) -> bool {
 /// The statements that run: the method's own, or those of the `synchronized` block that is all of
 /// it, or those of the private method that is all of it.
 fn body_of<'a>(class: &'a SyntaxNode, method: &'a SyntaxNode) -> Option<&'a SyntaxNode> {
-    let block = kid(method, "methodBody").and_then(|body| kid(body, "block"))?;
+    let block = method.child("methodBody").and_then(|body| body.child("block"))?;
     let [only] = statements(block)[..] else {
         return Some(block);
     };
-    let statement = kid(only, "statement");
+    let statement = only.child("statement");
     if let Some(inner) = statement
         .filter(|s| s.children.first().is_some_and(|c| c.kind == "'synchronized'"))
-        .and_then(|s| kid(s, "block"))
+        .and_then(|s| s.child("block"))
     {
         return Some(inner);
     }
     let delegate = statement
-        .and_then(|s| kid(s, "expression"))
+        .and_then(|s| s.child("expression"))
         .filter(|e| matches!(e.children.as_slice(), [call] if call.kind == "methodCall"))
         .and_then(|e| e.children.first())
-        .and_then(|call| kid(call, "identifier"))
+        .and_then(|call| call.child("identifier"))
         .map(text);
     let Some(called) = delegate else {
         return Some(block);
@@ -55,7 +55,7 @@ fn body_of<'a>(class: &'a SyntaxNode, method: &'a SyntaxNode) -> Option<&'a Synt
     if !crate::domain::checks::jnodes::holder_modifiers(member.holder).iter().any(|w| w == "private") {
         return Some(block);
     }
-    kid(member.node, "methodBody").and_then(|body| kid(body, "block"))
+    member.node.child("methodBody").and_then(|body| body.child("block"))
 }
 
 fn statements(block: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -66,7 +66,7 @@ fn flags(class: &SyntaxNode) -> Vec<String> {
     members_of(class)
         .iter()
         .filter(|member| member.node.kind == "fieldDeclaration")
-        .filter(|member| kid(member.node, "typeType").is_some_and(|ty| text(ty) == "boolean"))
+        .filter(|member| member.node.child("typeType").is_some_and(|ty| text(ty) == "boolean"))
         .flat_map(|member| crate::domain::checks::jnodes::field_names(member.node))
         .collect()
 }
@@ -75,7 +75,7 @@ fn flags(class: &SyntaxNode) -> Vec<String> {
 /// `if (!flag) { ...; flag = true; }` that is the whole body.
 fn guards(body: &SyntaxNode, flag: &str) -> bool {
     let all = statements(body);
-    let Some(first) = all.first().and_then(|s| kid(s, "statement")) else {
+    let Some(first) = all.first().and_then(|s| s.child("statement")) else {
         return false;
     };
     let parts = &first.children;
@@ -88,7 +88,7 @@ fn guards(body: &SyntaxNode, flag: &str) -> bool {
         return false;
     }
     if negated {
-        return all.len() == 1 && kid(&parts[THEN], "block").is_some_and(|block| reaches_set(&statements(block), flag));
+        return all.len() == 1 && parts[THEN].child("block").is_some_and(|block| reaches_set(&statements(block), flag));
     }
     leaves(&parts[THEN]) && reaches_set(&all[1..], flag)
 }
@@ -96,7 +96,7 @@ fn guards(body: &SyntaxNode, flag: &str) -> bool {
 /// Whether one of the statements sets the flag and none before it returns: a path that returns in
 /// between leaves the flag clear, so a later call writes again.
 fn reaches_set(statements: &[&SyntaxNode], flag: &str) -> bool {
-    let set = statements.iter().position(|statement| kid(statement, "statement").is_some_and(|s| is_set(s, flag)));
+    let set = statements.iter().position(|statement| statement.child("statement").is_some_and(|s| is_set(s, flag)));
     set.is_some_and(|at| !statements[..at].iter().any(|statement| returns(statement)))
 }
 
@@ -114,7 +114,7 @@ fn is_set(statement: &SyntaxNode, flag: &str) -> bool {
 fn leaves(statement: &SyntaxNode) -> bool {
     match statement.children.first() {
         Some(first) if first.kind == "block" => match statements(first).as_slice() {
-            [only] => kid(only, "statement").is_some_and(leaves),
+            [only] => only.child("statement").is_some_and(leaves),
             _ => false,
         },
         Some(first) => matches!(first.kind.as_str(), "'return'" | "'throw'"),
@@ -138,7 +138,7 @@ fn constructors_fill(class: &SyntaxNode, flag: &str) -> bool {
     members_of(class)
         .iter()
         .filter(|member| member.node.kind == "constructorDeclaration")
-        .filter(|member| kid(member.node, "formalParameters").is_some_and(|list| list.children.len() > 2))
+        .filter(|member| member.node.child("formalParameters").is_some_and(|list| list.children.len() > 2))
         .all(|member| {
             all_descendants(member.node)
                 .into_iter()

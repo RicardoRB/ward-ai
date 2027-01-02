@@ -2,7 +2,7 @@
 //! that the file shows to be `Copy` has nothing to drop. One that makes a `mut` binding immutable says something
 //! too.
 use super::derives::derived;
-use crate::domain::trees::{all, child, children, find, text};
+use crate::domain::trees::{all, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -41,7 +41,7 @@ pub fn moves_into_blocks(root: &SyntaxNode) -> Vec<Span> {
 
 fn copy_types(node: &SyntaxNode, found: &mut BTreeSet<String>) {
     if node.kind == "item" && derived(node).iter().any(|one| one == "Copy") {
-        found.extend(child(node, "visItem").and_then(|v| find(v, "identifier")).map(text));
+        found.extend(node.child("visItem").and_then(|v| v.find_kind("identifier")).map(text));
     }
     node.children.iter().for_each(|c| copy_types(c, found));
 }
@@ -102,12 +102,12 @@ impl Scan {
     }
 
     fn binding(&mut self, node: &SyntaxNode, bound: &mut Bound) {
-        children(node, "expression").for_each(|c| self.visit(c, bound));
-        let Some(pattern) = child(node, "patternNoTopAlt") else { return };
+        node.children_of("expression").for_each(|c| self.visit(c, bound));
+        let Some(pattern) = node.child("patternNoTopAlt") else { return };
         let patterns = all(pattern, "identifierPattern");
         let names: Vec<(String, bool)> =
-            patterns.iter().filter_map(|p| Some((name_of(p)?, child(p, "'mut'").is_some()))).collect();
-        let value = child(node, "expression").map(text).unwrap_or_default();
+            patterns.iter().filter_map(|p| Some((name_of(p)?, p.child("'mut'").is_some()))).collect();
+        let value = node.child("expression").map(text).unwrap_or_default();
         if let [(name, mutable)] = names.as_slice()
             && *name == value
         {
@@ -120,7 +120,7 @@ impl Scan {
             mark(&mut bound.mutable, name, *mutable);
             return;
         }
-        let copy = child(node, "type_").map(|t| self.is_copy(&text(t))).unwrap_or_else(|| is_literal(&value));
+        let copy = node.child("type_").map(|t| self.is_copy(&text(t))).unwrap_or_else(|| is_literal(&value));
         for (name, mutable) in names {
             mark(&mut bound.mutable, &name, mutable);
             bound.own.insert(name.clone());
@@ -133,13 +133,13 @@ impl Scan {
         for pattern in all(node, "identifierPattern") {
             if let Some(name) = name_of(pattern) {
                 bound.copy.remove(&name);
-                mark(&mut bound.mutable, &name, child(pattern, "'mut'").is_some());
+                mark(&mut bound.mutable, &name, pattern.child("'mut'").is_some());
                 self.pending.insert(name);
             }
         }
         for parameter in all(node, "functionParam") {
-            let copy = child(parameter, "functionParamPattern")
-                .and_then(|p| child(p, "type_"))
+            let copy = parameter.child("functionParamPattern")
+                .and_then(|p| p.child("type_"))
                 .is_some_and(|t| self.is_copy(&text(t)));
             for pattern in all(parameter, "identifierPattern") {
                 if let Some(name) = name_of(pattern) {
@@ -174,7 +174,7 @@ fn mark(mutable: &mut BTreeSet<String>, name: &str, is: bool) {
 }
 
 fn name_of(pattern: &SyntaxNode) -> Option<String> {
-    child(pattern, "identifier").map(text)
+    pattern.child("identifier").map(text)
 }
 
 /// A number, a `bool` or a `char`, alone, in a tuple or in `Some`.

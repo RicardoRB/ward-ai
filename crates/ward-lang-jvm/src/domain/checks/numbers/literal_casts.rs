@@ -1,6 +1,6 @@
 //! Casts of number literals and absolute values that stay negative.
 use crate::domain::checks::node_readers::{has, literal_of, called};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -12,7 +12,7 @@ fn primitive_cast(expression: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     let [open, ty, close, operand] = expression.children.as_slice() else {
         return None;
     };
-    (open.kind == "'('" && close.kind == "')'" && ty.kind == "typeType" && kid(ty, "primitiveType").is_some())
+    (open.kind == "'('" && close.kind == "')'" && ty.kind == "typeType" && ty.child("primitiveType").is_some())
         .then(|| (text(ty), operand))
 }
 
@@ -49,7 +49,7 @@ pub fn int_literal_cast() -> FindBoxed {
                 primitive_cast(e).is_some_and(|(ty, operand)| {
                     ty == "long"
                         && unsigned_literal(operand).is_some_and(|literal| {
-                            kid(literal, "integerLiteral").is_some_and(|n| !text(n).ends_with(['l', 'L']))
+                            literal.child("integerLiteral").is_some_and(|n| !text(n).ends_with(['l', 'L']))
                         })
                 })
             })
@@ -72,8 +72,8 @@ pub fn math_absolute_negative() -> FindBoxed {
 }
 
 fn argument_count(call: &SyntaxNode) -> usize {
-    kid(call, "arguments")
-        .and_then(|a| kid(a, "expressionList"))
+    call.child("arguments")
+        .and_then(|a| a.child("expressionList"))
         .map_or(0, |list| kids(list, EXPRESSION).len())
 }
 
@@ -84,7 +84,7 @@ fn absolute_of_unbounded(expression: &SyntaxNode) -> bool {
     if name != "abs" || !matches!(text(receiver).as_str(), "Math" | "java.lang.Math" | "StrictMath") {
         return false;
     }
-    let Some(list) = kid(call, "arguments").and_then(|a| kid(a, "expressionList")) else {
+    let Some(list) = call.child("arguments").and_then(|a| a.child("expressionList")) else {
         return false;
     };
     let [only] = list.children.as_slice() else {

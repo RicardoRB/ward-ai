@@ -7,7 +7,7 @@ use super::is_tokens;
 use crate::domain::modern::statements_of;
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable};
-use crate::domain::syntax::{IF_BODY_INDEX, child, sole_descendant};
+use crate::domain::syntax::{IF_BODY_INDEX, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -51,8 +51,8 @@ fn as_then_null_check(first: &SyntaxNode, next: &SyntaxNode) -> bool {
         return false;
     }
     let Some((name, declarator)) = single_variable(first) else { return false };
-    let Some(initializer) = child(declarator, "local_variable_initializer") else { return false };
-    let Some(condition) = child(next, "boolean_expression") else { return false };
+    let Some(initializer) = declarator.child("local_variable_initializer") else { return false };
+    let Some(condition) = next.child("boolean_expression") else { return false };
     let head = tokens(condition);
     as_expression(initializer).is_some() && head.len() >= NULL_TEST_TOKENS && head[0] == name && ["!=", "=="].contains(&head[1].as_str()) && head[2] == "null" && head.get(NULL_TEST_TOKENS).is_none_or(|t| t == "&&" || t == "||")
 }
@@ -68,7 +68,7 @@ fn is_then_cast(node: &SyntaxNode) -> bool {
     if node.kind != "if_statement" {
         return false;
     }
-    let (Some(condition), Some(body)) = (child(node, "boolean_expression"), node.children.get(IF_BODY_INDEX)) else { return false };
+    let (Some(condition), Some(body)) = (node.child("boolean_expression"), node.children.get(IF_BODY_INDEX)) else { return false };
     let head = tokens(condition);
     if head.len() < OPERATOR_FORM_PARTS || head[1] != "is" || head.iter().any(|t| ["&&", "||", "!", "and", "or", "not"].contains(&t.as_str())) {
         return false;
@@ -76,7 +76,7 @@ fn is_then_cast(node: &SyntaxNode) -> bool {
     let (value, ty) = (&head[0], &head[2..]);
     let Some(first) = statements_of(body).into_iter().next() else { return false };
     let Some((_, declarator)) = single_variable(first) else { return false };
-    let Some(initializer) = child(declarator, "local_variable_initializer") else { return false };
+    let Some(initializer) = declarator.child("local_variable_initializer") else { return false };
     let mut expected = vec!["(".to_owned()];
     expected.extend(ty.iter().cloned());
     expected.extend([")".to_owned(), value.clone()]);

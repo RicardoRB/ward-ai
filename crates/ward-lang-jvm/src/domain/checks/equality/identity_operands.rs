@@ -4,7 +4,7 @@
 use crate::domain::checks::dominance::{member_start, written_targets};
 use crate::domain::checks::equality::identity_shortcut::{strip, uncast};
 use crate::domain::checks::equality::identity_types::{equals_is_identity, equals_is_unknown};
-use crate::domain::checks::jnodes::{flat, kid, kids, name};
+use crate::domain::checks::jnodes::{flat, kids, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use crate::domain::checks::equality::value_class::is_value;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -164,13 +164,13 @@ fn declared_before<'a>(path: &[&'a SyntaxNode], node: &SyntaxNode, wanted: &str)
                 .iter()
                 .take_while(move |statement| statement.span != child.span)
         })
-        .filter_map(|statement| kid(statement, "localVariableDeclaration"))
+        .filter_map(|statement| statement.child("localVariableDeclaration"))
         .find_map(|declaration| local_initializer(declaration, wanted))
 }
 
 /// The value a local variable declaration gives `wanted`, written with its type or with `var`.
 fn local_initializer<'a>(declaration: &'a SyntaxNode, wanted: &str) -> Option<&'a SyntaxNode> {
-    match kid(declaration, "variableDeclarators") {
+    match declaration.child("variableDeclarators") {
         Some(list) => kids(list, "variableDeclarator")
             .into_iter()
             .find_map(|declarator| given_value(declarator, wanted)),
@@ -180,9 +180,9 @@ fn local_initializer<'a>(declaration: &'a SyntaxNode, wanted: &str) -> Option<&'
 
 /// Whether `value` creates a plain object, or one of a class whose `equals` compares identity.
 fn makes_identity(value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let anonymous = kid(value, "creator")
-        .and_then(|creator| kid(creator, "classCreatorRest"))
-        .is_some_and(|rest| kid(rest, "classBody").is_some());
+    let anonymous = value.child("creator")
+        .and_then(|creator| creator.child("classCreatorRest"))
+        .is_some_and(|rest| rest.child("classBody").is_some());
     let Some(ty) = types.type_of(&value.span) else {
         return false;
     };
@@ -214,10 +214,10 @@ fn declarator_value<'a>(field: &'a SyntaxNode, wanted: &str) -> Option<&'a Synta
         .into_iter()
         .filter(|node| matches!(node.kind.as_str(), "variableDeclarator" | "constantDeclarator"))
         .find(|node| {
-            kid(node, "variableDeclaratorId").map_or_else(|| name(node), name) == wanted
+            node.child("variableDeclaratorId").map_or_else(|| name(node), name) == wanted
         })
-        .and_then(|node| kid(node, "variableInitializer"))
-        .and_then(|value| kid(value, EXPRESSION))
+        .and_then(|node| node.child("variableInitializer"))
+        .and_then(|value| value.child(EXPRESSION))
 }
 
 /// Whether one operand is what a call returned for the other one: `r = rewrite(x); r == x`.
@@ -261,14 +261,14 @@ fn reaching_value<'a>(member: &'a SyntaxNode, wanted: &str, before: usize) -> Op
 fn given_value<'a>(node: &'a SyntaxNode, wanted: &str) -> Option<&'a SyntaxNode> {
     let named = |id: &SyntaxNode| name(id) == wanted;
     match node.kind.as_str() {
-        "variableDeclarator" => kid(node, "variableDeclaratorId")
+        "variableDeclarator" => node.child("variableDeclaratorId")
             .filter(|id| named(id))
-            .and_then(|_| kid(node, "variableInitializer"))
-            .and_then(|value| kid(value, EXPRESSION)),
-        "localVariableDeclaration" => kid(node, EXPRESSION).filter(|_| named(node)),
-        "enhancedForControl" => kid(node, "variableDeclaratorId")
+            .and_then(|_| node.child("variableInitializer"))
+            .and_then(|value| value.child(EXPRESSION)),
+        "localVariableDeclaration" => node.child(EXPRESSION).filter(|_| named(node)),
+        "enhancedForControl" => node.child("variableDeclaratorId")
             .filter(|id| named(id))
-            .and_then(|_| kid(node, EXPRESSION)),
+            .and_then(|_| node.child(EXPRESSION)),
         EXPRESSION => match node.children.as_slice() {
             [left, operator, value] if text(operator) == "=" && flat(left) == wanted => Some(value),
             _ => None,
@@ -285,12 +285,12 @@ fn calls_with(value: &SyntaxNode, given: &str) -> bool {
     {
         return calls_with(yes, given) || calls_with(no, given);
     }
-    let Some(made) = kid(value, "methodCall") else {
+    let Some(made) = value.child("methodCall") else {
         return false;
     };
     let receiver = value.children.first().filter(|first| first.kind == EXPRESSION);
-    let arguments = kid(made, "arguments")
-        .and_then(|list| kid(list, "expressionList"))
+    let arguments = made.child("arguments")
+        .and_then(|list| list.child("expressionList"))
         .map(|list| kids(list, EXPRESSION))
         .unwrap_or_default();
     receiver
@@ -352,7 +352,7 @@ fn handles(method: &SyntaxNode, above: &[&SyntaxNode], types: &UnitTypeFacts) ->
 }
 
 fn formal_names(method: &SyntaxNode) -> Vec<String> {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .into_iter()
         .flat_map(all_descendants)
         .filter(|node| node.kind == "variableDeclaratorId")
@@ -361,7 +361,7 @@ fn formal_names(method: &SyntaxNode) -> Vec<String> {
 }
 
 fn lambda_parameters(lambda: &SyntaxNode) -> Vec<String> {
-    let Some(parameters) = kid(lambda, "lambdaParameters") else {
+    let Some(parameters) = lambda.child("lambdaParameters") else {
         return Vec::new();
     };
     all_descendants(parameters)

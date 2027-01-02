@@ -1,6 +1,6 @@
 //! Modifiers that an annotation asks for.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers, kid};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, holder_modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
@@ -27,7 +27,7 @@ fn required_modifiers_by_annotation(
 ) -> std::collections::BTreeMap<String, BTreeSet<String>> {
     let mut required = std::collections::BTreeMap::new();
     for visit in visits(root, &|k| k == "annotationTypeDeclaration") {
-        let name = kid(visit.node, "identifier").map(text).unwrap_or_default();
+        let name = visit.node.child("identifier").map(text).unwrap_or_default();
         let Some(holder) = visit.ancestors.last() else {
             continue;
         };

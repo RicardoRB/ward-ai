@@ -40,14 +40,9 @@ pub(super) fn text_of(node: &SyntaxNode) -> &str {
     node.fields.get("text").map_or("", String::as_str)
 }
 
-/// The children of `node` of `kind`.
-pub(super) fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
-    node.children.iter().filter(move |child| child.kind == kind)
-}
-
 /// The `simpleIdentifier`s of `node`, joined with dots.
 pub(super) fn segments(node: &SyntaxNode) -> String {
-    children(node, "simpleIdentifier").map(dotted).collect::<Vec<_>>().join(".")
+    node.children_of("simpleIdentifier").map(dotted).collect::<Vec<_>>().join(".")
 }
 
 /// Adds, for each `name:` reference, the candidates for an external class the engine can check:

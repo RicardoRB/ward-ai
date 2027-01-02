@@ -2,7 +2,7 @@
 use crate::domain::tree_shapes::{BINARY_PARTS, TERNARY_PARTS};
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::scope::library_type;
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -399,7 +399,7 @@ fn argument_texts(arguments: &SyntaxNode) -> Vec<String> {
 /// The calls that give the exception that the caught one only wraps. Only the reflective and
 /// privileged wrappers of the JDK have one, and every type of the clause must be one of them.
 fn passed_causes(root: &SyntaxNode, clause: &SyntaxNode, caught: &str) -> Vec<String> {
-    let types = kid(clause, "catchType").map(text).unwrap_or_default();
+    let types = clause.child("catchType").map(text).unwrap_or_default();
     let getters = |written: &str| {
         let simple = written.rsplit('.').next().unwrap_or(written);
         let (qualified, getters) = match simple {
@@ -436,9 +436,9 @@ fn thrown_arguments(throwing: &SyntaxNode) -> Vec<String> {
         .children
         .iter()
         .find(|child| child.kind == EXPRESSION)
-        .and_then(|created| kid(created, "creator"))
-        .and_then(|creator| kid(creator, "classCreatorRest"))
-        .and_then(|rest| kid(rest, "arguments"))
+        .and_then(|created| created.child("creator"))
+        .and_then(|creator| creator.child("classCreatorRest"))
+        .and_then(|rest| rest.child("arguments"))
         .map(argument_texts)
         .unwrap_or_default()
 }
@@ -502,7 +502,7 @@ fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, own: &dyn Fn(
     if may_act(statement, own) {
         return false;
     }
-    if kid(statement, "localVariableDeclaration").is_some() {
+    if statement.child("localVariableDeclaration").is_some() {
         return pure(&written);
     }
     update
@@ -516,9 +516,9 @@ const OWNED: [&str; 9] = ["this", "Integer", "Long", "Short", "Byte", "Character
 /// Whether the method is `void`, has a statement besides `return;` and only works on its own;
 /// `members` is asked only about such a method.
 fn is_useless<'m>(method: &SyntaxNode, members: impl FnOnce() -> &'m BTreeSet<String>, update: &Builtin) -> bool {
-    let is_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
-    let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
-        .and_then(|body| kid(body, "block"))
+    let is_void = method.child("typeTypeOrVoid").is_some_and(|t| text(t) == "void");
+    let statements: Vec<&SyntaxNode> = method.child("methodBody")
+        .and_then(|body| body.child("block"))
         .map(|block| kids(block, BLOCK_STATEMENT))
         .unwrap_or_default();
     if !is_void || statements.iter().all(|s| text(s) == "return;") {
@@ -536,11 +536,11 @@ fn is_useless<'m>(method: &SyntaxNode, members: impl FnOnce() -> &'m BTreeSet<St
 
 /// The names of a class and of its fields.
 fn own_members(class: &SyntaxNode) -> BTreeSet<String> {
-    let fields = kid(class, "classBody")
+    let fields = class.child("classBody")
         .map(|body| kids(body, "classBodyDeclaration"))
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")));
+        .filter_map(|member| member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")));
     let mut names = BTreeSet::from([name(class)]);
     names.extend(fields.flat_map(all_descendants).filter(|n| n.kind == "variableDeclaratorId").map(text));
     names

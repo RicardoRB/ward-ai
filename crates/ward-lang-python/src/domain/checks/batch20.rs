@@ -5,7 +5,7 @@
 use super::scope_names::FileNames;
 use super::statements::body;
 use super::batch16::{assigned_name, declared_outside};
-use super::bodies::{child, own};
+use super::bodies::own;
 use super::helpers::{bare_name, decorator_names_near, is_token, of_kinds, unwrap_any};
 use crate::domain::summary::origins::Origins;
 use super::support::Hit;
@@ -99,7 +99,7 @@ fn starts_at_number(statement: &SyntaxNode, name: &str) -> bool {
 }
 
 fn counters_of_loop(before: &[&SyntaxNode], looped: &SyntaxNode) -> Vec<Hit> {
-    let (Some(block), Some(target)) = (child(looped, "block"), looped.children.get(1)) else { return Vec::new() };
+    let (Some(block), Some(target)) = (looped.child("block"), looped.children.get(1)) else { return Vec::new() };
     let written = own(looped, &["expr_stmt"], &[]);
     body(block)
         .into_iter()
@@ -257,8 +257,8 @@ fn admits_none(annotation: &str) -> bool {
 pub fn bad_exit_annotation(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["funcdef"])
         .into_iter()
-        .filter(|visit| child(visit.node, "name").is_some_and(|n| matches!(text(n).as_str(), "__exit__" | "__aexit__")))
-        .filter_map(|visit| child(visit.node, "parameters"))
+        .filter(|visit| visit.node.child("name").is_some_and(|n| matches!(text(n).as_str(), "__exit__" | "__aexit__")))
+        .filter_map(|visit| visit.node.child("parameters"))
         .flat_map(|parameters| {
             let all = own(parameters, &["tfpdef"], &[]);
             let received = if all.len() == EXIT_PARAMETERS { &all[1..] } else { &all[..0] };
@@ -278,11 +278,11 @@ fn mentions(root: &SyntaxNode, word: &str) -> bool {
 }
 
 fn is_model(class: &SyntaxNode) -> bool {
-    child(class, "arglist").is_some_and(|bases| text(bases).split(',').any(|base| base.rsplit('.').next() == Some("Model")))
+    class.child("arglist").is_some_and(|bases| text(bases).split(',').any(|base| base.rsplit('.').next() == Some("Model")))
 }
 
 fn function_rank(function: &SyntaxNode) -> u8 {
-    match child(function, "name").map(text).as_deref() {
+    match function.child("name").map(text).as_deref() {
         Some("__str__") => STR_RANK,
         Some("save") => SAVE_RANK,
         Some("get_absolute_url") => ABSOLUTE_URL_RANK,
@@ -294,7 +294,7 @@ fn function_rank(function: &SyntaxNode) -> u8 {
 /// `get_absolute_url`, then the other methods; `None` for anything else.
 fn model_rank(statement: &SyntaxNode) -> Option<u8> {
     match statement.kind.as_str() {
-        "classdef" => child(statement, "name").is_some_and(|n| text(n) == "Meta").then_some(2),
+        "classdef" => statement.child("name").is_some_and(|n| text(n) == "Meta").then_some(2),
         "funcdef" => Some(function_rank(statement)),
         "decorated" => Some(OTHER_METHOD_RANK),
         "expr_stmt" => {
@@ -322,7 +322,7 @@ pub fn django_unordered_body_content_in_model(root: &SyntaxNode, _unit: &SourceU
     of_kinds(root, &["classdef"])
         .into_iter()
         .filter(|visit| is_model(visit.node))
-        .filter_map(|visit| child(visit.node, "block"))
+        .filter_map(|visit| visit.node.child("block"))
         .flat_map(|block| {
             let mut highest = 0;
             let mut found = Vec::new();
@@ -349,7 +349,7 @@ struct Route<'t> {
 }
 
 fn function_of(decorated: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(decorated, "funcdef").or_else(|| child(decorated, "async_funcdef").and_then(|a| child(a, "funcdef")))
+    decorated.child("funcdef").or_else(|| decorated.child("async_funcdef").and_then(|a| a.child("funcdef")))
 }
 
 /// The names the file binds to a `FastAPI` or `APIRouter` object.
@@ -380,7 +380,7 @@ fn routes(root: &SyntaxNode) -> Vec<Route<'_>> {
         .flat_map(|visit| {
             let applications = &applications;
             let function = function_of(visit.node);
-            let decorators = child(visit.node, "decorators").map(|d| d.children.as_slice()).unwrap_or_default();
+            let decorators = visit.node.child("decorators").map(|d| d.children.as_slice()).unwrap_or_default();
             decorators.iter().filter(|d| d.kind == "decorator" && is_route(d, applications)).filter_map(move |decorator| Some(Route { function: function?, decorator }))
         })
         .collect()
@@ -425,7 +425,7 @@ pub fn fast_api_unused_path_parameter(root: &SyntaxNode, _unit: &SourceUnit) -> 
     routes(root)
         .into_iter()
         .filter_map(|route| {
-            let parameters = child(route.function, "parameters")?;
+            let parameters = route.function.child("parameters")?;
             let source = text(parameters);
             let delegated = source.contains("**") || source.contains("Depends") || source.contains("Security");
             let taken: Vec<String> = own(parameters, &["tfpdef"], &[]).iter().filter_map(|p| leaves(p).first().map(|n| text(n))).collect();

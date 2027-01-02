@@ -2,7 +2,7 @@
 //! tree, the nodes of a body without the bodies nested in it, and the values a local is given by its
 //! declaration or by a later assignment. A name is followed as written; nothing here resolves it.
 
-use crate::domain::syntax::{child, is_assignment, name_text, text};
+use crate::domain::syntax::{is_assignment, name_text, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 use super::library::core;
@@ -61,7 +61,7 @@ pub(super) fn assigned_values(scope: &SyntaxNode) -> Vec<(String, Vec<&SyntaxNod
 
 fn given<'a>(node: &'a SyntaxNode, branching: bool, found: &mut Vec<(String, Vec<&'a SyntaxNode>)>) {
     let value = if node.kind == "local_variable_declarator" {
-        child(node, "local_variable_initializer").map(|initializer| (name_text(node), initializer))
+        node.child("local_variable_initializer").map(|initializer| (name_text(node), initializer))
     } else if is_assignment(node) && text(&node.children[1]) == "=" && is_name(&text(&node.children[0])) {
         Some((text(&node.children[0]), &node.children[2]))
     } else {

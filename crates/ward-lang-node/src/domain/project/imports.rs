@@ -2,7 +2,7 @@
 //! and the module specifier, read from the import statements of the tree.
 
 use super::tokens::{STRING, unquote};
-use crate::domain::syntax::{child, leaf_text, leaves};
+use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const DEFAULT: &str = "default";
@@ -52,7 +52,7 @@ fn push_at(found: &mut Vec<ImportedName>, member: &str, local: &SyntaxNode, spec
 }
 
 fn import_statement(statement: &SyntaxNode, found: &mut Vec<ImportedName>) {
-    let Some(block) = child(statement, "importFromBlock") else {
+    let Some(block) = statement.child("importFromBlock") else {
         return;
     };
     let Some(literal) = module_literal(block) else {
@@ -103,10 +103,10 @@ fn namespace(part: &SyntaxNode, specifier: &str, found: &mut Vec<ImportedName>) 
 
 /// `name`, `name as local`, `type name` or `"string" as local`.
 fn named(item: &SyntaxNode, specifier: &str, found: &mut Vec<ImportedName>) {
-    let exported = child(item, "moduleExportName")
+    let exported = item.child("moduleExportName")
         .map(leaves)
         .unwrap_or_default();
-    let local = child(item, "importedBinding")
+    let local = item.child("importedBinding")
         .and_then(|binding| leaves(binding).first().copied())
         .or_else(|| exported.last().copied());
     let (Some(local), Some(member)) = (local, exported.first()) else {
@@ -122,7 +122,7 @@ fn named(item: &SyntaxNode, specifier: &str, found: &mut Vec<ImportedName>) {
 
 /// The module string: a direct child of the block, or of its `from` clause.
 fn module_literal(block: &SyntaxNode) -> Option<&SyntaxNode> {
-    match child(block, "importFrom") {
+    match block.child("importFrom") {
         Some(from) => leaves(from).into_iter().find(|leaf| leaf.kind == STRING),
         None => block.children.iter().find(|leaf| leaf.kind == STRING),
     }

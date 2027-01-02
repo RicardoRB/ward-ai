@@ -1,6 +1,6 @@
 //! Declarations the compiler would write anyway, as `SwiftUnneededOverrideCheck` and
 //! `SwiftUnneededSynthesizedInitializerCheck` find them (with `SwiftMemberwiseShape`).
-use super::trees::{child, compact, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// `swift-unneeded-override`: an override without attributes whose body only calls the super
@@ -11,18 +11,18 @@ pub fn unneeded_override(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn is_unneeded(function: &SyntaxNode) -> bool {
-    let head = child(function, "function_head");
+    let head = function.child("function_head");
     let overriding = head.is_some_and(|head| has_token(head, "override"));
-    let attributes = child(function, "attributes").is_some() || head.and_then(|head| child(head, "attributes")).is_some();
+    let attributes = function.child("attributes").is_some() || head.and_then(|head| head.child("attributes")).is_some();
     if !overriding || attributes {
         return false;
     }
-    let expected = child(function, "function_name").map(compact).and_then(|name| super_call(function, &name));
+    let expected = function.child("function_name").map(compact).and_then(|name| super_call(function, &name));
     expected.is_some_and(|expected| only_calls_super(function, &expected))
 }
 
 fn super_call(function: &SyntaxNode, name: &str) -> Option<String> {
-    let clause = child(function, "function_signature").and_then(|signature| child(signature, "parameter_clause"));
+    let clause = function.child("function_signature").and_then(|signature| signature.child("parameter_clause"));
     let mut arguments = Vec::new();
     for parameter in clause.map(|clause| descendants(clause, "parameter")).unwrap_or_default() {
         if has_token(parameter, "=") {
@@ -45,7 +45,7 @@ fn forwarded_argument(parameter: &SyntaxNode) -> String {
 }
 
 fn only_calls_super(function: &SyntaxNode, expected: &str) -> bool {
-    let block = child(function, "function_body").and_then(|body| child(body, "code_block"));
+    let block = function.child("function_body").and_then(|body| body.child("code_block"));
     let mut statements = Vec::new();
     if let Some(block) = block {
         collect_statements(block, &mut statements);
@@ -89,7 +89,7 @@ pub fn unneeded_synthesized_initializer(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn members(struct_: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(struct_, "struct_body").map(|body| body.children.iter().filter(|c| c.kind == "struct_member").collect()).unwrap_or_default()
+    struct_.child("struct_body").map(|body| body.children.iter().filter(|c| c.kind == "struct_member").collect()).unwrap_or_default()
 }
 
 fn member_declarations(struct_: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
@@ -98,7 +98,7 @@ fn member_declarations(struct_: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode
 
 fn explicit_initializer(struct_: &SyntaxNode) -> Option<&SyntaxNode> {
     let initializers: Vec<(&SyntaxNode, &SyntaxNode)> =
-        member_declarations(struct_).filter_map(|declaration| child(declaration, "initializer_declaration").map(|init| (declaration, init))).collect();
+        member_declarations(struct_).filter_map(|declaration| declaration.child("initializer_declaration").map(|init| (declaration, init))).collect();
     match initializers[..] {
         // an access modifier or attribute beside the initializer makes it differ from the synthesized one
         [(declaration, init)] if declaration.children.iter().all(|c| c.kind == "initializer_declaration") => Some(init),
@@ -124,32 +124,32 @@ fn stored_properties(struct_: &SyntaxNode) -> Vec<(String, String)> {
 }
 
 fn type_of(node: &SyntaxNode) -> String {
-    descendants(node, "type_annotation").first().and_then(|annotation| child(annotation, "type_")).map(compact).unwrap_or_default()
+    descendants(node, "type_annotation").first().and_then(|annotation| annotation.child("type_")).map(compact).unwrap_or_default()
 }
 
 /// Whether a parameter has a wrapper, a result builder or `@autoclosure`, which the memberwise
 /// initializer of a plain property would not give it.
 fn changes_the_argument(parameter: &SyntaxNode) -> bool {
-    child(parameter, "attributes").is_some()
+    parameter.child("attributes").is_some()
         || descendants(parameter, "attribute").into_iter().any(|attribute| compact(attribute) == "@autoclosure")
 }
 
 fn is_synthesized(init: &SyntaxNode, properties: &[(String, String)]) -> bool {
-    let plain = child(init, "initializer_head").map(compact).unwrap_or_default() == "init" && !has_token(init, "throws");
-    let parameters = child(init, "parameter_clause").map(|clause| descendants(clause, "parameter")).unwrap_or_default();
+    let plain = init.child("initializer_head").map(compact).unwrap_or_default() == "init" && !has_token(init, "throws");
+    let parameters = init.child("parameter_clause").map(|clause| descendants(clause, "parameter")).unwrap_or_default();
     if !plain || properties.is_empty() || parameters.len() != properties.len() {
         return false;
     }
     let same = properties.iter().zip(&parameters).all(|((name, type_), parameter)| {
-        child(parameter, "local_parameter_name").map(compact).unwrap_or_default() == *name
+        parameter.child("local_parameter_name").map(compact).unwrap_or_default() == *name
             && type_of(parameter) == *type_
-            && child(parameter, "external_parameter_name").is_none()
-            && child(parameter, "default_argument_clause").is_none()
+            && parameter.child("external_parameter_name").is_none()
+            && parameter.child("default_argument_clause").is_none()
             && !changes_the_argument(parameter)
     });
     let expected: Vec<String> = properties.iter().map(|(name, _)| format!("self.{name}={name}")).collect();
     let mut actual = Vec::new();
-    if let Some(block) = child(init, "initializer_body").and_then(|body| child(body, "code_block")) {
+    if let Some(block) = init.child("initializer_body").and_then(|body| body.child("code_block")) {
         collect_statements(block, &mut actual);
     }
     same && actual.into_iter().map(compact).collect::<Vec<_>>() == expected

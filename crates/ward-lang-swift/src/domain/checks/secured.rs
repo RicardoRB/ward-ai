@@ -7,7 +7,7 @@ mod tls;
 
 pub use tls::unverified_tls;
 
-use super::trees::{child, compact, leaves, token};
+use super::trees::{compact, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A call with its callee as written and its arguments, each with its label and its value.
@@ -21,13 +21,13 @@ fn call(node: &SyntaxNode) -> Option<Call<'_>> {
     if node.kind != "postfix_expression" || clause.kind != "function_call_argument_clause" {
         return None;
     }
-    let list = child(clause, "function_call_argument_list").unwrap_or(clause);
+    let list = clause.child("function_call_argument_list").unwrap_or(clause);
     let arguments = list
         .children
         .iter()
         .filter(|c| c.kind == "function_call_argument")
         .map(|argument| {
-            let label = child(argument, "label_identifier").map(compact).unwrap_or_default();
+            let label = argument.child("label_identifier").map(compact).unwrap_or_default();
             (label, argument.children.last().unwrap_or(argument))
         })
         .collect();
@@ -58,7 +58,7 @@ fn mentions(node: &SyntaxNode, name: &str) -> usize {
 
 /// The target and the value of a statement that is one plain assignment.
 fn assignment(statement: &SyntaxNode) -> Option<(String, String)> {
-    let expression = child(statement, "expression")?;
+    let expression = statement.child("expression")?;
     let [target, rest] = expression.children.as_slice() else { return None };
     let value = compact(rest).strip_prefix('=').filter(|v| !v.starts_with('='))?.to_owned();
     Some((compact(target), value))
@@ -71,9 +71,9 @@ fn bound<'a>(call: &SyntaxNode, path: &[&'a SyntaxNode]) -> Option<(String, Vec<
     let list = path[..at].iter().rposition(|n| n.kind == "statements")?;
     path[..list].iter().any(|n| n.kind == "code_block" || n.kind.contains("closure")).then_some(())?;
     let declaration = path[at..].iter().find(|n| n.kind == "pattern_initializer")?;
-    let initializer = child(declaration, "initializer")?;
+    let initializer = declaration.child("initializer")?;
     (compact(initializer) == format!("={}", compact(call))).then_some(())?;
-    let name = compact(child(declaration, "pattern")?);
+    let name = compact(declaration.child("pattern")?);
     let all = statements(path[list]);
     let index = all.iter().position(|s| std::ptr::eq(*s, statement))?;
     Some((name, all[index + 1..].to_vec()))

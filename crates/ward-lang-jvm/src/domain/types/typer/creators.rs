@@ -3,23 +3,23 @@ use super::calls::Prepared;
 use super::{Typed, Typer};
 use crate::domain::types::jtype::{Bindings, JType};
 use crate::domain::types::model::CONSTRUCTOR;
-use crate::domain::types::syntax::{child, text, token};
+use crate::domain::types::syntax::{text, token};
 use crate::domain::types::written::Written;
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 impl Typer {
     pub(super) fn creator(&mut self, creator: &SyntaxNode, target: Option<&JType>) -> Typed {
-        let Some(name) = child(creator, "createdName") else {
+        let Some(name) = creator.child("createdName") else {
             self.walk_children(creator);
             return Typed::default();
         };
-        if let Some(rest) = child(creator, "arrayCreatorRest") {
+        if let Some(rest) = creator.child("arrayCreatorRest") {
             return self.array_creation(name, rest);
         }
-        let rest = child(creator, "classCreatorRest");
+        let rest = creator.child("classCreatorRest");
         let prepared = rest.map_or_else(Prepared::none, |found| self.prepare(found));
-        if let Some(body) = rest.and_then(|found| child(found, "classBody")) {
+        if let Some(body) = rest.and_then(|found| found.child("classBody")) {
             self.walk_children(body);
         }
         let Some(created) = self.created_type(name, target) else { return Typed::default() };
@@ -33,7 +33,7 @@ impl Typer {
     }
 
     fn array_creation(&mut self, name: &SyntaxNode, rest: &SyntaxNode) -> Typed {
-        let element = child(name, "primitiveType")
+        let element = name.child("primitiveType")
             .map(|primitive| JType::Primitive(text(primitive)))
             .or_else(|| self.created_type(name, None));
         self.walk_children(rest);
@@ -60,7 +60,7 @@ impl Typer {
     }
 
     fn with_arguments(&self, binary: &str, arguments: Option<&SyntaxNode>, target: Option<&JType>) -> JType {
-        let written = arguments.and_then(|found| child(found, "typeArguments"));
+        let written = arguments.and_then(|found| found.child("typeArguments"));
         if let Some(list) = written {
             let exists = |candidate: &str| self.classes.exists(candidate);
             let args = Written { scope: &self.scope, exists: &exists }.type_arguments(list);

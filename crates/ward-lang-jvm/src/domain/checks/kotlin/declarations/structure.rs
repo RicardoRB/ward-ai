@@ -1,11 +1,10 @@
 //! The size and complexity checks: conditions, class lines, nesting depth and function counts.
-use super::{child, fill};
+use super::fill;
 use crate::domain::checks::kotlin::source_tokens::{descendants, text_of};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{
-    COMMENT_KIND, RuleCheck, first_descendant, leaves, text, visits,
-};
+    COMMENT_KIND, RuleCheck, first_descendant, leaves, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const NAME: &str = "simpleIdentifier";
@@ -37,7 +36,7 @@ impl RuleCheck for KotlinComplexConditionCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         visits(root, &|kind| self.kinds.contains(kind))
             .into_iter()
-            .filter_map(|visit| child(visit.node, "expression"))
+            .filter_map(|visit| visit.node.child("expression"))
             .filter_map(|condition| {
                 let operators = count_operators(condition);
                 let count = operators + 1;

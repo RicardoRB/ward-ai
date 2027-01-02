@@ -1,6 +1,6 @@
 //! Finds the functions of a file that no annotation marks and whose calls still never return.
 
-use super::super::syntax::{children, first_of_kind, first_text, leaves, text, words};
+use super::super::syntax::{children, first_text, leaves, text, words};
 use super::declarations::has_star_import;
 use super::facts::{FileFacts, is_no_return, returns_no_return, swallows};
 use super::params::Parameters;
@@ -313,6 +313,6 @@ fn match_completes(statement: &SyntaxNode, facts: &FileFacts) -> bool {
     !cases.iter().any(|case| is_catch_all(case))
         || cases
             .into_iter()
-            .filter_map(|case| first_of_kind(case, "block"))
+            .filter_map(|case| case.find_kind("block"))
             .any(|block| block_completes(block, facts))
 }

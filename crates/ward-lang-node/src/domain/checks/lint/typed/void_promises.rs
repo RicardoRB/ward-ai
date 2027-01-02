@@ -1,7 +1,7 @@
 //! The promise values that flow into a void return: a function declared to return void, a
 //! variable declared as returning void, and a call argument whose parameter returns void.
 
-use super::{ARGUMENTS, EXPRESSION, SEQUENCE, children, is_promise, type_of};
+use super::{ARGUMENTS, EXPRESSION, SEQUENCE, is_promise, type_of};
 use crate::domain::checks::lint::text::{has_token, last, nodes_of, text_of};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -85,10 +85,10 @@ fn void_arguments<'a>(
 
 /// The expressions of the direct arguments of a call, without the spread arguments.
 pub(super) fn plain_arguments(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
-    children(arguments, "argumentList")
-        .flat_map(|list| children(list, "argument"))
+    arguments.children_of("argumentList")
+        .flat_map(|list| list.children_of("argument"))
         .filter(|argument| !has_token(argument, "..."))
-        .flat_map(|argument| children(argument, EXPRESSION))
+        .flat_map(|argument| argument.children_of(EXPRESSION))
         .collect()
 }
 
@@ -107,17 +107,17 @@ fn returned_values(function: &SyntaxNode) -> Vec<&SyntaxNode> {
     }
     return_statements(function)
         .into_iter()
-        .flat_map(|statement| children(statement, SEQUENCE))
+        .flat_map(|statement| statement.children_of(SEQUENCE))
         .collect()
 }
 
 fn declares_void(function: &SyntaxNode) -> bool {
-    is_void(function) || children(function, "callSignature").any(is_void)
+    is_void(function) || function.children_of("callSignature").any(is_void)
 }
 
 /// Whether a node has a direct type annotation of void.
 fn is_void(node: &SyntaxNode) -> bool {
-    children(node, "typeAnnotation")
+    node.children_of("typeAnnotation")
         .any(|annotation| VOID_ANNOTATION.is_whole_match(&text_of(annotation)))
 }
 

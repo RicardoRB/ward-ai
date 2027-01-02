@@ -3,7 +3,7 @@
 use super::accesses::catch_parameter;
 use super::equality::{fixed, of_when_entry};
 use super::lowering::Lowering;
-use super::syntax::{between, child, children, has_token, may_throw, node, parts, token_text};
+use super::syntax::{child, children, has_token, may_throw, node, parts, token_text};
 use super::view::Carried;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
@@ -243,5 +243,5 @@ impl Lowering {
 }
 
 fn node_of_both(binding: &SyntaxNode, iterable: &SyntaxNode) -> SyntaxNode {
-    node("forBinding", between(binding.span, iterable.span), vec![binding.clone(), iterable.clone()])
+    node("forBinding", binding.span.through(iterable.span), vec![binding.clone(), iterable.clone()])
 }

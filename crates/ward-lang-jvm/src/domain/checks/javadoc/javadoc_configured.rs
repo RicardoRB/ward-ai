@@ -4,11 +4,10 @@ use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
 use crate::domain::checks::modifiers::implied_modifiers::component_names;
 use crate::domain::checks::javadoc::comment_tags::{
     MODIFIER_KINDS, Row, comment_text, documented_by, first_word, is_javadoc, kinds_of, methods,
-    rows_of, tags_of,
-};
+    rows_of, tags_of};
 use crate::domain::checks::javadoc::javadoc_regions::{Kind, blanked};
 use crate::domain::checks::javadoc::javadoc_prose::documented_exception;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -259,8 +258,8 @@ pub struct TypeDoc {
 }
 
 fn type_parameters(declaration: &SyntaxNode) -> Vec<String> {
-    kid(declaration, "typeParameters")
-        .map(|list| kids(list, "typeParameter").into_iter().filter_map(|p| kid(p, "identifier")).map(text).collect())
+    declaration.child("typeParameters")
+        .map(|list| kids(list, "typeParameter").into_iter().filter_map(|p| p.child("identifier")).map(text).collect())
         .unwrap_or_default()
 }
 

@@ -1,7 +1,7 @@
 //! Checks of returns, `NSObject` equality and test case classes, and the inheritance names they
 //! read.
 use super::over_facts::{FactsCheck, Place};
-use super::trees::{child, compact, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -19,24 +19,24 @@ pub fn implicit_return(root: &SyntaxNode) -> Vec<Span> {
 
 fn sole_returns(node: &SyntaxNode, found: &mut Vec<Span>) {
     let statements = match node.kind.as_str() {
-        "closure_expression" => child(node, "statements"),
+        "closure_expression" => node.child("statements"),
         // An initializer is left out: it cannot return an expression implicitly, and `return nil` fails it.
         "function_body"
         | "getter_clause"
         | "variable_declaration"
         | "subscript_declaration" => {
-            child(node, "code_block").and_then(|block| child(block, "statements"))
+            node.child("code_block").and_then(|block| block.child("statements"))
         }
         _ => None,
     };
     let keyword = statements
-        .and_then(|s| child(s, "statements_impl"))
-        .filter(|list| child(list, "statements_impl").is_none())
-        .and_then(|list| child(list, "statement"))
-        .and_then(|statement| child(statement, "control_transfer_statement"))
-        .and_then(|transfer| child(transfer, "return_statement"))
+        .and_then(|s| s.child("statements_impl"))
+        .filter(|list| list.child("statements_impl").is_none())
+        .and_then(|list| list.child("statement"))
+        .and_then(|statement| statement.child("control_transfer_statement"))
+        .and_then(|transfer| transfer.child("return_statement"))
         // A bare `return` has no expression to return implicitly.
-        .filter(|statement| child(statement, "expression").is_some())
+        .filter(|statement| statement.child("expression").is_some())
         .and_then(|statement| leaves(statement).first().copied());
     found.extend(keyword.map(|k| k.span));
     node.children
@@ -73,9 +73,9 @@ fn self_equal<'a>(
 }
 
 fn is_self_equal(function: &SyntaxNode) -> bool {
-    child(function, "function_head").is_some_and(|head| has_token(head, "static"))
-        && child(function, "function_name").is_some_and(|name| compact(name) == "==")
-        && child(function, "function_signature").is_some_and(|signature| {
+    function.child("function_head").is_some_and(|head| has_token(head, "static"))
+        && function.child("function_name").is_some_and(|name| compact(name) == "==")
+        && function.child("function_signature").is_some_and(|signature| {
             SELF_EQUAL
                 .as_ref()
                 .is_some_and(|r| r.is_whole_match(&compact(signature)))
@@ -91,7 +91,7 @@ fn in_objc_class(ancestors: &[&SyntaxNode]) -> bool {
                     .iter()
                     .filter(|c| !c.kind.ends_with("body"))
                     .any(|c| compact(c).contains("@objc"));
-                let inherits = child(ancestor, "type_inheritance_clause")
+                let inherits = ancestor.child("type_inheritance_clause")
                     .is_some_and(|clause| has_token(clause, "NSObject"));
                 return marked || inherits;
             }
@@ -110,7 +110,7 @@ fn in_objc_class(ancestors: &[&SyntaxNode]) -> bool {
 #[must_use]
 pub fn declared_name(declaration: &SyntaxNode) -> Option<String> {
     let name = if declaration.kind == "extension_declaration" {
-        child(declaration, "type_identifier")
+        declaration.child("type_identifier")
     } else {
         declaration
             .children
@@ -123,7 +123,7 @@ pub fn declared_name(declaration: &SyntaxNode) -> Option<String> {
 /// The simple names of the types a declaration inherits (`SwiftInheritance.inherited`).
 #[must_use]
 pub fn inherited(declaration: &SyntaxNode) -> Vec<String> {
-    child(declaration, "type_inheritance_clause")
+    declaration.child("type_inheritance_clause")
         .map(|clause| {
             descendants(clause, "type_inheritance_item")
                 .into_iter()

@@ -1,10 +1,9 @@
 //! Java checks that compare the methods and fields a class declares with each other and with the
 //! classes of the same file it extends.
-use crate::domain::checks::jnodes::{kid, kids, members_of, name};
+use crate::domain::checks::jnodes::{kids, members_of, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use crate::domain::checks::symbol_facts::{
-    Method, Param, declared, extends, fields, identifier_texts, methods, modifier_texts, simple, types,
-};
+    Method, Param, declared, extends, fields, identifier_texts, methods, modifier_texts, simple, types};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -71,7 +70,7 @@ pub(crate) fn locals(body: &SyntaxNode) -> BTreeSet<String> {
         .into_iter()
         .filter(|n| n.kind == "variableDeclaratorId" || n.kind == "lambdaParameters")
         .flat_map(identifier_texts)
-        .chain(all_descendants(body).into_iter().filter(|n| n.kind == "catchClause").filter_map(|c| kid(c, "identifier")).map(text))
+        .chain(all_descendants(body).into_iter().filter(|n| n.kind == "catchClause").filter_map(|c| c.child("identifier")).map(text))
         .collect()
 }
 
@@ -153,30 +152,30 @@ fn overrides_in_file(
 /// Whether the body is one `synchronized (this)` block, or one call of the overridden method,
 /// which holds the lock itself.
 fn delegates_under_lock(method: &Method<'_>) -> bool {
-    let block = method.body.map(|body| kid(body, "block").unwrap_or(body));
+    let block = method.body.map(|body| body.child("block").unwrap_or(body));
     let statements = block.map(|b| kids(b, "blockStatement")).unwrap_or_default();
     let [only] = statements.as_slice() else {
         return false;
     };
-    let Some(statement) = kid(only, "statement") else {
+    let Some(statement) = only.child("statement") else {
         return false;
     };
     let locks = statement.children.first().is_some_and(|c| c.kind == "'synchronized'");
     if locks {
-        return kid(statement, "expression").is_some_and(|lock| text(lock) == "this");
+        return statement.child("expression").is_some_and(|lock| text(lock) == "this");
     }
     // Passing on its own parameters, in order: another overload may hold no lock.
     let parameters: Vec<&str> = method.params.iter().map(|p| p.name.as_str()).collect();
-    kid(statement, "expression").is_some_and(|call| {
-        let Some(made) = kid(call, "methodCall") else {
+    statement.child("expression").is_some_and(|call| {
+        let Some(made) = call.child("methodCall") else {
             return false;
         };
-        let passed: Vec<String> = kid(made, "arguments")
-            .and_then(|arguments| kid(arguments, "expressionList"))
+        let passed: Vec<String> = made.child("arguments")
+            .and_then(|arguments| arguments.child("expressionList"))
             .map(|list| kids(list, "expression").into_iter().map(text).collect())
             .unwrap_or_default();
-        kid(call, "expression").is_some_and(|receiver| text(receiver) == "super")
-            && kid(made, "identifier").is_some_and(|n| text(n) == method.name)
+        call.child("expression").is_some_and(|receiver| text(receiver) == "super")
+            && made.child("identifier").is_some_and(|n| text(n) == method.name)
             && passed == parameters
     })
 }
@@ -292,14 +291,14 @@ fn private_member_types(class: &SyntaxNode) -> BTreeSet<String> {
 
 fn signature_types(member: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut parts: Vec<&SyntaxNode> = Vec::new();
-    if let Some(returned) = kid(member, "typeTypeOrVoid") {
+    if let Some(returned) = member.child("typeTypeOrVoid") {
         parts.push(returned);
     }
-    if let Some(list) = kid(member, "formalParameters") {
+    if let Some(list) = member.child("formalParameters") {
         parts.extend(all_descendants(list).into_iter().filter(|n| n.kind == "typeType"));
     }
     if member.kind == "fieldDeclaration" {
-        parts.extend(kid(member, "typeType"));
+        parts.extend(member.child("typeType"));
     }
     parts
 }

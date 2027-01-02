@@ -3,7 +3,7 @@
 use super::delays::Delays;
 use super::streams::Readers;
 use super::subtests::Subtests;
-use super::tree::{NESTED_BODIES, child_of};
+use super::tree::NESTED_BODIES;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -136,10 +136,10 @@ impl RuleCheck for AwaitInLoopCheck {
 
 /// The statements that stand directly in the body of `loop_node`.
 fn body_statements(loop_node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let Some(body) = child_of(loop_node, STATEMENT) else {
+    let Some(body) = loop_node.child(STATEMENT) else {
         return Vec::new();
     };
-    match child_of(body, "block").and_then(|block| child_of(block, "statementList")) {
+    match body.child("block").and_then(|block| block.child("statementList")) {
         Some(list) => list
             .children
             .iter()

@@ -5,10 +5,9 @@
 
 use super::body::offsets;
 use super::raw_debug::{RawDebug, is_word, words};
-use super::sites::joined;
 use crate::domain::placeholders::{Named, Placeholder, placeholders};
 use crate::domain::scopes::inside;
-use crate::domain::trees::{child, children, find, is_token, leaves, name, text};
+use crate::domain::trees::{is_token, leaves, name, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
@@ -53,9 +52,9 @@ fn visit<'a>(node: &'a SyntaxNode, function: Option<&'a SyntaxNode>, raw: &mut R
 
 /// The mark of the values that the macro call `node` writes with `Debug` only.
 fn mark(node: &SyntaxNode, function: Option<&SyntaxNode>, raw: &mut RawDebug) -> Option<FlowSite> {
-    let path = text(child(node, "simplePath")?);
+    let path = text(node.child("simplePath")?);
     let called = path.rsplit_once("::").map_or(path.as_str(), |(_, called)| called);
-    let inside = child(node, "delimTokenTree").unwrap_or(node);
+    let inside = node.child("delimTokenTree").unwrap_or(node);
     let written = if LOG_MACROS.contains(&called) {
         logged(inside)
     } else if TEXT_MACROS.contains(&called) {
@@ -65,27 +64,22 @@ fn mark(node: &SyntaxNode, function: Option<&SyntaxNode>, raw: &mut RawDebug) ->
     };
     let written: Vec<Span> = written.into_iter().filter(|v| !raw.holds(&v.words, function)).map(|v| v.span).collect();
     (!written.is_empty()).then(|| FlowSite {
-        kind: FlowSiteKind::QueryPart,
-        name: DEBUG_WRITTEN.into(),
-        qualifier: "".into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: written.into(),
-        span: node.span,
+        ..FlowSite::new(FlowSiteKind::QueryPart, DEBUG_WRITTEN, node.span)
     })
 }
 
 /// The marks of `format!` and `format_args!`, whose arguments are parsed.
 fn formatted(macro_inside: &SyntaxNode) -> Vec<Value> {
-    let mut expressions = children(macro_inside, "expression");
+    let mut expressions = macro_inside.children_of("expression");
     let Some(format) = expressions.next().and_then(literal) else {
         return Vec::new();
     };
     let value = |e: &SyntaxNode| (!calls(e)).then(|| Value { span: e.span, words: words(e) });
     let positional = expressions.map(|e| Argument { name: None, value: value(e) });
-    let named = children(macro_inside, "macroNamedArgument").map(|a| Argument {
-        name: child(a, "identifier").map(name),
-        value: child(a, "expression").and_then(value),
+    let named = macro_inside.children_of("macroNamedArgument").map(|a| Argument {
+        name: a.child("identifier").map(name),
+        value: a.child("expression").and_then(value),
     });
     written_with_debug(format, &positional.chain(named).collect::<Vec<_>>())
 }
@@ -120,7 +114,7 @@ fn logged(macro_inside: &SyntaxNode) -> Vec<Value> {
 /// The tokens and delimited groups between the top-level commas and semicolons of a token tree.
 fn pieces(macro_inside: &SyntaxNode) -> Vec<Vec<&SyntaxNode>> {
     let mut found = vec![Vec::new()];
-    for unit in children(macro_inside, "tokenTree").flat_map(|tree| tree.children.iter()) {
+    for unit in macro_inside.children_of("tokenTree").flat_map(|tree| tree.children.iter()) {
         if matches!(text(unit).as_str(), "," | ";") {
             found.push(Vec::new());
         } else if let Some(piece) = found.last_mut() {
@@ -207,7 +201,7 @@ fn argument(piece: &[&SyntaxNode]) -> Argument {
 fn value_of(units: &[&SyntaxNode]) -> Option<Value> {
     let (first, last) = (units.first()?, units.last()?);
     let words = units.iter().flat_map(|unit| words(unit)).collect();
-    Some(Value { span: joined(first.span, last.span), words })
+    Some(Value { span: first.span.through(last.span), words })
 }
 
 /// The string literal that `node` is as a whole.
@@ -217,7 +211,7 @@ fn literal(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if found.len() != 1 {
         return None;
     }
-    STRINGS.iter().find_map(|kind| find(node, kind))
+    STRINGS.iter().find_map(|kind| node.find_kind(kind))
 }
 
 /// The arguments and captured names that every placeholder of `format` that writes

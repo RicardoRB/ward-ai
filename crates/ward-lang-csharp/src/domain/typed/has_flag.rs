@@ -2,7 +2,7 @@
 //! receiver's, which throws when it runs. Both types must be enums this file declares.
 
 use super::library::{FACT_KINDS, member_calls, type_of};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -28,7 +28,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn enums(node: &SyntaxNode, names: &mut Vec<String>) {
-    if node.kind == "enum_declaration" && let Some(name) = child(node, "identifier") {
+    if node.kind == "enum_declaration" && let Some(name) = node.child("identifier") {
         names.push(text(name));
     }
     node.children.iter().for_each(|c| enums(c, names));

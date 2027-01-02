@@ -3,7 +3,7 @@
 
 use super::super::jtype::{JType, TypeParameter, TypeRefs, source};
 use super::super::scope::{Imports, TypeScope};
-use super::super::syntax::{child, children, find, segments, text, tokens};
+use super::super::syntax::{children, segments, text, tokens};
 use crate::domain::types::jtype::BOXES;
 use crate::domain::types::kotlin::names::{CLASSES, PRIMITIVES};
 use std::collections::HashSet;
@@ -17,15 +17,15 @@ const NAME: &str = "simpleIdentifier";
 /// The package and imports of a Kotlin file.
 pub(super) fn imports(root: &SyntaxNode) -> Imports {
     let mut imports = Imports {
-        package: find(root, "packageHeader")
-            .and_then(|header| child(header, "identifier"))
+        package: root.find_kind("packageHeader")
+            .and_then(|header| header.child("identifier"))
             .map(|name| segments(name).join("."))
             .unwrap_or_default(),
         ..Imports::default()
     };
-    for list in root.children.iter().filter_map(|child| find(child, "importList")) {
+    for list in root.children.iter().filter_map(|child| child.find_kind("importList")) {
         for header in children(list, "importHeader") {
-            let Some(name) = child(header, "identifier") else {
+            let Some(name) = header.child("identifier") else {
                 continue;
             };
             let dotted = segments(name).join(".");
@@ -47,8 +47,8 @@ fn kotlin_type(node: &SyntaxNode, scope: &TypeScope<'_>) -> Option<JType> {
     let mut names = Vec::new();
     let mut arguments = Vec::new();
     for simple in children(user, "simpleUserType") {
-        names.push(text(child(simple, NAME).unwrap_or(simple)));
-        arguments = child(simple, "typeArguments")
+        names.push(text(simple.child(NAME).unwrap_or(simple)));
+        arguments = simple.child("typeArguments")
             .map(|found| type_arguments(found, scope))
             .unwrap_or_default();
     }
@@ -68,7 +68,7 @@ fn type_arguments(node: &SyntaxNode, scope: &TypeScope<'_>) -> Vec<JType> {
     let found: Option<Vec<JType>> = children(node, "typeProjection")
         .into_iter()
         .map(|projection| {
-            child(projection, TYPE)
+            projection.child(TYPE)
                 .and_then(|written| kotlin_type(written, scope))
                 .map(boxed)
         })
@@ -165,10 +165,10 @@ impl<'a> Refs<'a> {
 
     fn resolve(&self, written: &SyntaxNode) -> Option<JType> {
         // `T & Any` is another type than `T`, which only its text says.
-        if find(written, "functionType").is_some() || find(written, "definitelyNonNullableType").is_some() {
+        if written.find_kind("functionType").is_some() || written.find_kind("definitelyNonNullableType").is_some() {
             return None;
         }
-        let generic = find(written, "typeArguments").is_some();
+        let generic = written.find_kind("typeArguments").is_some();
         kotlin_type(written, &self.scope).filter(|found| {
             !generic || !matches!(found, JType::Class { arguments, .. } if arguments.is_empty())
         })
@@ -305,21 +305,21 @@ pub(super) fn declare<'a>(
 }
 
 fn parameter_nodes(owner: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(owner, "typeParameters").map_or_else(Vec::new, |list| children(list, "typeParameter"))
+    owner.child("typeParameters").map_or_else(Vec::new, |list| children(list, "typeParameter"))
 }
 
 fn parameter_name(parameter: &SyntaxNode) -> String {
-    child(parameter, NAME).map_or_else(|| "*".to_owned(), text)
+    parameter.child(NAME).map_or_else(|| "*".to_owned(), text)
 }
 
 /// The bound written after the colon and the bounds of a `where` clause.
 fn bounds<'n>(parameter: &'n SyntaxNode, owner: &'n SyntaxNode) -> Vec<&'n SyntaxNode> {
     let name = parameter_name(parameter);
     let mut found = children(parameter, TYPE);
-    let constraints = child(owner, "typeConstraints")
+    let constraints = owner.child("typeConstraints")
         .map_or_else(Vec::new, |clause| children(clause, "typeConstraint"));
     for constraint in constraints {
-        if child(constraint, NAME).is_some_and(|written| text(written) == name) {
+        if constraint.child(NAME).is_some_and(|written| text(written) == name) {
             found.extend(children(constraint, TYPE));
         }
     }

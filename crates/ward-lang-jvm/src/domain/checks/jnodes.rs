@@ -9,11 +9,6 @@ use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits
 
 const MODIFIER_KINDS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "annotation"];
 
-/// The first child of `kind`.
-pub fn kid<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 /// The children of `kind`.
 pub fn kids<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
     node.children.iter().filter(|c| c.kind == kind).collect()
@@ -21,7 +16,7 @@ pub fn kids<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
 
 /// The text of the identifier child, empty when there is none.
 pub fn name(node: &SyntaxNode) -> String {
-    kid(node, "identifier").map(text).unwrap_or_default()
+    node.child("identifier").map(text).unwrap_or_default()
 }
 
 /// A member of a class: the `classBodyDeclaration` holding the modifiers, and the declaration.
@@ -34,7 +29,7 @@ pub struct Member<'a> {
 
 /// The members of a type's class body.
 pub fn members_of(type_node: &SyntaxNode) -> Vec<Member<'_>> {
-    let Some(body) = kid(type_node, members::CLASS_BODY) else {
+    let Some(body) = type_node.child(members::CLASS_BODY) else {
         return Vec::new();
     };
     kids(body, members::MEMBER)
@@ -78,13 +73,13 @@ pub fn type_text(node: &SyntaxNode) -> String {
 
 /// The written types of a method's parameters, `...` appended for a variable arity one.
 pub fn parameter_types(method: &SyntaxNode) -> Vec<String> {
-    let Some(list) = kid(method, "formalParameters") else {
+    let Some(list) = method.child("formalParameters") else {
         return Vec::new();
     };
     visits(list, &|k| k == "formalParameter")
         .into_iter()
         .filter_map(|visit| {
-            let ty = kid(visit.node, "typeType")?;
+            let ty = visit.node.child("typeType")?;
             let varargs = visit.node.children.iter().any(|c| c.kind == "'...'");
             Some(format!(
                 "{}{}",
@@ -186,10 +181,10 @@ pub fn annotation_texts(declaration: &SyntaxNode) -> Vec<String> {
 pub fn imported(root: &SyntaxNode) -> BTreeSet<String> {
     kids(root, "importDeclaration")
         .into_iter()
-        .filter(|d| kid(d, "'static'").is_none())
+        .filter(|d| d.child("'static'").is_none())
         .filter_map(|d| {
-            let written = text(kid(d, "qualifiedName")?);
-            Some(if kid(d, "'*'").is_some() {
+            let written = text(d.child("qualifiedName")?);
+            Some(if d.child("'*'").is_some() {
                 format!("{written}.*")
             } else {
                 written

@@ -3,7 +3,7 @@
 use crate::domain::syntax::CONDITIONAL_EXPRESSION_PARTS;
 use super::super::fstring::{is_f_string, names as fstring_names};
 use super::super::spans::within;
-use super::super::syntax::{THREE_PARTS, children, first_of_kind, first_text, is_token, text};
+use super::super::syntax::{THREE_PARTS, children, first_text, is_token, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{AccessKind, SyntaxNode, VariableAccess};
 
@@ -286,5 +286,5 @@ fn read_head(names: &NameAccesses, node: &SyntaxNode, out: &mut Vec<VariableAcce
 
 /// The first name node under `node`, as `PythonSyntax.firstOfKind(node, "name")`.
 pub fn first_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    first_of_kind(node, "name")
+    node.find_kind("name")
 }

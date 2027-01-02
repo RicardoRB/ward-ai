@@ -2,7 +2,7 @@
 //! a project type, or a standard type by its plain name.
 use super::index::Index;
 use super::syntax::{has_child, outermost, path_of, type_child};
-use crate::domain::checks::trees::{child, text_of};
+use crate::domain::checks::trees::text_of;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeKind, TypeRef};
 
@@ -51,10 +51,10 @@ fn arguments(index: &Index, node: &SyntaxNode, segments: usize, file: &str, scop
 
 /// The type of a `pattern_initializer`: its annotation, else its literal or constructor value.
 pub(super) fn binding_type(index: &Index, binding: &SyntaxNode, file: &str, scope: &str) -> Option<TypeRef> {
-    if let Some(annotation) = child(binding, "pattern").and_then(|pattern| child(pattern, "type_annotation")) {
+    if let Some(annotation) = binding.child("pattern").and_then(|pattern| pattern.child("type_annotation")) {
         return type_of(index, type_child(annotation)?, file, scope);
     }
-    let expression = child(binding, "initializer").and_then(|initializer| child(initializer, "expression"))?;
+    let expression = binding.child("initializer").and_then(|initializer| initializer.child("expression"))?;
     literal_type(expression).or_else(|| constructor_type(index, expression, file, scope))
 }
 

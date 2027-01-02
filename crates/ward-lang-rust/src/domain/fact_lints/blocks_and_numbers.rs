@@ -3,7 +3,7 @@
 use super::shapes::{call, cast, every, method_call, unwrapped};
 use super::typed::{integer_value, width};
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -100,7 +100,7 @@ fn arm_bindings(arms: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     for (position, start) in starts.iter().enumerate() {
         let end = starts.get(position + 1).copied().unwrap_or(arms.children.len());
         let scope: Vec<&SyntaxNode> = arms.children[*start..end].iter().collect();
-        if let Some(pattern) = child(&arms.children[*start], "pattern") {
+        if let Some(pattern) = arms.children[*start].child("pattern") {
             found.extend(slice_bindings(pattern, pattern.span.end_offset(), &scope, types));
         }
     }
@@ -112,7 +112,7 @@ fn slice_bindings(pattern: &SyntaxNode, after: usize, scopes: &[&SyntaxNode], ty
     let bindings: Vec<(&SyntaxNode, String)> = every(pattern, "identifierPattern")
         .into_iter()
         .filter(|binding| binding.children.len() == 1)
-        .filter_map(|binding| child(binding, "identifier").map(|identifier| (binding, name(identifier))))
+        .filter_map(|binding| binding.child("identifier").map(|identifier| (binding, name(identifier))))
         .collect();
     bindings
         .iter()

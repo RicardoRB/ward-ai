@@ -1,5 +1,5 @@
 //! Abstract classes, class bases, calls whose result is unused and undefined globals.
-use super::bodies::{assigned_names, child, own_scope};
+use super::bodies::{assigned_names, own_scope};
 use super::class_index::enclosing_class;
 use super::class_model::{ClassModel, Status};
 use super::helpers::{defined_name, module_definitions, of_kinds};
@@ -132,7 +132,7 @@ enum Outcome {
 }
 
 fn ends_with_raise(function: &SyntaxNode) -> bool {
-    let body = child(function, "block").unwrap_or(function);
+    let body = function.child("block").unwrap_or(function);
     body.children
         .iter()
         .rfind(|c| !text(c).trim().is_empty())

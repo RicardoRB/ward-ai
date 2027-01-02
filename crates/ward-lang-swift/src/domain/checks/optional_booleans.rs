@@ -9,7 +9,7 @@
 //! file does not show the overridden declaration, so an override is silent only when the lineage
 //! makes it such a witness.
 use super::inheritance::{Supertypes, file_supertypes, lineage, members, supertypes, type_declarations, type_name};
-use super::trees::{child, children, compact, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::Shape;
@@ -99,8 +99,8 @@ fn overridden_settable_types(root: &SyntaxNode) -> Vec<Span> {
     descendants(root, "variable_declaration")
         .into_iter()
         .filter(|declaration| {
-            child(declaration, "variable_declaration_head")
-                .and_then(|head| child(head, "declaration_modifiers"))
+            declaration.child("variable_declaration_head")
+                .and_then(|head| head.child("declaration_modifiers"))
                 .is_some_and(|modifiers| has_token(modifiers, "override"))
                 && settable(declaration)
         })
@@ -122,8 +122,8 @@ fn settable(declaration: &SyntaxNode) -> bool {
         matches!(leaves(statement).first().and_then(|leaf| token(leaf)), Some("willSet" | "didSet"))
     };
     !descendants(declaration, "setter_clause").is_empty()
-        || child(declaration, "code_block")
-            .and_then(|block| child(block, "statements"))
+        || declaration.child("code_block")
+            .and_then(|block| block.child("statements"))
             .is_some_and(|statements| descendants(statements, "statement").into_iter().any(observes))
 }
 
@@ -174,10 +174,10 @@ fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
 }
 
 fn candidate<'a>(type_name: &str, function: &'a SyntaxNode) -> Option<Candidate<'a>> {
-    let method = compact(child(function, "function_name")?);
+    let method = compact(function.child("function_name")?);
     let named = REQUIREMENTS.iter().filter(|requirement| requirement.method == method);
-    let signature = child(function, "function_signature")?;
-    if child(function, "generic_parameter_clause").is_some() || excluded_by_modifier(function) {
+    let signature = function.child("function_signature")?;
+    if function.child("generic_parameter_clause").is_some() || excluded_by_modifier(function) {
         return None;
     }
     let protocols: Vec<_> = named
@@ -190,18 +190,18 @@ fn candidate<'a>(type_name: &str, function: &'a SyntaxNode) -> Option<Candidate<
 /// Whether the method is `static`, `class` or `private`, none of which witnesses an instance
 /// requirement.
 fn excluded_by_modifier(function: &SyntaxNode) -> bool {
-    child(function, "function_head")
-        .and_then(|head| child(head, "declaration_modifiers"))
+    function.child("function_head")
+        .and_then(|head| head.child("declaration_modifiers"))
         .is_some_and(|modifiers| ["static", "class", "private"].iter().any(|word| has_token(modifiers, word)))
 }
 
 impl Requirement {
     fn matches(&self, signature: &SyntaxNode) -> bool {
-        let written: Vec<&SyntaxNode> = child(signature, "parameter_clause")
-            .and_then(|clause| child(clause, "parameter_list"))
-            .map(|list| children(list, "parameter").collect())
+        let written: Vec<&SyntaxNode> = signature.child("parameter_clause")
+            .and_then(|clause| clause.child("parameter_list"))
+            .map(|list| list.children_of("parameter").collect())
             .unwrap_or_default();
-        let result = child(signature, "function_result").and_then(|result| child(result, "type_"));
+        let result = signature.child("function_result").and_then(|result| result.child("type_"));
         let is_async = signature.children.iter().any(|part| compact(part) == "async");
         (self.may_be_async || !is_async)
             && result.map(compact).as_deref() == self.result
@@ -213,15 +213,15 @@ impl Requirement {
 /// Whether `parameter` has this argument label and an accepted type, with no default argument and
 /// not variadic.
 fn fits(parameter: &SyntaxNode, label: &str, accepted: &Accepted) -> bool {
-    let written_label = child(parameter, "external_parameter_name").or_else(|| child(parameter, "local_parameter_name"));
+    let written_label = parameter.child("external_parameter_name").or_else(|| parameter.child("local_parameter_name"));
     if written_label.map(compact).as_deref() != Some(label)
-        || child(parameter, "default_argument_clause").is_some()
-        || child(parameter, "range_operator").is_some()
+        || parameter.child("default_argument_clause").is_some()
+        || parameter.child("range_operator").is_some()
     {
         return false;
     }
     // the annotation is compared whole, so `inout` and attributes do not fit
-    let Some(annotation) = child(parameter, "type_annotation").map(compact) else {
+    let Some(annotation) = parameter.child("type_annotation").map(compact) else {
         return false;
     };
     let Some(written) = annotation.strip_prefix(':') else {

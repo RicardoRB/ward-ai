@@ -88,10 +88,6 @@ pub(crate) fn plain_self(name: String) -> String {
     if name == "`self`" { "self".to_owned() } else { name }
 }
 
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 fn flags(destructured: bool) -> BTreeSet<BindingFlag> {
     if destructured { BTreeSet::from([BindingFlag::Destructured]) } else { BTreeSet::new() }
 }
@@ -106,7 +102,7 @@ impl Walk {
             "parameter" => self.parameter(node),
             "typealias_declaration" => self.type_alias(node),
             "union_style_enum_case" | "raw_value_style_enum_case" => {
-                if let Some(name) = child(node, "enum_case_name") {
+                if let Some(name) = node.child("enum_case_name") {
                     self.declare(name, BindingKind::Constant, false, false);
                 }
             }
@@ -197,14 +193,14 @@ impl Walk {
     }
 
     fn import_declaration(&mut self, node: &SyntaxNode) {
-        let Some(path) = child(node, "import_path") else {
+        let Some(path) = node.child("import_path") else {
             return;
         };
         let segments: Vec<&SyntaxNode> = path.children.iter().filter(|c| c.kind == "import_path_identifier").collect();
         let (Some(first), Some(last)) = (segments.first(), segments.last()) else {
             return;
         };
-        let bound = if child(node, "import_kind").is_some() { last } else { first };
+        let bound = if node.child("import_kind").is_some() { last } else { first };
         let origin = ImportOrigin { specifier: text(path), member: text(last), site: node.span };
         self.builder.declare_import(&text(bound), bound.span, origin, BTreeSet::new());
     }
@@ -213,20 +209,20 @@ impl Walk {
         if let Some(name) = node.children.iter().find(|c| NAMED_TYPES.contains(&c.kind.as_str())) {
             self.declare(name, BindingKind::Class, false, false);
         }
-        let inherits = child(node, "type_inheritance_clause").is_some()
+        let inherits = node.child("type_inheritance_clause").is_some()
             || matches!(node.kind.as_str(), "extension_declaration" | "protocol_declaration");
         self.scoped(node, ScopeKind::Class, inherits);
     }
 
     fn function(&mut self, node: &SyntaxNode) {
-        if let Some(name) = child(node, "function_name") {
+        if let Some(name) = node.child("function_name") {
             self.builder.declare(&text(name), BindingKind::Function, name.span, BTreeSet::new());
         }
         self.scoped(node, ScopeKind::Function, false);
     }
 
     fn parameter(&mut self, node: &SyntaxNode) {
-        let name = child(node, "local_parameter_name").or_else(|| child(node, "external_parameter_name"));
+        let name = node.child("local_parameter_name").or_else(|| node.child("external_parameter_name"));
         if let Some(name) = name
             && text(name) != "_"
         {
@@ -236,14 +232,14 @@ impl Walk {
     }
 
     fn type_alias(&mut self, node: &SyntaxNode) {
-        if let Some(name) = child(node, "typealias_name") {
+        if let Some(name) = node.child("typealias_name") {
             self.builder.declare(&text(name), BindingKind::Type, name.span, BTreeSet::from([BindingFlag::TypeOnly]));
         }
     }
 
     fn declaration(&mut self, node: &SyntaxNode, kind: BindingKind) {
         let outer = std::mem::replace(&mut self.declaring, kind);
-        match child(node, "variable_name") {
+        match node.child("variable_name") {
             None => self.generic(node),
             Some(name) => {
                 self.declare(name, kind, false, false);
@@ -255,9 +251,9 @@ impl Walk {
 
     fn accessor(&mut self, node: &SyntaxNode, implicit: &str) {
         self.open(ScopeKind::Function, node);
-        match child(node, "setter_name").and_then(|named| child(named, IDENTIFIER)) {
+        match node.child("setter_name").and_then(|named| named.child(IDENTIFIER)) {
             Some(name) => self.declare(name, BindingKind::Parameter, false, false),
-            None if child(node, "setter_name").is_none() => {
+            None if node.child("setter_name").is_none() => {
                 self.builder.declare(implicit, BindingKind::Parameter, node.span, BTreeSet::new());
             }
             None => {}
@@ -268,7 +264,7 @@ impl Walk {
 
     fn closure(&mut self, node: &SyntaxNode) {
         let scope = self.open(ScopeKind::Lambda, node);
-        if child(node, "closure_signature").is_none() {
+        if node.child("closure_signature").is_none() {
             self.builder.mark_open(scope);
         }
         self.generic(node);

@@ -79,8 +79,9 @@ impl Entries {
     fn covering(&self) -> Span {
         let first = self.entries.iter().map(|entry| &entry.span).min_by_key(|s| s.start_offset());
         let last = self.entries.iter().map(|entry| &entry.span).max_by_key(|s| s.end_offset());
+        // a `<<` merge of an earlier mapping can put the last before the first
         match (first, last) {
-            (Some(first), Some(last)) => nodes::cover(first, last),
+            (Some(first), Some(last)) => first.through(*last),
             _ => Span::NOWHERE,
         }
     }

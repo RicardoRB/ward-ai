@@ -1,6 +1,6 @@
 //! Reads the fields, methods and initializer blocks that make up the body of a type.
 use super::model::{Field, Method, Param, Returns};
-use super::syntax::{self, Notes, annotations, first, notes_in, scan};
+use super::syntax::{self, Notes, annotations, notes_in, scan};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -27,7 +27,7 @@ pub(super) fn read<'a>(
         return;
     }
     let Some(member) = scan(Some(entry), &MEMBERS).into_iter().next() else {
-        initializers.extend(first(entry, "block"));
+        initializers.extend(entry.child("block"));
         return;
     };
     let held = notes_in(entry);
@@ -54,7 +54,7 @@ fn nests_type(entry: &SyntaxNode) -> bool {
 fn type_notes(type_node: &SyntaxNode, array: bool) -> Vec<&SyntaxNode> {
     let mut notes = annotations(type_node);
     if !array {
-        let named = first(type_node, "classOrInterfaceType").and_then(|kind| first(kind, "classType"));
+        let named = type_node.child("classOrInterfaceType").and_then(|kind| kind.child("classType"));
         notes.extend(named.map(annotations).unwrap_or_default());
     }
     notes
@@ -71,7 +71,7 @@ fn has_modifier(entry: &SyntaxNode, wanted: &str) -> bool {
 }
 
 fn fields_of<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_static: bool) -> Vec<Field<'a>> {
-    let type_node = first(node, TYPE_TYPE).unwrap_or(node);
+    let type_node = node.child(TYPE_TYPE).unwrap_or(node);
     let notes = held.merged(type_notes(type_node, syntax::is_array(type_node)));
     visits(node, &|kind| kind == "variableDeclarator")
         .iter()
@@ -87,7 +87,7 @@ fn fields_of<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_static: bool) -> Vec
 }
 
 fn method<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_private: bool) -> Method<'a> {
-    let type_node = first(node, "typeTypeOrVoid").and_then(|kind| first(kind, TYPE_TYPE));
+    let type_node = node.child("typeTypeOrVoid").and_then(|kind| kind.child(TYPE_TYPE));
     let own = held.merged(annotations(node));
     let notes = type_node.map_or_else(
         || own.clone(),
@@ -101,7 +101,7 @@ fn method<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_private: bool) -> Metho
         }
     });
     Method {
-        name: first(node, "identifier").map(text).unwrap_or_default(),
+        name: node.child("identifier").map(text).unwrap_or_default(),
         node,
         body: body_of(node),
         params: params(node),
@@ -120,12 +120,12 @@ fn body_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if child.kind == "block" {
         Some(child)
     } else {
-        first(child, "block")
+        child.child("block")
     }
 }
 
 fn params(method: &SyntaxNode) -> Vec<Param<'_>> {
-    let Some(list) = first(method, "formalParameters") else {
+    let Some(list) = method.child("formalParameters") else {
         return Vec::new();
     };
     visits(list, &|kind| kind == "formalParameter")
@@ -135,7 +135,7 @@ fn params(method: &SyntaxNode) -> Vec<Param<'_>> {
 }
 
 fn param(node: &SyntaxNode) -> Param<'_> {
-    let type_node = first(node, TYPE_TYPE).unwrap_or(node);
+    let type_node = node.child(TYPE_TYPE).unwrap_or(node);
     let varargs = node.children.iter().any(|child| text(child) == "...");
     Param {
         name: declared_name(node),
@@ -148,8 +148,8 @@ fn param(node: &SyntaxNode) -> Param<'_> {
 
 /// The name a variable declarator or parameter declares, without array brackets.
 fn declared_name(node: &SyntaxNode) -> String {
-    first(node, "variableDeclaratorId")
-        .and_then(|id| first(id, "identifier"))
+    node.child("variableDeclaratorId")
+        .and_then(|id| id.child("identifier"))
         .map(text)
         .unwrap_or_default()
 }

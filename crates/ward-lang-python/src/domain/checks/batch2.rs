@@ -1,9 +1,8 @@
 //! Statements, handlers, comparisons and class bodies.
-use super::bodies::{child, own, own_scope, parameter_names};
+use super::bodies::{own, own_scope, parameter_names};
 use super::helpers::{
     MethodSignature, ancestors, bare_name, binding_targets, canonical, decorated_with, has_bases,
-    module_definitions, of_kinds,
-};
+    module_definitions, of_kinds};
 use super::shapes::{blocks, matching_close, statements, top_level_arguments};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -216,7 +215,7 @@ pub fn raise_non_exception(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 }
 
 fn targets_argument(loop_node: &SyntaxNode, arguments: &BTreeSet<String>) -> bool {
-    child(loop_node, "exprlist")
+    loop_node.child("exprlist")
         .map(|targets| super::bodies::names(&text(targets)))
         .is_some_and(|names| names.iter().any(|n| arguments.contains(n)))
 }

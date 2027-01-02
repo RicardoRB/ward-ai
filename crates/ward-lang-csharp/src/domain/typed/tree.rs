@@ -1,7 +1,7 @@
 //! The type declarations of a C# tree with their members and modifiers, as the typed rules read
 //! them. Nothing here resolves a name: the rules ask the type facts for that.
 
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -42,7 +42,7 @@ pub(crate) struct Member<'a> {
 
 /// The modifier words of a `type_declaration` or `member_declaration`.
 fn modifiers(node: &SyntaxNode) -> BTreeSet<String> {
-    children(node, "modifier").map(text).collect()
+    node.children_of("modifier").map(text).collect()
 }
 
 fn is_visible(mods: &BTreeSet<String>) -> bool {
@@ -53,7 +53,7 @@ fn members_of(node: &SyntaxNode) -> Vec<Member<'_>> {
     node.children
         .iter()
         .filter(|c| c.kind.ends_with("_body"))
-        .flat_map(|body| children(body, "member_declaration"))
+        .flat_map(|body| body.children_of("member_declaration"))
         .filter_map(|member| Some(Member { mods: modifiers(member), declaration: member, attributed: member.children.iter().any(|c| c.kind.contains("attribute")), body: member.children.iter().find(|c| c.kind == "member_body")?.children.first()? }))
         .collect()
 }
@@ -88,7 +88,7 @@ fn collect<'a>(node: &'a SyntaxNode, outer: Option<bool>, found: &mut Vec<TypeDe
 
 /// The declaration a `type_declaration` or a `member_declaration` holds, when it holds one.
 fn descendant_declaration(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    let body = if node.kind == "type_declaration" { child(node, "type_declaration_body")? } else { child(child(node, "member_body")?, "type_declaration_body")? };
+    let body = if node.kind == "type_declaration" { node.child("type_declaration_body")? } else { node.child("member_body")?.child("type_declaration_body")? };
     body.children.iter().find(|c| DECLARATIONS.contains(&c.kind.as_str()))
 }
 
@@ -98,7 +98,7 @@ pub(crate) const DEFERRED: [&str; 3] = ["lambda_expression", "anonymous_method_e
 impl TypeDecl<'_> {
     /// The span of the name of the type, or of the whole declaration when it has none.
     pub(crate) fn name_span(&self) -> ward_analysis_api::domain::ir::Span {
-        child(self.node, "identifier").map_or(self.node.span, |name| name.span)
+        self.node.child("identifier").map_or(self.node.span, |name| name.span)
     }
 }
 

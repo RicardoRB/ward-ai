@@ -79,7 +79,7 @@ enum Kind {
 }
 
 fn resource_kind(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Resources) -> Option<Kind> {
-    let ty = child(declaration, TYPE_TYPE)?;
+    let ty = declaration.child(TYPE_TYPE)?;
     let own = facts.type_of(&ty.span).map(|t| t.name.as_str());
     let above = facts
         .members_of(&ty.span)
@@ -99,14 +99,14 @@ fn resource_kind(declaration: &SyntaxNode, facts: &UnitTypeFacts, resources: &Re
 /// Whether the value is `Mockito.mock(...)`, which holds nothing to close. A `spy` wraps a real
 /// object and is not one.
 fn mocked(declarator: &SyntaxNode, visit: &Visit<'_>) -> bool {
-    let value = child(declarator, "variableInitializer").and_then(|v| child(v, EXPRESSION));
-    let Some(call) = value.and_then(|v| child(v, "methodCall")) else {
+    let value = declarator.child("variableInitializer").and_then(|v| v.child(EXPRESSION));
+    let Some(call) = value.and_then(|v| v.child("methodCall")) else {
         return false;
     };
-    if child(call, "identifier").map(text).as_deref() != Some("mock") {
+    if call.child("identifier").map(text).as_deref() != Some("mock") {
         return false;
     }
-    match value.and_then(|v| child(v, EXPRESSION)) {
+    match value.and_then(|v| v.child(EXPRESSION)) {
         Some(owner) => matches!(text(owner).as_str(), "Mockito" | "org.mockito.Mockito"),
         None => visit
             .ancestors
@@ -117,7 +117,7 @@ fn mocked(declarator: &SyntaxNode, visit: &Visit<'_>) -> bool {
 
 /// Whether a method of the file is named `mock`, which an unqualified call would mean.
 fn declares_mock(node: &SyntaxNode) -> bool {
-    node.kind == "methodDeclaration" && child(node, "identifier").map(text).as_deref() == Some("mock")
+    node.kind == "methodDeclaration" && node.child("identifier").map(text).as_deref() == Some("mock")
         || node.children.iter().any(declares_mock)
 }
 
@@ -139,13 +139,9 @@ fn made_here(declarator: &SyntaxNode, resources: &Resources) -> bool {
 /// The name a declarator declares. The names declared below its value, such as the fields of an
 /// anonymous class, are not names of this declaration.
 fn declared_name(declarator: &SyntaxNode) -> Option<String> {
-    child(declarator, "variableDeclaratorId")
-        .and_then(|id| child(id, "identifier"))
+    declarator.child("variableDeclaratorId")
+        .and_then(|id| id.child("identifier"))
         .map(text)
-}
-
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
 }
 
 /// The declarators of a declaration that `keep` accepts, each with the name it declares.
@@ -153,7 +149,7 @@ fn named(
     declaration: &SyntaxNode,
     keep: impl Fn(&SyntaxNode) -> bool,
 ) -> Vec<(&SyntaxNode, String)> {
-    child(declaration, "variableDeclarators")
+    declaration.child("variableDeclarators")
         .into_iter()
         .flat_map(|list| list.children.iter())
         .filter(|n| n.kind == "variableDeclarator" && keep(n))

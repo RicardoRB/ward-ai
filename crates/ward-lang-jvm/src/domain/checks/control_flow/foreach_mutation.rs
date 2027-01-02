@@ -8,7 +8,7 @@
 //! can also take itself out of its container: `element.remove()` or `element.detach()`, or a `remove`
 //! or `removeChild` that is given the element, where the method is not one of the JDK. That says
 //! nothing about a list the method made itself with `new`.
-use crate::domain::checks::jnodes::{field_names, kid};
+use crate::domain::checks::jnodes::field_names;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -46,12 +46,12 @@ fn expressions(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn call(node: &SyntaxNode) -> Option<Call<'_>> {
-    let method = kid(node, "methodCall").filter(|_| node.kind == EXPRESSION)?;
+    let method = node.child("methodCall").filter(|_| node.kind == EXPRESSION)?;
     Some(Call {
         node,
-        receiver: kid(node, EXPRESSION),
-        name: kid(method, "identifier").map(text).unwrap_or_default(),
-        arguments: kid(method, "arguments").map(expressions).unwrap_or_default(),
+        receiver: node.child(EXPRESSION),
+        name: method.child("identifier").map(text).unwrap_or_default(),
+        arguments: method.child("arguments").map(expressions).unwrap_or_default(),
     })
 }
 
@@ -80,7 +80,7 @@ impl Loop<'_> {
         all_descendants(self.body)
             .into_iter()
             .filter(|n| n.kind == "variableDeclarator")
-            .filter(|d| kid(d, "variableInitializer").and_then(|i| kid(i, EXPRESSION)).is_some_and(&matches))
+            .filter(|d| d.child("variableInitializer").and_then(|i| i.child(EXPRESSION)).is_some_and(&matches))
             .flat_map(field_names)
             .collect()
     }
@@ -106,22 +106,22 @@ impl Loop<'_> {
 
     /// Whether the collection is a local that the method creates with `new`.
     fn made_here(&self) -> bool {
-        self.chain.iter().flat_map(|node| node.children.iter()).filter_map(|c| kid(c, "localVariableDeclaration")).flat_map(all_descendants).any(|d| {
+        self.chain.iter().flat_map(|node| node.children.iter()).filter_map(|c| c.child("localVariableDeclaration")).flat_map(all_descendants).any(|d| {
             d.kind == "variableDeclarator"
                 && field_names(d).iter().any(|n| n == self.collection)
-                && kid(d, "variableInitializer").and_then(|i| kid(i, EXPRESSION)).is_some_and(|value| value.children.first().is_some_and(|c| c.kind == "'new'"))
+                && d.child("variableInitializer").and_then(|i| i.child(EXPRESSION)).is_some_and(|value| value.children.first().is_some_and(|c| c.kind == "'new'"))
         })
     }
 }
 
 /// Whether the call or creation has an argument that `wanted` accepts.
 fn hands_on(node: &SyntaxNode, wanted: &impl Fn(&SyntaxNode) -> bool) -> bool {
-    let holder = match (kid(node, "methodCall"), kid(node, "creator")) {
+    let holder = match (node.child("methodCall"), node.child("creator")) {
         _ if node.kind != EXPRESSION => return false,
         (Some(method), _) => Some(method),
-        (None, creator) => creator.and_then(|c| kid(c, "classCreatorRest")),
+        (None, creator) => creator.and_then(|c| c.child("classCreatorRest")),
     };
-    holder.and_then(|h| kid(h, "arguments")).is_some_and(|a| expressions(a).into_iter().any(wanted))
+    holder.and_then(|h| h.child("arguments")).is_some_and(|a| expressions(a).into_iter().any(wanted))
 }
 
 /// Whether the call reaches a method or constructor of the JDK that only reads the collections it

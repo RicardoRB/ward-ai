@@ -4,7 +4,7 @@
 //! can be left with no label matched. A variable that only the switch gives its first value is then
 //! not definitely assigned: a local that is read after the switch, or a blank `final` field that a
 //! constructor or initializer must assign.
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, kids};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -39,7 +39,7 @@ fn immediate(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The name an expression names as `x` or `this.x`.
 fn variable(expression: &SyntaxNode) -> Option<(String, bool)> {
     match expression.children.as_slice() {
-        [primary] => kid(primary, "identifier").map(|id| (text(id), false)),
+        [primary] => primary.child("identifier").map(|id| (text(id), false)),
         [this, dot, member] if dot.kind == "'.'" && member.kind == "identifier" && text(this) == "this" => {
             Some((text(member), true))
         }
@@ -57,7 +57,7 @@ fn assignment_target(expression: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The name the statement `name = value;` assigns.
 fn assigned_by(block_statement: &SyntaxNode) -> Option<String> {
-    let expression = kid(kid(block_statement, "statement")?, "expression")?;
+    let expression = block_statement.child("statement")?.child("expression")?;
     variable(assignment_target(expression)?).map(|(name, _)| name)
 }
 
@@ -102,10 +102,10 @@ fn local(chain: &[&SyntaxNode], name: &str) -> Option<Local> {
             .iter()
             .take_while(|child| !std::ptr::eq(*child, chain[level + 1]))
             .filter(|child| child.kind == BLOCK_STATEMENT)
-            .filter_map(|child| kid(child, "localVariableDeclaration"))
+            .filter_map(|child| child.child("localVariableDeclaration"))
             .flat_map(all_descendants)
             .find(|d| d.kind == "variableDeclarator" && field_names(d).iter().any(|n| n == name))
-            .map(|d| Local { level, blank: kid(d, "'='").is_none() })
+            .map(|d| Local { level, blank: d.child("'='").is_none() })
     })
 }
 
@@ -119,7 +119,7 @@ fn reads(node: &SyntaxNode, after: usize, name: &str) -> bool {
         return false;
     }
     if node.kind == "primary" {
-        return node.span.start_offset() >= after && kid(node, "identifier").is_some_and(|id| text(id) == name);
+        return node.span.start_offset() >= after && node.child("identifier").is_some_and(|id| text(id) == name);
     }
     // the target of an assignment is written, not read
     let skipped = assignment_target(node).filter(|t| variable(t).is_some_and(|(written, _)| written == name));
@@ -150,7 +150,7 @@ fn blank_final_field(chain: &[&SyntaxNode], name: &str) -> bool {
     };
     let member = &chain[at + 1..];
     let initializes = member.iter().any(|n| n.kind == "constructorDeclaration")
-        || member.first().is_some_and(|holder| kid(holder, BLOCK).is_some());
+        || member.first().is_some_and(|holder| holder.child(BLOCK).is_some());
     let assigned = member.windows(2).any(|pair| {
         pair[0].kind == BLOCK
             && pair[0]
@@ -164,13 +164,13 @@ fn blank_final_field(chain: &[&SyntaxNode], name: &str) -> bool {
 
 fn declares_blank_final(body: &SyntaxNode, name: &str) -> bool {
     kids(body, "classBodyDeclaration").into_iter().any(|holder| {
-        let field = kid(holder, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"));
+        let field = holder.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration"));
         holder_modifiers(holder).iter().any(|m| m == "final")
             && field.is_some_and(|field| {
                 all_descendants(field)
                     .into_iter()
                     .filter(|n| n.kind == "variableDeclarator")
-                    .any(|d| kid(d, "'='").is_none() && field_names(d).iter().any(|n| n == name))
+                    .any(|d| d.child("'='").is_none() && field_names(d).iter().any(|n| n == name))
             })
     })
 }

@@ -1,6 +1,6 @@
 //! Writes to the bound of a `for` range that leave the loop at once: each is followed by `break`, so no later turn
 //! could have read the bound.
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The loops of the file whose writes to a bound of their range are each followed by a `break` of that loop.
@@ -15,7 +15,7 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
         found.push(node.span);
     }
     // A label is written before its loop, beside it.
-    if let (Some(label), Some(for_loop)) = (child(node, "loopLabel"), child(node, "iteratorLoopExpression"))
+    if let (Some(label), Some(for_loop)) = (node.child("loopLabel"), node.child("iteratorLoopExpression"))
         && leaves_after_each_write(for_loop, text(label).trim_end_matches(':'))
     {
         found.push(for_loop.span);
@@ -24,7 +24,7 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn leaves_after_each_write(for_loop: &SyntaxNode, label: &str) -> bool {
-    let (Some(range), Some(body)) = (child(for_loop, "expression"), child(for_loop, "blockExpression")) else {
+    let (Some(range), Some(body)) = (for_loop.child("expression"), for_loop.child("blockExpression")) else {
         return false;
     };
     let bounds: Vec<String> = range.children.iter().filter(|c| c.kind == "expression").map(text).collect();
@@ -77,7 +77,7 @@ impl Writes {
         }
         match statement.children.first().map(|c| c.kind.as_str()) {
             Some("'return'") => true,
-            Some("'break'") => match child(statement, "LIFETIME_OR_LABEL") {
+            Some("'break'") => match statement.child("LIFETIME_OR_LABEL") {
                 Some(label) => text(label) == self.label,
                 None => inside == Inside::Loop,
             },

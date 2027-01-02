@@ -1,7 +1,7 @@
 //! Small structural checks: loops, imports, globals, handlers and literals.
 use super::private_imports::bound_names;
 use super::scope_names::deleted_names;
-use super::bodies::{assigned_names, child, own, own_scope};
+use super::bodies::{assigned_names, own, own_scope};
 use super::shapes::{blocks, has_keyword, nearest_scope_class, sole_if, top_level_arguments};
 use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -164,7 +164,7 @@ pub fn fstring_docstring(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["funcdef", "classdef"])
         .into_iter()
         .filter_map(|visit| {
-            let block = child(visit.node, "block")?;
+            let block = visit.node.child("block")?;
             let first = leaves(block)
                 .into_iter()
                 .find(|leaf| !text(leaf).trim().is_empty())?;

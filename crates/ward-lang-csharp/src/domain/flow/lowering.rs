@@ -3,11 +3,10 @@
 //! step that does not move control to its label. shortcut: an exception filter and a `when` guard
 //! are steps, not branches; upgrade when a rule needs their paths.
 
-use crate::domain::syntax::{child, children, has_token};
+use crate::domain::syntax::has_token;
 use ward_analysis_api::domain::ir::{
     ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode,
-    VariableAccess, VariableAccesses,
-};
+    VariableAccess, VariableAccesses};
 
 const WRAPPERS: &[&str] = &[
     "statement",
@@ -61,18 +60,18 @@ impl BodyLowering {
         let kind = node.kind.as_str();
         match kind {
             "block" => {
-                if let Some(list) = child(node, "statement_list") {
+                if let Some(list) = node.child("statement_list") {
                     self.statement(list);
                 }
             }
             "if_statement" => self.if_statement(node),
             "labeled_statement" => {
-                if let Some(inner) = child(node, "statement") {
+                if let Some(inner) = node.child("statement") {
                     self.statement(inner);
                 }
             }
             "declaration_statement" => {
-                if child(node, "local_function_declaration").is_none() {
+                if node.child("local_function_declaration").is_none() {
                     self.flow.add(node.clone(), true);
                 }
             }
@@ -132,7 +131,7 @@ impl BodyLowering {
     }
 
     fn add_child(&mut self, node: &SyntaxNode, kind: &str) {
-        if let Some(found) = child(node, kind) {
+        if let Some(found) = node.child(kind) {
             self.flow.add(found.clone(), true);
         }
     }
@@ -225,7 +224,7 @@ impl BodyLowering {
 
     /// Adds the condition of an `if`, `while` or `do` as a step.
     fn condition(&mut self, node: &SyntaxNode) {
-        if let Some(found) = child(node, "boolean_expression") {
+        if let Some(found) = node.child("boolean_expression") {
             self.flow.add(found.clone(), true);
         }
     }
@@ -236,7 +235,7 @@ impl BodyLowering {
         let after = self.flow.new_block();
         self.condition(node);
         self.flow.branch(then, otherwise);
-        let bodies: Vec<&SyntaxNode> = children(node, "embedded_statement").collect();
+        let bodies: Vec<&SyntaxNode> = node.children_of("embedded_statement").collect();
         self.flow.move_to(then);
         if let Some(first) = bodies.first() {
             self.statement(first);
@@ -254,20 +253,20 @@ impl BodyLowering {
         self.add_child(node, "selector_expression");
         let test = self.flow.current();
         let after = self.flow.new_block();
-        let sections: Vec<&SyntaxNode> = child(node, "switch_block")
-            .map(|block| children(block, "switch_section").collect())
+        let sections: Vec<&SyntaxNode> = node.child("switch_block")
+            .map(|block| block.children_of("switch_section").collect())
             .unwrap_or_default();
         self.flow.jumps().push_switch(after);
         let mut exhaustive = false;
         for section in sections {
-            exhaustive |= children(section, "switch_label").any(|l| has_token(l, "default"));
+            exhaustive |= section.children_of("switch_label").any(|l| has_token(l, "default"));
             let entry = self.flow.new_block();
             self.flow.edge(test, entry, FlowEdgeKind::True);
             self.flow.move_to(entry);
-            for label in children(section, "switch_label") {
+            for label in section.children_of("switch_label") {
                 self.flow.add(label.clone(), false);
             }
-            if let Some(list) = child(section, "statement_list") {
+            if let Some(list) = section.child("statement_list") {
                 self.statement(list);
             }
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -280,24 +279,24 @@ impl BodyLowering {
     }
 
     fn try_statement(&mut self, node: &SyntaxNode) {
-        let catches: Vec<&SyntaxNode> = child(node, "catch_clauses")
+        let catches: Vec<&SyntaxNode> = node.child("catch_clauses")
             .map(|c| c.children.iter().filter(|c| !c.children.is_empty()).collect())
             .unwrap_or_default();
-        let cleanup = child(node, "finally_clause");
+        let cleanup = node.child("finally_clause");
         self.flow.tries().push_try(!catches.is_empty(), cleanup.is_some());
-        if let Some(block) = child(node, "block") {
+        if let Some(block) = node.child("block") {
             self.statement(block);
         }
         self.flow.tries().end_try_body();
         for handler in catches {
             self.flow.tries().begin_catch();
-            if let Some(block) = child(handler, "block") {
+            if let Some(block) = handler.child("block") {
                 self.statement(block);
             }
             self.flow.tries().end_catch();
         }
         self.flow.tries().begin_finally();
-        if let Some(block) = cleanup.and_then(|c| child(c, "block")) {
+        if let Some(block) = cleanup.and_then(|c| c.child("block")) {
             self.statement(block);
         }
         self.flow.tries().pop_try();

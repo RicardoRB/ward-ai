@@ -3,7 +3,6 @@
 //! docstring summaries that are not in the imperative mood.
 use crate::domain::places::Places;
 use super::statements::body;
-use super::bodies::child;
 use super::docstring::{body as docstring_body, docstring};
 use super::helpers::{decorator_names, is_token, of_kinds, property_accessor, unwrap_any};
 use super::support::{FindBoxed, Hit};
@@ -246,7 +245,7 @@ pub fn method_receiver_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit
         .into_iter()
         .filter(|visit| declared_in_class(visit) && !is_static(visit))
         .filter_map(|visit| {
-            let list = child(visit.node, "parameters")?.children.get(1)?;
+            let list = visit.node.child("parameters")?.children.get(1)?;
             let [first, equals, ..] = list.children.as_slice() else { return None };
             (list.kind == "typedargslist" && first.kind == "tfpdef" && is_token(equals, "=")).then(|| Hit::at(first.span))
         })
@@ -298,7 +297,7 @@ fn not_imperative(word: &str) -> bool {
 }
 
 fn exempt_summary(visit: &Visit<'_>) -> bool {
-    let name = child(visit.node, "name").map(text).unwrap_or_default();
+    let name = visit.node.child("name").map(text).unwrap_or_default();
     let decorators = visit.ancestors.last().map(|d| decorator_names(d)).unwrap_or_default();
     name.starts_with("test")
         || property_accessor(&visit.ancestors)

@@ -1,6 +1,6 @@
 //! Names that always hold one fixed collection or constant.
 
-use super::super::syntax::{children, first_of_kind, is_identifier, leaves, text, tokens, words};
+use super::super::syntax::{children, is_identifier, leaves, text, tokens, words};
 use super::guards::fixed_value;
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -66,7 +66,7 @@ fn definitions_of(tree: &SyntaxNode) -> HashSet<String> {
 fn collect_definitions(node: &SyntaxNode, out: &mut HashSet<String>) {
     for child in &node.children {
         if child.kind == "funcdef" || child.kind == "classdef" {
-            if let Some(name) = first_of_kind(child, "name")
+            if let Some(name) = child.find_kind("name")
                 && let Some(first) = tokens(name).first()
             {
                 out.insert(text(first).to_owned());
@@ -194,14 +194,14 @@ pub fn fixed_calls(tree: &SyntaxNode, fixed: &HashSet<String>) -> HashSet<String
     let mut calls = HashSet::new();
     for statement in leaves(tree) {
         let definition = if statement.kind == "decorated" {
-            first_of_kind(statement, "funcdef").unwrap_or(statement)
+            statement.find_kind("funcdef").unwrap_or(statement)
         } else {
             statement
         };
         if definition.kind != "funcdef" {
             continue;
         }
-        let name = first_of_kind(definition, "name").and_then(|n| tokens(n).first().map(|t| text(t).to_owned()));
+        let name = definition.find_kind("name").and_then(|n| tokens(n).first().map(|t| text(t).to_owned()));
         if let (Some(name), Some(block)) = (name, children(definition, "block").first().copied())
             && returns_fixed(definition, block, fixed)
         {

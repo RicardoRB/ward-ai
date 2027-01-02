@@ -2,7 +2,7 @@
 //! name says nothing: the owner's declaration does, in the file or in the facts of the import.
 use crate::domain::checks::file_types::{body_holders, member_type, top_type};
 use crate::domain::checks::imports::import_declarations::{self, Import};
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids, name};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, kids, name};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
@@ -75,9 +75,9 @@ fn enum_constants(owner: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
 /// Whether the member declares a static field or method named `wanted`; a field of an interface
 /// or an annotation is static without saying so.
 fn declares_static(holder: &SyntaxNode, wanted: &str, implicit: bool) -> bool {
-    let Some(member) = kid(holder, "memberDeclaration")
-        .or_else(|| kid(holder, "interfaceMemberDeclaration"))
-        .or_else(|| kid(holder, "annotationTypeElementRest"))
+    let Some(member) = holder.child("memberDeclaration")
+        .or_else(|| holder.child("interfaceMemberDeclaration"))
+        .or_else(|| holder.child("annotationTypeElementRest"))
     else {
         return false;
     };

@@ -9,7 +9,7 @@
 use super::could_be_static::instance_names;
 use super::project::{CSHARP_8, CSHARP_9, built_lang_major};
 use super::tree::{DEFERRED, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, contains, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -40,7 +40,7 @@ type Candidate = fn(&SyntaxNode) -> Option<Span>;
 
 fn local_function(node: &SyntaxNode) -> Option<Span> {
     let plain = node.kind == "local_function_declaration" && !node.children.iter().any(|c| c.kind == "local_function_modifier" && text(c) == "static");
-    plain.then(|| child(node, "identifier").map_or(node.span, |n| n.span))
+    plain.then(|| node.child("identifier").map_or(node.span, |n| n.span))
 }
 
 fn anonymous_function(node: &SyntaxNode) -> Option<Span> {
@@ -95,9 +95,9 @@ fn declared_outside(node: &SyntaxNode, skip: &Span, out: &mut BTreeSet<String>) 
     match node.kind.as_str() {
         _ if node.span == *skip => {}
         "simple_name" | "type_" | "namespace_or_type_name" | "attribute_name" => {}
-        kind if DEFERRED.contains(&kind) && !contains(&node.span, skip) => {
+        kind if DEFERRED.contains(&kind) && !node.span.covers(*skip) => {
             // What a sibling function declares is out of reach, but a local function's own name is not.
-            out.extend(child(node, "identifier").filter(|_| kind == "local_function_declaration").map(text));
+            out.extend(node.child("identifier").filter(|_| kind == "local_function_declaration").map(text));
         }
         "identifier" => {
             out.insert(text(node));

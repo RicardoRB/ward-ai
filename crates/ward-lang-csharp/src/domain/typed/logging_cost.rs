@@ -4,7 +4,7 @@
 //! `nameof` and `GetType()` are cheap and do not count. The receiver must be known to be an `ILogger`.
 
 use super::logging::log_calls;
-use crate::domain::syntax::{between, child, contains, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -23,7 +23,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     guarded_regions(root, &mut guards);
     log_calls(root, types)
         .into_iter()
-        .filter(|log| log.call.args[log.template + 1..].iter().any(|arg| costs(arg)) && !guards.iter().any(|g| contains(g, &log.call.node.span)))
+        .filter(|log| log.call.args[log.template + 1..].iter().any(|arg| costs(arg)) && !guards.iter().any(|g| g.covers(log.call.node.span)))
         .map(|log| log.call.node.span)
         .collect()
 }
@@ -35,15 +35,15 @@ fn guarded_regions(node: &SyntaxNode, found: &mut Vec<Span>) {
         found.push(node.span);
     }
     for statement in &node.children {
-        if let Some(guard) = sole_if(statement).filter(|g| text(child(g, "boolean_expression").unwrap_or(g)).starts_with('!')) && asks_enabled(guard) {
-            found.push(between(&statement.span, &node.span));
+        if let Some(guard) = sole_if(statement).filter(|g| text(g.child("boolean_expression").unwrap_or(g)).starts_with('!')) && asks_enabled(guard) {
+            found.push(statement.span.through(node.span));
         }
     }
     node.children.iter().for_each(|c| guarded_regions(c, found));
 }
 
 fn asks_enabled(if_statement: &SyntaxNode) -> bool {
-    child(if_statement, "boolean_expression").is_some_and(|c| text(c).contains("IsEnabled("))
+    if_statement.child("boolean_expression").is_some_and(|c| text(c).contains("IsEnabled("))
 }
 
 /// The `if` a statement is, through the nodes that only wrap it.

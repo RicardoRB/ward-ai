@@ -3,7 +3,7 @@
 //! through methods of the same file.
 use crate::domain::checks::bindings::{Binding, local_value, plain_name, resolve, unwrapped, uses, value_of};
 use crate::domain::checks::call_readers::{arguments_of, call_on, call_taking, called_name};
-use crate::domain::checks::jnodes::{kid, name, simple_name};
+use crate::domain::checks::jnodes::{name, simple_name};
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -115,7 +115,7 @@ fn wraps_for_objects(look: Look, used: &Visit) -> bool {
     let Some(call) = call_taking(used) else {
         return false;
     };
-    if kid(call, "creator").is_some() {
+    if call.child("creator").is_some() {
         return look
             .types
             .type_of(&call.span)
@@ -140,12 +140,12 @@ fn wraps_parameter(look: Look, method: &SyntaxNode, at: usize) -> bool {
 }
 
 fn parameters(method: &SyntaxNode) -> Vec<String> {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .map(|list| {
             all_descendants(list)
                 .into_iter()
                 .filter(|n| n.kind == "formalParameter")
-                .filter_map(|p| kid(p, "variableDeclaratorId").map(text))
+                .filter_map(|p| p.child("variableDeclaratorId").map(text))
                 .collect()
         })
         .unwrap_or_default()
@@ -170,7 +170,7 @@ fn declared_in(ancestors: &[&SyntaxNode], owner: &str) -> bool {
     ancestors
         .iter()
         .rev()
-        .find(|n| n.kind.ends_with("Declaration") && kid(n, "identifier").is_some())
+        .find(|n| n.kind.ends_with("Declaration") && n.child("identifier").is_some())
         .is_some_and(|type_declaration| owner.rsplit('$').next() == Some(&name(type_declaration)))
 }
 
@@ -181,11 +181,11 @@ fn returns_serialized(look: Look, method: &SyntaxNode) -> bool {
     };
     let returns: Vec<Visit> = visits(method, &|kind| kind == "statement")
         .into_iter()
-        .filter(|v| kid(v.node, "'return'").is_some())
+        .filter(|v| v.node.child("'return'").is_some())
         .collect();
     !returns.is_empty()
         && returns.iter().all(|at| {
-            kid(at.node, "expression")
+            at.node.child("expression")
                 .is_some_and(|value| returned_serialized(look, at, value))
         })
 }

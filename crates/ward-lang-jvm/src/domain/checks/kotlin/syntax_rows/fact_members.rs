@@ -4,7 +4,6 @@ use super::callee::Args;
 use super::instances::has_type_parameter;
 use super::scopes::declarations_of_file;
 use super::visibility::{File, Lookup};
-use super::child;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeMembers};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -99,8 +98,8 @@ fn is_top_level(above: &[&SyntaxNode]) -> bool {
 /// clause, gives the members of another type.
 fn has_bound(node: &SyntaxNode, name: &str) -> bool {
     let parameters = visits(node, &|kind| kind == "typeParameter");
-    let declared = parameters.iter().find(|p| child(p.node, "simpleIdentifier").is_some_and(|n| text(n) == name));
-    declared.is_some_and(|p| child(p.node, "type").is_some() || child(node, "typeConstraints").is_some())
+    let declared = parameters.iter().find(|p| p.node.child("simpleIdentifier").is_some_and(|n| text(n) == name));
+    declared.is_some_and(|p| p.node.child("type").is_some() || node.child("typeConstraints").is_some())
 }
 
 /// Whether there is a function, a field or a property getter that `name` may call.

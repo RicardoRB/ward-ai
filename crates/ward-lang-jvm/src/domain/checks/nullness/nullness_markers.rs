@@ -2,7 +2,7 @@
 //! primitive array, and absent from a method that returns `null`.
 use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, BINARY_PARTS};
 use crate::domain::checks::annotations::annotation_bugs::{NULLABLE, NULLNESS, PRIMITIVES, constructors, declarations, named, simple_name};
-use crate::domain::checks::jnodes::{imported, kid, members_of, resolves};
+use crate::domain::checks::jnodes::{imported, members_of, resolves};
 use super::annotation_rules::{after_failure, holds};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -99,7 +99,7 @@ fn null_returns<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
 }
 
 fn returns_reference(method: &SyntaxNode) -> bool {
-    kid(method, "typeTypeOrVoid").is_some_and(|ty| {
+    method.child("typeTypeOrVoid").is_some_and(|ty| {
         let written = text(ty);
         written != "void" && !PRIMITIVES.contains(&written.as_str()) && all_descendants(ty).iter().all(|n| n.kind != "annotation")
     })
@@ -131,7 +131,7 @@ pub fn return_missing_nullable() -> TypedFind {
 }
 
 fn parameters(method: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .map(|list| visits(list, &|k| k == "formalParameter").into_iter().map(|v| v.node).collect())
         .unwrap_or_default()
 }
@@ -150,7 +150,7 @@ fn members<'a>(root: &'a SyntaxNode, kinds: &[&str]) -> Vec<crate::domain::check
 }
 
 fn type_of_parameter(parameter: &SyntaxNode) -> String {
-    kid(parameter, "typeType").map(text).unwrap_or_default()
+    parameter.child("typeType").map(text).unwrap_or_default()
 }
 
 /// The parameter of `equals(Object)` with no nullness annotation, in a file that marks nullness
@@ -159,7 +159,7 @@ pub fn equals_missing_nullable() -> FindBoxed {
     Box::new(|root, _| {
         members(root, &["methodDeclaration"])
             .into_iter()
-            .filter(|m| kid(m.node, "identifier").is_some_and(|n| text(n) == "equals"))
+            .filter(|m| m.node.child("identifier").is_some_and(|n| text(n) == "equals"))
             .filter_map(|m| match parameters(m.node).as_slice() {
                 [only] if crate::domain::checks::jnodes::is_object(&type_of_parameter(only)) && named(only, &NULLNESS).is_empty() => Some(Hit::at(only.span)),
                 _ => None,
@@ -222,7 +222,7 @@ pub fn parameter_missing_nullable() -> FindBoxed {
             .into_iter()
             .flat_map(|m| {
                 parameters(m.node).into_iter().filter_map(move |parameter| {
-                    let id = kid(parameter, "variableDeclaratorId").map(text)?;
+                    let id = parameter.child("variableDeclaratorId").map(text)?;
                     let primitive = PRIMITIVES.contains(&type_of_parameter(parameter).as_str());
                     let handled = null_comparisons(m.node, &id)
                         .into_iter()
@@ -246,7 +246,7 @@ fn nulled_names(class: &SyntaxNode) -> Vec<String> {
 
 /// Whether the declared type carries a type-use nullness annotation, as in `byte @Nullable []`.
 fn annotated_type(declaration: &SyntaxNode) -> bool {
-    kid(declaration, "typeType")
+    declaration.child("typeType")
         .is_some_and(|ty| all_descendants(ty).into_iter().any(|n| n.kind == "annotation" && NULLNESS.contains(&simple_name(n).as_str())))
 }
 
@@ -261,9 +261,9 @@ pub fn field_missing_nullable() -> FindBoxed {
         for declared in visits(root, &|k| TYPES.contains(&k)) {
             let nulled = nulled_names(declared.node);
             for member in members_of(declared.node).into_iter().filter(|m| m.node.kind == "fieldDeclaration") {
-                let primitive = kid(member.node, "typeType").is_some_and(|t| PRIMITIVES.contains(&text(t).as_str()));
+                let primitive = member.node.child("typeType").is_some_and(|t| PRIMITIVES.contains(&text(t).as_str()));
                 let set_null = all_descendants(member.node).into_iter().filter(|n| n.kind == "variableDeclarator").any(|d| {
-                    let id = kid(d, "variableDeclaratorId").map(text).unwrap_or_default();
+                    let id = d.child("variableDeclaratorId").map(text).unwrap_or_default();
                     d.children.last().is_some_and(|init| init.kind == "variableInitializer" && is_null(init)) || nulled.contains(&id)
                 });
                 if !primitive && set_null && named(member.holder, &NULLNESS).is_empty() && !annotated_type(member.node) {
@@ -282,7 +282,7 @@ pub fn void_missing_nullable() -> FindBoxed {
         members(root, &["methodDeclaration"])
             .into_iter()
             .filter(|m| named(m.holder, &NULLNESS).is_empty())
-            .filter_map(|m| kid(m.node, "typeTypeOrVoid").filter(|ty| text(ty) == "Void" && all_descendants(ty).iter().all(|n| n.kind != "annotation")))
+            .filter_map(|m| m.node.child("typeTypeOrVoid").filter(|ty| text(ty) == "Void" && all_descendants(ty).iter().all(|n| n.kind != "annotation")))
             .map(|ty| Hit::at(ty.span))
             .collect()
     })
@@ -298,7 +298,7 @@ pub fn returns_null_collection() -> FindBoxed {
         let mut hits = Vec::new();
         for declared in visits(root, &|k| TYPES.contains(&k)) {
             for member in members_of(declared.node) {
-                let Some(ty) = kid(member.node, "typeTypeOrVoid").filter(|_| member.node.kind == "methodDeclaration") else { continue };
+                let Some(ty) = member.node.child("typeTypeOrVoid").filter(|_| member.node.kind == "methodDeclaration") else { continue };
                 let written = text(ty);
                 let bare = written.split('<').next().unwrap_or_default();
                 let simple = bare.rsplit('.').next().unwrap_or_default();

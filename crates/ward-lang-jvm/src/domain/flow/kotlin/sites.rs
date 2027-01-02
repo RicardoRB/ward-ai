@@ -5,10 +5,9 @@ use super::super::calls::{PROPERTY, is_standard_property};
 use super::super::types::TypeNames;
 use super::calls::{
     OTHER_BODIES, arguments_of, called_name, created_type, erased_nullability, is_constructor,
-    java_getter, name_of, starts_with_call,
-};
+    java_getter, name_of, starts_with_call};
 use super::file_types::{FileTypes, factory_type};
-use super::syntax::{between, child, children, has_token, parts, text, token_text};
+use super::syntax::{child, children, has_token, parts, text, token_text};
 use super::view::View;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -179,7 +178,7 @@ impl State {
         };
         let name = name_of(atom);
         let start = origin.unwrap_or(atom.span);
-        let receiver = before.map(|last| between(start, last));
+        let receiver = before.map(|last| start.through(last));
         let mut path = if name.is_empty() {
             self.walk(atom, found);
             text(atom)
@@ -238,7 +237,7 @@ impl State {
             return;
         }
         let spans: Vec<Span> = arguments.iter().map(|argument| argument.span).collect();
-        let span = between(chain.start, operation.span);
+        let span = chain.start.through(operation.span);
         if let Some(receiver) = chain.receiver
             && self.receiver_call(name, (chain.start, receiver), &spans, operation.span, found)
         {
@@ -278,7 +277,7 @@ impl State {
         found: &mut Vec<FlowSite>,
     ) -> bool {
         if CONVERSIONS.contains(&name) && arguments.is_empty() {
-            let span = between(receiver, operation);
+            let span = receiver.through(operation);
             found.push(site(FlowSiteKind::Call, name, "", None, vec![receiver], span));
         }
         if !self.file.extensions.contains(&format!("{name}/{}", arguments.len() + 1)) {
@@ -286,7 +285,7 @@ impl State {
         }
         let mut all = vec![receiver];
         all.extend_from_slice(arguments);
-        found.push(site(FlowSiteKind::Call, name, "", None, all, between(start, operation)));
+        found.push(site(FlowSiteKind::Call, name, "", None, all, start.through(operation)));
         true
     }
 

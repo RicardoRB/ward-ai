@@ -3,10 +3,9 @@
 use super::callee::{Args, class_parameters};
 use super::collections::{type_name, written_type};
 use super::scopes::{
-    CLASS_LIKE, Extension, Given, binds, extension_receiver, lambda_receiver, supertypes,
-};
+    CLASS_LIKE, Extension, Given, binds, extension_receiver, lambda_receiver, supertypes};
 use super::visibility::{Callee, File, Lookup};
-use super::{child, operand};
+use super::operand;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -69,7 +68,7 @@ impl<'a> File<'a> {
         if let Some(found) = Self::among(&self.member_table(class), call) {
             return Some(found);
         }
-        if class_parameters(class).iter().any(|p| child(p, "simpleIdentifier").is_some_and(|n| text(n) == call.name)) {
+        if class_parameters(class).iter().any(|p| p.child("simpleIdentifier").is_some_and(|n| text(n) == call.name)) {
             return Some(Callee::Value);
         }
         self.inherited(class, call, &mut BTreeSet::new())

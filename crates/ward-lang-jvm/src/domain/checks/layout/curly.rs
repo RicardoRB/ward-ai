@@ -1,11 +1,10 @@
 //! Java checks on braces and on self-recursive methods.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{
-    COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits,
-};
+    COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits};
 
 const CLOSE: &str = "'}'";
 const OPEN: &str = "'{'";
@@ -168,7 +167,7 @@ fn declared_types(method: &SyntaxNode) -> Vec<String> {
     kids(method, "formalParameters")
         .into_iter()
         .flat_map(|list| visits(list, &|k| matches!(k, "formalParameter" | "lastFormalParameter")))
-        .map(|v| kid(v.node, "typeType").map(text).unwrap_or_default())
+        .map(|v| v.node.child("typeType").map(text).unwrap_or_default())
         .collect()
 }
 
@@ -252,7 +251,7 @@ fn has_overload(ancestors: &[&SyntaxNode], method: &SyntaxNode, name: &str, coun
             .into_iter()
             .map(|v| v.node)
             .filter(|other| !std::ptr::eq(*other, method))
-            .filter(|other| kid(other, "identifier").map(text).as_deref() == Some(name))
+            .filter(|other| other.child("identifier").map(text).as_deref() == Some(name))
             .any(|other| accepts(other, count))
     })
 }
@@ -262,7 +261,7 @@ fn extends_class(ancestors: &[&SyntaxNode]) -> bool {
     ancestors
         .iter()
         .rfind(|a| a.kind == "classDeclaration")
-        .is_some_and(|class| kid(class, "typeType").is_some())
+        .is_some_and(|class| class.child("typeType").is_some())
 }
 
 /// Whether an argument is a call, `new` or cast, whose type the text does not tell: it may select
@@ -296,8 +295,8 @@ pub fn self_recursive_method() -> FindBoxed {
         visits(root, &|k| k == METHOD)
             .into_iter()
             .filter(|v| {
-                let name = kid(v.node, "identifier").map(text).unwrap_or_default();
-                let body = kid(v.node, "methodBody")
+                let name = v.node.child("identifier").map(text).unwrap_or_default();
+                let body = v.node.child("methodBody")
                     .map(spaced_text)
                     .unwrap_or_default();
                 !name.is_empty()
@@ -329,10 +328,10 @@ pub fn infinite_recursion() -> FindBoxed {
         visits(root, &|k| k == METHOD)
             .into_iter()
             .filter_map(|v| {
-                let name = kid(v.node, "identifier")
+                let name = v.node.child("identifier")
                     .map(text)
                     .filter(|n| !n.is_empty())?;
-                let block = kid(kid(v.node, "methodBody")?, BLOCK)?;
+                let block = v.node.child("methodBody")?.child(BLOCK)?;
                 let statements = kids(block, "blockStatement");
                 let [only] = statements.as_slice() else {
                     return None;
@@ -367,7 +366,7 @@ pub fn variable_can_be_inlined() -> FindBoxed {
 }
 
 fn declared_name(statement: &SyntaxNode) -> String {
-    let Some(declaration) = kid(statement, "localVariableDeclaration") else {
+    let Some(declaration) = statement.child("localVariableDeclaration") else {
         return String::new();
     };
     let inside = all_descendants(declaration);

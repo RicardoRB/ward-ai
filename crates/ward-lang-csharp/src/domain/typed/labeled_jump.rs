@@ -7,7 +7,7 @@
 
 use super::project::{CSHARP_15, lang_major};
 use crate::domain::modern::statement;
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -53,7 +53,7 @@ fn break_label(list: &SyntaxNode, found: &mut Vec<Span>) {
 fn continue_label(outer: &SyntaxNode, found: &mut Vec<Span>) {
     let Some(list) = last_list(outer) else { return };
     let Some(last) = list.children.last().map(statement).filter(|s| s.kind == "labeled_statement") else { return };
-    if child(last, "statement").map(statement).is_some_and(|s| s.kind == "empty_statement") {
+    if last.child("statement").map(statement).is_some_and(|s| s.kind == "empty_statement") {
         only_nested_jumps(outer, outer, &label(last), found);
     }
 }
@@ -61,11 +61,11 @@ fn continue_label(outer: &SyntaxNode, found: &mut Vec<Span>) {
 fn last_list(outer: &SyntaxNode) -> Option<&SyntaxNode> {
     let [loop_statement] = outer.children.as_slice() else { return None };
     let block = statement(loop_statement.children.last()?);
-    child(block, "statement_list")
+    block.child("statement_list")
 }
 
 fn label(labeled: &SyntaxNode) -> String {
-    child(labeled, "identifier").map(text).unwrap_or_default()
+    labeled.child("identifier").map(text).unwrap_or_default()
 }
 
 /// Reports the jumps to `label` inside `outer` when each of them is in a loop within a loop, and

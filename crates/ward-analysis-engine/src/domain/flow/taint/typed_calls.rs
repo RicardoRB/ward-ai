@@ -10,7 +10,7 @@ use super::local::LocalMethod;
 use super::shared::Reused;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, ThinList};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
 /// A method with the content type kinds it sets on each argument position.
 pub(super) struct Typing<'a> {
@@ -67,13 +67,8 @@ fn typed(block: &BasicBlock, call: &FlowSite, candidate: &Typing<'_>) -> Vec<Flo
             continue;
         };
         added.extend(kinds.iter().map(|kind| FlowSite {
-            kind: FlowSiteKind::ContentType,
-            name: kind.as_str().into(),
             qualifier: name.into(),
-            receiver_type: None,
-            annotations: ThinList::default(),
-            arguments: Box::default(),
-            span: call.span,
+            ..FlowSite::new(FlowSiteKind::ContentType, kind.as_str(), call.span)
         }));
     }
     added

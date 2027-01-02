@@ -1,6 +1,6 @@
 //! Checks on lifecycle methods and loggers of a class.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, members_of, name};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, members_of, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedHitFind};
 use std::collections::BTreeSet;
@@ -152,7 +152,7 @@ pub fn proper_logger(names: LoggerNames) -> FindBoxed {
                     .into_iter()
                     .filter(|m| m.node.kind == members::FIELD)
                     .filter(|m| {
-                        kid(m.node, "typeType")
+                        m.node.child("typeType")
                             .map(text)
                             .is_some_and(|t| t == names.class || t == simple)
                     })
@@ -167,7 +167,7 @@ pub fn proper_logger(names: LoggerNames) -> FindBoxed {
 type Parameters = Vec<(String, String)>;
 
 fn parameters_of(constructor: &SyntaxNode) -> Parameters {
-    let Some(list) = kid(constructor, "formalParameters") else {
+    let Some(list) = constructor.child("formalParameters") else {
         return Vec::new();
     };
     let mut all: Vec<&SyntaxNode> = crate::domain::checks::jnodes::kids(list, "formalParameter");
@@ -176,15 +176,15 @@ fn parameters_of(constructor: &SyntaxNode) -> Parameters {
     }
     all.into_iter()
         .map(|parameter| {
-            let written = |kind| kid(parameter, kind).map(text).unwrap_or_default();
+            let written = |kind| parameter.child(kind).map(text).unwrap_or_default();
             (written("variableDeclaratorId"), written("typeType"))
         })
         .collect()
 }
 
 fn chained_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(call, "arguments")
-        .and_then(|list| kid(list, "expressionList"))
+    call.child("arguments")
+        .and_then(|list| list.child("expressionList"))
         .map(|list| crate::domain::checks::jnodes::kids(list, "expression"))
         .unwrap_or_default()
 }

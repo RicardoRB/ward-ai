@@ -1,13 +1,12 @@
 //! The functions and properties of a Kotlin class, object or file as API members. A property is
 //! its accessors: a getter, and a setter for a `var`, so a `var` that becomes a `val` loses one.
 
-use super::super::syntax::{child, children, find, has_token, text};
+use super::super::syntax::{children, has_token, text};
 use super::types::{Modifiers, Refs, array, declare, inferred, type_parameter_names, unit};
 use ward_analysis_api::domain::api::{
     ApiModifier, ApiModifiers,
     ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeParameter, ApiTypeRef,
-    ApiVisibility,
-};
+    ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const PARAMETER_LIST: &str = "functionValueParameters";
@@ -40,7 +39,7 @@ fn holders(function: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// A parameter; the type of a `vararg` is the array of its element type.
 pub(super) fn parameter(holder: &SyntaxNode, inner: &Refs<'_>) -> ApiParameter {
-    let type_ref = find(holder, TYPE).map_or_else(inferred, |written| inner.of(written));
+    let type_ref = holder.find_kind(TYPE).map_or_else(inferred, |written| inner.of(written));
     let vararg = Modifiers::of(holder).has("vararg");
     ApiParameter {
         type_ref: if vararg { array(&type_ref) } else { type_ref },
@@ -122,10 +121,10 @@ impl<'p, 'a> Members<'p, 'a> {
     /// The accessors of a `val` or `var` constructor parameter.
     pub(super) fn constructor_property(&self, parameter: &SyntaxNode) -> Vec<ApiMember> {
         let modifiers = Modifiers::of(parameter);
-        let type_ref = child(parameter, TYPE).map_or_else(inferred, |written| self.refs.of(written));
+        let type_ref = parameter.child(TYPE).map_or_else(inferred, |written| self.refs.of(written));
         let visibility = modifiers.visibility();
         let property = Property {
-            name: child(parameter, NAME).map(text).unwrap_or_default(),
+            name: parameter.child(NAME).map(text).unwrap_or_default(),
             type_ref,
             mutable: has_token(parameter, "var"),
             modifiers,
@@ -145,13 +144,13 @@ impl<'p, 'a> Members<'p, 'a> {
     }
 
     fn function(&self, function: &SyntaxNode) -> Option<ApiMember> {
-        let name = child(function, "identifier").map(text).unwrap_or_default();
+        let name = function.child("identifier").map(text).unwrap_or_default();
         if name.is_empty() {
             return None;
         }
         let modifiers = Modifiers::of(function);
         let (inner, type_parameters) = self.declared(function);
-        let body = child(function, BODY).is_some();
+        let body = function.child(BODY).is_some();
         let mut parameters: Vec<ApiParameter> = receiver(function)
             .map(|written| ApiParameter {
                 type_ref: inner.of(written),
@@ -177,15 +176,15 @@ impl<'p, 'a> Members<'p, 'a> {
     }
 
     fn property(&self, property: &SyntaxNode) -> Vec<ApiMember> {
-        let Some(variable) = child(property, "variableDeclaration") else {
+        let Some(variable) = property.child("variableDeclaration") else {
             return Vec::new();
         };
         let (inner, type_parameters) = self.declared(property);
-        let getter = child(property, "getter");
-        let setter = child(property, "setter");
+        let getter = property.child("getter");
+        let setter = property.child("setter");
         let modifiers = Modifiers::of(property);
-        let type_ref = child(variable, TYPE)
-            .or_else(|| getter.and_then(|found| child(found, TYPE)))
+        let type_ref = variable.child(TYPE)
+            .or_else(|| getter.and_then(|found| found.child(TYPE)))
             .map_or_else(inferred, |written| inner.of(written));
         let visibility = modifiers.visibility();
         let receiver: Vec<ApiParameter> = receiver(property)
@@ -196,7 +195,7 @@ impl<'p, 'a> Members<'p, 'a> {
             .into_iter()
             .collect();
         let found = Property {
-            name: child(variable, NAME).map(text).unwrap_or_default(),
+            name: variable.child(NAME).map(text).unwrap_or_default(),
             type_ref,
             mutable: has_token(property, "var"),
             setter_visibility: setter.map_or(visibility, |found| {
@@ -285,12 +284,12 @@ fn returns(function: &SyntaxNode, inner: &Refs<'_>) -> ApiTypeRef {
             return inner.of(node);
         }
     }
-    let expression = child(function, BODY).is_some_and(|body| child(body, "block").is_none());
+    let expression = function.child(BODY).is_some_and(|body| body.child("block").is_none());
     if expression { inferred() } else { unit() }
 }
 
 fn has_body(accessor: &SyntaxNode) -> bool {
-    child(accessor, "block").is_some() || has_token(accessor, "=")
+    accessor.child("block").is_some() || has_token(accessor, "=")
 }
 
 /// A property named `isX` has the getter `isX`; any other has `getX`.

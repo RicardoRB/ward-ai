@@ -1,7 +1,7 @@
 //! The shapes of the syntax tree that reading delays needs, the same in the TypeScript and the
 //! JavaScript trees.
 
-use super::super::tree::{arguments_of, child_of, has_child, inner_of, singles};
+use super::super::tree::{arguments_of, has_child, inner_of, singles};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves};
 
@@ -16,17 +16,17 @@ pub(super) enum Body<'t> {
 
 /// The function that an expression is, when it is an arrow function or a function expression.
 pub(super) fn function_of(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    let function = child_of(unwrapped(expression), "anonymousFunction")?;
-    Some(child_of(function, "arrowFunctionDeclaration").unwrap_or(function))
+    let function = unwrapped(expression).child("anonymousFunction")?;
+    Some(function.child("arrowFunctionDeclaration").unwrap_or(function))
 }
 
 pub(super) fn body_of(function: &SyntaxNode) -> Option<Body<'_>> {
-    let Some(arrow) = child_of(function, "arrowFunctionBody") else {
-        return child_of(function, "functionBody").map(Body::Block);
+    let Some(arrow) = function.child("arrowFunctionBody") else {
+        return function.child("functionBody").map(Body::Block);
     };
-    child_of(arrow, SINGLE)
+    arrow.child(SINGLE)
         .map(Body::Expression)
-        .or_else(|| child_of(arrow, "functionBody").map(Body::Block))
+        .or_else(|| arrow.child("functionBody").map(Body::Block))
 }
 
 /// The statements that stand directly in a function body.
@@ -35,7 +35,7 @@ pub(super) fn statements(body: &SyntaxNode) -> Vec<&SyntaxNode> {
         .iter()
         .filter(|child| child.kind == "sourceElements")
         .flat_map(|list| &list.children)
-        .filter_map(|element| child_of(element, "statement"))
+        .filter_map(|element| element.child("statement"))
         .filter_map(|statement| statement.children.first())
         .collect()
 }
@@ -45,10 +45,10 @@ pub(super) fn statement_values(statement: &SyntaxNode) -> Vec<(bool, &SyntaxNode
     match statement.kind.as_str() {
         "expressionStatement" => singles(statement).into_iter().map(|value| (false, value)).collect(),
         "returnStatement" => singles(statement).into_iter().map(|value| (true, value)).collect(),
-        "variableStatement" => child_of(statement, "variableDeclarationList")
+        "variableStatement" => statement.child("variableDeclarationList")
             .into_iter()
             .flat_map(|list| &list.children)
-            .filter_map(|declaration| child_of(declaration, SINGLE))
+            .filter_map(|declaration| declaration.child(SINGLE))
             .map(|value| (false, value))
             .collect(),
         _ => Vec::new(),
@@ -58,8 +58,8 @@ pub(super) fn statement_values(statement: &SyntaxNode) -> Vec<(bool, &SyntaxNode
 /// The expression without its parentheses, type assertion or non-null mark.
 pub(super) fn unwrapped(expression: &SyntaxNode) -> &SyntaxNode {
     let expression = inner_of(expression);
-    let asserted = child_of(expression, "asExpression").is_some() || has_child(expression, "'!'") && expression.children.len() == 2;
-    match child_of(expression, SINGLE) {
+    let asserted = expression.child("asExpression").is_some() || has_child(expression, "'!'") && expression.children.len() == 2;
+    match expression.child(SINGLE) {
         Some(inner) if asserted => unwrapped(inner),
         _ => expression,
     }
@@ -100,7 +100,7 @@ pub(super) fn single_word(pattern: &SyntaxNode) -> Option<&str> {
 }
 
 pub(super) fn is_promisify(value: &SyntaxNode) -> bool {
-    let Some(callee) = value.children.first().filter(|_| child_of(value, ARGUMENTS).is_some()) else {
+    let Some(callee) = value.children.first().filter(|_| value.child(ARGUMENTS).is_some()) else {
         return false;
     };
     single_name(callee).or_else(|| member_of(callee).map(|(_, member)| member)) == Some("promisify")
@@ -111,7 +111,7 @@ pub(super) fn required_module(value: &SyntaxNode) -> Option<String> {
     if value.children.first().and_then(single_name) != Some("require") {
         return None;
     }
-    let arguments = child_of(value, ARGUMENTS).map(arguments_of)?;
+    let arguments = value.child(ARGUMENTS).map(arguments_of)?;
     let [argument] = arguments.as_slice() else {
         return None;
     };
@@ -122,20 +122,20 @@ pub(super) fn required_module(value: &SyntaxNode) -> Option<String> {
 
 /// The `{ .. }` of a destructuring pattern, which the two trees wrap differently.
 pub(super) fn object_pattern(pattern: &SyntaxNode) -> Option<&SyntaxNode> {
-    child_of(pattern, "objectLiteral").or_else(|| (pattern.kind == "objectLiteral").then_some(pattern))
+    pattern.child("objectLiteral").or_else(|| (pattern.kind == "objectLiteral").then_some(pattern))
 }
 
 /// The elements of the array that is the first argument of `call`.
 pub(super) fn array_elements(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let array = first_argument(call).and_then(|first| child_of(first, ARRAY));
+    let array = first_argument(call).and_then(|first| first.child(ARRAY));
     array
-        .and_then(|array| child_of(array, "elementList"))
-        .map(|list| list.children.iter().filter_map(|element| child_of(element, SINGLE)).collect())
+        .and_then(|array| array.child("elementList"))
+        .map(|list| list.children.iter().filter_map(|element| element.child(SINGLE)).collect())
         .unwrap_or_default()
 }
 
 /// The expression of the first argument of `call`.
 pub(super) fn first_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let arguments = child_of(call, ARGUMENTS).map(arguments_of).unwrap_or_default();
-    arguments.first().and_then(|argument| child_of(argument, SINGLE))
+    let arguments = call.child(ARGUMENTS).map(arguments_of).unwrap_or_default();
+    arguments.first().and_then(|argument| argument.child(SINGLE))
 }

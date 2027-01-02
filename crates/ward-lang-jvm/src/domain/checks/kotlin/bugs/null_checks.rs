@@ -1,6 +1,6 @@
 //! The potential-bug checks of null tests: a null check turned into `let`, a null check of a mutable
 //! property that the body then asserts, and a nullable parameter that the function never accepts.
-use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
+use super::{ATOMIC, OPERATION, POSTFIX, nodes};
 use crate::domain::checks::finder_checks::Hit;
 use crate::domain::checks::kotlin::source_tokens::expression;
 use std::collections::BTreeSet;
@@ -38,7 +38,7 @@ pub fn use_let(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 fn mutable_properties(class: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for node in nodes(class, "classParameter") {
-        if node.children.iter().any(|part| part.kind == "'var'") && let Some(name) = child(node, IDENTIFIER) {
+        if node.children.iter().any(|part| part.kind == "'var'") && let Some(name) = node.child(IDENTIFIER) {
             names.insert(text(name));
         }
     }
@@ -52,8 +52,8 @@ fn mutable_properties(class: &SyntaxNode) -> BTreeSet<String> {
 
 /// The names a function declares itself, which shadow a property of the class.
 fn local_names(function: &SyntaxNode) -> BTreeSet<String> {
-    let parameters = nodes(function, "parameter").into_iter().filter_map(|parameter| child(parameter, IDENTIFIER));
-    let locals = nodes(function, "variableDeclaration").into_iter().filter_map(|declaration| child(declaration, IDENTIFIER));
+    let parameters = nodes(function, "parameter").into_iter().filter_map(|parameter| parameter.child(IDENTIFIER));
+    let locals = nodes(function, "variableDeclaration").into_iter().filter_map(|declaration| declaration.child(IDENTIFIER));
     parameters.chain(locals).map(text).collect()
 }
 
@@ -90,7 +90,7 @@ fn asserted_name(statement: &SyntaxNode) -> Option<String> {
         let [_, _, condition, _, then] = branch.children.as_slice() else { return None };
         return (then.kind == BODY && text(then).starts_with("throw")).then(|| null_test(condition, true)).flatten();
     }
-    let value = expression(statement, POSTFIX).or_else(|| nodes(statement, "propertyDeclaration").first().and_then(|declaration| child(declaration, "expression")).and_then(|value| expression(value, POSTFIX)))?;
+    let value = expression(statement, POSTFIX).or_else(|| nodes(statement, "propertyDeclaration").first().and_then(|declaration| declaration.child("expression")).and_then(|value| expression(value, POSTFIX)))?;
     asserted_by_postfix(value)
 }
 
@@ -111,21 +111,21 @@ fn asserted_by_postfix(post: &SyntaxNode) -> Option<String> {
 
 /// The nullable parameters of a function, by name, with the span of each.
 fn nullable_parameters(function: &SyntaxNode) -> Vec<(String, ward_analysis_api::domain::ir::Span)> {
-    let Some(list) = child(function, "functionValueParameters") else { return Vec::new() };
+    let Some(list) = function.child("functionValueParameters") else { return Vec::new() };
     list.children
         .iter()
         .filter(|part| part.kind == "functionValueParameter" && !part.children.iter().any(|c| c.kind == "'='"))
         .filter_map(|part| {
-            let parameter = child(part, "parameter")?;
-            let nullable = child(parameter, "type").is_some_and(|ty| child(ty, "nullableType").is_some());
-            nullable.then(|| Some((text(child(parameter, IDENTIFIER)?), parameter.span))).flatten()
+            let parameter = part.child("parameter")?;
+            let nullable = parameter.child("type").is_some_and(|ty| ty.child("nullableType").is_some());
+            nullable.then(|| Some((text(parameter.child(IDENTIFIER)?), parameter.span))).flatten()
         })
         .collect()
 }
 
 /// Whether a function may be overridden, or is one that a supertype or platform fixes.
 fn is_fixed_signature(function: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let modifiers = child(function, "functionModifierList").map(text).unwrap_or_default();
+    let modifiers = function.child("functionModifierList").map(text).unwrap_or_default();
     let word = |name: &str| modifiers.contains(name);
     let in_interface = ancestors.iter().rev().find(|a| a.kind == "classDeclaration").is_some_and(|class| class.children.iter().any(|part| part.kind == "'interface'"));
     word("override") || word("open") || word("abstract") || word("external") || word("actual") || word("expect") || in_interface
@@ -135,11 +135,11 @@ fn is_fixed_signature(function: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool 
 /// that starts with `p!!`. The scan stops at the first statement that is not such an assertion, so
 /// an assertion below a branch or an early return is not read.
 fn leading_assertions(function: &SyntaxNode) -> Vec<String> {
-    let Some(body) = child(function, "functionBody") else { return Vec::new() };
-    if let Some(value) = child(body, "expression") {
+    let Some(body) = function.child("functionBody") else { return Vec::new() };
+    if let Some(value) = body.child("expression") {
         return expression(value, POSTFIX).and_then(asserted_by_postfix).into_iter().collect();
     }
-    let Some(statements) = child(body, "block").and_then(|block| child(block, "statements")) else { return Vec::new() };
+    let Some(statements) = body.child("block").and_then(|block| block.child("statements")) else { return Vec::new() };
     statements.children.iter().filter(|part| part.kind == "statement").map_while(asserted_name).collect()
 }
 

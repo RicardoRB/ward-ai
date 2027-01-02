@@ -1,6 +1,6 @@
 //! The finders that count what a class reaches: the types it names, the types it declares, the
 //! types it instantiates, and the paths through a function.
-use super::{Options, child, declared, has_modifier, has_token, imported, operand};
+use super::{Options, declared, has_modifier, has_token, imported, operand};
 use crate::domain::checks::finder_checks::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
@@ -40,7 +40,7 @@ fn written_name(user: &SyntaxNode) -> Option<String> {
     user.children
         .iter()
         .rfind(|part| part.kind == "simpleUserType")
-        .and_then(|part| child(part, "simpleIdentifier"))
+        .and_then(|part| part.child("simpleIdentifier"))
         .map(text)
 }
 
@@ -56,7 +56,7 @@ fn reach(node: &SyntaxNode, found: &mut Reach, declarations_only: bool) {
         }
         if part.kind == POSTFIX && !declarations_only {
             let named = part.children.first().map(operand).filter(|h| h.kind == "simpleIdentifier").map(text);
-            let called = child(part, OPERATION).is_some_and(|op| child(op, "callSuffix").is_some());
+            let called = part.child(OPERATION).is_some_and(|op| op.child("callSuffix").is_some());
             if let Some(name) = named.filter(|name| called && name.starts_with(char::is_uppercase)) {
                 found.calls.insert(name);
             }
@@ -69,9 +69,9 @@ fn reach(node: &SyntaxNode, found: &mut Reach, declarations_only: bool) {
 /// parameters and the common types.
 fn excluded(class: &SyntaxNode) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = COMMON.iter().map(|n| (*n).to_owned()).collect();
-    names.extend(child(class, "simpleIdentifier").map(text));
+    names.extend(class.child("simpleIdentifier").map(text));
     names.extend(declared(class, &TYPES));
-    names.extend(visits(class, &|kind| kind == "typeParameter").into_iter().filter_map(|v| child(v.node, "simpleIdentifier")).map(text));
+    names.extend(visits(class, &|kind| kind == "typeParameter").into_iter().filter_map(|v| v.node.child("simpleIdentifier")).map(text));
     names
 }
 
@@ -138,7 +138,7 @@ fn concrete_classes(root: &SyntaxNode) -> BTreeSet<String> {
         .into_iter()
         .map(|visit| visit.node)
         .filter(|class| !has_token(class, "interface") && !NOT_INSTANTIATED.iter().any(|word| has_modifier(class, word)))
-        .filter_map(|class| child(class, "simpleIdentifier").map(text))
+        .filter_map(|class| class.child("simpleIdentifier").map(text))
         .collect()
 }
 
@@ -158,7 +158,7 @@ fn capitalized_calls<'a>(node: &'a SyntaxNode, found: &mut Vec<(String, &'a Synt
 /// The name a postfix expression calls first, as `Name(...)` does.
 fn called_name(postfix: &SyntaxNode) -> Option<String> {
     let head = postfix.children.first().map(operand).filter(|head| head.kind == "simpleIdentifier")?;
-    child(postfix, OPERATION).and_then(|operation| child(operation, "callSuffix"))?;
+    postfix.child(OPERATION).and_then(|operation| operation.child("callSuffix"))?;
     Some(text(head))
 }
 
@@ -245,7 +245,7 @@ fn paths(node: &SyntaxNode) -> u64 {
             conditions + total + u64::from(!exhaustive)
         }
         "tryExpression" => {
-            let body = child(node, "block").map_or(1, paths);
+            let body = node.child("block").map_or(1, paths);
             body + node.children.iter().filter(|c| c.kind == "catchBlock").map(paths).sum::<u64>()
         }
         // The members of an anonymous object or a local declaration run on their own, not in this path.
@@ -260,7 +260,7 @@ pub fn n_path_complexity(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch>
     visits(root, &|kind| kind == "functionDeclaration")
         .into_iter()
         .filter_map(|visit| {
-            let count = child(visit.node, "functionBody").map_or(1, paths);
+            let count = visit.node.child("functionBody").map_or(1, paths);
             (count > u64::try_from(options.max).unwrap_or(u64::MAX)).then(|| RuleMatch::at(visit.node.span, options.say(&count.to_string())))
         })
         .collect()

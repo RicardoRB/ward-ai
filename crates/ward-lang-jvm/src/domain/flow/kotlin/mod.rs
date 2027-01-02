@@ -18,7 +18,7 @@ use self::calls::receiver_of;
 use self::file_types::{FileTypes, type_names};
 use self::lowering::Lowering;
 use self::sites::Sites;
-use self::syntax::{between, child, parts, text, token_text};
+use self::syntax::{child, parts, text, token_text};
 use self::view::View;
 use super::types::TypeNames;
 use crate::domain::kotlin_scopes::KotlinScopes;
@@ -26,10 +26,10 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 use ward_analysis_api::domain::ir::{
     AccessKind, AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-    VariableAccess,
-};
+    VariableAccess};
 use ward_analysis_api::domain::port::{BuiltinNames, ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
 use ward_analysis_api::domain::scope::UnitScopes;
 
@@ -191,7 +191,7 @@ impl Collector<'_> {
             .into_iter()
             .collect();
         if let Some(parameters) = body.parameters {
-            entry.extend(accesses::parameters(&self.scopes, parameters.span));
+            entry.extend(ScopedAccesses::parameters(&self.scopes, &parameters.span));
         }
         let sites = Sites::new(Rc::clone(&self.types), Rc::clone(&view), Rc::clone(&self.file_types));
         let lowering = Lowering::new(
@@ -292,5 +292,5 @@ fn accessor<'a>(getter: &'a SyntaxNode, name: &str, found: &mut Vec<(String, &'a
 }
 
 fn value_body(token: &SyntaxNode, value: &SyntaxNode) -> SyntaxNode {
-    syntax::node("functionBody", between(token.span, value.span), vec![token.clone(), value.clone()])
+    syntax::node("functionBody", token.span.through(value.span), vec![token.clone(), value.clone()])
 }

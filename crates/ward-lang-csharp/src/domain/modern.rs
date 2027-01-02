@@ -2,7 +2,7 @@
 //! initializer for the assignments that follow `new`, and an inline `out` variable. Each function
 //! lists the spans to report.
 
-use crate::domain::syntax::{child, children, has_token, is_assignment, name_text, sole_descendant, text};
+use crate::domain::syntax::{has_token, is_assignment, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -32,15 +32,15 @@ pub(crate) fn statement(node: &SyntaxNode) -> &SyntaxNode {
 pub(crate) fn statements_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let node = statement(node);
     match node.kind.as_str() {
-        "block" => children(node, "statement_list").flat_map(|list| list.children.iter()).map(statement).collect(),
+        "block" => node.children_of("statement_list").flat_map(|list| list.children.iter()).map(statement).collect(),
         _ => vec![node],
     }
 }
 
 /// The name and the declarator of a declaration statement that declares one variable.
 pub(crate) fn single_variable(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
-    let declaration = child(node, "local_variable_declaration")?;
-    let mut declarators = children(declaration, "local_variable_declarator");
+    let declaration = node.child("local_variable_declaration")?;
+    let mut declarators = declaration.children_of("local_variable_declarator");
     let declarator = declarators.next().filter(|_| declarators.next().is_none())?;
     Some((name_text(declarator), declarator))
 }
@@ -52,7 +52,7 @@ pub(crate) fn mentions(node: &SyntaxNode, name: &str) -> bool {
 /// The members assigned through `name` in `statement`: `name.Member = value` with a value that does not
 /// read the variable.
 fn assigns_member(statement: &SyntaxNode, name: &str) -> bool {
-    let Some(assignment) = child(statement, "statement_expression")
+    let Some(assignment) = statement.child("statement_expression")
         .and_then(|e| sole_descendant(e, "expression"))
         .filter(|e| is_assignment(e))
     else {
@@ -89,16 +89,16 @@ pub fn object_initializer(root: &SyntaxNode) -> Vec<Span> {
 
 /// Whether the variable is declared `dynamic`, whose members an initializer cannot set.
 fn is_dynamic(declaration_statement: &SyntaxNode) -> bool {
-    child(declaration_statement, "local_variable_declaration")
-        .and_then(|d| child(d, "local_variable_type"))
+    declaration_statement.child("local_variable_declaration")
+        .and_then(|d| d.child("local_variable_type"))
         .is_some_and(|t| text(t) == "dynamic")
 }
 
 /// Whether the declarator is initialised by `new T(...)` with no initializer.
 fn plain_creation(declarator: &SyntaxNode) -> bool {
-    child(declarator, "local_variable_initializer")
+    declarator.child("local_variable_initializer")
         .and_then(|init| sole_descendant(init, "object_creation_expression"))
-        .is_some_and(|creation| child(creation, "object_initializer").is_none())
+        .is_some_and(|creation| creation.child("object_initializer").is_none())
 }
 
 /// Whether `node` passes `name` as an `out` argument, outside lambdas and local functions.
@@ -106,7 +106,7 @@ fn passes_out(node: &SyntaxNode, name: &str) -> bool {
     match node.kind.as_str() {
         "lambda_expression" | "anonymous_method_expression" | "local_function_declaration" => false,
         "argument_value" if has_token(node, "out") => {
-            child(node, "variable_reference").is_some_and(|r| text(r) == name)
+            node.child("variable_reference").is_some_and(|r| text(r) == name)
         }
         _ => node.children.iter().any(|c| passes_out(c, name)),
     }
@@ -117,7 +117,7 @@ fn passes_out(node: &SyntaxNode, name: &str) -> bool {
 fn leaking_part(next: &SyntaxNode) -> Option<&SyntaxNode> {
     match next.kind.as_str() {
         "expression_statement" | "declaration_statement" | "return_statement" => Some(next),
-        "if_statement" => child(next, "boolean_expression"),
+        "if_statement" => next.child("boolean_expression"),
         _ => None,
     }
 }
@@ -132,7 +132,7 @@ pub fn inline_out_variable(root: &SyntaxNode) -> Vec<Span> {
         .filter(|(first, next)| {
             first.kind == "declaration_statement"
                 && single_variable(first).is_some_and(|(name, declarator)| {
-                    child(declarator, "local_variable_initializer").is_none()
+                    declarator.child("local_variable_initializer").is_none()
                         && leaking_part(next).is_some_and(|part| passes_out(part, &name))
                 })
         })

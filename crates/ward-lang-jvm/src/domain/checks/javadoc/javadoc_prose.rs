@@ -2,7 +2,6 @@
 //! checked exception that the method never declares.
 use crate::domain::checks::javadoc::comment_tags::COMMENT_OPENING;
 use crate::domain::checks::javadoc::comment_tags::{MODIFIER_KINDS, Row, documented_by, is_javadoc, kinds_of, methods, rows_of, tags_of};
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
@@ -171,7 +170,7 @@ pub fn invalid_throws() -> FindBoxed {
         let mut hits = Vec::new();
         for visit in visits(root, &methods) {
             let Some((_, comment)) = documented_by(&visit, &modifier_kinds) else { continue };
-            if kid(visit.node, "'throws'").is_some() {
+            if visit.node.child("'throws'").is_some() {
                 continue;
             }
             for tag in tags_of(comment) {

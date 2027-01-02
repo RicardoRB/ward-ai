@@ -1,6 +1,6 @@
 //! Assignments to parameters.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::{assignment_target, is_assignment};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
@@ -24,7 +24,7 @@ pub fn overwritten_parameter() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter(|method| {
-                let body = kid(method, "methodBody").map(text).unwrap_or_default();
+                let body = method.child("methodBody").map(text).unwrap_or_default();
                 kids(method, "formalParameters")
                     .into_iter()
                     .flat_map(all_descendants)

@@ -1,5 +1,5 @@
 //! The rules about where a nullness annotation sits.
-use super::syntax::{self, first, simple_name};
+use super::syntax::{self, simple_name};
 use super::{Unit, hit, written};
 use crate::domain::checks::finder_checks::Hit;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -79,7 +79,7 @@ pub(super) fn wrong_nested_level(unit: &Unit<'_>) -> Vec<Hit> {
 }
 
 fn qualified(node: &SyntaxNode) -> bool {
-    first(node, "classOrInterfaceType").is_some_and(|named| {
+    node.child("classOrInterfaceType").is_some_and(|named| {
         let head = syntax::base_name(named);
         head.find('.').is_some_and(|at| at > 0)
             && head.chars().next().is_some_and(char::is_uppercase)

@@ -12,7 +12,7 @@ use super::library::{call_parts, core, positional, type_of};
 use super::redundant_lambda_callee::{Callee, Known, Written, method_fits, stable_delegate, written_as};
 use super::redundant_lambda_constructor::{creation, creation_target, initializer_target};
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -104,7 +104,7 @@ fn forwarded_call(lambda: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
 }
 
 fn sole_parameter(signature: &SyntaxNode) -> Option<String> {
-    let implicit = child(signature, "implicit_anonymous_function_signature")?;
+    let implicit = signature.child("implicit_anonymous_function_signature")?;
     let mut found = Vec::new();
     parameters(implicit, &mut found);
     match found.as_slice() {
@@ -200,7 +200,7 @@ fn constructed<'a>(node: &'a SyntaxNode, ctx: &Ctx<'_, '_>, found: &mut Vec<(&'a
 
 /// The lambdas passed to the `: base(..)` or `: this(..)` of a constructor.
 fn initialized<'a>(node: &'a SyntaxNode, ctx: &Ctx<'_, '_>, found: &mut Vec<(&'a SyntaxNode, Target)>) {
-    let Some(initializer) = child(node, "constructor_initializer") else { return };
+    let Some(initializer) = node.child("constructor_initializer") else { return };
     let Some(owner) = ctx.declared.iter().rev().find(|d| d.node.span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= d.node.span.end_offset()) else { return };
     let Some(open) = initializer.children.iter().position(|c| text(c) == "(") else { return };
     let Some(args) = initializer.children.get(open..).and_then(positional) else { return };
@@ -272,15 +272,15 @@ pub(super) fn written_target(delegate: &TypeRef, ctx: &Ctx<'_, '_>) -> Target {
 fn declared_signature(delegate: &TypeRef, ctx: &Ctx<'_, '_>) -> Option<Signature> {
     let simple = delegate.name.rsplit('.').next()?;
     let found = ctx.declared.iter().find(|d| d.node.kind == "delegate_declaration" && d.name == simple)?.node;
-    let type_parameters = child(found, "type_parameter_list").map(|list| children(list, "type_parameter_declaration").map(|p| child(p, "type_parameter").map(text).unwrap_or_default()).collect::<Vec<_>>()).unwrap_or_default();
+    let type_parameters = found.child("type_parameter_list").map(|list| list.children_of("type_parameter_declaration").map(|p| p.child("type_parameter").map(text).unwrap_or_default()).collect::<Vec<_>>()).unwrap_or_default();
     let read = |written: &SyntaxNode| match type_parameters.iter().position(|name| *name == text(written)) {
         Some(at) => delegate.arguments.get(at).cloned(),
         None => type_of(ctx.types, written).cloned(),
     };
-    let parameters: Vec<&SyntaxNode> = child(found, "parameter_list").map(|list| children(list, "parameter").collect()).unwrap_or_default();
+    let parameters: Vec<&SyntaxNode> = found.child("parameter_list").map(|list| list.children_of("parameter").collect()).unwrap_or_default();
     let [parameter] = parameters.as_slice() else { return None };
-    let input = read(child(parameter, "type_")?)?;
-    let result = child(found, "return_type")?;
-    let output = if text(result) == "void" { Output::Void } else { Output::Exact(read(child(result, "type_")?)?) };
+    let input = read(parameter.child("type_")?)?;
+    let result = found.child("return_type")?;
+    let output = if text(result) == "void" { Output::Void } else { Output::Exact(read(result.child("type_")?)?) };
     (parameter.children.len() == 2).then_some(Signature { input, output })
 }

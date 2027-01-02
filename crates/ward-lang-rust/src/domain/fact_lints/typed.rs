@@ -1,7 +1,7 @@
 //! The checks that rest on the type of an expression or the target of a call.
 use super::shapes::{binary, call, cast, every, method_call, unwrapped};
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -97,8 +97,8 @@ pub fn unnecessary_mut_passed(message: String) -> Box<dyn RuleCheck> {
 
 /// The expression a `let _ = value;` statement binds to nothing.
 fn dropped_value(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let pattern = child(statement, "patternNoTopAlt")?;
-    (text(pattern) == "_").then(|| children(statement, "expression").last()).flatten()
+    let pattern = statement.child("patternNoTopAlt")?;
+    (text(pattern) == "_").then(|| statement.children_of("expression").last()).flatten()
 }
 
 fn let_underscore(root: &SyntaxNode, types: &UnitTypeFacts, flag: &str, excluded: &str) -> Vec<Span> {
@@ -133,7 +133,7 @@ pub fn mismatched_bit_width_type(message: String) -> Box<dyn RuleCheck> {
             .into_iter()
             .filter(|node| {
                 let Some((left, operator, right)) = binary(node) else { return false };
-                let names: Vec<String> = every(left, "pathExprSegment").into_iter().filter_map(|s| find(s, "identifier")).map(name).collect();
+                let names: Vec<String> = every(left, "pathExprSegment").into_iter().filter_map(|s| s.find_kind("identifier")).map(name).collect();
                 let [owner, constant] = names.as_slice() else { return false };
                 let Some(count) = method_call(right).filter(|m| m.name == "leading_zeros" && m.arguments.is_empty()) else { return false };
                 let operand = looked_through(types, count.receiver);
@@ -213,7 +213,7 @@ pub fn volatile_composites(message: String) -> Box<dyn RuleCheck> {
 fn path_call(node: &SyntaxNode) -> Option<(String, Vec<&SyntaxNode>)> {
     let c = call(node)?;
     let last = every(c.callee, "pathExprSegment").into_iter().next_back()?;
-    Some((name(find(last, "identifier")?), c.arguments))
+    Some((name(last.find_kind("identifier")?), c.arguments))
 }
 
 fn volatile_access(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -252,8 +252,8 @@ fn borrows_container(types: &UnitTypeFacts, argument: &SyntaxNode) -> bool {
 pub fn coerce_container_to_any(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &["expression", "pathExpression", "type_"], |root, types| {
         let annotated = every(root, "letStatement").into_iter().filter_map(|statement| {
-            let annotation = child(statement, "type_").and_then(|ty| types.type_of(&ty.span))?;
-            let value = children(statement, "expression").last()?;
+            let annotation = statement.child("type_").and_then(|ty| types.type_of(&ty.span))?;
+            let value = statement.children_of("expression").last()?;
             (is_reference_to_any(annotation) && borrows_container(types, value)).then_some(value.span)
         });
         let passed = every(root, "expression").into_iter().flat_map(|node| {
@@ -293,10 +293,10 @@ pub fn assert_is_empty(message: String) -> Box<dyn RuleCheck> {
         let invocations = every(root, "macroInvocationSemi").into_iter().chain(every(root, "macroInvocation"));
         invocations
             .filter(|node| {
-                if !find(node, "identifier").map(name).is_some_and(|n| n == "assert" || n == "debug_assert") {
+                if !node.find_kind("identifier").map(name).is_some_and(|n| n == "assert" || n == "debug_assert") {
                     return false;
                 }
-                let arguments: Vec<&SyntaxNode> = children(node, "expression").collect();
+                let arguments: Vec<&SyntaxNode> = node.children_of("expression").collect();
                 let [condition] = arguments.as_slice() else { return false };
                 let tested = condition.children.iter().find(|c| c.kind == "expression").filter(|_| condition.children.first().is_some_and(|c| c.kind == "'!'")).unwrap_or(condition);
                 let Some(empty) = method_call(tested).filter(|m| m.name == "is_empty" && m.arguments.is_empty()) else { return false };
@@ -319,9 +319,9 @@ fn mentions(text: &str, name: &str) -> bool {
 
 /// The guard a `let` binds from `lock().unwrap()`, `read().unwrap()` or `write().expect(..)` on a `Mutex` or `RwLock`.
 fn guard_name(statement: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
-    let binding = child(statement, "patternNoTopAlt").filter(|pattern| every(pattern, "identifierPattern").len() == 1)?;
-    let identifier = find(binding, "identifier").map(name).filter(|n| !n.starts_with('_') && text(binding).trim_start_matches("mut") == *n)?;
-    let value = children(statement, "expression").last()?;
+    let binding = statement.child("patternNoTopAlt").filter(|pattern| every(pattern, "identifierPattern").len() == 1)?;
+    let identifier = binding.find_kind("identifier").map(name).filter(|n| !n.starts_with('_') && text(binding).trim_start_matches("mut") == *n)?;
+    let value = statement.children_of("expression").last()?;
     let unwrapped_value = method_call(value).filter(|m| matches!(m.name.as_str(), "unwrap" | "expect"))?;
     let acquire = method_call(unwrapped_value.receiver).filter(|m| matches!(m.name.as_str(), "lock" | "read" | "write") && m.arguments.is_empty())?;
     looked_through(types, acquire.receiver).filter(|ty| matches!(ty.name.as_str(), "Mutex" | "RwLock"))?;
@@ -336,7 +336,7 @@ pub fn significant_drop_tightening(message: String) -> Box<dyn RuleCheck> {
         for statements in every(root, "statements") {
             let items: Vec<&SyntaxNode> = statements.children.iter().collect();
             for (at, item) in items.iter().enumerate() {
-                let Some(guard) = child(item, "letStatement").and_then(|statement| guard_name(statement, types)) else { continue };
+                let Some(guard) = item.child("letStatement").and_then(|statement| guard_name(statement, types)) else { continue };
                 let uses: Vec<usize> = (at + 1..items.len()).filter(|later| mentions(&text(items[*later]), &guard)).collect();
                 if uses.last().is_some_and(|last| *last + 1 < items.len()) {
                     found.push(item.span);

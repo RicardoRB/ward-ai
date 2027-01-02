@@ -1,6 +1,6 @@
 //! Checks of closures, ternaries and C random calls, as `SwiftAnonymousArgumentCheck`,
 //! `SwiftVoidFunctionInTernaryCheck` and `SwiftWeakRandomCheck` find them.
-use super::trees::{child, compact, leaves, token};
+use super::trees::{compact, leaves, token};
 use regex::Regex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -66,7 +66,7 @@ fn branches_are_calls(binary: &SyntaxNode) -> bool {
         return false;
     };
     let parts = &binary.children;
-    child(&parts[operator], "expression").is_some_and(is_call) && parts.get(operator + 1).is_some_and(is_call)
+    parts[operator].child("expression").is_some_and(is_call) && parts.get(operator + 1).is_some_and(is_call)
 }
 
 fn is_call(expression: &SyntaxNode) -> bool {
@@ -165,7 +165,7 @@ fn is_returned(ancestors: &[&SyntaxNode], index: usize) -> bool {
     let returns = ancestors[..owner].iter().rev().find(|a| a.kind == "function_declaration");
     let function_body = owner >= 2 && ancestors[owner - 2].kind == "function_body";
     is_accessor_body(ancestors, owner)
-        || (function_body && returns.is_some_and(|f| child(f, "function_signature").is_some_and(|s| child(s, "function_result").is_some())))
+        || (function_body && returns.is_some_and(|f| f.child("function_signature").is_some_and(|s| s.child("function_result").is_some())))
         || is_branch_value(ancestors, index)
 }
 

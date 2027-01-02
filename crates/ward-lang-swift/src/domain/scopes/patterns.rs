@@ -1,6 +1,6 @@
 //! Bindings of patterns, loops and catch clauses, and the reads a shadowing declaration makes of the
 //! outer name, as `SwiftScopePatterns` and `SwiftScopeShadows` record them.
-use super::{IDENTIFIER, Walk, child, text};
+use super::{IDENTIFIER, Walk, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, ReferenceAccess, ScopeKind};
 
@@ -25,22 +25,22 @@ fn reads(node: &SyntaxNode, name: &str) -> bool {
 
 fn bound_names<'a>(node: &'a SyntaxNode, into: &mut Vec<&'a SyntaxNode>) {
     if node.kind == IDENTIFIER_PATTERN {
-        into.extend(child(node, IDENTIFIER));
+        into.extend(node.child(IDENTIFIER));
         return;
     }
     node.children.iter().for_each(|c| bound_names(c, into));
 }
 
 fn pattern_name(pattern: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(pattern, IDENTIFIER_PATTERN).and_then(|identifier| child(identifier, IDENTIFIER))
+    pattern.child(IDENTIFIER_PATTERN).and_then(|identifier| identifier.child(IDENTIFIER))
 }
 
 /// The statements that bind patterns.
 impl Walk {
     pub(super) fn pattern_initializer(&mut self, node: &SyntaxNode) {
         node.children.iter().filter(|c| c.kind == INITIALIZER).for_each(|c| self.visit(c));
-        let initialized = child(node, INITIALIZER).is_some();
-        if let Some(pattern) = child(node, PATTERN) {
+        let initialized = node.child(INITIALIZER).is_some();
+        if let Some(pattern) = node.child(PATTERN) {
             self.shadow_read(node, pattern);
             self.pattern(pattern, true, initialized);
         }
@@ -48,20 +48,20 @@ impl Walk {
 
     pub(super) fn optional_binding(&mut self, node: &SyntaxNode) {
         node.children.iter().filter(|c| c.kind == INITIALIZER).for_each(|c| self.visit(c));
-        if child(node, INITIALIZER).is_none() {
+        if node.child(INITIALIZER).is_none() {
             self.shorthand_read(node);
-        } else if let Some(pattern) = child(node, PATTERN) {
+        } else if let Some(pattern) = node.child(PATTERN) {
             self.shadow_read(node, pattern);
         }
         let outer = std::mem::replace(&mut self.declaring, binding_kind(node));
-        if let Some(pattern) = child(node, PATTERN) {
+        if let Some(pattern) = node.child(PATTERN) {
             self.pattern(pattern, true, true);
         }
         self.declaring = outer;
     }
 
     pub(super) fn case_condition(&mut self, node: &SyntaxNode) {
-        let (Some(initializer), Some(pattern)) = (child(node, INITIALIZER), child(node, PATTERN)) else {
+        let (Some(initializer), Some(pattern)) = (node.child(INITIALIZER), node.child(PATTERN)) else {
             self.generic(node);
             return;
         };
@@ -79,7 +79,7 @@ impl Walk {
         node.children.iter().filter(|c| c.kind == "expression").for_each(|c| self.visit(c));
         self.open(ScopeKind::Block, node);
         let outer = std::mem::replace(&mut self.declaring, BindingKind::Variable);
-        if let Some(pattern) = child(node, PATTERN) {
+        if let Some(pattern) = node.child(PATTERN) {
             self.pattern(pattern, true, true);
         }
         self.declaring = outer;
@@ -89,7 +89,7 @@ impl Walk {
 
     pub(super) fn catch_clause(&mut self, node: &SyntaxNode) {
         self.open(ScopeKind::Block, node);
-        if child(node, PATTERN).is_none() {
+        if node.child(PATTERN).is_none() {
             self.builder.declare("error", BindingKind::Parameter, node.span, std::collections::BTreeSet::new());
         }
         self.generic(node);
@@ -133,7 +133,7 @@ impl Walk {
     }
 
     fn identifier_pattern(&mut self, node: &SyntaxNode, binding: bool, written: bool, tuple: bool) {
-        let Some(name) = child(node, IDENTIFIER) else {
+        let Some(name) = node.child(IDENTIFIER) else {
             return;
         };
         if binding {
@@ -148,7 +148,7 @@ impl Walk {
 impl Walk {
     /// `let x = x + 1`: the initializer reads the outer `x`, so a read is placed just before the name.
     fn shadow_read(&mut self, node: &SyntaxNode, pattern: &SyntaxNode) {
-        if let (Some(name), Some(initializer)) = (pattern_name(pattern), child(node, INITIALIZER))
+        if let (Some(name), Some(initializer)) = (pattern_name(pattern), node.child(INITIALIZER))
             && reads(initializer, &text(name))
         {
             self.read_before(name);
@@ -164,7 +164,7 @@ impl Walk {
 
     /// `if let x`: the shorthand reads the outer `x` at the keyword.
     fn shorthand_read(&mut self, node: &SyntaxNode) {
-        if let (Some(name), Some(keyword)) = (child(node, PATTERN).and_then(pattern_name), node.children.first()) {
+        if let (Some(name), Some(keyword)) = (node.child(PATTERN).and_then(pattern_name), node.children.first()) {
             self.read_here_and_around(&text(name), keyword.span);
         }
     }

@@ -1,5 +1,4 @@
 //! Empty bodies: blocks, `when` without entries and bare primary constructors.
-use super::child;
 use crate::domain::checks::kotlin::source_tokens::{descendants, text_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -118,7 +117,7 @@ impl RuleCheck for KotlinEmptyWhenCheck {
             .into_iter()
             .map(|visit| visit.node)
             .filter(|when| {
-                child(when, "whenEntry").is_none()
+                when.child("whenEntry").is_none()
                     && descendants(when).iter().all(|n| n.kind != COMMENT_KIND)
             })
             .map(|when| RuleMatch::at(when.span, self.message.clone()))

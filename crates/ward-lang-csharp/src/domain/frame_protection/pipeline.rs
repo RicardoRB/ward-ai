@@ -5,7 +5,6 @@ use super::chain::{Chain, Link, sole_chain, type_name};
 use super::objects::Objects;
 use super::summary::{Serving, Summary};
 use super::tables::{OTHER_OBJECTS, PAGE_CALLS, PLAIN_CALLS, STATIC_CALLS};
-use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The calls of a chain on the application object: each is one that serves no page, one of the
@@ -33,7 +32,7 @@ pub fn calls(objects: &Objects, chain: &Chain, found: &mut Summary) {
 /// The methods the application object is given, and the types of the middleware and startups added.
 pub fn additions(objects: &Objects, chain: &Chain, found: &mut Summary) {
     for (at, method, arguments) in chain.calls() {
-        if arguments.iter().any(|a| child(a, "argument_value").is_some_and(|v| is_application(objects, v))) {
+        if arguments.iter().any(|a| a.child("argument_value").is_some_and(|v| is_application(objects, v))) {
             found.handed.insert(method.clone());
         }
         if method != "UseMiddleware" && method != "UseStartup" {

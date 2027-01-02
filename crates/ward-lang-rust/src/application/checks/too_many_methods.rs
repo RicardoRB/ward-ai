@@ -5,7 +5,7 @@
 //! such field from a parameter (`self.x = v;`, `self.a.x = v;`), or a builder setter that does that and returns `self`.
 //! A call in the chain (`self.io.local_addr()`) makes the function a real method. Trait impls are never counted, and neither
 //! are consts, types and macro calls of the impl. Each `impl` block is counted on its own.
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
@@ -38,7 +38,7 @@ impl RuleCheck for TooManyMethods {
 impl TooManyMethods {
     fn visit(&self, node: &SyntaxNode, found: &mut Vec<RuleMatch>) {
         if node.kind == "inherentImpl" {
-            let count = children(node, "associatedItem").filter_map(|item| child(item, "function_")).filter(|function| !is_accessor(function)).count();
+            let count = node.children_of("associatedItem").filter_map(|item| item.child("function_")).filter(|function| !is_accessor(function)).count();
             if count > self.max {
                 let message = self.message.replace("{value}", &count.to_string()).replace("{max}", &self.max.to_string());
                 found.push(RuleMatch::at(node.span, message));
@@ -49,7 +49,7 @@ impl TooManyMethods {
 }
 
 fn is_accessor(function: &SyntaxNode) -> bool {
-    let Some(body) = child(function, "blockExpression") else { return false };
+    let Some(body) = function.child("blockExpression") else { return false };
     let mut tokens = Vec::new();
     for part in body.children.iter().filter(|part| part.kind != "'{'" && part.kind != "'}'") {
         leaves(part, &mut tokens);
@@ -69,8 +69,8 @@ fn leaves(node: &SyntaxNode, out: &mut Vec<String>) {
 /// The names the parameters of `function` bind.
 fn parameters(function: &SyntaxNode) -> Vec<String> {
     let mut names = Vec::new();
-    if let Some(list) = child(function, "functionParameters") {
-        children(list, "functionParam").for_each(|param| bound_names(param, &mut names));
+    if let Some(list) = function.child("functionParameters") {
+        list.children_of("functionParam").for_each(|param| bound_names(param, &mut names));
     }
     names
 }

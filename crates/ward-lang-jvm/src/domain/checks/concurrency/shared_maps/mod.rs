@@ -10,7 +10,7 @@ mod set_up;
 mod threads;
 
 use crate::domain::checks::bindings::{Binding, plain_name, reassigned, resolve};
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, name};
+use crate::domain::checks::jnodes::{holder_modifiers, kids, name};
 use crate::domain::checks::style_nodes::{call_arguments, call_name, type_name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, descendants};
 pub(super) use names::type_named;
@@ -108,7 +108,7 @@ pub fn use_concurrent_hash_map() -> FindBoxed {
 }
 
 fn subject<'a>(field: &Visit<'a>) -> Option<Subject<'a>> {
-    let ty = kid(field.node, "typeType")?;
+    let ty = field.node.child("typeType")?;
     if type_name(ty, &["java.util."]) != "Map" {
         return None;
     }
@@ -122,18 +122,18 @@ fn subject<'a>(field: &Visit<'a>) -> Option<Subject<'a>> {
 
 /// The names of the declarators that start from `new X(...)` with an `X` that is not a concurrent map.
 fn plain_maps(declaration: &SyntaxNode) -> Vec<String> {
-    kid(declaration, "variableDeclarators")
+    declaration.child("variableDeclarators")
         .into_iter()
         .flat_map(|list| kids(list, "variableDeclarator"))
-        .filter(|declarator| kid(declarator, "variableInitializer").and_then(|v| kid(v, EXPRESSION)).is_some_and(creates_plain_map))
-        .filter_map(|declarator| kid(declarator, "variableDeclaratorId").map(name))
+        .filter(|declarator| declarator.child("variableInitializer").and_then(|v| v.child(EXPRESSION)).is_some_and(creates_plain_map))
+        .filter_map(|declarator| declarator.child("variableDeclaratorId").map(name))
         .collect()
 }
 
 fn creates_plain_map(value: &SyntaxNode) -> bool {
     let [new, creator] = value.children.as_slice() else { return false };
     text(new) == "new"
-        && kid(creator, "createdName")
+        && creator.child("createdName")
             .is_some_and(|created| !type_name(created, &["java.util.concurrent.", "java.util."]).starts_with("Concurrent"))
 }
 
@@ -260,7 +260,7 @@ fn handed_to_writer(scan: &Scan<'_>, visit: &Visit<'_>, depth: usize) -> bool {
 
 /// The name of the parameter at `position` of a method that takes `count` of them.
 fn parameter_at(method: &SyntaxNode, position: usize, count: usize) -> Option<String> {
-    let parameters: Vec<&SyntaxNode> = descendants(kid(method, "formalParameters")?, "variableDeclaratorId");
+    let parameters: Vec<&SyntaxNode> = descendants(method.child("formalParameters")?, "variableDeclaratorId");
     (parameters.len() == count).then(|| parameters.get(position).map(|id| name(id)))?
 }
 

@@ -1,7 +1,7 @@
 //! The check of a boolean parameter that only picks a branch and that callers pass as a literal.
 
 use super::flag_callers::{Calls, literal_positions};
-use super::tree::{child, children_of, words};
+use super::tree::words;
 use crate::domain::checks::project::facts::{FileFacts, Flag};
 use crate::domain::checks::project::over_facts::{FactsCheck, OverFacts};
 use std::collections::{BTreeMap, BTreeSet};
@@ -51,22 +51,22 @@ struct Parameter<'a> {
 }
 
 fn parameter_of(node: &SyntaxNode) -> Parameter<'_> {
-    let name_holder = child(node, "identifierOrPattern").or_else(|| child(node, "assignable"));
+    let name_holder = node.child("identifierOrPattern").or_else(|| node.child("assignable"));
     let name = name_holder.and_then(|holder| {
         let found = leaves(holder);
         (found.len() == 1 && found[0].kind == "Identifier").then(|| found[0])
     });
-    let annotation = child(node, "typeAnnotation").map(|annotation| words(annotation)[1..].to_vec());
-    let default = child(node, "initializer").map(|initializer| words(initializer)[1..].to_vec());
+    let annotation = node.child("typeAnnotation").map(|annotation| words(annotation)[1..].to_vec());
+    let default = node.child("initializer").map(|initializer| words(initializer)[1..].to_vec());
     Parameter { name, annotation, default }
 }
 
 /// The parameter nodes of a signature, in order.
 fn parameter_nodes(signature: &SyntaxNode) -> Vec<&SyntaxNode> {
-    if let Some(list) = child(signature, "parameterList") {
-        return children_of(list, "parameter").filter_map(|parameter| parameter.children.first()).collect();
+    if let Some(list) = signature.child("parameterList") {
+        return list.children_of("parameter").filter_map(|parameter| parameter.children.first()).collect();
     }
-    child(signature, "formalParameterList").map_or_else(Vec::new, |list| children_of(list, "formalParameterArg").collect())
+    signature.child("formalParameterList").map_or_else(Vec::new, |list| list.children_of("formalParameterArg").collect())
 }
 
 fn is_boolean(parameter: &Parameter<'_>) -> bool {
@@ -90,23 +90,23 @@ fn the_flag<'a>(parameters: &[&'a SyntaxNode]) -> Option<(usize, &'a SyntaxNode)
 }
 
 fn function_candidate(function: &SyntaxNode) -> Option<Candidate<'_>> {
-    let body = child(function, "functionBody")?;
-    let signature = child(function, "callSignature")?;
-    let name = child(function, "identifier").map(words)?.concat();
+    let body = function.child("functionBody")?;
+    let signature = function.child("callSignature")?;
+    let name = function.child("identifier").map(words)?.concat();
     Some(Candidate { name, method: false, exports: Vec::new(), parameters: parameter_nodes(signature), body })
 }
 
 /// The function an expression holds: a function or arrow, in parentheses, or the first argument of
 /// a call that wraps it, such as `memo((compact: boolean) => ..)`.
 fn wrapped_function(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    if let Some(value) = child(expression, "anonymousFunction") {
+    if let Some(value) = expression.child("anonymousFunction") {
         return Some(value);
     }
-    if let Some(arguments) = child(expression, "arguments").and_then(|arguments| child(arguments, "argumentList")) {
-        return child(arguments, "argument").and_then(|first| child(first, EXPRESSION)).and_then(wrapped_function);
+    if let Some(arguments) = expression.child("arguments").and_then(|arguments| arguments.child("argumentList")) {
+        return arguments.child("argument").and_then(|first| first.child(EXPRESSION)).and_then(wrapped_function);
     }
-    let parenthesized = child(expression, "'('")?;
-    let inner = child(expression, "expressionSequence").and_then(|sequence| child(sequence, EXPRESSION));
+    let parenthesized = expression.child("'('")?;
+    let inner = expression.child("expressionSequence").and_then(|sequence| sequence.child(EXPRESSION));
     inner.filter(|_| std::ptr::eq(parenthesized, &expression.children[0])).and_then(wrapped_function)
 }
 
@@ -115,27 +115,27 @@ fn value_candidate(name: String, expression: &SyntaxNode) -> Option<Candidate<'_
     let value = wrapped_function(expression)?;
     // a function expression without a name may keep its parts in the `anonymousFunction` itself
     let function = value.children.iter().find(|part| matches!(part.kind.as_str(), "functionDeclaration" | "arrowFunctionDeclaration")).unwrap_or(value);
-    let signature = child(function, "callSignature").or_else(|| child(function, "arrowFunctionParameters")).unwrap_or(function);
-    let body = child(function, "functionBody").or_else(|| child(function, "arrowFunctionBody"))?;
+    let signature = function.child("callSignature").or_else(|| function.child("arrowFunctionParameters")).unwrap_or(function);
+    let body = function.child("functionBody").or_else(|| function.child("arrowFunctionBody"))?;
     Some(Candidate { name, method: false, exports: Vec::new(), parameters: parameter_nodes(signature), body })
 }
 
 /// `const name = (...) => ...` or `const name = function (...) {...}`, without a written type: an
 /// annotation dictates the signature.
 fn variable_candidate(declaration: &SyntaxNode) -> Option<Candidate<'_>> {
-    if child(declaration, "typeAnnotation").is_some() {
+    if declaration.child("typeAnnotation").is_some() {
         return None;
     }
-    let name = child(declaration, "identifierOrKeyWord").map(words)?.concat();
-    value_candidate(name, child(declaration, EXPRESSION)?)
+    let name = declaration.child("identifierOrKeyWord").map(words)?.concat();
+    value_candidate(name, declaration.child(EXPRESSION)?)
 }
 
 fn method_candidate(member: &SyntaxNode) -> Option<Candidate<'_>> {
-    let body = child(member, "functionBody")?;
-    let signature = child(member, "callSignature")?;
-    let base = child(member, "propertyMemberBase");
-    let private = base.is_some_and(|base| children_of(base, "accessibilityModifier").any(|modifier| words(modifier) == ["private"]));
-    let name = child(member, "propertyName")?;
+    let body = member.child("functionBody")?;
+    let signature = member.child("callSignature")?;
+    let base = member.child("propertyMemberBase");
+    let private = base.is_some_and(|base| base.children_of("accessibilityModifier").any(|modifier| words(modifier) == ["private"]));
+    let name = member.child("propertyName")?;
     (!private).then(|| Candidate { name: words(name).concat(), method: true, exports: Vec::new(), parameters: parameter_nodes(signature), body })
 }
 
@@ -145,10 +145,10 @@ fn exported_as(ancestors: &[&SyntaxNode], name: &str) -> Option<String> {
     let at = ancestors.iter().rposition(|node| matches!(node.kind.as_str(), "statement" | "declaration"))?;
     let owner = at.checked_sub(1).map(|owner| ancestors[owner])?;
     let exported = match ancestors[at].kind.as_str() {
-        "statement" => owner.kind == "sourceElement" && child(owner, "'export'").is_some(),
+        "statement" => owner.kind == "sourceElement" && owner.child("'export'").is_some(),
         _ => owner.kind == "exportStatement",
     };
-    let default = child(owner, "'default'").is_some();
+    let default = owner.child("'default'").is_some();
     exported.then(|| if default { DEFAULT.to_owned() } else { name.to_owned() })
 }
 
@@ -157,11 +157,11 @@ fn exported_as(ancestors: &[&SyntaxNode], name: &str) -> Option<String> {
 fn exported_names(root: &SyntaxNode) -> Vec<(String, String)> {
     let mut found = Vec::new();
     for visit in visits(root, &|kind| kind == "exportStatement") {
-        if let Some(block) = child(visit.node, "exportFromBlock").filter(|block| child(block, "importFrom").is_none()) {
-            let items = child(block, "exportModuleItems").into_iter().flat_map(|items| children_of(items, "exportAliasName"));
+        if let Some(block) = visit.node.child("exportFromBlock").filter(|block| block.child("importFrom").is_none()) {
+            let items = block.child("exportModuleItems").into_iter().flat_map(|items| items.children_of("exportAliasName"));
             found.extend(items.filter_map(alias));
         } else if let Some(external) = value_export(visit.node) {
-            found.extend(child(visit.node, EXPRESSION).map(|value| (words(value).concat(), external.to_owned())));
+            found.extend(visit.node.child(EXPRESSION).map(|value| (words(value).concat(), external.to_owned())));
         }
     }
     found
@@ -175,17 +175,17 @@ pub(super) fn alias(item: &SyntaxNode) -> Option<(String, String)> {
 
 /// The external name of the value a `export default` or `export =` statement exports.
 fn value_export(statement: &SyntaxNode) -> Option<&'static str> {
-    if child(statement, "'default'").is_some() {
+    if statement.child("'default'").is_some() {
         return Some(DEFAULT);
     }
-    child(statement, "'='").map(|_| EQUALS)
+    statement.child("'='").map(|_| EQUALS)
 }
 
 /// The unnamed functions that `export default` and `export =` export.
 fn exported_values(root: &SyntaxNode) -> impl Iterator<Item = Candidate<'_>> {
     visits(root, &|kind| kind == "exportStatement").into_iter().filter_map(|visit| {
         let external = value_export(visit.node)?;
-        let mut candidate = value_candidate(String::new(), child(visit.node, EXPRESSION)?)?;
+        let mut candidate = value_candidate(String::new(), visit.node.child(EXPRESSION)?)?;
         candidate.exports.push(external.to_owned());
         Some(candidate)
     })
@@ -201,7 +201,7 @@ fn external_names(name: &str, ancestors: &[&SyntaxNode], named: &[(String, Strin
 /// The external names of the class that holds a member with these ancestors.
 fn class_names(ancestors: &[&SyntaxNode], named: &[(String, String)]) -> Vec<String> {
     let Some(at) = ancestors.iter().rposition(|node| node.kind == "classDeclaration") else { return Vec::new() };
-    let name = child(ancestors[at], "identifier").map(words).unwrap_or_default().concat();
+    let name = ancestors[at].child("identifier").map(words).unwrap_or_default().concat();
     external_names(&name, &ancestors[..at], named)
 }
 
@@ -212,7 +212,7 @@ fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
     let mut found: Vec<Candidate<'_>> = exported_values(root).collect();
     for visit in visits(root, &|kind| matches!(kind, "functionDeclaration" | "variableDeclaration" | "classElement")) {
         if visit.node.kind == "classElement" {
-            let method = child(visit.node, "propertyMemberDeclaration").and_then(method_candidate);
+            let method = visit.node.child("propertyMemberDeclaration").and_then(method_candidate);
             found.extend(method.map(|method| Candidate { exports: class_names(&visit.ancestors, &named), ..method }));
             continue;
         }
@@ -284,7 +284,7 @@ fn calls_here(root: &SyntaxNode) -> BTreeMap<(String, bool), BTreeSet<usize>> {
             continue;
         }
         let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
-        let names = ["identifierName", "identifier"].into_iter().filter_map(|kind| child(callee, kind)).map(words);
+        let names = ["identifierName", "identifier"].into_iter().filter_map(|kind| callee.child(kind)).map(words);
         for name in names {
             if let [name] = name.as_slice() {
                 found.entry(((*name).to_owned(), dotted)).or_default().extend(&positions);
@@ -299,8 +299,8 @@ fn calls_here(root: &SyntaxNode) -> BTreeMap<(String, bool), BTreeSet<usize>> {
 fn bodiless_names(root: &SyntaxNode) -> Vec<String> {
     visits(root, &|kind| matches!(kind, "functionDeclaration" | "propertyMemberDeclaration"))
         .into_iter()
-        .filter(|visit| child(visit.node, "functionBody").is_none())
-        .filter_map(|visit| child(visit.node, "identifier").or_else(|| child(visit.node, "propertyName")).map(|name| words(name).concat()))
+        .filter(|visit| visit.node.child("functionBody").is_none())
+        .filter_map(|visit| visit.node.child("identifier").or_else(|| visit.node.child("propertyName")).map(|name| words(name).concat()))
         .collect()
 }
 

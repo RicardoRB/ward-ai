@@ -1,7 +1,7 @@
 //! The TypeScript declaration checks of Biome: implicit `any` variables and misleading
 //! instantiators.
 
-use super::tree::{child_of_kind, has_child, has_token};
+use super::tree::{has_child, has_token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -74,7 +74,7 @@ pub struct MisleadingInstantiatorCheck {
 
 /// The text of the first child of `kind`, empty when there is none.
 fn text_of(node: &SyntaxNode, kind: &str) -> String {
-    child_of_kind(node, kind).map(text).unwrap_or_default()
+    node.child(kind).map(text).unwrap_or_default()
 }
 
 /// The members of the declaration's body, in order.
@@ -87,15 +87,15 @@ fn members(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// Whether the signature's return type is the declaring name, optionally generic, or this.
 fn returns_instance(signature: &SyntaxNode, name: &str) -> bool {
-    child_of_kind(signature, "typeAnnotation")
-        .and_then(|annotation| child_of_kind(annotation, "type_"))
+    signature.child("typeAnnotation")
+        .and_then(|annotation| annotation.child("type_"))
         .map(text)
         .is_some_and(|text| text == "this" || text == name || text.starts_with(&format!("{name}<")))
 }
 
 fn interface_member(member: &SyntaxNode, name: &str) -> bool {
-    child_of_kind(member, "constructSignature").map_or_else(
-        || child_of_kind(member, METHOD).is_some_and(|method| text_of(method, NAME) == CONSTRUCTOR),
+    member.child("constructSignature").map_or_else(
+        || member.child(METHOD).is_some_and(|method| text_of(method, NAME) == CONSTRUCTOR),
         |construct| returns_instance(construct, name),
     )
 }
@@ -111,7 +111,7 @@ fn is_new_member(member: &SyntaxNode, name: &str) -> bool {
     member.kind == "propertyMemberDeclaration"
         && text_of(member, NAME) == "new"
         && !has_child(member, "functionBody")
-        && child_of_kind(member, CALL_SIGNATURE).is_some_and(|sig| returns_instance(sig, name))
+        && member.child(CALL_SIGNATURE).is_some_and(|sig| returns_instance(sig, name))
 }
 
 fn class_finding(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -127,10 +127,10 @@ fn class_finding(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn alias_finding(alias: &SyntaxNode) -> Option<&SyntaxNode> {
-    let type_ = child_of_kind(alias, "type_")?;
+    let type_ = alias.child("type_")?;
     let method = members(type_)
         .into_iter()
-        .find_map(|member| child_of_kind(member, METHOD))?;
+        .find_map(|member| member.child(METHOD))?;
     (text_of(method, NAME) == CONSTRUCTOR).then_some(method)
 }
 

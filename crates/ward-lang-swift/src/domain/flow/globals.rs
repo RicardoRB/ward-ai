@@ -6,7 +6,7 @@
 //! files and stays as it is, as does a function that no other file calls bare: so that a new
 //! function changes what the other files lower to only when one of them calls it.
 
-use super::syntax::{child, text};
+use super::syntax::text;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -73,7 +73,7 @@ impl FunctionNames {
     }
 
     fn function(&mut self, node: &SyntaxNode, in_type: bool) {
-        let Some(name) = child(node, NAME).map(text) else {
+        let Some(name) = node.child(NAME).map(text) else {
             return;
         };
         if in_type {
@@ -115,7 +115,7 @@ fn called(node: &SyntaxNode) -> Option<String> {
 
 /// Whether other files can call the function `node`.
 pub(super) fn is_visible(node: &SyntaxNode) -> bool {
-    child(node, "function_head").is_none_or(|head| !text(head).contains("private"))
+    node.child("function_head").is_none_or(|head| !text(head).contains("private"))
 }
 
 /// The names that patterns, parameters and functions bind at or below `node`.

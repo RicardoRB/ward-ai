@@ -1,7 +1,7 @@
 //! A method that ignores `self` and still has to take it: it stands in for another method of the same signature, or
 //! it is the step of a builder that has nothing else to keep.
 use super::{Place, at_places, attributes, function_name, place, takes_self};
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -36,7 +36,7 @@ fn collect<'a>(node: &'a SyntaxNode, above: &mut Vec<&'a SyntaxNode>, found: &mu
     {
         let module = above.iter().rev().find(|one| one.kind == "module").map_or((0, 0), |one| place(one));
         let block = above.iter().rev().find(|one| matches!(one.kind.as_str(), "inherentImpl" | "traitImpl" | "trait_"));
-        let of = block.and_then(|one| child(one, "type_").or_else(|| child(one, "identifier")));
+        let of = block.and_then(|one| one.child("type_").or_else(|| one.child("identifier")));
         found.entry((module, name)).or_default().push(Method {
             place: place(node),
             of: of.map(text).unwrap_or_default(),
@@ -64,7 +64,7 @@ fn stands_in(function: &SyntaxNode, module: Place, methods: &Methods) -> bool {
 }
 
 fn body_of(function: &SyntaxNode) -> Option<String> {
-    let body = child(function, "blockExpression")?;
+    let body = function.child("blockExpression")?;
     let inside = body.children.iter().filter(|one| !matches!(text(one).as_str(), "{" | "}") && !is_comment(one));
     Some(inside.map(text).collect())
 }
@@ -85,15 +85,15 @@ fn is_comment(node: &SyntaxNode) -> bool {
 fn parameters(function: &SyntaxNode) -> Vec<String> {
     fn collect(node: &SyntaxNode, found: &mut Vec<String>) {
         if node.kind == "functionParamPattern" {
-            found.extend(child(node, "pattern").map(text));
+            found.extend(node.child("pattern").map(text));
         }
         node.children.iter().for_each(|below| collect(below, found));
     }
     let mut found = Vec::new();
-    child(function, "functionParameters").into_iter().for_each(|all| collect(all, &mut found));
+    function.child("functionParameters").into_iter().for_each(|all| collect(all, &mut found));
     found
 }
 
 fn returns_self(function: &SyntaxNode) -> bool {
-    child(function, "functionReturnType").is_some_and(|ty| text(ty).ends_with("Self"))
+    function.child("functionReturnType").is_some_and(|ty| text(ty).ends_with("Self"))
 }

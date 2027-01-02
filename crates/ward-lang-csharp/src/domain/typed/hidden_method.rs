@@ -4,7 +4,7 @@
 //! method. The inherited method must come from a base class, not an interface the class implements, and both signatures must be known.
 
 use super::tree::type_declarations;
-use crate::domain::syntax::{child, children, name_text};
+use crate::domain::syntax::name_text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, TypeKind, TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -21,8 +21,8 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
         let Some(members) = types.members_of(&decl.node.span) else { continue };
         let methods = decl.members.iter().filter(|m| m.body.kind == "method_declaration" && !m.attributed && !["override", "new", "static"].iter().any(|w| m.mods.contains(*w)));
         for method in methods {
-            let (Some(name), Some(list)) = (child(method.body, "member_name"), child(method.body, "parameter_list")) else { continue };
-            let names: Vec<String> = children(list, "parameter").map(name_text).collect();
+            let (Some(name), Some(list)) = (method.body.child("member_name"), method.body.child("parameter_list")) else { continue };
+            let names: Vec<String> = list.children_of("parameter").map(name_text).collect();
             let own = members.methods.iter().find(|m| m.name == name_text(name) && m.parameter_names == names);
             let from_base_class = |base: &CallTarget| {
                 let owner = base.declaring_type.as_ref().map(|t| t.name.as_str());

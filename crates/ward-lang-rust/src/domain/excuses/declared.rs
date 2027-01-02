@@ -2,7 +2,7 @@
 //! a constant, or of an expression that says what it makes. A name stated twice with different types, or bound once
 //! without one, is unknown.
 use super::{Place, place};
-use crate::domain::trees::{all, child, children, find, name, text};
+use crate::domain::trees::{all, name, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -51,7 +51,7 @@ impl Typer {
 /// The type that the `impl` around the node is for.
 fn implemented(above: &[&SyntaxNode]) -> Option<String> {
     let block = above.iter().rev().find(|one| matches!(one.kind.as_str(), "traitImpl" | "inherentImpl"))?;
-    child(block, "type_").map(type_text)
+    block.child("type_").map(type_text)
 }
 
 fn state(names: &mut Names, key: String, ty: Option<String>) {
@@ -74,29 +74,29 @@ impl Declared {
             "constantItem" | "staticItem" => Some(&mut self.constants),
             _ => None,
         };
-        if let (Some(names), Some(id), Some(ty)) = (target, child(node, "identifier"), child(node, "type_")) {
+        if let (Some(names), Some(id), Some(ty)) = (target, node.child("identifier"), node.child("type_")) {
             state(names, name(id), Some(type_text(ty)));
         }
         match node.kind.as_str() {
             "structStruct" => self.structure(node, all(node, "structField").into_iter().filter_map(|field| {
-                Some((name(child(field, "identifier")?), child(field, "type_").map(type_text)))
+                Some((name(field.child("identifier")?), field.child("type_").map(type_text)))
             })),
             "tupleStruct" => {
                 for (index, field) in all(node, "tupleField").into_iter().enumerate() {
-                    state(&mut self.fields, index.to_string(), child(field, "type_").map(type_text));
+                    state(&mut self.fields, index.to_string(), field.child("type_").map(type_text));
                 }
                 self.structure(node, all(node, "tupleField").into_iter().enumerate().map(|(index, field)| {
-                    (index.to_string(), child(field, "type_").map(type_text))
+                    (index.to_string(), field.child("type_").map(type_text))
                 }));
             }
             "typeAlias" => {
-                if let (Some(id), Some(ty)) = (child(node, "identifier"), child(node, "type_")) {
+                if let (Some(id), Some(ty)) = (node.child("identifier"), node.child("type_")) {
                     state(&mut self.aliases, name(id), Some(type_text(ty)));
                 }
             }
             "function_" => {
-                if let Some(id) = child(node, "identifier") {
-                    let ty = child(node, "functionReturnType").and_then(|one| child(one, "type_")).map(type_text);
+                if let Some(id) = node.child("identifier") {
+                    let ty = node.child("functionReturnType").and_then(|one| one.child("type_")).map(type_text);
                     state(&mut self.returns, name(id), ty);
                 }
             }
@@ -106,7 +106,7 @@ impl Declared {
     }
 
     fn structure(&mut self, node: &SyntaxNode, fields: impl Iterator<Item = (String, Option<String>)>) {
-        let Some(id) = child(node, "identifier") else { return };
+        let Some(id) = node.child("identifier") else { return };
         let names = self.structs.entry(name(id)).or_default();
         for (field, ty) in fields {
             state(names, field, ty);
@@ -132,9 +132,9 @@ impl Declared {
         let handled = match node.kind.as_str() {
             "letStatement" => self.let_statement(node, names),
             "functionParamPattern" | "closureParam" => {
-                let ty = child(node, "type_");
+                let ty = node.child("type_");
                 let known = ty.map(type_text).or_else(|| offered.remove(&place(node)));
-                bind_pattern(child(node, "pattern").or_else(|| child(node, "patternNoTopAlt")), ty, known, names)
+                bind_pattern(node.child("pattern").or_else(|| node.child("patternNoTopAlt")), ty, known, names)
             }
             "iteratorLoopExpression" => for_loop(self, node, names),
             "identifierPattern" => bind_pattern(Some(node), None, None, names),
@@ -155,10 +155,10 @@ impl Declared {
     }
 
     fn let_statement<'a>(&self, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
-        let pattern = child(node, "patternNoTopAlt");
-        let written = child(node, "type_");
+        let pattern = node.child("patternNoTopAlt");
+        let written = node.child("type_");
         let ty = written.map(type_text).or_else(|| {
-            let value = child(node, "expression")?;
+            let value = node.child("expression")?;
             self.type_of(value, names)
         });
         bind_pattern(pattern, written, ty, names)
@@ -211,7 +211,7 @@ impl Declared {
     }
 
     fn returned_by(&self, receiver: &SyntaxNode, segment: &SyntaxNode, locals: &Names) -> Option<String> {
-        let method = find(segment, "identifier").map(name)?;
+        let method = segment.find_kind("identifier").map(name)?;
         let ty = match method.as_str() {
             "len" | "capacity" | "count" => "usize",
             "to_string" => "String",
@@ -248,8 +248,8 @@ impl Declared {
 
 /// A loop binds the items of what it runs over: a value of the bounds of a range, or an element of a collection.
 fn for_loop<'a>(declared: &Declared, node: &'a SyntaxNode, names: &mut Names) -> Option<&'a SyntaxNode> {
-    let pattern = child(node, "pattern")?;
-    let source = child(node, "expression")?;
+    let pattern = node.child("pattern")?;
+    let source = node.child("expression")?;
     bind_pattern(Some(pattern), None, item_of(declared, source, names), names)
 }
 
@@ -266,8 +266,8 @@ const PER_ITEM: [&str; 16] = [
 fn offer_items(declared: &Declared, node: &SyntaxNode, names: &Names, offered: &mut Offered) {
     let [receiver, dot, segment, _, arguments, ..] = node.children.as_slice() else { return };
     let adapter = text(dot) == "."
-        && find(segment, "identifier").is_some_and(|one| PER_ITEM.contains(&name(one).as_str()));
-    let Some(parameter) = argument_closure(arguments).and_then(|one| child(child(one, "closureParameters")?, "closureParam")) else {
+        && segment.find_kind("identifier").is_some_and(|one| PER_ITEM.contains(&name(one).as_str()));
+    let Some(parameter) = argument_closure(arguments).and_then(|one| one.child("closureParameters")?.child("closureParam")) else {
         return;
     };
     if adapter && let Some(item) = item_of(declared, receiver, names) {
@@ -277,7 +277,7 @@ fn offer_items(declared: &Declared, node: &SyntaxNode, names: &Names, offered: &
 
 /// The closure that is itself an argument of the call, not one inside another call or closure of an argument.
 fn argument_closure(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
-    children(arguments, "expression").find_map(|argument| match argument.children.as_slice() {
+    arguments.children_of("expression").find_map(|argument| match argument.children.as_slice() {
         [only] if only.kind == "closureExpression" => Some(only),
         _ => None,
     })
@@ -291,7 +291,7 @@ fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<S
         return item_of(declared, inner, locals);
     }
     if source.children.iter().any(|one| matches!(text(one).as_str(), ".." | "..=")) {
-        let bound = children(source, "expression").find_map(|bound| {
+        let bound = source.children_of("expression").find_map(|bound| {
             declared.type_of(bound, locals).filter(|ty| ty != INTEGER)
         });
         return Some(bound.unwrap_or_else(|| INTEGER.to_owned()));
@@ -300,7 +300,7 @@ fn item_of(declared: &Declared, source: &SyntaxNode, locals: &Names) -> Option<S
         && text(dot) == "."
         && segment.kind == "pathExprSegment"
     {
-        return match find(segment, "identifier").map(name)?.as_str() {
+        return match segment.find_kind("identifier").map(name)?.as_str() {
             "iter" | "iter_mut" | "into_iter" => element(&declared.type_of(receiver, locals)?),
             "copied" | "cloned" | "rev" | "skip" | "take" | "peekable" | "step_by" | "filter" | "skip_while"
             | "take_while" | "inspect" => item_of(declared, receiver, locals),
@@ -412,7 +412,7 @@ fn number(written: &str) -> &str {
 /// The names that the field patterns below `node` without a `:` bind, such as `x` of `P { x }`, of no known type.
 fn shorthand(node: &SyntaxNode, names: &mut Names) {
     if node.kind == "structPatternField" && !node.children.iter().any(|one| text(one) == ":") {
-        if let Some(bound) = find(node, "identifier") {
+        if let Some(bound) = node.find_kind("identifier") {
             state(names, name(bound), None);
         }
         return;
@@ -430,9 +430,9 @@ fn bind_pattern<'a>(
 ) -> Option<&'a SyntaxNode> {
     let pattern = pattern?;
     shorthand(pattern, names);
-    if let Some(tuple) = find(pattern, "tuplePattern") {
-        let parts = child(tuple, "tuplePatternItems").map(|items| children(items, "pattern").collect::<Vec<_>>());
-        let types = written.and_then(|ty| find(ty, "tupleType")).map(|ty| children(ty, "type_").collect::<Vec<_>>());
+    if let Some(tuple) = pattern.find_kind("tuplePattern") {
+        let parts = tuple.child("tuplePatternItems").map(|items| items.children_of("pattern").collect::<Vec<_>>());
+        let types = written.and_then(|ty| ty.find_kind("tupleType")).map(|ty| ty.children_of("type_").collect::<Vec<_>>());
         let counted = ty.as_deref().and_then(|one| one.strip_prefix("(usize,")?.strip_suffix(')'));
         let counted = counted.map(|item| [Some("usize"), (item != "_").then_some(item)]);
         for (index, part) in parts.unwrap_or_default().into_iter().enumerate() {
@@ -441,8 +441,8 @@ fn bind_pattern<'a>(
             });
             bind_pattern(Some(part), None, ty, names);
         }
-    } else if let Some(bound) = find(pattern, "identifier") {
-        let whole = find(pattern, "identifierPattern").is_some();
+    } else if let Some(bound) = pattern.find_kind("identifier") {
+        let whole = pattern.find_kind("identifierPattern").is_some();
         state(names, name(bound), ty.filter(|_| whole));
     }
     Some(pattern)

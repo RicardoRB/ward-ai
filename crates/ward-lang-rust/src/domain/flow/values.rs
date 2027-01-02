@@ -5,7 +5,7 @@
 use super::body::{diverging_macro, label_of, offsets};
 use super::outcomes::pattern_half;
 use super::results::{Variables, unwrapped};
-use crate::domain::trees::{child, find, is_token, text};
+use crate::domain::trees::{is_token, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{ERROR_VALUE, FlowSite, FlowSiteKind, Span, SyntaxNode};
 
@@ -65,7 +65,7 @@ fn arm_binding(
     pattern: &SyntaxNode,
     variables: &Variables,
 ) -> Option<SyntaxNode> {
-    find(pattern, "identifierPattern")?;
+    pattern.find_kind("identifierPattern")?;
     if variables.vouched(subject, keyword) {
         return None;
     }
@@ -100,8 +100,8 @@ fn arm_binding(
 
 /// The elements of a tuple subject with those of the tuple pattern that matches it.
 fn tuple_parts<'a>(subject: &'a SyntaxNode, pattern: &'a SyntaxNode) -> Option<Vec<(&'a SyntaxNode, &'a SyntaxNode)>> {
-    let values: Vec<&SyntaxNode> = child(subject, "tupleElements")?.children.iter().filter(|c| c.kind == "expression").collect();
-    let patterns: Vec<&SyntaxNode> = child(find(pattern, "tuplePattern")?, "tuplePatternItems")?
+    let values: Vec<&SyntaxNode> = subject.child("tupleElements")?.children.iter().filter(|c| c.kind == "expression").collect();
+    let patterns: Vec<&SyntaxNode> = pattern.find_kind("tuplePattern")?.child("tuplePatternItems")?
         .children
         .iter()
         .filter(|c| c.kind == "pattern")
@@ -118,15 +118,7 @@ fn taken(half: &'static str, source: &SyntaxNode) -> SyntaxNode {
 
 /// A call site that marks `span` for the engine.
 pub(super) fn marker(name: &str, span: Span) -> FlowSite {
-    FlowSite {
-        kind: FlowSiteKind::Call,
-        name: name.into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
-        arguments: Default::default(),
-        span,
-    }
+    FlowSite::new(FlowSiteKind::Call, name, span)
 }
 
 fn binding(span: Span, value: &SyntaxNode, pattern: &SyntaxNode) -> SyntaxNode {
@@ -160,12 +152,12 @@ fn values_of<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     };
     match last.kind.as_str() {
         "blockExpression" => block_values(last, found),
-        "unsafeBlockExpression" => child(last, "blockExpression").into_iter().for_each(|b| block_values(b, found)),
+        "unsafeBlockExpression" => last.child("blockExpression").into_iter().for_each(|b| block_values(b, found)),
         "ifExpression" => if_values(last, found),
         "matchExpression" => arm_values(last, found),
         "expressionWithBlock" => values_of(last, found),
         "loopExpression" => {
-            let label = child(last, "loopLabel").or_else(|| child(with_block, "loopLabel")).map(label_of);
+            let label = last.child("loopLabel").or_else(|| with_block.child("loopLabel")).map(label_of);
             break_values(last, label.as_deref(), false, found);
         }
         _ => found.push(node),
@@ -179,9 +171,9 @@ fn break_values<'a>(node: &'a SyntaxNode, label: Option<&str>, nested: bool, fou
             continue;
         }
         if part.children.first().is_some_and(|first| is_token(first, "'break'")) {
-            let target = child(part, "LIFETIME_OR_LABEL").map(text);
+            let target = part.child("LIFETIME_OR_LABEL").map(text);
             if target.as_deref().map_or(!nested, |target| label == Some(target)) {
-                child(part, "expression").into_iter().for_each(|value| values_of(value, found));
+                part.child("expression").into_iter().for_each(|value| values_of(value, found));
             }
         }
         break_values(part, label, nested || part.kind == "loopExpression", found);
@@ -196,7 +188,7 @@ fn jumps(node: &SyntaxNode) -> bool {
 }
 
 fn block_values<'a>(block: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
-    let Some(last) = child(block, "statements").and_then(|s| s.children.last()) else {
+    let Some(last) = block.child("statements").and_then(|s| s.children.last()) else {
         return;
     };
     match last.kind.as_str() {
@@ -221,7 +213,7 @@ fn if_values<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
 }
 
 fn arm_values<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
-    let Some(arms) = child(node, "matchArms") else {
+    let Some(arms) = node.child("matchArms") else {
         return;
     };
     let parts = &arms.children;

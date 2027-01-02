@@ -3,7 +3,7 @@
 
 use super::literal;
 use super::model::Const;
-use crate::domain::syntax::{child, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::ConstantValue;
 
@@ -11,7 +11,7 @@ use ward_analysis_api::domain::types::ConstantValue;
 pub(super) fn of(node: &SyntaxNode) -> Option<Const> {
     match (node.kind.as_str(), node.children.as_slice()) {
         ("literal", _) => literal::of(node)?.value.map(from_value),
-        ("simple_name", _) => (child(node, "type_argument_list").is_none()).then(|| Const::Name(name_text(node))),
+        ("simple_name", _) => (node.child("type_argument_list").is_none()).then(|| Const::Name(name_text(node))),
         ("parenthesized_expression", [_, inner, _]) => of(inner),
         ("unary_expression", [op, operand]) if text(op) == "-" => Some(Const::Neg(Box::new(of(operand)?))),
         ("primary_expression", [only]) => of(only),

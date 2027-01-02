@@ -25,13 +25,6 @@ fn plain_name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     (current.kind == IDENTIFIER).then_some(current)
 }
 
-fn find_kind<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|c| find_kind(c, kind))
-}
-
 impl Walk {
     pub(super) fn expression(&mut self, node: &SyntaxNode) {
         let parts = &node.children;
@@ -67,7 +60,7 @@ impl Walk {
     }
 
     fn pattern_binding(&mut self, ty: &SyntaxNode) {
-        let Some(pattern) = find_kind(ty, "classType") else {
+        let Some(pattern) = ty.find_kind("classType") else {
             return;
         };
         let names: Vec<&SyntaxNode> = pattern

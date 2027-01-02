@@ -98,10 +98,6 @@ fn span_of(node: &SyntaxNode) -> (usize, usize) {
     (node.span.start_offset(), node.span.end_offset())
 }
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 fn type_only_modules(node: &SyntaxNode, spans: &mut Spans) {
     if matches!(node.kind.as_str(), "importStatement" | "exportStatement") && only_types(node) {
         spans.push(span_of(node));
@@ -112,25 +108,25 @@ fn type_only_modules(node: &SyntaxNode, spans: &mut Spans) {
 
 /// Whether a statement is marked `type`, or each name it lists is.
 fn only_types(statement: &SyntaxNode) -> bool {
-    if child(statement, "typeOnlyModifier").is_some() {
+    if statement.child("typeOnlyModifier").is_some() {
         return true;
     }
-    let Some(block) = child(statement, "importFromBlock").or_else(|| child(statement, "exportFromBlock"))
+    let Some(block) = statement.child("importFromBlock").or_else(|| statement.child("exportFromBlock"))
     else {
         return false;
     };
-    if child(block, "typeOnlyModifier").is_some() {
+    if block.child("typeOnlyModifier").is_some() {
         return true;
     }
     // a default or namespace import beside the names loads the module
-    if child(block, "importDefault").is_some() || child(block, "importNamespace").is_some() {
+    if block.child("importDefault").is_some() || block.child("importNamespace").is_some() {
         return false;
     }
-    child(block, "importModuleItems")
-        .or_else(|| child(block, "exportModuleItems"))
+    block.child("importModuleItems")
+        .or_else(|| block.child("exportModuleItems"))
         .is_some_and(|items| {
             let mut names = items.children.iter().filter(|item| item.kind.ends_with("AliasName")).peekable();
-            names.peek().is_some() && names.all(|name| child(name, "typeOnlyModifier").is_some())
+            names.peek().is_some() && names.all(|name| name.child("typeOnlyModifier").is_some())
         })
 }
 
@@ -138,7 +134,7 @@ fn only_types(statement: &SyntaxNode) -> bool {
 /// whether the function around `node` is one.
 fn typed_returns(node: &SyntaxNode, typed: bool, aliases: &Aliases<'_>, spans: &mut Spans) {
     let function = node.kind != "arrowFunctionBody"
-        && (child(node, "functionBody").is_some() || child(node, "arrowFunctionBody").is_some());
+        && (node.child("functionBody").is_some() || node.child("arrowFunctionBody").is_some());
     let typed = if function { needs_value(node, aliases) } else { typed };
     if typed && node.kind == "returnStatement" {
         spans.push(span_of(node));
@@ -157,8 +153,8 @@ impl<'t> Aliases<'t> {
             let Some(name) = visit.node.children.iter().find(|part| part.kind == "identifier") else {
                 continue;
             };
-            let plain = visit.node.kind == "typeAliasDeclaration" && child(visit.node, "typeParameters").is_none();
-            declared.entry(text(name)).or_default().push(child(visit.node, "type_").filter(|_| plain));
+            let plain = visit.node.kind == "typeAliasDeclaration" && visit.node.child("typeParameters").is_none();
+            declared.entry(text(name)).or_default().push(visit.node.child("type_").filter(|_| plain));
         }
         Self(declared.into_iter().filter_map(|(name, found)| match found.as_slice() {
             [Some(ty)] => Some((name, *ty)),
@@ -182,19 +178,19 @@ impl<'t> Aliases<'t> {
 
 fn needs_value(function: &SyntaxNode, aliases: &Aliases<'_>) -> bool {
     // an arrow or a method holds its return type in its parameters or its signature
-    child(function, "typeAnnotation")
+    function.child("typeAnnotation")
         .or_else(|| {
             ["callSignature", "arrowFunctionParameters"]
                 .iter()
-                .filter_map(|holder| child(function, holder))
-                .find_map(|holder| child(holder, "typeAnnotation"))
+                .filter_map(|holder| function.child(holder))
+                .find_map(|holder| holder.child("typeAnnotation"))
         })
         .is_some_and(|annotation| {
             // a type predicate that asserts is left by a bare return
             if text(annotation).trim_start_matches([':', ' ']).starts_with("asserts") {
                 return false;
             }
-            child(annotation, "type_").is_none_or(|ty| {
+            annotation.child("type_").is_none_or(|ty| {
                 let valueless = |member: &SyntaxNode| matches!(text(member).as_str(), "undefined" | "never" | "any" | "unknown");
                 let mut members = Vec::new();
                 aliases.members(ty, &mut BTreeSet::new(), &mut members);
@@ -214,7 +210,7 @@ fn window_members(node: &SyntaxNode, spans: &mut Spans) {
 
 fn loop_heads(node: &SyntaxNode, spans: &mut Spans) {
     if node.kind == "iterationStatement"
-        && let Some(list) = child(node, "variableDeclarationList")
+        && let Some(list) = node.child("variableDeclarationList")
     {
         spans.push(span_of(list));
     }
@@ -227,19 +223,19 @@ fn exported_interfaces(root: &SyntaxNode, spans: &mut Spans) {
     declared_exported(root, spans);
     let mut names = BTreeSet::new();
     exported_names(root, &mut names);
-    let elements = child(root, "sourceElements").into_iter().flat_map(|elements| &elements.children);
-    let top = elements.filter_map(|element| child(element, "statement").and_then(|statement| child(statement, "interfaceDeclaration")));
+    let elements = root.child("sourceElements").into_iter().flat_map(|elements| &elements.children);
+    let top = elements.filter_map(|element| element.child("statement").and_then(|statement| statement.child("interfaceDeclaration")));
     spans.extend(
-        top.filter(|interface| child(interface, "identifier").is_some_and(|name| names.contains(&written(name))))
+        top.filter(|interface| interface.child("identifier").is_some_and(|name| names.contains(&written(name))))
             .map(span_of),
     );
 }
 
 fn declared_exported(node: &SyntaxNode, spans: &mut Spans) {
-    if child(node, "'export'").is_some() {
-        let statement = child(node, "statement").unwrap_or(node);
-        let holder = child(statement, "exportStatement").unwrap_or(statement);
-        spans.extend(child(holder, "interfaceDeclaration").map(span_of));
+    if node.child("'export'").is_some() {
+        let statement = node.child("statement").unwrap_or(node);
+        let holder = statement.child("exportStatement").unwrap_or(statement);
+        spans.extend(holder.child("interfaceDeclaration").map(span_of));
     }
     node.children.iter().for_each(|child| declared_exported(child, spans));
 }
@@ -252,11 +248,11 @@ fn written(node: &SyntaxNode) -> String {
 fn exported_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     if node.kind == "exportStatement" {
         let words: Vec<&str> = leaves(node).into_iter().map(leaf_text).collect();
-        if let Some(block) = child(node, "exportFromBlock") {
+        if let Some(block) = node.child("exportFromBlock") {
             // `export { X } from './other'` names what the other module declares
             if !leaves(block).into_iter().any(|leaf| leaf_text(leaf) == "from") {
-                let items = child(block, "exportModuleItems").into_iter().flat_map(|items| &items.children);
-                names.extend(items.filter_map(|item| child(item, "moduleExportName").map(written)));
+                let items = block.child("exportModuleItems").into_iter().flat_map(|items| &items.children);
+                names.extend(items.filter_map(|item| item.child("moduleExportName").map(written)));
             }
         } else if let [_, keyword, name, ..] = words.as_slice()
             && matches!(*keyword, "default" | "=")

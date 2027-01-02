@@ -30,17 +30,7 @@ pub struct Call {
 /// The span from the first token of `range` to the last.
 #[must_use]
 pub fn span(tokens: &[&SyntaxNode], range: Range) -> Span {
-    let start = tokens[range.from].span;
-    let end = tokens[range.to - 1].span;
-    Span::new(
-        start.start_line(),
-        start.start_column(),
-        end.end_line(),
-        end.end_column(),
-        start.start_offset(),
-        end.end_offset(),
-    )
-    .unwrap_or(start)
+    tokens[range.from].span.through(tokens[range.to - 1].span)
 }
 
 fn depth_step(token: &str) -> i32 {
@@ -146,20 +136,6 @@ fn callee_end(tokens: &[String], whole: Range) -> Option<usize> {
 pub fn mentions(tokens: &[String], range: Range, names: &HashSet<String>) -> bool {
     (range.from..range.to)
         .any(|index| names.contains(&tokens[index]) && (index == 0 || tokens[index - 1] != "."))
-}
-
-/// The span from the start of `start` to the end of `end`.
-#[must_use]
-pub fn join(start: Span, end: Span) -> Span {
-    Span::new(
-        start.start_line(),
-        start.start_column(),
-        end.end_line(),
-        end.end_column(),
-        start.start_offset(),
-        end.end_offset(),
-    )
-    .unwrap_or(start)
 }
 
 /// The empty span at the start of `span`.

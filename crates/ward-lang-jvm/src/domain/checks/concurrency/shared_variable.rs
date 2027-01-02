@@ -1,9 +1,8 @@
 //! Unlocked writes of shared fields, and fields shared with a thread the class starts.
 use crate::domain::checks::concurrency::field_scan::{
     Access, Field, FieldAccessScan, Kind, Lock, declared_names, imports_of, multi_threaded,
-    not_thread_safe, regex,
-};
-use crate::domain::checks::jnodes::{imported, kid, kids, members_of, modifiers, resolves};
+    not_thread_safe, regex};
+use crate::domain::checks::jnodes::{imported, kids, members_of, modifiers, resolves};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -134,19 +133,16 @@ fn methods_of<'a>(class: &'a SyntaxNode) -> BTreeMap<String, Region<'a>> {
 }
 
 fn is_thread(visit: &ward_analysis_engine::domain::check::Visit<'_>) -> bool {
-    let created = kid(visit.node, "createdName").map(text).unwrap_or_default();
+    let created = visit.node.child("createdName").map(text).unwrap_or_default();
     let hook = visit.ancestors.iter().any(|n| {
         n.kind == "methodCall"
-            && kid(n, "identifier").is_some_and(|id| text(id) == "addShutdownHook")
+            && n.child("identifier").is_some_and(|id| text(id) == "addShutdownHook")
     });
     (created == "Thread" || created == "java.lang.Thread") && !hook
 }
 
 fn first_argument(creator: &SyntaxNode) -> Option<&SyntaxNode> {
-    let list = kid(
-        kid(kid(creator, "classCreatorRest")?, "arguments")?,
-        "expressionList",
-    )?;
+    let list = creator.child("classCreatorRest")?.child("arguments")?.child("expressionList")?;
     kids(list, "expression").into_iter().next()
 }
 

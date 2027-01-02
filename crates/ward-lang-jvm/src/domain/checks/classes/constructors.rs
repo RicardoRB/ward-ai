@@ -1,5 +1,5 @@
 //! Constructors that a class does not need or should hide.
-use crate::domain::checks::jnodes::{annotation_simple_name, holder_modifiers, kid, members_of, name};
+use crate::domain::checks::jnodes::{annotation_simple_name, holder_modifiers, members_of, name};
 use crate::domain::checks::jsyntax::{annotations_of, type_modifiers, types};
 use crate::domain::checks::library_names::from_packages;
 use crate::domain::checks::members;
@@ -122,7 +122,7 @@ pub fn hide_utility_class_constructor(ignored: BTreeSet<String>) -> FindBoxed {
                     .filter(|w| w.starts_with('@'))
                     .any(|w| ignored.contains(annotation_simple_name(w)) && names_it(root, w));
                 !annotated
-                    && kid(v.node, "'extends'").is_none()
+                    && v.node.child("'extends'").is_none()
                     && !words.iter().any(|w| w == "private")
                     && is_utility(v.node)
             })

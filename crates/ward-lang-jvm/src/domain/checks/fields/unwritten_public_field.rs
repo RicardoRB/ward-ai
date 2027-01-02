@@ -5,7 +5,7 @@
 //! field is found through its scope; elsewhere only the qualified form `object.field.member` is
 //! read, so an inherited field used by simple name in a subclass is never reported.
 use crate::domain::checks::field_accesses::{FieldAccesses, Use};
-use crate::domain::checks::jnodes::{field_names, kid};
+use crate::domain::checks::jnodes::field_names;
 use crate::domain::checks::members::{self, FIELD};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -150,7 +150,7 @@ fn is_visible(member: &SyntaxNode) -> bool {
 }
 
 fn is_reference(field: &SyntaxNode) -> bool {
-    kid(field, "typeType").is_some_and(|ty| !PRIMITIVES.contains(&text(ty).as_str()))
+    field.child("typeType").is_some_and(|ty| !PRIMITIVES.contains(&text(ty).as_str()))
 }
 
 fn is_annotated(member: &SyntaxNode) -> bool {

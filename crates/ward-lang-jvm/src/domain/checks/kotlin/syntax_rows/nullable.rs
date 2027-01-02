@@ -1,7 +1,7 @@
 //! Tells from the syntax of a file whether an operand may be `null`: a safe call, an index, an
 //! `as?` cast, or a name whose every declaration in the file is written or initialized nullable.
 
-use super::{child, operand};
+use super::operand;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -51,9 +51,9 @@ impl<'a> Nullables<'a> {
 
     fn declare(&mut self, node: &'a SyntaxNode, parent: Option<&'a SyntaxNode>, owner: Span) {
         let function = node.kind == "functionDeclaration";
-        let name = if function { child(node, "identifier") } else { child(node, "simpleIdentifier") };
+        let name = if function { node.child("identifier") } else { node.child("simpleIdentifier") };
         let Some(name) = name else { return };
-        let initializer = parent.filter(|p| p.kind == "propertyDeclaration").and_then(|p| child(p, "expression"));
+        let initializer = parent.filter(|p| p.kind == "propertyDeclaration").and_then(|p| p.child("expression"));
         let declared = written(node)
             .or_else(|| initializer.map(Declared::Initialized))
             .unwrap_or(Declared::Silent);
@@ -96,7 +96,7 @@ impl<'a> Nullables<'a> {
         match node.kind.as_str() {
             "simpleIdentifier" => self.all(&self.values, &text(node), Some(node.span), steps),
             "literalConstant" => text(node) == "null",
-            "parenthesizedExpression" => child(node, "expression").is_some_and(|inner| self.value(inner, false, steps)),
+            "parenthesizedExpression" => node.child("expression").is_some_and(|inner| self.value(inner, false, steps)),
             "typeRHS" => node.children.iter().any(|c| text(c) == "as?"),
             "elvisExpression" => node.children.last().is_some_and(|last| self.value(last, false, steps)),
             POSTFIX => self.chain(&node.children, member, steps),
@@ -108,15 +108,15 @@ impl<'a> Nullables<'a> {
     /// doubt, a `?.` step or an index starts it, and otherwise the last name or call says.
     fn chain(&self, parts: &[SyntaxNode], member: bool, steps: usize) -> bool {
         let Some((last, before)) = parts.split_last() else { return false };
-        if let Some(rest) = child(last, POSTFIX) {
-            let safe = child(last, "memberAccessOperator").is_some_and(|dot| text(dot).starts_with('?'));
+        if let Some(rest) = last.child(POSTFIX) {
+            let safe = last.child("memberAccessOperator").is_some_and(|dot| text(dot).starts_with('?'));
             return (safe && !text(rest).ends_with("!!")) || self.value(rest, true, steps);
         }
         let last_text = text(last);
         if last_text.starts_with('[') {
             return true;
         }
-        let call = child(last, "callSuffix").is_some();
+        let call = last.child("callSuffix").is_some();
         call && before.last().is_some_and(|callee| self.call(callee, member, steps))
     }
 

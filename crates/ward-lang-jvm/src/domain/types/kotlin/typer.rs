@@ -7,7 +7,7 @@ use super::names;
 use super::signatures::spells;
 use super::nullness::{self, State};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::syntax::{child, children, text};
+use crate::domain::types::syntax::{children, text};
 use crate::domain::types::typer::{DeclInfo, Typed, Typer};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -67,7 +67,7 @@ impl KotlinTyper {
             let info = DeclInfo { class: self.typer.classes.find(&declared.class.name), ..DeclInfo::default() };
             self.typer.declare(declared.node, &info);
             self.typer.scope = declared.scope.clone();
-            let parameters = child(declared.node, "primaryConstructor").and_then(|ctor| child(ctor, "classParameters"));
+            let parameters = declared.node.child("primaryConstructor").and_then(|ctor| ctor.child("classParameters"));
             parameters.into_iter().flat_map(|list| children(list, "classParameter")).for_each(|parameter| self.declare(parameter));
             declared.members.iter().filter(|member| member.kind == "propertyDeclaration").for_each(|property| self.declare_written(property));
             self.walk(declared.node);
@@ -96,9 +96,9 @@ impl KotlinTyper {
     }
 
     fn declare(&mut self, holder: &SyntaxNode) {
-        let written = child(holder, TYPE);
+        let written = holder.child(TYPE);
         let resolved = written.and_then(|ty| self.written(ty));
-        if let Some(name) = child(holder, SIMPLE) {
+        if let Some(name) = holder.child(SIMPLE) {
             self.nullness.remember(name, nullness::written(written, resolved.as_ref()));
             self.variable(name, resolved);
         }
@@ -106,10 +106,10 @@ impl KotlinTyper {
 
     /// Types a class property with a written type; the property walk types the rest.
     fn declare_written(&mut self, property: &SyntaxNode) {
-        let Some(variable) = child(property, VARIABLE) else { return };
-        let written = child(variable, TYPE);
+        let Some(variable) = property.child(VARIABLE) else { return };
+        let written = variable.child(TYPE);
         let Some(ty) = written.and_then(|node| self.written(node)) else { return };
-        if let Some(name) = child(variable, SIMPLE) {
+        if let Some(name) = variable.child(SIMPLE) {
             self.nullness.remember(name, nullness::property(property, written, Some(&ty), false));
             self.variable(name, Some(ty));
         }
@@ -135,13 +135,13 @@ impl KotlinTyper {
     }
 
     fn property(&mut self, node: &SyntaxNode) {
-        let value = child(node, EXPRESSION);
+        let value = node.child(EXPRESSION);
         let initial = value.map(|found| self.expr(found)).unwrap_or_default();
-        let variable = child(node, VARIABLE);
-        let written_node = variable.and_then(|found| child(found, TYPE));
+        let variable = node.child(VARIABLE);
+        let written_node = variable.and_then(|found| found.child(TYPE));
         let written = written_node.and_then(|ty| self.written(ty));
         let literal = value.is_some_and(nullness::is_literal);
-        if let Some(name) = variable.and_then(|found| child(found, SIMPLE)) {
+        if let Some(name) = variable.and_then(|found| found.child(SIMPLE)) {
             self.nullness.remember(name, nullness::property(node, written_node, written.as_ref(), literal));
             let ty = written.or_else(|| initial.ty.filter(|ty| !ty.is_null()));
             self.variable(name, ty);
@@ -151,15 +151,15 @@ impl KotlinTyper {
     fn function(&mut self, node: &SyntaxNode) {
         let lists = children(node, "functionValueParameters");
         let holders = lists.into_iter().flat_map(|list| children(list, "functionValueParameter"));
-        holders.filter_map(|holder| child(holder, "parameter")).for_each(|parameter| self.declare(parameter));
+        holders.filter_map(|holder| holder.child("parameter")).for_each(|parameter| self.declare(parameter));
         let outer = self.nullness.enter(node);
         children(node, "functionBody").into_iter().for_each(|body| self.walk(body));
         self.nullness.restore(outer);
     }
 
     fn for_loop(&mut self, node: &SyntaxNode) {
-        let iterable = child(node, EXPRESSION).map(|found| self.expr(found)).unwrap_or_default();
-        if let Some(name) = child(node, VARIABLE).and_then(|variable| child(variable, SIMPLE)) {
+        let iterable = node.child(EXPRESSION).map(|found| self.expr(found)).unwrap_or_default();
+        if let Some(name) = node.child(VARIABLE).and_then(|variable| variable.child(SIMPLE)) {
             let element = self.element(iterable.ty.as_ref());
             self.variable(name, element);
         }
@@ -179,8 +179,8 @@ impl KotlinTyper {
 
     /// Records the class the exception type of a catch clause names.
     fn record_catch_type(&mut self, catch_block: &SyntaxNode) {
-        let Some(user) = child(catch_block, "userType") else { return };
-        let names: Vec<String> = children(user, "simpleUserType").into_iter().map(|simple| text(child(simple, SIMPLE).unwrap_or(simple))).collect();
+        let Some(user) = catch_block.child("userType") else { return };
+        let names: Vec<String> = children(user, "simpleUserType").into_iter().map(|simple| text(simple.child(SIMPLE).unwrap_or(simple))).collect();
         let exists = |name: &str| self.typer.classes.exists(name);
         if let Some(ty) = names::named(&names, Vec::new(), false, &self.typer.scope, &exists) {
             self.typer.record(user, &Typed::of(ty));

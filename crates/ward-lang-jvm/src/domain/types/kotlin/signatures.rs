@@ -3,14 +3,14 @@
 use super::names::imports;
 use crate::domain::types::model::CONSTRUCTOR;
 use crate::domain::types::scope::qualified;
-use crate::domain::types::syntax::{child, children, has_token, text};
+use crate::domain::types::syntax::{children, has_token, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
 use ward_analysis_engine::domain::check::{first_leaf, leaf_text, leaves};
 
 fn name_of(declaration: &SyntaxNode) -> String {
-    child(declaration, "identifier").or_else(|| child(declaration, "simpleIdentifier")).map(text).unwrap_or_default()
+    declaration.child("identifier").or_else(|| declaration.child("simpleIdentifier")).map(text).unwrap_or_default()
 }
 
 /// Whether a modifier of `parameter` is `word`.
@@ -26,7 +26,7 @@ fn has_word(parameter: &SyntaxNode, word: &str) -> bool {
 /// The parameter written by `holder`, whose name is in `named`.
 pub(crate) fn parameter(holder: &SyntaxNode, named: &SyntaxNode) -> DeclaredParameter {
     DeclaredParameter {
-        name: child(named, "simpleIdentifier").map(text).unwrap_or_default(),
+        name: named.child("simpleIdentifier").map(text).unwrap_or_default(),
         vararg: has_word(holder, "vararg"),
         default: has_token(holder, "="),
     }
@@ -37,7 +37,7 @@ pub(crate) fn value_parameters(list: &SyntaxNode) -> Vec<DeclaredParameter> {
     list.children
         .iter()
         .filter_map(|part| match part.kind.as_str() {
-            "functionValueParameter" => Some(parameter(part, child(part, "parameter").unwrap_or(part))),
+            "functionValueParameter" => Some(parameter(part, part.child("parameter").unwrap_or(part))),
             "parameter" => Some(parameter(part, part)),
             _ => None,
         })
@@ -62,7 +62,7 @@ fn references(node: &SyntaxNode, found: &mut BTreeSet<String>) {
         return;
     }
     let declares = matches!(node.kind.as_str(), "functionDeclaration" | "classDeclaration" | "objectDeclaration");
-    let declared = declares.then(|| child(node, "identifier").or_else(|| child(node, "simpleIdentifier"))).flatten();
+    let declared = declares.then(|| node.child("identifier").or_else(|| node.child("simpleIdentifier"))).flatten();
     for part in node.children.iter().filter(|part| !declared.is_some_and(|name| std::ptr::eq(name, *part))) {
         references(part, found);
     }
@@ -114,14 +114,14 @@ fn function(node: &SyntaxNode, holder: &str) -> DeclaredCallable {
     DeclaredCallable {
         holder: holder.to_owned(),
         name: name_of(node),
-        parameters: child(node, "functionValueParameters").map(value_parameters).unwrap_or_default(),
+        parameters: node.child("functionValueParameters").map(value_parameters).unwrap_or_default(),
     }
 }
 
 /// The constructors and the member functions of the class `node`, whose full name is `holder`.
 fn members(node: &SyntaxNode, holder: &str, found: &mut Vec<DeclaredCallable>) {
     let constructor = |parameters| DeclaredCallable { holder: holder.to_owned(), name: CONSTRUCTOR.to_owned(), parameters };
-    let primary = child(node, "primaryConstructor").and_then(|written| child(written, "classParameters"));
+    let primary = node.child("primaryConstructor").and_then(|written| written.child("classParameters"));
     if let Some(list) = primary {
         found.push(constructor(children(list, "classParameter").into_iter().map(|each| parameter(each, each)).collect()));
     }

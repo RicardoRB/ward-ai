@@ -12,7 +12,7 @@
 //! still reported. The length argument of a serializer call (`serialize_struct("X", 3)`, `serialize_seq(Some(3))`) is
 //! the count of the fields or items written next, and is not reported either. The position in an index (`parts[3]`) is where an element sits, not a quantity.
 use crate::domain::test_code;
-use crate::domain::trees::{children, text};
+use crate::domain::trees::text;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
@@ -81,7 +81,7 @@ fn visit<'a>(node: &'a SyntaxNode, ancestors: &mut Vec<&'a SyntaxNode>, found: &
 /// a type, not values.
 fn measured_children(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     match node.kind.as_str() {
-        "arrayType" => children(node, "type_").collect(),
+        "arrayType" => node.children_of("type_").collect(),
         "arrayElements" if node.children.iter().any(|part| part.kind == "';'") => node.children.iter().take(1).collect(),
         _ => node.children.iter().collect(),
     }
@@ -128,7 +128,7 @@ fn is_serializer_length(ancestors: &[&SyntaxNode]) -> bool {
 
 /// A method call `receiver.name(..)` whose name is one of `SERIALIZER_METHODS`.
 fn is_serializer_call(call: &SyntaxNode) -> bool {
-    children(call, "pathExprSegment").any(|segment| SERIALIZER_METHODS.contains(&text(segment).as_str()))
+    call.children_of("pathExprSegment").any(|segment| SERIALIZER_METHODS.contains(&text(segment).as_str()))
         && call.children.iter().any(|part| part.kind == "'.'")
 }
 

@@ -3,7 +3,7 @@
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::casts::cast_classes::{class_literal, class_receiver};
 use crate::domain::checks::casts::held_types::{constants, last_written, writes};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::casts::known_conditions::{Known, bare, known_at, parts};
 use crate::domain::checks::casts::returned_types::proven_result;
 use crate::domain::checks::finder_checks::all_descendants;
@@ -123,7 +123,7 @@ impl<'a> Evidence<'a> {
             pair[1].kind == "block"
                 && kids(pair[0], "catchClause")
                     .into_iter()
-                    .filter_map(|clause| kid(clause, "catchType"))
+                    .filter_map(|clause| clause.child("catchType"))
                     .any(|caught| text(caught).split('|').any(|ty| ty.rsplit('.').next() == Some("ClassCastException")))
         })
     }

@@ -2,7 +2,7 @@
 //! statement of the block, or the `try` that the block is the body of, unlocks it in its `finally`,
 //! and in the branch that `if (lock.tryLock(..))` takes when a `try` of it does; in each case up to
 //! the first `unlock()` of it. Only a lock field of this file is one object for every thread.
-use crate::domain::checks::jnodes::{holder_modifiers, imported, kid, resolves};
+use crate::domain::checks::jnodes::{holder_modifiers, imported, resolves};
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::style_nodes::{call_arguments, call_name, call_on};
 use crate::domain::checks::finder_checks::all_descendants;
@@ -93,11 +93,11 @@ fn lock_statements(block: &Block<'_, '_>, subject: &Subject<'_>) -> Vec<Lock> {
 /// The lock of `if (lock.tryLock(..))` whose branch the block is.
 fn tried(block: &Block<'_, '_>, subject: &Subject<'_>) -> Option<Lock> {
     let (branch, condition) = (block.around(1)?, block.around(2)?);
-    let then = kid(condition, STATEMENT)?;
-    if kid(condition, "'if'").is_none() || !std::ptr::eq(then, branch) {
+    let then = condition.child(STATEMENT)?;
+    if condition.child("'if'").is_none() || !std::ptr::eq(then, branch) {
         return None;
     }
-    let expression = kid(condition, "expression")?;
+    let expression = condition.child("expression")?;
     let mut ancestors = block.access.ancestors[..block.at - 1].to_vec();
     ancestors.push(expression);
     let (receiver, call) = call_on(expression)?;
@@ -112,7 +112,7 @@ fn tried(block: &Block<'_, '_>, subject: &Subject<'_>) -> Option<Lock> {
 /// Whether a `try` after the statement at `index`, with the access in it or before it, releases the lock.
 fn released_after(block: &Block<'_, '_>, index: usize, lock: &Lock, subject: &Subject<'_>) -> bool {
     block.node().children.iter().skip(block.child.max(index + 1)).any(|child| {
-        kid(child, STATEMENT).is_some_and(|statement| {
+        child.child(STATEMENT).is_some_and(|statement| {
             let ancestors = block.visit(&[child, statement], statement).ancestors;
             finally_unlocks(&ancestors, lock, subject)
         })
@@ -121,15 +121,15 @@ fn released_after(block: &Block<'_, '_>, index: usize, lock: &Lock, subject: &Su
 
 /// Whether the block is the body of a `try` that releases the lock.
 fn released_around(block: &Block<'_, '_>, lock: &Lock, subject: &Subject<'_>) -> bool {
-    let body_of_it = block.around(1).and_then(|around| kid(around, "block")).is_some_and(|body| std::ptr::eq(body, block.node()));
+    let body_of_it = block.around(1).and_then(|around| around.child("block")).is_some_and(|body| std::ptr::eq(body, block.node()));
     body_of_it && finally_unlocks(&block.access.ancestors[..block.at], lock, subject)
 }
 
 /// Whether the statement, the last of `ancestors`, is a `try` whose `finally` has `lock.unlock();`.
 fn finally_unlocks(ancestors: &[&SyntaxNode], lock: &Lock, subject: &Subject<'_>) -> bool {
-    let Some(statement) = ancestors.last().filter(|statement| kid(statement, "'try'").is_some()) else { return false };
-    let Some(finally) = kid(statement, "finallyBlock") else { return false };
-    let Some(body) = kid(finally, "block") else { return false };
+    let Some(statement) = ancestors.last().filter(|statement| statement.child("'try'").is_some()) else { return false };
+    let Some(finally) = statement.child("finallyBlock") else { return false };
+    let Some(body) = finally.child("block") else { return false };
     body.children.iter().any(|child| {
         expression_statement(child).is_some_and(|(inner, expression)| {
             let mut full = ancestors.to_vec();
@@ -164,7 +164,7 @@ fn unlocks<'a>(mut ancestors: Vec<&'a SyntaxNode>, expression: &'a SyntaxNode, l
 
 /// The statement of a block child that is nothing but an expression, with the expression.
 fn expression_statement(child: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> {
-    let statement = kid(child, STATEMENT)?;
+    let statement = child.child(STATEMENT)?;
     let first = statement.children.first().filter(|first| first.kind == "expression")?;
     Some((statement, first))
 }
@@ -187,7 +187,7 @@ fn lock_named(at: &Visit<'_>, subject: &Subject<'_>) -> Option<Lock> {
     }
     let (body, field) = named_field(at)?;
     let (member, declarator) = declared_field(body, &field)?;
-    match kid(declarator, "variableInitializer").and_then(|v| kid(v, "expression")).and_then(side_of) {
+    match declarator.child("variableInitializer").and_then(|v| v.child("expression")).and_then(side_of) {
         Some((read_write, side)) => side_field(at, body, member, read_write, side, subject),
         None if given_a_side(body, &field) => None,
         None => field_of(at, body, &field, &PLAIN, Side::Whole, subject),
@@ -208,9 +208,9 @@ fn side_of(expression: &SyntaxNode) -> Option<(&SyntaxNode, Side)> {
 /// The field of `body` as a lock, when it is declared one of `types` and its identity fits the map.
 fn field_of(at: &Visit<'_>, body: &SyntaxNode, field: &str, types: &[&str], side: Side, subject: &Subject<'_>) -> Option<Lock> {
     let (member, _) = declared_field(body, field)?;
-    let written = kid(member, "memberDeclaration")
-        .and_then(|holder| kid(holder, "fieldDeclaration"))
-        .and_then(|declaration| kid(declaration, "typeType"))
+    let written = member.child("memberDeclaration")
+        .and_then(|holder| holder.child("fieldDeclaration"))
+        .and_then(|declaration| declaration.child("typeType"))
         .map(text)?;
     if !types.iter().any(|simple| is_jdk_lock(at, &written, simple)) {
         return None;

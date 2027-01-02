@@ -2,7 +2,7 @@
 //! different releases. A rule with one form states it as `min-target-version` of its row. The
 //! finding is left out only where the package states a lower `rust-version`.
 use super::structs;
-use crate::domain::trees::{child, text as text_of};
+use crate::domain::trees::{text as text_of};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -197,12 +197,12 @@ pub fn as_deref_of_result(text: &str, place: &Place) -> u32 {
 /// The names of the parameters and `let`s under `node` that are written as a `Result`.
 fn written_results(node: &SyntaxNode, found: &mut BTreeSet<String>) {
     let pattern = match node.kind.as_str() {
-        "functionParamPattern" => child(node, "pattern"),
-        "letStatement" => child(node, "patternNoTopAlt"),
+        "functionParamPattern" => node.child("pattern"),
+        "letStatement" => node.child("patternNoTopAlt"),
         _ => None,
     };
     if let Some(pattern) = pattern
-        && child(node, "type_").is_some_and(is_result)
+        && node.child("type_").is_some_and(is_result)
     {
         found.insert(text_of(pattern));
     }
@@ -225,14 +225,14 @@ const ITERATOR_CALLS: [&str; 17] = [
 pub fn inspect_of_value(text: &str, place: &Place) -> u32 {
     let matched = place.around.iter().rev().find(|node| node.kind == "expression" && text_of(node) == text);
     let iterates = matched.is_some_and(|call| {
-        child(call, "pathExprSegment").is_some_and(|method| text_of(method) == "map")
+        call.child("pathExprSegment").is_some_and(|method| text_of(method) == "map")
             && call.children.first().is_some_and(is_iterator)
     });
     if iterates { 0 } else { RUST_1_76 }
 }
 
 fn is_iterator(receiver: &SyntaxNode) -> bool {
-    let called = child(receiver, "pathExprSegment").map(text_of);
+    let called = receiver.child("pathExprSegment").map(text_of);
     called.is_some_and(|name| ITERATOR_CALLS.contains(&name.as_str()))
         || receiver.kind == "rangeExpression"
         || receiver.children.iter().any(|c| matches!(c.kind.as_str(), "expression" | "rangeExpression" | "'..'") && is_iterator_inner(c))
@@ -246,7 +246,7 @@ fn is_iterator_inner(node: &SyntaxNode) -> bool {
 pub fn rem_euclid_in_constant(_: &str, place: &Place) -> u32 {
     let constant = place.around.iter().rev().find_map(|node| match node.kind.as_str() {
         "constantItem" | "staticItem" | "constBlockExpression" => Some(true),
-        "function_" => Some(child(node, "functionQualifiers").is_some_and(|q| child(q, "'const'").is_some())),
+        "function_" => Some(node.child("functionQualifiers").is_some_and(|q| q.child("'const'").is_some())),
         "closureExpression" => Some(false),
         _ => None,
     });

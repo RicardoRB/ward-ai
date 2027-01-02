@@ -5,7 +5,7 @@
 //! of its own methods are left alone: the setting may be made elsewhere.
 
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -21,7 +21,7 @@ const READER: &str = "System.Xml.XmlTextReader";
 
 pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
-    for decl in type_declarations(root).iter().filter(|d| d.node.kind == "class_declaration" && !d.mods.contains("partial") && child(d.node, "primary_parameters").is_none()) {
+    for decl in type_declarations(root).iter().filter(|d| d.node.kind == "class_declaration" && !d.mods.contains("partial") && d.node.child("primary_parameters").is_none()) {
         let base = types.members_of(&decl.node.span).and_then(|m| m.base_class.as_ref()).map(|b| b.name.as_str());
         if let Some(base) = base.filter(|b| *b == DOCUMENT || *b == READER) {
             report(decl, base == READER, &mut found);
@@ -33,13 +33,13 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 fn report(decl: &TypeDecl<'_>, is_reader: bool, found: &mut Vec<Span>) {
     let constructors: Vec<&Member<'_>> = decl.members.iter().filter(|m| m.body.kind == "constructor_declaration" && !m.mods.contains("static")).collect();
     if constructors.is_empty() {
-        found.push(child(decl.node, "identifier").map_or(decl.node.span, |name| name.span));
+        found.push(decl.node.child("identifier").map_or(decl.node.span, |name| name.span));
     }
     found.extend(constructors.iter().filter(|c| !chains_to_this(c.body) && !secures(c.body, is_reader) && !calls_own_method(c.body)).map(|c| c.body.span));
 }
 
 fn chains_to_this(constructor: &SyntaxNode) -> bool {
-    child(constructor, "constructor_initializer").is_some_and(|init| init.children.iter().any(|c| text(c) == "this"))
+    constructor.child("constructor_initializer").is_some_and(|init| init.children.iter().any(|c| text(c) == "this"))
 }
 
 fn secures(node: &SyntaxNode, is_reader: bool) -> bool {

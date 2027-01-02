@@ -36,13 +36,8 @@ pub fn query_part(node: &SyntaxNode) -> Option<FlowSite> {
         f_string(node)
     };
     (!parts.is_empty()).then(|| FlowSite {
-        kind: FlowSiteKind::QueryPart,
-        name: QUERY.into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: parts.into(),
-        span: node.span,
+        ..FlowSite::new(FlowSiteKind::QueryPart, QUERY, node.span)
     })
 }
 

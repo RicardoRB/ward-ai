@@ -1,5 +1,5 @@
 //! `swift-xct-specific-matcher`: `XCTAssertEqual` or `XCTAssertNotEqual` against `true`, `false` or `nil`.
-use super::trees::{child, children, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -22,10 +22,10 @@ fn compared_with_literal(call: &SyntaxNode, optional_bools: &BTreeSet<String>) -
     if !matches!(compact(callee).as_str(), "XCTAssertEqual" | "XCTAssertNotEqual") {
         return false;
     }
-    let Some(list) = child(clause, "function_call_argument_list") else {
+    let Some(list) = clause.child("function_call_argument_list") else {
         return false;
     };
-    let arguments: Vec<&SyntaxNode> = children(list, "function_call_argument").collect();
+    let arguments: Vec<&SyntaxNode> = list.children_of("function_call_argument").collect();
     let [first, second, ..] = arguments.as_slice() else {
         return false;
     };
@@ -66,7 +66,7 @@ fn optional_bool_names(root: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for (kind, name) in [("pattern", "identifier_pattern"), ("parameter", "local_parameter_name")] {
         for owner in descendants(root, kind) {
-            if let (Some(name), Some(annotation)) = (child(owner, name), child(owner, "type_annotation"))
+            if let (Some(name), Some(annotation)) = (owner.child(name), owner.child("type_annotation"))
                 && optional(annotation)
             {
                 names.insert(compact(name));

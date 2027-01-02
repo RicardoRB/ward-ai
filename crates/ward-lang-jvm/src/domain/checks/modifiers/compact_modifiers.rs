@@ -1,5 +1,5 @@
 //! Redundant modifiers on the fields and methods declared directly in a compact source file.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -13,20 +13,20 @@ const KEPT_BY_SAFE_VARARGS: [&str; 3] = ["final", "static", "private"];
 fn method_of(member: &SyntaxNode) -> Option<&SyntaxNode> {
     match member.kind.as_str() {
         "methodDeclaration" => Some(member),
-        "genericMethodDeclaration" => kid(member, "methodDeclaration"),
+        "genericMethodDeclaration" => member.child("methodDeclaration"),
         _ => None,
     }
 }
 
 fn is_variable_arity(method: &SyntaxNode) -> bool {
-    kid(method, "formalParameters").is_some_and(|parameters| {
-        all_descendants(parameters).into_iter().any(|n| n.kind == "formalParameter" && kid(n, "'...'").is_some())
+    method.child("formalParameters").is_some_and(|parameters| {
+        all_descendants(parameters).into_iter().any(|n| n.kind == "formalParameter" && n.child("'...'").is_some())
     })
 }
 
 fn has_safe_varargs(holder: &SyntaxNode) -> bool {
     kids(holder, "modifier").into_iter().flat_map(all_descendants).any(|a| {
-        a.kind == "annotation" && kid(a, "qualifiedName").is_some_and(|n| text(n).rsplit('.').next() == Some("SafeVarargs"))
+        a.kind == "annotation" && a.child("qualifiedName").is_some_and(|n| text(n).rsplit('.').next() == Some("SafeVarargs"))
     })
 }
 
@@ -34,14 +34,14 @@ fn has_safe_varargs(holder: &SyntaxNode) -> bool {
 /// not weaken: `public` on `toString`, `hashCode` and `equals(Object)`, and `public` or
 /// `protected` on `clone` and `finalize`.
 fn override_access(method: &SyntaxNode) -> &'static [&'static str] {
-    let types: Vec<String> = kid(method, "formalParameters")
+    let types: Vec<String> = method.child("formalParameters")
         .into_iter()
         .flat_map(all_descendants)
         .filter(|n| n.kind == "formalParameter")
-        .filter_map(|p| kid(p, "typeType").map(text))
+        .filter_map(|p| p.child("typeType").map(text))
         .collect();
     let types: Vec<&str> = types.iter().map(String::as_str).collect();
-    match (kid(method, "identifier").map(text).as_deref(), types.as_slice()) {
+    match (method.child("identifier").map(text).as_deref(), types.as_slice()) {
         (Some("toString" | "hashCode"), []) | (Some("equals"), ["Object" | "java.lang.Object"]) => &["public"],
         (Some("clone" | "finalize"), []) => &["public", "protected"],
         _ => &[],
@@ -50,7 +50,7 @@ fn override_access(method: &SyntaxNode) -> &'static [&'static str] {
 
 /// The modifiers of one direct member of a compact source file that the language does not need.
 fn redundant_modifiers(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let Some(member) = kid(holder, "memberDeclaration").and_then(|m| m.children.first()) else {
+    let Some(member) = holder.child("memberDeclaration").and_then(|m| m.children.first()) else {
         return Vec::new();
     };
     let (allowed, kept): (&[&str], &[&str]) = match method_of(member) {

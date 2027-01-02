@@ -3,7 +3,7 @@
 
 use super::Written;
 use super::functions::Signature;
-use super::syntax::{child, class_elements, declared_name, initial_value, is_function, is_static, joined, this_class, unwrap};
+use super::syntax::{class_elements, declared_name, initial_value, is_function, is_static, joined, this_class, unwrap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::BindingKind;
 use ward_analysis_engine::domain::check::leaf_text;
@@ -33,16 +33,16 @@ impl Written<'_> {
             .collect();
         let [only] = named[..] else { return None };
         let method = member_of(only)?;
-        let accessor = ["getter", "setter", "getAccessor", "setAccessor"].iter().any(|kind| child(method, kind).is_some());
+        let accessor = ["getter", "setter", "getAccessor", "setAccessor"].iter().any(|kind| method.child(kind).is_some());
         if accessor {
             return None;
         }
-        if method.kind == "methodDefinition" || child(method, "callSignature").is_some() {
+        if method.kind == "methodDefinition" || method.child("callSignature").is_some() {
             return Some(self.signature(method, None));
         }
         let value = unwrap(initial_value(method)?);
         // the type parameters of a generic arrow stand beside the value, not inside it
-        let holder = child(method, "initializer").unwrap_or(method);
+        let holder = method.child("initializer").unwrap_or(method);
         is_function(value).then(|| self.signature(value, Some(holder)))
     }
 }
@@ -57,10 +57,10 @@ fn member_of(element: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The name of the method or field of a class element.
 fn member_name(element: &SyntaxNode) -> Option<String> {
     let member = member_of(element)?;
-    let accessor = child(member, "getAccessor").or_else(|| child(member, "setAccessor"));
-    let named = accessor.and_then(|accessor| accessor.children.first()).or_else(|| child(member, "getter")).or_else(|| child(member, "setter"));
+    let accessor = member.child("getAccessor").or_else(|| member.child("setAccessor"));
+    let named = accessor.and_then(|accessor| accessor.children.first()).or_else(|| member.child("getter")).or_else(|| member.child("setter"));
     if let Some(named) = named {
-        return child(named, "classElementName").map(joined);
+        return named.child("classElementName").map(joined);
     }
     declared_name(member).map(|name| leaf_text(name).to_owned())
 }

@@ -13,7 +13,7 @@ pub use sites::CSharpFlowSites;
 pub use types::{base_names, local_types, member_types, method_names, simple};
 
 use crate::domain::scopes::CSharpScopes;
-use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
+use crate::domain::syntax::{OTHER_BODIES, name_text, text};
 use accesses::write_ends;
 use ward_analysis_engine::domain::flow::ScopedAccesses;
 use lowering::BodyLowering;
@@ -114,7 +114,7 @@ fn lower_body(
     block: &SyntaxNode,
     flow: &Flow,
 ) -> Option<ControlFlowGraph> {
-    let parameters = child(owner, "parameter_list");
+    let parameters = owner.child("parameter_list");
     let mut found = Vec::new();
     nested(block, &mut found);
     let accesses = ScopedAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
@@ -143,7 +143,7 @@ fn body(node: &SyntaxNode) -> Option<&SyntaxNode> {
     // A method whose body is `;` (of an interface, abstract or extern) has no code to read, and a
     // graph of it would take a call away from its implementor.
     let empty = |b: &SyntaxNode| b.children.is_empty() || node.kind == "method_declaration" && text(b) == ";";
-    child(node, kind).filter(|b| !empty(b))
+    node.child(kind).filter(|b| !empty(b))
 }
 
 fn graph_name(owner: &str, node: &SyntaxNode) -> String {
@@ -152,13 +152,13 @@ fn graph_name(owner: &str, node: &SyntaxNode) -> String {
         "finalizer_declaration" => ".finalizer".to_owned(),
         "operator_declaration" => ".operator".to_owned(),
         "accessor_declaration" => {
-            let keyword = child(node, "accessor_keyword").map(text);
+            let keyword = node.child("accessor_keyword").map(text);
             format!(".{}", keyword.as_deref().unwrap_or("accessor"))
         }
         "local_function_declaration" => name_text(node),
-        _ => child(node, "member_name").map(text).unwrap_or_default(),
+        _ => node.child("member_name").map(text).unwrap_or_default(),
     };
-    let arity = child(node, "parameter_list").map_or(0, |list| children(list, "parameter").count());
+    let arity = node.child("parameter_list").map_or(0, |list| list.children_of("parameter").count());
     let prefix = if owner.is_empty() { String::new() } else { format!("{owner}#") };
     format!("{prefix}{name}({arity})")
 }

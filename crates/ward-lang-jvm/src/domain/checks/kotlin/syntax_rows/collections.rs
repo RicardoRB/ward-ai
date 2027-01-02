@@ -2,7 +2,7 @@
 //! operations that builds a collection at each step, and a call that passes many values unnamed.
 use super::callee::{Args, Signature};
 use super::visibility::{Callee, File};
-use super::{Options, child, declared, has_modifier, operand};
+use super::{Options, declared, has_modifier, operand};
 use crate::domain::checks::finder_checks::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
@@ -30,7 +30,7 @@ const STEPS: [&str; 22] = [
 /// The name of the first simple user type of a type node, as `List` in `List<Int>?`.
 pub(super) fn type_name(node: &SyntaxNode) -> Option<String> {
     if node.kind == "simpleUserType" {
-        return child(node, "simpleIdentifier").map(text);
+        return node.child("simpleIdentifier").map(text);
     }
     node.children.iter().find_map(type_name)
 }
@@ -41,8 +41,8 @@ pub(super) fn written_type(name: &str, ancestors: &[&SyntaxNode]) -> Option<Stri
     ancestors.iter().rev().filter(|a| matches!(a.kind.as_str(), "functionDeclaration" | "classDeclaration")).find_map(|scope| {
         let wanted = |kind: &str| matches!(kind, "parameter" | "variableDeclaration" | "classParameter");
         visits(scope, &wanted).into_iter().find_map(|visit| {
-            let declared = child(visit.node, "simpleIdentifier").map(text)?;
-            (declared == name).then(|| child(visit.node, "type").and_then(type_name)).flatten()
+            let declared = visit.node.child("simpleIdentifier").map(text)?;
+            (declared == name).then(|| visit.node.child("type").and_then(type_name)).flatten()
         })
     })
 }
@@ -51,7 +51,7 @@ pub(super) fn written_type(name: &str, ancestors: &[&SyntaxNode]) -> Option<Stri
 fn head_call(postfix: &SyntaxNode) -> Option<String> {
     let [head, operation, ..] = postfix.children.as_slice() else { return None };
     let name = operand(head);
-    (name.kind == "simpleIdentifier" && operation.kind == OPERATION && child(operation, "callSuffix").is_some())
+    (name.kind == "simpleIdentifier" && operation.kind == OPERATION && operation.child("callSuffix").is_some())
         .then(|| text(name))
 }
 
@@ -85,20 +85,20 @@ fn gives_indexable(name: &str, own: &BTreeSet<String>) -> bool {
 
 /// The classes of the file that declare an `operator fun get`.
 fn classes_with_get(root: &SyntaxNode) -> BTreeSet<String> {
-    let is_get = |node: &SyntaxNode| has_modifier(node, "operator") && child(node, "identifier").is_some_and(|n| text(n) == "get");
+    let is_get = |node: &SyntaxNode| has_modifier(node, "operator") && node.child("identifier").is_some_and(|n| text(n) == "get");
     visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
         .filter(|class| visits(class.node, &|kind| kind == "functionDeclaration").iter().any(|f| is_get(f.node)))
-        .filter_map(|class| child(class.node, "simpleIdentifier").map(text))
+        .filter_map(|class| class.node.child("simpleIdentifier").map(text))
         .collect()
 }
 
 /// Whether a property of the file called `name` is initialized with an indexable value.
 fn initialized_indexable(root: &SyntaxNode, name: &str, own: &BTreeSet<String>) -> bool {
     visits(root, &|kind| kind == "propertyDeclaration").into_iter().any(|visit| {
-        let declared = child(visit.node, "variableDeclaration").and_then(|v| child(v, "simpleIdentifier"));
+        let declared = visit.node.child("variableDeclaration").and_then(|v| v.child("simpleIdentifier"));
         declared.is_some_and(|d| text(d) == name)
-            && child(visit.node, "expression")
+            && visit.node.child("expression")
                 .and_then(|value| head_call(operand(value)))
                 .is_some_and(|call| gives_indexable(&call, own))
     })
@@ -131,7 +131,7 @@ pub fn explicit_element_access(root: &SyntaxNode, options: &Options) -> Vec<Rule
             let certainty = match receiver {
                 [head, call] => {
                     let name = text(operand(head));
-                    (child(call, "callSuffix").is_some() && gives_indexable(&name, &own)).then_some(())?;
+                    (call.child("callSuffix").is_some() && gives_indexable(&name, &own)).then_some(())?;
                     if INDEXABLE_FACTORIES.contains(&name.as_str()) { Certainty::High } else { Certainty::Low }
                 }
                 [head] => {
@@ -175,11 +175,11 @@ fn calls_of(top: &SyntaxNode) -> Vec<String> {
     loop {
         let name = node.children.first().map(operand).filter(|h| h.kind == "simpleIdentifier").map(text).unwrap_or_default();
         let operations = || node.children.iter().filter(|c| c.kind == OPERATION);
-        if operations().any(|op| child(op, "callSuffix").is_some()) {
+        if operations().any(|op| op.child("callSuffix").is_some()) {
             names.push(name);
         }
         let next = operations().find_map(|op| {
-            child(op, "memberAccessOperator").and_then(|_| child(op, POSTFIX))
+            op.child("memberAccessOperator").and_then(|_| op.child(POSTFIX))
         });
         match next {
             Some(next) => node = next,
@@ -253,8 +253,8 @@ fn by_facts(file: &File<'_>, call: &SyntaxNode, callee: &str, args: &Args, max: 
 fn unnamed_of<'a>(file: &File<'a>, postfix: &SyntaxNode, ancestors: &[&'a SyntaxNode], max: usize) -> Option<(Span, usize)> {
     let [head, operation, ..] = postfix.children.as_slice() else { return None };
     let name = operand(head);
-    let suffix = child(operation, "callSuffix")?;
-    let at = child(suffix, "valueArguments")?.span;
+    let suffix = operation.child("callSuffix")?;
+    let at = suffix.child("valueArguments")?.span;
     let args = Args::of(suffix);
     if name.kind != "simpleIdentifier" || args.unnamed <= max {
         return None;

@@ -1,6 +1,5 @@
 //! Fields initialized to their default.
 use crate::domain::radix::{HEX_RADIX, OCTAL_RADIX};
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
@@ -72,7 +71,7 @@ pub fn explicit_initialization(only_objects: bool) -> FindBoxed {
                 .map(text)
                 .unwrap_or_default();
             for declarator in declarators(visit.node) {
-                let value = kid(declarator, "variableInitializer").map(text);
+                let value = declarator.child("variableInitializer").map(text);
                 if value.is_some_and(|v| default_value(&declared, &v, only_objects)) {
                     hits.push(Hit::at(declarator.span));
                 }

@@ -1,6 +1,6 @@
 //! Where a piece of code runs: while the object that holds a map is built, which happens once and
 //! before the object is shared, or at any time.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, name};
+use crate::domain::checks::jnodes::{holder_modifiers, name};
 use crate::domain::checks::style_nodes::{TYPE_KINDS, call_name};
 use super::names::{MEMBER, MethodKey, called_method, method_owner};
 use super::{Access, Scan, Subject};
@@ -56,7 +56,7 @@ pub(super) fn place(visit: &Visit<'_>, subject: &Subject<'_>) -> Place {
         }
         let Some(owner) = at.checked_sub(1).and_then(|up| visit.ancestors.get(up)) else { continue };
         let transient = is_transient(&visit.ancestors[..at]);
-        let declared = kid(node, "memberDeclaration").and_then(|m| m.children.first());
+        let declared = node.child("memberDeclaration").and_then(|m| m.children.first());
         match declared.map(|d| d.kind.as_str()) {
             Some("methodDeclaration" | "genericMethodDeclaration") if transient => return Place::Unsafe,
             Some("methodDeclaration" | "genericMethodDeclaration") => return method_place(node, owner, declared),
@@ -81,7 +81,7 @@ fn is_transient(ancestors: &[&SyntaxNode]) -> bool {
 fn method_place(member: &SyntaxNode, owner: &SyntaxNode, declared: Option<&SyntaxNode>) -> Place {
     match declared {
         Some(method) if holder_modifiers(member).iter().any(|m| m == "private") => {
-            Place::Method((owner.span.start_offset(), name(kid(method, "methodDeclaration").unwrap_or(method))))
+            Place::Method((owner.span.start_offset(), name(method.child("methodDeclaration").unwrap_or(method))))
         }
         _ => Place::Unsafe,
     }

@@ -3,7 +3,7 @@
 //! `Equals(object)`. The base list must be fully known, or nothing is reported.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, name_text};
+use crate::domain::syntax::name_text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
 use super::Entry;
@@ -36,14 +36,14 @@ fn equals_inherited(members: &ward_analysis_api::domain::types::TypeMembers) -> 
 
 fn overrides_equals(decl: &TypeDecl<'_>) -> bool {
     decl.members.iter().any(|m| {
-        m.body.kind == "method_declaration" && m.mods.contains("override") && child(m.body, "member_name").map(name_text).as_deref() == Some("Equals") && parameter_count(m.body) == 1
+        m.body.kind == "method_declaration" && m.mods.contains("override") && m.body.child("member_name").map(name_text).as_deref() == Some("Equals") && parameter_count(m.body) == 1
     })
 }
 
 fn parameter_count(method: &SyntaxNode) -> usize {
-    child(method, "parameter_list").map_or(0, |list| children(list, "parameter").count())
+    method.child("parameter_list").map_or(0, |list| list.children_of("parameter").count())
 }
 
 fn name_span(decl: &TypeDecl<'_>) -> Span {
-    child(decl.node, "identifier").map_or(decl.node.span, |name| name.span)
+    decl.node.child("identifier").map_or(decl.node.span, |name| name.span)
 }

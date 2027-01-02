@@ -1,5 +1,4 @@
 //! The value that a body ends with, through the blocks, branches and arms in its place.
-use crate::domain::trees::child;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds that only hold the expression in their place.
@@ -18,7 +17,7 @@ const FOLLOWED: [&str; 6] = [
 /// Appends what `node` ends with to `found`.
 pub(super) fn tails<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     match node.kind.as_str() {
-        "blockExpression" => match child(node, "statements").and_then(|s| s.children.last()) {
+        "blockExpression" => match node.child("statements").and_then(|s| s.children.last()) {
             Some(last) => tails(last, found),
             None => found.push(node),
         },
@@ -27,7 +26,7 @@ pub(super) fn tails<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
             .iter()
             .filter(|c| matches!(c.kind.as_str(), "blockExpression" | "ifExpression"))
             .for_each(|branch| tails(branch, found)),
-        "matchExpression" => child(node, "matchArms")
+        "matchExpression" => node.child("matchArms")
             .into_iter()
             .flat_map(|arms| &arms.children)
             .filter(|c| matches!(c.kind.as_str(), "matchArmExpression" | "expression"))

@@ -1,7 +1,7 @@
 //! The types of the parameters and locals of one Swift body, from their annotations or from the
 //! type they are created as, as `SwiftLocalTypes` reads them.
 
-use super::syntax::{OTHER_BODIES, child, find, is_type_name, plain_text, text};
+use super::syntax::{OTHER_BODIES, is_type_name, plain_text, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -36,7 +36,7 @@ fn properties(node: &SyntaxNode, found: &mut HashMap<String, Vec<String>>) {
 
 fn parameter_types(node: &SyntaxNode, types: &mut HashMap<String, String>) {
     if node.kind == "parameter" {
-        if let (Some(name), Some(annotation)) = (child(node, "local_parameter_name"), child(node, "type_annotation"))
+        if let (Some(name), Some(annotation)) = (node.child("local_parameter_name"), node.child("type_annotation"))
             && let Some(found) = declared(annotation)
         {
             types.insert(text(name), found);
@@ -61,9 +61,9 @@ fn declarations(node: &SyntaxNode, types: &mut HashMap<String, String>) {
 }
 
 fn declaration(node: &SyntaxNode, types: &mut HashMap<String, String>) {
-    let Some(pattern) = child(node, "pattern") else { return };
-    let Some(identifier) = child(pattern, "identifier_pattern") else { return };
-    let found = match (child(pattern, "type_annotation"), child(node, "initializer")) {
+    let Some(pattern) = node.child("pattern") else { return };
+    let Some(identifier) = pattern.child("identifier_pattern") else { return };
+    let found = match (pattern.child("type_annotation"), node.child("initializer")) {
         (Some(annotation), _) => declared(annotation),
         (None, Some(initializer)) => created(initializer),
         (None, None) => None,
@@ -74,16 +74,16 @@ fn declaration(node: &SyntaxNode, types: &mut HashMap<String, String>) {
 }
 
 fn declared(annotation: &SyntaxNode) -> Option<String> {
-    let name = text(find(find(annotation, "type_identifier")?, "type_name")?);
+    let name = text(annotation.find_kind("type_identifier")?.find_kind("type_name")?);
     is_type_name(&name).then_some(name)
 }
 
 fn created(initializer: &SyntaxNode) -> Option<String> {
-    let expression = child(initializer, "expression")?;
-    if child(expression, "binary_expressions").is_some() {
+    let expression = initializer.child("expression")?;
+    if expression.child("binary_expressions").is_some() {
         return None;
     }
-    let call = child(child(expression, "prefix_expression")?, "postfix_expression")?;
+    let call = expression.child("prefix_expression")?.child("postfix_expression")?;
     match call.children.as_slice() {
         [callee, clause] if clause.kind == "function_call_argument_clause" => {
             let name = plain_text(callee);

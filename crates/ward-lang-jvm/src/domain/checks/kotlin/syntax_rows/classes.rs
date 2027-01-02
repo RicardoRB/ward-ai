@@ -1,6 +1,6 @@
 //! The finders that read the shape of one class: the order of its members, the size of an
 //! interface, overloads of one name, and a class that only holds data.
-use super::{Options, child, function_name, has_modifier, has_token};
+use super::{Options, function_name, has_modifier, has_token};
 use crate::domain::checks::kotlin::source_tokens::overload_name;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -57,7 +57,7 @@ pub fn complex_interface(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch>
         // The members of an `actual` or `external` interface are fixed by its `expect` or the host.
         .filter(|visit| !has_modifier(visit.node, "actual") && !has_modifier(visit.node, "external"))
         .filter_map(|visit| {
-            let count = child(visit.node, "classBody").map_or(0, |body| {
+            let count = visit.node.child("classBody").map_or(0, |body| {
                 members(body).iter().filter(|m| matches!(m.kind.as_str(), "functionDeclaration" | "propertyDeclaration")).count()
             });
             (count > options.max).then(|| RuleMatch::at(visit.node.span, options.say(&count.to_string())))
@@ -98,7 +98,7 @@ pub fn use_data_class(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
         .map(|visit| visit.node)
-        .filter(|class| has_token(class, "class") && child(class, "delegationSpecifiers").is_none())
+        .filter(|class| has_token(class, "class") && class.child("delegationSpecifiers").is_none())
         .filter(|class| !NOT_PLAIN.iter().any(|word| has_modifier(class, word)) && !annotated(class))
         .filter(|class| holds_properties(class) && only_properties(class))
         .map(|class| RuleMatch::at(class.span, options.say("")))
@@ -106,8 +106,8 @@ pub fn use_data_class(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
 }
 
 fn holds_properties(class: &SyntaxNode) -> bool {
-    child(class, "primaryConstructor")
-        .and_then(|constructor| child(constructor, "classParameters"))
+    class.child("primaryConstructor")
+        .and_then(|constructor| constructor.child("classParameters"))
         .is_some_and(|list| {
             let parameters: Vec<_> = list.children.iter().filter(|c| c.kind == "classParameter").collect();
             !parameters.is_empty() && parameters.iter().all(|p| has_token(p, "val") || has_token(p, "var"))
@@ -115,7 +115,7 @@ fn holds_properties(class: &SyntaxNode) -> bool {
 }
 
 fn only_properties(class: &SyntaxNode) -> bool {
-    child(class, "classBody").is_none_or(|body| members(body).iter().all(|m| m.kind == "propertyDeclaration" && is_plain_property(m)))
+    class.child("classBody").is_none_or(|body| members(body).iter().all(|m| m.kind == "propertyDeclaration" && is_plain_property(m)))
 }
 
 /// A `val` with a value of its own: no `var`, `lateinit`, delegate or accessor, which `equals` and
@@ -124,11 +124,11 @@ fn is_plain_property(property: &SyntaxNode) -> bool {
     has_token(property, "val")
         && !has_token(property, "by")
         && !has_modifier(property, "lateinit")
-        && child(property, "getter").is_none()
-        && child(property, "setter").is_none()
+        && property.child("getter").is_none()
+        && property.child("setter").is_none()
 }
 
 /// Whether a framework may rely on the class through an annotation, as an entity or a serializable.
 fn annotated(class: &SyntaxNode) -> bool {
-    child(class, "modifierList").is_some_and(|list| child(list, "annotations").is_some())
+    class.child("modifierList").is_some_and(|list| list.child("annotations").is_some())
 }

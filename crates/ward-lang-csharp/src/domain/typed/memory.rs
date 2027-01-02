@@ -6,7 +6,7 @@
 use super::framework::targets_net;
 use super::library::{member_calls, type_of};
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -57,14 +57,14 @@ fn overrides_without_memory(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
         .filter(|d| d.node.kind == "class_declaration")
         .filter(|d| types.members_of(&d.node.span).is_some_and(|m| m.ancestors.iter().any(|a| a.name == "System.IO.Stream")))
         .filter(|d| PAIRS.iter().any(|(name, memory)| overrides_array_only(d, name, memory)))
-        .map(|d| child(d.node, "identifier").map_or(d.node.span, |n| n.span))
+        .map(|d| d.node.child("identifier").map_or(d.node.span, |n| n.span))
         .collect()
 }
 
 /// Whether the class overrides `name` over a byte array and declares no `name` over `memory`.
 fn overrides_array_only(decl: &TypeDecl<'_>, name: &str, memory: &str) -> bool {
-    let methods = || decl.members.iter().filter(|m| m.body.kind == "method_declaration" && child(m.body, "member_name").map(name_text).as_deref() == Some(name));
-    let first_type = |m: &Member<'_>| child(m.body, "parameter_list").and_then(|list| child(list, "parameter")).and_then(|p| child(p, "type_")).map(text).unwrap_or_default();
+    let methods = || decl.members.iter().filter(|m| m.body.kind == "method_declaration" && m.body.child("member_name").map(name_text).as_deref() == Some(name));
+    let first_type = |m: &Member<'_>| m.body.child("parameter_list").and_then(|list| list.child("parameter")).and_then(|p| p.child("type_")).map(text).unwrap_or_default();
     let simple = memory.trim_start_matches("System.");
     methods().any(|m| m.mods.contains("override") && first_type(m) == "byte[]") && !methods().any(|m| first_type(m).trim_start_matches("System.").starts_with(&format!("{simple}<")))
 }

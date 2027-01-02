@@ -1,12 +1,11 @@
 //! `package-location`: a file whose directory does not end with the directory of its package.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::text;
 
 /// The package name when the file's directory does not end with it.
 pub fn package_location() -> FindBoxed {
     Box::new(|root, unit| {
-        let Some(name) = kid(root, "packageDeclaration").and_then(|declaration| kid(declaration, "qualifiedName")) else {
+        let Some(name) = root.child("packageDeclaration").and_then(|declaration| declaration.child("qualifiedName")) else {
             return Vec::new();
         };
         let path = unit.path().replace('\\', "/");

@@ -15,7 +15,7 @@ use super::members::{key_of, members, shape};
 use super::model::Part;
 use super::lookup::Resolved;
 use super::resolve::{Index, Typed, Where, tuple_element};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -201,18 +201,18 @@ impl Typer<'_> {
                 self.put(node, facts);
             }
             "parameter" => {
-                let typed = child(node, "type_").and_then(|t| self.written(t, ctx));
+                let typed = node.child("type_").and_then(|t| self.written(t, ctx));
                 self.put_type(node, typed.clone());
-                self.put_type_of(child(node, "identifier"), typed);
+                self.put_type_of(node.child("identifier"), typed);
             }
             "field_declaration" | "property_declaration" | "constant_declaration" | "local_constant_declaration" => {
-                let typed = child(node, "type_").and_then(|t| self.written(t, ctx));
+                let typed = node.child("type_").and_then(|t| self.written(t, ctx));
                 self.put_type(node, typed.clone());
-                self.put_type_of(child(node, "member_name"), typed.clone());
-                let written = child(node, "type_").and_then(TypeExpr::of);
+                self.put_type_of(node.child("member_name"), typed.clone());
+                let written = node.child("type_").and_then(TypeExpr::of);
                 for declarator in node.children.iter().filter(|c| c.kind.ends_with("_declarators")).flat_map(|c| c.children.iter()) {
                     self.put_type(declarator, typed.clone());
-                    self.put_type_of(child(declarator, "identifier"), typed.clone());
+                    self.put_type_of(declarator.child("identifier"), typed.clone());
                     self.put_declared_constant(declarator, written.as_ref(), ctx);
                 }
             }
@@ -223,9 +223,9 @@ impl Typer<'_> {
     }
 
     fn put_declared_constant(&mut self, declarator: &SyntaxNode, written: Option<&TypeExpr>, ctx: Ctx<'_>) {
-        let Some(initializer) = child(declarator, "constant_expression") else { return };
+        let Some(initializer) = declarator.child("constant_expression") else { return };
         let Some(value) = self.declared_constant(initializer, written, ctx) else { return };
-        for node in std::iter::once(declarator).chain(child(declarator, "identifier")) {
+        for node in std::iter::once(declarator).chain(declarator.child("identifier")) {
             self.put(node, SpanFacts { constant: Some(value.clone()), ..SpanFacts::default() });
         }
     }
@@ -241,7 +241,7 @@ impl Typer<'_> {
 impl Typer<'_> {
     /// Whether the cast goes through a conversion operator and a second, unwritten cast.
     fn cast_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
-        let target = child(node, "type_").and_then(|t| self.written(t, ctx)).and_then(|t| t.decl);
+        let target = node.child("type_").and_then(|t| self.written(t, ctx)).and_then(|t| t.decl);
         let operand = node.children.last().filter(|operand| operand.kind != ")");
         let source = operand.and_then(|operand| self.expression(operand, ctx, DEPTH)).and_then(|typed| typed.decl);
         if let (Some(from), Some(to)) = (source, target)
@@ -312,17 +312,17 @@ impl Typer<'_> {
     }
 
     fn local_declaration(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
-        let declared = child(node, "local_variable_type");
-        let written = declared.and_then(|d| child(d, "type_")).and_then(|t| self.written(t, ctx));
+        let declared = node.child("local_variable_type");
+        let written = declared.and_then(|d| d.child("type_")).and_then(|t| self.written(t, ctx));
         let is_var = declared.is_some_and(|d| text(d) == "var");
-        for declarator in children(node, "local_variable_declarator") {
+        for declarator in node.children_of("local_variable_declarator") {
             let typed = if is_var {
-                child(declarator, "local_variable_initializer").and_then(|init| self.expression(init, ctx, DEPTH))
+                declarator.child("local_variable_initializer").and_then(|init| self.expression(init, ctx, DEPTH))
             } else {
                 written.clone()
             };
             self.put_type(declarator, typed.clone());
-            self.put_type_of(child(declarator, "identifier"), typed);
+            self.put_type_of(declarator.child("identifier"), typed);
         }
     }
 
@@ -351,7 +351,7 @@ impl Typer<'_> {
         match kind {
             "this_access" => self.index.plain(ctx.ty?.key),
             "simple_name" => self.variable(&name_text(node), ctx, depth),
-            "object_creation_expression" => self.written(child(node, "type_")?, ctx),
+            "object_creation_expression" => self.written(node.child("type_")?, ctx),
             "primary_expression" if Self::is_nameof(node) => self.keyword("string"),
             "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.returned(node, ctx, depth),
             "primary_expression" if is_forgiven(node) => self.expression(node.children.first()?, ctx, depth),
@@ -450,16 +450,16 @@ impl<'a> MemberCtx<'a> {
 
     fn of(declaration: &'a SyntaxNode) -> Self {
         let mut found = Self::empty();
-        if let Some(body) = child(declaration, "member_body").and_then(|b| b.children.first()) {
-            for list in children(body, "parameter_list") {
-                for parameter in children(list, "parameter") {
-                    found.params.push((name_text(parameter), child(parameter, "type_").and_then(TypeExpr::of)));
+        if let Some(body) = declaration.child("member_body").and_then(|b| b.children.first()) {
+            for list in body.children_of("parameter_list") {
+                for parameter in list.children_of("parameter") {
+                    found.params.push((name_text(parameter), parameter.child("type_").and_then(TypeExpr::of)));
                 }
             }
             found.method_params = method_type_parameters(body);
             found.in_accessor = matches!(body.kind.as_str(), "property_declaration" | "indexer_declaration" | "event_declaration");
             if body.kind == "property_declaration" {
-                found.value_type = child(body, "type_").and_then(TypeExpr::of);
+                found.value_type = body.child("type_").and_then(TypeExpr::of);
             }
         }
         found.scan(declaration, declaration);
@@ -474,14 +474,14 @@ impl<'a> MemberCtx<'a> {
             *self.declared.entry(text(node)).or_default() += 1;
         }
         if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration") {
-            let declared = child(node, "local_variable_type");
+            let declared = node.child("local_variable_type");
             let is_var = declared.is_some_and(|d| text(d) == "var");
-            let written = declared.and_then(|d| child(d, "type_")).and_then(TypeExpr::of);
-            for declarator in children(node, "local_variable_declarator") {
+            let written = declared.and_then(|d| d.child("type_")).and_then(TypeExpr::of);
+            for declarator in node.children_of("local_variable_declarator") {
                 self.locals.push(Local {
                     name: name_text(declarator),
                     written: if is_var { Written::Var } else { Written::Type(written.clone()) },
-                    init: child(declarator, "local_variable_initializer"),
+                    init: declarator.child("local_variable_initializer"),
                     constant: false,
                 });
             }
@@ -511,22 +511,22 @@ impl<'a> MemberCtx<'a> {
 impl<'a> MemberCtx<'a> {
     /// The variable of `value is Type name` and of `case Type name`.
     fn scan_pattern(&mut self, node: &'a SyntaxNode) {
-        let (Some(ty), Some(designation)) = (child(node, "type_"), child(node, "simple_designation")) else { return };
+        let (Some(ty), Some(designation)) = (node.child("type_"), node.child("simple_designation")) else { return };
         self.locals.push(Local { name: text(designation), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
     }
 
     /// The variable of `out Type name`.
     fn scan_declaration_expression(&mut self, node: &'a SyntaxNode) {
-        let written = child(node, "local_variable_type").and_then(|declared| child(declared, "type_"));
-        if let (Some(ty), Some(name)) = (written, child(node, "identifier")) {
+        let written = node.child("local_variable_type").and_then(|declared| declared.child("type_"));
+        if let (Some(ty), Some(name)) = (written, node.child("identifier")) {
             self.locals.push(Local { name: text(name), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
         }
     }
 
     /// The `out var name` arguments of the call `node`.
     fn scan_out_variables(&mut self, node: &'a SyntaxNode) {
-        let Some(list) = child(node, "argument_list") else { return };
-        for (position, argument) in children(list, "argument").enumerate() {
+        let Some(list) = node.child("argument_list") else { return };
+        for (position, argument) in list.children_of("argument").enumerate() {
             if let Some(name) = out_variable(argument) {
                 self.locals.push(Local { name, written: Written::Out(position), init: Some(node), constant: false });
             }
@@ -545,15 +545,15 @@ impl<'a> MemberCtx<'a> {
 
     /// The variable of `catch (Type name)`.
     fn scan_catch(&mut self, node: &'a SyntaxNode) {
-        if let (Some(ty), Some(name)) = (child(node, "type_"), child(node, "identifier")) {
+        if let (Some(ty), Some(name)) = (node.child("type_"), node.child("identifier")) {
             self.locals.push(Local { name: text(name), written: Written::Type(TypeExpr::of(ty)), init: None, constant: false });
         }
     }
 
     /// The variable of `foreach (var name in collection)` or `foreach (Type name in collection)`.
     fn scan_foreach(&mut self, node: &'a SyntaxNode) {
-        let (Some(declared), Some(name), Some(collection)) = (child(node, "local_variable_type"), child(node, "identifier"), child(node, "expression")) else { return };
-        let written = if text(declared) == "var" { Written::Element } else { Written::Type(child(declared, "type_").and_then(TypeExpr::of)) };
+        let (Some(declared), Some(name), Some(collection)) = (node.child("local_variable_type"), node.child("identifier"), node.child("expression")) else { return };
+        let written = if text(declared) == "var" { Written::Element } else { Written::Type(declared.child("type_").and_then(TypeExpr::of)) };
         self.locals.push(Local { name: text(name), written, init: Some(collection), constant: false });
     }
 
@@ -565,9 +565,9 @@ impl<'a> MemberCtx<'a> {
     }
 
     fn scan_constants(&mut self, node: &'a SyntaxNode) {
-        let written = child(node, "type_").and_then(TypeExpr::of);
-        for declarator in child(node, "constant_declarators").into_iter().flat_map(|list| children(list, "constant_declarator")) {
-            self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
+        let written = node.child("type_").and_then(TypeExpr::of);
+        for declarator in node.child("constant_declarators").into_iter().flat_map(|list| list.children_of("constant_declarator")) {
+            self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: declarator.child("constant_expression"), constant: true });
         }
     }
 }
@@ -577,9 +577,9 @@ impl<'a> MemberCtx<'a> {
 /// predefined type, which no product starts with.
 fn is_product(node: &SyntaxNode) -> bool {
     node.kind == "declaration_expression"
-        && child(node, "local_variable_type")
-            .and_then(|declared| child(declared, "type_"))
-            .and_then(|ty| child(ty, "pointer_type"))
+        && node.child("local_variable_type")
+            .and_then(|declared| declared.child("type_"))
+            .and_then(|ty| ty.child("pointer_type"))
             .is_some_and(|pointer| pointer.children.first().is_some_and(|base| base.kind == "type_name"))
 }
 
@@ -592,19 +592,19 @@ fn deconstructed(mut target: &SyntaxNode) -> Vec<String> {
     if text(callee) != "var" {
         return Vec::new();
     }
-    children(list, "argument").map(text).collect()
+    list.children_of("argument").map(text).collect()
 }
 
 /// The name `argument` declares when it is `out var name`.
 fn out_variable(argument: &SyntaxNode) -> Option<String> {
-    let value = child(argument, "argument_value")?;
-    let mut inner = child(value, "variable_reference")?;
+    let value = argument.child("argument_value")?;
+    let mut inner = value.child("variable_reference")?;
     while inner.kind != "declaration_expression" {
         let [only] = inner.children.as_slice() else { return None };
         inner = only;
     }
-    let is_var = child(inner, "local_variable_type").is_some_and(|declared| text(declared) == "var");
-    is_var.then(|| child(inner, "identifier").map(text)).flatten()
+    let is_var = inner.child("local_variable_type").is_some_and(|declared| text(declared) == "var");
+    is_var.then(|| inner.child("identifier").map(text)).flatten()
 }
 
 /// Whether the node is `value!`.
@@ -614,18 +614,18 @@ fn is_forgiven(node: &SyntaxNode) -> bool {
 
 /// Whether the node is the `set` or `init` accessor of a property.
 fn is_setter(node: &SyntaxNode) -> bool {
-    node.kind == "accessor_declaration" && child(node, "accessor_keyword").is_some_and(|keyword| matches!(text(keyword).as_str(), "set" | "init"))
+    node.kind == "accessor_declaration" && node.child("accessor_keyword").is_some_and(|keyword| matches!(text(keyword).as_str(), "set" | "init"))
 }
 
 fn method_type_parameters(body: &SyntaxNode) -> Vec<String> {
-    let declared: Vec<String> = child(body, "type_parameter_list")
-        .map(|list| children(list, "type_parameter_declaration").map(text).collect())
+    let declared: Vec<String> = body.child("type_parameter_list")
+        .map(|list| list.children_of("type_parameter_declaration").map(text).collect())
         .unwrap_or_default();
     if !declared.is_empty() {
         return declared;
     }
-    child(body, "member_name")
-        .and_then(|name| child(name, "type_argument_list"))
-        .map(|list| children(list, "type_argument").map(text).collect())
+    body.child("member_name")
+        .and_then(|name| name.child("type_argument_list"))
+        .map(|list| list.children_of("type_argument").map(text).collect())
         .unwrap_or_default()
 }

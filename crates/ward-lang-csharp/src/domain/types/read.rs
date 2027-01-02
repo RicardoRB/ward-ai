@@ -8,7 +8,7 @@ use super::consts;
 use super::expr::TypeExpr;
 use super::usage::Usage;
 use super::model::{Conversion, Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
-use crate::domain::syntax::{attribute_names, child, children, has_token, name, name_text, text};
+use crate::domain::syntax::{attribute_names, has_token, name, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -99,7 +99,7 @@ impl FileDeclarations {
     pub fn read(tree: &SyntaxNode, text: &str) -> Self {
         let mut found = Self { attributes: assembly::written(tree, text), antiforgery: super::filters::Filters::of(tree), ..Self::default() };
         found.usage.read_file(tree);
-        if let Some(unit) = child(tree, "compilation_unit") {
+        if let Some(unit) = tree.child("compilation_unit") {
             let mut levels = Arc::from([Level::default()]);
             found.container(unit, &mut levels);
         }
@@ -107,14 +107,14 @@ impl FileDeclarations {
     }
 
     fn container(&mut self, node: &SyntaxNode, levels: &mut Arc<[Level]>) {
-        for member in children(node, "namespace_member_declaration") {
+        for member in node.children_of("namespace_member_declaration") {
             for declaration in &member.children {
                 match declaration.kind.as_str() {
                     "using_directive" => self.using(declaration, levels),
                     "namespace_declaration" => {
                         let mut inner = Arc::clone(levels);
                         self.enter(declaration, &mut inner);
-                        if let Some(body) = child(declaration, "namespace_body") {
+                        if let Some(body) = declaration.child("namespace_body") {
                             self.container(body, &mut inner);
                         }
                     }
@@ -128,7 +128,7 @@ impl FileDeclarations {
 
     /// Adds the levels of a namespace declaration: `A.B` is `A` then `A.B`.
     fn enter(&mut self, declaration: &SyntaxNode, levels: &mut Arc<[Level]>) {
-        let written = child(declaration, "qualified_identifier").map(text).unwrap_or_default();
+        let written = declaration.child("qualified_identifier").map(text).unwrap_or_default();
         let mut prefix = current(levels).to_owned();
         for part in written.split('.').filter(|part| !part.is_empty()) {
             prefix = join(&prefix, part);
@@ -139,11 +139,11 @@ impl FileDeclarations {
 
     fn using(&mut self, directive: &SyntaxNode, levels: &mut Arc<[Level]>) {
         let using = if has_token(directive, "static") {
-            child(directive, "namespace_or_type_name").map(|n| Using::Static(text(n)))
+            directive.child("namespace_or_type_name").map(|n| Using::Static(text(n)))
         } else if let Some(alias) = name(directive) {
-            Some(Using::Alias(text(alias), child(directive, "type_").and_then(TypeExpr::of)))
+            Some(Using::Alias(text(alias), directive.child("type_").and_then(TypeExpr::of)))
         } else {
-            child(directive, "namespace_or_type_name").map(|n| Using::Namespace(text(n)))
+            directive.child("namespace_or_type_name").map(|n| Using::Namespace(text(n)))
         };
         let Some(using) = using else { return };
         if has_token(directive, "global") {
@@ -170,7 +170,7 @@ impl FileDeclarations {
         let type_key = key(&full, own.len());
         let mut params = site.params.to_vec();
         params.extend(own.iter().cloned());
-        let mods: BTreeSet<String> = children(declaration, "modifier").map(text).collect();
+        let mods: BTreeSet<String> = declaration.children_of("modifier").map(text).collect();
         let kind = kind_of(shape);
         let conversions = conversions(shape);
         let part = Part {
@@ -178,19 +178,19 @@ impl FileDeclarations {
             levels: Arc::clone(site.levels),
             outer: site.outer.to_vec(),
             type_params: params.clone(),
-            bases: child(shape, "class_base").into_iter().flat_map(|base| children(base, "base_type")).map(TypeExpr::of).collect(),
+            bases: shape.child("class_base").into_iter().flat_map(|base| base.children_of("base_type")).map(TypeExpr::of).collect(),
             members: self.members(shape, kind),
             attributes: attribute_names(declaration),
             primary: primary(shape),
             converts: !conversions.is_empty(),
             conversions,
-            equates: operators(shape).any(|operator| child(operator, "overloadable_operator").is_some_and(|token| text(token) == "==")),
+            equates: operators(shape).any(|operator| operator.child("overloadable_operator").is_some_and(|token| text(token) == "==")),
         };
         self.types.push(FileType { key: type_key.clone(), name: full.clone(), arity: own.len(), kind, mods, part, start: shape.span.start_offset() });
         let mut outer = site.outer.to_vec();
         outer.push(type_key);
         let nested = Site { levels: site.levels, outer: &outer, params: &params, container: &full };
-        for member in child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration")) {
+        for member in shape.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration")) {
             self.type_declaration(member, &nested);
         }
     }
@@ -199,7 +199,7 @@ impl FileDeclarations {
         let interface = shape.kind == "interface_declaration";
         let mut found = Vec::new();
         if kind == TypeKind::Enum {
-            found.extend(child(shape, "enum_body").into_iter().flat_map(|body| children(body, "enum_member_declaration")).map(|member| Member {
+            found.extend(shape.child("enum_body").into_iter().flat_map(|body| body.children_of("enum_member_declaration")).map(|member| Member {
                 kind: MemberKind::Field,
                 name: name_text(member),
                 mods: ["public", "static"].map(str::to_owned).into(),
@@ -211,16 +211,16 @@ impl FileDeclarations {
                 value: None,
             }));
         }
-        for param in child(shape, "primary_parameters").and_then(|list| child(list, "parameter_list")).into_iter().flat_map(|list| children(list, "parameter")) {
+        for param in shape.child("primary_parameters").and_then(|list| list.child("parameter_list")).into_iter().flat_map(|list| list.children_of("parameter")) {
             if shape.kind == "record_declaration" {
-                found.push(property(&name_text(param), child(param, "type_").and_then(TypeExpr::of), ["public".to_owned()].into()));
+                found.push(property(&name_text(param), param.child("type_").and_then(TypeExpr::of), ["public".to_owned()].into()));
             }
         }
-        for declaration in child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration")) {
+        for declaration in shape.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration")) {
             if self::shape(declaration).is_some() {
                 continue;
             }
-            if let Some(body) = child(declaration, "member_body").and_then(|body| body.children.first()) {
+            if let Some(body) = declaration.child("member_body").and_then(|body| body.children.first()) {
                 found.extend(member(declaration, body, interface));
             }
         }
@@ -241,7 +241,7 @@ fn current(levels: &Arc<[Level]>) -> &str {
 }
 
 fn shape(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    let body = child(declaration, BODY).or_else(|| child(declaration, "member_body").and_then(|b| child(b, BODY)))?;
+    let body = declaration.child(BODY).or_else(|| declaration.child("member_body").and_then(|b| b.child(BODY)))?;
     body.children.first()
 }
 
@@ -258,15 +258,15 @@ fn kind_of(shape: &SyntaxNode) -> TypeKind {
 }
 
 fn type_parameters(node: &SyntaxNode) -> Vec<String> {
-    child(node, "type_parameter_list")
-        .map(|list| children(list, "type_parameter_declaration").map(|declared| text(child(declared, "type_parameter").unwrap_or(declared))).collect())
+    node.child("type_parameter_list")
+        .map(|list| list.children_of("type_parameter_declaration").map(|declared| text(declared.child("type_parameter").unwrap_or(declared))).collect())
         .unwrap_or_default()
 }
 
 /// The `operator_declaration`s of the body of the type.
 fn operators(shape: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
-    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
-    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first())).filter(|member| member.kind == "operator_declaration")
+    let body = shape.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration"));
+    body.filter_map(|declaration| declaration.child("member_body").and_then(|b| b.children.first())).filter(|member| member.kind == "operator_declaration")
 }
 
 /// The conversion operators the body of the type declares: an `operator_declaration` that says `implicit` or `explicit`.
@@ -275,17 +275,17 @@ fn conversions(shape: &SyntaxNode) -> Vec<Conversion> {
         .filter(|member| has_token(member, "implicit") || has_token(member, "explicit"))
         .map(|member| Conversion {
             explicit: has_token(member, "explicit"),
-            from: child(member, "parameter_list").and_then(|list| children(list, "parameter").next()).and_then(|parameter| child(parameter, "type_")).and_then(TypeExpr::of),
-            to: child(member, "type_").and_then(TypeExpr::of),
+            from: member.child("parameter_list").and_then(|list| list.children_of("parameter").next()).and_then(|parameter| parameter.child("type_")).and_then(TypeExpr::of),
+            to: member.child("type_").and_then(TypeExpr::of),
         })
         .collect()
 }
 
 fn primary(shape: &SyntaxNode) -> Vec<String> {
-    child(shape, "primary_parameters")
-        .and_then(|list| child(list, "parameter_list"))
+    shape.child("primary_parameters")
+        .and_then(|list| list.child("parameter_list"))
         .into_iter()
-        .flat_map(|list| children(list, "parameter").map(name_text))
+        .flat_map(|list| list.children_of("parameter").map(name_text))
         .collect()
 }
 
@@ -295,7 +295,7 @@ fn property(name: &str, ty: Option<TypeExpr>, mods: BTreeSet<String>) -> Member 
 
 /// The members `body`, the body of the member declaration `declaration`, declares.
 fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<Member> {
-    let mut mods: BTreeSet<String> = children(declaration, "modifier").map(text).collect();
+    let mut mods: BTreeSet<String> = declaration.children_of("modifier").map(text).collect();
     if interface && !mods.iter().any(|word| ACCESS.contains(&word.as_str())) {
         mods.insert("public".to_owned());
     }
@@ -305,11 +305,11 @@ fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<M
         "method_declaration" => method(body, base(MemberKind::Method, String::new(), None)).into_iter().collect(),
         "constructor_declaration" if !mods.contains("static") => {
             let mut found = base(MemberKind::Constructor, ".ctor".to_owned(), None);
-            found.params = parameters(child(body, "parameter_list"));
+            found.params = parameters(body.child("parameter_list"));
             vec![found]
         }
         "field_declaration" | "constant_declaration" => {
-            let ty = child(body, "type_").and_then(TypeExpr::of);
+            let ty = body.child("type_").and_then(TypeExpr::of);
             let constant = body.kind == "constant_declaration";
             body.children
                 .iter()
@@ -319,51 +319,51 @@ fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<M
                     let mut found = base(MemberKind::Field, field, ty.clone());
                     if constant {
                         found.mods.extend(["static".to_owned(), "const".to_owned()]);
-                        found.value = child(declarator, "constant_expression").and_then(consts::of);
+                        found.value = declarator.child("constant_expression").and_then(consts::of);
                     }
                     found
                 })
                 .collect()
         }
         "property_declaration" => {
-            let Some(member_name) = child(body, "member_name") else { return Vec::new() };
-            if children(member_name, "identifier").count() > 1 {
+            let Some(member_name) = body.child("member_name") else { return Vec::new() };
+            if member_name.children_of("identifier").count() > 1 {
                 return Vec::new();
             }
-            vec![base(MemberKind::Property, text(member_name), child(body, "type_").and_then(TypeExpr::of))]
+            vec![base(MemberKind::Property, text(member_name), body.child("type_").and_then(TypeExpr::of))]
         }
         _ => Vec::new(),
     }
 }
 
 fn method(body: &SyntaxNode, mut found: Member) -> Option<Member> {
-    let member_name = child(body, "member_name")?;
-    if children(member_name, "identifier").count() > 1 {
+    let member_name = body.child("member_name")?;
+    if member_name.children_of("identifier").count() > 1 {
         return None;
     }
     found.name = name_text(member_name);
-    found.ty = child(body, "return_type").and_then(TypeExpr::of);
-    found.params = parameters(child(body, "parameter_list"));
+    found.ty = body.child("return_type").and_then(TypeExpr::of);
+    found.params = parameters(body.child("parameter_list"));
     let declared = type_parameters(body);
     found.type_params = if declared.is_empty() {
-        child(member_name, "type_argument_list").map(|list| children(list, "type_argument").map(text).collect()).unwrap_or_default()
+        member_name.child("type_argument_list").map(|list| list.children_of("type_argument").map(text).collect()).unwrap_or_default()
     } else {
         declared
     };
-    found.bodyless = child(body, "method_body").is_none_or(|b| text(b) == ";");
+    found.bodyless = body.child("method_body").is_none_or(|b| text(b) == ";");
     Some(found)
 }
 
 fn parameters(list: Option<&SyntaxNode>) -> Vec<Param> {
     list.into_iter()
-        .flat_map(|list| children(list, "parameter"))
+        .flat_map(|list| list.children_of("parameter"))
         .map(|parameter| Param {
             name: name_text(parameter),
-            ty: child(parameter, "type_").and_then(TypeExpr::of),
-            is_this: children(parameter, "parameter_modifier").any(|word| text(word) == "this"),
-            optional: child(parameter, "default_argument").is_some(),
+            ty: parameter.child("type_").and_then(TypeExpr::of),
+            is_this: parameter.children_of("parameter_modifier").any(|word| text(word) == "this"),
+            optional: parameter.child("default_argument").is_some(),
             attributes: attribute_names(parameter),
-            modifier: children(parameter, "parameter_modifier").map(text).find_map(|word| match word.as_str() {
+            modifier: parameter.children_of("parameter_modifier").map(text).find_map(|word| match word.as_str() {
                 "ref" => Some(ParameterModifier::Ref),
                 "out" => Some(ParameterModifier::Out),
                 "in" => Some(ParameterModifier::In),

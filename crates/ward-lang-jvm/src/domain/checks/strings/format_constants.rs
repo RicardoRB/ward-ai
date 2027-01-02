@@ -2,7 +2,7 @@
 //! as the format of a formatting call. A name that the file declares more than once, as a field, a
 //! parameter or a local variable, is not read, because the call may mean another declaration.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{kid, modifiers};
+use crate::domain::checks::jnodes::modifiers;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -41,10 +41,10 @@ fn read(
     declared: &BTreeMap<String, usize>,
     constants: &mut BTreeMap<String, String>,
 ) {
-    let name = kid(declarator, "variableDeclaratorId")
+    let name = declarator.child("variableDeclaratorId")
         .map(text)
         .filter(|name| declared.get(name) == Some(&1));
-    let value = kid(declarator, "variableInitializer").and_then(|init| value(&text(init)));
+    let value = declarator.child("variableInitializer").and_then(|init| value(&text(init)));
     if let (Some(name), Some(value)) = (name, value) {
         constants.insert(name, value);
     }

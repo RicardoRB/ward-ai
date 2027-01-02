@@ -15,7 +15,7 @@ mod sites;
 mod values;
 
 use super::scopes::scopes_of;
-use crate::domain::trees::{all, child, children, find, name, text};
+use crate::domain::trees::{all, name, text};
 use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
 use body::BodyLowering;
 use params::{Handler, Names, is_routed, parameter_sites};
@@ -27,10 +27,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, FlowSite, SourceUnit, Span,
-    SyntaxNode,
-};
+    SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
+use ward_analysis_engine::domain::flow::ScopedAccesses;
 
 const OTHER_BODIES: [&str; 8] = [
     "function_",
@@ -115,8 +115,8 @@ fn uses_web_framework(tree: &SyntaxNode) -> bool {
 fn never_functions(tree: &SyntaxNode) -> HashSet<String> {
     all(tree, "function_")
         .into_iter()
-        .filter(|f| child(f, "functionReturnType").is_some_and(|r| text(r) == "->!"))
-        .filter_map(|f| child(f, "identifier").map(name))
+        .filter(|f| f.child("functionReturnType").is_some_and(|r| text(r) == "->!"))
+        .filter_map(|f| f.child("identifier").map(name))
         .collect()
 }
 
@@ -158,17 +158,17 @@ impl Collector<'_> {
     }
 
     fn function(&mut self, node: &SyntaxNode, place: &Place, scope: &Rc<Scope>) {
-        let (Some(body), Some(identifier)) = (child(node, "blockExpression"), child(node, "identifier"))
+        let (Some(body), Some(identifier)) = (node.child("blockExpression"), node.child("identifier"))
         else {
             return;
         };
-        let params = child(node, "functionParameters");
-        let arity = params.map_or(0, |p| children(p, "functionParam").count());
+        let params = node.child("functionParameters");
+        let arity = params.map_or(0, |p| p.children_of("functionParam").count());
         let module = (place.item && place.scope.linked()).then(|| place.scope.owner());
         let graph = format!("{}{}({arity})", prefix(module.as_deref().unwrap_or(&place.owner)), name(identifier));
-        let is_async = child(node, "functionQualifiers").is_some_and(|q| text(q).contains("async"));
+        let is_async = node.child("functionQualifiers").is_some_and(|q| text(q).contains("async"));
         let handler = Handler { web_file: self.web_file, is_async, routed: self.routed };
-        let returned = child(node, "functionReturnType").map(|_| body);
+        let returned = node.child("functionReturnType").map(|_| body);
         let calls = Rc::clone(scope);
         // the types of the parameters mean what the module's names mean, not what the body brings in
         let names = Names { scope: &place.scope, own_crates: self.own_crates.as_deref() };
@@ -178,15 +178,15 @@ impl Collector<'_> {
 
     fn deferred(&mut self, node: &SyntaxNode, place: &Place) {
         let body = if node.kind == "asyncBlockExpression" {
-            child(node, "blockExpression")
+            node.child("blockExpression")
         } else {
-            children(node, "expression").last()
+            node.children_of("expression").last()
         };
         let Some(body) = body else {
             return;
         };
         let graph = format!("{}closure@{}(0)", prefix(&place.owner), node.span.start_offset());
-        let params = child(node, "closureParameters");
+        let params = node.child("closureParameters");
         let calls = Rc::new(place.scope.body(params, body));
         self.lower(&graph, params, body, node.span, Parts { marks: Vec::new(), returned: None, calls });
     }
@@ -201,10 +201,8 @@ impl Collector<'_> {
     ) {
         let lowered: Lowered = Lowered::default();
         let accesses = RustAccesses {
+            locals: ScopedAccesses::new(self.scopes, span, nested(body), Rc::clone(&self.write_ends)),
             references: Rc::clone(&self.references),
-            body: span,
-            nested: nested(body),
-            write_ends: Rc::clone(&self.write_ends),
             lowered: Rc::clone(&lowered),
         };
         let variables = Rc::new(Variables::of(params, body));
@@ -253,7 +251,7 @@ fn inside(node: &SyntaxNode, place: &Place) -> Place {
     let owner = owner_of(node, &place.owner);
     let inner = match node.kind.as_str() {
         "module" => Some(place.scope.inline(node)),
-        "function_" => child(node, "blockExpression").map(|body| place.scope.body(child(node, "functionParameters"), body)),
+        "function_" => node.child("blockExpression").map(|body| place.scope.body(node.child("functionParameters"), body)),
         _ => None,
     };
     let scope = inner.map_or_else(|| Rc::clone(&place.scope), Rc::new);
@@ -287,9 +285,9 @@ fn collect_nested(node: &SyntaxNode, found: &mut Vec<Span>) {
 fn owner_of(node: &SyntaxNode, owner: &str) -> String {
     let written = match node.kind.as_str() {
         "module" | "trait_" => identifier_of(Some(node)),
-        "inherentImpl" | "traitImpl" => child(node, "type_")
-            .and_then(|t| find(t, "typePathSegment"))
-            .map(|segment| identifier_of(child(segment, "pathIdentSegment")))
+        "inherentImpl" | "traitImpl" => node.child("type_")
+            .and_then(|t| t.find_kind("typePathSegment"))
+            .map(|segment| identifier_of(segment.child("pathIdentSegment")))
             .unwrap_or_default(),
         _ => String::new(),
     };
@@ -301,5 +299,5 @@ fn owner_of(node: &SyntaxNode, owner: &str) -> String {
 }
 
 fn identifier_of(node: Option<&SyntaxNode>) -> String {
-    node.and_then(|n| child(n, "identifier")).map(name).unwrap_or_default()
+    node.and_then(|n| n.child("identifier")).map(name).unwrap_or_default()
 }

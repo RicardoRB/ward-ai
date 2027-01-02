@@ -2,8 +2,7 @@
 //! and the reads of a reactive context.
 
 use super::angular::{
-    CLASS, DECORATOR, MEMBER, SINGLE, angular_classes, child, core_imports, elements, first_of_kind,
-};
+    CLASS, DECORATOR, MEMBER, SINGLE, angular_classes, core_imports, elements};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -23,14 +22,14 @@ fn calls_inject(node: &SyntaxNode) -> bool {
 }
 
 fn is_static(element: &SyntaxNode) -> bool {
-    child(element, MEMBER)
-        .and_then(|member| child(member, "propertyMemberBase"))
+    element.child(MEMBER)
+        .and_then(|member| member.child("propertyMemberBase"))
         .is_some_and(|base| leaves(base).iter().any(|token| leaf_text(token) == "static"))
 }
 
 fn injects(element: &SyntaxNode) -> bool {
-    child(element, MEMBER)
-        .and_then(|member| child(member, "initializer"))
+    element.child(MEMBER)
+        .and_then(|member| member.child("initializer"))
         .is_some_and(calls_inject)
 }
 
@@ -80,7 +79,7 @@ impl SortedDecoratorKeysCheck {
             .iter()
             .filter(|part| part.kind == "propertyAssignment" || part.kind == "propertyShorthand")
             .filter_map(|part| {
-                let name = child(part, "propertyName").or_else(|| child(part, "identifierOrKeyWord")).or_else(|| first_of_kind(part, "identifier"))?;
+                let name = part.child("propertyName").or_else(|| part.child("identifierOrKeyWord")).or_else(|| part.find_kind("identifier"))?;
                 Some((text(name).trim_matches(['\'', '"']).to_owned(), name.span))
             })
             .collect()
@@ -109,9 +108,9 @@ impl RuleCheck for SortedDecoratorKeysCheck {
             .filter(|visit| visit.ancestors.iter().rev().nth(1).is_some_and(|owner| owner.kind == CLASS));
         class_decorators
             .filter_map(|visit| {
-                let name = text(first_of_kind(visit.node, "decoratorMemberExpression")?);
+                let name = text(visit.node.find_kind("decoratorMemberExpression")?);
                 let order = &self.orders.iter().find(|(known, _)| *known == name)?.1;
-                let object = first_of_kind(first_of_kind(visit.node, "arguments")?, "objectLiteral")?;
+                let object = visit.node.find_kind("arguments")?.find_kind("objectLiteral")?;
                 Some(self.misplaced(order, object))
             })
             .flatten()
@@ -184,9 +183,9 @@ pub fn idle_reactive_contexts(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span
             if arguments.kind != "arguments" || !CONTEXTS.contains(&name.as_str()) || !imported.contains(&name) {
                 return None;
             }
-            let function = first_of_kind(arguments, "anonymousFunction")?;
-            let body = first_of_kind(function, "arrowFunctionBody").or_else(|| child(function, "functionBody"))?;
-            let is_first = first_of_kind(arguments, "argument").is_some_and(|first| child(first, SINGLE).is_some_and(|only| child(only, "anonymousFunction").is_some()));
+            let function = arguments.find_kind("anonymousFunction")?;
+            let body = function.find_kind("arrowFunctionBody").or_else(|| function.child("functionBody"))?;
+            let is_first = arguments.find_kind("argument").is_some_and(|first| first.child(SINGLE).is_some_and(|only| only.child("anonymousFunction").is_some()));
             (is_first && reads_nothing(body)).then_some(callee.span)
         })
         .collect()

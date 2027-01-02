@@ -1,6 +1,6 @@
 //! The eslint check of functions with an empty body.
 
-use super::tree::{child_of, has_child};
+use super::tree::has_child;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -20,7 +20,7 @@ const FUNCTIONS: [&str; 9] = [
 /// A body is empty when it holds no statement and no comment: the TypeScript tree puts a comment
 /// of an empty body beside the body in the function, the JavaScript tree inside the body.
 fn is_empty(holder: &SyntaxNode) -> bool {
-    child_of(holder, "functionBody").is_some_and(|body| {
+    holder.child("functionBody").is_some_and(|body| {
         body.children.iter().all(|child| matches!(child.kind.as_str(), "'{'" | "'}'"))
             && !has_child(holder, "comment")
     })
@@ -28,7 +28,7 @@ fn is_empty(holder: &SyntaxNode) -> bool {
 
 /// A TypeScript constructor with a parameter property does its work in the parameter list.
 fn declares_property(constructor: &SyntaxNode) -> bool {
-    child_of(constructor, "formalParameterList").is_some_and(|list| {
+    constructor.child("formalParameterList").is_some_and(|list| {
         list.children.iter().any(|parameter| {
             parameter.kind == "formalParameterArg"
                 && (has_child(parameter, "accessibilityModifier") || has_child(parameter, "'readonly'"))

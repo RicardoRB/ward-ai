@@ -53,11 +53,6 @@ pub(super) fn has_child(node: &SyntaxNode, kind: &str) -> bool {
     node.children.iter().any(|child| child.kind == kind)
 }
 
-/// The first direct child of `node` of `kind`.
-pub(super) fn child_of<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 /// Whether the tree holds an import or export declaration.
 pub(super) fn is_module(node: &SyntaxNode) -> bool {
     MODULE_STATEMENTS.contains(&node.kind.as_str()) || exported_element(node) || node.children.iter().any(is_module)
@@ -91,12 +86,12 @@ fn exported_element(node: &SyntaxNode) -> bool {
 
 /// Whether a source element is a directive: one string expression at the start of a body.
 pub(super) fn is_string_element(element: &SyntaxNode) -> bool {
-    child_of(element, STATEMENT).is_some_and(is_string_statement)
+    element.child(STATEMENT).is_some_and(is_string_statement)
 }
 
 /// Whether a statement is one string expression, as the statements of a directive prologue are.
 pub(super) fn is_string_statement(statement: &SyntaxNode) -> bool {
-    child_of(statement, EXPRESSION_STATEMENT).is_some_and(|statement| {
+    statement.child(EXPRESSION_STATEMENT).is_some_and(|statement| {
         let expressions = singles(statement);
         expressions.len() == 1 && is_string_literal(inner_of(expressions[0]))
     })
@@ -147,7 +142,7 @@ pub(super) fn singles(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let items: &[SyntaxNode] = if node.kind == SEQUENCE {
         &node.children
     } else {
-        child_of(node, SEQUENCE).map_or(&[], |sequence| sequence.children.as_slice())
+        node.child(SEQUENCE).map_or(&[], |sequence| sequence.children.as_slice())
     };
     items.iter().filter(|item| item.kind == SINGLE).collect()
 }
@@ -173,6 +168,6 @@ pub(super) fn is_arrow(function: &SyntaxNode) -> bool {
 /// The arguments of a call: they stand in an `argumentList` in TypeScript trees, and directly in
 /// the `arguments` node in JavaScript trees.
 pub(super) fn arguments_of(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let holder = child_of(arguments, "argumentList").unwrap_or(arguments);
+    let holder = arguments.child("argumentList").unwrap_or(arguments);
     holder.children.iter().filter(|child| child.kind == "argument").collect()
 }

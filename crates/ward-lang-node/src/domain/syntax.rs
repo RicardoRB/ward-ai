@@ -104,12 +104,6 @@ fn collect_leaves<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
     }
 }
 
-/// The first direct child of `node` of `kind`, comments included.
-#[must_use]
-pub fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,7 +128,7 @@ mod tests {
         assert_eq!(leaves(&node).len(), 2);
         assert!(first_of(&parts(&node), "'+'").is_some());
         assert_eq!(all_of(&parts(&node), "Identifier").len(), 1);
-        assert!(child(&node, COMMENT).is_some());
+        assert!(node.child(COMMENT).is_some());
         assert!(reads(&node, &["a", "a+"]) && !reads(&node, &["a"]) && !reads(&node, &["a+b"]));
     }
 }

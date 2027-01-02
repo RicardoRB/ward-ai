@@ -1,7 +1,7 @@
 //! Walks a Rust syntax tree and records its scopes: it dispatches on the kind of a node, opens and
 //! counts scopes, and knows how far a `let` reaches (to the end of the innermost block or condition
 //! body that holds it).
-use crate::domain::trees::{child, children, is_token, leaf, name};
+use crate::domain::trees::{is_token, leaf, name};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, ReferenceAccess, ScopeBuilder, ScopeKind};
@@ -152,14 +152,14 @@ impl Walk {
     }
 
     fn crate_root(&mut self, node: &SyntaxNode) {
-        self.declare_all(children(node, "item"));
+        self.declare_all(node.children_of("item"));
         self.generic(node);
     }
 
     fn inline_module(&mut self, node: &SyntaxNode) {
         let depth = self.depth;
         self.open(ScopeKind::Block, node.span);
-        self.declare_all(children(node, "item"));
+        self.declare_all(node.children_of("item"));
         self.generic(node);
         self.close_to(depth);
     }
@@ -177,13 +177,13 @@ impl Walk {
 /// Declaring generics, parameters and bindings.
 impl Walk {
     fn generic_params(&mut self, node: &SyntaxNode) {
-        for parameter in children(node, "genericParam") {
+        for parameter in node.children_of("genericParam") {
             for each in parameter
                 .children
                 .iter()
                 .filter(|c| c.kind == "typeParam" || c.kind == "constParam")
             {
-                let identifier = child(each, "identifier");
+                let identifier = each.child("identifier");
                 if let Some(identifier) = identifier {
                     let kind = if each.kind == "constParam" {
                         BindingKind::Parameter
@@ -208,14 +208,14 @@ impl Walk {
 
     fn path(&mut self, node: &SyntaxNode, segment_kind: &str) {
         let rooted = node.children.first().is_some_and(|c| is_token(c, SEPARATOR));
-        let segments: Vec<&SyntaxNode> = children(node, segment_kind).collect();
+        let segments: Vec<&SyntaxNode> = node.children_of(segment_kind).collect();
         if !rooted
-            && let Some(first) = segments.first().and_then(|s| child(s, "pathIdentSegment"))
+            && let Some(first) = segments.first().and_then(|s| s.child("pathIdentSegment"))
         {
-            if let Some(identifier) = child(first, "identifier") {
+            if let Some(identifier) = first.child("identifier") {
                 self.builder
                     .reference(&name(identifier), identifier.span, ReferenceAccess::Read);
-            } else if let Some(own) = child(first, "'self'") {
+            } else if let Some(own) = first.child("'self'") {
                 self.builder.reference("self", own.span, ReferenceAccess::Read);
             }
         }
@@ -225,7 +225,7 @@ impl Walk {
     }
 
     fn let_statement(&mut self, node: &SyntaxNode) {
-        let pattern = child(node, "patternNoTopAlt");
+        let pattern = node.child("patternNoTopAlt");
         self.visit_except(node, |c| pattern.is_some_and(|p| std::ptr::eq(c, p)));
         if let Some(pattern) = pattern {
             let initialized = node.children.iter().any(|c| is_token(c, "'='"));
@@ -240,7 +240,7 @@ impl Walk {
         };
         self.visit(value);
         self.open_after(value.span);
-        if let Some(pattern) = child(node, "pattern") {
+        if let Some(pattern) = node.child("pattern") {
             self.bind(pattern, BindingKind::Constant, true, false);
         }
     }
@@ -252,8 +252,8 @@ impl Walk {
         let depth = self.depth;
         self.open(ScopeKind::Block, node.span);
         self.reach.push(node.span);
-        if let Some(statements) = child(node, "statements") {
-            self.declare_all(children(statements, "statement").filter_map(|s| child(s, "item")));
+        if let Some(statements) = node.child("statements") {
+            self.declare_all(statements.children_of("statement").filter_map(|s| s.child("item")));
         }
         self.generic(node);
         self.reach.pop();
@@ -267,7 +267,7 @@ impl Walk {
             .iter()
             .position(|c| is_token(c, "'else'"))
             .unwrap_or(node.children.len());
-        let body = child(node, "blockExpression").map_or(node.span, |b| b.span);
+        let body = node.child("blockExpression").map_or(node.span, |b| b.span);
         self.reach.push(body);
         node.children[..split].iter().for_each(|c| self.visit(c));
         self.reach.pop();
@@ -277,14 +277,14 @@ impl Walk {
 
     fn for_loop(&mut self, node: &SyntaxNode) {
         let depth = self.depth;
-        if let Some(iterable) = child(node, "expression") {
+        if let Some(iterable) = node.child("expression") {
             self.visit(iterable);
         }
         self.open(ScopeKind::Block, node.span);
-        if let Some(pattern) = child(node, "pattern") {
+        if let Some(pattern) = node.child("pattern") {
             self.bind(pattern, BindingKind::Constant, true, false);
         }
-        if let Some(body) = child(node, "blockExpression") {
+        if let Some(body) = node.child("blockExpression") {
             self.visit(body);
         }
         self.close_to(depth);
@@ -297,8 +297,8 @@ impl Walk {
             if part.kind == "matchArm" {
                 self.close_to(depth);
                 let last = &parts[(index + ARM_SPAN).min(parts.len() - 1)];
-                self.open(ScopeKind::Block, join(part.span, last.span));
-                let pattern = child(part, "pattern");
+                self.open(ScopeKind::Block, part.span.through(last.span));
+                let pattern = part.child("pattern");
                 if let Some(pattern) = pattern {
                     self.bind(pattern, BindingKind::Constant, true, false);
                 }
@@ -328,7 +328,7 @@ impl Walk {
         self.visit(&parts[0]);
         for part in &parts[AFTER_OPERATOR..] {
             if part.kind == "pathExprSegment" {
-                children(part, "genericArgs").for_each(|c| self.visit(c));
+                part.children_of("genericArgs").for_each(|c| self.visit(c));
             } else if !(part.kind == "identifier"
                 || part.kind == "tupleIndex"
                 || is_token(part, "'await'"))
@@ -358,29 +358,16 @@ fn plain_name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     let [only] = expression.children.as_slice() else {
         return None;
     };
-    let path = child(only, "pathInExpression")?;
+    let path = only.child("pathInExpression")?;
     let [segment] = path.children.as_slice() else {
         return None;
     };
-    child(child(segment, "pathIdentSegment")?, "identifier")
-}
-
-/// The region from the start of `from` to the end of `to`, which does not precede it.
-fn join(from: Span, to: Span) -> Span {
-    Span::new(
-        from.start_line(),
-        from.start_column(),
-        to.end_line(),
-        to.end_column(),
-        from.start_offset(),
-        to.end_offset(),
-    )
-    .unwrap_or(from)
+    segment.child("pathIdentSegment")?.child("identifier")
 }
 
 /// Whether an attribute of `node` gates it on a configuration or allows unused code.
 pub(super) fn silences_unused(node: &SyntaxNode) -> bool {
-    children(node, "outerAttribute")
+    node.children_of("outerAttribute")
         .map(crate::domain::trees::text)
         .any(|text| {
             text.starts_with("#[cfg(")

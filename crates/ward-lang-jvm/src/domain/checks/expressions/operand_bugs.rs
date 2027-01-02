@@ -1,7 +1,7 @@
 //! Java checks that read the types of the operands of an expression: a non short-circuit operator
 //! on booleans, a compound assignment that narrows its result, and a lock that is taken outside
 //! the `try` that releases it.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
@@ -121,7 +121,7 @@ fn released_by_own_try(block: &SyntaxNode, statements: &[&SyntaxNode], call: &Sy
         statement.children.first().is_some_and(|c| c.kind == "'try'")
             && statement.children.iter().any(|c| std::ptr::eq(c, block))
     };
-    statements.iter().find(|s| own(s)).and_then(|s| kid(s, "finallyBlock")).is_some_and(|end| {
+    statements.iter().find(|s| own(s)).and_then(|s| s.child("finallyBlock")).is_some_and(|end| {
         all_descendants(end).into_iter().any(|e| {
             e.kind == EXPRESSION && text(e) == format!("{lock}.unlock()")
         })
@@ -150,12 +150,12 @@ pub fn lock_not_before_try() -> TypedFind {
         for block in blocks {
             let statements = kids(block, BLOCK_STATEMENT);
             for (index, holder) in statements.iter().enumerate() {
-                let Some(call) = kid(holder, STATEMENT).and_then(call_statement).filter(|c| takes_lock(c, types)) else {
+                let Some(call) = holder.child(STATEMENT).and_then(call_statement).filter(|c| takes_lock(c, types)) else {
                     continue;
                 };
                 let tried = statements
                     .get(index + 1)
-                    .and_then(|next| kid(next, STATEMENT))
+                    .and_then(|next| next.child(STATEMENT))
                     .is_some_and(|s| s.children.first().is_some_and(|c| c.kind == "'try'"));
                 if !tried && !(index == 0 && released_by_own_try(block, &tries, call)) {
                     spans.push(call.span);

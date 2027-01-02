@@ -3,7 +3,7 @@
 //! file, so nothing outside the file can name a private member.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -22,9 +22,9 @@ pub fn private_field_never_used(root: &SyntaxNode) -> Vec<Span> {
     for decl in classes_and_structs(&all, |d| partial_or_laid_out(d, &all)) {
         let inline_array = is_inline_array(decl);
         for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && private_plain(&m.mods) && !m.attributed && !(inline_array && !m.mods.contains("static"))) {
-            let Some(declarators) = child(field.body, "variable_declarators") else { continue };
-            for declarator in children(declarators, "variable_declarator") {
-                let name = child(declarator, "identifier").map(text).unwrap_or_default();
+            let Some(declarators) = field.body.child("variable_declarators") else { continue };
+            for declarator in declarators.children_of("variable_declarator") {
+                let name = declarator.child("identifier").map(text).unwrap_or_default();
                 if uses.exactly(&name, 1) {
                     found.push(declarator.span);
                 }

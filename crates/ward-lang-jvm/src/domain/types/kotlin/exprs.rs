@@ -9,7 +9,7 @@ use crate::domain::types::hierarchy::Found;
 use crate::domain::types::jtype::{JType, NULL, STRING, promote};
 use crate::domain::types::model::{CONSTRUCTOR, JvmMethod};
 use crate::domain::types::overload::Argument;
-use crate::domain::types::syntax::{child, children, find, text};
+use crate::domain::types::syntax::{children, text};
 use crate::domain::types::typer::Typed;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ConstantValue, Nullness};
@@ -56,7 +56,7 @@ impl KotlinTyper {
         match head.kind.as_str() {
             "literalConstant" => non_null_literal(head),
             SIMPLE => self.name(head),
-            "parenthesizedExpression" => child(head, EXPRESSION).map(|inner| self.expr(inner)).unwrap_or_default(),
+            "parenthesizedExpression" => head.child(EXPRESSION).map(|inner| self.expr(inner)).unwrap_or_default(),
             _ => {
                 self.walk(head);
                 Typed::default()
@@ -103,7 +103,7 @@ impl KotlinTyper {
         let call = parts.get(1).and_then(call_of);
         let mut current = self.head(parts, receiver, call);
         for operation in parts.iter().skip(if call.is_some() { 2 } else { 1 }) {
-            if let Some(access) = find(operation, POSTFIX).filter(|_| find(operation, "memberAccessOperator").is_some()) {
+            if let Some(access) = operation.find_kind(POSTFIX).filter(|_| operation.find_kind("memberAccessOperator").is_some()) {
                 current = self.postfix(access, Some(current));
             }
         }
@@ -115,7 +115,7 @@ impl KotlinTyper {
 
     fn head(&mut self, parts: &[SyntaxNode], receiver: Option<Typed>, call: Option<&SyntaxNode>) -> Typed {
         let Some(first) = parts.first() else { return Typed::default() };
-        let written = if first.children.is_empty() { None } else { child(first, SIMPLE).map(text) };
+        let written = if first.children.is_empty() { None } else { first.child(SIMPLE).map(text) };
         match (receiver, written, call) {
             (None, Some(name), Some(suffix)) => self.unqualified(&name, suffix),
             (None, _, _) => self.expr(first),
@@ -130,9 +130,9 @@ impl KotlinTyper {
 impl KotlinTyper {
     /// The types of the arguments of a call, none when a trailing lambda leaves it incomplete.
     fn arguments(&mut self, suffix: &SyntaxNode) -> Option<Vec<Argument>> {
-        let values = child(suffix, "valueArguments").map(|list| children(list, "valueArgument")).unwrap_or_default();
-        let arguments = values.into_iter().map(|argument| Argument::of(child(argument, EXPRESSION).map(|value| self.expr(value)).unwrap_or_default().ty)).collect();
-        match child(suffix, "annotatedLambda") {
+        let values = suffix.child("valueArguments").map(|list| children(list, "valueArgument")).unwrap_or_default();
+        let arguments = values.into_iter().map(|argument| Argument::of(argument.child(EXPRESSION).map(|value| self.expr(value)).unwrap_or_default().ty)).collect();
+        match suffix.child("annotatedLambda") {
             Some(lambda) => {
                 self.walk(lambda);
                 None
@@ -205,7 +205,7 @@ impl KotlinTyper {
 
 /// The call suffix of a postfix operation, when it is a call.
 fn call_of(operation: &SyntaxNode) -> Option<&SyntaxNode> {
-    (operation.kind == "postfixUnaryOperation").then(|| child(operation, "callSuffix")).flatten()
+    (operation.kind == "postfixUnaryOperation").then(|| operation.child("callSuffix")).flatten()
 }
 
 /// Whether a node is `operand as Target`, a cast that is not `as?`.

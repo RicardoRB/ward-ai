@@ -1,5 +1,5 @@
 //! Java checks on how a type orders and groups its members, and on switch and label shape.
-use crate::domain::checks::jnodes::{kid, kids, members_of, name, simple_name};
+use crate::domain::checks::jnodes::{kids, members_of, name, simple_name};
 use crate::domain::checks::jsyntax::{TYPE_KINDS, type_modifiers, types};
 use crate::domain::checks::library_names::LocalClasses;
 use crate::domain::checks::members;
@@ -91,7 +91,7 @@ pub fn missing_switch_default() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter_map(|switch| {
-                let keyword = kid(switch, "'switch'")?;
+                let keyword = switch.child("'switch'")?;
                 let covered = labels(switch).into_iter().any(|l| {
                     text(l) == "casenull" || has_child(l, "'default'") || has_child(l, "typeType")
                 });
@@ -240,20 +240,20 @@ pub fn constructors_declaration_grouping(by_arity: bool) -> FindBoxed {
 }
 
 fn superclass_name(class: &SyntaxNode) -> Option<String> {
-    let written = text(kid(class, "typeType")?);
+    let written = text(class.child("typeType")?);
     Some(simple_name(written.split('<').next().unwrap_or(&written)).to_owned())
 }
 
 /// The classes of the file that a `new` expression with a class body extends, each name read where
 /// it is written.
 fn anonymously_extended(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let has_body = |node: &SyntaxNode| kid(node, "classCreatorRest").is_some_and(|rest| kid(rest, "classBody").is_some());
+    let has_body = |node: &SyntaxNode| node.child("classCreatorRest").is_some_and(|rest| rest.child("classBody").is_some());
     let classes = LocalClasses::of(root);
     visits(root, &|k| k == "creator" || k == "innerCreator")
         .into_iter()
         .filter(|visit| has_body(visit.node))
         .filter_map(|visit| {
-            let created = kid(visit.node, "createdName").or_else(|| kid(visit.node, "identifier"))?;
+            let created = visit.node.child("createdName").or_else(|| visit.node.child("identifier"))?;
             classes.resolve(&visit.ancestors, &text(created))
         })
         .collect()
@@ -300,7 +300,7 @@ fn class_of(wrapper: &SyntaxNode) -> Option<&SyntaxNode> {
             return Some(child);
         }
         if child.kind == "memberDeclaration" {
-            return kid(child, "classDeclaration");
+            return child.child("classDeclaration");
         }
     }
     None
@@ -320,7 +320,7 @@ pub fn abstract_class_without_abstract_method() -> FindBoxed {
             .filter_map(class_of)
             .filter(|class| !(child_says(class, "extends") || child_says(class, "implements")))
             .filter(|class| {
-                !kid(class, "classBody").is_some_and(|body| {
+                !class.child("classBody").is_some_and(|body| {
                     kids(body, members::MEMBER)
                         .into_iter()
                         .any(|m| child_says(m, "abstract"))

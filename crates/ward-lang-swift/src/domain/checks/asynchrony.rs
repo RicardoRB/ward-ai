@@ -5,7 +5,7 @@
 use super::function_values::{FileUses, ValueUses};
 use super::inheritance::{FileSupertypes, Supertypes, file_supertypes, lineage, supertypes, type_declarations, type_name};
 use super::over_facts::{FactsCheck, Place};
-use super::trees::{child, compact, descendants, has_token, token};
+use super::trees::{compact, descendants, has_token, token};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -152,15 +152,15 @@ fn carries(function: &SyntaxNode, word: &str) -> bool {
 }
 
 fn is_async(function: &SyntaxNode) -> bool {
-    child(function, "function_signature").is_some_and(|signature| signature.children.iter().any(|c| token(c) == Some("async")))
+    function.child("function_signature").is_some_and(|signature| signature.children.iter().any(|c| token(c) == Some("async")))
 }
 
 /// `name(label:label:)`, the key a requirement and its witness share.
 fn key(function: &SyntaxNode) -> String {
-    let mut key = child(function, "function_name").map(compact).unwrap_or_default();
+    let mut key = function.child("function_name").map(compact).unwrap_or_default();
     key.push('(');
-    for parameter in child(function, "function_signature").map(|s| descendants(s, "parameter")).unwrap_or_default() {
-        let label = child(parameter, "external_parameter_name").or_else(|| child(parameter, "local_parameter_name"));
+    for parameter in function.child("function_signature").map(|s| descendants(s, "parameter")).unwrap_or_default() {
+        let label = parameter.child("external_parameter_name").or_else(|| parameter.child("local_parameter_name"));
         key.push_str(&label.map(compact).unwrap_or_default());
         key.push(':');
     }

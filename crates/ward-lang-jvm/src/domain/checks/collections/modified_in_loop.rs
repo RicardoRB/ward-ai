@@ -1,6 +1,6 @@
 //! Collections changed inside the loop that walks them.
 use crate::domain::checks::node_readers::{has, called};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -41,8 +41,8 @@ fn before_leaving(body: &SyntaxNode) -> Vec<Span> {
     let mut spans = Vec::new();
     for block in all_descendants(body).into_iter().chain([body]).filter(|n| n.kind == "block") {
         for pair in kids(block, BLOCK_STATEMENT).windows(2) {
-            let next_leaves = kid(pair[1], STATEMENT).is_some_and(|s| LEAVING.iter().any(|k| has(s, k)));
-            if let (true, Some(statement)) = (next_leaves, kid(pair[0], STATEMENT)) {
+            let next_leaves = pair[1].child(STATEMENT).is_some_and(|s| LEAVING.iter().any(|k| has(s, k)));
+            if let (true, Some(statement)) = (next_leaves, pair[0].child(STATEMENT)) {
                 spans.push(statement.span);
             }
         }

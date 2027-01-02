@@ -1,7 +1,7 @@
 //! Format macros whose named arguments are consumed by placeholders without a name.
 use super::Found;
 use crate::domain::placeholders::{Named, placeholders};
-use crate::domain::trees::{child, children, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The format macros and how many arguments come before the format string.
@@ -32,13 +32,13 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
 }
 
 fn consumes_names(call: &SyntaxNode) -> bool {
-    let macro_name = child(call, "simplePath").map(text);
+    let macro_name = call.child("simplePath").map(text);
     let Some(skipped) = MACROS.iter().find(|(n, _)| Some(*n) == macro_name.as_deref()).map(|(_, s)| *s) else {
         return false;
     };
-    let arguments = child(call, "delimTokenTree").unwrap_or(call);
-    let expressions: Vec<&SyntaxNode> = children(arguments, "expression").skip(skipped).collect();
-    let named = children(arguments, "macroNamedArgument").filter(|a| child(a, "identifier").is_some_and(|i| !name(i).is_empty()));
+    let arguments = call.child("delimTokenTree").unwrap_or(call);
+    let expressions: Vec<&SyntaxNode> = arguments.children_of("expression").skip(skipped).collect();
+    let named = arguments.children_of("macroNamedArgument").filter(|a| a.child("identifier").is_some_and(|i| !name(i).is_empty()));
     let Some(format) = expressions.first().and_then(|e| literal(e)) else {
         return false;
     };

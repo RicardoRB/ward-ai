@@ -3,7 +3,7 @@
 //! is given its value once and the value stored is a literal or a `new` of a class that is not the
 //! element type.
 use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, INDEX_PARTS};
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -13,27 +13,27 @@ const FINAL_ELEMENTS: [&str; 9] = ["String", "Integer", "Long", "Short", "Byte",
 
 /// The element type of `new T[n]` or `new T[] {..}`, when the array has one dimension.
 fn created_element(initializer: &SyntaxNode) -> Option<String> {
-    let value = kid(initializer, "expression")?;
-    let creator = kid(value, "creator")?;
-    let rest = kid(creator, "arrayCreatorRest")?;
+    let value = initializer.child("expression")?;
+    let creator = value.child("creator")?;
+    let rest = creator.child("arrayCreatorRest")?;
     let dimensions = rest.children.iter().filter(|c| c.kind == "'['").count();
-    let element = name(kid(creator, "createdName")?);
+    let element = name(creator.child("createdName")?);
     (dimensions == 1 && FINAL_ELEMENTS.contains(&element.as_str())).then_some(element)
 }
 
 fn is_object_array(declaration: &SyntaxNode) -> bool {
-    kid(declaration, "typeType").is_some_and(|ty| {
+    declaration.child("typeType").is_some_and(|ty| {
         text(ty) == "Object[]"
     })
 }
 
 /// The class a stored value has, when its written form shows it.
 fn value_class(value: &SyntaxNode) -> Option<String> {
-    if let Some(creator) = kid(value, "creator") {
-        kid(creator, "classCreatorRest")?;
-        return Some(name(kid(creator, "createdName")?));
+    if let Some(creator) = value.child("creator") {
+        creator.child("classCreatorRest")?;
+        return Some(name(creator.child("createdName")?));
     }
-    let literal = kid(kid(value, "primary")?, "literal")?;
+    let literal = value.child("primary")?.child("literal")?;
     let token = literal.children.first()?;
     let written = text(literal);
     match token.kind.as_str() {
@@ -50,8 +50,8 @@ fn value_class(value: &SyntaxNode) -> Option<String> {
 
 /// The identifier a plain `x` expression names.
 fn bare_name(expression: &SyntaxNode) -> Option<String> {
-    let primary = kid(expression, "primary")?;
-    (expression.children.len() == 1).then(|| kid(primary, "identifier").map(text))?
+    let primary = expression.child("primary")?;
+    (expression.children.len() == 1).then(|| primary.child("identifier").map(text))?
 }
 
 fn is_assignment(node: &SyntaxNode) -> bool {
@@ -84,9 +84,9 @@ pub fn covariant_store() -> FindBoxed {
         for visit in visits(root, &|k| matches!(k, "methodDeclaration" | "constructorDeclaration")) {
             let body = visit.node;
             for declaration in all_descendants(body).into_iter().filter(|n| n.kind == "localVariableDeclaration" && is_object_array(n)) {
-                for declarator in kids(kid(declaration, "variableDeclarators").unwrap_or(declaration), "variableDeclarator") {
-                    let Some(variable) = kid(declarator, "variableDeclaratorId").map(text) else { continue };
-                    let Some(element) = kid(declarator, "variableInitializer").and_then(created_element) else { continue };
+                for declarator in kids(declaration.child("variableDeclarators").unwrap_or(declaration), "variableDeclarator") {
+                    let Some(variable) = declarator.child("variableDeclaratorId").map(text) else { continue };
+                    let Some(element) = declarator.child("variableInitializer").and_then(created_element) else { continue };
                     if !reassigned(body, &variable) {
                         hits.extend(stores_into(body, &variable, &element));
                     }

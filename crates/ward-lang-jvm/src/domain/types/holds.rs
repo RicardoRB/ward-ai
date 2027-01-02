@@ -6,7 +6,7 @@ use super::jtype::{JType, STRING};
 use super::literals;
 use super::members::Variable;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, text, token};
+use super::syntax::{children, text, token};
 use super::written::Written;
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -67,8 +67,8 @@ impl Declared<'_> {
     fn type_of(&self, expression: &SyntaxNode) -> Option<JType> {
         match expression.children.as_slice() {
             [only] if only.kind == "primary" => self.primary_type(only),
-            [new, creator] if token(new) == "new" && child(creator, "arrayCreatorRest").is_none() => {
-                child(creator, "createdName").and_then(|name| self.class_named(name)).map(|n| JType::class(&n))
+            [new, creator] if token(new) == "new" && creator.child("arrayCreatorRest").is_none() => {
+                creator.child("createdName").and_then(|name| self.class_named(name)).map(|n| JType::class(&n))
             }
             [open, ty, .., _] if token(open) == "(" && ty.kind == "typeType" => {
                 Written { scope: self.scope, exists: self.exists }.ty(ty)
@@ -134,7 +134,7 @@ fn returned(declared: &Declared<'_>) -> Option<Summary> {
 
 /// The expression of a block statement that is nothing but an expression.
 fn statement_expression(block_statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let statement = child(block_statement, "statement")?;
+    let statement = block_statement.child("statement")?;
     statement.children.first().filter(|c| c.kind == "expression")
 }
 
@@ -144,7 +144,7 @@ fn returns_of(body: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut pending = vec![body];
     while let Some(node) = pending.pop() {
         if node.kind == "statement" && node.children.first().is_some_and(|c| token(c) == "return") {
-            found.extend(child(node, "expression"));
+            found.extend(node.child("expression"));
         }
         let own = node.children.iter().filter(|c| !matches!(c.kind.as_str(), "classBody" | "lambdaExpression"));
         pending.extend(own);
@@ -172,7 +172,7 @@ struct Names<'a> {
 impl<'a> Names<'a> {
     fn read(&mut self, node: &'a SyntaxNode) {
         match node.kind.as_str() {
-            "variableDeclaratorId" => self.locals.extend(child(node, "identifier").map(text)),
+            "variableDeclaratorId" => self.locals.extend(node.child("identifier").map(text)),
             "localVariableDeclaration" | "resource" => self.declaration(node),
             "variableDeclarator" => self.declarator(node),
             "expression" if is_assignment(node) => self.assignment(node),
@@ -183,14 +183,14 @@ impl<'a> Names<'a> {
 
     /// `var name = value`; other declarations are read by their declarators.
     fn declaration(&mut self, node: &'a SyntaxNode) {
-        let Some(name) = child(node, "identifier").map(text) else { return };
-        self.values.entry(name.clone()).or_default().extend(child(node, "expression"));
+        let Some(name) = node.child("identifier").map(text) else { return };
+        self.values.entry(name.clone()).or_default().extend(node.child("expression"));
         self.locals.insert(name);
     }
 
     fn declarator(&mut self, node: &'a SyntaxNode) {
-        let name = child(node, "variableDeclaratorId").and_then(|id| child(id, "identifier"));
-        let value = child(node, "variableInitializer").and_then(|init| child(init, "expression"));
+        let name = node.child("variableDeclaratorId").and_then(|id| id.child("identifier"));
+        let value = node.child("variableInitializer").and_then(|init| init.child("expression"));
         if let (Some(name), Some(value)) = (name, value) {
             self.values.entry(text(name)).or_default().push(value);
         }
@@ -290,11 +290,11 @@ impl<'a, 'd> Reader<'a, 'd> {
     }
 
     fn created(&self, creator: &SyntaxNode) -> Value {
-        if child(creator, "arrayCreatorRest").is_some() {
+        if creator.child("arrayCreatorRest").is_some() {
             return Value::Plain;
         }
-        let rest = child(creator, "classCreatorRest").filter(|rest| child(rest, "classBody").is_none());
-        let class = child(creator, "createdName").and_then(|name| self.declared.class_named(name));
+        let rest = creator.child("classCreatorRest").filter(|rest| rest.child("classBody").is_none());
+        let class = creator.child("createdName").and_then(|name| self.declared.class_named(name));
         match (class, rest) {
             (Some(class), Some(rest)) => Value::New { class, args: self.arguments(rest) },
             _ => Value::Unknown,
@@ -302,7 +302,7 @@ impl<'a, 'd> Reader<'a, 'd> {
     }
 
     fn arguments(&self, holder: &SyntaxNode) -> Vec<Arg> {
-        let list = child(holder, "arguments").and_then(|a| child(a, "expressionList"));
+        let list = holder.child("arguments").and_then(|a| a.child("expressionList"));
         let each = list.map(|found| children(found, "expression")).unwrap_or_default();
         each.into_iter().map(|e| Arg { value: self.value(e), ty: self.declared.type_of(e) }).collect()
     }
@@ -340,7 +340,7 @@ fn kept_in(reader: &Reader<'_, '_>, name: &str) -> Value {
 
 /// `this(..)` or `super(..)`.
 fn delegation(reader: &Reader<'_, '_>, expression: &SyntaxNode) -> Option<Value> {
-    let call = child(expression, "methodCall").filter(|_| expression.children.len() == 1)?;
+    let call = expression.child("methodCall").filter(|_| expression.children.len() == 1)?;
     let keyword = call.children.first().map(text)?;
     let to_super = match keyword.as_str() {
         "this" => false,

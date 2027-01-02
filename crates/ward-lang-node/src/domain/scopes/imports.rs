@@ -2,7 +2,7 @@
 //! type-only specifier bind type-only names; and the spans of the import statements, which the walk
 //! skips.
 
-use crate::domain::syntax::{child, leaf_text, leaves};
+use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const STRING: &str = "StringLiteral";
@@ -52,13 +52,13 @@ impl<'t> ImportScan<'t> {
     }
 
     fn import_statement(&mut self, statement: &'t SyntaxNode) {
-        let block = child(statement, "importFromBlock");
+        let block = statement.child("importFromBlock");
         let literal = block.and_then(module_literal);
         let (Some(block), Some(literal)) = (block, literal) else {
             self.sites.push(statement.span);
             return;
         };
-        let type_only = child(block, TYPE_ONLY).is_some();
+        let type_only = block.child(TYPE_ONLY).is_some();
         let specifier = unquote(leaf_text(literal));
         let site = site(statement, literal);
         for part in &block.children {
@@ -107,16 +107,16 @@ impl<'t> ImportScan<'t> {
     }
 
     fn named(&mut self, item: &'t SyntaxNode, specifier: &str, type_only: bool, site: Span) {
-        let exported = child(item, "moduleExportName")
+        let exported = item.child("moduleExportName")
             .map(leaves)
             .unwrap_or_default();
-        let local = child(item, "importedBinding")
+        let local = item.child("importedBinding")
             .and_then(|binding| leaves(binding).first().copied())
             .or_else(|| exported.last().copied());
         let (Some(local), Some(member)) = (local, exported.first()) else {
             return;
         };
-        let item_type_only = type_only || child(item, TYPE_ONLY).is_some();
+        let item_type_only = type_only || item.child(TYPE_ONLY).is_some();
         let name = if member.kind == STRING {
             unquote(leaf_text(member))
         } else {
@@ -144,7 +144,7 @@ impl<'t> ImportScan<'t> {
 }
 
 fn module_literal(block: &SyntaxNode) -> Option<&SyntaxNode> {
-    match child(block, "importFrom") {
+    match block.child("importFrom") {
         Some(from) => leaves(from).into_iter().find(|leaf| leaf.kind == STRING),
         None => block.children.iter().find(|leaf| leaf.kind == STRING),
     }

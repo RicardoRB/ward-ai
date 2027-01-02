@@ -1,6 +1,6 @@
 //! What the symbol rules read from one Java class: its methods with their modifiers, parameters and
 //! bodies, its fields, and the names a body mentions. Nothing is resolved outside the file.
-use crate::domain::checks::jnodes::{kid, kids, members_of, name, type_text};
+use crate::domain::checks::jnodes::{kids, members_of, name, type_text};
 use crate::domain::checks::members::METHOD;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -40,7 +40,7 @@ impl Method<'_> {
     }
 
     pub fn identifier(&self) -> &SyntaxNode {
-        kid(self.decl, "identifier").unwrap_or(self.decl)
+        self.decl.child("identifier").unwrap_or(self.decl)
     }
 }
 
@@ -51,7 +51,7 @@ pub(super) fn modifier_texts(holder: &SyntaxNode) -> Vec<String> {
 
 /// The parameters of a method or constructor.
 pub(super) fn params(decl: &SyntaxNode) -> Vec<Param> {
-    let Some(list) = kid(decl, "formalParameters") else {
+    let Some(list) = decl.child("formalParameters") else {
         return Vec::new();
     };
     all_descendants(list)
@@ -60,8 +60,8 @@ pub(super) fn params(decl: &SyntaxNode) -> Vec<Param> {
         .map(|p| {
             let varargs = if p.children.iter().any(|c| c.kind == "'...'") { "..." } else { "" };
             Param {
-                ty: format!("{}{varargs}", kid(p, "typeType").map(type_text).unwrap_or_default()),
-                name: kid(p, "variableDeclaratorId").map(name).unwrap_or_default(),
+                ty: format!("{}{varargs}", p.child("typeType").map(type_text).unwrap_or_default()),
+                name: p.child("variableDeclaratorId").map(name).unwrap_or_default(),
             }
         })
         .collect()
@@ -77,7 +77,7 @@ pub(super) fn methods(class: &SyntaxNode) -> Vec<Method<'_>> {
             name: name(m.node),
             mods: modifier_texts(m.holder),
             params: params(m.node),
-            body: kid(m.node, "methodBody").and_then(|b| kid(b, "block")),
+            body: m.node.child("methodBody").and_then(|b| b.child("block")),
         })
         .collect()
 }

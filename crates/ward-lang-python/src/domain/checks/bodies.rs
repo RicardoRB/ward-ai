@@ -75,12 +75,6 @@ pub fn names(targets: &str) -> Vec<String> {
         .collect()
 }
 
-/// The first direct child of `kind`.
-#[must_use]
-pub fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 fn target(statement: &SyntaxNode) -> String {
     statement
         .children

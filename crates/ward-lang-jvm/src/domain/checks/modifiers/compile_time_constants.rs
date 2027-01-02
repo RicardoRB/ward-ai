@@ -1,5 +1,5 @@
 //! `@CompileTimeConstant` parameters that are not `final`.
-use crate::domain::checks::jnodes::{annotation_simple_name, kid};
+use crate::domain::checks::jnodes::annotation_simple_name;
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
@@ -37,7 +37,7 @@ fn is_constant(parameter: &SyntaxNode) -> bool {
 }
 
 fn reassigned(parameter: &SyntaxNode, up: &[&SyntaxNode]) -> bool {
-    let written = kid(parameter, "variableDeclaratorId")
+    let written = parameter.child("variableDeclaratorId")
         .map(text)
         .unwrap_or_default();
     if written.is_empty() {

@@ -8,7 +8,7 @@
 use super::library::core;
 use super::tree::DEFERRED;
 use crate::domain::scopes::CSharpScopes;
-use crate::domain::syntax::{ASSIGNMENT_PARTS, child, children, contains, has_token, name, text};
+use crate::domain::syntax::{ASSIGNMENT_PARTS, has_token, name, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -123,16 +123,16 @@ pub(super) fn scopes_of(root: &SyntaxNode) -> UnitScopes {
 
 /// The block that holds the statements of the method.
 pub(super) fn block_of(method: &SyntaxNode) -> Option<&SyntaxNode> {
-    let body = child(method, "method_body").or_else(|| child(method, "accessor_body"))?;
-    child(body, "block")
+    let body = method.child("method_body").or_else(|| method.child("accessor_body"))?;
+    body.child("block")
 }
 
 /// The parameters and locals of `method`, each with its uses.
 pub(super) fn variables<'a>(method: &'a SyntaxNode, scopes: &UnitScopes) -> Vec<Variable<'a>> {
     let mut found = Vec::new();
-    for parameter in child(method, "parameter_list").into_iter().flat_map(|list| children(list, "parameter")) {
+    for parameter in method.child("parameter_list").into_iter().flat_map(|list| list.children_of("parameter")) {
         if let Some(ident) = name(parameter) {
-            found.push(Variable { ident, owner: Owner::Parameter, written: child(parameter, "type_"), init: None, uses: Vec::new() });
+            found.push(Variable { ident, owner: Owner::Parameter, written: parameter.child("type_"), init: None, uses: Vec::new() });
         }
     }
     declare_locals(method, Owner::Local, &mut found);
@@ -153,10 +153,10 @@ fn declare_locals<'a>(node: &'a SyntaxNode, owner: Owner, found: &mut Vec<Variab
         _ => owner,
     };
     if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration") {
-        let written = child(node, "local_variable_type").and_then(|t| child(t, "type_"));
-        for declarator in children(node, "local_variable_declarator") {
+        let written = node.child("local_variable_type").and_then(|t| t.child("type_"));
+        for declarator in node.children_of("local_variable_declarator") {
             let Some(ident) = name(declarator) else { continue };
-            let init = child(declarator, "local_variable_initializer").and_then(|i| i.children.first()).map(core);
+            let init = declarator.child("local_variable_initializer").and_then(|i| i.children.first()).map(core);
             found.push(Variable { ident, owner, written, init, uses: Vec::new() });
         }
     }
@@ -169,7 +169,7 @@ fn collect_uses<'a>(node: &'a SyntaxNode, stack: &mut Vec<&'a SyntaxNode>, resol
         && let Some(ident) = name(node)
         && let Some(&index) = resolved.get(&ident.span.start_offset())
     {
-        let captured = stack.iter().any(|n| DEFERRED.contains(&n.kind.as_str()) && !contains(&n.span, &found[index].ident.span));
+        let captured = stack.iter().any(|n| DEFERRED.contains(&n.kind.as_str()) && !n.span.covers(found[index].ident.span));
         found[index].uses.push(make_use(ident, node, stack, captured));
     }
     stack.push(node);

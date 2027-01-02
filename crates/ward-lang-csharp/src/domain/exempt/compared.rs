@@ -2,7 +2,7 @@
 //! `case CipherMode.ECB:`, `flags &= ~SslProtocols.Tls`, `(flags & SslProtocols.Tls) != 0`.
 
 use crate::domain::query::path_to;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// What has happened to the value on the way up.
@@ -67,7 +67,7 @@ fn guards_a_use(path: &[&SyntaxNode]) -> bool {
 fn subjects(path: &[&SyntaxNode], at: usize) -> Vec<String> {
     let node = path[at];
     let tested: Option<&SyntaxNode> = match node.kind.as_str() {
-        "switch_label" => path[..at].iter().rev().find(|n| n.kind == "switch_statement").and_then(|n| child(n, "selector_expression")),
+        "switch_label" => path[..at].iter().rev().find(|n| n.kind == "switch_statement").and_then(|n| n.child("selector_expression")),
         "switch_expression_arm" => path[..at].iter().rev().find(|n| n.children.get(1).is_some_and(|k| text(k) == "switch")).and_then(|n| n.children.first()),
         _ => Some(node),
     };
@@ -94,7 +94,7 @@ fn led_to<'a>(path: &[&'a SyntaxNode], at: usize) -> Vec<&'a SyntaxNode> {
     for above in (0..=at).rev() {
         let node = path[above];
         match node.kind.as_str() {
-            "switch_section" => return children(node, "statement_list").collect(),
+            "switch_section" => return node.children_of("statement_list").collect(),
             "switch_expression_arm" => return node.children.last().into_iter().collect(),
             "conditional_expression" if node.children.len() > 1 => return node.children.iter().skip(1).collect(),
             "if_statement" => return decided_by(path, above),
@@ -107,7 +107,7 @@ fn led_to<'a>(path: &[&'a SyntaxNode], at: usize) -> Vec<&'a SyntaxNode> {
 /// The branches of the `if` at `at`, and what follows it where a branch leaves the block.
 fn decided_by<'a>(path: &[&'a SyntaxNode], at: usize) -> Vec<&'a SyntaxNode> {
     let node = path[at];
-    let mut found: Vec<&SyntaxNode> = children(node, "embedded_statement").collect();
+    let mut found: Vec<&SyntaxNode> = node.children_of("embedded_statement").collect();
     let leaves = found.len() == 1 && ["return", "throw", "continue", "break"].iter().any(|way| has_below(found[0], way));
     if leaves && let Some(list) = path[..at].iter().rev().find(|n| n.kind == "statement_list") {
         found.extend(list.children.iter().filter(|statement| statement.span.start_offset() >= node.span.end_offset()));

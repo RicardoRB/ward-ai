@@ -3,7 +3,7 @@
 //! writes, and "no future" has to be shown for every type it extends or implements: a type of the
 //! file, or one of the JDK that is none. A type the file does not tell about keeps the finding.
 use crate::domain::checks::bindings::{Binding, plain_name, reassigned, resolve};
-use crate::domain::checks::jnodes::{imported, kid, kids, name, type_text};
+use crate::domain::checks::jnodes::{imported, kids, name, type_text};
 use crate::domain::checks::concurrency::shared_maps::type_named;
 use crate::domain::checks::style_nodes::{TYPE_KINDS, call_name, call_on, unparenthesized};
 use super::{DEPTH, declares, field_declaration, initial_values, is_final, local_declaration, parameter_declaration};
@@ -66,19 +66,19 @@ fn value(at: &Visit<'_>, expression: &SyntaxNode, depth: usize) -> bool {
 }
 
 fn creates_own(at: &Visit<'_>, creator: &SyntaxNode) -> bool {
-    let object = kid(creator, "classCreatorRest").is_some();
-    object && kid(creator, "createdName").is_some_and(|created| is_own(&at.ancestors, created))
+    let object = creator.child("classCreatorRest").is_some();
+    object && creator.child("createdName").is_some_and(|created| is_own(&at.ancestors, created))
 }
 
 fn named_value(at: &Visit<'_>, written: &str, depth: usize) -> bool {
     match resolve(at, written) {
         Some(Binding::Local { value: given, scope }) => {
-            let declared = local_declaration(scope, written, at).and_then(|d| kid(d, "typeType"));
+            let declared = local_declaration(scope, written, at).and_then(|d| d.child("typeType"));
             declared.is_some_and(|ty| is_own(&at.ancestors, ty))
                 || given.is_some_and(|given| !reassigned(scope, written) && value(at, given, depth))
         }
         Some(Binding::Parameter) => bound_declaration(at, written).is_some_and(|(index, declaration)| {
-            kid(declaration, "typeType").is_some_and(|ty| is_own(&at.ancestors[..=index], ty))
+            declaration.child("typeType").is_some_and(|ty| is_own(&at.ancestors[..=index], ty))
         }),
         Some(Binding::Field) => field_value(at, written, depth),
         None => false,
@@ -88,7 +88,7 @@ fn named_value(at: &Visit<'_>, written: &str, depth: usize) -> bool {
 /// The nearest declaration of a parameter or of the variable of a `for` over elements.
 fn bound_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'a SyntaxNode)> {
     let looped = at.ancestors.iter().enumerate().rev().find_map(|(index, a)| {
-        let each = kid(a, "forControl").and_then(|control| kid(control, "enhancedForControl"))?;
+        let each = a.child("forControl").and_then(|control| control.child("enhancedForControl"))?;
         declares(each, written).then_some((index, each))
     });
     looped.into_iter().chain(parameter_declaration(at, written)).max_by_key(|(index, _)| *index)
@@ -96,7 +96,7 @@ fn bound_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'a Sy
 
 fn field_value(at: &Visit<'_>, written: &str, depth: usize) -> bool {
     let Some((index, member, field)) = field_declaration(at, written) else { return false };
-    kid(field, "typeType").is_some_and(|ty| is_own(&at.ancestors[..=index], ty))
+    field.child("typeType").is_some_and(|ty| is_own(&at.ancestors[..=index], ty))
         || (is_final(member) && initial_values(field, written).any(|given| value(at, given, depth)))
 }
 
@@ -108,7 +108,7 @@ fn returned(at: &Visit<'_>, called: &str) -> bool {
         let methods = methods_named(body, called);
         if !methods.is_empty() {
             return methods.iter().all(|method| {
-                let ty = kid(method, "typeTypeOrVoid").and_then(|ty| kid(ty, "typeType"));
+                let ty = method.child("typeTypeOrVoid").and_then(|ty| ty.child("typeType"));
                 ty.is_some_and(|ty| is_own(&at.ancestors[..=index], ty))
             });
         }
@@ -122,7 +122,7 @@ fn methods_named<'a>(body: &'a SyntaxNode, called: &str) -> Vec<&'a SyntaxNode> 
         .flat_map(|member| member.children.iter())
         .filter_map(|holder| holder.children.first())
         .map(|declared| {
-            kid(declared, "methodDeclaration").or_else(|| kid(declared, "interfaceCommonBodyDeclaration")).unwrap_or(declared)
+            declared.child("methodDeclaration").or_else(|| declared.child("interfaceCommonBodyDeclaration")).unwrap_or(declared)
         })
         .filter(|method| matches!(method.kind.as_str(), "methodDeclaration" | "interfaceCommonBodyDeclaration") && name(method) == called)
         .collect()
@@ -179,7 +179,7 @@ fn local_only(path: &str) -> bool {
 }
 
 fn is_type_parameter_of(node: &SyntaxNode, wanted: &str) -> bool {
-    kid(node, "typeParameters").is_some_and(|list| kids(list, "typeParameter").into_iter().any(|p| name(p) == wanted))
+    node.child("typeParameters").is_some_and(|list| kids(list, "typeParameter").into_iter().any(|p| name(p) == wanted))
 }
 
 /// The type that a block around declares, which hides a member or top-level type of its name.
@@ -187,7 +187,7 @@ fn local_type<'a>(ancestors: &[&'a SyntaxNode], wanted: &str) -> Option<&'a Synt
     ancestors.iter().rev().filter(|a| BLOCKS.contains(&a.kind.as_str())).find_map(|block| {
         kids(block, "blockStatement")
             .into_iter()
-            .filter_map(|statement| kid(statement, "localTypeDeclaration"))
+            .filter_map(|statement| statement.child("localTypeDeclaration"))
             .flat_map(|local| local.children.iter())
             .find(|declaration| TYPE_KINDS.contains(&declaration.kind.as_str()) && name(declaration) == wanted)
     })
@@ -255,7 +255,7 @@ fn own_cancel(call: &Visit<'_>, on_this: bool) -> bool {
     for (at, node) in call.ancestors.iter().enumerate().rev() {
         let found = if TYPE_KINDS.contains(&node.kind.as_str()) {
             declared_class(root, node)
-        } else if node.kind == "classCreatorRest" && kid(node, "classBody").is_some() {
+        } else if node.kind == "classCreatorRest" && node.child("classBody").is_some() {
             anonymous_class(root, &call.ancestors[..at], node)
         } else {
             continue;
@@ -277,8 +277,8 @@ fn declared_class<'a>(root: &'a SyntaxNode, declaration: &'a SyntaxNode) -> (boo
 
 /// The same for an anonymous class, whose supertype its creator names.
 fn anonymous_class<'a>(root: &'a SyntaxNode, above: &[&'a SyntaxNode], rest: &'a SyntaxNode) -> (bool, bool) {
-    let created = above.last().and_then(|creator| kid(creator, "createdName"));
-    let declares = kid(rest, "classBody").is_some_and(|body| !methods_named(body, CANCEL).is_empty());
+    let created = above.last().and_then(|creator| creator.child("createdName"));
+    let declares = rest.child("classBody").is_some_and(|body| !methods_named(body, CANCEL).is_empty());
     match created.and_then(written_name).map(|path| named(above, &path)) {
         Some(Named::Declared(supertype)) => {
             let (never, inherits) = declared_class(root, supertype);

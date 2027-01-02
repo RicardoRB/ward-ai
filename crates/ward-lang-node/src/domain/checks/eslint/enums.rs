@@ -1,6 +1,6 @@
 //! The eslint check of enums that mix string and numeric members.
 
-use super::tree::{child_of, has_child};
+use super::tree::has_child;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -8,10 +8,10 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 /// What a member's value is: a string literal, or a number (a numeric literal, or no value).
 /// Another expression decides nothing.
 fn member_value(member: &SyntaxNode) -> Option<bool> {
-    let Some(value) = child_of(member, "singleExpression") else {
+    let Some(value) = member.child("singleExpression") else {
         return Some(false);
     };
-    let literal = child_of(value, "literal")?;
+    let literal = value.child("literal")?;
     if has_child(literal, "StringLiteral") {
         Some(true)
     } else {
@@ -20,7 +20,7 @@ fn member_value(member: &SyntaxNode) -> Option<bool> {
 }
 
 fn members(declaration: &SyntaxNode) -> Vec<bool> {
-    let Some(list) = child_of(declaration, "enumBody").and_then(|body| child_of(body, "enumMemberList")) else {
+    let Some(list) = declaration.child("enumBody").and_then(|body| body.child("enumMemberList")) else {
         return Vec::new();
     };
     list.children

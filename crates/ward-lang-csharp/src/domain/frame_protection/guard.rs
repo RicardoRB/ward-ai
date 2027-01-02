@@ -5,7 +5,7 @@
 use super::header::Header;
 use super::literal::Literals;
 use super::summary::Summary;
-use crate::domain::syntax::{attribute_names, child, children, descendants_of, has_token, is_assignment, text};
+use crate::domain::syntax::{attribute_names, descendants_of, has_token, is_assignment, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -60,20 +60,20 @@ struct Scope<'a> {
 pub fn collect(root: &SyntaxNode, literals: &Literals, found: &mut Summary) {
     let mut scope = Scope { namespace: String::new(), usings: BTreeSet::new(), literals };
     for using in descendants_of(root, "using_directive") {
-        let Some(name) = child(using, "namespace_or_type_name").map(text) else { continue };
-        let alias = child(using, "identifier").map(|alias| format!("={}", text(alias)));
+        let Some(name) = using.child("namespace_or_type_name").map(text) else { continue };
+        let alias = using.child("identifier").map(|alias| format!("={}", text(alias)));
         if has_token(using, "global") && alias.is_none() {
             found.global_usings.insert(name.clone());
         }
         scope.usings.insert(alias.unwrap_or(name));
     }
-    scope.namespace = descendants_of(root, "file_scoped_namespace_declaration").first().and_then(|one| child(one, "qualified_identifier")).map(text).unwrap_or_default();
+    scope.namespace = descendants_of(root, "file_scoped_namespace_declaration").first().and_then(|one| one.child("qualified_identifier")).map(text).unwrap_or_default();
     visit(root, &scope, found);
 }
 
 fn visit(node: &SyntaxNode, scope: &Scope, found: &mut Summary) {
     if node.kind == "namespace_declaration" {
-        let name = child(node, "qualified_identifier").map(text).unwrap_or_default();
+        let name = node.child("qualified_identifier").map(text).unwrap_or_default();
         let namespace = if scope.namespace.is_empty() { name } else { format!("{}.{name}", scope.namespace) };
         let inner = Scope { namespace, usings: scope.usings.clone(), literals: scope.literals };
         node.children.iter().for_each(|part| visit(part, &inner, found));
@@ -86,8 +86,8 @@ fn visit(node: &SyntaxNode, scope: &Scope, found: &mut Summary) {
 }
 
 fn declared(declaration: &SyntaxNode, class: &SyntaxNode, scope: &Scope, found: &mut Summary) {
-    let name = child(class, "identifier").map(text).unwrap_or_default();
-    let bases: BTreeSet<String> = child(class, "class_base").map(|list| list.children.iter().filter_map(super::chain::type_name).collect()).unwrap_or_default();
+    let name = class.child("identifier").map(text).unwrap_or_default();
+    let bases: BTreeSet<String> = class.child("class_base").map(|list| list.children.iter().filter_map(super::chain::type_name).collect()).unwrap_or_default();
     if is_guard(declaration, class, &bases, scope.literals) {
         let short = name.strip_suffix("Attribute").unwrap_or(&name);
         let full = if scope.namespace.is_empty() { short.to_owned() } else { format!("{}.{short}", scope.namespace) };
@@ -105,7 +105,7 @@ fn class_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if !matches!(node.kind.as_str(), "type_declaration" | "member_declaration") {
         return None;
     }
-    child(node, "class_declaration").or_else(|| child(node, "type_declaration_body").and_then(|body| child(body, "class_declaration")))
+    node.child("class_declaration").or_else(|| node.child("type_declaration_body").and_then(|body| body.child("class_declaration")))
 }
 
 fn renders(class: &SyntaxNode, name: &str, bases: &BTreeSet<String>) -> bool {
@@ -126,16 +126,16 @@ fn is_guard(declaration: &SyntaxNode, class: &SyntaxNode, bases: &BTreeSet<Strin
     if !bases.contains("ActionFilterAttribute") || has_token(declaration, "partial") || head.contains("Inherited=false") || head.contains("OnResultExecutionAsync") {
         return false;
     }
-    let members: Vec<&SyntaxNode> = child(class, "class_body").map(|body| children(body, "member_declaration").collect()).unwrap_or_default();
-    let mut overrides = members.into_iter().filter(|member| has_token(member, "override") || children(member, "modifier").any(|modifier| text(modifier) == "override"));
+    let members: Vec<&SyntaxNode> = class.child("class_body").map(|body| body.children_of("member_declaration").collect()).unwrap_or_default();
+    let mut overrides = members.into_iter().filter(|member| has_token(member, "override") || member.children_of("modifier").any(|modifier| text(modifier) == "override"));
     let (Some(only), None) = (overrides.next(), overrides.next()) else { return false };
     let Some(method) = descendants_of(only, "method_declaration").into_iter().next() else { return false };
-    let named = child(method, "member_name").unwrap_or(method);
-    if !child(named, "identifier").is_some_and(|name| text(name) == "OnResultExecuting") {
+    let named = method.child("member_name").unwrap_or(method);
+    if !named.child("identifier").is_some_and(|name| text(name) == "OnResultExecuting") {
         return false;
     }
-    let parameter = descendants_of(method, "parameter").into_iter().next().and_then(|one| child(one, "identifier")).map(text);
-    let block = child(method, "method_body").and_then(|body| child(body, "block"));
+    let parameter = descendants_of(method, "parameter").into_iter().next().and_then(|one| one.child("identifier")).map(text);
+    let block = method.child("method_body").and_then(|body| body.child("block"));
     parameter.zip(block).is_some_and(|(context, block)| {
         let copies = copies_of_the_result(block, &context);
         Writer { context, copies, literals }.writes(block, &Under::default())
@@ -151,7 +151,7 @@ fn copies_of_the_result(block: &SyntaxNode, context: &str) -> BTreeSet<String> {
         return BTreeSet::new();
     }
     let mentions = |name: &str| descendants_of(block, "identifier").into_iter().filter(|one| text(one) == name).count();
-    let statements = child(block, "statement_list").into_iter().flat_map(|list| &list.children);
+    let statements = block.child("statement_list").into_iter().flat_map(|list| &list.children);
     statements
         .flat_map(|statement| descendants_of(statement, "local_variable_declarator"))
         .filter(|one| matches!(one.children.as_slice(), [_, _, value] if text(value) == result))
@@ -201,8 +201,8 @@ impl Writer<'_> {
 
     /// An `if` with no `else` whose test lets every view without the header through.
     fn tested(&self, node: &SyntaxNode, mut under: Under) -> bool {
-        let condition = child(node, "boolean_expression").map(text).unwrap_or_default();
-        let mut branches = children(node, "embedded_statement");
+        let condition = node.child("boolean_expression").map(text).unwrap_or_default();
+        let mut branches = node.children_of("embedded_statement");
         let (Some(then), None) = (branches.next(), branches.next()) else { return false };
         let of_a_view = condition == format!("{}.ResultisViewResult", self.context) || condition.strip_suffix("isViewResult").is_some_and(|tested| self.copies.contains(tested));
         if of_a_view && !under.view {

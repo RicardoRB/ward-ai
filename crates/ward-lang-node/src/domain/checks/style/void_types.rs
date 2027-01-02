@@ -1,7 +1,7 @@
 //! The void type checks of Biome: a value returned from a void function, and a void type in a
 //! place where it reads as undefined.
 
-use super::tree::{child_of_kind, has_child, has_token};
+use super::tree::{has_child, has_token};
 use std::ptr;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
@@ -40,8 +40,8 @@ fn is_function(node: &SyntaxNode) -> bool {
 
 /// The return annotation: the function's own, or the one of its call signature.
 fn annotation_child(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    let owner = child_of_kind(node, CALL_SIGNATURE).unwrap_or(node);
-    child_of_kind(owner, ANNOTATION)
+    let owner = node.child(CALL_SIGNATURE).unwrap_or(node);
+    owner.child(ANNOTATION)
 }
 
 fn is_void(annotation: &SyntaxNode) -> bool {

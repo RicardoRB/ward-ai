@@ -1,6 +1,6 @@
 //! Reflective queries of annotations that are not kept.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kid};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -42,7 +42,7 @@ pub fn annotation_reflection() -> FindBoxed {
             .collect();
         for visit in visits(root, &|k| k == "annotationTypeDeclaration") {
             if !is_runtime_retained(&visit) {
-                hidden.extend(kid(visit.node, "identifier").map(text));
+                hidden.extend(visit.node.child("identifier").map(text));
             }
         }
         visits(root, &|k| k == "methodCall")

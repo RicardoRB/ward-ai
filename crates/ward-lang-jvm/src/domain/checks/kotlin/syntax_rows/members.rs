@@ -1,6 +1,6 @@
 //! The finders that read the members of one class: `equals` and `hashCode`, `clone`, the
 //! visibility of members and the state of exceptions.
-use super::{Options, child, function_name, has_modifier, has_token, member_functions, parameter_types};
+use super::{Options, function_name, has_modifier, has_token, member_functions, parameter_types};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -84,7 +84,7 @@ pub fn protected_member_in_final_class(root: &SyntaxNode, options: &Options) -> 
         if !has_token(class, "class") || NOT_EXTENDED.iter().any(|word| has_modifier(class, word)) {
             continue;
         }
-        let Some(body) = child(class, "classBody") else { continue };
+        let Some(body) = class.child("classBody") else { continue };
         for member in body.children.iter().filter(|m| m.kind == "classMemberDeclaration") {
             let Some(declaration) = member.children.iter().find(|c| is_function_or_property(c)) else {
                 continue;
@@ -116,7 +116,7 @@ pub fn mutable_exception(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch>
 }
 
 fn extends_throwable(class: &SyntaxNode) -> bool {
-    child(class, "delegationSpecifiers").is_some_and(|supers| {
+    class.child("delegationSpecifiers").is_some_and(|supers| {
         supers
             .children
             .iter()
@@ -126,16 +126,16 @@ fn extends_throwable(class: &SyntaxNode) -> bool {
 }
 
 fn mutable_state(class: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let parameters = child(class, "primaryConstructor")
-        .and_then(|constructor| child(constructor, "classParameters"))
+    let parameters = class.child("primaryConstructor")
+        .and_then(|constructor| constructor.child("classParameters"))
         .into_iter()
         .flat_map(|list| list.children.iter())
         .filter(|c| c.kind == "classParameter" && has_token(c, "var"));
-    let properties = child(class, "classBody")
+    let properties = class.child("classBody")
         .into_iter()
         .flat_map(|body| body.children.iter())
         .filter(|m| m.kind == "classMemberDeclaration")
-        .filter_map(|m| child(m, "propertyDeclaration"))
+        .filter_map(|m| m.child("propertyDeclaration"))
         .filter(|p| has_token(p, "var"));
     parameters.chain(properties).collect()
 }

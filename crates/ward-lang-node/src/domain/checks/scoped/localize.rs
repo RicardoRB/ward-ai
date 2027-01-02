@@ -1,6 +1,6 @@
 //! The check of `$localize` messages that carry no metadata.
 
-use super::support::{ViewedCheck, covers};
+use super::support::ViewedCheck;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -37,7 +37,7 @@ fn is_global_tag(scopes: &UnitScopes, tag: &SyntaxNode) -> bool {
         && scopes
             .unresolved()
             .iter()
-            .any(|reference| reference.name == TAG && covers(&tag.span, &reference.span))
+            .any(|reference| reference.name == TAG && tag.span.covers(reference.span))
 }
 
 impl ViewedCheck for LocalizeMetadataCheck {

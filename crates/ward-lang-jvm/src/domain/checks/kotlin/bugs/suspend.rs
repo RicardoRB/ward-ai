@@ -1,6 +1,6 @@
 //! Reports a `suspend` modifier that a function does not need, and reads the modifiers and names of
 //! the Kotlin functions that `suspend` is checked on.
-use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
+use super::{ATOMIC, OPERATION, POSTFIX, nodes};
 use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -39,7 +39,7 @@ pub fn redundant_suspend(message: String) -> TypedCheck {
 fn redundant(visit: &Visit, types: &UnitTypeFacts, suspending: &BTreeSet<String>) -> Option<Span> {
     let function = visit.node;
     let modifier = suspend_modifier(function)?;
-    let body = child(function, "functionBody")?;
+    let body = function.child("functionBody")?;
     let reported = !is_overridable(function)
         && !is_interface_member(function, &visit.ancestors)
         && !may_suspend(body, types, suspending);
@@ -72,7 +72,7 @@ fn is_call(postfix: &SyntaxNode) -> bool {
         .children
         .iter()
         .filter(|c| c.kind == OPERATION)
-        .any(|operation| child(operation, "callSuffix").is_some())
+        .any(|operation| operation.child("callSuffix").is_some())
 }
 
 fn may_be_suspending(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -86,7 +86,7 @@ fn may_be_suspending(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 
 /// The `suspend` modifier written on the function itself, not on one nested in it.
 fn suspend_modifier(function: &SyntaxNode) -> Option<&SyntaxNode> {
-    let list = child(function, MODIFIER_LIST)?;
+    let list = function.child(MODIFIER_LIST)?;
     nodes(list, "functionModifier")
         .into_iter()
         .find(|modifier| text(modifier) == SUSPEND)
@@ -95,7 +95,7 @@ fn suspend_modifier(function: &SyntaxNode) -> Option<&SyntaxNode> {
 /// Whether another declaration may override, implement or supply the function: its `suspend` is
 /// then part of a contract that the body does not decide.
 fn is_overridable(function: &SyntaxNode) -> bool {
-    child(function, MODIFIER_LIST).is_some_and(|list| {
+    function.child(MODIFIER_LIST).is_some_and(|list| {
         visits(list, &|kind| OVERRIDABLE_KINDS.contains(&kind))
             .iter()
             .any(|visit| OVERRIDABLE.contains(&text(visit.node).as_str()))
@@ -119,11 +119,11 @@ fn is_interface_member(function: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool
 }
 
 fn is_interface(declaration: &SyntaxNode) -> bool {
-    declaration.kind == "classDeclaration" && child(declaration, "'interface'").is_some()
+    declaration.kind == "classDeclaration" && declaration.child("'interface'").is_some()
 }
 
 fn is_private(function: &SyntaxNode) -> bool {
-    child(function, MODIFIER_LIST).is_some_and(|list| {
+    function.child(MODIFIER_LIST).is_some_and(|list| {
         nodes(list, "visibilityModifier")
             .into_iter()
             .any(|modifier| text(modifier) == PRIVATE)
@@ -150,7 +150,7 @@ fn suspending_names(root: &SyntaxNode) -> BTreeSet<String> {
     nodes(root, FUNCTION)
         .into_iter()
         .filter(|function| suspend_modifier(function).is_some())
-        .filter_map(|function| child(function, "identifier"))
+        .filter_map(|function| function.child("identifier"))
         .map(text)
         .collect()
 }

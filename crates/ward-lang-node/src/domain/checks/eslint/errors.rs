@@ -1,7 +1,7 @@
 //! The eslint checks of caught and rejected errors: a reassigned catch parameter and a
 //! `Promise.reject` reason that could not be an Error.
 
-use super::tree::{SINGLE, child_of, leaf_text};
+use super::tree::{SINGLE, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -75,7 +75,7 @@ impl CatchParameterAssignCheck {
     /// The TypeScript grammar reads a bare `e = 1;` as a variable statement without a keyword; a
     /// real declaration always has one.
     fn is_keywordless(statement: &SyntaxNode) -> bool {
-        child_of(statement, "varModifier").is_none()
+        statement.child("varModifier").is_none()
     }
 
     /// A write whose target is the name: its first child is the name, and a write token follows.
@@ -187,7 +187,7 @@ fn first_argument(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
     argument_items(arguments)
         .into_iter()
         .find(|item| item.kind == ARGUMENT)
-        .and_then(|argument| child_of(argument, SINGLE))
+        .and_then(|argument| argument.child(SINGLE))
 }
 
 /// The port of ESLint `couldBeError` to the expression tree.

@@ -3,13 +3,12 @@
 
 use super::analysis::Origins;
 use super::sanitized::{sanitized, split_covers};
-use super::spans::{contains, source_of};
+use super::spans::source_of;
 use super::spec::TaintSpec;
 use super::carried::Taint;
 use crate::domain::flow::ReachingDefinitions;
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, RETURNED_VALUE, Span, SyntaxNode,
-};
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSiteKind, FlowStep, RETURNED_VALUE, Span, SyntaxNode};
 
 const RETURN: &str = "return";
 const RETURN_STATEMENT: &str = "returnStatement";
@@ -56,7 +55,7 @@ pub(super) fn is_return_statement(node: &SyntaxNode) -> bool {
 pub(super) fn slim(node: &SyntaxNode, tokens: Vec<SyntaxNode>) -> SyntaxNode {
     let mut slim = SyntaxNode::leaf(RETURN_STATEMENT, node.span);
     if let Some(value) = value(node) {
-        let (inside, after): (Vec<SyntaxNode>, Vec<SyntaxNode>) = tokens.into_iter().partition(|token| contains(value, token.span));
+        let (inside, after): (Vec<SyntaxNode>, Vec<SyntaxNode>) = tokens.into_iter().partition(|token| value.covers(token.span));
         let keyword = SyntaxNode::leaf("", node.span);
         let held = SyntaxNode { children: inside.into(), ..SyntaxNode::leaf("", value) };
         slim.children = [keyword, held].into_iter().chain(after).collect::<Vec<_>>().into();
@@ -96,7 +95,7 @@ pub(super) fn split_taint(
 }
 
 fn in_operand(block: &BasicBlock, value: Span, span: Span) -> bool {
-    contains(value, span) && split_covers(block, span)
+    value.covers(span) && split_covers(block, span)
 }
 
 fn from_source(block: &BasicBlock, value: Span, other: &BasicBlock, flow: &Flow) -> Option<Taint> {

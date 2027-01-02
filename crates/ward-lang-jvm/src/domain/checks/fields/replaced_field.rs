@@ -1,7 +1,7 @@
 //! Whether a call may give a field another value between a test of it and its use.
 use crate::domain::checks::bindings::{Binding, resolve};
 use crate::domain::checks::dominance::written_targets;
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids, methods_of, name};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, kids, methods_of, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -48,7 +48,7 @@ fn own_call(node: &SyntaxNode) -> Option<String> {
         [receiver, _, call] if call.kind == "methodCall" && matches!(text(receiver).as_str(), "this" | "super") => call,
         _ => return None,
     };
-    kid(call, "identifier").map(text)
+    call.child("identifier").map(text)
 }
 
 /// The methods that assign the field, directly or through a call of another of them.
@@ -83,8 +83,8 @@ fn declared_modifiers(class: &SyntaxNode, field: &str) -> Vec<String> {
     kids(class, "classBodyDeclaration")
         .into_iter()
         .filter(|member| {
-            kid(member, "memberDeclaration")
-                .and_then(|m| kid(m, "fieldDeclaration"))
+            member.child("memberDeclaration")
+                .and_then(|m| m.child("fieldDeclaration"))
                 .is_some_and(|declaration| field_names(declaration).iter().any(|n| n == field))
         })
         .flat_map(holder_modifiers)

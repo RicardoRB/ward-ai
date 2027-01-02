@@ -1,6 +1,6 @@
 //! Returns, handlers, argument lists and boolean conditions.
 use crate::domain::syntax::BINARY_PARTS;
-use super::bodies::{child, own_scope};
+use super::bodies::own_scope;
 use super::helpers::{MethodSignature, decorated_with, module_definitions, of_kinds, split_list};
 use super::shapes::{matching_close, statements, top_level_arguments};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
@@ -21,7 +21,7 @@ fn last_part(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn last_statement(function: &SyntaxNode) -> Option<&SyntaxNode> {
-    let mut block = child(function, "block");
+    let mut block = function.child("block");
     while let Some(current) = block {
         let last = last_part(current)?;
         if last.kind == RETURN {
@@ -41,7 +41,7 @@ pub fn useless_return(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
             let last = last_statement(visit.node)?;
             let bare = matches!(text(last).as_str(), "return" | "returnNone");
             // As the only statement, the return is what keeps the body from being empty.
-            let in_block = leaves(child(visit.node, "block")?)
+            let in_block = leaves(visit.node.child("block")?)
                 .into_iter()
                 .filter(|l| !matches!(l.kind.as_str(), "NEWLINE" | "INDENT" | "DEDENT"))
                 .count();
@@ -295,7 +295,7 @@ pub fn keyword_arg_before_vararg(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|v| {
-            child(v.node, "parameters").is_some_and(|p| {
+            v.node.child("parameters").is_some_and(|p| {
                 let source = text(p);
                 let inner = source.trim();
                 let inner = inner.get(1..inner.len().saturating_sub(1)).unwrap_or("");
@@ -329,7 +329,7 @@ pub fn no_method_argument(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .into_iter()
         .filter(|v| {
             direct_method(&v.ancestors)
-                && child(v.node, "parameters").is_some_and(|p| text(p).trim() == "()")
+                && v.node.child("parameters").is_some_and(|p| text(p).trim() == "()")
                 && !decorated_with(&v.ancestors, "staticmethod")
         })
         .map(|v| Hit::at(v.node.span))

@@ -32,10 +32,6 @@ struct Gathered<'t> {
     declarations: Vec<Declaration<'t>>,
 }
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 fn descendant(node: &SyntaxNode, test: &dyn Fn(&SyntaxNode) -> bool) -> bool {
     test(node) || node.children.iter().any(|child| descendant(child, test))
 }
@@ -119,7 +115,7 @@ impl<'t> Gathered<'t> {
             self.declarations.push(Declaration { node, shape, owner });
         }
         let generic = matches!(node.kind.as_str(), "classDeclaration" | "interfaceDeclaration" | "typeAliasDeclaration");
-        if generic && child(node, "typeParameters").is_some() {
+        if generic && node.child("typeParameters").is_some() {
             self.declarations.push(Declaration { node, shape: Shape::Generic, owner });
         }
         if node.kind == COMMENT || node.children.is_empty() {
@@ -316,13 +312,13 @@ impl RuleCheck for TypeParametersCheck {
                 continue;
             };
             let documented = documented_type_parameters(comment);
-            let Some(list) = child(declaration.node, "typeParameters") else {
+            let Some(list) = declaration.node.child("typeParameters") else {
                 continue;
             };
             let parameters: Vec<(String, &SyntaxNode)> = visits(list, &|kind| kind == "typeParameter")
                 .into_iter()
                 .filter_map(|visit| {
-                    let name = child(visit.node, "identifier")?;
+                    let name = visit.node.child("identifier")?;
                     Some((text(name), name))
                 })
                 .collect();

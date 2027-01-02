@@ -1,6 +1,6 @@
 //! `swift-block-based-kvo`: key value observing with `forKeyPath`. A key that is a parameter or a loop
 //! variable is a string known at run time, for which there is no key path.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -52,22 +52,22 @@ fn constant_name(statement: &SyntaxNode) -> Option<String> {
         return None;
     }
     // only the declaration itself, not one somewhere inside the statement
-    let declaration = child(statement, "declaration")?.children.first()?;
+    let declaration = statement.child("declaration")?.children.first()?;
     if !matches!(declaration.kind.as_str(), "constant_declaration" | "variable_declaration") {
         return None;
     }
     let declared = descendants(declaration, "pattern_initializer").into_iter().next()?;
-    let value = child(declared, "initializer").map(compact)?;
+    let value = declared.child("initializer").map(compact)?;
     (value.starts_with("=\"") && !value.contains("\\("))
-        .then(|| child(declared, "pattern").map(compact))
+        .then(|| declared.child("pattern").map(compact))
         .flatten()
 }
 
 /// The names that `node` binds to a value of its caller or of a sequence.
 fn bound_names(node: &SyntaxNode) -> Vec<String> {
     let binders: Vec<&SyntaxNode> = match node.kind.as_str() {
-        "for_in_statement" => child(node, "pattern").into_iter().collect(),
-        "closure_expression" => child(node, "closure_signature").into_iter().collect(),
+        "for_in_statement" => node.child("pattern").into_iter().collect(),
+        "closure_expression" => node.child("closure_signature").into_iter().collect(),
         "function_declaration" | "initializer_declaration" => node
             .children
             .iter()
@@ -92,7 +92,7 @@ fn adds_observer(node: &SyntaxNode, run_time: &[String]) -> bool {
 }
 
 fn arguments(clause: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(clause, "function_call_argument_list")
+    clause.child("function_call_argument_list")
         .unwrap_or(clause)
         .children
         .iter()
@@ -103,8 +103,8 @@ fn arguments(clause: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The `observeValue(forKeyPath:…)` that such an observation needs.
 fn observes(node: &SyntaxNode) -> bool {
     node.kind == "function_declaration"
-        && child(node, "function_name").is_some_and(|name| compact(name) == "observeValue")
-        && child(node, "function_signature").is_some_and(|signature| {
+        && node.child("function_name").is_some_and(|name| compact(name) == "observeValue")
+        && node.child("function_signature").is_some_and(|signature| {
             descendants(signature, "parameter").iter().any(|parameter| leaves(parameter).into_iter().filter_map(token).any(|text| text == LABEL))
         })
 }

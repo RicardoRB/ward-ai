@@ -1,6 +1,6 @@
 //! The check of a test left focused or skipped: `describe.only`, `fit`, `fdescribe`, `xit`, `xtest`.
 
-use super::support::{ViewedCheck, covers, text};
+use super::support::{ViewedCheck, text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingKind, UnitScopes};
 use ward_analysis_engine::domain::check::{ScopeView, visits};
@@ -84,7 +84,7 @@ fn is_runner_name(scopes: &UnitScopes, callee: &SyntaxNode, name: &str, member_c
     scopes
         .references()
         .iter()
-        .find(|reference| reference.name == name && covers(&callee.span, &reference.span))
+        .find(|reference| reference.name == name && callee.span.covers(reference.span))
         .is_some_and(|reference| reaches_runner(reference.resolved.as_ref(), member_call))
 }
 

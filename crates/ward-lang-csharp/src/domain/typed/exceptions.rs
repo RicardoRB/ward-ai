@@ -5,7 +5,7 @@
 //! a closure, is left out, and the thrown type and its bases must be known.
 
 use super::tree::{DEFERRED, Member, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -37,8 +37,8 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 /// The bodies of a member that must not throw, each with the exception types it may throw.
 fn guarded_bodies<'a>(member: &Member<'a>) -> Vec<(&'a SyntaxNode, &'static [&'static str])> {
     let body = member.body;
-    let name = child(body, "member_name").map(name_text).unwrap_or_default();
-    let parameters = child(body, "parameter_list").map_or(0, |l| children(l, "parameter").count());
+    let name = body.child("member_name").map(name_text).unwrap_or_default();
+    let parameters = body.child("parameter_list").map_or(0, |l| l.children_of("parameter").count());
     match body.kind.as_str() {
         "method_declaration" if matches!((name.as_str(), parameters), ("Equals", 1) | ("GetHashCode" | "ToString" | "Dispose", 0)) => vec![(body, NO_EXCEPTION)],
         "finalizer_declaration" => vec![(body, NO_EXCEPTION)],
@@ -50,7 +50,7 @@ fn guarded_bodies<'a>(member: &Member<'a>) -> Vec<(&'a SyntaxNode, &'static [&'s
 }
 
 fn guarded_operator(operator: &SyntaxNode) -> bool {
-    child(operator, "overloadable_operator").is_some_and(|o| matches!(text(o).as_str(), "==" | "!=")) || operator.children.iter().any(|c| c.kind == "'implicit'")
+    operator.child("overloadable_operator").is_some_and(|o| matches!(text(o).as_str(), "==" | "!=")) || operator.children.iter().any(|c| c.kind == "'implicit'")
 }
 
 fn accessors(member: &SyntaxNode) -> Vec<(&SyntaxNode, &'static [&'static str])> {
@@ -69,7 +69,7 @@ fn has_accessor(node: &SyntaxNode) -> bool {
 
 fn collect_accessors<'a>(node: &'a SyntaxNode, indexer: bool, found: &mut Vec<(&'a SyntaxNode, &'static [&'static str])>) {
     if node.kind == "accessor_declaration" {
-        let keyword = child(node, "accessor_keyword").map(text).unwrap_or_default();
+        let keyword = node.child("accessor_keyword").map(text).unwrap_or_default();
         match keyword.as_str() {
             "get" => found.push((node, if indexer { INDEXER_GETTER } else { GETTER })),
             "add" | "remove" => found.push((node, EVENT)),
@@ -94,20 +94,20 @@ fn collect_throws<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     if node.kind == "operator_expression" && node.children.len() == 2 && node.children[0].kind == "'throw'" {
         found.push(node);
     }
-    let catches = node.kind == "try_statement" && child(node, "catch_clauses").is_some();
+    let catches = node.kind == "try_statement" && node.child("catch_clauses").is_some();
     for c in node.children.iter().filter(|c| !(catches && c.kind == "block" && std::ptr::eq(*c, first_block(node)))) {
         collect_throws(c, found);
     }
 }
 
 fn first_block(try_statement: &SyntaxNode) -> &SyntaxNode {
-    child(try_statement, "block").unwrap_or(try_statement)
+    try_statement.child("block").unwrap_or(try_statement)
 }
 
 /// Whether the throw makes `new T(...)` where `T` is known and neither `T` nor a base is allowed.
 fn disallowed(throw: &SyntaxNode, allowed: &[&str], types: &UnitTypeFacts) -> bool {
     let Some(creation) = crate::domain::syntax::sole_descendant(&throw.children[1], "object_creation_expression") else { return false };
-    let Some(ty) = child(creation, "type_") else { return false };
+    let Some(ty) = creation.child("type_") else { return false };
     let Some(thrown) = types.type_of(&ty.span) else { return false };
     if allowed.contains(&thrown.name.as_str()) {
         return false;

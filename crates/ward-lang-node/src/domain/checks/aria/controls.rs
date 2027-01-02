@@ -33,7 +33,7 @@ fn autofocus_reportable(ancestors: &[&SyntaxNode]) -> bool {
         && !above
             .iter()
             .filter(|node| node.kind == jsx::ELEMENT)
-            .filter_map(|wrapper| jsx::child(wrapper, jsx::OPENING))
+            .filter_map(|wrapper| wrapper.child(jsx::OPENING))
             .filter(|opening| !std::ptr::eq(*opening, *own))
             .any(exempts_descendants)
 }

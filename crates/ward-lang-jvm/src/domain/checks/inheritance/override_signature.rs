@@ -3,7 +3,7 @@
 //! return type, both as written and after erasure. A type that cannot be read, or two places that
 //! give one name different meanings, is not the same.
 use crate::domain::checks::file_types::{local_type, member_type};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -59,14 +59,14 @@ struct Parameter<'a> {
 }
 
 fn parameters(declaring: &SyntaxNode) -> Vec<Parameter<'_>> {
-    let Some(list) = kid(declaring, "typeParameters") else {
+    let Some(list) = declaring.child("typeParameters") else {
         return Vec::new();
     };
     kids(list, "typeParameter")
         .into_iter()
         .map(|each| Parameter {
-            name: kid(each, "identifier").map(text).unwrap_or_default(),
-            bounds: kid(each, "typeBound").map_or_else(Vec::new, |b| kids(b, "typeType")),
+            name: each.child("identifier").map(text).unwrap_or_default(),
+            bounds: each.child("typeBound").map_or_else(Vec::new, |b| kids(b, "typeType")),
         })
         .collect()
 }
@@ -89,9 +89,9 @@ impl<'a> Scope<'a> {
     /// The type a `typeType` node writes.
     fn read(&self, node: &SyntaxNode) -> Option<Ty> {
         let dims = node.children.iter().filter(|c| c.kind == "'['").count();
-        let mut read = match kid(node, "primitiveType") {
+        let mut read = match node.child("primitiveType") {
             Some(primitive) => Ty::of(Head::Primitive(text(primitive))),
-            None => self.class_type(kid(kid(node, "classOrInterfaceType")?, "classType")?)?,
+            None => self.class_type(node.child("classOrInterfaceType")?.child("classType")?)?,
         };
         read.dims += dims;
         Some(read)
@@ -137,7 +137,7 @@ impl<'a> Scope<'a> {
     }
 
     fn argument(&self, node: &SyntaxNode) -> Option<Ty> {
-        let bound = kid(node, "typeType");
+        let bound = node.child("typeType");
         if !node.children.iter().any(|c| c.kind == "'?'") {
             return self.read(bound?);
         }
@@ -234,11 +234,11 @@ impl Signature {
     /// The signature of `method`, declared by the class body member `holder`, in `scope`, the one
     /// of the ancestors of the member.
     pub(super) fn read<'a>(mut scope: Scope<'a>, holder: &'a SyntaxNode, method: &'a SyntaxNode) -> Option<Self> {
-        scope.method = kid(holder, "memberDeclaration")
-            .and_then(|m| kid(m, "genericMethodDeclaration"))
+        scope.method = holder.child("memberDeclaration")
+            .and_then(|m| m.child("genericMethodDeclaration"))
             .map_or_else(Vec::new, parameters);
         let bounds = scope.method.iter().map(|p| declared_bounds(&scope, p)).collect::<Option<Vec<_>>>()?;
-        let formals: Vec<&SyntaxNode> = visits(kid(method, "formalParameters")?, &|k| k == "formalParameter")
+        let formals: Vec<&SyntaxNode> = visits(method.child("formalParameters")?, &|k| k == "formalParameter")
             .iter()
             .map(|v| v.node)
             .collect();
@@ -281,16 +281,16 @@ fn erasure(scope: &Scope<'_>, written: &Types) -> Option<Types> {
 
 /// The type of a `formalParameter`, with the array levels of `...` and of the name.
 fn formal(scope: &Scope<'_>, node: &SyntaxNode) -> Option<Ty> {
-    let mut read = scope.read(kid(node, "typeType")?)?;
-    let name = kid(node, "variableDeclaratorId")?;
+    let mut read = scope.read(node.child("typeType")?)?;
+    let name = node.child("variableDeclaratorId")?;
     read.dims += name.children.iter().filter(|c| c.kind == "'['").count();
     read.dims += usize::from(node.children.iter().any(|c| c.kind == "'...'"));
     Some(read)
 }
 
 fn returned(scope: &Scope<'_>, method: &SyntaxNode) -> Option<Ty> {
-    let written = kid(method, "typeTypeOrVoid")?;
-    let mut read = match kid(written, "typeType") {
+    let written = method.child("typeTypeOrVoid")?;
+    let mut read = match written.child("typeType") {
         Some(ty) => scope.read(ty)?,
         None => Ty::of(Head::Primitive("void".to_owned())),
     };

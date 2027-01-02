@@ -1,7 +1,7 @@
 //! Doc comments that lack a section the function needs, state one it does not need, or stand apart from their item.
 use super::Found;
 use crate::domain::test_code;
-use crate::domain::trees::{child, find, private_module, public_function, text};
+use crate::domain::trees::{private_module, public_function, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The pieces of a method call: the dot, the method and its opening parenthesis.
@@ -162,11 +162,11 @@ fn has_heading(lines: &[String], heading: &str) -> bool {
 }
 
 fn unsafe_function(function: &SyntaxNode) -> bool {
-    child(function, "functionQualifiers").is_some_and(|q| text(q).contains("unsafe"))
+    function.child("functionQualifiers").is_some_and(|q| text(q).contains("unsafe"))
 }
 
 fn returns_result(function: &SyntaxNode) -> bool {
-    child(function, "functionReturnType").is_some_and(|r| {
+    function.child("functionReturnType").is_some_and(|r| {
         let written = text(r);
         let bare = written.trim_start_matches("->").split('<').next().unwrap_or_default().to_owned();
         bare.rsplit("::").next() == Some("Result")
@@ -174,7 +174,7 @@ fn returns_result(function: &SyntaxNode) -> bool {
 }
 
 fn panics(function: &SyntaxNode) -> bool {
-    child(function, "blockExpression").is_some_and(panics_in)
+    function.child("blockExpression").is_some_and(panics_in)
 }
 
 fn panics_in(node: &SyntaxNode) -> bool {
@@ -182,7 +182,7 @@ fn panics_in(node: &SyntaxNode) -> bool {
         return false;
     }
     let macro_call = ["macroInvocation", "macroInvocationSemi"].contains(&node.kind.as_str())
-        && find(node, "identifier").is_some_and(|i| PANIC_MACROS.contains(&text(i).as_str()));
+        && node.find_kind("identifier").is_some_and(|i| PANIC_MACROS.contains(&text(i).as_str()));
     macro_call || method_call(node) || node.children.iter().any(panics_in)
 }
 

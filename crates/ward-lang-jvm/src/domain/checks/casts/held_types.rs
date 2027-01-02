@@ -1,6 +1,5 @@
 //! The type of the value an expression or a local holds, going by the static type of what was
 //! written to it last.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::casts::known_conditions::{bare, earlier, if_parts, parts};
 use crate::domain::checks::finder_checks::all_descendants;
 use crate::domain::checks::type_compat::{EXPRESSION, only_component};
@@ -62,8 +61,8 @@ pub(super) fn writes(node: &SyntaxNode, name: &str) -> bool {
 
 /// The initializer of a declarator of `name`.
 fn initializer<'a>(node: &'a SyntaxNode, name: &str) -> Option<&'a SyntaxNode> {
-    (node.kind == "variableDeclarator" && kid(node, "variableDeclaratorId").is_some_and(|id| text(id) == name))
-        .then(|| kid(node, "variableInitializer").and_then(|value| kid(value, EXPRESSION)))
+    (node.kind == "variableDeclarator" && node.child("variableDeclaratorId").is_some_and(|id| text(id) == name))
+        .then(|| node.child("variableInitializer").and_then(|value| value.child(EXPRESSION)))
         .flatten()
 }
 
@@ -76,7 +75,7 @@ pub(super) fn constants(method: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
         .iter()
         .filter(|node| node.kind == "variableDeclarator")
         .filter_map(|node| {
-            let name = kid(node, "variableDeclaratorId").map(text)?;
+            let name = node.child("variableDeclaratorId").map(text)?;
             let value = initializer(node, &name)?;
             Some((name, value))
         })
@@ -130,11 +129,11 @@ impl Written<'_> {
 
     /// What `block_statement` writes, and whether it does so on every way through it.
     fn after(&self, block_statement: &SyntaxNode) -> (Option<bool>, bool) {
-        if let Some(local) = kid(block_statement, "localVariableDeclaration") {
+        if let Some(local) = block_statement.child("localVariableDeclaration") {
             let value = all_descendants(local).into_iter().find_map(|node| initializer(node, self.name));
             return (value.map(|value| holds(value, self.to, self.types)), true);
         }
-        kid(block_statement, "statement").map_or((None, true), |statement| self.through(statement))
+        block_statement.child("statement").map_or((None, true), |statement| self.through(statement))
     }
 
     fn through(&self, statement: &SyntaxNode) -> (Option<bool>, bool) {
@@ -164,9 +163,9 @@ impl Written<'_> {
 
     /// Whether the elements of `for (name : elements)` are all a `to`; none for any other node.
     fn element(&self, statement: &SyntaxNode) -> Option<bool> {
-        let control = kid(statement, "forControl").and_then(|control| kid(control, "enhancedForControl"))?;
-        let elements = kid(control, EXPRESSION)?;
-        kid(control, "variableDeclaratorId").filter(|id| text(id) == self.name)?;
+        let control = statement.child("forControl").and_then(|control| control.child("enhancedForControl"))?;
+        let elements = control.child(EXPRESSION)?;
+        control.child("variableDeclaratorId").filter(|id| text(id) == self.name)?;
         let component = only_component(elements, self.types);
         Some(component.is_some_and(|each| {
             each.ty.as_ref().is_some_and(|ty| is_a(ty, each.members.as_ref(), self.to))

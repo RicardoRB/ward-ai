@@ -2,7 +2,7 @@
 //! as a function that returns one, or an attribute macro rewrites it.
 use super::declared::{Declared, Names, head};
 use super::{ITEM_DEPTH, Place, at_places, attributes, function_name, place, takes_self};
-use crate::domain::trees::{all, child, children, leaves, text};
+use crate::domain::trees::{all, leaves, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -44,9 +44,9 @@ fn handed_on(function: &SyntaxNode, above: &[&SyntaxNode], uses: &HashMap<String
         return false;
     };
     let block = above.iter().rev().find(|one| matches!(one.kind.as_str(), "inherentImpl" | "traitImpl"));
-    let own = block.and_then(|one| child(one, "type_")).map(text);
-    let parameters = child(function, "functionParameters")
-        .map_or(0, |all_of| children(all_of, "functionParam").count());
+    let own = block.and_then(|one| one.child("type_")).map(text);
+    let parameters = function.child("functionParameters")
+        .map_or(0, |all_of| all_of.children_of("functionParam").count());
     let calls_it = |(of, passed): &(Option<String>, usize)| {
         let other = of.as_deref().zip(own.as_deref()).is_some_and(|(of, own)| head(of) != head(own) && head(of) != "Self");
         *passed == parameters && !other

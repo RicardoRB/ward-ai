@@ -226,13 +226,8 @@ pub(super) fn mark(clean: &[VariableAccess], name: &str, span: Span) -> Vec<Flow
         return Vec::new();
     }
     vec![FlowSite {
-        kind: FlowSiteKind::Call,
-        name: NAME.into(),
         qualifier: name.into(),
-        receiver_type: None,
-        annotations: Default::default(),
-        arguments: Default::default(),
-        span,
+        ..FlowSite::new(FlowSiteKind::Call, NAME, span)
     }]
 }
 

@@ -1,7 +1,7 @@
 //! `swift-discouraged-default-parameter`: a default parameter value on a function or initializer that
 //! has the internal or package access level.
 use super::access::access_modifiers;
-use super::trees::{child, descendants, leaves, token};
+use super::trees::{descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const TYPES: &[&str] = &["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration"];
@@ -31,11 +31,11 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn defaults(function: &SyntaxNode) -> Vec<Span> {
-    let clause = child(function, "parameter_clause").or_else(|| child(function, "function_signature").and_then(|s| child(s, "parameter_clause")));
+    let clause = function.child("parameter_clause").or_else(|| function.child("function_signature").and_then(|s| s.child("parameter_clause")));
     clause
         .into_iter()
         .flat_map(|clause| descendants(clause, "default_argument_clause"))
-        .filter_map(|default| child(default, "assignment_operator"))
+        .filter_map(|default| default.child("assignment_operator"))
         .map(|operator| operator.span)
         .collect()
 }

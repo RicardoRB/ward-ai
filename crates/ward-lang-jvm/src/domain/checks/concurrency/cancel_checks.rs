@@ -4,7 +4,7 @@
 mod own_types;
 
 use crate::domain::checks::bindings::{Binding, plain_name, reassigned, resolve, unwrapped};
-use crate::domain::checks::jnodes::{holder_modifiers, imported, kid, kids, name, resolves};
+use crate::domain::checks::jnodes::{holder_modifiers, imported, kids, name, resolves};
 use crate::domain::checks::style_nodes::{TYPE_KINDS, call_arguments, call_name, call_on};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants, descendants};
 use std::collections::BTreeSet;
@@ -113,8 +113,8 @@ fn completable(names: &Names, at: &Visit<'_>, expression: &SyntaxNode, depth: us
 
 /// `new CompletableFuture<>()`, not an anonymous subclass, which may override `cancel`.
 fn creates_completable(names: &Names, creator: &SyntaxNode) -> bool {
-    let class_body = kid(creator, "classCreatorRest").and_then(|rest| kid(rest, "classBody"));
-    class_body.is_none() && kid(creator, "createdName").is_some_and(|created| is_completable_name(names, &text(created)))
+    let class_body = creator.child("classCreatorRest").and_then(|rest| rest.child("classBody"));
+    class_body.is_none() && creator.child("createdName").is_some_and(|created| is_completable_name(names, &text(created)))
 }
 
 fn selected_value(names: &Names, at: &Visit<'_>, receiver: &SyntaxNode, selected: &SyntaxNode, depth: usize) -> bool {
@@ -165,7 +165,7 @@ fn declares(declaration: &SyntaxNode, written: &str) -> bool {
 }
 
 fn typed(names: &Names, declaration: &SyntaxNode) -> bool {
-    let ty = kid(declaration, "typeType").or_else(|| kid(declaration, "typeTypeOrVoid"));
+    let ty = declaration.child("typeType").or_else(|| declaration.child("typeTypeOrVoid"));
     ty.is_some_and(|ty| is_completable_name(names, &text(ty)))
 }
 
@@ -174,7 +174,7 @@ fn parameter_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'
     at.ancestors.iter().enumerate().rev().find_map(|(index, a)| {
         ["formalParameters", "lambdaParameters"]
             .iter()
-            .filter_map(|kind| kid(a, kind))
+            .filter_map(|kind| a.child(kind))
             .flat_map(|list| descendants(list, "formalParameter"))
             .find(|parameter| declares(parameter, written))
             .map(|parameter| (index, parameter))
@@ -192,7 +192,7 @@ fn field_declaration<'a>(at: &Visit<'a>, written: &str) -> Option<(usize, &'a Sy
     let bodies = at.ancestors.iter().enumerate().rev().filter(|(_, a)| a.kind == "classBody" || a.kind == "enumBodyDeclarations");
     bodies.into_iter().find_map(|(index, body)| {
         kids(body, MEMBER).into_iter().find_map(|member| {
-            let field = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
+            let field = member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration"))?;
             declares(field, written).then_some((index, member, field))
         })
     })
@@ -214,7 +214,7 @@ fn initial_values<'a, 'b>(field: &'a SyntaxNode, written: &'b str) -> impl Itera
     descendants(field, "variableDeclarator")
         .into_iter()
         .filter(move |declarator| declares(declarator, written))
-        .filter_map(|declarator| kid(declarator, "variableInitializer").and_then(|v| kid(v, "expression")))
+        .filter_map(|declarator| declarator.child("variableInitializer").and_then(|v| v.child("expression")))
 }
 
 /// Whether every method `called` of the classes around `at` returns a `CompletableFuture`: by its
@@ -231,8 +231,8 @@ fn own_method(names: &Names, at: &Visit<'_>, called: &str, depth: usize) -> bool
 }
 
 fn method_named<'a>(member: &'a SyntaxNode, called: &str) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
-    let declared = kid(member, "memberDeclaration")?.children.first()?;
-    let method = kid(declared, "methodDeclaration").unwrap_or(declared);
+    let declared = member.child("memberDeclaration")?.children.first()?;
+    let method = declared.child("methodDeclaration").unwrap_or(declared);
     (method.kind == "methodDeclaration" && name(method) == called).then_some((member, method))
 }
 
@@ -252,6 +252,6 @@ fn returns_values(names: &Names, path: &[&SyntaxNode], method: &SyntaxNode, dept
             let mut ancestors = path.to_vec();
             ancestors.extend(&statement.ancestors);
             statement.ancestors = ancestors;
-            kid(statement.node, "expression").is_some_and(|value| completable(names, &statement, value, depth))
+            statement.node.child("expression").is_some_and(|value| completable(names, &statement, value, depth))
         })
 }

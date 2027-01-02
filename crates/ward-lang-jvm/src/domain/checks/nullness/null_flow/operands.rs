@@ -3,7 +3,7 @@
 
 use super::events::{Arg, NullEvent, Operand, Test};
 use super::states::Nullity;
-use super::syntax::{first, is_name, is_null_literal, is_string, operator};
+use super::syntax::{is_name, is_null_literal, is_string, operator};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::text;
@@ -148,7 +148,7 @@ pub(super) fn field_name(target: &SyntaxNode) -> Option<String> {
 
 /// The name of the method a `methodCall` node calls.
 pub(super) fn method_name(invoked: &SyntaxNode) -> String {
-    first(invoked, "identifier").map(text).unwrap_or_default()
+    invoked.child("identifier").map(text).unwrap_or_default()
 }
 
 /// Whether the expression evaluates only its first operand for sure.

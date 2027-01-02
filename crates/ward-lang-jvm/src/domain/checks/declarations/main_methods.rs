@@ -1,14 +1,14 @@
 //! `main` methods.
-use crate::domain::checks::jnodes::{kid, modifiers};
+use crate::domain::checks::jnodes::modifiers;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 fn takes_string_array(method: &SyntaxNode) -> bool {
-    let Some(parameters) = kid(method, "formalParameters") else {
+    let Some(parameters) = method.child("formalParameters") else {
         return false;
     };
-    let Some(only) = kid(parameters, "formalParameter") else {
+    let Some(only) = parameters.child("formalParameter") else {
         return false;
     };
     let spelled = text(only);
@@ -36,8 +36,8 @@ pub fn main_method() -> FindBoxed {
         visits(root, &|k| k == "methodDeclaration")
             .into_iter()
             .filter(|v| !starts_application(v))
-            .filter(|v| kid(v.node, "identifier").is_some_and(|n| text(n) == "main"))
-            .filter(|v| kid(v.node, "typeTypeOrVoid").is_some_and(|t| text(t) == "void"))
+            .filter(|v| v.node.child("identifier").is_some_and(|n| text(n) == "main"))
+            .filter(|v| v.node.child("typeTypeOrVoid").is_some_and(|t| text(t) == "void"))
             .filter(|v| {
                 let held = modifiers(v);
                 ["public", "static"].iter().all(|m| held.iter().any(|h| h == m))

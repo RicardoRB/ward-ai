@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use super::derives::{derived, last_segment};
 use super::Found;
-use crate::domain::trees::{child, children, find, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The fewest field names that share a first or last word.
@@ -36,12 +36,12 @@ pub(super) fn all<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
 }
 
 pub(super) fn name_of(node: &SyntaxNode) -> Option<String> {
-    child(node, "identifier").map(text)
+    node.child("identifier").map(text)
 }
 
 fn field_list(fields: &SyntaxNode) -> Vec<(String, String)> {
-    children(fields, "structField")
-        .filter_map(|f| Some((name_of(f)?, child(f, "type_").map(text)?)))
+    fields.children_of("structField")
+        .filter_map(|f| Some((name_of(f)?, f.child("type_").map(text)?)))
         .collect()
 }
 
@@ -55,13 +55,13 @@ pub(super) fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
     let defs: Vec<Def> = all(root, "item")
         .into_iter()
         .filter_map(|item| {
-            let definition = child(child(item, "visItem")?, "struct_")?;
-            let shape = child(definition, "structStruct")?;
+            let definition = item.child("visItem")?.child("struct_")?;
+            let shape = definition.child("structStruct")?;
             let name = name_of(shape)?;
-            let fields = child(shape, "structFields").map(field_list).unwrap_or_default();
-            let unit = child(shape, "structFields").is_none() && child(shape, "'{'").is_none();
-            let types = child(shape, "structFields")
-                .map(|fields| children(fields, "structField").filter_map(|f| child(f, "type_")).collect())
+            let fields = shape.child("structFields").map(field_list).unwrap_or_default();
+            let unit = shape.child("structFields").is_none() && shape.child("'{'").is_none();
+            let types = shape.child("structFields")
+                .map(|fields| fields.children_of("structField").filter_map(|f| f.child("type_")).collect())
                 .unwrap_or_default();
             Some(Def { name, item, derives: derived(item), unit, fields, types })
         })
@@ -78,9 +78,9 @@ pub(crate) fn inconsistent_struct_constructor(root: &SyntaxNode) -> Vec<Found> {
     all(root, "structExprStruct")
         .into_iter()
         .filter_map(|literal| {
-            let name = last_segment(&text(child(literal, "pathInExpression")?));
-            let fields = child(literal, "structExprFields")?;
-            let written: Vec<_> = children(fields, "structExprField").collect();
+            let name = last_segment(&text(literal.child("pathInExpression")?));
+            let fields = literal.child("structExprFields")?;
+            let written: Vec<_> = fields.children_of("structExprField").collect();
             let bare = written.iter().all(|f| f.children.len() == 1);
             let names: Vec<String> = written.iter().filter_map(|f| name_of(f)).collect();
             let def = defs.iter().find(|d| d.name == name)?;
@@ -115,8 +115,8 @@ const NOT_SEND: [&str; 5] = ["Rc", "NonNull", "MutexGuard", "RwLockReadGuard", "
 /// Whether the type names, anywhere in it, one of the `NOT_SEND` types with arguments.
 fn not_send(ty: &SyntaxNode) -> bool {
     let named = ty.kind == "typePathSegment"
-        && find(ty, "genericArgs").is_some()
-        && child(ty, "pathIdentSegment").is_some_and(|name| NOT_SEND.contains(&text(name).as_str()));
+        && ty.find_kind("genericArgs").is_some()
+        && ty.child("pathIdentSegment").is_some_and(|name| NOT_SEND.contains(&text(name).as_str()));
     named || ty.children.iter().any(not_send)
 }
 
@@ -127,11 +127,11 @@ fn holds_by_value<'a>(ty: &'a SyntaxNode, parameter: &str, defs: &[Def<'a>], see
         return false;
     }
     if ty.kind == "typePathSegment" {
-        let name = child(ty, "pathIdentSegment").map(text).unwrap_or_default();
+        let name = ty.child("pathIdentSegment").map(text).unwrap_or_default();
         if name == parameter {
             return true;
         }
-        if matches!(name.as_str(), "PhantomData" | "AtomicPtr") || child(ty, "typePathFn").is_some() {
+        if matches!(name.as_str(), "PhantomData" | "AtomicPtr") || ty.child("typePathFn").is_some() {
             return false;
         }
         if let Some(def) = defs.iter().find(|d| d.name == name)
@@ -148,7 +148,7 @@ fn holds_a_parameter<'a>(def: &Def<'a>, defs: &[Def<'a>], seen: &mut BTreeSet<St
     if !seen.insert(def.name.clone()) {
         return false;
     }
-    let own: Vec<String> = all(def.item, "typeParam").iter().filter_map(|p| child(p, "identifier").map(text)).collect();
+    let own: Vec<String> = all(def.item, "typeParam").iter().filter_map(|p| p.child("identifier").map(text)).collect();
     let held = own.iter().any(|p| def.types.iter().any(|ty| holds_by_value(ty, p, defs, seen)));
     seen.remove(&def.name);
     held
@@ -163,8 +163,8 @@ fn unbounded(block: &SyntaxNode) -> Vec<String> {
     };
     all(block, "typeParam")
         .into_iter()
-        .filter(|parameter| child(parameter, "typeParamBounds").is_none_or(says_nothing))
-        .filter_map(|parameter| child(parameter, "identifier").map(text))
+        .filter(|parameter| parameter.child("typeParamBounds").is_none_or(says_nothing))
+        .filter_map(|parameter| parameter.child("identifier").map(text))
         .filter(|name| !named(name))
         .collect()
 }
@@ -182,9 +182,9 @@ pub(crate) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
     all(root, "traitImpl")
         .into_iter()
         .filter_map(|block| {
-            let unsafe_impl = child(block, "'unsafe'").is_some();
-            let sends = child(block, "typePath").is_some_and(|p| last_segment(&text(p)) == "Send");
-            let on = last_segment(&text(child(block, "type_")?));
+            let unsafe_impl = block.child("'unsafe'").is_some();
+            let sends = block.child("typePath").is_some_and(|p| last_segment(&text(p)) == "Send");
+            let on = last_segment(&text(block.child("type_")?));
             let def = defs.iter().find(|d| d.name == on)?;
             let free = unbounded(block);
             let unsound = def.types.iter().any(|ty| not_send(ty) || free.iter().any(|p| holds_by_value(ty, p, &defs, &mut BTreeSet::new())));
@@ -199,19 +199,19 @@ pub(crate) fn misnamed_getters(root: &SyntaxNode) -> Vec<Found> {
     all(root, "inherentImpl")
         .into_iter()
         .filter_map(|block| {
-            let on = last_segment(&text(child(block, "type_")?));
+            let on = last_segment(&text(block.child("type_")?));
             Some((block, defs.iter().find(|d| d.name == on)?))
         })
         .flat_map(|(block, def)| {
-            children(block, "associatedItem").filter_map(|m| child(m, "function_")).filter(|f| misnamed(f, def)).map(|f| Found::sure(f.span)).collect::<Vec<_>>()
+            block.children_of("associatedItem").filter_map(|m| m.child("function_")).filter(|f| misnamed(f, def)).map(|f| Found::sure(f.span)).collect::<Vec<_>>()
         })
         .collect()
 }
 
 fn misnamed(function: &SyntaxNode, def: &Def) -> bool {
     let Some(method) = name_of(function) else { return false };
-    let Some(body) = child(function, "blockExpression").map(text) else { return false };
-    let parameters = child(function, "functionParameters");
+    let Some(body) = function.child("blockExpression").map(text) else { return false };
+    let parameters = function.child("functionParameters");
     let receiver = parameters.map(text).unwrap_or_default();
     let (field, base) = match receiver.as_str() {
         "&self" => (body.strip_prefix("{&self.").or_else(|| body.strip_prefix("{self.")), method.as_str()),
@@ -283,12 +283,12 @@ pub(crate) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
 pub(crate) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
     all(root, "visItem")
         .into_iter()
-        .filter(|item| child(item, "visibility").is_none_or(|v| text(v) != "pub"))
-        .filter_map(|item| child(item, "enumeration"))
+        .filter(|item| item.child("visibility").is_none_or(|v| text(v) != "pub"))
+        .filter_map(|item| item.child("enumeration"))
         .filter(|definition| {
             let own = name_of(definition).map(|n| words(&n)).unwrap_or_default();
-            let variants: Vec<Vec<String>> = find(definition, "enumItems")
-                .map(|items| children(items, "enumItem").filter_map(name_of).map(|n| words(&n)).collect())
+            let variants: Vec<Vec<String>> = definition.find_kind("enumItems")
+                .map(|items| items.children_of("enumItem").filter_map(name_of).map(|n| words(&n)).collect())
                 .unwrap_or_default();
             let repeats = |w: &Vec<String>| w.len() > own.len() && (w.starts_with(&own) || w.ends_with(&own));
             shared_word(&variants) || variants.iter().any(repeats)
@@ -304,12 +304,12 @@ pub(crate) fn module_name_repetitions(root: &SyntaxNode) -> Vec<Found> {
         .into_iter()
         .flat_map(|module| {
             let own = name_of(module).map(|n| words(&n)).unwrap_or_default();
-            children(module, "item")
-                .filter_map(|item| child(item, "visItem"))
-                .filter(|visible| child(visible, "visibility").is_some_and(|v| text(v) == "pub"))
-                .filter_map(|visible| KINDS.iter().find_map(|k| child(visible, k)).map(|definition| (visible, definition)))
+            module.children_of("item")
+                .filter_map(|item| item.child("visItem"))
+                .filter(|visible| visible.child("visibility").is_some_and(|v| text(v) == "pub"))
+                .filter_map(|visible| KINDS.iter().find_map(|k| visible.child(k)).map(|definition| (visible, definition)))
                 .filter(|(_, definition)| {
-                    let item = words(&find(definition, "identifier").map(text).unwrap_or_default());
+                    let item = words(&definition.find_kind("identifier").map(text).unwrap_or_default());
                     let longer = !own.is_empty() && item.len() > own.len();
                     longer && (item.starts_with(&own) || item.ends_with(&own) && !converts_to(&item[..item.len() - own.len()]))
                 })

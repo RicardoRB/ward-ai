@@ -1,17 +1,17 @@
 //! Records the variables declarations introduce and types their initializers.
 use super::Typer;
 use crate::domain::types::jtype::JType;
-use crate::domain::types::syntax::{child, children, dimensions, text};
+use crate::domain::types::syntax::{children, dimensions, text};
 use crate::domain::types::written::Written;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 impl Typer {
     pub(super) fn declarator(&mut self, node: &SyntaxNode) {
-        let declared = child(node, "variableDeclaratorId")
-            .and_then(|id| child(id, "identifier"))
+        let declared = node.child("variableDeclaratorId")
+            .and_then(|id| id.child("identifier"))
             .and_then(|name| self.variable(&text(name)).cloned().flatten());
         for initializer in children(node, "variableInitializer") {
-            match child(initializer, "expression") {
+            match initializer.child("expression") {
                 Some(value) => {
                     self.expression(value, declared.as_ref());
                 }
@@ -29,18 +29,18 @@ impl Typer {
     }
 
     pub(super) fn local(&mut self, node: &SyntaxNode) {
-        if let Some(inferred) = child(node, "expression") {
+        if let Some(inferred) = node.child("expression") {
             let value = self.expression(inferred, None);
-            if let Some(name) = child(node, "identifier") {
+            if let Some(name) = node.child("identifier") {
                 self.declare_variable(text(name), value.ty.filter(|ty| !ty.is_null()));
             }
             return;
         }
-        let base = child(node, "typeType").and_then(|written| self.written(written));
+        let base = node.child("typeType").and_then(|written| self.written(written));
         let declarators = children(node, "variableDeclarators").into_iter().flat_map(|list| children(list, "variableDeclarator"));
         for declarator in declarators {
-            let id = child(declarator, "variableDeclaratorId").unwrap_or(declarator);
-            if let Some(name) = child(id, "identifier") {
+            let id = declarator.child("variableDeclaratorId").unwrap_or(declarator);
+            if let Some(name) = id.child("identifier") {
                 let ty = base.clone().map(|found| JType::array_of(found, dimensions(id)));
                 self.declare_variable(text(name), ty);
             }
@@ -49,10 +49,10 @@ impl Typer {
     }
 
     pub(super) fn for_each(&mut self, node: &SyntaxNode) {
-        let iterable = child(node, "expression").map(|found| self.expression(found, None)).unwrap_or_default();
-        let written = child(node, "typeType").and_then(|found| self.written(found));
+        let iterable = node.child("expression").map(|found| self.expression(found, None)).unwrap_or_default();
+        let written = node.child("typeType").and_then(|found| self.written(found));
         let element = written.or_else(|| iterable.ty.as_ref().and_then(|ty| self.element_of(ty)));
-        if let Some(name) = child(node, "variableDeclaratorId").and_then(|id| child(id, "identifier")) {
+        if let Some(name) = node.child("variableDeclaratorId").and_then(|id| id.child("identifier")) {
             self.declare_variable(text(name), element);
         }
     }
@@ -72,7 +72,7 @@ impl Typer {
     }
 
     pub(super) fn catch_clause(&mut self, node: &SyntaxNode) {
-        let alternatives: Vec<Option<JType>> = child(node, "catchType")
+        let alternatives: Vec<Option<JType>> = node.child("catchType")
             .map(|types| children(types, "qualifiedName"))
             .unwrap_or_default()
             .into_iter()
@@ -86,22 +86,22 @@ impl Typer {
             caught = self.unify(caught.as_ref(), next.as_ref());
         }
         self.frames_push();
-        if let Some(name) = child(node, "identifier") {
+        if let Some(name) = node.child("identifier") {
             self.declare_variable(text(name), caught);
         }
-        if let Some(block) = child(node, "block") {
+        if let Some(block) = node.child("block") {
             self.walk(block);
         }
         self.frames_pop();
     }
 
     pub(super) fn resource(&mut self, node: &SyntaxNode) {
-        let initial = child(node, "expression").map(|found| self.expression(found, None)).unwrap_or_default();
-        let written = child(node, "classOrInterfaceType").and_then(|ty| child(ty, "classType")).and_then(|ty| {
+        let initial = node.child("expression").map(|found| self.expression(found, None)).unwrap_or_default();
+        let written = node.child("classOrInterfaceType").and_then(|ty| ty.child("classType")).and_then(|ty| {
             let exists = |candidate: &str| self.classes.exists(candidate);
             Written { scope: &self.scope, exists: &exists }.class_type(ty)
         });
-        let name = child(node, "variableDeclaratorId").and_then(|id| child(id, "identifier")).or_else(|| child(node, "identifier"));
+        let name = node.child("variableDeclaratorId").and_then(|id| id.child("identifier")).or_else(|| node.child("identifier"));
         if let Some(found) = name {
             self.declare_variable(text(found), written.or(initial.ty));
         }

@@ -3,7 +3,6 @@
 //! arity call and a numeric literal are never reported.
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::calls::call_match::need;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -51,10 +50,10 @@ fn arguments_of(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     if node.children.iter().any(|c| c.kind == METHOD_CALL) {
         return call_arguments(node);
     }
-    kid(node, "creator")
-        .and_then(|creator| kid(creator, "classCreatorRest"))
-        .and_then(|rest| kid(rest, "arguments"))
-        .and_then(|arguments| kid(arguments, "expressionList"))
+    node.child("creator")
+        .and_then(|creator| creator.child("classCreatorRest"))
+        .and_then(|rest| rest.child("arguments"))
+        .and_then(|arguments| arguments.child("expressionList"))
         .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
         .unwrap_or_default()
 }

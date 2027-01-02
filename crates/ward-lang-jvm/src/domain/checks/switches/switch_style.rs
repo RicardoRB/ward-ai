@@ -1,9 +1,9 @@
 //! Java checks on the shape of `switch` statements and expressions: the old colon form that an
 //! arrow form replaces, pattern labels without a `null` label, and guards written as a nested `if`.
 use crate::domain::checks::bindings::{Binding, is_loop, local_reassigned, plain_name, resolve};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::is_assignment;
-use crate::domain::checks::style_nodes::{has_token, token};
+use crate::domain::checks::style_nodes::has_token;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, visits};
@@ -16,12 +16,12 @@ const NESTED_BREAK_TARGETS: [&str; 4] = ["'for'", "'while'", "'do'", "'switch'"]
 
 /// The `switch` keyword of a statement that is a colon-form switch.
 fn colon_switch(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let keyword = token(statement, "'switch'")?;
+    let keyword = statement.child("'switch'")?;
     statement.children.iter().any(|c| c.kind == GROUP).then_some(keyword)
 }
 
 fn statements_of(group: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kids(group, BLOCK_STATEMENT).into_iter().filter_map(|b| kid(b, "statement")).collect()
+    kids(group, BLOCK_STATEMENT).into_iter().filter_map(|b| b.child("statement")).collect()
 }
 
 fn ends_with_jump(statements: &[&SyntaxNode]) -> bool {
@@ -73,7 +73,7 @@ pub fn traditional_switch_expression() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter(|node| node.children.iter().any(|c| c.kind == GROUP || (c.kind == RULE && has_token(c, "':'"))))
-            .filter_map(|node| token(node, "'switch'"))
+            .filter_map(|node| node.child("'switch'"))
             .map(|keyword| Hit::at(keyword.span))
             .collect()
     })
@@ -81,15 +81,15 @@ pub fn traditional_switch_expression() -> FindBoxed {
 
 /// The `if` statement that is all of a rule body, written without an `else`.
 fn lone_if(outcome: &SyntaxNode) -> Option<&SyntaxNode> {
-    let statements: Vec<&SyntaxNode> = match kid(outcome, "block") {
+    let statements: Vec<&SyntaxNode> = match outcome.child("block") {
         Some(block) => kids(block, BLOCK_STATEMENT),
         None => kids(outcome, BLOCK_STATEMENT),
     };
     let [only] = statements.as_slice() else {
         return None;
     };
-    let statement = kid(only, "statement")?;
-    let keyword = token(statement, "'if'")?;
+    let statement = only.child("statement")?;
+    let keyword = statement.child("'if'")?;
     (!has_token(statement, "'else'")).then_some(keyword)
 }
 
@@ -104,7 +104,7 @@ fn guard_would_not_compile(rule: &Visit) -> bool {
     let statement = all_descendants(rule.node)
         .into_iter()
         .find(|node| node.kind == "statement" && node.children.first().is_some_and(|c| c.kind == "'if'"));
-    let condition = statement.and_then(|s| kid(s, "expression"));
+    let condition = statement.and_then(|s| s.child("expression"));
     condition.is_some_and(|condition| {
         std::iter::once(condition)
             .chain(all_descendants(condition))
@@ -159,9 +159,9 @@ pub fn when_should_be_used() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == RULE)
             .into_iter()
-            .filter(|v| kid(v.node, "casePattern").is_some() && kid(v.node, "guard").is_none())
+            .filter(|v| v.node.child("casePattern").is_some() && v.node.child("guard").is_none())
             .filter(|v| !guard_would_not_compile(v))
-            .filter_map(|v| lone_if(kid(v.node, "switchRuleOutcome")?))
+            .filter_map(|v| lone_if(v.node.child("switchRuleOutcome")?))
             .map(|keyword| Hit::at(keyword.span))
             .collect()
     })
@@ -182,7 +182,7 @@ fn labels(switch: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn is_pattern_label(label: &SyntaxNode) -> bool {
-    let old_style_type = label.kind == "switchLabel" && kid(label, "typeType").is_some();
+    let old_style_type = label.kind == "switchLabel" && label.child("typeType").is_some();
     label.kind == "casePattern" || old_style_type || all_descendants(label).iter().any(|n| n.kind == "casePattern")
 }
 
@@ -191,7 +191,7 @@ fn is_null_label(label: &SyntaxNode) -> bool {
 }
 
 fn switch_keyword(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    token(node, "'switch'")
+    node.child("'switch'")
 }
 
 /// A switch with pattern labels that has no `case null`.

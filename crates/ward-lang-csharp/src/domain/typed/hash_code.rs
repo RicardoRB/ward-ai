@@ -6,7 +6,7 @@
 use super::library::core;
 use super::project::core3_or_later;
 use super::tree::type_declarations;
-use crate::domain::syntax::{child, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -30,8 +30,8 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     type_declarations(root)
         .iter()
         .flat_map(|decl| decl.members.iter())
-        .filter(|m| m.mods.contains("override") && m.body.kind == "method_declaration" && name_text(child(m.body, "member_name").unwrap_or(m.body)) == "GetHashCode")
-        .filter(|m| child(m.body, "parameter_list").is_none())
+        .filter(|m| m.mods.contains("override") && m.body.kind == "method_declaration" && name_text(m.body.child("member_name").unwrap_or(m.body)) == "GetHashCode")
+        .filter(|m| m.body.child("parameter_list").is_none())
         .filter(|m| combined(m.body))
         .map(|m| m.body.span)
         .collect()
@@ -39,7 +39,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 
 /// Whether the method body is one mix of 2 to 8 hash codes.
 fn combined(method: &SyntaxNode) -> bool {
-    let Some(body) = child(method, "method_body") else { return false };
+    let Some(body) = method.child("method_body") else { return false };
     let count = match body.children.as_slice() {
         [arrow, expression, _] if text(arrow) == "=>" => leaves(expression, None),
         [block] if block.kind == "block" => block_leaves(block),
@@ -65,7 +65,7 @@ fn block_leaves(block: &SyntaxNode) -> Option<usize> {
 }
 
 fn statements(block: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let Some(list) = child(block, "statement_list") else { return Vec::new() };
+    let Some(list) = block.child("statement_list") else { return Vec::new() };
     list.children.iter().filter_map(|s| innermost(s)).collect()
 }
 
@@ -88,16 +88,16 @@ fn returned(statement: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The name of the local that `int h = <integer>;` declares.
 fn declared_local(statement: &SyntaxNode) -> Option<String> {
-    let declaration = child(child(statement, "declaration_statement").unwrap_or(statement), "local_variable_declaration")?;
-    let declarator = child(declaration, "local_variable_declarator")?;
-    let init = child(declarator, "local_variable_initializer")?;
+    let declaration = statement.child("declaration_statement").unwrap_or(statement).child("local_variable_declaration")?;
+    let declarator = declaration.child("local_variable_declarator")?;
+    let init = declarator.child("local_variable_initializer")?;
     (leaves(init, None) == Some(0) && text(core(init)).chars().all(|c| c.is_ascii_digit())).then(|| name_text(declarator))
 }
 
 /// The right side of `h = ...;`.
 fn assigned<'a>(statement: &'a SyntaxNode, local: &str) -> Option<&'a SyntaxNode> {
-    let expression = child(statement, "expression_statement").unwrap_or(statement);
-    let assignment = crate::domain::syntax::sole_descendant(child(expression, "statement_expression")?, "expression")?;
+    let expression = statement.child("expression_statement").unwrap_or(statement);
+    let assignment = crate::domain::syntax::sole_descendant(expression.child("statement_expression")?, "expression")?;
     match assignment.children.as_slice() {
         [target, op, value] if op.kind == "assignment_operator" && text(op) == "=" && text(target) == local => Some(value),
         _ => None,

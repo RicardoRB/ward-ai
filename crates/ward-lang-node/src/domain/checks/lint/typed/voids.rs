@@ -3,7 +3,7 @@
 
 use super::promises::union_parts;
 use super::void_promises::{plain_arguments, return_statements, returns_void};
-use super::{ARGUMENTS, EXPRESSION, SEQUENCE, TypedFind, children, is_promise, type_of, walk};
+use super::{ARGUMENTS, EXPRESSION, SEQUENCE, TypedFind, is_promise, type_of, walk};
 use crate::domain::checks::lint::text::{has_token, is_token, nodes_of};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
@@ -87,19 +87,19 @@ fn returned_values(argument: &SyntaxNode) -> Vec<&SyntaxNode> {
         return Vec::new();
     }
     let body = match function {
-        Some(function) => children(function, "arrowFunctionBody").next(),
-        None => children(anonymous, "functionBody").next(),
+        Some(function) => function.children_of("arrowFunctionBody").next(),
+        None => anonymous.children_of("functionBody").next(),
     };
     let Some(body) = body else {
         return Vec::new();
     };
-    let direct: Vec<&SyntaxNode> = children(body, EXPRESSION).collect();
+    let direct: Vec<&SyntaxNode> = body.children_of(EXPRESSION).collect();
     if !direct.is_empty() {
         return direct;
     }
     return_statements(body)
         .into_iter()
-        .flat_map(|statement| children(statement, SEQUENCE))
+        .flat_map(|statement| statement.children_of(SEQUENCE))
         .collect()
 }
 

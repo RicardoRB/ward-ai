@@ -6,14 +6,9 @@ use ward_analysis_api::domain::ir::{
     BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, SyntaxNode,
 };
 
-/// Whether `outer` covers `inner`.
-pub(super) fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// The first node of `block` that covers `span`.
 pub(super) fn node_containing(block: &BasicBlock, span: Span) -> Option<&SyntaxNode> {
-    block.nodes.iter().find(|node| contains(node.span, span))
+    block.nodes.iter().find(|node| node.span.covers(span))
 }
 
 /// The first source entry that matches `site`.

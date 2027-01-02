@@ -150,16 +150,12 @@ impl<'a> Memory<'a> {
 /// The arguments of a creation or a call.
 fn arguments(value: &SyntaxNode) -> Vec<&SyntaxNode> {
     let holder = match value.children.as_slice() {
-        [new, creator] if text(new) == "new" => child(creator, "classCreatorRest"),
+        [new, creator] if text(new) == "new" => creator.child("classCreatorRest"),
         _ => value.children.last(),
     };
     holder
-        .and_then(|holder| child(holder, "arguments"))
-        .and_then(|arguments| child(arguments, "expressionList"))
+        .and_then(|holder| holder.child("arguments"))
+        .and_then(|arguments| arguments.child("expressionList"))
         .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
         .unwrap_or_default()
-}
-
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
 }

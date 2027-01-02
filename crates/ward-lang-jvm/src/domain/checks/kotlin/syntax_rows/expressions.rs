@@ -1,7 +1,7 @@
 //! The finders that read expressions and statements: nesting, boolean simplifications, string
 //! identity and `if` statements that can be merged.
 use super::nullable::Nullables;
-use super::{Options, child, has_token, operand};
+use super::{Options, has_token, operand};
 use crate::domain::checks::kotlin::source_tokens::{expression, statements};
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, leaf_text, text, visits};
@@ -77,11 +77,11 @@ pub fn collapsible_if(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
 }
 
 fn sole_inner_if(outer: &SyntaxNode) -> Option<&SyntaxNode> {
-    let body = child(outer, BODY)?;
-    let Some(block) = child(body, "block") else {
+    let body = outer.child(BODY)?;
+    let Some(block) = body.child("block") else {
         return expression(body, IF);
     };
-    let list = statements(child(block, "statements")?);
+    let list = statements(block.child("statements")?);
     match list.as_slice() {
         [only] => expression(only, IF),
         _ => None,
@@ -114,12 +114,12 @@ fn redundancy(node: &SyntaxNode, nullables: &Nullables) -> Option<Certainty> {
     let literal = node.children.iter().map(operand).any(is_boolean);
     match node.kind.as_str() {
         "equalityComparison" => {
-            let operator = child(node, "equalityOperation").map(text)?;
+            let operator = node.child("equalityOperation").map(text)?;
             let compared = literal && matches!(operator.as_str(), "==" | "!=");
             (compared && !node.children.iter().any(|c| nullables.may_be_null(c))).then_some(Certainty::Low)
         }
         "prefixUnaryExpression" => {
-            let negated = child(node, "prefixUnaryOperation").is_some_and(|op| text(op) == "!");
+            let negated = node.child("prefixUnaryOperation").is_some_and(|op| text(op) == "!");
             (literal && negated).then_some(Certainty::High)
         }
         _ => (literal && node.children.len() > 1).then_some(Certainty::High),
@@ -159,8 +159,8 @@ pub fn string_literal_equality(root: &SyntaxNode, options: &Options) -> Vec<Rule
     visits(root, &|kind| kind == "equalityComparison")
         .into_iter()
         .map(|visit| visit.node)
-        .filter(|node| child(node, "equalityOperation").is_some_and(|op| matches!(text(op).as_str(), "===" | "!==")))
-        .filter(|node| node.children.iter().map(operand).any(|c| c.kind == "literalConstant" && child(c, "stringLiteral").is_some()))
+        .filter(|node| node.child("equalityOperation").is_some_and(|op| matches!(text(op).as_str(), "===" | "!==")))
+        .filter(|node| node.children.iter().map(operand).any(|c| c.kind == "literalConstant" && c.child("stringLiteral").is_some()))
         .map(|node| RuleMatch::at(node.span, options.say("")))
         .collect()
 }

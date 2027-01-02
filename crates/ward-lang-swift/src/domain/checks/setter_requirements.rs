@@ -4,7 +4,7 @@
 use super::accessors::unused_setter_value;
 use super::inheritance::{FileSupertypes, Supertypes, file_supertypes, lineage, members, supertypes, type_declarations, type_name};
 use super::over_facts::{FactsCheck, Place};
-use super::trees::{child, compact, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -76,7 +76,7 @@ fn required(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<Property>> {
         };
         for property in descendants(protocol, "protocol_property_declaration") {
             let settable = !descendants(property, "setter_keyword_clause").is_empty();
-            if let Some(member) = child(property, "variable_name").filter(|_| settable) {
+            if let Some(member) = property.child("variable_name").filter(|_| settable) {
                 required.entry(name.clone()).or_default().insert((compact(member), is_static(property)));
             }
         }
@@ -85,7 +85,7 @@ fn required(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<Property>> {
 }
 
 fn is_static(declaration: &SyntaxNode) -> bool {
-    child(declaration, "variable_declaration_head").is_some_and(|head| has_token(head, "static") || has_token(head, "class"))
+    declaration.child("variable_declaration_head").is_some_and(|head| has_token(head, "static") || has_token(head, "class"))
 }
 
 fn empty_setters(root: &SyntaxNode) -> Vec<EmptySetters> {
@@ -97,7 +97,7 @@ fn empty_setters(root: &SyntaxNode) -> Vec<EmptySetters> {
         let setters: Vec<(Property, usize)> = members(declaration, &["variable_declaration"])
             .into_iter()
             .filter_map(|property| {
-                let name = compact(child(property, "variable_name")?);
+                let name = compact(property.child("variable_name")?);
                 Some(((name, is_static(property)), empty_setter(property)?))
             })
             .collect();
@@ -122,18 +122,18 @@ fn asked_setters(declarations: &[EmptySetters], supertypes: &Supertypes, require
 
 /// The `P` of each `where Self: P` of an extension, whose members can witness the requirements of `P`.
 fn constrained_self(declaration: &SyntaxNode) -> Vec<String> {
-    child(declaration, "generic_where_clause")
+    declaration.child("generic_where_clause")
         .map(|clause| descendants(clause, "conformance_requirement"))
         .unwrap_or_default()
         .into_iter()
-        .filter(|requirement| child(requirement, "self_requirement_type").is_some())
-        .filter_map(|requirement| child(requirement, "type_identifier").map(compact))
+        .filter(|requirement| requirement.child("self_requirement_type").is_some())
+        .filter_map(|requirement| requirement.child("type_identifier").map(compact))
         .collect()
 }
 
 fn empty_setter(property: &SyntaxNode) -> Option<usize> {
-    let setter = child(child(property, "getter_setter_block")?, "setter_clause")?;
-    let empty = leaves(child(setter, "code_block")?).len() == 2;
+    let setter = property.child("getter_setter_block")?.child("setter_clause")?;
+    let empty = leaves(setter.child("code_block")?).len() == 2;
     let set = leaves(setter).into_iter().find(|leaf| token(leaf) == Some("set"))?;
     empty.then(|| set.span.start_offset())
 }

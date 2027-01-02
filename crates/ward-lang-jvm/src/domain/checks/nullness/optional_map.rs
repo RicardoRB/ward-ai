@@ -2,7 +2,7 @@
 //! the same library. The method and the two Optionals come from the call facts, else from what the
 //! file declares; a method of the same name on any other type is left alone.
 use crate::domain::checks::imports::import_declarations::{self, Import};
-use crate::domain::checks::jnodes::{kid, kids, name, type_text};
+use crate::domain::checks::jnodes::{kids, name, type_text};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -144,8 +144,8 @@ fn call_of(expression: &SyntaxNode) -> Option<Call<'_>> {
     if dot.kind != "'.'" || call.kind != "methodCall" {
         return None;
     }
-    let arguments = kid(call, "arguments")
-        .and_then(|a| kid(a, "expressionList"))
+    let arguments = call.child("arguments")
+        .and_then(|a| a.child("expressionList"))
         .map_or_else(Vec::new, |list| kids(list, "expression"));
     Some(Call {
         receiver,
@@ -156,8 +156,8 @@ fn call_of(expression: &SyntaxNode) -> Option<Call<'_>> {
 
 /// The expression that is the whole body of the lambda `argument` is.
 fn lambda_result(argument: &SyntaxNode) -> Option<&SyntaxNode> {
-    let lambda = kid(argument, "lambdaExpression")?;
-    kid(kid(lambda, "lambdaBody")?, "expression")
+    let lambda = argument.child("lambdaExpression")?;
+    lambda.child("lambdaBody")?.child("expression")
 }
 
 /// The library of `Optional.of(..)` and its siblings; the facts of the call decide which class it
@@ -222,7 +222,7 @@ fn written_library(
 /// The name of a `name` or `this.name` receiver, and whether only a field can be meant.
 fn variable_of(receiver: &SyntaxNode) -> Option<(String, bool)> {
     if let [primary] = receiver.children.as_slice() {
-        let identifier = kid(primary, "identifier").filter(|_| primary.kind == "primary")?;
+        let identifier = primary.child("identifier").filter(|_| primary.kind == "primary")?;
         return Some((text(identifier), false));
     }
     let [this, dot, field] = receiver.children.as_slice() else {
@@ -269,7 +269,7 @@ fn field_of(body: &SyntaxNode, wanted: &str) -> Declaration {
         .children
         .iter()
         .filter_map(|holder| {
-            kid(holder, "memberDeclaration").or_else(|| kid(holder, "interfaceMemberDeclaration"))
+            holder.child("memberDeclaration").or_else(|| holder.child("interfaceMemberDeclaration"))
         })
         .flat_map(|member| member.children.iter())
         .filter(|d| d.kind == "fieldDeclaration" || d.kind == "constDeclaration");
@@ -310,7 +310,7 @@ fn declaration_under(node: &SyntaxNode, wanted: &str) -> Declaration {
         return Declaration::Absent;
     }
     if names_variable(node, wanted) {
-        return kid(node, "typeType")
+        return node.child("typeType")
             .map(type_text)
             .filter(|written| !written.ends_with(']') && !declares_array(node, wanted))
             .map_or(Declaration::Untyped, Declaration::Typed);
@@ -345,8 +345,8 @@ fn binds_without_type(node: &SyntaxNode, wanted: &str) -> bool {
         | "recordComponent" => {
             kids(node, "identifier").iter().any(|id| text(id) == wanted)
         }
-        "typeType" => kid(node, "classOrInterfaceType")
-            .and_then(|t| kid(t, "classType"))
+        "typeType" => node.child("classOrInterfaceType")
+            .and_then(|t| t.child("classType"))
             .is_some_and(|t| kids(t, "typeIdentifier").iter().skip(1).any(|id| text(id) == wanted)),
         _ => false,
     }

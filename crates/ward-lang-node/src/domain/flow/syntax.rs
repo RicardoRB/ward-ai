@@ -42,10 +42,7 @@ pub(super) fn spaced(node: &SyntaxNode) -> String {
 
 /// The first identifier token under `node`.
 pub(super) fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == IDENTIFIER_TOKEN {
-        return Some(node);
-    }
-    node.children.iter().find_map(first_identifier)
+    node.find_kind(IDENTIFIER_TOKEN)
 }
 
 /// `node` without the expression sequences and parentheses around it.

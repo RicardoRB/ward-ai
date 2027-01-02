@@ -11,7 +11,7 @@
 use super::react::{argument_expressions, body_roots, call_parts, components, functions, member_of, walk_shallow};
 use super::stability::{StatePair, react_imports, state_pairs};
 use super::tree::dotted_name;
-use crate::domain::checks::scoped::support::{ViewedCheck, covers, fill, sort_by_start};
+use crate::domain::checks::scoped::support::{ViewedCheck, fill, sort_by_start};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::NameReference;
@@ -53,7 +53,7 @@ impl ViewedCheck for SetStateInRenderCheck {
                 let Some(name) = dotted_name(callee).filter(|name| !name.contains('.')) else { return };
                 let Some(binding) = references.get(&callee_start(callee)).and_then(|reference| reference.resolved.as_ref()) else { return };
                 let Some(pair) = pairs.iter().find(|pair| pair.setter == binding.declaration.start_offset()) else { return };
-                if covers(&component.span, &binding.declaration) && !guarded(above, pair, &references) {
+                if component.span.covers(binding.declaration) && !guarded(above, pair, &references) {
                     found.push(RuleMatch::at(node.span, fill(&self.0, &name)));
                 }
             });

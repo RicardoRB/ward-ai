@@ -2,7 +2,7 @@
 //! keyword alias is mapped to its System name, and a type variable is replaced by its position so
 //! that a renamed one is the same type.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::api::{ApiParameter, ApiTypeParameter, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -84,12 +84,12 @@ impl Refs {
 
     /// The parameters of a `parameter_list`, if any.
     pub fn parameters(&self, list: Option<&SyntaxNode>) -> Vec<ApiParameter> {
-        list.map(|node| children(node, "parameter").map(|p| self.parameter(p)).collect()).unwrap_or_default()
+        list.map(|node| node.children_of("parameter").map(|p| self.parameter(p)).collect()).unwrap_or_default()
     }
 
     fn parameter(&self, parameter: &SyntaxNode) -> ApiParameter {
-        let plain = self.type_of(child(parameter, "type_").unwrap_or(parameter));
-        let passing = children(parameter, "parameter_modifier")
+        let plain = self.type_of(parameter.child("type_").unwrap_or(parameter));
+        let passing = parameter.children_of("parameter_modifier")
             .map(text)
             .find(|word| matches!(word.as_str(), "ref" | "out" | "in"));
         let type_ref = match passing {
@@ -101,7 +101,7 @@ impl Refs {
                 nullable: false,
             },
         };
-        ApiParameter { type_ref, has_default: child(parameter, "default_argument").is_some() }
+        ApiParameter { type_ref, has_default: parameter.child("default_argument").is_some() }
     }
 
     /// The type parameters of a declaration with the constraints of its `where` clauses.
@@ -115,8 +115,8 @@ impl Refs {
     fn bounds(&self, name: &str, clauses: &[&SyntaxNode]) -> Vec<ApiTypeRef> {
         clauses
             .iter()
-            .filter(|clause| child(clause, "type_parameter").is_some_and(|p| text(p) == name))
-            .flat_map(|clause| children(clause, "type_parameter_constraint").map(|c| self.type_of(c)))
+            .filter(|clause| clause.child("type_parameter").is_some_and(|p| text(p) == name))
+            .flat_map(|clause| clause.children_of("type_parameter_constraint").map(|c| self.type_of(c)))
             .collect()
     }
 }
@@ -124,8 +124,8 @@ impl Refs {
 /// The names of the type parameters a `type_parameter_list` declares.
 pub fn names(list: Option<&SyntaxNode>) -> Vec<String> {
     list.map(|node| {
-        children(node, "type_parameter_declaration")
-            .map(|declaration| text(child(declaration, "type_parameter").unwrap_or(declaration)))
+        node.children_of("type_parameter_declaration")
+            .map(|declaration| text(declaration.child("type_parameter").unwrap_or(declaration)))
             .collect()
     })
     .unwrap_or_default()
@@ -133,8 +133,8 @@ pub fn names(list: Option<&SyntaxNode>) -> Vec<String> {
 
 /// Whether the last parameter is `params`.
 pub fn is_varargs(list: Option<&SyntaxNode>) -> bool {
-    list.and_then(|node| children(node, "parameter").last())
-        .is_some_and(|last| children(last, "parameter_modifier").any(|m| text(m) == "params"))
+    list.and_then(|node| node.children_of("parameter").last())
+        .is_some_and(|last| last.children_of("parameter_modifier").any(|m| text(m) == "params"))
 }
 
 fn leaves<'n>(node: &'n SyntaxNode, tokens: &mut Vec<&'n str>) {
@@ -180,7 +180,7 @@ pub struct Modifiers {
 impl Modifiers {
     /// The `modifier` children of `declaration`.
     pub fn of(declaration: &SyntaxNode) -> Self {
-        Self { words: children(declaration, "modifier").map(text).collect() }
+        Self { words: declaration.children_of("modifier").map(text).collect() }
     }
 
     /// The modifiers of a declaration the compiler writes, such as `public`.
@@ -191,7 +191,7 @@ impl Modifiers {
     /// The modifiers of an accessor: the accessibility it writes replaces the property's.
     #[must_use]
     pub fn with_accessor(&self, accessor: &SyntaxNode) -> Self {
-        let written: BTreeSet<String> = children(accessor, "accessor_modifier")
+        let written: BTreeSet<String> = accessor.children_of("accessor_modifier")
             .map(text)
             .filter(|word| ACCESS.contains(&word.as_str()))
             .collect();

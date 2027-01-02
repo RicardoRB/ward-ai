@@ -3,7 +3,7 @@
 //! assignment to a member, with the type of the receiver when it is known.
 
 use super::globals::{self, Callable};
-use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, plain_text, text};
+use super::syntax::{OTHER_BODIES, is_plain, is_type_name, plain_text, text};
 use crate::domain::scopes::expressions::assigns_to;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -58,7 +58,7 @@ impl Chain {
     }
 
     fn span(&self) -> Span {
-        between(&self.start, &self.end)
+        self.start.through(self.end)
     }
 }
 
@@ -114,9 +114,9 @@ impl SwiftFlowSites {
 
     /// An assignment to a member is a write site whose argument is the assigned value.
     fn expression(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
-        let target = child(node, "prefix_expression");
-        let operators = child(node, "binary_expressions");
-        let (Some(target), Some(operators), Some(target_chain)) = (target, operators, target.and_then(|t| child(t, POSTFIX)))
+        let target = node.child("prefix_expression");
+        let operators = node.child("binary_expressions");
+        let (Some(target), Some(operators), Some(target_chain)) = (target, operators, target.and_then(|t| t.child(POSTFIX)))
         else {
             return node.children.iter().for_each(|c| self.walk(c, found));
         };
@@ -125,7 +125,7 @@ impl SwiftFlowSites {
         }
         let written = self.chain(target_chain, false, true, found);
         node.children.iter().filter(|c| !std::ptr::eq(*c, target)).for_each(|c| self.walk(c, found));
-        let value = child(operators, "binary_expression").and_then(|first| child(first, "prefix_expression"));
+        let value = operators.child("binary_expression").and_then(|first| first.child("prefix_expression"));
         if written.member
             && !written.qualifier.is_empty()
             && let Some(value) = value
@@ -136,8 +136,8 @@ impl SwiftFlowSites {
                 name: written.name.into(),
                 qualifier: written.qualifier.into(),
                 annotations: Default::default(),
-                arguments: vec![between(&value.span, &node.span)].into(),
-                span: between(&target.span, &node.span),
+                arguments: vec![value.span.through(node.span)].into(),
+                span: target.span.through(node.span),
             });
         }
     }
@@ -184,7 +184,7 @@ impl SwiftFlowSites {
                     chain.opaque(last.span, "[]");
                 }
             }
-            _ => chain.end = between(&chain.start, &next.span),
+            _ => chain.end = chain.start.through(next.span),
         }
     }
 
@@ -226,7 +226,7 @@ impl SwiftFlowSites {
             annotations: annotations.chain(if value { self.on_value(&chain.qualifier) } else { Vec::new() }).map(Into::into).collect(),
             receiver_type: receiver_type.map(Into::into),
             arguments: spans.into(),
-            span: between(&chain.start, end),
+            span: chain.start.through(*end),
         }
     }
 }
@@ -248,14 +248,14 @@ fn is_callee(next: Option<&SyntaxNode>, called: bool) -> bool {
 
 /// The argument values of a call, each with the label it is passed under.
 fn arguments(clause: &SyntaxNode) -> Vec<SyntaxNode> {
-    let Some(list) = child(clause, "function_call_argument_list") else { return Vec::new() };
-    children(list, "function_call_argument").map(labelled).collect()
+    let Some(list) = clause.child("function_call_argument_list") else { return Vec::new() };
+    list.children_of("function_call_argument").map(labelled).collect()
 }
 
 fn labelled(argument: &SyntaxNode) -> SyntaxNode {
-    let Some(value) = child(argument, "expression") else { return argument.clone() };
+    let Some(value) = argument.child("expression") else { return argument.clone() };
     let mut value = value.clone();
-    if let Some(label) = child(argument, "label_identifier") {
+    if let Some(label) = argument.child("label_identifier") {
         value.fields = [(LABEL.to_owned(), text(label))].into();
     }
     value

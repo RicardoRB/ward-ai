@@ -9,7 +9,7 @@
 
 use super::library::type_of;
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -45,13 +45,9 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let private: Vec<Span> = declared.iter().filter(|d| d.mods.contains("private")).map(|d| d.node.span).collect();
     declared
         .iter()
-        .filter(|d| d.externally_visible && !private.iter().any(|outer| contains(*outer, d.node.span)))
+        .filter(|d| d.externally_visible && !private.iter().any(|outer| outer.covers(d.node.span)))
         .flat_map(|d| d.members.iter().filter(|m| is_replaceable(d, m, &declared, types)).map(|m| m.declaration.span))
         .collect()
-}
-
-fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// Whether the member is a visible collection property whose setter the type could drop.
@@ -68,13 +64,13 @@ fn is_replaceable(owner: &TypeDecl<'_>, member: &Member<'_>, declared: &[TypeDec
 
 /// Whether the property has a `set` accessor with no modifier of its own.
 fn has_plain_setter(property: &SyntaxNode) -> bool {
-    child(property, "property_body").is_some_and(|body| {
-        children(body, "accessor_declaration").any(|accessor| accessor.children.first().is_some_and(|first| first.kind == "accessor_keyword" && text(first) == "set"))
+    property.child("property_body").is_some_and(|body| {
+        body.children_of("accessor_declaration").any(|accessor| accessor.children.first().is_some_and(|first| first.kind == "accessor_keyword" && text(first) == "set"))
     })
 }
 
 fn holds_a_collection(property: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let ty = child(property, "type_").and_then(|written| type_of(types, written));
+    let ty = property.child("type_").and_then(|written| type_of(types, written));
     ty.is_some_and(|t| t.array_depth == 0 && !t.arguments.is_empty() && COLLECTIONS.contains(&t.name.as_str()))
 }
 
@@ -93,7 +89,7 @@ fn required_by_a_base(owner: &TypeDecl<'_>, property: &SyntaxNode, declared: &[T
 }
 
 fn property_name(property: &SyntaxNode) -> String {
-    child(property, "member_name").map(text).unwrap_or_default()
+    property.child("member_name").map(text).unwrap_or_default()
 }
 
 /// The declarations of the interfaces `members` inherits, when the file holds every one.

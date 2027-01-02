@@ -1,6 +1,6 @@
 //! A comma after the last argument of a format macro that is written on one line.
 use super::Found;
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The macros that read their arguments as a format string and its values.
@@ -26,12 +26,12 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
 /// The comma before the closing delimiter of a call of a format macro, when it shares its line with the delimiter and
 /// with the argument before it.
 fn trailing_comma(call: &SyntaxNode) -> Option<Found> {
-    let name = child(call, "simplePath").map(text)?;
+    let name = call.child("simplePath").map(text)?;
     if !FORMAT_MACROS.contains(&name.rsplit("::").next().unwrap_or_default()) {
         return None;
     }
     // a macro written as a statement has its delimiters among its children, any other one in a token tree
-    let tokens = child(call, "delimTokenTree").unwrap_or(call);
+    let tokens = call.child("delimTokenTree").unwrap_or(call);
     let close = tokens.children.iter().rposition(|c| matches!(c.kind.as_str(), "')'" | "']'" | "'}'"))?;
     let [.., argument, comma, closing] = &tokens.children[..=close] else { return None };
     let on_one_line = comma.span.start_line() == closing.span.start_line()

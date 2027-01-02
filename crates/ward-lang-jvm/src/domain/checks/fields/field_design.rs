@@ -1,5 +1,5 @@
 //! Checks on the fields a class declares: immutable, singular and uninitialized fields.
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, field_names, holder_modifiers, kid};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, field_names, holder_modifiers};
 use crate::domain::checks::scope::foreign_annotation;
 use crate::domain::checks::jsyntax::{annotations_of, assignment_target, assignments};
 use crate::domain::checks::members::{self, FIELD};
@@ -371,12 +371,12 @@ fn initializers(class: &SyntaxNode) -> Vec<&SyntaxNode> {
     };
     members::members(body)
         .into_iter()
-        .filter(|m| kid(m, "block").is_some())
+        .filter(|m| m.child("block").is_some())
         .collect()
 }
 
 fn method_name(member: &SyntaxNode) -> String {
-    kid(members::declaration_of(member), IDENTIFIER)
+    members::declaration_of(member).child(IDENTIFIER)
         .map(text)
         .unwrap_or_default()
 }

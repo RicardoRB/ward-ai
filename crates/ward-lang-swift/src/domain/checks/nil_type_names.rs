@@ -1,7 +1,7 @@
 //! Collects the type names of a file for `swift-redundant-nil-coalescing`: those it declares, and
 //! those whose type may be an optional.
 use super::nil_types::TypeNames;
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -35,7 +35,7 @@ fn generic_names(root: &SyntaxNode, declared: &BTreeSet<String>) -> BTreeSet<Str
         optional.extend(leaves(generic).first().and_then(|leaf| token(leaf)).map(str::to_owned));
     }
     for associated in descendants(root, "protocol_associated_type_declaration") {
-        optional.extend(child(associated, "typealias_name").map(compact));
+        optional.extend(associated.child("typealias_name").map(compact));
     }
     let borrows = ["extension_declaration", "protocol_declaration"].iter().any(|kind| !descendants(root, kind).is_empty());
     if borrows {
@@ -51,13 +51,13 @@ fn follow_aliases(names: &mut TypeNames, root: &SyntaxNode) {
     loop {
         let before = names.optional.len();
         for alias in &aliases {
-            let target = child(alias, "typealias_assignment").and_then(|a| child(a, "type_"));
+            let target = alias.child("typealias_assignment").and_then(|a| a.child("type_"));
             let may_be = target.is_none_or(|target| {
                 let (marks, core) = names.peel(target);
                 marks > 0 || names.may_be_optional(core)
             });
             if may_be {
-                names.optional.extend(child(alias, "typealias_name").map(compact));
+                names.optional.extend(alias.child("typealias_name").map(compact));
             }
         }
         if names.optional.len() == before {

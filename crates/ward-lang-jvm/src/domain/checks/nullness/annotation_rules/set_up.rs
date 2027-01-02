@@ -3,7 +3,7 @@
 use super::Unit;
 use super::flow::{Known, call};
 use super::model::{Method, Type};
-use super::syntax::{self, first, scan};
+use super::syntax::{self, scan};
 use super::values::{initializers, shadowed};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -59,7 +59,7 @@ fn is_named_set_up(name: &str) -> bool {
 /// The expressions that the body runs as statements of its own, up to the first statement that can
 /// return.
 fn straight<'a>(method: &Method<'a>) -> Vec<&'a SyntaxNode> {
-    let Some(block) = method.body.map(|body| first(body, "block").unwrap_or(body)) else {
+    let Some(block) = method.body.map(|body| body.child("block").unwrap_or(body)) else {
         return Vec::new();
     };
     block
@@ -67,9 +67,9 @@ fn straight<'a>(method: &Method<'a>) -> Vec<&'a SyntaxNode> {
         .iter()
         .filter(|child| child.kind == "blockStatement")
         .take_while(|holder| !syntax::returns(holder))
-        .filter_map(|holder| first(holder, "statement"))
+        .filter_map(|holder| holder.child("statement"))
         .filter(|statement| statement.children.len() == 2)
-        .filter_map(|statement| first(statement, "expression"))
+        .filter_map(|statement| statement.child("expression"))
         .collect()
 }
 
@@ -97,7 +97,7 @@ fn may_be_null(value: &SyntaxNode, method: &Method<'_>, known: &Known, depth: us
     }
     match value.children.as_slice() {
         [primary] if primary.kind == "primary" => {
-            first(primary, "expression").is_some_and(|inner| may_be_null(inner, method, known, depth))
+            primary.child("expression").is_some_and(|inner| may_be_null(inner, method, known, depth))
         }
         [_, question, yes, _, no] if text(question) == "?" => {
             may_be_null(yes, method, known, depth) || may_be_null(no, method, known, depth)
@@ -114,7 +114,7 @@ fn nullable_variable(name: &str, method: &Method<'_>) -> bool {
     let parameter = method.params.iter().any(|p| p.name == name && p.notes.nullable());
     let declared_null = scan(method.body, &["variableDeclarator"])
         .into_iter()
-        .filter(|local| first(local, "variableDeclaratorId").is_some_and(|id| text(id) == name))
+        .filter(|local| local.child("variableDeclaratorId").is_some_and(|id| text(id) == name))
         .any(|local| initializers(local).into_iter().any(syntax::is_null));
     let given_null = syntax::expressions(method.body)
         .into_iter()

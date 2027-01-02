@@ -1,5 +1,5 @@
 //! `swift-redundant-discardable-let`: `let _ =` where `_ =` would do.
-use super::trees::{attribute_name, child, children, compact, descendants, has_token, token};
+use super::trees::{attribute_name, compact, descendants, has_token, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -23,8 +23,8 @@ pub fn redundant_discardable_let(root: &SyntaxNode) -> Vec<Span> {
 fn walk(node: &SyntaxNode, needed: bool, builders: &HashSet<String>, found: &mut Vec<Span>) {
     let needed = match node.kind.as_str() {
         "closure_expression" | "variable_declaration" => true,
-        "function_declaration" => is_transformed(node, child(node, "function_head"), builders) || is_view_modifier_body(node),
-        "subscript_declaration" => is_transformed(node, child(node, "subscript_head"), builders),
+        "function_declaration" => is_transformed(node, node.child("function_head"), builders) || is_view_modifier_body(node),
+        "subscript_declaration" => is_transformed(node, node.child("subscript_head"), builders),
         _ => needed,
     };
     if !needed && node.kind == "constant_declaration" && discards(node) {
@@ -38,17 +38,17 @@ fn discards(declaration: &SyntaxNode) -> bool {
         return false;
     };
     let initializer = match second.kind.as_str() {
-        "pattern_initializer_list" => child(second, "pattern_initializer"),
+        "pattern_initializer_list" => second.child("pattern_initializer"),
         _ => Some(second),
     };
     token(first) == Some("let")
         && initializer.is_some_and(|initializer| {
-            child(initializer, "initializer").is_some() && initializer.children.first().is_some_and(|pattern| compact(pattern) == "_")
+            initializer.child("initializer").is_some() && initializer.children.first().is_some_and(|pattern| compact(pattern) == "_")
         })
 }
 
 fn attribute_names(head: &SyntaxNode) -> impl Iterator<Item = String> {
-    children(head, "attributes")
+    head.children_of("attributes")
         .flat_map(|attributes| descendants(attributes, "attribute_name"))
         .map(attribute_name)
 }
@@ -77,12 +77,12 @@ fn returns(node: &SyntaxNode) -> bool {
 /// `body(content:)` and `makeBody(configuration:)` returning `some`, which SwiftUI declares as
 /// result builders.
 fn is_view_modifier_body(function: &SyntaxNode) -> bool {
-    let parameter = match child(function, "function_name").map(compact).as_deref() {
+    let parameter = match function.child("function_name").map(compact).as_deref() {
         Some("body") => "content",
         Some("makeBody") => "configuration",
         _ => return false,
     };
-    child(function, "function_signature").is_some_and(|signature| {
+    function.child("function_signature").is_some_and(|signature| {
         has_token(signature, parameter) && has_token(signature, "some") && !returns(function)
     })
 }

@@ -3,7 +3,7 @@
 use super::shapes::{every, method_call, unwrapped};
 use super::typed::{integer_value, looked_through};
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, children, leaves, name, text};
+use crate::domain::trees::{leaves, name, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
@@ -60,7 +60,7 @@ pub fn missing_asserts_for_indexing(message: String) -> Box<dyn RuleCheck> {
 }
 
 fn unchecked(function: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let Some(body) = child(function, "blockExpression") else { return false };
+    let Some(body) = function.child("blockExpression") else { return false };
     if checks_length(body) {
         return false;
     }
@@ -79,7 +79,7 @@ fn checks_length(node: &SyntaxNode) -> bool {
         return false;
     }
     let asserts = matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi")
-        && child(node, "simplePath").is_some_and(|path| ASSERTIONS.contains(&text(path).rsplit("::").next().unwrap_or_default()));
+        && node.child("simplePath").is_some_and(|path| ASSERTIONS.contains(&text(path).rsplit("::").next().unwrap_or_default()));
     let measures = method_call(node).is_some_and(|call| LENGTH_CHECKS.contains(&call.name.as_str()));
     asserts || measures || node.children.iter().any(checks_length)
 }
@@ -169,7 +169,7 @@ impl Body<'_> {
     }
 
     fn bound(&mut self, node: &SyntaxNode) {
-        if let Some(identifier) = child(node, "identifier") {
+        if let Some(identifier) = node.child("identifier") {
             self.changed(name(identifier));
         }
         self.children_of(node);
@@ -243,15 +243,15 @@ fn known_lengths(body: &SyntaxNode) -> BTreeSet<String> {
 /// Adds the names bound from a chain that cuts pieces of a fixed size, or from a name that already holds one.
 fn pieces(node: &SyntaxNode, known: &mut BTreeSet<String>) {
     match node.kind.as_str() {
-        "iteratorLoopExpression" => bind_from(child(node, "expression"), child(node, "pattern"), known),
-        "letStatement" => bind_from(children(node, "expression").next(), child(node, "patternNoTopAlt"), known),
+        "iteratorLoopExpression" => bind_from(node.child("expression"), node.child("pattern"), known),
+        "letStatement" => bind_from(node.children_of("expression").next(), node.child("patternNoTopAlt"), known),
         "matchExpression" => {
-            let arms = child(node, "matchArms").into_iter().flat_map(|arms| children(arms, "matchArm"));
-            arms.for_each(|arm| bind_from(child(node, "expression"), child(arm, "pattern"), known));
+            let arms = node.child("matchArms").into_iter().flat_map(|arms| arms.children_of("matchArm"));
+            arms.for_each(|arm| bind_from(node.child("expression"), arm.child("pattern"), known));
         }
         "expression" => {
             if node.children.first().is_some_and(|c| c.kind == "'let'") {
-                bind_from(children(node, "expression").last(), child(node, "pattern"), known);
+                bind_from(node.children_of("expression").last(), node.child("pattern"), known);
             }
             closure_arguments(node, known);
         }
@@ -263,8 +263,8 @@ fn pieces(node: &SyntaxNode, known: &mut BTreeSet<String>) {
 /// The closures handed to a method of a chain take the items of the chain.
 fn closure_arguments(node: &SyntaxNode, known: &mut BTreeSet<String>) {
     let Some(call) = method_call(node) else { return };
-    let closures = call.arguments.iter().filter_map(|a| child(a, "closureExpression"));
-    for parameters in closures.filter_map(|c| child(c, "closureParameters")) {
+    let closures = call.arguments.iter().filter_map(|a| a.child("closureExpression"));
+    for parameters in closures.filter_map(|c| c.child("closureParameters")) {
         bind_from(Some(call.receiver), Some(parameters), known);
     }
 }
@@ -274,7 +274,7 @@ fn bind_from(source: Option<&SyntaxNode>, pattern: Option<&SyntaxNode>, known: &
     if !from_pieces(source, known) {
         return;
     }
-    let bindings = every(pattern, "identifierPattern").into_iter().filter_map(|p| child(p, "identifier"));
+    let bindings = every(pattern, "identifierPattern").into_iter().filter_map(|p| p.child("identifier"));
     known.extend(bindings.map(name));
 }
 
@@ -287,19 +287,19 @@ fn from_pieces(node: &SyntaxNode, known: &BTreeSet<String>) -> bool {
 fn listed_and_matched(node: &SyntaxNode, known: &mut BTreeSet<String>) {
     let (value, patterns): (Option<&SyntaxNode>, Vec<&SyntaxNode>) = match node.kind.as_str() {
         "letStatement" => {
-            let pattern = child(node, "patternNoTopAlt");
-            let value = children(node, "expression").next();
+            let pattern = node.child("patternNoTopAlt");
+            let value = node.children_of("expression").next();
             if value.is_some_and(written_vec) {
                 known.extend(pattern.map(|p| text(p).trim_start_matches("mut").to_owned()));
             }
             (value, pattern.into_iter().collect())
         }
         "matchExpression" => {
-            let arms = child(node, "matchArms").into_iter().flat_map(|arms| children(arms, "matchArm"));
-            (child(node, "expression"), arms.filter_map(|arm| child(arm, "pattern")).collect())
+            let arms = node.child("matchArms").into_iter().flat_map(|arms| arms.children_of("matchArm"));
+            (node.child("expression"), arms.filter_map(|arm| arm.child("pattern")).collect())
         }
         "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => {
-            (children(node, "expression").last(), child(node, "pattern").into_iter().collect())
+            (node.children_of("expression").last(), node.child("pattern").into_iter().collect())
         }
         _ => (None, Vec::new()),
     };
@@ -312,5 +312,5 @@ fn listed_and_matched(node: &SyntaxNode, known: &mut BTreeSet<String>) {
 /// A `vec![a, b, c]` or a `vec![value; count]`: the code beside it says how long it is.
 fn written_vec(value: &SyntaxNode) -> bool {
     let invocation = value.children.first().filter(|c| c.kind.starts_with("macroInvocation"));
-    invocation.and_then(|i| child(i, "simplePath")).is_some_and(|path| text(path) == "vec")
+    invocation.and_then(|i| i.child("simplePath")).is_some_and(|path| text(path) == "vec")
 }

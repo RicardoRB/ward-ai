@@ -4,7 +4,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
 pub(super) use crate::domain::checks::annotations::annotation_bugs::NULLABLE;
-pub(super) use crate::domain::checks::nullness::null_flow::syntax::{annotations, first, simple_name};
+pub(super) use crate::domain::checks::nullness::null_flow::syntax::{annotations, simple_name};
 
 /// The kinds of type declaration the checks read.
 pub(super) const TYPES: [&str; 2] = ["classDeclaration", "interfaceDeclaration"];
@@ -59,7 +59,7 @@ pub(super) fn notes_in(holder: &SyntaxNode) -> Notes<'_> {
 
 /// Whether the type is a primitive that is not an array.
 pub(super) fn is_primitive(node: &SyntaxNode) -> bool {
-    first(node, "primitiveType").is_some() && !is_array(node)
+    node.child("primitiveType").is_some() && !is_array(node)
 }
 
 /// Whether the type has array brackets.
@@ -154,7 +154,7 @@ pub(super) fn always_throws(body: Option<&SyntaxNode>) -> bool {
     let throws = block
         .children
         .iter()
-        .filter_map(|holder| first(holder, "statement"))
+        .filter_map(|holder| holder.child("statement"))
         .any(|statement| starts(statement, "throw"));
     throws && !returns(block)
 }
@@ -253,6 +253,6 @@ fn try_on_every_path(statement: &SyntaxNode, field: &str, does: &mut dyn FnMut(&
 }
 
 fn ends_in_throw(block: &SyntaxNode) -> bool {
-    let last = block.children.iter().rev().find_map(|holder| first(holder, "statement"));
+    let last = block.children.iter().rev().find_map(|holder| holder.child("statement"));
     last.is_some_and(|last| starts(last, "throw"))
 }

@@ -5,7 +5,7 @@
 use super::flow::{CHECKS, Call, call};
 use super::model::{Method, Type};
 use super::regex_group;
-use super::syntax::{self, first, scan};
+use super::syntax::{self, scan};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -199,7 +199,7 @@ fn declared(name: &str, ty: &Type<'_>, method: &Method<'_>) -> Option<String> {
                 .params
                 .iter()
                 .find(|param| param.name == name)
-                .and_then(|param| first(param.node, "typeType"))
+                .and_then(|param| param.node.child("typeType"))
                 .map(simple)
         })
         .or_else(|| {

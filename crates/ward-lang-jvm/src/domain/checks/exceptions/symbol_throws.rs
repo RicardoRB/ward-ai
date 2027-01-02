@@ -1,5 +1,5 @@
 //! Java checks on the checked exceptions a block can throw, read from the call facts of its calls.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use crate::domain::checks::symbol_facts::{methods, simple, types};
 use crate::domain::checks::inheritance::symbol_members::{is_subtype, parent_of};
@@ -39,9 +39,9 @@ fn throws_nothing_checked(block: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         at.call.as_ref().is_some_and(|c| c.declaring_type.is_some()) && at.more.thrown.is_empty() && at.more.thrown_complete
     });
     let throws_quiet = all_descendants(block).into_iter().filter(|n| n.kind == "statement" && n.children.first().is_some_and(|c| c.kind == "'throw'")).all(|s| {
-        kid(s, "expression")
-            .and_then(|e| kid(e, "creator"))
-            .and_then(|c| kid(c, "createdName"))
+        s.child("expression")
+            .and_then(|e| e.child("creator"))
+            .and_then(|c| c.child("createdName"))
             .is_some_and(|created| UNCHECKED_CREATED.contains(&text(created).as_str()))
     });
     let no_resources = visits(block, &|k| k == "resourceSpecification").is_empty();
@@ -60,7 +60,7 @@ pub fn catching_unchecked() -> TypedFind {
                 continue;
             }
             for catch in kids(visit.node, "catchClause") {
-                let Some(caught) = kid(catch, "catchType") else { continue };
+                let Some(caught) = catch.child("catchType") else { continue };
                 if matches!(text(caught).as_str(), "Exception" | "java.lang.Exception") {
                     found.push(caught.span);
                 }
@@ -97,7 +97,7 @@ pub fn checked_exception_not_thrown() -> TypedFind {
         for (class, _) in &all {
             for method in methods(class) {
                 let fixed = method.has("private") || method.has("static") || method.has("final");
-                let Some(clause) = kid(method.decl, "qualifiedNameList") else { continue };
+                let Some(clause) = method.decl.child("qualifiedNameList") else { continue };
                 let Some(body) = method.body.filter(|_| fixed && !method.annotated() && !referenced.contains(&method.name)) else { continue };
                 if !throws_nothing_checked(body, types_) {
                     continue;

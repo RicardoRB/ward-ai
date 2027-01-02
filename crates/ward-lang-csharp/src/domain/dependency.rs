@@ -3,7 +3,7 @@
 //! namespace it names (`CSharpFileSummarizer`, `CSharpNamespaceResolver`).
 
 use crate::domain::flow::base_names;
-use crate::domain::syntax::{child, children, has_token, name_text, text};
+use crate::domain::syntax::{has_token, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{DependencyEdge, FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
 use ward_analysis_api::domain::port::{DependencyResolver, FileSummarizer};
@@ -23,10 +23,10 @@ impl FileSummarizer for CSharpFileSummarizer {
         walk(tree, "", &mut namespaces, &mut usings);
         let mut summary = FileSummary::declarations(unit.path(), namespaces.clone(), usings, namespaces);
         // A file-scoped namespace holds the declarations that follow it, not only its children.
-        let file_scope = child(tree, "compilation_unit")
+        let file_scope = tree.child("compilation_unit")
             .into_iter()
-            .flat_map(|unit| children(unit, "namespace_member_declaration"))
-            .find_map(|member| child(member, "file_scoped_namespace_declaration"))
+            .flat_map(|unit| unit.children_of("namespace_member_declaration"))
+            .find_map(|member| member.child("file_scoped_namespace_declaration"))
             .map_or_else(String::new, |found| declare(found, "", &mut Vec::new()));
         names(tree, &file_scope, &mut summary);
         summary
@@ -65,7 +65,7 @@ fn names(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
         "using_directive" if has_token(node, "global") => global_using(node, scope, summary),
         "method_declaration" if is_extension(node) => {
             // A call of an extension method names no type: its name links to the file.
-            let method = child(node, "member_name").map(name_text);
+            let method = node.child("member_name").map(name_text);
             summary.declared_types.extend(method.map(|method| format!("{scope}.{method}")));
         }
         kind if TYPE_DECLARATIONS.contains(&kind) => {
@@ -81,7 +81,7 @@ fn names(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
 
 /// A global alias is a type of every file; a global `using static` links every file to this one.
 fn global_using(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
-    let Some(target) = child(node, "namespace_or_type_name").or_else(|| child(node, "type_")).map(text) else {
+    let Some(target) = node.child("namespace_or_type_name").or_else(|| node.child("type_")).map(text) else {
         return;
     };
     if has_token(node, "=") {
@@ -95,16 +95,16 @@ fn global_using(node: &SyntaxNode, scope: &str, summary: &mut FileSummary) {
 }
 
 fn is_extension(method: &SyntaxNode) -> bool {
-    child(method, "parameter_list")
-        .and_then(|list| child(list, "parameter"))
-        .is_some_and(|first| children(first, "parameter_modifier").any(|word| text(word) == "this"))
+    method.child("parameter_list")
+        .and_then(|list| list.child("parameter"))
+        .is_some_and(|first| first.children_of("parameter_modifier").any(|word| text(word) == "this"))
 }
 
 const STATIC_IMPORT: &str = "static ";
 
 /// Records the namespace and returns the scope its members are in.
 fn declare(node: &SyntaxNode, scope: &str, namespaces: &mut Vec<Symbol>) -> String {
-    let name = child(node, "qualified_identifier").map_or_else(
+    let name = node.child("qualified_identifier").map_or_else(
         || scope.to_owned(),
         |declared| {
             let declared = text(declared);
@@ -121,7 +121,7 @@ fn using(node: &SyntaxNode, usings: &mut Vec<Reference>) {
     if has_token(node, "=") {
         return;
     }
-    if let Some(name) = child(node, "namespace_or_type_name").map(text).filter(|name| !name.contains('<')) {
+    if let Some(name) = node.child("namespace_or_type_name").map(text).filter(|name| !name.contains('<')) {
         usings.push(Reference { specifier: name, span: node.span, deferred: false });
     }
 }

@@ -2,7 +2,7 @@
 //! statements or of one statement in a block, and Truth `assertThat` called on a constant.
 use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use crate::domain::checks::call_readers::call_arguments;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -13,13 +13,13 @@ const TRUTH: &str = "com.google.common.truth";
 
 /// The name a call expression calls, `None` for any other expression.
 fn called(expression: &SyntaxNode) -> Option<String> {
-    kid(kid(expression, "methodCall")?, "identifier").map(text)
+    expression.child("methodCall")?.child("identifier").map(text)
 }
 
 fn imports_mention(root: &SyntaxNode, words: &[&str]) -> bool {
     kids(root, "importDeclaration")
         .into_iter()
-        .filter_map(|import| kid(import, "qualifiedName"))
+        .filter_map(|import| import.child("qualifiedName"))
         .any(|name| {
             let written = text(name);
             words.iter().any(|word| written.contains(word))
@@ -27,7 +27,7 @@ fn imports_mention(root: &SyntaxNode, words: &[&str]) -> bool {
 }
 
 fn lambda_block(argument: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(kid(kid(argument, "lambdaExpression")?, "lambdaBody")?, "block")
+    argument.child("lambdaExpression")?.child("lambdaBody")?.child("block")
 }
 
 /// The body blocks of the lambdas given to `assertThrows` calls, with how many statements each holds.
@@ -55,8 +55,8 @@ pub fn assert_throws_multiple_statements() -> FindBoxed {
 }
 
 fn is_expression_statement(block: &SyntaxNode) -> bool {
-    kid(block, "blockStatement")
-        .and_then(|statement| kid(statement, "statement"))
+    block.child("blockStatement")
+        .and_then(|statement| statement.child("statement"))
         .is_some_and(|statement| statement.children.first().is_some_and(|c| c.kind == "expression") && statement.children.len() == 2)
 }
 
@@ -78,7 +78,7 @@ fn is_constant(expression: &SyntaxNode) -> bool {
     if signed {
         return is_constant(&expression.children[1]);
     }
-    kid(expression, "primary").is_some_and(|primary| kid(primary, "literal").is_some())
+    expression.child("primary").is_some_and(|primary| primary.child("literal").is_some())
 }
 
 /// `assertThat` of one literal, where the chain that follows asserts on the literal instead of on

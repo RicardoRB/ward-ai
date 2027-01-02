@@ -5,7 +5,7 @@
 //! itself resolve to nothing.
 
 use crate::domain::dependency::{RustCrate, module_in};
-use crate::domain::trees::{child, children, is_token, name, text};
+use crate::domain::trees::{is_token, name, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -172,7 +172,7 @@ impl Imports {
     fn inline(&self, node: &SyntaxNode) -> Self {
         let mut inner = Self::new(self.module.clone(), BTreeMap::new());
         inner.crates = Rc::clone(&self.crates);
-        inner.module.extend(child(node, "identifier").map(name));
+        inner.module.extend(node.child("identifier").map(name));
         node.children.iter().for_each(|item| inner.read_items(item));
         inner
     }
@@ -263,11 +263,11 @@ impl Imports {
     }
 
     fn import(&mut self, tree: &SyntaxNode, prefix: &[String]) {
-        let written = child(tree, "simplePath");
+        let written = tree.child("simplePath");
         let mut segments = prefix.to_vec();
-        segments.extend(written.into_iter().flat_map(|path| children(path, "simplePathSegment").map(text)));
+        segments.extend(written.into_iter().flat_map(|path| path.children_of("simplePathSegment").map(text)));
         if tree.children.iter().any(|c| is_token(c, "'{'")) {
-            children(tree, "useTree").for_each(|inner| self.import(inner, &segments));
+            tree.children_of("useTree").for_each(|inner| self.import(inner, &segments));
             return;
         }
         if tree.children.iter().any(|c| is_token(c, "'*'")) {
@@ -282,7 +282,7 @@ impl Imports {
         if segments.len() > 1 && segments.last().is_some_and(|last| last == "self") {
             segments.pop();
         }
-        let alias = child(tree, "identifier").map(name).or_else(|| segments.last().cloned());
+        let alias = tree.child("identifier").map(name).or_else(|| segments.last().cloned());
         if let Some(alias) = alias {
             let path = self.resolve(&segments);
             // `use ::name::..` names the crate as `use name::..` does
@@ -414,7 +414,7 @@ fn package_name(manifest: &str) -> Option<String> {
 /// The `useTree` of each `use` at or below `node`, not looking into the kinds of `closed`.
 fn uses<'a>(node: &'a SyntaxNode, closed: &[&str]) -> Vec<&'a SyntaxNode> {
     if node.kind == "useDeclaration" {
-        return child(node, "useTree").into_iter().collect();
+        return node.child("useTree").into_iter().collect();
     }
     node.children.iter().filter(|c| !closed.contains(&c.kind.as_str())).flat_map(|c| uses(c, closed)).collect()
 }
@@ -422,7 +422,7 @@ fn uses<'a>(node: &'a SyntaxNode, closed: &[&str]) -> Vec<&'a SyntaxNode> {
 /// The names of the modules declared at or below `node`, not those inside them.
 fn modules(node: &SyntaxNode, found: &mut Vec<String>) {
     if node.kind == MODULE {
-        found.extend(child(node, "identifier").map(name));
+        found.extend(node.child("identifier").map(name));
     } else if !OWN_ITEMS.contains(&node.kind.as_str()) {
         node.children.iter().for_each(|c| modules(c, found));
     }
@@ -431,7 +431,7 @@ fn modules(node: &SyntaxNode, found: &mut Vec<String>) {
 /// The names of the functions of the file that are items of a module.
 fn free_functions(node: &SyntaxNode, found: &mut HashSet<String>) {
     if node.kind == FUNCTION {
-        found.extend(child(node, "identifier").map(name));
+        found.extend(node.child("identifier").map(name));
     } else if node.kind == MODULE || !OWN_ITEMS.contains(&node.kind.as_str()) {
         node.children.iter().for_each(|c| free_functions(c, found));
     }
@@ -441,7 +441,7 @@ fn free_functions(node: &SyntaxNode, found: &mut HashSet<String>) {
 fn declared_types(node: &SyntaxNode) -> HashSet<String> {
     let mut found: HashSet<String> = node.children.iter().flat_map(declared_types).collect();
     if TYPE_ITEMS.contains(&node.kind.as_str()) {
-        found.extend(child(node, "identifier").map(name));
+        found.extend(node.child("identifier").map(name));
     }
     found
 }
@@ -449,7 +449,7 @@ fn declared_types(node: &SyntaxNode) -> HashSet<String> {
 /// The names that patterns and nested functions bind at or below `node`.
 fn bindings(node: &SyntaxNode, found: &mut HashSet<String>) {
     if matches!(node.kind.as_str(), "identifierPattern" | FUNCTION) {
-        found.extend(child(node, "identifier").map(name));
+        found.extend(node.child("identifier").map(name));
     }
     node.children.iter().for_each(|c| bindings(c, found));
 }

@@ -1,5 +1,5 @@
 //! Where locals are declared in a block.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -20,14 +20,14 @@ pub fn local_declaration_order() -> FindBoxed {
             let first_other = statements
                 .iter()
                 .enumerate()
-                .position(|(at, s)| kid(s, "localVariableDeclaration").is_none() && !(at == 0 && calls_constructor(s)));
+                .position(|(at, s)| s.child("localVariableDeclaration").is_none() && !(at == 0 && calls_constructor(s)));
             for (index, statement) in statements.iter().enumerate() {
-                let Some(declaration) = kid(statement, "localVariableDeclaration") else {
+                let Some(declaration) = statement.child("localVariableDeclaration") else {
                     continue;
                 };
                 let other_seen = first_other.is_some_and(|other| other < index);
                 let initialized = all_descendants(declaration).iter().any(|n| n.kind == "'='");
-                if kid(declaration, "'var'").is_none() && (other_seen || initialized) {
+                if declaration.child("'var'").is_none() && (other_seen || initialized) {
                     found.push(Hit::at(declaration.span));
                 }
             }

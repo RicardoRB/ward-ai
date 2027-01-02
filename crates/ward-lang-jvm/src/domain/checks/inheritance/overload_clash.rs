@@ -3,7 +3,7 @@
 //! Some JDK interfaces with one abstract method say what an object can do with itself, not what a
 //! caller hands over, and are never written as a lambda (the JDK does not mark them
 //! `@FunctionalInterface`).
-use crate::domain::checks::jnodes::{kid, methods_of, name, type_text};
+use crate::domain::checks::jnodes::{methods_of, name, type_text};
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeKind, TypeMembers, UnitTypeFacts};
@@ -22,11 +22,11 @@ pub fn need() -> FactNeed {
 }
 
 fn parameter_types(method: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .map(|list| {
             visits(list, &|k| k == "formalParameter")
                 .into_iter()
-                .filter_map(|visit| kid(visit.node, "typeType"))
+                .filter_map(|visit| visit.node.child("typeType"))
                 .collect()
         })
         .unwrap_or_default()

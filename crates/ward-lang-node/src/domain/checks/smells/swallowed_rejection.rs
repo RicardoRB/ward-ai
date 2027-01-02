@@ -1,6 +1,6 @@
 //! The check of a `.catch(handler)` whose handler drops the rejection and returns a constant.
 
-use super::tree::{child, children_of, holds_comment, statements, words};
+use super::tree::{holds_comment, statements, words};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -27,7 +27,7 @@ impl SwallowedRejectionCheck {
 
 /// The name of the property a call reads its callee from, with the node of that name.
 fn called_property(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(call, "arguments")?;
+    call.child("arguments")?;
     let callee = call.children.first().filter(|node| node.kind == EXPRESSION)?;
     let member = callee.children.iter().rev().find(|node| node.kind == "identifierName")?;
     let dotted = callee.children.iter().any(|node| matches!(node.kind.as_str(), "'.'" | "'?.'"));
@@ -37,16 +37,16 @@ fn called_property(call: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The only argument of a call, when it is a plain expression. TypeScript wraps the arguments in
 /// an `argumentList`; JavaScript lists them in `arguments`.
 fn only_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let arguments = child(call, "arguments")?;
-    let list = child(arguments, "argumentList").unwrap_or(arguments);
-    let mut found = children_of(list, "argument");
+    let arguments = call.child("arguments")?;
+    let list = arguments.child("argumentList").unwrap_or(arguments);
+    let mut found = list.children_of("argument");
     let argument = found.next()?;
     (found.next().is_none() && argument.children.len() == 1).then(|| argument.children.first()).flatten()
 }
 
 /// The function of an argument, an arrow function or a function expression.
 fn handler(argument: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(argument, "anonymousFunction")
+    argument.child("anonymousFunction")
 }
 
 /// Whether the tokens read as one of the constants a failed promise must not turn into:
@@ -70,18 +70,18 @@ fn constant_node(node: &SyntaxNode) -> bool {
 
 /// Whether the body of the function yields nothing but a constant.
 fn yields_constant(function: &SyntaxNode) -> bool {
-    let owner = child(function, "arrowFunctionDeclaration").unwrap_or(function);
-    let body = child(owner, "arrowFunctionBody").unwrap_or(owner);
-    if let Some(block) = child(body, "functionBody") {
+    let owner = function.child("arrowFunctionDeclaration").unwrap_or(function);
+    let body = owner.child("arrowFunctionBody").unwrap_or(owner);
+    if let Some(block) = body.child("functionBody") {
         return block_yields_constant(block);
     }
-    child(body, EXPRESSION).is_some_and(constant_node)
+    body.child(EXPRESSION).is_some_and(constant_node)
 }
 
 fn block_yields_constant(block: &SyntaxNode) -> bool {
     match statements(block).as_slice() {
         [] => true,
-        [only] => only.kind == "returnStatement" && children_of(only, "expressionSequence").all(constant_node),
+        [only] => only.kind == "returnStatement" && only.children_of("expressionSequence").all(constant_node),
         _ => false,
     }
 }
@@ -176,7 +176,7 @@ fn is_chained(call: &Visit<'_>) -> bool {
     let Some(parent) = call.parent().filter(|parent| parent.kind == EXPRESSION) else { return false };
     let dotted = parent.children.iter().any(|node| matches!(node.kind.as_str(), "'.'" | "'?.'"));
     let first = parent.children.first().is_some_and(|first| std::ptr::eq(first, call.node));
-    let property = child(parent, "identifierName").map(words);
+    let property = parent.child("identifierName").map(words);
     dotted && first && !property.is_some_and(|word| matches!(word.as_slice(), ["then"] | ["catch"] | ["finally"]))
 }
 

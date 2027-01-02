@@ -2,7 +2,7 @@
 //! a number literal other than 0, 1, 100 and the configured ones, outside test classes and suites,
 //! enum raw values, compilation conditions, `#Preview`, tuples of literals, the value of an
 //! initializer or default argument, a shift operand and a color component.
-use super::trees::{attribute_name, child, compact, descendants, text_of, token};
+use super::trees::{attribute_name, compact, descendants, text_of, token};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -137,7 +137,7 @@ impl<'n> Scan<'_, 'n> {
     fn is_color_component(&self) -> bool {
         let ui_color = self.is_kind(1, "function_call_argument")
             && self.is_kind(CALL_DEPTH, "postfix_expression")
-            && UI_COLOR_LABELS.contains(&child(self.ancestor(1), "label_identifier").map(compact).unwrap_or_default().as_str())
+            && UI_COLOR_LABELS.contains(&self.ancestor(1).child("label_identifier").map(compact).unwrap_or_default().as_str())
             && self.ancestor(CALL_DEPTH).children.first().is_some_and(|callee| matches!(compact(callee).as_str(), "UIColor" | "UIColor.init"));
         let literal = self.is_kind(1, "playground_literal") && self.ancestor(1).children.first().is_some_and(|first| compact(first) == "#colorLiteral");
         ui_color || literal
@@ -204,16 +204,16 @@ impl<'n> Shape<'n> {
     }
 
     fn binary(&mut self, binary: &'n SyntaxNode) {
-        let Some(prefix) = child(binary, "prefix_expression") else {
+        let Some(prefix) = binary.child("prefix_expression") else {
             return;
         };
-        let conditional = child(binary, "conditional_operator");
+        let conditional = binary.child("conditional_operator");
         let operator = if conditional.is_some() {
             "?:".to_owned()
-        } else if child(binary, "assignment_operator").is_some() {
+        } else if binary.child("assignment_operator").is_some() {
             "=".to_owned()
         } else {
-            child(binary, "binary_operator").map(compact).unwrap_or_default()
+            binary.child("binary_operator").map(compact).unwrap_or_default()
         };
         self.operators.push(operator);
         self.operands.push(operand(prefix));
@@ -245,7 +245,7 @@ fn postfix<'n>(whole: &'n SyntaxNode, node: &'n SyntaxNode, wraps: usize) -> Ope
     if current.kind != "numeric_literal" {
         return Operand { node: whole, literal: None, wrappers: 0 };
     }
-    let negated = usize::from(child(current, "negate_prefix_operator").is_some());
+    let negated = usize::from(current.child("negate_prefix_operator").is_some());
     Operand { node: whole, literal: Some(current), wrappers: wraps + negated }
 }
 
@@ -331,7 +331,7 @@ fn level(operator: &str) -> u8 {
 }
 
 fn class_name(class: &SyntaxNode) -> String {
-    child(class, "class_name").map(compact).unwrap_or_default()
+    class.child("class_name").map(compact).unwrap_or_default()
 }
 
 fn type_child(node: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -361,11 +361,11 @@ fn path_of(identifier: &SyntaxNode) -> Vec<String> {
     let mut path = Vec::new();
     let mut current = Some(identifier);
     while let Some(node) = current {
-        let Some(name) = child(node, "type_name") else {
+        let Some(name) = node.child("type_name") else {
             return Vec::new();
         };
         path.push(text_of(name));
-        current = child(node, "type_identifier");
+        current = node.child("type_identifier");
     }
     path
 }
@@ -390,22 +390,22 @@ fn collect_functions<'n>(node: &'n SyntaxNode, out: &mut Vec<&'n SyntaxNode>) {
 }
 
 fn has_attribute(declaration: &SyntaxNode, name: &str) -> bool {
-    let owner = child(declaration, "function_head").unwrap_or(declaration);
-    child(owner, "attributes").is_some_and(|attributes| {
-        descendants(attributes, "attribute").iter().any(|attribute| child(attribute, "attribute_name").is_some_and(|found| attribute_name(found) == name))
+    let owner = declaration.child("function_head").unwrap_or(declaration);
+    owner.child("attributes").is_some_and(|attributes| {
+        descendants(attributes, "attribute").iter().any(|attribute| attribute.child("attribute_name").is_some_and(|found| attribute_name(found) == name))
     })
 }
 
 /// A binding whose value is a tuple of plain literals (`SwiftMagicNumberSkips.isLiteralTuple`).
 fn is_literal_tuple(binding: &SyntaxNode) -> bool {
-    let value = child(binding, "initializer").and_then(|initializer| child(initializer, "expression"));
+    let value = binding.child("initializer").and_then(|initializer| initializer.child("expression"));
     let tuple = value.and_then(|value| descend(value, "tuple_expression"));
     tuple.is_some_and(|tuple| descendants(tuple, "tuple_element").iter().all(|element| is_plain_literal(element)))
 }
 
 fn is_plain_literal(element: &SyntaxNode) -> bool {
     let plain = |kind: &str| matches!(kind, "numeric_literal" | "string_literal" | "boolean_literal");
-    let Some(mut literal) = child(element, "expression") else {
+    let Some(mut literal) = element.child("expression") else {
         return false;
     };
     while let [only] = &literal.children[..]

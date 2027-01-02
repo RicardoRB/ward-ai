@@ -1,7 +1,7 @@
 //! Java checks on declarations and statements that the syntax tree decides: stray semicolons, a
 //! `return` or `continue` that ends nothing, types that implement two contracts that exclude each
 //! other, constants that are not constant, and type parameters that no signature uses.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -22,7 +22,7 @@ fn has(node: &SyntaxNode, kind: &str) -> bool {
 }
 
 fn last_statement(block: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(kids(block, BLOCK_STATEMENT).last().copied()?, STATEMENT)
+    kids(block, BLOCK_STATEMENT).last().copied()?.child(STATEMENT)
 }
 
 /// A statement that is a keyword and a semicolon: `return;` or `continue;`.
@@ -36,8 +36,8 @@ pub fn return_at_the_end_of_void_function() -> FindBoxed {
         visits(root, &|k| matches!(k, "methodDeclaration" | "interfaceCommonBodyDeclaration"))
             .into_iter()
             .map(|v| v.node)
-            .filter(|m| kid(m, "typeTypeOrVoid").is_some_and(|t| has(t, "'void'")))
-            .filter_map(|m| kid(kid(m, "methodBody")?, "block"))
+            .filter(|m| m.child("typeTypeOrVoid").is_some_and(|t| has(t, "'void'")))
+            .filter_map(|m| m.child("methodBody")?.child("block"))
             .filter_map(last_statement)
             .filter_map(|s| bare_jump(s, "'return'"))
             .map(|s| Hit::at(s.span))
@@ -50,8 +50,8 @@ fn loop_body(statement: &SyntaxNode) -> Option<&SyntaxNode> {
     if !looping {
         return None;
     }
-    let body = if has(statement, "'do'") { kid(statement, STATEMENT) } else { kids(statement, STATEMENT).last().copied() };
-    kid(body?, "block")
+    let body = if has(statement, "'do'") { statement.child(STATEMENT) } else { kids(statement, STATEMENT).last().copied() };
+    body?.child("block")
 }
 
 /// A `continue;` that is the last statement of the block of a loop.
@@ -90,7 +90,7 @@ pub fn unnecessary_semicolon() -> FindBoxed {
 }
 
 fn implemented_names(declaration: &SyntaxNode) -> Vec<String> {
-    let Some(list) = kid(declaration, "typeList") else {
+    let Some(list) = declaration.child("typeList") else {
         return Vec::new();
     };
     kids(list, "typeType")
@@ -112,7 +112,7 @@ fn implements_both(first: &'static str, second: &'static str) -> FindBoxed {
                 let names = implemented_names(d);
                 names.iter().any(|n| n == first) && names.iter().any(|n| n == second)
             })
-            .filter_map(|d| kid(d, "identifier"))
+            .filter_map(|d| d.child("identifier"))
             .map(|name| Hit::at(name.span))
             .collect()
     })
@@ -135,29 +135,29 @@ fn modifiers_of(holder: &SyntaxNode) -> BTreeSet<String> {
 fn field_members(body: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
     kids(body, "classBodyDeclaration")
         .into_iter()
-        .filter_map(|holder| Some((holder, kid(kid(holder, "memberDeclaration")?, "fieldDeclaration")?)))
+        .filter_map(|holder| Some((holder, holder.child("memberDeclaration")?.child("fieldDeclaration")?)))
         .collect()
 }
 
 fn declarator_ids(field: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(field, "variableDeclarators")
-        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| kid(d, "variableDeclaratorId")).collect())
+    field.child("variableDeclarators")
+        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| d.child("variableDeclaratorId")).collect())
         .unwrap_or_default()
 }
 
 fn declarator_initializers(field: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(field, "variableDeclarators")
-        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| kid(d, "variableInitializer")).collect())
+    field.child("variableDeclarators")
+        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| d.child("variableInitializer")).collect())
         .unwrap_or_default()
 }
 
 fn is_array_type(field: &SyntaxNode) -> bool {
-    kid(field, "typeType").is_some_and(|t| has(t, "'['"))
+    field.child("typeType").is_some_and(|t| has(t, "'['"))
 }
 
 fn holds_elements(initializer: &SyntaxNode) -> bool {
-    kid(initializer, "arrayInitializer").is_some_and(|a| has(a, "variableInitializer"))
-        || kid(initializer, EXPRESSION).is_some_and(|e| {
+    initializer.child("arrayInitializer").is_some_and(|a| has(a, "variableInitializer"))
+        || initializer.child(EXPRESSION).is_some_and(|e| {
             let spelled = text(e);
             spelled.starts_with("new") && !spelled.contains("[0]") && !spelled.contains("{}")
         })
@@ -190,7 +190,7 @@ pub fn date_format_constant() -> FindBoxed {
             for (holder, field) in field_members(body) {
                 let modifiers = modifiers_of(holder);
                 let shared = modifiers.contains("static") && modifiers.contains("final");
-                let format = kid(field, "typeType").is_some_and(|t| DATE_FORMATS.contains(&text(t).as_str()));
+                let format = field.child("typeType").is_some_and(|t| DATE_FORMATS.contains(&text(t).as_str()));
                 if shared && format {
                     hits.extend(declarator_ids(field).into_iter().map(|id| Hit::at(id.span)));
                 }
@@ -216,7 +216,7 @@ pub fn constant_field() -> FindBoxed {
                 if modifiers.contains("static") && modifiers.contains("final") {
                     continue;
                 }
-                let names = declarator_ids(field).into_iter().filter(|id| kid(id, "identifier").is_some_and(|n| constant_case(&text(n))));
+                let names = declarator_ids(field).into_iter().filter(|id| id.child("identifier").is_some_and(|n| constant_case(&text(n))));
                 hits.extend(names.map(|id| Hit::at(id.span)));
             }
         }
@@ -246,7 +246,7 @@ fn field_names(body: &SyntaxNode) -> BTreeSet<String> {
             !(held.contains("static") && held.contains("final"))
         })
         .flat_map(|(_, field)| declarator_ids(field))
-        .filter_map(|id| kid(id, "identifier").map(text))
+        .filter_map(|id| id.child("identifier").map(text))
         .collect()
 }
 
@@ -260,8 +260,8 @@ pub fn inconsistent_capitalization() -> FindBoxed {
             for member in &body.children {
                 own_parameters(member, &mut parameters);
             }
-            for id in parameters.into_iter().filter_map(|p| kid(p, "variableDeclaratorId")) {
-                let name = kid(id, "identifier").map(text).unwrap_or_default();
+            for id in parameters.into_iter().filter_map(|p| p.child("variableDeclaratorId")) {
+                let name = id.child("identifier").map(text).unwrap_or_default();
                 let clash = fields.iter().any(|f| *f != name && f.eq_ignore_ascii_case(&name));
                 if clash && !fields.contains(&name) {
                     hits.push(Hit::at(id.span));
@@ -294,10 +294,10 @@ pub fn increment_in_for_loop_and_header() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for looped in visits(root, &|k| k == STATEMENT).into_iter().map(|v| v.node).filter(|s| has(s, "'for'")) {
-            let (Some(control), Some(body)) = (kid(looped, "forControl"), kids(looped, STATEMENT).last().copied()) else {
+            let (Some(control), Some(body)) = (looped.child("forControl"), kids(looped, STATEMENT).last().copied()) else {
                 continue;
             };
-            let header: BTreeSet<String> = kid(control, "expressionList")
+            let header: BTreeSet<String> = control.child("expressionList")
                 .map(|list| kids(list, EXPRESSION).into_iter().filter_map(updated_name).collect())
                 .unwrap_or_default();
             if header.is_empty() {
@@ -323,7 +323,7 @@ fn occurrences(node: &SyntaxNode, name: &str) -> usize {
 fn parameter_names(list: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
     kids(list, "typeParameter")
         .into_iter()
-        .filter_map(|p| kid(p, "identifier").map(|i| (text(i), i)))
+        .filter_map(|p| p.child("identifier").map(|i| (text(i), i)))
         .collect()
 }
 
@@ -332,11 +332,11 @@ pub fn type_parameter_unused_in_formals() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for method in visits(root, &|k| k == "genericMethodDeclaration").into_iter().map(|v| v.node) {
-            let (Some(parameters), Some(inner)) = (kid(method, "typeParameters"), kid(method, "methodDeclaration")) else {
+            let (Some(parameters), Some(inner)) = (method.child("typeParameters"), method.child("methodDeclaration")) else {
                 continue;
             };
-            let returned = kid(inner, "typeTypeOrVoid").map(text).unwrap_or_default();
-            let formals = kid(inner, "formalParameters");
+            let returned = inner.child("typeTypeOrVoid").map(text).unwrap_or_default();
+            let formals = inner.child("formalParameters");
             for (name, id) in parameter_names(parameters) {
                 let bare = returned == name || returned == format!("{name}[]");
                 let in_formals = formals.is_some_and(|f| occurrences(f, &name) > 0);
@@ -380,14 +380,14 @@ pub fn unused_type_parameter() -> FindBoxed {
 }
 
 fn is_equals_method(method: &SyntaxNode) -> bool {
-    kid(method, "identifier").is_some_and(|n| text(n) == "equals")
-        && kid(method, "formalParameters").is_some_and(|p| all_descendants(p).iter().filter(|n| n.kind == "formalParameter").count() == 1)
+    method.child("identifier").is_some_and(|n| text(n) == "equals")
+        && method.child("formalParameters").is_some_and(|p| all_descendants(p).iter().filter(|n| n.kind == "formalParameter").count() == 1)
 }
 
 const HASH: &str = "hashCode";
 
 fn is_hash_call(node: &SyntaxNode) -> bool {
-    node.kind == "methodCall" && kid(node, "identifier").is_some_and(|n| text(n) == HASH)
+    node.kind == "methodCall" && node.child("identifier").is_some_and(|n| text(n) == HASH)
 }
 
 /// `if (hashCode() != other.hashCode()) return false;`: it only rejects what cannot be equal.
@@ -433,7 +433,7 @@ fn compares_values(method: &SyntaxNode) -> bool {
         }
         _ => {
             node.kind == "methodCall"
-                && kid(node, "identifier").is_some_and(|n| {
+                && node.child("identifier").is_some_and(|n| {
                     matches!(text(n).as_str(), "equals" | "compare" | "compareTo" | "deepEquals")
                 })
         }
@@ -483,7 +483,7 @@ pub fn bad_import() -> FindBoxed {
             .map(|v| v.node)
             .filter(|i| !has(i, "'*'") && !text(i).ends_with(".*;"))
             .filter_map(|i| {
-                let path = kid(i, "qualifiedName")?;
+                let path = i.child("qualifiedName")?;
                 let names: Vec<String> = kids(path, "identifier").into_iter().map(text).collect();
                 let [.., owner, last] = names.as_slice() else {
                     return None;

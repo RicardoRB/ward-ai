@@ -1,8 +1,7 @@
 //! What a file says about its callees: aliases, calls that never return and test-case classes.
 
 use super::super::syntax::{
-    THREE_PARTS, first_of_kind, is_identifier, leaves, text, tokens, words,
-};
+    THREE_PARTS, is_identifier, leaves, text, tokens, words};
 use super::imports::Aliases;
 use super::literals;
 use super::params::Parameters;
@@ -295,13 +294,13 @@ pub fn declared_never(tree: &SyntaxNode, imports: &Aliases) -> HashSet<String> {
     let mut names = HashSet::new();
     for statement in leaves(tree) {
         let definition = if statement.kind == "decorated" {
-            first_of_kind(statement, "funcdef").unwrap_or(statement)
+            statement.find_kind("funcdef").unwrap_or(statement)
         } else {
             statement
         };
         if definition.kind == "funcdef"
             && returns_never(definition, imports)
-            && let Some(name) = first_of_kind(definition, "name")
+            && let Some(name) = definition.find_kind("name")
         {
             names.insert(
                 tokens(name)
@@ -349,12 +348,12 @@ pub fn top_level_class_bases(tree: &SyntaxNode) -> HashMap<String, Vec<String>> 
     let mut bases = HashMap::new();
     for statement in crate::domain::exports::top_level_statements(tree) {
         let definition = if statement.kind == "decorated" {
-            first_of_kind(statement, "classdef").unwrap_or(statement)
+            statement.find_kind("classdef").unwrap_or(statement)
         } else {
             statement
         };
         if definition.kind == "classdef"
-            && let Some(name) = first_of_kind(definition, "name")
+            && let Some(name) = definition.find_kind("name")
         {
             let word = tokens(name)
                 .first()
@@ -367,7 +366,7 @@ pub fn top_level_class_bases(tree: &SyntaxNode) -> HashMap<String, Vec<String>> 
 
 fn collect_classes(node: &SyntaxNode, bases: &mut HashMap<String, Vec<String>>) {
     if node.kind == "classdef"
-        && let Some(name) = first_of_kind(node, "name")
+        && let Some(name) = node.find_kind("name")
     {
         let word = tokens(name)
             .first()
@@ -440,12 +439,12 @@ pub fn top_level_functions(tree: &SyntaxNode) -> HashSet<String> {
     let mut names = HashSet::new();
     for statement in leaves(tree) {
         let definition = if statement.kind == "decorated" {
-            first_of_kind(statement, "funcdef").unwrap_or(statement)
+            statement.find_kind("funcdef").unwrap_or(statement)
         } else {
             statement
         };
         if definition.kind == "funcdef"
-            && let Some(name) = first_of_kind(definition, "name")
+            && let Some(name) = definition.find_kind("name")
         {
             names.insert(
                 tokens(name)

@@ -1,7 +1,7 @@
 //! `swift-static-operator`: an operator declared outside a type, unless no type could hold it. A
 //! member operator needs an operand of its type, so an operator that only takes tuples, functions
 //! and its own unconstrained generic parameters has nowhere else to stand.
-use super::trees::{child, children, compact, descendants};
+use super::trees::{compact, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -28,25 +28,25 @@ fn collect(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn is_operator(function: &SyntaxNode) -> bool {
-    child(function, "function_name").is_some_and(|name| {
+    function.child("function_name").is_some_and(|name| {
         compact(name).starts_with(|first: char| !(first.is_alphanumeric() || first == '_' || first == '`'))
     })
 }
 
 /// Whether every parameter has a type that no extension can name.
 fn homeless(function: &SyntaxNode) -> bool {
-    let parameters: Vec<&SyntaxNode> = child(function, "function_signature")
-        .and_then(|signature| child(signature, "parameter_clause"))
+    let parameters: Vec<&SyntaxNode> = function.child("function_signature")
+        .and_then(|signature| signature.child("parameter_clause"))
         .map(|clause| descendants(clause, "parameter"))
         .unwrap_or_default();
     let generics = unconstrained_generics(function);
     !parameters.is_empty()
         && parameters.iter().all(|parameter| {
-            child(parameter, "type_annotation")
-                .and_then(|annotation| child(annotation, "type_"))
+            parameter.child("type_annotation")
+                .and_then(|annotation| annotation.child("type_"))
                 .is_some_and(|written| {
-                    child(written, "function_type").is_some()
-                        || child(written, "tuple_type").is_some_and(|tuple| compact(tuple).contains(','))
+                    written.child("function_type").is_some()
+                        || written.child("tuple_type").is_some_and(|tuple| compact(tuple).contains(','))
                         || generics.contains(&compact(written))
                 })
         })
@@ -54,22 +54,22 @@ fn homeless(function: &SyntaxNode) -> bool {
 
 /// The generic parameters of the function with no constraint, in its clause or in its `where`.
 fn unconstrained_generics(function: &SyntaxNode) -> BTreeSet<String> {
-    let Some(clause) = child(function, "generic_parameter_clause") else {
+    let Some(clause) = function.child("generic_parameter_clause") else {
         return BTreeSet::new();
     };
-    let constrained: BTreeSet<String> = child(function, "generic_where_clause")
+    let constrained: BTreeSet<String> = function.child("generic_where_clause")
         .map(|clause| {
             descendants(clause, "requirement")
                 .into_iter()
                 .filter_map(|requirement| requirement.children.first())
-                .filter_map(|requirement| child(requirement, "type_identifier"))
+                .filter_map(|requirement| requirement.child("type_identifier"))
                 .map(compact)
                 .collect()
         })
         .unwrap_or_default();
     descendants(clause, "generic_parameter_list")
         .into_iter()
-        .flat_map(|list| children(list, "generic_parameter"))
+        .flat_map(|list| list.children_of("generic_parameter"))
         .filter(|parameter| parameter.children.len() == 1)
         .map(compact)
         .filter(|name| !constrained.contains(name))

@@ -153,7 +153,7 @@ impl RuleCheck for AmbiguousAnchorTextCheck {
 /// replaces its children's text; a hidden element contributes nothing.
 #[must_use]
 pub fn accessible_text(element: &SyntaxNode, source: &str) -> String {
-    if let Some(own) = jsx::child(element, jsx::OPENING).and_then(|tag| tag_text(tag, source)) {
+    if let Some(own) = element.child(jsx::OPENING).and_then(|tag| tag_text(tag, source)) {
         return own;
     }
     let children: Vec<String> = element
@@ -361,7 +361,7 @@ enum Step {
 
 fn rendered_step(ancestor: &SyntaxNode) -> Step {
     match ancestor.kind.as_str() {
-        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING).map_or(Step::Continue, |opening| {
+        jsx::ELEMENT => ancestor.child(jsx::OPENING).map_or(Step::Continue, |opening| {
             // a named fragment renders its children in place, as `<>` does
             match jsx::element_name(opening).as_str() {
                 "Fragment" | "React.Fragment" => Step::Continue,

@@ -1,8 +1,7 @@
 //! Swallowed `InterruptedException`.
 use crate::domain::checks::node_readers::shadowed;
 use crate::domain::checks::jnodes::{
-    kid, kids, name,
-};
+    kids, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -16,13 +15,13 @@ pub fn interrupted_exception_swallowed() -> FindBoxed {
         }
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "catchClause") {
-            let Some(types) = kid(visit.node, "catchType") else {
+            let Some(types) = visit.node.child("catchType") else {
                 continue;
             };
             let catches = kids(types, "qualifiedName")
                 .into_iter()
                 .any(|t| matches!(text(t).as_str(), "InterruptedException" | "java.lang.InterruptedException"));
-            let Some(block) = kid(visit.node, "block") else {
+            let Some(block) = visit.node.child("block") else {
                 continue;
             };
             let inside = all_descendants(block);

@@ -1,5 +1,5 @@
 //! Nodes of a shape, but for those where what a name means makes the shape harmless.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::scope::{assigned, referred, resolve};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -104,8 +104,8 @@ fn constant_receiver<'a>(root: &'a SyntaxNode, chain: &[&'a SyntaxNode], call: &
 
 /// The nodes from the root down to the one expression that the lambda holds, and that expression.
 fn lambda_value<'a>(mut chain: Vec<&'a SyntaxNode>, lambda: &'a SyntaxNode) -> Option<(Vec<&'a SyntaxNode>, &'a SyntaxNode)> {
-    let body = kid(lambda, "lambdaBody")?;
-    let value = kid(body, EXPRESSION)?;
+    let body = lambda.child("lambdaBody")?;
+    let value = body.child(EXPRESSION)?;
     chain.push(body);
     Some((chain, value))
 }
@@ -129,13 +129,13 @@ fn char_array_argument<'a>(root: &'a SyntaxNode, mut chain: Vec<&'a SyntaxNode>,
     let Some(value_of) = sum.children.last() else {
         return false;
     };
-    let Some(call) = kid(value_of, "methodCall") else {
+    let Some(call) = value_of.child("methodCall") else {
         return false;
     };
-    let Some(arguments) = kid(call, "arguments") else {
+    let Some(arguments) = call.child("arguments") else {
         return false;
     };
-    let list = kid(arguments, "expressionList").unwrap_or(arguments);
+    let list = arguments.child("expressionList").unwrap_or(arguments);
     let [argument] = kids(list, EXPRESSION)[..] else {
         return false;
     };
@@ -143,16 +143,16 @@ fn char_array_argument<'a>(root: &'a SyntaxNode, mut chain: Vec<&'a SyntaxNode>,
     if let [creator] = kids(argument, "creator")[..] {
         return text(creator).starts_with("char[");
     }
-    if let Some(inner) = kid(argument, "methodCall") {
-        let name = kid(inner, "identifier").map(text).unwrap_or_default();
+    if let Some(inner) = argument.child("methodCall") {
+        let name = inner.child("identifier").map(text).unwrap_or_default();
         let own = argument.children.first().is_some_and(|c| c.kind == "methodCall" || text(c) == "this");
         return name == "toCharArray" && text(inner).ends_with("toCharArray()") && !own
             || own && returns_chars(&chain, &name);
     }
     if let [primary] = argument.children.as_slice()
-        && let Some(inner) = kid(primary, "methodCall")
+        && let Some(inner) = primary.child("methodCall")
     {
-        let name = kid(inner, "identifier").map(text).unwrap_or_default();
+        let name = inner.child("identifier").map(text).unwrap_or_default();
         return returns_chars(&chain, &name);
     }
     referred(root, &chain, argument).is_some_and(|found| found.ty == "char[]")
@@ -168,8 +168,8 @@ fn returns_chars(chain: &[&SyntaxNode], name: &str) -> bool {
             visits(body, &|k| k == "methodDeclaration")
                 .into_iter()
                 .filter(|v| v.ancestors.iter().filter(|a| a.kind == "classBody").count() <= usize::from(body.kind == "classBody"))
-                .filter(|v| kid(v.node, "identifier").is_some_and(|id| text(id) == name))
-                .map(|v| kid(v.node, "typeTypeOrVoid").map(text).unwrap_or_default())
+                .filter(|v| v.node.child("identifier").is_some_and(|id| text(id) == name))
+                .map(|v| v.node.child("typeTypeOrVoid").map(text).unwrap_or_default())
                 .collect::<Vec<_>>()
         })
         .find(|found| !found.is_empty())

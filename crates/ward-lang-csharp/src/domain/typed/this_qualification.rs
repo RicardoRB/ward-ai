@@ -6,7 +6,7 @@
 //! parameter, is left alone.
 
 use super::library::type_of;
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -27,7 +27,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 
 /// Walks the tree with the names that the types above declare as parameters of a primary constructor.
 fn scopes(node: &SyntaxNode, primary: &[String], types: &UnitTypeFacts, found: &mut Vec<Span>) {
-    if node.kind == "member_body" && child(node, "type_declaration_body").is_none() {
+    if node.kind == "member_body" && node.child("type_declaration_body").is_none() {
         let mut names = Vec::new();
         bare_names(node, false, &mut names);
         accesses(node, &names, primary, types, found);

@@ -1,7 +1,7 @@
 //! What a written type or annotation name stands for: a type of a library only when the file's
 //! qualifier or imports say so, and a class of the file by the scope it is written in.
 
-use crate::domain::checks::jnodes::{kid, name};
+use crate::domain::checks::jnodes::name;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -38,8 +38,8 @@ pub fn from_packages(root: &SyntaxNode, written: &str, packages: &[&str]) -> boo
 fn imports(root: &SyntaxNode) -> Vec<(String, bool)> {
     visits(root, &|kind| kind == "importDeclaration")
         .into_iter()
-        .filter(|v| kid(v.node, "'static'").is_none())
-        .filter_map(|v| Some((text(kid(v.node, "qualifiedName")?), kid(v.node, "'*'").is_some())))
+        .filter(|v| v.node.child("'static'").is_none())
+        .filter_map(|v| Some((text(v.node.child("qualifiedName")?), v.node.child("'*'").is_some())))
         .collect()
 }
 

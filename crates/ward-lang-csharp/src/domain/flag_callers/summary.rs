@@ -2,7 +2,7 @@
 //! declares, its flag parameters, its calls with a literal and what its `using` directives give.
 
 use crate::domain::smells::{Arguments, Candidate, FileFlags, LiteralArgument, Parameter, callable, file_flags, parameters};
-use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
+use crate::domain::syntax::{name_text, sole_descendant, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -132,22 +132,22 @@ impl Reader {
         let mut namespace = namespace.to_owned();
         match node.kind.as_str() {
             "namespace_declaration" => {
-                let own = child(node, "qualified_identifier").map(text).unwrap_or_default();
+                let own = node.child("qualified_identifier").map(text).unwrap_or_default();
                 namespace = if namespace.is_empty() { own } else { format!("{namespace}.{own}") };
                 self.namespace.clone_from(&namespace);
             }
             "using_directive" => self.using(node),
             "local_function_declaration" => {
-                self.summary.shadowed.insert(child(node, "member_name").or_else(|| child(node, "identifier")).map(text).unwrap_or_default());
+                self.summary.shadowed.insert(node.child("member_name").or_else(|| node.child("identifier")).map(text).unwrap_or_default());
             }
             kind if TYPES.contains(&kind) => self.declare(node, &namespace, partial),
             _ => {}
         }
-        let partial = if DECLARERS.contains(&node.kind.as_str()) { children(node, "modifier").any(|m| text(m) == "partial") } else { partial };
+        let partial = if DECLARERS.contains(&node.kind.as_str()) { node.children_of("modifier").any(|m| text(m) == "partial") } else { partial };
         for part in &node.children {
             // A file-scoped namespace is the sibling before the types it holds.
             if let Some(scoped) = sole_descendant(part, "file_scoped_namespace_declaration") {
-                namespace = child(scoped, "qualified_identifier").map(text).unwrap_or_default();
+                namespace = scoped.child("qualified_identifier").map(text).unwrap_or_default();
                 self.namespace.clone_from(&namespace);
             }
             self.visit(part, &namespace, partial);
@@ -172,10 +172,10 @@ impl Reader {
     }
 
     fn declare(&mut self, node: &SyntaxNode, namespace: &str, partial: bool) {
-        let body = child(node, "class_body").or_else(|| child(node, "struct_body")).or_else(|| child(node, "interface_body"));
-        let members = body.into_iter().flat_map(|body| children(body, "member_declaration"));
+        let body = node.child("class_body").or_else(|| node.child("struct_body")).or_else(|| node.child("interface_body"));
+        let members = body.into_iter().flat_map(|body| body.children_of("member_declaration"));
         let (methods, offsets): (Vec<Method>, Vec<(usize, usize)>) = members.filter_map(declared_method).unzip();
-        let bases = child(node, "class_base").into_iter().flat_map(|list| children(list, "base_type")).map(base_name);
+        let bases = node.child("class_base").into_iter().flat_map(|list| list.children_of("base_type")).map(base_name);
         self.summary.types.push(Type { name: name_text(node), namespace: namespace.to_owned(), partial, bases: bases.collect(), methods });
         self.offsets.push(offsets);
     }
@@ -217,7 +217,7 @@ impl Reader {
     /// The namespace of the code under `above`: the namespace blocks around it, else the
     /// file-scoped one.
     fn namespace_at(&self, above: &[&SyntaxNode]) -> String {
-        let blocks = above.iter().filter(|node| node.kind == "namespace_declaration").filter_map(|node| child(node, "qualified_identifier").map(text));
+        let blocks = above.iter().filter(|node| node.kind == "namespace_declaration").filter_map(|node| node.child("qualified_identifier").map(text));
         let written = blocks.fold(String::new(), |outer, inner| join(&outer, &inner));
         if written.is_empty() { self.namespace.clone() } else { written }
     }
@@ -253,7 +253,7 @@ impl Reader {
     }
 
     fn in_type(&mut self, above: &[&SyntaxNode], name: &str) -> Vec<Option<String>> {
-        let body = enclosing(above, &TYPES).and_then(|own| child(own, "class_body").or_else(|| child(own, "struct_body")));
+        let body = enclosing(above, &TYPES).and_then(|own| own.child("class_body").or_else(|| own.child("struct_body")));
         body.map_or_else(Vec::new, |body| remembered(&mut self.fields, body, name, |found| field_bindings(body, name, found)))
     }
 }
@@ -279,7 +279,7 @@ fn may_name(written: &str) -> bool {
 fn constructed(method: &str, above: &[&SyntaxNode]) -> Option<Target> {
     let written = match method {
         "this" => return Some(Target::This),
-        "base" => enclosing(above, &TYPES).and_then(|own| child(own, "class_base")).and_then(|list| child(list, "base_type")).map(base_name),
+        "base" => enclosing(above, &TYPES).and_then(|own| own.child("class_base")).and_then(|list| list.child("base_type")).map(base_name),
         "" => target_type(above),
         written => Some(written.split('<').next().unwrap_or_default().to_owned()),
     };
@@ -289,10 +289,10 @@ fn constructed(method: &str, above: &[&SyntaxNode]) -> Option<Target> {
 fn declared_method(member: &SyntaxNode) -> Option<(Method, (usize, usize))> {
     let (method, constructor) = callable(member)?;
     let declared = Method {
-        name: if constructor { name_text(method) } else { child(method, "member_name").map(text)? },
+        name: if constructor { name_text(method) } else { method.child("member_name").map(text)? },
         constructor,
-        is_static: children(member, "modifier").any(|m| text(m) == "static"),
-        parameters: child(method, "parameter_list").map(parameters).unwrap_or_default(),
+        is_static: member.children_of("modifier").any(|m| text(m) == "static"),
+        parameters: method.child("parameter_list").map(parameters).unwrap_or_default(),
     };
     Some((declared, (method.span.start_offset(), method.span.end_offset())))
 }
@@ -337,11 +337,11 @@ fn type_name(written: &SyntaxNode) -> String {
 
 /// The type a base names, without the arguments a primary constructor passes it.
 fn base_name(base: &SyntaxNode) -> String {
-    type_name(child(base, "type_name").unwrap_or(base))
+    type_name(base.child("type_name").unwrap_or(base))
 }
 
 fn created(creation: &SyntaxNode) -> Option<String> {
-    child(creation, "type_").map(type_name)
+    creation.child("type_").map(type_name)
 }
 
 /// The written type that a `new(..)` under `above` is the whole initial value of.
@@ -352,14 +352,14 @@ fn target_type(above: &[&SyntaxNode]) -> Option<String> {
         return None;
     }
     let declaration = above[..declarator].iter().rev().find(|node| matches!(node.kind.as_str(), "local_variable_declaration" | "field_declaration"))?;
-    let written = child(declaration, "local_variable_type").unwrap_or(declaration);
-    child(written, "type_").map(type_name)
+    let written = declaration.child("local_variable_type").unwrap_or(declaration);
+    written.child("type_").map(type_name)
 }
 
 /// The bindings of `name` by the fields and properties of the type body `body`.
 fn field_bindings(body: &SyntaxNode, name: &str, found: &mut Vec<Option<String>>) {
-    for member in children(body, "member_declaration") {
-        let data = child(member, "member_body").and_then(|b| child(b, "field_declaration").or_else(|| child(b, "property_declaration")));
+    for member in body.children_of("member_declaration") {
+        let data = member.child("member_body").and_then(|b| b.child("field_declaration").or_else(|| b.child("property_declaration")));
         if let Some(data) = data {
             bindings(data, name, &mut vec![member], found);
         }
@@ -385,17 +385,17 @@ fn bindings<'t>(node: &'t SyntaxNode, name: &str, path: &mut Vec<&'t SyntaxNode>
 fn binding_type(path: &[&SyntaxNode]) -> Option<String> {
     let parent = path.last()?;
     match parent.kind.as_str() {
-        "parameter" => child(parent, "type_").map(type_name),
+        "parameter" => parent.child("type_").map(type_name),
         "local_variable_declarator" => {
             let declaration = enclosing(path, &["local_variable_declaration"])?;
-            let written = child(declaration, "local_variable_type")?;
-            child(written, "type_").map(type_name).or_else(|| {
-                let value = child(parent, "local_variable_initializer")?;
+            let written = declaration.child("local_variable_type")?;
+            written.child("type_").map(type_name).or_else(|| {
+                let value = parent.child("local_variable_initializer")?;
                 (text(written) == "var").then(|| sole_descendant(value, "object_creation_expression").and_then(created))?
             })
         }
-        "variable_declarator" => enclosing(path, &["field_declaration"]).and_then(|field| child(field, "type_")).map(type_name),
-        "member_name" => enclosing(path, &["property_declaration"]).and_then(|property| child(property, "type_")).map(type_name),
+        "variable_declarator" => enclosing(path, &["field_declaration"]).and_then(|field| field.child("type_")).map(type_name),
+        "member_name" => enclosing(path, &["property_declaration"]).and_then(|property| property.child("type_")).map(type_name),
         _ => None,
     }
 }

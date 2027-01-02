@@ -3,8 +3,7 @@
 //! a type with a hand-written `Debug`, and what an unknown macro makes. Names are judged by every
 //! binding of the enclosing function, without telling its scopes apart.
 
-use super::accesses::contains;
-use crate::domain::trees::{all, child, find, is_token, leaves, name, text};
+use crate::domain::trees::{all, is_token, leaves, name, text};
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -88,7 +87,7 @@ impl<'a> RawDebug<'a> {
             let blocks = ["inherentImpl", "traitImpl"].iter().flat_map(|kind| all(self.tree, kind));
             blocks.filter(|block| implemented(block).is_some_and(|of| self.raw_type(&of))).map(|block| block.span).collect()
         });
-        impls.iter().any(|i| contains(*i, function.span))
+        impls.iter().any(|i| i.covers(function.span))
     }
 
     fn bindings(&self, node: &SyntaxNode, found: &mut HashSet<String>) {
@@ -104,15 +103,15 @@ impl<'a> RawDebug<'a> {
 
     /// The names that a parameter or `let` binds with a raw written type.
     fn of_typed(&self, node: &SyntaxNode, found: &mut HashSet<String>) {
-        if child(node, "type_").is_some_and(|written| words(written).iter().any(|w| self.raw_type(w))) {
+        if node.child("type_").is_some_and(|written| words(written).iter().any(|w| self.raw_type(w))) {
             node.children.iter().filter(|c| c.kind.starts_with("pattern")).for_each(|c| bound(c, found));
         }
     }
 
     fn of_let(&self, node: &SyntaxNode, found: &mut HashSet<String>) {
         self.of_typed(node, found);
-        if child(node, "expression").is_some_and(|value| self.made_raw(&words(value)))
-            && let Some(pattern) = child(node, "patternNoTopAlt")
+        if node.child("expression").is_some_and(|value| self.made_raw(&words(value)))
+            && let Some(pattern) = node.child("patternNoTopAlt")
         {
             bound(pattern, found);
         }
@@ -133,7 +132,7 @@ pub(super) fn is_word(written: &str) -> bool {
 /// The names that the pattern `node` binds.
 fn bound(node: &SyntaxNode, found: &mut HashSet<String>) {
     if node.kind == "identifierPattern"
-        && let Some(identifier) = child(node, "identifier")
+        && let Some(identifier) = node.child("identifier")
     {
         found.insert(name(identifier));
     }
@@ -152,14 +151,14 @@ fn error_closures(call: &SyntaxNode, found: &mut HashSet<String>) {
     if !is_token(dot, "'.'") || !ERROR_METHODS.contains(&text(method).as_str()) {
         return;
     }
-    let parameters = child(call, "callParams").into_iter().flat_map(|p| all(p, "closureParameters"));
+    let parameters = call.child("callParams").into_iter().flat_map(|p| all(p, "closureParameters"));
     parameters.for_each(|p| bound(p, found));
 }
 
 /// The name of the type that an `impl` block is for.
 fn implemented(block: &SyntaxNode) -> Option<String> {
-    let segment = find(child(block, "type_")?, "typePathSegment")?;
-    find(segment, "identifier").map(name)
+    let segment = block.child("type_")?.find_kind("typePathSegment")?;
+    segment.find_kind("identifier").map(name)
 }
 
 /// The type of a hand-written `impl .. Debug for Type`.

@@ -2,7 +2,6 @@
 //! could take each part by itself.
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::strings::constant_variable::{Place, is_constant, literal, sum, unwrapped};
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -53,7 +52,7 @@ fn wanted(declaring: &BTreeSet<String>, names: &BTreeSet<String>, target: &CallT
 
 /// The argument of a method call or a `new` that has exactly one.
 fn only_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let arguments = match kid(call, "creator") {
+    let arguments = match call.child("creator") {
         Some(creator) => constructor_arguments(creator),
         None => call_arguments(call),
     };
@@ -64,9 +63,9 @@ fn only_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn constructor_arguments(creator: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(creator, "classCreatorRest")
-        .and_then(|rest| kid(rest, "arguments"))
-        .and_then(|arguments| kid(arguments, "expressionList"))
+    creator.child("classCreatorRest")
+        .and_then(|rest| rest.child("arguments"))
+        .and_then(|arguments| arguments.child("expressionList"))
         .map(|list| {
             list.children
                 .iter()
@@ -110,6 +109,6 @@ fn collect_operands<'a>(expression: &'a SyntaxNode, operands: &mut Vec<&'a Synta
 
 fn is_string_literal(operand: &SyntaxNode) -> bool {
     literal(operand).is_some_and(|literal| {
-        kid(literal, "STRING_LITERAL").is_some() || kid(literal, "TEXT_BLOCK").is_some()
+        literal.child("STRING_LITERAL").is_some() || literal.child("TEXT_BLOCK").is_some()
     })
 }

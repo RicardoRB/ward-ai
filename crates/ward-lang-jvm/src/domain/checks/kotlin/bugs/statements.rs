@@ -1,6 +1,6 @@
 //! The potential-bug checks that read the tree alone: empty ranges, statements after a jump,
 //! unused unary operators and catch clauses that only rethrow.
-use super::{child, nodes};
+use super::nodes;
 use crate::domain::checks::kotlin::source_tokens::{STATEMENTS, expression, statements};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -217,9 +217,9 @@ impl Numbers {
         let mut found = BTreeMap::new();
         let wanted = |kind: &str| matches!(kind, "variableDeclaration" | "parameter" | "classParameter");
         for visit in visits(root, &wanted) {
-            let Some(name) = child(visit.node, "simpleIdentifier") else { continue };
-            let value = visit.ancestors.last().and_then(|parent| child(parent, "expression"));
-            let number = child(visit.node, "type").map_or_else(
+            let Some(name) = visit.node.child("simpleIdentifier") else { continue };
+            let value = visit.ancestors.last().and_then(|parent| parent.child("expression"));
+            let number = visit.node.child("type").map_or_else(
                 || value.is_some_and(|value| is_number_literal(&text(value))),
                 |ty| NUMBER_TYPES.contains(&text(ty).as_str()),
             );

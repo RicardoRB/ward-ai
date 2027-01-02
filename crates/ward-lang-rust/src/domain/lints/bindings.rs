@@ -1,6 +1,6 @@
 //! Names that a function binds.
 use super::Found;
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The most one-letter names a function binds before the names are hard to tell apart.
@@ -33,7 +33,7 @@ fn collect(node: &SyntaxNode, names: &mut Vec<String>) {
             continue;
         }
         if member.kind == "identifierPattern" {
-            names.extend(child(member, "identifier").map(text).filter(|n| is_single(n)));
+            names.extend(member.child("identifier").map(text).filter(|n| is_single(n)));
         }
         collect(member, names);
     }

@@ -1,5 +1,5 @@
 //! The finders that read how code is laid out: braces around bodies and comments after code.
-use super::{Options, child, is_wrapper};
+use super::{Options, is_wrapper};
 use crate::domain::checks::kotlin::source_tokens::{is_comment, text_of, tokens};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, visits};
@@ -20,7 +20,7 @@ pub fn need_braces(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
             if visit.node.kind == "ifExpression" {
                 is_statement(visit) && !value_position(visit) && !branches_braced(visit.node)
             } else {
-                child(visit.node, "controlStructureBody").is_some_and(|body| !is_block(body))
+                visit.node.child("controlStructureBody").is_some_and(|body| !is_block(body))
             }
         })
         .map(|visit| RuleMatch::at(visit.node.span, options.say("")))
@@ -28,7 +28,7 @@ pub fn need_braces(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
 }
 
 fn is_block(body: &SyntaxNode) -> bool {
-    child(body, "block").is_some()
+    body.child("block").is_some()
 }
 
 /// Whether every branch of `branch` and of the `else if` chain after it is a block.

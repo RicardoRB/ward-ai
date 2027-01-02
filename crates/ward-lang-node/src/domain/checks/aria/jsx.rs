@@ -44,12 +44,6 @@ pub fn tag_nodes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     tags(root).into_iter().map(|visit| visit.node).collect()
 }
 
-/// The first direct child of `node` of `kind`.
-#[must_use]
-pub fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 /// The attribute nodes of an element, in source order.
 #[must_use]
 pub fn attributes(element: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -89,7 +83,7 @@ pub fn has_spread(element: &SyntaxNode) -> bool {
 /// The expression that a spread attribute spreads.
 #[must_use]
 pub fn spread_value(attribute: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(attribute, SPREAD)?.children.iter().find(|part| part.kind == "singleExpression")
+    attribute.child(SPREAD)?.children.iter().find(|part| part.kind == "singleExpression")
 }
 
 /// The properties of an object literal that writes each key, each with whether its value is null or
@@ -124,7 +118,7 @@ fn is_spread(attribute: &SyntaxNode) -> bool {
 /// The element's name as written, such as `a` or `ui.Input`; empty when unknown.
 #[must_use]
 pub fn element_name(element: &SyntaxNode) -> String {
-    child(element, NAME).map(text).unwrap_or_default()
+    element.child(NAME).map(text).unwrap_or_default()
 }
 
 /// The attribute's name as written, namespaced names joined by a colon, such as `id`.
@@ -142,7 +136,7 @@ pub fn name(attribute: &SyntaxNode) -> String {
 /// The attribute's value node, if it has one.
 #[must_use]
 pub fn value(attribute: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(attribute, VALUE)
+    attribute.child(VALUE)
 }
 
 /// The text of the value node, empty when the attribute has none.

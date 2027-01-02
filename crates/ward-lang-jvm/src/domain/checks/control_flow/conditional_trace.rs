@@ -2,7 +2,6 @@
 //! or the call is behind a condition and the block handles the error whatever the condition says.
 //! The trace is extra output, not what becomes of the error.
 use crate::domain::checks::control_flow::branches::drops_the_caught;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -31,7 +30,7 @@ pub fn conditional_trace(visit: &Visit) -> bool {
     if !inside.iter().any(|node| is_if(node)) {
         return false;
     }
-    kid(visit.ancestors[at], "block").is_some_and(|block| {
+    visit.ancestors[at].child("block").is_some_and(|block| {
         block
             .children
             .iter()
@@ -44,12 +43,12 @@ pub fn conditional_trace(visit: &Visit) -> bool {
 /// Whether every way out of the catch block throws: its last statement is a `throw`, and nothing
 /// in it returns or jumps.
 fn rethrows(clause: &SyntaxNode) -> bool {
-    let Some(block) = kid(clause, "block") else {
+    let Some(block) = clause.child("block") else {
         return false;
     };
     let last = block.children.iter().rev().find(|part| part.kind == "blockStatement");
     let throws = last
-        .and_then(|part| kid(part, STATEMENT))
+        .and_then(|part| part.child(STATEMENT))
         .is_some_and(|statement| statement.children.first().is_some_and(|c| c.kind == "'throw'"));
     let leaves = all_descendants(block)
         .into_iter()
@@ -68,6 +67,6 @@ fn handles(statement: &SyntaxNode) -> bool {
             || is_assignment(node)
             || node.kind == "creator"
             || (node.kind == "methodCall"
-                && kid(node, "identifier").is_some_and(|name| text(name) != PRINT))
+                && node.child("identifier").is_some_and(|name| text(name) != PRINT))
     })
 }

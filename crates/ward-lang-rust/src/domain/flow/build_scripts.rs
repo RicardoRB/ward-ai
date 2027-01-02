@@ -1,6 +1,6 @@
 //! Build scripts, whose environment holds the variables that Cargo sets from the manifest and the
 //! build plan: they come from the developer's own build, not from a request.
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The radix of hexadecimal digits.
@@ -46,10 +46,10 @@ pub(super) fn reads_cargo_variable(call: &SyntaxNode) -> bool {
     let env_read = ["env::var", "env::var_os"]
         .iter()
         .any(|read| callee == *read || callee.ends_with(&format!("::{read}")));
-    let Some(params) = child(call, "callParams").filter(|_| env_read) else {
+    let Some(params) = call.child("callParams").filter(|_| env_read) else {
         return false;
     };
-    let arguments: Vec<&SyntaxNode> = children(params, "expression").collect();
+    let arguments: Vec<&SyntaxNode> = params.children_of("expression").collect();
     let [argument] = arguments.as_slice() else {
         return false;
     };

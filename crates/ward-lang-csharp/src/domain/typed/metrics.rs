@@ -13,7 +13,7 @@
 //! cyclomatic complexity and `L` the number of lines that hold code.
 
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -53,7 +53,7 @@ pub(crate) fn excessive_coupling(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn member_span(member: &Member<'_>) -> Span {
-    child(member.body, "member_name").map_or(member.body.span, |name| name.span)
+    member.body.child("member_name").map_or(member.body.span, |name| name.span)
 }
 
 /// The names that are not coupling: the type, the types nested in it and the type parameters.
@@ -66,7 +66,7 @@ fn skipped_names(decl: &TypeDecl<'_>) -> BTreeSet<String> {
 fn declared_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     match node.kind.as_str() {
         "type_parameter_declaration" => {
-            names.insert(text(child(node, "type_parameter").unwrap_or(node)));
+            names.insert(text(node.child("type_parameter").unwrap_or(node)));
         }
         "class_declaration" | "struct_declaration" | "union_declaration" | "record_declaration" | "interface_declaration" | "enum_declaration" | "delegate_declaration" => {
             names.insert(name_text(node));
@@ -85,7 +85,7 @@ fn coupling(node: &SyntaxNode, skip: &BTreeSet<String>) -> usize {
 
 fn named_types(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     if node.kind == "namespace_or_type_name" && node.children.iter().any(|c| c.kind == "identifier") {
-        let own: Vec<String> = children(node, "identifier").map(text).collect();
+        let own: Vec<String> = node.children_of("identifier").map(text).collect();
         names.insert(own.join("."));
     }
     node.children.iter().for_each(|c| named_types(c, names));

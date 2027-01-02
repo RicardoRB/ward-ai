@@ -3,7 +3,7 @@ use super::jtype::OBJECT;
 use super::members::Member;
 use super::model::{JvmMethod, OnlyReturn, RawEquals};
 use super::scope::Exists;
-use super::syntax::{child, children, text, token};
+use super::syntax::{children, text, token};
 use super::written::Written;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -33,11 +33,11 @@ pub(super) fn read_bodies(members: &[Member<'_>], methods: &mut [JvmMethod], exi
 /// Whether equality needs `super.equals` of the argument to be true in the `equals` declaration
 /// `method`.
 pub(crate) fn declaration_requires_super(method: &SyntaxNode) -> bool {
-    let parameter = child(method, "formalParameters")
-        .and_then(|list| child(list, "formalParameter"))
-        .and_then(|formal| child(formal, "variableDeclaratorId"))
+    let parameter = method.child("formalParameters")
+        .and_then(|list| list.child("formalParameter"))
+        .and_then(|formal| formal.child("variableDeclaratorId"))
         .map(text);
-    let body = child(method, "methodBody").and_then(|b| child(b, "block"));
+    let body = method.child("methodBody").and_then(|b| b.child("block"));
     parameter.zip(body).is_some_and(|(parameter, body)| requires_super(body, &parameter))
 }
 
@@ -127,10 +127,10 @@ fn call(expression: &SyntaxNode) -> Option<Call<'_>> {
     if method.kind != "methodCall" {
         return None;
     }
-    let list = child(method, "arguments").and_then(|a| child(a, "expressionList"));
+    let list = method.child("arguments").and_then(|a| a.child("expressionList"));
     Some(Call {
         receiver,
-        name: child(method, "identifier").map(text).unwrap_or_default(),
+        name: method.child("identifier").map(text).unwrap_or_default(),
         arguments: list.map(|l| children(l, "expression")).unwrap_or_default(),
     })
 }
@@ -152,7 +152,7 @@ fn returned(statement: &SyntaxNode) -> Option<&SyntaxNode> {
 /// What the body returns when it does nothing else.
 fn only_return(body: &SyntaxNode) -> Option<&SyntaxNode> {
     match children(body, "blockStatement").as_slice() {
-        [only] => child(only, "statement").and_then(returned),
+        [only] => only.child("statement").and_then(returned),
         _ => None,
     }
 }
@@ -204,7 +204,7 @@ fn requires_super(body: &SyntaxNode, parameter: &str) -> bool {
                 return false;
             }
         }
-        rejected = rejected || child(statement, "statement").is_some_and(|s| rejects_without_super(s, parameter));
+        rejected = rejected || statement.child("statement").is_some_and(|s| rejects_without_super(s, parameter));
     }
     needed
 }
@@ -244,7 +244,7 @@ fn rejects_without_super(statement: &SyntaxNode, parameter: &str) -> bool {
 
 /// Whether `statement` does nothing but return the literal `value`.
 fn returns_literal(statement: &SyntaxNode, value: &str) -> bool {
-    if let Some(block) = child(statement, "block") {
+    if let Some(block) = statement.child("block") {
         return only_return(block).is_some_and(|e| text(e) == value);
     }
     returned(statement).is_some_and(|e| text(e) == value)
@@ -302,7 +302,7 @@ fn aliases(nodes: &[&SyntaxNode], parameter: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for node in nodes {
         for triple in node.children.windows(THREE) {
-            let value = child(&triple[2], "expression").unwrap_or(&triple[2]);
+            let value = triple[2].child("expression").unwrap_or(&triple[2]);
             if token(&triple[1]) == "=" && is_cast_of(value, parameter) {
                 found.insert(text(&triple[0]));
             }

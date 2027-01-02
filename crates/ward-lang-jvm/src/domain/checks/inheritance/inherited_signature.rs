@@ -3,7 +3,7 @@
 //! the member facts are unknown.
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::classes::clone_refusal::refuses_to_clone;
-use crate::domain::checks::jnodes::{kid, name};
+use crate::domain::checks::jnodes::name;
 use crate::domain::checks::jsyntax::{class_members, method_of};
 use crate::domain::checks::finder_checks::{TypedFind, descendants};
 use std::sync::LazyLock;
@@ -59,7 +59,7 @@ struct Method<'a> {
 }
 
 fn methods_of(class: &SyntaxNode) -> Vec<Method<'_>> {
-    let Some(body) = kid(class, "classBody") else {
+    let Some(body) = class.child("classBody") else {
         return Vec::new();
     };
     class_members(body)
@@ -69,7 +69,7 @@ fn methods_of(class: &SyntaxNode) -> Vec<Method<'_>> {
             node,
             parameters: descendants(node, "formalParameter")
                 .into_iter()
-                .filter_map(|p| kid(p, "typeType"))
+                .filter_map(|p| p.child("typeType"))
                 .collect(),
         })
         .collect()

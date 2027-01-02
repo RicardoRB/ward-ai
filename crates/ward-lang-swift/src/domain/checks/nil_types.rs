@@ -1,7 +1,7 @@
 //! How many optionals a written Swift type has, for `swift-redundant-nil-coalescing`, given the
 //! names of the file that may themselves stand for an optional.
 use super::nil_declarations::Optionality;
-use super::trees::{child, compact, leaves, token};
+use super::trees::{compact, leaves, token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -45,15 +45,15 @@ impl TypeNames {
     /// The name and arguments of `Name<…>` or `Swift.Name<…>`, unless the file declares a type of
     /// that name itself.
     pub(super) fn standard_generic<'t>(&self, core: &'t SyntaxNode) -> Option<(&'t str, Vec<&'t SyntaxNode>)> {
-        let identifier = child(core, "type_identifier")?;
+        let identifier = core.child("type_identifier")?;
         let part = match identifier.children.as_slice() {
             [module, dot, rest] if token(dot) == Some(".") && compact(module) == "Swift" => rest,
             _ => identifier,
         };
         // any other qualified name has no generic arguments of its own here
-        let name = child(part, "type_name").and_then(simple_name)?;
-        let list = child(part, "generic_argument_clause").and_then(|clause| child(clause, "generic_argument_list"))?;
-        let arguments = list.children.iter().filter_map(|argument| child(argument, "type_")).collect();
+        let name = part.child("type_name").and_then(simple_name)?;
+        let list = part.child("generic_argument_clause").and_then(|clause| clause.child("generic_argument_list"))?;
+        let arguments = list.children.iter().filter_map(|argument| argument.child("type_")).collect();
         (!self.declares(name)).then_some((name, arguments))
     }
 
@@ -82,7 +82,7 @@ impl TypeNames {
         if core.children.iter().any(|c| token(c) == Some("!")) {
             return true;
         }
-        child(core, "type_identifier").is_some_and(|name| self.names_optional(name))
+        core.child("type_identifier").is_some_and(|name| self.names_optional(name))
     }
 
     /// Whether a part of the qualified name, its generic arguments left out, may be an optional.
@@ -97,12 +97,12 @@ impl TypeNames {
 
 /// The name of a `type_name`, its generic arguments left out.
 fn simple_name(type_name: &SyntaxNode) -> Option<&str> {
-    child(type_name, "declaration_identifier").and_then(|name| leaves(name).first().copied()).and_then(token)
+    type_name.child("declaration_identifier").and_then(|name| leaves(name).first().copied()).and_then(token)
 }
 
 /// The type in parentheses that hold exactly one type and no label.
 fn parenthesized(tuple: &SyntaxNode) -> Option<&SyntaxNode> {
-    let list = child(tuple, "tuple_type_element_list")?;
+    let list = tuple.child("tuple_type_element_list")?;
     match list.children.as_slice() {
         [element] => match element.children.as_slice() {
             [type_] if type_.kind == "type_" => Some(type_),

@@ -1,6 +1,6 @@
 //! The check of a Vue ref used as an operand: the ref object stands where its value was meant.
 
-use super::support::{ViewedCheck, child, code};
+use super::support::{ViewedCheck, code};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingKind, ReferenceAccess};
@@ -53,7 +53,7 @@ fn reads_as_value(parent: &SyntaxNode, at: usize) -> bool {
             let other = parts[2 - at];
             VALUE_OPERATORS.contains(&operator)
                 || (parent.children.get(1).is_some_and(|node| node.kind == "assignmentOperator") && at == 0 && operator != "=")
-                || (EQUALITY.contains(&operator) && child(other, "literal").is_some())
+                || (EQUALITY.contains(&operator) && other.child("literal").is_some())
         }
         (5, 0) => words[1] == Some("?"),
         _ => false,

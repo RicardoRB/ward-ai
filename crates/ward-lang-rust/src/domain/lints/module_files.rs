@@ -2,7 +2,7 @@
 //! declare modules that live in other files. The path of the file decides, so a unit named without a directory is
 //! read as the file it is called.
 use super::Found;
-use crate::domain::trees::{child, children, find, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The declarations whose place is a named file and not the root file of a module.
@@ -48,14 +48,14 @@ fn declares_outside_modules(node: &SyntaxNode) -> bool {
 }
 
 fn loads_by_name(item: &SyntaxNode) -> bool {
-    let outside = child(item, "visItem")
-        .and_then(|visible| child(visible, "module"))
-        .is_some_and(|module| child(module, "';'").is_some());
-    outside && !children(item, "outerAttribute").any(is_path_attribute)
+    let outside = item.child("visItem")
+        .and_then(|visible| visible.child("module"))
+        .is_some_and(|module| module.child("';'").is_some());
+    outside && !item.children_of("outerAttribute").any(is_path_attribute)
 }
 
 fn is_path_attribute(attribute: &SyntaxNode) -> bool {
-    find(attribute, "identifier").is_some_and(|name| text(name) == "path")
+    attribute.find_kind("identifier").is_some_and(|name| text(name) == "path")
 }
 
 /// A definition at the top of a `mod.rs`, where the declarations of the submodules belong.
@@ -63,13 +63,13 @@ pub(crate) fn definition_in_module_root(root: &SyntaxNode, path: &str) -> Vec<Fo
     if file_name(path) != "mod.rs" {
         return Vec::new();
     }
-    children(root, "item").filter(|item| is_definition(item)).map(|item| Found::sure(item.span)).collect()
+    root.children_of("item").filter(|item| is_definition(item)).map(|item| Found::sure(item.span)).collect()
 }
 
 fn is_definition(item: &SyntaxNode) -> bool {
-    if let Some(visible) = child(item, "visItem") {
+    if let Some(visible) = item.child("visItem") {
         return visible.children.iter().any(|part| DEFINITIONS.contains(&part.kind.as_str()));
     }
-    child(item, "macroItem").and_then(|item| child(item, "macroRulesDefinition")).is_some()
-        && !children(item, "outerAttribute").any(|attribute| text(attribute).contains("macro_export"))
+    item.child("macroItem").and_then(|item| item.child("macroRulesDefinition")).is_some()
+        && !item.children_of("outerAttribute").any(|attribute| text(attribute).contains("macro_export"))
 }

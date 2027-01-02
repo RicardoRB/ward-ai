@@ -1,7 +1,6 @@
 //! Applet constructors that need the stub too early.
 use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::node_readers::extended;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,7 +16,7 @@ const NEEDS_STUB: [&str; 4] = [
 ];
 
 fn needs_stub(call: &SyntaxNode) -> bool {
-    kid(call, "identifier").is_some_and(|id| NEEDS_STUB.contains(&text(id).as_str()))
+    call.child("identifier").is_some_and(|id| NEEDS_STUB.contains(&text(id).as_str()))
 }
 
 /// A call in an applet constructor that needs the applet stub, which is not set yet.

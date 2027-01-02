@@ -8,7 +8,7 @@ use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::type_text::{is_function_type, split_outer};
 use crate::domain::checks::written::Written;
-use crate::domain::checks::written::syntax::{child, joined, unwrap};
+use crate::domain::checks::written::syntax::{joined, unwrap};
 use crate::domain::checks::written::types::{element_of, members, text_of, ungrouped};
 use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -96,13 +96,13 @@ impl<'u> Reader<'u> {
     /// `[10, x]`: one element that is no string is enough, whatever the others are.
     fn literal_holds_non_string(&self, receiver: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         let value = unwrap(receiver);
-        let Some(list) = (value.kind == "arrayLiteral").then(|| child(value, "elementList")).flatten() else {
+        let Some(list) = (value.kind == "arrayLiteral").then(|| value.child("elementList")).flatten() else {
             return false;
         };
         list.children
             .iter()
-            .filter(|element| element.kind == "arrayElement" && child(element, "'...'").is_none())
-            .filter_map(|element| child(element, EXPRESSION))
+            .filter(|element| element.kind == "arrayElement" && element.child("'...'").is_none())
+            .filter_map(|element| element.child(EXPRESSION))
             .any(|element| {
                 matches!(unwrap(element).kind.as_str(), "objectLiteral" | "anonymousFunction")
                     || self.type_text(element, ancestors).is_some_and(|ty| self.any_member_is_no_string(&ty))

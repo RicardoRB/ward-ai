@@ -1,6 +1,5 @@
 //! The Javadoc of a package: the file `package-info.java` and the comment it holds.
 use crate::domain::checks::javadoc::comment_tags::is_javadoc;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -16,7 +15,7 @@ pub fn missing_javadoc_package() -> FindBoxed {
         if !(unit.path() == FILE || unit.path().ends_with(&format!("/{FILE}"))) {
             return Vec::new();
         }
-        let Some(declaration) = kid(root, "packageDeclaration") else { return Vec::new() };
+        let Some(declaration) = root.child("packageDeclaration") else { return Vec::new() };
         let before = root.children.iter().take_while(|c| !std::ptr::eq(*c, declaration)).last();
         if before.is_some_and(is_javadoc) { Vec::new() } else { vec![Hit::at(declaration.span)] }
     })

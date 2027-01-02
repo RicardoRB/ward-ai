@@ -1,7 +1,7 @@
 //! What ties a `ThreadLocal` field to its object, so that no static field could be declared in its
 //! place: a type variable of the class in its type, or a first value that reads the object.
 use crate::domain::checks::bindings::{Binding, resolve};
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, name};
+use crate::domain::checks::jnodes::{holder_modifiers, kids, name};
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::style_nodes::TYPE_KINDS;
 use crate::domain::checks::finder_checks::{all_descendants, descendants};
@@ -89,12 +89,12 @@ fn sets_from_object<'a>(field: &Visit<'a>, at: &Visit<'a>, call: &'a SyntaxNode)
 
 /// Whether the written type uses a type variable of an enclosing class.
 fn names_type_variable(visit: &Visit<'_>) -> bool {
-    let Some(ty) = kid(visit.node, "typeType") else { return false };
+    let Some(ty) = visit.node.child("typeType") else { return false };
     let variables: Vec<String> = visit
         .ancestors
         .iter()
         .filter(|a| TYPE_KINDS.contains(&a.kind.as_str()))
-        .filter_map(|a| kid(a, "typeParameters"))
+        .filter_map(|a| a.child("typeParameters"))
         .flat_map(|list| kids(list, "typeParameter"))
         .map(name)
         .collect();
@@ -106,9 +106,9 @@ fn names_type_variable(visit: &Visit<'_>) -> bool {
 fn first_values<'a>(visit: &Visit<'a>) -> Vec<Visit<'a>> {
     let Some(holder) = holder(visit) else { return Vec::new() };
     let mut values = Vec::new();
-    let declarators = kid(visit.node, "variableDeclarators").into_iter().flat_map(|list| kids(list, "variableDeclarator"));
+    let declarators = visit.node.child("variableDeclarators").into_iter().flat_map(|list| kids(list, "variableDeclarator"));
     for declarator in declarators {
-        let Some(value) = kid(declarator, "variableInitializer").and_then(|v| kid(v, "expression")) else { continue };
+        let Some(value) = declarator.child("variableInitializer").and_then(|v| v.child("expression")) else { continue };
         let mut ancestors = visit.ancestors.clone();
         ancestors.push(visit.node);
         values.push(Visit { node: value, ancestors });
@@ -126,8 +126,8 @@ fn holder<'a>(visit: &Visit<'a>) -> Option<Holder<'a>> {
 }
 
 fn builds_the_object(member: &SyntaxNode) -> bool {
-    let constructor = kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some());
-    let block = kid(member, "block").is_some() && kid(member, "'static'").is_none();
+    let constructor = member.child("memberDeclaration").is_some_and(|m| m.child("constructorDeclaration").is_some());
+    let block = member.child("block").is_some() && member.child("'static'").is_none();
     constructor || block
 }
 
@@ -214,8 +214,8 @@ fn is_instance_field(holder: &Holder<'_>, at: &Visit<'_>, field: &str) -> bool {
 }
 
 fn declares_field(member: &SyntaxNode, field: &str) -> bool {
-    kid(member, "memberDeclaration")
-        .and_then(|m| kid(m, "fieldDeclaration"))
+    member.child("memberDeclaration")
+        .and_then(|m| m.child("fieldDeclaration"))
         .into_iter()
         .flat_map(|declaration| descendants(declaration, "variableDeclaratorId"))
         .any(|id| name(id) == field)
@@ -225,7 +225,7 @@ fn declares_field(member: &SyntaxNode, field: &str) -> bool {
 fn is_constructor_parameter(at: &Visit<'_>, parameter: &str) -> bool {
     at.ancestors.iter().rev().find_map(|a| match a.kind.as_str() {
         "lambdaExpression" | "methodDeclaration" | "constructorDeclaration" => {
-            let parameters = kid(a, "formalParameters").or_else(|| kid(a, "lambdaParameters"))?;
+            let parameters = a.child("formalParameters").or_else(|| a.child("lambdaParameters"))?;
             let declares = all_descendants(parameters).into_iter().any(|n| n.kind == "identifier" && text(n) == parameter);
             declares.then(|| a.kind == "constructorDeclaration")
         }
@@ -251,7 +251,7 @@ fn calls_instance_method(holder: &Holder<'_>, call: &Visit<'_>) -> bool {
 
 /// Whether the member declares the method, and if so whether it is static.
 fn declares_method(member: &SyntaxNode, method: &str) -> Option<bool> {
-    let declared = kid(member, "memberDeclaration")?.children.first()?;
-    let plain = kid(declared, "methodDeclaration").unwrap_or(declared);
+    let declared = member.child("memberDeclaration")?.children.first()?;
+    let plain = declared.child("methodDeclaration").unwrap_or(declared);
     (plain.kind == "methodDeclaration" && name(plain) == method).then(|| holder_modifiers(member).iter().any(|m| m == "static"))
 }

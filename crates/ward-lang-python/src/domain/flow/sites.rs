@@ -10,7 +10,7 @@ use super::literals::is_constant;
 use super::fcalls::{FCall, calls as fstring_calls};
 use super::imports::Aliases;
 use super::query::{operands_of, query_part};
-use super::tokens::{join, joined_text};
+use super::tokens::joined_text;
 use super::validated::{SharedValidated, comparison, fixed_lookup, literal_choice, ternary};
 use regex::Regex;
 use std::cell::RefCell;
@@ -285,13 +285,9 @@ impl Sites {
 
     fn read(&self, chain: &Chain) -> FlowSite {
         FlowSite {
-            kind: FlowSiteKind::MemberRead,
-            name: chain.name.clone().into(),
             qualifier: chain.qualifier.clone().into(),
             receiver_type: self.validated.receiver_of(&chain.qualifier).map(Into::into),
-            annotations: Default::default(),
-            arguments: Default::default(),
-            span: chain.span(),
+            ..FlowSite::new(FlowSiteKind::MemberRead, chain.name.clone(), chain.span())
         }
     }
 
@@ -382,13 +378,8 @@ fn encoded_field_receiver(call: &FCall, characters: &[char], token: &Span) -> Op
 
 fn encoded(receiver: Span) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Validated,
-        name: "encoded-receiver".into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: vec![receiver].into(),
-        span: receiver,
+        ..FlowSite::new(FlowSiteKind::Validated, "encoded-receiver", receiver)
     }
 }
 
@@ -438,6 +429,6 @@ impl Chain {
     }
 
     fn span(&self) -> Span {
-        join(self.start, self.end)
+        self.start.through(self.end)
     }
 }

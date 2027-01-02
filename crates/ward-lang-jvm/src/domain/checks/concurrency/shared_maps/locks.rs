@@ -1,6 +1,6 @@
 //! Whether the uses of a map hold one lock that is one object for every thread that reaches the map.
 use crate::domain::checks::bindings::{Binding, plain_name, resolve};
-use crate::domain::checks::jnodes::{holder_modifiers, kid, name};
+use crate::domain::checks::jnodes::{holder_modifiers, name};
 use crate::domain::checks::style_nodes::TYPE_KINDS;
 use super::held;
 use super::names::{BODIES, MEMBER, body_of, declared_field, declaring_body, type_named};
@@ -30,9 +30,9 @@ fn locks(access: &Access<'_>, subject: &Subject<'_>) -> BTreeSet<String> {
             held.extend(held::in_block(access, at, subject));
         }
         if node.kind == "statement" && node.children.first().is_some_and(|c| c.kind == "'synchronized'") {
-            let lock = kid(node, "expression").map(|lock| Visit { node: lock, ancestors: visit.ancestors[..=at].to_vec() });
+            let lock = node.child("expression").map(|lock| Visit { node: lock, ancestors: visit.ancestors[..=at].to_vec() });
             held.extend(lock.and_then(|lock| lock_of(&lock, subject)));
-        } else if node.kind == MEMBER && kid(node, "memberDeclaration").is_some() {
+        } else if node.kind == MEMBER && node.child("memberDeclaration").is_some() {
             if holder_modifiers(node).iter().any(|m| m == "synchronized") {
                 held.extend(method_lock(node, &visit.ancestors[..at], subject));
             }

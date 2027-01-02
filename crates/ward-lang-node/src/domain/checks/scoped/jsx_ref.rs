@@ -1,6 +1,6 @@
 //! The names that a `ref={name}` attribute hands an element to, in JSX that creates DOM elements.
 
-use super::support::{child, code, text};
+use super::support::{code, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -24,9 +24,9 @@ fn collect(node: &SyntaxNode, found: &mut BTreeSet<usize>) {
 
 /// The start of the name in `ref={name}`, also written `name!`, `name as T` or `(name)`.
 fn ref_name(attribute: &SyntaxNode) -> Option<usize> {
-    child(attribute, "JsxIdentifier").filter(|name| text(name) == "ref")?;
-    let value = child(attribute, "jsxAttributeValue")?;
-    let mut expression = child(child(value, "jsxExpressionContainer")?, EXPRESSION)?;
+    attribute.child("JsxIdentifier").filter(|name| text(name) == "ref")?;
+    let value = attribute.child("jsxAttributeValue")?;
+    let mut expression = value.child("jsxExpressionContainer")?.child(EXPRESSION)?;
     loop {
         match code(expression).as_slice() {
             // TypeScript names it `identifierName`, JavaScript `identifier`.

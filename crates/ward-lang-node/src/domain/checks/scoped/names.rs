@@ -4,12 +4,11 @@
 use super::assigned::Assigned;
 use super::jsx_ref::ref_names;
 use super::super::union_types::union_members;
-use super::support::{ViewedCheck, child, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
+use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, nodes_of, sort_by_start, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes, NameReference,
-};
+    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes, NameReference};
 use ward_analysis_engine::domain::check::{ScopeView, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -33,7 +32,7 @@ fn innermost<'s>(scopes: &'s UnitScopes, span: &Span) -> Option<&'s Scope> {
     scopes
         .scopes()
         .iter()
-        .filter(|scope| super::support::covers(&scope.span, span))
+        .filter(|scope| scope.span.covers(*span))
         .max_by_key(|scope| scope.id)
 }
 
@@ -357,7 +356,7 @@ impl<'t> Aliases<'t> {
     fn read(root: &'t SyntaxNode, scopes: &UnitScopes) -> Self {
         let declared = nodes_of(root, "typeAliasDeclaration")
             .into_iter()
-            .filter_map(|alias| Some((first_identifier_leaf(alias)?.span.start_offset(), child(alias, "type_")?)))
+            .filter_map(|alias| Some((first_identifier_leaf(alias)?.span.start_offset(), alias.child("type_")?)))
             .collect();
         let read = scopes
             .references()
@@ -407,8 +406,8 @@ impl AssertedNullishCheck {
     fn unreadable(node: &SyntaxNode, aliases: &Aliases, found: &mut BTreeSet<usize>) {
         if node.kind == DECLARATION
             && !node.children.iter().any(|child| text(child) == "!")
-            && child(node, "typeAnnotation")
-                .and_then(|annotation| child(annotation, "type_"))
+            && node.child("typeAnnotation")
+                .and_then(|annotation| annotation.child("type_"))
                 .is_some_and(|ty| aliases.excludes_undefined(ty, &mut BTreeSet::new()))
                 && let Some(name) = first_identifier_leaf(node)
         {

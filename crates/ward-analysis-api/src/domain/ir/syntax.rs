@@ -32,6 +32,27 @@ impl SyntaxNode {
         }
     }
 
+    /// The first direct child of `kind`.
+    #[must_use]
+    pub fn child(&self, kind: &str) -> Option<&Self> {
+        self.children.iter().find(|child| child.kind == kind)
+    }
+
+    /// The direct children of `kind`, in source order.
+    pub fn children_of<'a>(&'a self, kind: &'a str) -> impl Iterator<Item = &'a Self> {
+        self.children.iter().filter(move |child| child.kind == kind)
+    }
+
+    /// The first node of `kind` at or below this one, in source order: this node itself when it is
+    /// of `kind`.
+    #[must_use]
+    pub fn find_kind(&self, kind: &str) -> Option<&Self> {
+        if self.kind == kind {
+            return Some(self);
+        }
+        self.children.iter().find_map(|child| child.find_kind(kind))
+    }
+
     /// The number of nodes in the tree, this one included. It walks with its own stack, so a tree
     /// of any depth is counted.
     #[must_use]
@@ -604,5 +625,51 @@ mod tests {
         }
         let wide = SyntaxNode { children: vec![SyntaxNode::leaf("c", span), deep].into(), ..SyntaxNode::leaf("d", span) };
         assert_eq!(wide.node_count(), 5_003);
+    }
+}
+
+#[cfg(test)]
+mod lookup_tests {
+    use super::*;
+
+    fn tree(kind: &'static str, at: usize, children: Vec<SyntaxNode>) -> SyntaxNode {
+        let span = Span::new(1, at + 1, 1, at + 1, at, at).expect("a valid span");
+        let mut node = SyntaxNode::leaf(kind, span);
+        node.children = children.into();
+        node
+    }
+
+    /// `block(statement@1(name@2), name@3, name@4)`
+    fn block() -> SyntaxNode {
+        let statement = tree("statement", 1, vec![tree("name", 2, Vec::new())]);
+        tree("block", 0, vec![statement, tree("name", 3, Vec::new()), tree("name", 4, Vec::new())])
+    }
+
+    fn at(node: Option<&SyntaxNode>) -> Option<usize> {
+        node.map(|node| node.span.start_offset())
+    }
+
+    #[test]
+    fn the_child_of_a_kind_is_the_first_direct_one() {
+        let block = block();
+        assert_eq!(at(block.child("name")), Some(3));
+        assert_eq!(at(block.child("block")), None);
+        assert_eq!(at(block.child("missing")), None);
+    }
+
+    #[test]
+    fn the_children_of_a_kind_are_the_direct_ones_in_source_order() {
+        let block = block();
+        let found: Vec<usize> = block.children_of("name").map(|node| node.span.start_offset()).collect();
+        assert_eq!(found, [3, 4]);
+        assert_eq!(block.children_of("block").count(), 0);
+    }
+
+    #[test]
+    fn the_first_node_of_a_kind_is_sought_in_source_order_from_the_node_itself_down() {
+        let block = block();
+        assert_eq!(at(block.find_kind("name")), Some(2));
+        assert_eq!(at(block.find_kind("block")), Some(0));
+        assert_eq!(at(block.find_kind("missing")), None);
     }
 }

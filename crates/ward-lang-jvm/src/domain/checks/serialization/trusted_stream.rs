@@ -3,7 +3,7 @@
 use crate::domain::checks::bindings::{plain_name, reassigned, unwrapped, value_of};
 use crate::domain::checks::collections::buffer_bounds::TYPE_DECLARATIONS;
 use crate::domain::checks::call_readers::arguments_of;
-use crate::domain::checks::jnodes::{holder_modifiers, kid, name};
+use crate::domain::checks::jnodes::{holder_modifiers, name};
 use crate::domain::checks::serialization::serialized_bytes::serialized_here;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -40,7 +40,7 @@ fn is_hook_parameter(visit: &Visit, receiver: &SyntaxNode, types: &UnitTypeFacts
         "readExternal" if is_instance(&up[..at], "public") && in_externalizable(&up[..at], types) => EXTERNAL_INPUT,
         _ => return false,
     };
-    kid(method, "typeTypeOrVoid").is_some_and(|ty| text(ty) == "void")
+    method.child("typeTypeOrVoid").is_some_and(|ty| text(ty) == "void")
         && plain_name(receiver).as_deref() == Some(parameter.as_str())
         && !reassigned(method, &parameter)
         && types
@@ -49,7 +49,7 @@ fn is_hook_parameter(visit: &Visit, receiver: &SyntaxNode, types: &UnitTypeFacts
 }
 
 fn sole_parameter(method: &SyntaxNode) -> Option<String> {
-    let list = kid(method, "formalParameters")?;
+    let list = method.child("formalParameters")?;
     let parameters: Vec<&SyntaxNode> = all_descendants(list)
         .into_iter()
         .filter(|n| n.kind == "formalParameter")
@@ -57,7 +57,7 @@ fn sole_parameter(method: &SyntaxNode) -> Option<String> {
     let [only] = parameters.as_slice() else {
         return None;
     };
-    Some(text(kid(only, "variableDeclaratorId")?))
+    Some(text(only.child("variableDeclaratorId")?))
 }
 
 /// Whether the innermost type around the method implements `Externalizable`.
@@ -100,7 +100,7 @@ fn reads_own_bytes<'a>(visit: &Visit<'a>, receiver: &'a SyntaxNode, types: &Unit
 }
 
 fn is_object_input(creation: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    kid(creation, "creator").is_some()
+    creation.child("creator").is_some()
         && (types
             .type_of(&creation.span)
             .is_some_and(|ty| ty.name == OBJECT_INPUT)

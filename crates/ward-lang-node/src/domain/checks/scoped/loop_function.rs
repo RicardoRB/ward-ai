@@ -1,6 +1,6 @@
 //! The check of a function written inside a loop that reads a variable the loop changes.
 
-use super::support::{ViewedCheck, covers, fill, sort_by_start};
+use super::support::{ViewedCheck, fill, sort_by_start};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingFlag, BindingKind, ReferenceAccess};
@@ -66,9 +66,9 @@ impl ViewedCheck for LoopFunctionCheck {
                 let names: BTreeSet<&str> = scopes
                     .references()
                     .iter()
-                    .filter(|reference| covers(&visit.node.span, &reference.span))
+                    .filter(|reference| visit.node.span.covers(reference.span))
                     .filter_map(|reference| reference.resolved.as_ref())
-                    .filter(|binding| !covers(&visit.node.span, &binding.declaration))
+                    .filter(|binding| !visit.node.span.covers(binding.declaration))
                     .filter(|binding| is_unsafe(binding, &loops, scopes.uses_of(binding)))
                     .map(|binding| binding.name.as_str())
                     .collect();
@@ -92,11 +92,11 @@ fn is_unsafe(binding: &Binding, loops: &[&SyntaxNode], uses: Vec<&ward_analysis_
     let lexical = binding.has(BindingFlag::Lexical);
     let border = loops
         .iter()
-        .filter(|node| !(lexical && covers(&node.span, &binding.declaration)))
+        .filter(|node| !(lexical && node.span.covers(binding.declaration)))
         .map(|node| node.span.start_offset())
         .min();
     border.is_some_and(|border| {
         uses.iter().any(|used| used.access != ReferenceAccess::Read && used.span.start_offset() >= border)
-            || (!lexical && loops.iter().any(|node| covers(&node.span, &binding.declaration)))
+            || (!lexical && loops.iter().any(|node| node.span.covers(binding.declaration)))
     })
 }

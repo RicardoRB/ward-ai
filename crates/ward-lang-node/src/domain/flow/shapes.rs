@@ -22,13 +22,9 @@ pub(super) fn plain_site(
     span: Span,
 ) -> FlowSite {
     FlowSite {
-        kind,
-        name: name.into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: arguments.into(),
-        span,
+        ..FlowSite::new(kind, name, span)
     }
 }
 
@@ -170,7 +166,5 @@ pub(super) fn template_text(template: &SyntaxNode) -> String {
 }
 
 fn substitution_of(atom: &SyntaxNode) -> Option<&SyntaxNode> {
-    atom.children
-        .iter()
-        .find(|child| child.kind == "singleExpression")
+    atom.child("singleExpression")
 }

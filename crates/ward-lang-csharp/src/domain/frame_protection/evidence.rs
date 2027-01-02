@@ -9,7 +9,7 @@ use super::summary::{Serving, Summary};
 use super::tables::{OF_VIEWS, PAGE_BASES, PAGE_CALLS, PAGE_TYPES, STATIC_CALLS, VIEW_HELPERS};
 use super::values::Values;
 use super::{development, pipeline, response};
-use crate::domain::syntax::{child, children, has_token, is_assignment};
+use crate::domain::syntax::{has_token, is_assignment};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Whether the code a node is in writes a response body and whether it sets the content type.
@@ -63,7 +63,7 @@ impl Reader<'_> {
 
     /// Reads an `if`, without the branch that only runs in development.
     fn branches(&mut self, node: &SyntaxNode, compared: bool) {
-        let development = child(node, "boolean_expression").and_then(development::branch);
+        let development = node.child("boolean_expression").and_then(development::branch);
         let mut branch = 0;
         for part in &node.children {
             if part.kind == "embedded_statement" {
@@ -141,7 +141,7 @@ fn names_html(chain: &Chain, compared: bool) -> bool {
 }
 
 fn names_page_base(node: &SyntaxNode) -> bool {
-    children(node, "base_type").filter_map(type_name).any(|name| PAGE_BASES.contains(&name.as_str()))
+    node.children_of("base_type").filter_map(type_name).any(|name| PAGE_BASES.contains(&name.as_str()))
 }
 
 fn identifier(node: &SyntaxNode, found: &mut Summary) {

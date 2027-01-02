@@ -2,14 +2,14 @@
 //! receiver type the source states, for the taint analysis. A macro is a call named with its `!`
 //! (`warn!` in `log::warn!`), whose arguments are its parsed expressions (the macros of std) or the
 //! groups of tokens between its top-level commas.
-use super::accesses::{Lowered, contains};
+use super::accesses::Lowered;
 use super::body::offsets;
 use super::build_scripts::reads_cargo_variable;
 use super::escaped::Marks;
 use super::outcomes;
 use super::paths::Scope;
 use super::results::Variables;
-use crate::domain::trees::{child, children, find, is_token, name, text};
+use crate::domain::trees::{is_token, name, text};
 use std::collections::HashMap;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode, DECLARED_IN, DECLARED_IN_SELF, ON_VALUE};
@@ -65,7 +65,7 @@ impl RustFlowSites {
 
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
         if OTHER_BODIES.contains(&node.kind.as_str())
-            || self.lowered.borrow().iter().any(|s| contains(*s, node.span))
+            || self.lowered.borrow().iter().any(|s| s.covers(node.span))
         {
             return;
         }
@@ -152,7 +152,7 @@ impl RustFlowSites {
 
     fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {
         let receiver = text(&parts[0]);
-        let method = find(&parts[2], "identifier").map(name).unwrap_or_default();
+        let method = parts[2].find_kind("identifier").map(name).unwrap_or_default();
         let qualifier = if receiver == "self" { "this".to_owned() } else { receiver };
         let receiver_type = receiver_type(&parts[0], &self.types);
         let site = |kind, arguments| FlowSite {
@@ -177,48 +177,32 @@ impl RustFlowSites {
 }
 
 fn macro_call(node: &SyntaxNode) -> Option<FlowSite> {
-    let path = text(child(node, "simplePath")?);
+    let path = text(node.child("simplePath")?);
     let (qualifier, called) = path.rsplit_once("::").unwrap_or(("", &path));
     Some(FlowSite {
-        kind: FlowSiteKind::Call,
-        name: format!("{called}!").into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
-        arguments: macro_arguments(child(node, "delimTokenTree").unwrap_or(node)).into(),
-        span: node.span,
+        arguments: macro_arguments(node.child("delimTokenTree").unwrap_or(node)).into(),
+        ..FlowSite::new(FlowSiteKind::Call, format!("{called}!"), node.span)
     })
 }
 
 /// The expressions of a macro that Ward parses, else the tokens between its top-level commas.
 fn macro_arguments(inside: &SyntaxNode) -> Vec<Span> {
-    let parsed: Vec<Span> = children(inside, "expression").map(|e| e.span).collect();
+    let parsed: Vec<Span> = inside.children_of("expression").map(|e| e.span).collect();
     if !parsed.is_empty() {
         return parsed;
     }
     let mut groups: Vec<Span> = Vec::new();
     let mut group: Option<Span> = None;
-    for unit in children(inside, "tokenTree").flat_map(|tree| tree.children.iter()) {
+    for unit in inside.children_of("tokenTree").flat_map(|tree| tree.children.iter()) {
         if text(unit) == "," {
             groups.extend(group.take());
         } else {
-            group = Some(group.map_or(unit.span, |open| joined(open, unit.span)));
+            group = Some(group.map_or(unit.span, |open| open.through(unit.span)));
         }
     }
     groups.extend(group);
     groups
-}
-
-pub(super) fn joined(from: Span, to: Span) -> Span {
-    Span::new(
-        from.start_line(),
-        from.start_column(),
-        to.end_line(),
-        to.end_column(),
-        from.start_offset(),
-        to.end_offset(),
-    )
-    .unwrap_or(from)
 }
 
 fn function_call(node: &SyntaxNode, parts: &[SyntaxNode]) -> FlowSite {
@@ -236,8 +220,8 @@ fn function_call(node: &SyntaxNode, parts: &[SyntaxNode]) -> FlowSite {
 }
 
 fn arguments(node: &SyntaxNode) -> Vec<Span> {
-    child(node, "callParams").map_or_else(Vec::new, |params| {
-        children(params, "expression").map(|e| e.span).collect()
+    node.child("callParams").map_or_else(Vec::new, |params| {
+        params.children_of("expression").map(|e| e.span).collect()
     })
 }
 
@@ -250,7 +234,7 @@ pub(super) fn field_types(tree: &SyntaxNode) -> HashMap<String, Vec<String>> {
 
 fn collect_fields(node: &SyntaxNode, types: &mut HashMap<String, Vec<String>>) {
     if matches!(node.kind.as_str(), "structField" | "staticItem" | "constantItem")
-        && let (Some(identifier), Some(found)) = (child(node, "identifier"), declared(node))
+        && let (Some(identifier), Some(found)) = (node.child("identifier"), declared(node))
     {
         types.entry(name(identifier)).or_default().push(found);
     }
@@ -270,15 +254,15 @@ pub(super) fn locals(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> Hash
 
 fn collect(node: &SyntaxNode, types: &mut HashMap<String, String>) {
     match node.kind.as_str() {
-        "letStatement" => bind(node, types, child(node, "patternNoTopAlt")),
-        "functionParamPattern" => bind(node, types, child(node, "pattern")),
+        "letStatement" => bind(node, types, node.child("patternNoTopAlt")),
+        "functionParamPattern" => bind(node, types, node.child("pattern")),
         _ => {}
     }
     node.children.iter().for_each(|c| collect(c, types));
 }
 
 fn bind(node: &SyntaxNode, types: &mut HashMap<String, String>, pattern: Option<&SyntaxNode>) {
-    let Some(identifier) = pattern.and_then(|p| find(p, "identifier")) else {
+    let Some(identifier) = pattern.and_then(|p| p.find_kind("identifier")) else {
         return;
     };
     if let Some(found) = declared(node).or_else(|| created(node, types)) {
@@ -287,8 +271,8 @@ fn bind(node: &SyntaxNode, types: &mut HashMap<String, String>, pattern: Option<
 }
 
 fn declared(node: &SyntaxNode) -> Option<String> {
-    let segment = find(child(node, "type_")?, "typePathSegment")?;
-    find(segment, "identifier").map(name)
+    let segment = node.child("type_")?.find_kind("typePathSegment")?;
+    segment.find_kind("identifier").map(name)
 }
 
 fn created(node: &SyntaxNode, types: &HashMap<String, String>) -> Option<String> {

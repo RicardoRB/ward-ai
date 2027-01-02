@@ -7,7 +7,7 @@
 
 use super::library::{core, type_of};
 use super::project::{CSHARP_12, lang_major};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -50,12 +50,12 @@ fn declarations(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>)
 /// The written type of a local or field declaration and the initializers of what it declares.
 pub(super) fn declared_initializers(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNode>)> {
     let (ty, declarator, initializer) = match node.kind.as_str() {
-        "local_variable_declaration" => (child(node, "local_variable_type").and_then(|t| child(t, "type_"))?, "local_variable_declarator", "local_variable_initializer"),
-        "field_declaration" => (child(node, "type_")?, "variable_declarator", "variable_initializer"),
+        "local_variable_declaration" => (node.child("local_variable_type").and_then(|t| t.child("type_"))?, "local_variable_declarator", "local_variable_initializer"),
+        "field_declaration" => (node.child("type_")?, "variable_declarator", "variable_initializer"),
         _ => return None,
     };
-    let holders: Vec<&SyntaxNode> = if node.kind == "field_declaration" { children(child(node, "variable_declarators")?, declarator).collect() } else { children(node, declarator).collect() };
-    Some((ty, holders.into_iter().filter_map(|d| child(d, initializer)).collect()))
+    let holders: Vec<&SyntaxNode> = if node.kind == "field_declaration" { node.child("variable_declarators")?.children_of(declarator).collect() } else { node.children_of(declarator).collect() };
+    Some((ty, holders.into_iter().filter_map(|d| d.child(initializer)).collect()))
 }
 
 /// Whether the written type is a one-dimensional array or one of the collection types.
@@ -67,7 +67,7 @@ pub(super) fn collection_type(ty: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 /// The expression of the initializer that a collection expression can replace.
 fn replaceable(initializer: &SyntaxNode) -> Option<Span> {
     let value = core(initializer.children.first()?);
-    let creates_array = value.kind == "array_creation_expression" && child(value, "array_initializer").is_some() && is_one_dimensional(value);
+    let creates_array = value.kind == "array_creation_expression" && value.child("array_initializer").is_some() && is_one_dimensional(value);
     (creates_array || is_empty_call(value)).then_some(value.span)
 }
 
@@ -80,6 +80,6 @@ fn is_empty_call(value: &SyntaxNode) -> bool {
 }
 
 pub(super) fn is_one_dimensional(creation: &SyntaxNode) -> bool {
-    let rank = child(creation, "rank_specifier").or_else(|| child(creation, "type_").and_then(|t| child(t, "rank_specifier")));
-    rank.is_some_and(|r| !text(r).contains(',')) && child(creation, "type_").is_none_or(|t| text(t).matches('[').count() == 1)
+    let rank = creation.child("rank_specifier").or_else(|| creation.child("type_").and_then(|t| t.child("rank_specifier")));
+    rank.is_some_and(|r| !text(r).contains(',')) && creation.child("type_").is_none_or(|t| text(t).matches('[').count() == 1)
 }

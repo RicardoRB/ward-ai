@@ -191,10 +191,6 @@ fn plain_functions(root: &SyntaxNode) -> BTreeMap<String, PlainFunction> {
     found
 }
 
-fn covers(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 impl SerializableScopeCheck {
     fn closures(root: &SyntaxNode, imports: &BTreeMap<String, String>) -> Vec<Span> {
         calls(root)
@@ -236,8 +232,8 @@ impl RuleCheck for SerializableScopeCheck {
         let mut found: Vec<RuleMatch> = seen
             .iter()
             .filter(|o| o.role == Role::Reference && !o.after_dot && bound_once(&o.name))
-            .filter(|o| plain[&o.name].nested && !closures.iter().any(|c| covers(c, &plain[&o.name].declaration)))
-            .filter(|o| closures.iter().any(|closure| covers(closure, &o.span)))
+            .filter(|o| plain[&o.name].nested && !closures.iter().any(|c| c.covers(plain[&o.name].declaration)))
+            .filter(|o| closures.iter().any(|closure| closure.covers(o.span)))
             .map(|o| RuleMatch::at(o.span, self.captured.replace("{value}", &o.name)))
             .collect();
         found.extend(

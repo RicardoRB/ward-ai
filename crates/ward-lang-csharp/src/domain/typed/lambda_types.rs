@@ -7,7 +7,6 @@
 
 use super::collection_expression::declared_initializers;
 use super::library::{core, type_of};
-use crate::domain::syntax::{child, children};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -38,8 +37,8 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 /// Whether `lambda` is `(T a, U b) => ...` with a plain type and name for each parameter.
 fn explicitly_typed(lambda: &SyntaxNode) -> bool {
     let plain = lambda.kind == "lambda_expression" && lambda.children.iter().all(|c| matches!(c.kind.as_str(), "lambda_modifier" | "anonymous_function_signature" | "anonymous_function_body") || c.children.is_empty());
-    let Some(signature) = child(lambda, "anonymous_function_signature").and_then(|s| child(s, "explicit_anonymous_function_signature")) else { return false };
-    let Some(list) = child(signature, "explicit_anonymous_function_parameter_list") else { return false };
-    let parameters: Vec<&SyntaxNode> = children(list, "explicit_anonymous_function_parameter").collect();
-    plain && !parameters.is_empty() && parameters.iter().all(|p| p.children.len() == 2 && child(p, "type_").is_some() && child(p, "identifier").is_some())
+    let Some(signature) = lambda.child("anonymous_function_signature").and_then(|s| s.child("explicit_anonymous_function_signature")) else { return false };
+    let Some(list) = signature.child("explicit_anonymous_function_parameter_list") else { return false };
+    let parameters: Vec<&SyntaxNode> = list.children_of("explicit_anonymous_function_parameter").collect();
+    plain && !parameters.is_empty() && parameters.iter().all(|p| p.children.len() == 2 && p.child("type_").is_some() && p.child("identifier").is_some())
 }

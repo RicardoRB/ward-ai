@@ -1,7 +1,7 @@
 //! The type the file writes for an expression.
 
 use super::Written;
-use super::syntax::{child, joined, unwrap};
+use super::syntax::{joined, unwrap};
 use super::types::{array_of, argument_of, members, set_element_of, union, widened, without_nullish};
 use crate::domain::checks::type_text::written_text;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -136,15 +136,15 @@ impl Written<'_> {
 
     /// An array of the types of all its elements, when each is known.
     fn array_type(&self, literal: &SyntaxNode, ancestors: &[&SyntaxNode], trail: &mut Trail) -> Option<String> {
-        let elements: Vec<&SyntaxNode> = child(literal, "elementList")?
+        let elements: Vec<&SyntaxNode> = literal.child("elementList")?
             .children
             .iter()
             .filter(|part| part.kind == "arrayElement")
             .collect();
         let mut types = Vec::new();
         for element in &elements {
-            let value = child(element, "singleExpression")?;
-            if child(element, "'...'").is_some() {
+            let value = element.child("singleExpression")?;
+            if element.child("'...'").is_some() {
                 types.push(self.spread_element(value, ancestors, trail)?);
             } else {
                 let ty = self.value_type(value, ancestors, trail)?;

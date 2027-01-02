@@ -4,7 +4,7 @@
 
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use crate::domain::syntax::{child, has_token};
+use crate::domain::syntax::has_token;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
 
 /// The node kinds that only wrap the expression they hold.
@@ -172,8 +172,8 @@ pub(super) fn plain_if(node: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> 
     if node.kind != "if_statement" || has_token(node, "else") {
         return None;
     }
-    let condition = child(node, "boolean_expression")?.children.first()?;
-    Some((core(condition), child(node, "embedded_statement")?))
+    let condition = node.child("boolean_expression")?.children.first()?;
+    Some((core(condition), node.child("embedded_statement")?))
 }
 
 /// The operand of `!operand`.

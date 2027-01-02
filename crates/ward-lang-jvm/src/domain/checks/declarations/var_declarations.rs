@@ -1,6 +1,5 @@
 //! Java checks on local variables declared with `var`.
 use crate::domain::tree_shapes::CAST_PARTS;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
@@ -15,10 +14,10 @@ fn is_primitive_value(expression: &SyntaxNode) -> bool {
         return is_primitive_value(&parts[1]);
     }
     if parts.len() == CAST_PARTS && parts[0].kind == "'('" {
-        return parts[1].children.len() == 1 && kid(&parts[1], "primitiveType").is_some();
+        return parts[1].children.len() == 1 && parts[1].child("primitiveType").is_some();
     }
-    kid(expression, "primary")
-        .and_then(|primary| kid(primary, "literal"))
+    expression.child("primary")
+        .and_then(|primary| primary.child("literal"))
         .is_some_and(|literal| literal.children.iter().any(|c| PRIMITIVE_LITERALS.contains(&c.kind.as_str())))
 }
 
@@ -28,9 +27,9 @@ pub fn var_with_primitive() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == "localVariableDeclaration")
             .into_iter()
-            .filter(|v| kid(v.node, "'var'").is_some())
-            .filter(|v| kid(v.node, "expression").is_some_and(is_primitive_value))
-            .filter_map(|v| kid(v.node, "'var'").map(|keyword| Hit::at(keyword.span)))
+            .filter(|v| v.node.child("'var'").is_some())
+            .filter(|v| v.node.child("expression").is_some_and(is_primitive_value))
+            .filter_map(|v| v.node.child("'var'").map(|keyword| Hit::at(keyword.span)))
             .collect()
     })
 }

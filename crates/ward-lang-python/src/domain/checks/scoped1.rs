@@ -406,10 +406,6 @@ pub fn redefined_outer_name(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
 
 // ---- outside-scope ----
 
-fn contains(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// Nodes of `kinds` that no scope of a kind in `within` encloses.
 pub fn outside_scope(
     root: &SyntaxNode,
@@ -427,7 +423,7 @@ pub fn outside_scope(
     visits(root, &|kind| kinds.contains(kind))
         .into_iter()
         .map(|visit| visit.node.span)
-        .filter(|span| enclosing.iter().all(|outer| !contains(outer, span)))
+        .filter(|span| enclosing.iter().all(|outer| !outer.covers(*span)))
         .map(Hit::at)
         .collect()
 }

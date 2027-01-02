@@ -3,7 +3,7 @@
 //! silent where `x` may be a double optional or nothing shows what it is.
 use super::nil_collections::Member;
 use super::nil_declarations::{Declarations, Optionality, Read};
-use super::trees::{child, compact, leaves, token};
+use super::trees::{compact, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -19,7 +19,7 @@ impl RuleCheck for RedundantNilCoalescing {
         let declarations = Declarations::of(root);
         let mut found = Vec::new();
         for &(expression, scope) in declarations.expressions() {
-            let Some(operations) = child(expression, "binary_expressions") else { continue };
+            let Some(operations) = expression.child("binary_expressions") else { continue };
             for (index, operation) in operations.children.iter().enumerate() {
                 if operation.kind != "binary_expression" || !coalesces_with_nil(operation) {
                     continue;
@@ -36,12 +36,12 @@ impl RuleCheck for RedundantNilCoalescing {
 
 /// `?? nil`: the operator is `??` and the right operand is the literal `nil`.
 fn coalesces_with_nil(operation: &SyntaxNode) -> bool {
-    let operand = child(operation, "prefix_expression").map(texts).unwrap_or_default();
+    let operand = operation.child("prefix_expression").map(texts).unwrap_or_default();
     operator(operation) == ["?", "?"] && operand == ["nil"]
 }
 
 fn operator(operation: &SyntaxNode) -> Vec<&str> {
-    child(operation, "binary_operator").map(texts).unwrap_or_default()
+    operation.child("binary_operator").map(texts).unwrap_or_default()
 }
 
 fn texts(node: &SyntaxNode) -> Vec<&str> {
@@ -52,9 +52,9 @@ fn texts(node: &SyntaxNode) -> Vec<&str> {
 /// the conditional operator bind more loosely, so after any of the three the operand before is the
 /// whole left side; after another operator it is part of a larger expression.
 pub(super) fn left_operand<'a>(expression: &'a SyntaxNode, operations: &'a [SyntaxNode], index: usize) -> Option<&'a SyntaxNode> {
-    let Some(previous) = index.checked_sub(1).map(|i| &operations[i]) else { return child(expression, "prefix_expression") };
-    let looser = child(previous, "conditional_operator").is_some() || matches!(operator(previous).as_slice(), ["?", "?"] | ["="]);
-    looser.then(|| child(previous, "prefix_expression")).flatten()
+    let Some(previous) = index.checked_sub(1).map(|i| &operations[i]) else { return expression.child("prefix_expression") };
+    let looser = previous.child("conditional_operator").is_some() || matches!(operator(previous).as_slice(), ["?", "?"] | ["="]);
+    looser.then(|| previous.child("prefix_expression")).flatten()
 }
 
 /// What `lhs` is when it is a declared name or `self.name`, a subscript or an optional member of
@@ -102,7 +102,7 @@ fn call(declarations: &Declarations<'_>, read: Read, callee: &SyntaxNode, argume
         return declarations.result(name, read);
     }
     let Some((receiver, name)) = member(callee) else { return Optionality::Unknown };
-    let labels = child(arguments, "function_call_argument_list").map(|list| (list.children.len(), compact(list)));
+    let labels = arguments.child("function_call_argument_list").map(|list| (list.children.len(), compact(list)));
     let picked = match (name, labels) {
         ("min", None) => Member::Min,
         ("max", None) => Member::Max,
@@ -128,8 +128,8 @@ pub(super) fn member(postfix: &SyntaxNode) -> Option<(Name<'_>, &str)> {
 
 /// The operand inside `(…)`, when the parentheses hold one plain operand.
 fn parenthesized(primary: &SyntaxNode) -> Option<&SyntaxNode> {
-    let inner = child(primary, "parenthesized_expression")?;
-    let expression = child(inner, "expression")?;
+    let inner = primary.child("parenthesized_expression")?;
+    let expression = inner.child("expression")?;
     match expression.children.as_slice() {
         [operand] if operand.kind == "prefix_expression" => Some(operand),
         _ => None,

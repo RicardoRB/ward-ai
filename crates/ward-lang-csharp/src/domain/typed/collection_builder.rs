@@ -12,7 +12,7 @@ use super::body_locals::{Owner, Role, Variable, methods, scopes_of, variables};
 use super::collection_expression::{collection_type, declared_initializers, is_one_dimensional};
 use super::library::{as_call, call_of, core, type_of};
 use super::project::{CSHARP_12, NET_8, lang_major, runtime_at_least};
-use crate::domain::syntax::{child, contains, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -56,7 +56,7 @@ fn fluent(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 fn chained(value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let Some(call) = as_call(value) else { return false };
     let source = core(call.receiver);
-    let literal = source.kind == "array_creation_expression" && child(source, "array_initializer").is_some() && is_one_dimensional(source);
+    let literal = source.kind == "array_creation_expression" && source.child("array_initializer").is_some() && is_one_dimensional(source);
     literal && call.args.is_empty() && matches!(call.name.as_str(), "ToList" | "ToArray") && call_of_or_unknown(types, value)
 }
 
@@ -104,7 +104,7 @@ fn imports_namespace(node: &SyntaxNode) -> bool {
 /// The statements after the one that declares `ident`, in the list that holds it.
 fn following_statements<'a>(root: &'a SyntaxNode, ident: &SyntaxNode) -> Option<Vec<&'a SyntaxNode>> {
     if root.kind == "statement_list" {
-        let declares = |s: &SyntaxNode| contains(&s.span, &ident.span) && s.children.first().is_some_and(|d| d.kind == "declaration_statement");
+        let declares = |s: &SyntaxNode| s.span.covers(ident.span) && s.children.first().is_some_and(|d| d.kind == "declaration_statement");
         if let Some(at) = root.children.iter().position(declares) {
             return Some(root.children[at + 1..].iter().collect());
         }
@@ -115,7 +115,7 @@ fn following_statements<'a>(root: &'a SyntaxNode, ident: &SyntaxNode) -> Option<
 /// The method the statement calls on the builder, when the statement is exactly that one call, or holds one use of the
 /// builder that is `ToImmutable`.
 fn statement_use(statement: &SyntaxNode, variable: &Variable<'_>) -> Option<&'static str> {
-    let mut inside = variable.uses.iter().filter(|u| contains(&statement.span, &u.ident.span));
+    let mut inside = variable.uses.iter().filter(|u| statement.span.covers(u.ident.span));
     let (only, rest) = (inside.next()?, inside.next());
     let method = only.member().filter(|_| rest.is_none())?;
     let call = only.call()?;

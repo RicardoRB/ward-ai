@@ -5,7 +5,7 @@
 
 use crate::domain::declared::modifiers;
 use crate::domain::modern::{mentions, pairs, single_variable, statement};
-use crate::domain::syntax::{child, children, contains, has_token, is_assignment, sole_descendant, text, tokens};
+use crate::domain::syntax::{has_token, is_assignment, sole_descendant, text, tokens};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -59,7 +59,7 @@ pub fn modifiers_out_of_order(root: &SyntaxNode) -> Vec<Span> {
             let ranks: Vec<usize> = modifiers(holder).iter().filter_map(|m| MODIFIER_ORDER.iter().position(|o| o == m)).collect();
             ranks.windows(2).any(|w| w[0] > w[1])
         })
-        .filter_map(|holder| child(holder, "modifier").map(|m| m.span))
+        .filter_map(|holder| holder.child("modifier").map(|m| m.span))
         .collect()
 }
 
@@ -70,10 +70,10 @@ fn embedded(node: &SyntaxNode) -> Option<&SyntaxNode> {
 /// Whether the body of an `if` is a single `throw` statement, with or without braces.
 fn is_single_throw(body: &SyntaxNode) -> bool {
     let toks = tokens(body);
-    let Some(block) = child(body, "block") else {
+    let Some(block) = body.child("block") else {
         return toks.first().is_some_and(|t| t == "throw") && toks.iter().filter(|t| *t == ";").count() == 1;
     };
-    child(block, "statement_list").is_some_and(|l| l.children.len() == 1)
+    block.child("statement_list").is_some_and(|l| l.children.len() == 1)
         && toks.get(1).is_some_and(|t| t == "throw")
 }
 
@@ -92,7 +92,7 @@ fn is_name(token: &str) -> bool {
 }
 
 fn assignment_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(statement, "statement_expression")
+    statement.child("statement_expression")
         .and_then(|e| sole_descendant(e, "expression"))
         .filter(|e| is_assignment(e) && text(&e.children[1]) == "=")
 }
@@ -107,7 +107,7 @@ pub fn throw_expression_preferred(root: &SyntaxNode) -> Vec<Span> {
         .filter(|(first, next)| {
             first.kind == "if_statement"
                 && !has_token(first, "else")
-                && child(first, "boolean_expression").and_then(null_checked).is_some_and(|v| {
+                && first.child("boolean_expression").and_then(null_checked).is_some_and(|v| {
                     embedded(first).is_some_and(is_single_throw)
                         && assignment_of(next).is_some_and(|a| {
                             tokens(&a.children[2]) == [v.clone()] && tokens(&a.children[0]) != [v.clone()]
@@ -145,7 +145,7 @@ fn is_swap(first: &SyntaxNode, second: &SyntaxNode, third: &SyntaxNode) -> bool 
     let Some((temporary, declarator)) = single_variable(first).filter(|_| first.kind == "declaration_statement") else {
         return false;
     };
-    let Some(initializer) = child(declarator, "local_variable_initializer") else {
+    let Some(initializer) = declarator.child("local_variable_initializer") else {
         return false;
     };
     let (Some(one), Some(two)) = (assignment_of(second), assignment_of(third)) else {
@@ -169,12 +169,12 @@ fn is_used_after(parent: &SyntaxNode, from: usize, declaration: &SyntaxNode) -> 
 }
 
 fn switch_sections(switch: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(switch, "switch_block").map(|b| children(b, "switch_section").collect()).unwrap_or_default()
+    switch.child("switch_block").map(|b| b.children_of("switch_section").collect()).unwrap_or_default()
 }
 
 /// The statements of a switch section, without the wrappers.
 fn section_statements(section: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(section, "statement_list").map(|l| l.children.iter().map(statement).collect()).unwrap_or_default()
+    section.child("statement_list").map(|l| l.children.iter().map(statement).collect()).unwrap_or_default()
 }
 
 fn is_throw(statement: &SyntaxNode) -> bool {
@@ -182,7 +182,7 @@ fn is_throw(statement: &SyntaxNode) -> bool {
 }
 
 fn is_default(section: &SyntaxNode) -> bool {
-    children(section, "switch_label").any(|l| has_token(l, "default"))
+    section.children_of("switch_label").any(|l| has_token(l, "default"))
 }
 
 /// What a section yields.
@@ -224,9 +224,9 @@ pub fn switch_expression_preferred(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn subpatterns(property_pattern: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(property_pattern, "property_subpattern")
-        .and_then(|s| child(s, "subpatterns"))
-        .map(|l| children(l, "subpattern").collect())
+    property_pattern.child("property_subpattern")
+        .and_then(|s| s.child("subpatterns"))
+        .map(|l| l.children_of("subpattern").collect())
         .unwrap_or_default()
 }
 
@@ -242,14 +242,14 @@ pub fn property_pattern_simplifiable(root: &SyntaxNode) -> Vec<Span> {
     let candidates: Vec<&SyntaxNode> = nodes(root, &["subpattern"])
         .into_iter()
         .filter(|s| {
-            child(s, "pattern")
+            s.child("pattern")
                 .and_then(bare_property_pattern)
                 .is_some_and(|inner| subpatterns(inner).len() == 1)
         })
         .collect();
     candidates
         .iter()
-        .filter(|c| !candidates.iter().any(|o| !std::ptr::eq(*o, **c) && contains(&o.span, &c.span)))
+        .filter(|c| !candidates.iter().any(|o| !std::ptr::eq(*o, **c) && o.span.covers(c.span)))
         .map(|c| c.span)
         .collect()
 }
@@ -319,21 +319,21 @@ fn indexed_key(element: &SyntaxNode) -> Option<String> {
     if element.kind == "member_initializer" {
         return member_initializer_key(element);
     }
-    let assignment = child(element, "expression").filter(|e| is_assignment(e))?;
+    let assignment = element.child("expression").filter(|e| is_assignment(e))?;
     let collection = sole_descendant(&assignment.children[0], "collection_expression")?;
-    let mut elements = children(collection, "collection_element");
+    let mut elements = collection.children_of("collection_element");
     let only = elements.next().filter(|_| elements.next().is_none())?;
-    let literal = child(only, "expression").and_then(|e| sole_descendant(e, "literal"))?;
+    let literal = only.child("expression").and_then(|e| sole_descendant(e, "literal"))?;
     Some(text(literal))
 }
 
 /// The index of `[index] = value` in an object initializer, when it is one literal.
 fn member_initializer_key(element: &SyntaxNode) -> Option<String> {
-    let list = child(child(element, "initializer_target").filter(|t| has_token(t, "["))?, "argument_list")?;
-    let mut arguments = children(list, "argument");
+    let list = element.child("initializer_target").filter(|t| has_token(t, "["))?.child("argument_list")?;
+    let mut arguments = list.children_of("argument");
     let only = arguments.next().filter(|_| arguments.next().is_none())?;
-    let literal = child(only, "argument_value")
-        .and_then(|v| child(v, "expression"))
+    let literal = only.child("argument_value")
+        .and_then(|v| v.child("expression"))
         .and_then(|e| sole_descendant(e, "literal"))?;
     Some(text(literal))
 }

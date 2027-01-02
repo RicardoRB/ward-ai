@@ -1,5 +1,5 @@
 //! Small readers of declarations and expressions that checks of several subjects share.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, field_names, imported, members_of, name};
+use crate::domain::checks::jnodes::{holder_modifiers, kids, field_names, imported, members_of, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
@@ -39,15 +39,15 @@ pub(crate) fn literal_of(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     if expression.kind != EXPRESSION || expression.children.len() != 1 {
         return None;
     }
-    kid(kid(expression, PRIMARY)?, LITERAL)
+    expression.child(PRIMARY)?.child(LITERAL)
 }
 
 pub(crate) fn declared_ids(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
     if declaration.kind == "formalParameter" {
-        return kid(declaration, VARIABLE_ID).into_iter().collect();
+        return declaration.child(VARIABLE_ID).into_iter().collect();
     }
-    kid(declaration, "variableDeclarators")
-        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| kid(d, VARIABLE_ID)).collect())
+    declaration.child("variableDeclarators")
+        .map(|list| kids(list, "variableDeclarator").into_iter().filter_map(|d| d.child(VARIABLE_ID)).collect())
         .unwrap_or_default()
 }
 
@@ -58,7 +58,7 @@ pub(crate) fn called(expression: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNod
     if dot.kind != "'.'" || call.kind != METHOD_CALL {
         return None;
     }
-    Some((receiver, call, text(kid(call, "identifier")?)))
+    Some((receiver, call, text(call.child("identifier")?)))
 }
 
 pub(crate) fn only<'a>(kind: &str, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
@@ -85,7 +85,7 @@ const TYPE_KINDS: [&str; 5] = [
 ];
 
 pub(crate) fn identifier_span(node: &SyntaxNode) -> ward_analysis_api::domain::ir::Span {
-    kid(node, "identifier").unwrap_or(node).span
+    node.child("identifier").unwrap_or(node).span
 }
 
 pub(crate) fn classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {

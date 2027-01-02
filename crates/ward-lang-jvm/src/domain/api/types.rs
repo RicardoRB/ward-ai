@@ -2,7 +2,7 @@
 
 use super::jtype::{JType, TypeParameter};
 use super::scope::TypeScope;
-use super::syntax::{child, children, has_token, name_of, text, token};
+use super::syntax::{children, has_token, name_of, text, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const TYPE_TYPE: &str = "typeType";
@@ -20,13 +20,13 @@ pub(super) fn dimensions(node: &SyntaxNode) -> usize {
 fn base(node: &SyntaxNode, scope: &TypeScope) -> Option<JType> {
     match node.kind.as_str() {
         "primitiveType" => Some(JType::Primitive(text(node))),
-        "classOrInterfaceType" => child(node, "classType").and_then(|c| class_type(c, scope)),
+        "classOrInterfaceType" => node.child("classType").and_then(|c| class_type(c, scope)),
         _ => None,
     }
 }
 
 pub(super) fn type_or_void(node: &SyntaxNode, scope: &TypeScope) -> Option<JType> {
-    child(node, TYPE_TYPE)
+    node.child(TYPE_TYPE)
         .and_then(|t| type_of(t, scope))
         .or_else(|| Some(JType::Primitive("void".to_owned())))
 }
@@ -75,7 +75,7 @@ fn type_arguments(node: &SyntaxNode, scope: &TypeScope) -> Vec<JType> {
 }
 
 fn argument_of(node: &SyntaxNode, scope: &TypeScope) -> Option<JType> {
-    let written = child(node, TYPE_TYPE);
+    let written = node.child(TYPE_TYPE);
     if !has_token(node, "?") {
         return written.and_then(|t| type_of(t, scope));
     }
@@ -100,7 +100,7 @@ pub(super) fn type_list(node: &SyntaxNode, scope: &TypeScope) -> Vec<JType> {
 
 /// The type parameters `node` declares, with their bounds.
 pub(super) fn type_parameters(node: &SyntaxNode, scope: &TypeScope) -> Vec<TypeParameter> {
-    let declared = child(node, "typeParameters")
+    let declared = node.child("typeParameters")
         .map(|found| children(found, "typeParameter"))
         .unwrap_or_default();
     let names: Vec<String> = declared.iter().map(|p| name_of(p)).collect();
@@ -109,7 +109,7 @@ pub(super) fn type_parameters(node: &SyntaxNode, scope: &TypeScope) -> Vec<TypeP
         .into_iter()
         .map(|parameter| TypeParameter {
             name: name_of(parameter),
-            bounds: child(parameter, "typeBound")
+            bounds: parameter.child("typeBound")
                 .map(|bound| type_list(bound, &inner))
                 .unwrap_or_default(),
         })

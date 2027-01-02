@@ -2,13 +2,13 @@
 use super::model::{ABSTRACT, AnnotationValues, COMPATIBLE_WITH, FINAL, NULLABLE_BOUND, PRIVATE, PROTECTED, PUBLIC, STATIC};
 use super::jtype::JType;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, find, has_token, name_of, text};
+use super::syntax::{children, has_token, name_of, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 pub(super) fn flags(modifiers: &[&SyntaxNode]) -> u16 {
     modifiers
         .iter()
-        .filter(|modifier| find(modifier, "annotation").is_none())
+        .filter(|modifier| modifier.find_kind("annotation").is_none())
         .map(|modifier| match text(modifier).as_str() {
             "public" => PUBLIC,
             "private" => PRIVATE,
@@ -22,7 +22,7 @@ pub(super) fn flags(modifiers: &[&SyntaxNode]) -> u16 {
 }
 
 pub(super) fn has(modifiers: &[&SyntaxNode], word: &str) -> bool {
-    modifiers.iter().filter(|modifier| find(modifier, "annotation").is_none()).any(|modifier| text(modifier) == word)
+    modifiers.iter().filter(|modifier| modifier.find_kind("annotation").is_none()).any(|modifier| text(modifier) == word)
 }
 
 /// The qualified names of the annotations, a name that resolves to no class kept as written.
@@ -45,9 +45,9 @@ pub(super) fn parameter_annotations(formal: &SyntaxNode, ty: Option<&JType>, sco
 /// `@Nullable` one, or a variable that does.
 pub(super) fn null_admitting(declaration: &SyntaxNode, scope: &TypeScope) -> Vec<String> {
     let mut admitting: Vec<String> = Vec::new();
-    let parameters = child(declaration, "typeParameters").map(|list| children(list, "typeParameter")).unwrap_or_default();
+    let parameters = declaration.child("typeParameters").map(|list| children(list, "typeParameter")).unwrap_or_default();
     for parameter in parameters {
-        let bounds = child(parameter, "typeBound").map(|bound| children(bound, "typeType")).unwrap_or_default();
+        let bounds = parameter.child("typeBound").map(|bound| children(bound, "typeType")).unwrap_or_default();
         let admits = bounds.into_iter().map(text).any(|name| scope.admits_null(&name) || admitting.contains(&name));
         // The grammar puts the annotation of a bound after `extends`, not inside its type.
         if admits || declared_below(parameter).into_iter().any(is_nullable) {
@@ -58,7 +58,7 @@ pub(super) fn null_admitting(declaration: &SyntaxNode, scope: &TypeScope) -> Vec
 }
 
 fn is_nullable(annotation: &SyntaxNode) -> bool {
-    child(annotation, "qualifiedName").map(text).is_some_and(|name| name.rsplit('.').next() == Some("Nullable"))
+    annotation.child("qualifiedName").map(text).is_some_and(|name| name.rsplit('.').next() == Some("Nullable"))
 }
 
 /// The annotations at or below `node`, outside type arguments.
@@ -74,11 +74,11 @@ fn declared_below(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn annotation_nodes<'a>(modifiers: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
-    modifiers.iter().filter_map(|modifier| find(modifier, "annotation")).collect()
+    modifiers.iter().filter_map(|modifier| modifier.find_kind("annotation")).collect()
 }
 
 fn qualified(annotation: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) -> String {
-    let written = child(annotation, "qualifiedName").map(text).unwrap_or_default();
+    let written = annotation.child("qualifiedName").map(text).unwrap_or_default();
     let segments: Vec<&str> = written.split('.').collect();
     scope.resolve(exists, &segments).or_else(|| scope.single_import(&written)).unwrap_or(written)
 }
@@ -99,9 +99,9 @@ pub(super) fn compatible_with(modifiers: &[&SyntaxNode], scope: &TypeScope, exis
 
 fn read_annotation(annotation: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>, values: &mut AnnotationValues) {
     let name = qualified(annotation, scope, exists);
-    let fields = child(annotation, "annotationFieldValues").map(|list| children(list, "annotationFieldValue")).unwrap_or_default();
+    let fields = annotation.child("annotationFieldValues").map(|list| children(list, "annotationFieldValue")).unwrap_or_default();
     for field in fields {
-        let element = child(field, "identifier").map_or_else(|| "value".to_owned(), text);
+        let element = field.child("identifier").map_or_else(|| "value".to_owned(), text);
         let mut found = Vec::new();
         for value in children(field, "annotationValue") {
             read_value(value, scope, exists, &mut found, values);
@@ -112,7 +112,7 @@ fn read_annotation(annotation: &SyntaxNode, scope: &TypeScope, exists: Exists<'_
 
 /// Adds the constants, class names and enum constant names of an element value to `into`.
 fn read_value(value: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>, into: &mut Vec<String>, values: &mut AnnotationValues) {
-    if let Some(nested) = child(value, "annotation") {
+    if let Some(nested) = value.child("annotation") {
         return read_annotation(nested, scope, exists, values);
     }
     let parts = children(value, "annotationValue");

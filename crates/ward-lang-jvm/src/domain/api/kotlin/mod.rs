@@ -10,15 +10,14 @@ mod types;
 use super::jtype::TypeRefs;
 use super::reader::{Parsed, parse_all};
 use super::scope::{TypeScope, qualified};
-use super::syntax::{children, find};
+use super::syntax::children;
 use classes::{TypeReader, declarations, is_type, name_of};
 use members::Members;
 use std::collections::{BTreeMap, HashSet};
 use types::{Refs, imports};
 use ward_analysis_api::domain::api::{
     ApiLocation, ApiMember, ApiSurfaceError, ApiSurfaceReader, ApiType, ApiTypeKind, ApiVisibility,
-    LibraryExists,
-};
+    LibraryExists};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 
@@ -56,7 +55,7 @@ impl ApiSurfaceReader for KotlinApiSurfaceReader {
 
 /// The declarations at the top level of a file.
 fn top_level_objects(tree: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let file = find(tree, "kotlinFile").unwrap_or(tree);
+    let file = tree.find_kind("kotlinFile").unwrap_or(tree);
     children(file, "topLevelObject")
         .into_iter()
         .filter_map(|top| top.children.first())

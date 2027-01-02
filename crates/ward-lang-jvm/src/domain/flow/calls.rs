@@ -82,13 +82,9 @@ pub(super) fn called_name(call: &SyntaxNode) -> String {
 
 pub(super) fn synthetic(name: &str, qualifier: &str, arguments: Vec<Span>, span: Span) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Call,
-        name: name.into(),
         qualifier: qualifier.into(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: arguments.into(),
-        span,
+        ..FlowSite::new(FlowSiteKind::Call, name, span)
     }
 }
 

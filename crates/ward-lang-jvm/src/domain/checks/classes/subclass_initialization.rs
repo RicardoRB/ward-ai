@@ -1,7 +1,7 @@
 //! A class whose static field holds an instance of a nested subclass, so that the two classes
 //! need each other to initialize.
 
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids};
+use crate::domain::checks::jnodes::{holder_modifiers, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -10,7 +10,7 @@ const CLASS: &str = "classDeclaration";
 
 /// The nested type a member declares.
 fn nested_type(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(member, "memberDeclaration")?.children.iter().find(|c| c.kind.ends_with("Declaration") && kid(c, "identifier").is_some() && c.kind != "methodDeclaration")
+    member.child("memberDeclaration")?.children.iter().find(|c| c.kind.ends_with("Declaration") && c.child("identifier").is_some() && c.kind != "methodDeclaration")
 }
 
 /// The type names of the objects the static fields of the class are initialized with.
@@ -18,17 +18,17 @@ fn created_statically(members: &[&SyntaxNode]) -> Vec<String> {
     members
         .iter()
         .filter(|member| holder_modifiers(member).iter().any(|m| m == "static"))
-        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")))
-        .filter_map(|field| kid(field, "variableDeclarators"))
+        .filter_map(|member| member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")))
+        .filter_map(|field| field.child("variableDeclarators"))
         .flat_map(|list| kids(list, "variableDeclarator"))
-        .filter_map(|one| kid(one, "variableInitializer").and_then(|v| kid(v, "expression")))
-        .filter_map(|value| kid(value, "creator").and_then(|c| kid(c, "createdName")))
-        .filter_map(|name| kid(name, "identifier").map(text))
+        .filter_map(|one| one.child("variableInitializer").and_then(|v| v.child("expression")))
+        .filter_map(|value| value.child("creator").and_then(|c| c.child("createdName")))
+        .filter_map(|name| name.child("identifier").map(text))
         .collect()
 }
 
 fn extends(class: &SyntaxNode, parent: &str) -> bool {
-    let written = kid(class, "typeType").map(text).unwrap_or_default();
+    let written = class.child("typeType").map(text).unwrap_or_default();
     written.split('<').next() == Some(parent)
 }
 
@@ -46,14 +46,14 @@ fn only_the_class_names_it(visit: &Visit, member: &SyntaxNode, members: &[&Synta
 }
 
 fn deadlocks(visit: &Visit) -> bool {
-    let Some(class) = kid(visit.node, "identifier").map(text) else {
+    let Some(class) = visit.node.child("identifier").map(text) else {
         return false;
     };
-    let members = kid(visit.node, "classBody").map(|body| kids(body, "classBodyDeclaration")).unwrap_or_default();
+    let members = visit.node.child("classBody").map(|body| kids(body, "classBodyDeclaration")).unwrap_or_default();
     let created = created_statically(&members);
     members.iter().any(|member| {
         let nested = nested_type(member).filter(|n| n.kind == CLASS && extends(n, &class));
-        let name = nested.and_then(|n| kid(n, "identifier")).map(text);
+        let name = nested.and_then(|n| n.child("identifier")).map(text);
         name.is_some_and(|name| created.contains(&name) && !only_the_class_names_it(visit, member, &members, &name))
     })
 }

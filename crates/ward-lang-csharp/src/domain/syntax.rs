@@ -45,17 +45,6 @@ fn append(node: &SyntaxNode, out: &mut String) {
     }
 }
 
-/// The first child of `kind`.
-#[must_use]
-pub fn child<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
-/// The children of `kind`, in source order.
-pub fn children<'n>(node: &'n SyntaxNode, kind: &'n str) -> impl Iterator<Item = &'n SyntaxNode> {
-    node.children.iter().filter(move |c| c.kind == kind)
-}
-
 /// Whether `node` has a token child spelled `token`.
 #[must_use]
 pub fn has_token(node: &SyntaxNode, token: &str) -> bool {
@@ -67,7 +56,7 @@ pub fn has_token(node: &SyntaxNode, token: &str) -> bool {
 /// The direct `identifier` child that names a declaration.
 #[must_use]
 pub fn name(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, IDENTIFIER)
+    node.child(IDENTIFIER)
 }
 
 /// The text of the identifier a node names, or empty.
@@ -103,28 +92,8 @@ pub fn arguments_of(parts: &[SyntaxNode]) -> Vec<&SyntaxNode> {
     parts
         .iter()
         .find(|p| p.kind == "argument_list")
-        .map(|list| children(list, "argument").collect())
+        .map(|list| list.children_of("argument").collect())
         .unwrap_or_default()
-}
-
-/// Whether `inner` lies within `outer`.
-#[must_use]
-pub fn contains(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
-/// The span from the start of `from` to the end of `to`.
-#[must_use]
-pub fn between(from: &Span, to: &Span) -> Span {
-    Span::new(
-        from.start_line(),
-        from.start_column(),
-        to.end_line(),
-        to.end_column(),
-        from.start_offset(),
-        to.end_offset(),
-    )
-    .unwrap_or(*from)
 }
 
 /// The text of each token under `node`, in source order, without comments.
@@ -148,10 +117,10 @@ fn collect_tokens(node: &SyntaxNode, out: &mut Vec<String>) {
 /// The attributes of a member declaration, as written and without the `Attribute` suffix.
 #[must_use]
 pub fn attribute_names(declaration: &SyntaxNode) -> Vec<String> {
-    children(declaration, "attributes")
-        .flat_map(|attributes| children(attributes, "attribute_section"))
-        .flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute")))
-        .filter_map(|attribute| child(attribute, "attribute_name").map(text))
+    declaration.children_of("attributes")
+        .flat_map(|attributes| attributes.children_of("attribute_section"))
+        .flat_map(|section| section.child("attribute_list").into_iter().flat_map(|list| list.children_of("attribute")))
+        .filter_map(|attribute| attribute.child("attribute_name").map(text))
         .map(|written| written.strip_suffix("Attribute").filter(|rest| !rest.is_empty()).map_or(written.clone(), str::to_owned))
         .collect()
 }

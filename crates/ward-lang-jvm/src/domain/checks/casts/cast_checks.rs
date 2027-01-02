@@ -3,15 +3,14 @@
 //! with a type that cannot match, and sorted collections of types that are not comparable.
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::casts::cast_proofs::proven;
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, members_of, methods_of, name, parameter_types, simple_name};
+use crate::domain::checks::jnodes::{holder_modifiers, kids, members_of, methods_of, name, parameter_types, simple_name};
 use crate::domain::checks::finder_checks::{Hit, TypedFind, TypedHitFind, all_descendants};
 use crate::domain::checks::type_compat::{EXPRESSION, castable, expressions, only_argument, only_component, receiver_of};
 use crate::domain::checks::call_readers::invoked_name;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
-    FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts,
-};
+    FactKind, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;
 
@@ -194,7 +193,7 @@ fn subclass_of(node: &SyntaxNode, own: &str) -> bool {
             .children
             .windows(2)
             .any(|pair| pair[0].kind == "'extends'" && simple_name(text(&pair[1]).split('<').next().unwrap_or_default()) == own),
-        CREATOR => kid(node, "createdName").is_some_and(|created| simple_name(text(created).split('<').next().unwrap_or_default()) == own),
+        CREATOR => node.child("createdName").is_some_and(|created| simple_name(text(created).split('<').next().unwrap_or_default()) == own),
         _ => false,
     }
 }
@@ -323,10 +322,10 @@ pub fn incomparable_element() -> TypedHitFind {
 }
 
 fn sorted_element<'a>(creator: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a TypeRef> {
-    let created = kid(creator, "createdName").and_then(|c| kid(c, "identifier")).map(text)?;
-    let empty = kid(creator, "classCreatorRest")
-        .and_then(|rest| kid(rest, "arguments"))
-        .is_some_and(|arguments| kid(arguments, "expressionList").is_none());
+    let created = creator.child("createdName").and_then(|c| c.child("identifier")).map(text)?;
+    let empty = creator.child("classCreatorRest")
+        .and_then(|rest| rest.child("arguments"))
+        .is_some_and(|arguments| arguments.child("expressionList").is_none());
     if !SORTED.contains(&created.as_str()) || !empty {
         return None;
     }
@@ -436,8 +435,8 @@ fn key_type(collection: &SyntaxNode) -> Option<&SyntaxNode> {
     let arguments = all_descendants(collection)
         .into_iter()
         .find(|n| n.kind == "typeArguments")?;
-    let first = kid(arguments, "typeArgument")?;
-    kid(first, "typeType")
+    let first = arguments.child("typeArgument")?;
+    first.child("typeType")
 }
 
 fn unhashable(members: &TypeMembers) -> bool {
@@ -509,7 +508,7 @@ fn is_static(node: &SyntaxNode) -> bool {
         ["interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"];
     STATIC_KINDS.contains(&node.kind.as_str())
         || node.kind == "classBodyDeclaration"
-        && (kid(node, "'static'").is_some() || holder_modifiers(node).iter().any(|m| m == "static"))
+        && (node.child("'static'").is_some() || holder_modifiers(node).iter().any(|m| m == "static"))
 }
 
 fn ambiguous_calls(

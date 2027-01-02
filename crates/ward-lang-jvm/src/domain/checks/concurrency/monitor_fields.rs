@@ -2,8 +2,7 @@
 use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::node_readers::{declared_names, fields_where};
 use crate::domain::checks::jnodes::{
-    kid, modifiers,
-};
+    modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -81,7 +80,7 @@ pub fn static_guarded_by_instance() -> FindBoxed {
                 written.iter().any(|m| m == "static") && written.iter().any(|m| guarded.is_match(m))
             })
             .map(|v| {
-                let at = kid(v.node, "identifier")
+                let at = v.node.child("identifier")
                     .or_else(|| all_descendants(v.node).into_iter().find(|n| n.kind == "variableDeclaratorId"))
                     .unwrap_or(v.node);
                 Hit::at(at.span)

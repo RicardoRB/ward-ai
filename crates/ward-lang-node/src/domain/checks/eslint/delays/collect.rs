@@ -1,6 +1,6 @@
 //! The one pass over a file that collects what it binds.
 
-use super::super::tree::{child_of, has_child};
+use super::super::tree::has_child;
 use super::DELAY_NAMES;
 use super::bound::{Bound, Function};
 use super::syntax::{SINGLE, first_word, function_of, object_pattern, required_module, single_word, unwrapped};
@@ -35,7 +35,7 @@ impl<'t> Collector<'t> {
     }
 
     fn function_declaration(&mut self, node: &'t SyntaxNode) {
-        if let Some(name) = child_of(node, "identifier").and_then(first_word) {
+        if let Some(name) = node.child("identifier").and_then(first_word) {
             self.bound.declared.insert(name.to_owned());
             self.bound.functions.entry(name.to_owned()).or_default().push(Function { node });
         }
@@ -89,11 +89,11 @@ impl<'t> Collector<'t> {
     }
 
     fn member(&mut self, node: &'t SyntaxNode) {
-        let name = child_of(node, "classElementName").or_else(|| child_of(node, "propertyName")).and_then(first_word);
-        let function = if child_of(node, "functionBody").is_some() {
+        let name = node.child("classElementName").or_else(|| node.child("propertyName")).and_then(first_word);
+        let function = if node.child("functionBody").is_some() {
             Some(node)
         } else {
-            child_of(node, "initializer").and_then(|initializer| child_of(initializer, SINGLE)).and_then(function_of)
+            node.child("initializer").and_then(|initializer| initializer.child(SINGLE)).and_then(function_of)
         };
         if let (Some(name), Some(function)) = (name, function) {
             self.bound.methods.entry(name.to_owned()).or_default().push(Function { node: function });
@@ -109,7 +109,7 @@ impl<'t> Collector<'t> {
 
     /// `name => ..`, whose parameter stands without a list.
     fn bare_parameter(&mut self, node: &'t SyntaxNode) {
-        if child_of(node, "formalParameterList").is_none()
+        if node.child("formalParameterList").is_none()
             && let Some(name) = first_word(node)
         {
             self.bind_parameter(name);

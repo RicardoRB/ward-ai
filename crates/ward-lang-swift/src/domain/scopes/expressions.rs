@@ -1,6 +1,6 @@
 //! Reads and writes of expressions, string interpolations and `#if` branches, as
 //! `SwiftScopeExpressions`, `SwiftInterpolation` and `SwiftScopeConditional` record them.
-use super::{IDENTIFIER, Walk, child, text};
+use super::{IDENTIFIER, Walk, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{ReferenceAccess, ScopeKind};
@@ -20,7 +20,7 @@ const PASSING: [&str; 8] = [
 
 /// The assignment operator of the first operation, `=` for a plain assignment.
 pub(crate) fn assignment(operators: &SyntaxNode) -> String {
-    match child(operators, "binary_expression").and_then(|first| first.children.first()) {
+    match operators.child("binary_expression").and_then(|first| first.children.first()) {
         Some(operator) if operator.kind == "assignment_operator" => "=".to_owned(),
         Some(operator) => text(operator),
         None => String::new(),
@@ -164,8 +164,8 @@ impl Walk {
     }
 
     pub(super) fn expression(&mut self, node: &SyntaxNode) {
-        let target = child(node, "prefix_expression");
-        let operator = child(node, "binary_expressions").map(assignment).unwrap_or_default();
+        let target = node.child("prefix_expression");
+        let operator = node.child("binary_expressions").map(assignment).unwrap_or_default();
         match target {
             Some(target) if operator == "=" || COMPOUND.contains(&operator.as_str()) => {
                 self.target(target, operator != "=");

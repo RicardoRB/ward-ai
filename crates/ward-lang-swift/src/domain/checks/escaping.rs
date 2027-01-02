@@ -1,6 +1,6 @@
 //! `swift-unneeded-escaping`: an `@escaping` closure parameter that the body only calls directly.
 use super::access::access_modifiers;
-use super::trees::{compact, child, children, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -23,12 +23,12 @@ pub fn unneeded_escaping(root: &SyntaxNode) -> Vec<Span> {
 fn autoclosures(root: &SyntaxNode) -> Autoclosures {
     let mut wrapped = Autoclosures::new();
     for function in descendants(root, "function_declaration") {
-        let Some(name) = child(function, "function_name").and_then(|name| leaves(name).first().copied().and_then(token)) else {
+        let Some(name) = function.child("function_name").and_then(|name| leaves(name).first().copied().and_then(token)) else {
             continue;
         };
-        let parameters = child(function, "function_signature").and_then(|s| child(s, "parameter_clause"));
+        let parameters = function.child("function_signature").and_then(|s| s.child("parameter_clause"));
         for parameter in parameters.into_iter().flat_map(|clause| descendants(clause, "parameter")) {
-            let attributes = child(parameter, "type_annotation").and_then(|annotation| child(annotation, "attributes"));
+            let attributes = parameter.child("type_annotation").and_then(|annotation| annotation.child("attributes"));
             if attributes.is_some_and(|a| has_token(a, "escaping") && has_token(a, "autoclosure")) {
                 wrapped.insert((name.to_owned(), argument_label(parameter)));
             }
@@ -39,19 +39,19 @@ fn autoclosures(root: &SyntaxNode) -> Autoclosures {
 
 /// The label a call writes for the parameter.
 fn argument_label(parameter: &SyntaxNode) -> Option<String> {
-    let name = child(parameter, "external_parameter_name").or_else(|| child(parameter, "local_parameter_name"))?;
+    let name = parameter.child("external_parameter_name").or_else(|| parameter.child("local_parameter_name"))?;
     leaves(name).last().copied().and_then(token).filter(|label| *label != "_").map(str::to_owned)
 }
 
 fn visit(node: &SyntaxNode, conforming: bool, wrapped: &Autoclosures, found: &mut Vec<Span>) {
     let kind = node.kind.as_str();
-    if kind == "function_declaration" && (!conforming || private(node)) && !has_token(child(node, "function_head").unwrap_or(node), "override") {
+    if kind == "function_declaration" && (!conforming || private(node)) && !has_token(node.child("function_head").unwrap_or(node), "override") {
         found.extend(function(node, wrapped));
     }
     let inner = match kind {
         "code_block" | "closure_expression" => false,
         "extension_declaration" => true,
-        _ if TYPES.contains(&kind) => child(node, "type_inheritance_clause").is_some(),
+        _ if TYPES.contains(&kind) => node.child("type_inheritance_clause").is_some(),
         _ => conforming,
     };
     node.children.iter().for_each(|c| visit(c, inner, wrapped, found));
@@ -62,15 +62,15 @@ fn private(function: &SyntaxNode) -> bool {
 }
 
 fn function(function: &SyntaxNode, wrapped: &Autoclosures) -> Vec<Span> {
-    let Some(body) = child(function, "function_body") else { return Vec::new() };
-    let Some(parameters) = child(function, "function_signature").and_then(|s| child(s, "parameter_clause")) else { return Vec::new() };
+    let Some(body) = function.child("function_body") else { return Vec::new() };
+    let Some(parameters) = function.child("function_signature").and_then(|s| s.child("parameter_clause")) else { return Vec::new() };
     descendants(parameters, "parameter")
         .into_iter()
         .filter_map(|parameter| {
-            let annotation = child(parameter, "type_annotation")?;
-            let attributes = child(annotation, "attributes").filter(|a| has_token(a, "escaping"))?;
-            let is_function = child(annotation, "type_")?.children.first().is_some_and(|t| t.kind == "function_type");
-            let name = leaves(child(parameter, "local_parameter_name")?).last().copied().and_then(token)?;
+            let annotation = parameter.child("type_annotation")?;
+            let attributes = annotation.child("attributes").filter(|a| has_token(a, "escaping"))?;
+            let is_function = annotation.child("type_")?.children.first().is_some_and(|t| t.kind == "function_type");
+            let name = leaves(parameter.child("local_parameter_name")?).last().copied().and_then(token)?;
             (is_function && only_called(body, name, wrapped)).then_some(attributes.span)
         })
         .collect()
@@ -128,7 +128,7 @@ fn scan_call(node: &SyntaxNode, direct: bool, callee: &str, uses: &mut Uses<'_>)
         let mut arguments = Vec::new();
         direct_arguments(part, &mut arguments);
         for argument in arguments {
-            let label = child(argument, "label_identifier").and_then(|l| leaves(l).first().copied().and_then(token)).map(str::to_owned);
+            let label = argument.child("label_identifier").and_then(|l| leaves(l).first().copied().and_then(token)).map(str::to_owned);
             let autoclosure = uses.wrapped.contains(&(callee.to_owned(), label));
             scan(argument, direct && !autoclosure, uses);
         }
@@ -151,5 +151,5 @@ fn is_call_of(node: &SyntaxNode, name: &str) -> bool {
     clause.kind == "function_call_argument_clause"
         && callee.kind == "postfix_expression"
         && callee.children.len() == 1
-        && children(callee, "primary_expression").next().is_some_and(|p| leaves(p).len() == 1 && leaves(p).first().and_then(|l| token(l)) == Some(name))
+        && callee.children_of("primary_expression").next().is_some_and(|p| leaves(p).len() == 1 && leaves(p).first().and_then(|l| token(l)) == Some(name))
 }

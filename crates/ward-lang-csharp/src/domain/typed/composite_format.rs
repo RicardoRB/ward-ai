@@ -9,7 +9,7 @@ use super::project::NET_8;
 use super::framework::targets_net;
 use super::library::{FACT_KINDS, MemberCall, core, is_type, member_calls, type_of};
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, contains, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -65,12 +65,12 @@ fn static_field_name(arg: &SyntaxNode) -> Option<String> {
 
 /// Whether a type that holds `call` declares `static readonly string <field>`.
 fn declares_static_readonly(declarations: &[TypeDecl<'_>], call: &SyntaxNode, field: &str) -> bool {
-    declarations.iter().filter(|d| contains(&d.node.span, &call.span)).any(|d| {
+    declarations.iter().filter(|d| d.node.span.covers(call.span)).any(|d| {
         d.members.iter().filter(|m| m.mods.contains("static") && m.mods.contains("readonly") && m.body.kind == "field_declaration").any(|m| is_string_field(m.body, field))
     })
 }
 
 fn is_string_field(body: &SyntaxNode, field: &str) -> bool {
-    let named = child(body, "variable_declarators").is_some_and(|list| children(list, "variable_declarator").any(|d| name_text(d) == field));
-    named && child(body, "type_").is_some_and(|ty| matches!(text(ty).as_str(), "string" | "String" | "System.String"))
+    let named = body.child("variable_declarators").is_some_and(|list| list.children_of("variable_declarator").any(|d| name_text(d) == field));
+    named && body.child("type_").is_some_and(|ty| matches!(text(ty).as_str(), "string" | "String" | "System.String"))
 }

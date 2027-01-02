@@ -1,6 +1,6 @@
 //! Loop variables that the body or a nested loop changes.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -18,9 +18,9 @@ const FIRST_ONLY: &str = "firstOnly";
 
 /// The loop variable of a `for` statement: its name, and whether it is an enhanced `for` variable.
 fn loop_variable(statement: &SyntaxNode) -> Option<(String, bool)> {
-    let control = kid(statement, FOR_CONTROL)?;
-    if let Some(enhanced) = kid(control, "enhancedForControl") {
-        let id = kid(enhanced, "variableDeclaratorId")?.children.first()?;
+    let control = statement.child(FOR_CONTROL)?;
+    if let Some(enhanced) = control.child("enhancedForControl") {
+        let id = enhanced.child("variableDeclaratorId")?.children.first()?;
         return Some((text(id), true));
     }
     let declarator = all_descendants(control)

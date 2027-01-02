@@ -1,6 +1,6 @@
 //! Exceptions thrown to be caught at once, and how a caught one is logged.
 use crate::domain::checks::call_readers::call_arguments;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -55,7 +55,7 @@ pub fn exception_flow() -> FindBoxed {
                 continue;
             }
             let caught = caught_types(visit.node);
-            let Some(block) = kid(visit.node, "block").filter(|_| !caught.is_empty()) else {
+            let Some(block) = visit.node.child("block").filter(|_| !caught.is_empty()) else {
                 continue;
             };
             hits.extend(

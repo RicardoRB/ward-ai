@@ -1,7 +1,7 @@
 //! The excuses that rest on what the file declares of a type: whether it is `Copy`, and how large it is. A type that
 //! the file does not declare is unknown, and both rules are silent for it.
 use super::{ITEM_DEPTH, Place, at_places, function_name, place};
-use crate::domain::trees::{all, child, find, name, text};
+use crate::domain::trees::{all, name, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -47,12 +47,12 @@ impl<'a> Types<'a> {
         match node.kind.as_str() {
             "structStruct" | "tupleStruct" | "enumeration" | "union_" => self.declare(node, above),
             "module" => {
-                if let Some(id) = child(node, "identifier") {
+                if let Some(id) = node.child("identifier") {
                     self.modules.insert((module_of(above), name(id)), place(node));
                 }
             }
-            "traitImpl" if child(node, "typePath").is_some_and(|path| text(path).ends_with("Copy")) => {
-                self.copied.extend(child(node, "type_").map(|ty| last_segment(bare(&text(ty))).to_owned()));
+            "traitImpl" if node.child("typePath").is_some_and(|path| text(path).ends_with("Copy")) => {
+                self.copied.extend(node.child("type_").map(|ty| last_segment(bare(&text(ty))).to_owned()));
             }
             _ => {}
         }
@@ -62,7 +62,7 @@ impl<'a> Types<'a> {
     }
 
     fn declare(&mut self, node: &'a SyntaxNode, above: &[&'a SyntaxNode]) {
-        let Some(id) = child(node, "identifier") else { return };
+        let Some(id) = node.child("identifier") else { return };
         let copy = derives_copy(node) || above.iter().rev().take(ITEM_DEPTH).any(|one| derives_copy(one));
         self.named.entry(name(id)).or_default().insert(module_of(above));
         self.declared.entry((module_of(above), name(id))).or_default().push((node, copy));
@@ -133,12 +133,12 @@ impl<'a> Types<'a> {
         depth: usize,
     ) -> Option<u64> {
         self.declared[key].iter().try_fold(0, |largest: u64, (node, _)| {
-            let parameters = child(node, "genericParams").map(|all_of| all(all_of, "typeParam")).unwrap_or_default();
+            let parameters = node.child("genericParams").map(|all_of| all(all_of, "typeParam")).unwrap_or_default();
             let bound: HashMap<String, u64> = parameters
                 .into_iter()
                 .zip(arguments.iter().filter(|one| !one.starts_with('\'')))
                 .filter_map(|(parameter, argument)| {
-                    Some((name(child(parameter, "identifier")?), self.size(argument, module, generics, depth)?))
+                    Some((name(parameter.child("identifier")?), self.size(argument, module, generics, depth)?))
                 })
                 .collect();
             let size = if node.kind == "enumeration" {
@@ -155,7 +155,7 @@ impl<'a> Types<'a> {
 
     fn fields_size(&self, node: &SyntaxNode, module: Place, bound: &HashMap<String, u64>, depth: usize) -> Option<u64> {
         all(node, "structField").into_iter().chain(all(node, "tupleField")).try_fold(0, |sum: u64, field| {
-            sum.checked_add(self.size(&text(find(field, "type_")?), module, bound, depth)?)
+            sum.checked_add(self.size(&text(field.find_kind("type_")?), module, bound, depth)?)
         })
     }
 }
@@ -207,12 +207,12 @@ pub fn wrong_self_convention(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BT
     let types = Types::of(root);
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
-        let by_value = find(node, "selfParam").map(text).is_some_and(|one| one == "self");
+        let by_value = node.find_kind("selfParam").map(text).is_some_and(|one| one == "self");
         let asks = function_name(node).is_some_and(|one| one.starts_with("is_") || one.starts_with("to_"));
         if node.kind != "function_" || !by_value || !asks {
             return;
         }
-        let own = above.iter().rev().find(|one| one.kind == "inherentImpl").and_then(|block| child(block, "type_"));
+        let own = above.iter().rev().find(|one| one.kind == "inherentImpl").and_then(|block| block.child("type_"));
         if !own.is_some_and(|ty| types.known_not_copy(&text(ty), module_of(above))) {
             excused.insert(place(node));
         }

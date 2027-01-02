@@ -1,11 +1,10 @@
 //! Imports, types, members and functions of Kotlin.
 
-use super::walk::{Walk, child, has, has_text, simple};
+use super::walk::{Walk, has, has_text, simple};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{
-    BindingFlag, BindingKind, ImportOrigin, MODULE_ID, ScopeKind,
-};
+    BindingFlag, BindingKind, ImportOrigin, MODULE_ID, ScopeKind};
 use ward_analysis_engine::domain::check::text as dotted;
 
 impl Walk {
@@ -14,13 +13,13 @@ impl Walk {
             self.builder.mark_open(MODULE_ID);
             return;
         }
-        let Some(path) = child(node, "identifier") else {
+        let Some(path) = node.child("identifier") else {
             return;
         };
         let Some(last) = path.children.iter().rfind(|c| c.kind == "simpleIdentifier") else {
             return;
         };
-        let bound = child(node, "importAlias").and_then(simple).unwrap_or(last);
+        let bound = node.child("importAlias").and_then(simple).unwrap_or(last);
         let origin = ImportOrigin {
             specifier: dotted(path),
             member: dotted(last),
@@ -73,7 +72,7 @@ impl Walk {
     }
 
     pub(super) fn function(&mut self, node: &SyntaxNode) {
-        if let Some(last) = child(node, "identifier").and_then(|i| i.children.last()) {
+        if let Some(last) = node.child("identifier").and_then(|i| i.children.last()) {
             self.builder.declare(
                 &dotted(last),
                 BindingKind::Function,
@@ -86,7 +85,7 @@ impl Walk {
     }
 
     pub(super) fn value_parameter(&mut self, node: &SyntaxNode) {
-        let name = child(node, "parameter").and_then(simple);
+        let name = node.child("parameter").and_then(simple);
         self.declare(name, BindingKind::Parameter, false, &BTreeSet::new());
         self.visit_kind(node, "expression");
     }

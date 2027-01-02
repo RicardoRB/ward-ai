@@ -262,7 +262,7 @@ fn writes<'a>(mut references: impl Iterator<Item = &'a NameReference>) -> bool {
 }
 
 fn contains_span(outer: &SyntaxNode, inner: &Span) -> bool {
-    outer.span.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.span.end_offset()
+    outer.span.covers(*inner)
 }
 
 pub(super) fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {

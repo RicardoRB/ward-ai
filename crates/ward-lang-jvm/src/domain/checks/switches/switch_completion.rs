@@ -5,7 +5,7 @@
 //! the end of a method or lambda that returns a value, or of the block of a switch expression rule,
 //! the code then stops compiling. Where this cannot be decided the statement is taken to complete
 //! normally, which keeps the finding.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
@@ -37,7 +37,7 @@ fn completes(statement: &SyntaxNode) -> bool {
     let first = first_kind(statement);
     match first {
         BLOCK => block_completes(&statement.children[0]),
-        "'synchronized'" => kid(statement, BLOCK).is_none_or(block_completes),
+        "'synchronized'" => statement.child(BLOCK).is_none_or(block_completes),
         "'if'" => {
             let branches = kids(statement, STATEMENT);
             branches.len() < 2 || branches.into_iter().any(completes)
@@ -50,27 +50,27 @@ fn completes(statement: &SyntaxNode) -> bool {
 
 /// Whether every statement directly in the block or switch group can complete normally.
 fn block_completes(holder: &SyntaxNode) -> bool {
-    kids(holder, BLOCK_STATEMENT).into_iter().filter_map(|s| kid(s, STATEMENT)).all(completes)
+    kids(holder, BLOCK_STATEMENT).into_iter().filter_map(|s| s.child(STATEMENT)).all(completes)
 }
 
 fn catches_complete(statement: &SyntaxNode, except: Option<&SyntaxNode>) -> bool {
     kids(statement, "catchClause")
         .into_iter()
         .filter(|clause| except.is_none_or(|e| !std::ptr::eq(*clause, e)))
-        .any(|clause| kid(clause, BLOCK).is_none_or(block_completes))
+        .any(|clause| clause.child(BLOCK).is_none_or(block_completes))
 }
 
 fn try_completes(statement: &SyntaxNode) -> bool {
-    let finally = kid(statement, "finallyBlock").and_then(|f| kid(f, BLOCK)).is_none_or(block_completes);
-    finally && (kid(statement, BLOCK).is_none_or(block_completes) || catches_complete(statement, None))
+    let finally = statement.child("finallyBlock").and_then(|f| f.child(BLOCK)).is_none_or(block_completes);
+    finally && (statement.child(BLOCK).is_none_or(block_completes) || catches_complete(statement, None))
 }
 
 /// Whether a switch statement with a `default` can complete normally. `label` is the label of the
 /// statement that holds it.
 fn switch_completes(switch: &SyntaxNode, label: Option<&str>) -> bool {
     let labels = kids(switch, GROUP).into_iter().flat_map(|g| kids(g, LABEL)).chain(kids(switch, LABEL));
-    let has_default = labels.into_iter().any(|l| kid(l, "'default'").is_some());
-    let trailing = kid(switch, LABEL).is_some();
+    let has_default = labels.into_iter().any(|l| l.child("'default'").is_some());
+    let trailing = switch.child(LABEL).is_some();
     !has_default
         || trailing
         || breaks(switch, label, false)
@@ -82,7 +82,7 @@ fn switch_completes(switch: &SyntaxNode, label: Option<&str>) -> bool {
 fn breaks(node: &SyntaxNode, label: Option<&str>, nested: bool) -> bool {
     node.children.iter().filter(|c| !DEFERRED.contains(&c.kind.as_str())).any(|child| {
         if child.kind == STATEMENT && first_kind(child) == "'break'" {
-            return match kid(child, "identifier") {
+            return match child.child("identifier") {
                 Some(target) => label == Some(text(target).as_str()),
                 None => !nested,
             };
@@ -119,7 +119,7 @@ fn compound_needs_value(chain: &[&SyntaxNode], statement: &SyntaxNode) -> bool {
             let branches = kids(parent, STATEMENT);
             branches.len() < 2 || branches.into_iter().any(|b| !std::ptr::eq(b, statement) && completes(b))
         }
-        "identifier" => kid(parent, "identifier").is_none_or(|l| breaks(statement, Some(&text(l)), true)),
+        "identifier" => parent.child("identifier").is_none_or(|l| breaks(statement, Some(&text(l)), true)),
         _ => true,
     };
     !completes_otherwise && end_needs_value(chain)
@@ -150,11 +150,11 @@ fn block_needs_value(above: &[&SyntaxNode], parent: &SyntaxNode, block: &SyntaxN
         "lambdaBody" => value_returns(block),
         "switchRuleOutcome" => matches!(above, [rest @ .., _rule] if in_value_switch(rest)),
         "catchClause" => above.last().is_some_and(|statement| {
-            !kid(statement, BLOCK).is_none_or(block_completes) && !catches_complete(statement, Some(parent)) && end_needs_value(above)
+            !statement.child(BLOCK).is_none_or(block_completes) && !catches_complete(statement, Some(parent)) && end_needs_value(above)
         }),
         STATEMENT => match first_kind(parent) {
             BLOCK | "'synchronized'" => end_needs_value(&through),
-            "'try'" => kid(parent, BLOCK).is_some_and(|b| std::ptr::eq(b, block)) && !catches_complete(parent, None) && end_needs_value(&through),
+            "'try'" => parent.child(BLOCK).is_some_and(|b| std::ptr::eq(b, block)) && !catches_complete(parent, None) && end_needs_value(&through),
             _ => false,
         },
         _ => false,
@@ -162,13 +162,13 @@ fn block_needs_value(above: &[&SyntaxNode], parent: &SyntaxNode, block: &SyntaxN
 }
 
 fn returns_value(method: &SyntaxNode) -> bool {
-    method.kind == "methodDeclaration" && kid(method, "typeTypeOrVoid").is_some_and(|t| kid(t, "'void'").is_none())
+    method.kind == "methodDeclaration" && method.child("typeTypeOrVoid").is_some_and(|t| t.child("'void'").is_none())
 }
 
 /// Whether a lambda body has a `return` with a value of its own.
 fn value_returns(node: &SyntaxNode) -> bool {
     node.children.iter().filter(|c| !DEFERRED.contains(&c.kind.as_str())).any(|child| {
-        child.kind == STATEMENT && first_kind(child) == "'return'" && kid(child, "expression").is_some() || value_returns(child)
+        child.kind == STATEMENT && first_kind(child) == "'return'" && child.child("expression").is_some() || value_returns(child)
     })
 }
 

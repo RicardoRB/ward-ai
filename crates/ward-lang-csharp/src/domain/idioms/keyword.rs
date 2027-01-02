@@ -2,7 +2,7 @@
 //! member of one, or a parameter of such a member, named like a reserved word of Visual Basic
 //! (compared without regard to case). Namespaces and the keywords of C++/CLI are not checked.
 
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use crate::domain::typed::{Member, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -32,7 +32,7 @@ fn is_reserved(name: &str) -> bool {
 pub fn identifier_matches_keyword(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for decl in type_declarations(root).iter().filter(|d| d.externally_visible) {
-        if let Some(name) = child(decl.node, "identifier").filter(|n| is_reserved(&text(n))) {
+        if let Some(name) = decl.node.child("identifier").filter(|n| is_reserved(&text(n))) {
             found.push(name.span);
         }
         let interface = decl.node.kind == "interface_declaration";
@@ -53,10 +53,10 @@ fn member_names(body: &SyntaxNode, found: &mut Vec<Span>) {
     if !matches!(body.kind.as_str(), "method_declaration" | "property_declaration" | "event_declaration") {
         return;
     }
-    let Some(name) = child(body, "member_name").filter(|n| children(n, "identifier").count() == 1) else { return };
+    let Some(name) = body.child("member_name").filter(|n| n.children_of("identifier").count() == 1) else { return };
     if is_reserved(&name_text(name)) {
         found.push(name.span);
     }
-    let parameters = child(body, "parameter_list").into_iter().flat_map(|list| children(list, "parameter"));
-    found.extend(parameters.filter_map(|p| child(p, "identifier")).filter(|id| is_reserved(&text(id))).map(|id| id.span));
+    let parameters = body.child("parameter_list").into_iter().flat_map(|list| list.children_of("parameter"));
+    found.extend(parameters.filter_map(|p| p.child("identifier")).filter(|id| is_reserved(&text(id))).map(|id| id.span));
 }

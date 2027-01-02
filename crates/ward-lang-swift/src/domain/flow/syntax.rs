@@ -1,7 +1,6 @@
 //! The tree helpers of the Swift flow lowering, as `SwiftFlowSyntax` gives them.
 
-pub use crate::domain::checks::trees::{child, children};
-use ward_analysis_api::domain::ir::{ControlFlowBuilder, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowBuilder, SyntaxNode};
 
 /// The nodes that are bodies of their own, left out of the body that holds them.
 pub const OTHER_BODIES: [&str; 10] = [
@@ -31,14 +30,6 @@ pub fn plain_text(node: &SyntaxNode) -> String {
     }
 }
 
-/// `node` or its first descendant of kind `kind`.
-pub fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|c| find(c, kind))
-}
-
 /// The statements of a block, nested statement lists flattened.
 pub fn statements(block: Option<&SyntaxNode>) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
@@ -61,12 +52,6 @@ fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
 /// Adds `node` as a step that throws when it calls or tries.
 pub fn step(flow: &mut ControlFlowBuilder, node: &SyntaxNode) {
     flow.add(node.clone(), may_throw(node));
-}
-
-/// The span from the start of `from` to the end of `to`.
-pub fn between(from: &Span, to: &Span) -> Span {
-    Span::new(from.start_line(), from.start_column(), to.end_line(), to.end_column(), from.start_offset(), to.end_offset())
-        .unwrap_or(*from)
 }
 
 /// Whether `node` holds a call or a `try` outside a nested body.

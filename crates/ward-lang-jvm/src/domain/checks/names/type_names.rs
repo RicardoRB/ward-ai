@@ -1,6 +1,6 @@
 //! Names of types, type parameters and variables that mislead.
 use crate::domain::checks::node_readers::{has, declared_ids};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -17,7 +17,7 @@ pub fn named_like_contextual_keyword() -> FindBoxed {
         visits(root, &|k| kinds.contains(&k))
             .into_iter()
             .filter_map(|v| {
-                let name = kid(v.node, "identifier")?;
+                let name = v.node.child("identifier")?;
                 let word = text(name);
                 let flagged = if v.node.kind == "methodDeclaration" {
                     word == "yield"
@@ -36,7 +36,7 @@ pub fn class_named_like_type_parameter() -> FindBoxed {
         let kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"];
         visits(root, &|k| kinds.contains(&k))
             .into_iter()
-            .filter_map(|v| kid(v.node, "identifier"))
+            .filter_map(|v| v.node.child("identifier"))
             .filter(|name| {
                 let word = text(name);
                 let mut chars = word.chars();
@@ -69,7 +69,7 @@ pub fn type_parameter_naming() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == "typeParameter")
             .into_iter()
-            .filter_map(|v| kid(v.node, "identifier"))
+            .filter_map(|v| v.node.child("identifier"))
             .filter(|name| !well_named_type_parameter(&text(name)))
             .map(|name| Hit::with(name.span, text(name)))
             .collect()
@@ -77,7 +77,7 @@ pub fn type_parameter_naming() -> FindBoxed {
 }
 
 fn simple_type_name(ty: &SyntaxNode) -> Option<String> {
-    if has(ty, "'['") || kid(ty, "primitiveType").is_some() {
+    if has(ty, "'['") || ty.child("primitiveType").is_some() {
         return None;
     }
     let spelled = text(ty);
@@ -92,10 +92,10 @@ pub fn variable_name_same_as_type() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .flat_map(|d| {
-                let ty = kid(d, "typeType").and_then(simple_type_name);
+                let ty = d.child("typeType").and_then(simple_type_name);
                 declared_ids(d)
                     .into_iter()
-                    .filter(move |id| ty.as_deref().is_some_and(|t| kid(id, "identifier").is_some_and(|n| text(n) == t)))
+                    .filter(move |id| ty.as_deref().is_some_and(|t| id.child("identifier").is_some_and(|n| text(n) == t)))
             })
             .map(|id| Hit::at(id.span))
             .collect()
@@ -103,8 +103,8 @@ pub fn variable_name_same_as_type() -> FindBoxed {
 }
 
 fn type_parameter_names(declaration: &SyntaxNode) -> Vec<String> {
-    kid(declaration, "typeParameters")
-        .map(|list| kids(list, "typeParameter").into_iter().filter_map(|p| kid(p, "identifier")).map(text).collect())
+    declaration.child("typeParameters")
+        .map(|list| kids(list, "typeParameter").into_iter().filter_map(|p| p.child("identifier")).map(text).collect())
         .unwrap_or_default()
 }
 
@@ -125,7 +125,7 @@ pub fn type_parameter_shadowing() -> FindBoxed {
                 if !method || list.kind != "typeParameters" || holds_static(holder) {
                     return None;
                 }
-                let name = kid(v.node, "identifier")?;
+                let name = v.node.child("identifier")?;
                 let shadows = v.ancestors.iter().any(|a| {
                     matches!(a.kind.as_str(), "classDeclaration" | "interfaceDeclaration" | "recordDeclaration")
                         && type_parameter_names(a).contains(&text(name))

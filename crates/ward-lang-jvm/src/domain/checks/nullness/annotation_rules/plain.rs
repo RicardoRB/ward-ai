@@ -1,7 +1,7 @@
 //! The nullness rules that read the syntax of a file without the declarations model: where a
 //! nullable annotation sits, what a method does with a parameter, and which fields a constructor
 //! leaves unset.
-use super::syntax::{self, first, simple_name};
+use super::syntax::{self, simple_name};
 use super::tokens::{self, Use};
 use crate::domain::checks::classes::closed_type::cannot_be_subclassed;
 use crate::domain::checks::jnodes::{field_names, holder_modifiers};
@@ -167,7 +167,7 @@ fn report_parameter(parameter: &SyntaxNode, bodies: &[&SyntaxNode], hits: &mut V
 /// front of its type when the type is no array, one on the outermost array brackets, or one on the
 /// varargs ellipsis.
 fn nullable_parameter(parameter: &SyntaxNode) -> bool {
-    let ty = first(parameter, "typeType");
+    let ty = parameter.child("typeType");
     let mut notes = syntax::annotations(parameter);
     match ty {
         Some(node) if syntax::is_array(node) => {
@@ -225,7 +225,7 @@ fn nullable_methods(class: &SyntaxNode) -> BTreeSet<String> {
         }
         let written = text(member);
         let nullable = returns_null(member) && !has_non_null_note(&written);
-        let name = first(declaration, "identifier").map(text).unwrap_or_default();
+        let name = declaration.child("identifier").map(text).unwrap_or_default();
         let entry = by_name.entry(name).or_insert(true);
         *entry = *entry && nullable;
     }
@@ -385,7 +385,7 @@ fn entries(class: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn delegates(constructor: &SyntaxNode) -> bool {
-    first(constructor, "block").is_some_and(|block| text(block).starts_with("{this("))
+    constructor.child("block").is_some_and(|block| text(block).starts_with("{this("))
 }
 
 /// The methods of the class that no subclass can replace, by name: private or final ones, or any
@@ -398,9 +398,9 @@ fn helpers<'a>(entries: &[&'a SyntaxNode], closed: bool) -> Vec<((String, usize)
             closed || words.iter().any(|w| w == "private" || w == "final")
         })
         .filter_map(|entry| {
-            let method = first(entry, "memberDeclaration").and_then(|member| first(member, "methodDeclaration"))?;
+            let method = entry.child("memberDeclaration").and_then(|member| member.child("methodDeclaration"))?;
             let arity = all_descendants(method).into_iter().filter(|n| matches!(n.kind.as_str(), "formalParameter" | "lastFormalParameter")).count();
-            Some(((first(method, "identifier").map(text)?, arity), method))
+            Some(((method.child("identifier").map(text)?, arity), method))
         })
         .collect()
 }
@@ -409,7 +409,7 @@ fn parameter_names(method: &SyntaxNode) -> BTreeSet<String> {
     all_descendants(method)
         .into_iter()
         .filter(|node| node.kind == "formalParameter")
-        .filter_map(|param| first(param, "variableDeclaratorId"))
+        .filter_map(|param| param.child("variableDeclaratorId"))
         .map(text)
         .collect()
 }
@@ -438,8 +438,8 @@ fn assigns_on_every_path(
         }
         seen.push(called);
         let all = named.iter().all(|method| {
-            first(method, "methodBody")
-                .and_then(|body| first(body, "block"))
+            method.child("methodBody")
+                .and_then(|body| body.child("block"))
                 .is_some_and(|body| assigns_on_every_path(body, name, &parameter_names(method), helpers, seen))
         });
         seen.pop();
@@ -449,7 +449,7 @@ fn assigns_on_every_path(
 
 /// Whether the constructor assigns each name, itself or through a helper that it always runs.
 fn assigns_all(constructor: &SyntaxNode, names: &BTreeSet<String>, helpers: &[((String, usize), &SyntaxNode)]) -> bool {
-    let body = first(constructor, "block");
+    let body = constructor.child("block");
     let shadowed = parameter_names(constructor);
     names.iter().all(|name| {
         super::flow::assigns(body, name, &shadowed)
@@ -496,7 +496,7 @@ fn collect(
     let non_null = syntax::annotations(entry)
         .iter()
         .any(|note| NON_NULL.contains(&simple_name(note).as_str()));
-    let primitive = first(field, "typeType").is_some_and(syntax::is_primitive);
+    let primitive = field.child("typeType").is_some_and(syntax::is_primitive);
     // An injector sets the field before anything can read it.
     let injected = syntax::annotations(entry)
         .iter()
@@ -508,7 +508,7 @@ fn collect(
         .into_iter()
         .filter(|node| node.kind == "variableDeclarator")
     {
-        let name = first(declarator, "variableDeclaratorId")
+        let name = declarator.child("variableDeclaratorId")
             .map(text)
             .unwrap_or_default();
         let initialized = declarator.children.iter().any(|part| text(part) == "=");

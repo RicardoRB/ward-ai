@@ -4,7 +4,7 @@
 //! array or a known collection of `System.Collections.Generic`.
 
 use super::library::{FACT_KINDS, call_parts, core, type_of};
-use crate::domain::syntax::{child, name_text, sole_descendant, text};
+use crate::domain::syntax::{name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -53,10 +53,10 @@ fn member_call(node: &SyntaxNode) -> Option<Member<'_>> {
 /// The parameter and the expression of a lambda with one implicit parameter and an expression body.
 fn simple_lambda(argument: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     let lambda = core(argument);
-    let parameter = sole_descendant(child(lambda, "anonymous_function_signature")?, "implicit_anonymous_function_parameter")?;
-    let body = child(lambda, "anonymous_function_body")?;
+    let parameter = sole_descendant(lambda.child("anonymous_function_signature")?, "implicit_anonymous_function_parameter")?;
+    let body = lambda.child("anonymous_function_body")?;
     let expression = core(body.children.first()?);
-    (lambda.kind == "lambda_expression" && child(body, "block").is_none()).then(|| (name_text(parameter), expression))
+    (lambda.kind == "lambda_expression" && body.child("block").is_none()).then(|| (name_text(parameter), expression))
 }
 
 /// The text of `T` in `parameter is T`.

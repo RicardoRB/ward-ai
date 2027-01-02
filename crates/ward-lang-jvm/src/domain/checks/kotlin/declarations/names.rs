@@ -1,12 +1,11 @@
 //! The naming checks of functions, members and properties.
 use super::factory::{Subtypes, is_factory, is_test};
-use super::{child, fill, words_of};
+use super::{fill, words_of};
 use crate::domain::checks::kotlin::source_tokens::children_of;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{
-    RuleCheck, Visit, first_descendant, spaced_text, text, visits,
-};
+    RuleCheck, Visit, first_descendant, spaced_text, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -122,7 +121,7 @@ impl RuleCheck for KotlinMemberNameCheck {
         }) {
             let owner = visit.node;
             let is_interface = owner.children.iter().any(|c| c.kind == "'interface'");
-            if let Some(name) = child(owner, SIMPLE).filter(|_| !is_interface) {
+            if let Some(name) = owner.child(SIMPLE).filter(|_| !is_interface) {
                 self.check_body(owner, &text(name), &mut out);
             }
         }
@@ -132,7 +131,7 @@ impl RuleCheck for KotlinMemberNameCheck {
 
 impl KotlinMemberNameCheck {
     fn check_body(&self, owner: &SyntaxNode, name: &str, out: &mut Vec<RuleMatch>) {
-        let Some(class_body) = child(owner, CLASS_BODY) else {
+        let Some(class_body) = owner.child(CLASS_BODY) else {
             return;
         };
         for member in children_of(class_body, MEMBER) {
@@ -141,8 +140,8 @@ impl KotlinMemberNameCheck {
         if owner.kind == "classDeclaration" {
             let companions = children_of(class_body, MEMBER)
                 .into_iter()
-                .filter_map(|member| child(member, "companionObject"))
-                .filter_map(|companion| child(companion, CLASS_BODY));
+                .filter_map(|member| member.child("companionObject"))
+                .filter_map(|companion| companion.child(CLASS_BODY));
             for body in companions {
                 for member in children_of(body, MEMBER) {
                     self.check_member(member, name, true, out);
@@ -181,9 +180,9 @@ impl KotlinMemberNameCheck {
 
 fn member_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     if declaration.kind == FUNCTION {
-        return child(declaration, "identifier");
+        return declaration.child("identifier");
     }
-    child(declaration, VARIABLE).and_then(|variable| child(variable, SIMPLE))
+    declaration.child(VARIABLE).and_then(|variable| variable.child(SIMPLE))
 }
 
 fn builds_class(function: &SyntaxNode, class_name: &str) -> bool {
@@ -197,8 +196,8 @@ fn builds_class(function: &SyntaxNode, class_name: &str) -> bool {
     }
     match return_type {
         Some(declared) => text(declared) == class_name,
-        None => child(function, "functionBody")
-            .and_then(|body| child(body, "block"))
+        None => function.child("functionBody")
+            .and_then(|body| body.child("block"))
             .is_none(),
     }
 }
@@ -221,7 +220,7 @@ impl RuleCheck for KotlinObjectPropertyCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         visits(root, &|kind| OBJECTS.contains(&kind))
             .into_iter()
-            .filter_map(|visit| child(visit.node, CLASS_BODY))
+            .filter_map(|visit| visit.node.child(CLASS_BODY))
             .flat_map(|body| children_of(body, MEMBER))
             .filter_map(|member| self.check_property(member))
             .collect()
@@ -230,8 +229,8 @@ impl RuleCheck for KotlinObjectPropertyCheck {
 
 impl KotlinObjectPropertyCheck {
     fn check_property(&self, member: &SyntaxNode) -> Option<RuleMatch> {
-        let property = child(member, PROPERTY)?;
-        let name = child(property, VARIABLE).and_then(|v| child(v, SIMPLE))?;
+        let property = member.child(PROPERTY)?;
+        let name = property.child(VARIABLE).and_then(|v| v.child(SIMPLE))?;
         let words = words_of(property, |kind| kind == MODIFIERS);
         let pattern = if words.iter().any(|w| w == "const") {
             &self.constant

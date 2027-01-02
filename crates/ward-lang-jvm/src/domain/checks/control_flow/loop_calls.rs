@@ -1,6 +1,6 @@
 //! A call, in a loop, of a method of the same class that compiles the same regular expression on
 //! every call: the pattern is built again on each pass.
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -20,7 +20,7 @@ fn compiles_constant(expression: &SyntaxNode) -> bool {
     if dot.kind != "'.'" || call.kind != "methodCall" || !on_pattern || call.children.first().map(text).as_deref() != Some("compile") {
         return false;
     }
-    let Some(arguments) = kid(call, "arguments").and_then(|a| kid(a, "expressionList")) else { return false };
+    let Some(arguments) = call.child("arguments").and_then(|a| a.child("expressionList")) else { return false };
     let Some(first) = arguments.children.first() else { return false };
     let leaves = all_descendants(first);
     leaves.iter().any(|n| n.kind == "STRING_LITERAL") && !leaves.iter().any(|n| n.kind == "identifier" || n.kind == "methodCall")
@@ -42,7 +42,7 @@ fn compiling_methods(declaration: &SyntaxNode) -> Vec<(String, usize)> {
                 .iter()
                 .any(|v| compiles_constant(v.node) && !stored(&v.ancestors))
         })
-        .map(|m| (name(m), kid(m, "formalParameters").map_or(0, |p| kids(p, "formalParameter").len())))
+        .map(|m| (name(m), m.child("formalParameters").map_or(0, |p| kids(p, "formalParameter").len())))
         .collect()
 }
 
@@ -53,7 +53,7 @@ fn own_call(expression: &SyntaxNode) -> Option<(String, usize)> {
         [this, dot, call] if text(this) == "this" && dot.kind == "'.'" && call.kind == "methodCall" => call,
         _ => return None,
     };
-    let arguments = kid(call, "arguments").map_or(0, |a| kid(a, "expressionList").map_or(0, |l| kids(l, "expression").len()));
+    let arguments = call.child("arguments").map_or(0, |a| a.child("expressionList").map_or(0, |l| kids(l, "expression").len()));
     Some((name(call), arguments))
 }
 

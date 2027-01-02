@@ -1,6 +1,6 @@
 //! Whether a call on a value answers the same however often it is made: a `String`, a boxed
 //! primitive, an enum without constant bodies and a record of such values.
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::shadowing::redefines;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -41,7 +41,7 @@ pub(super) fn unchanging(root: &SyntaxNode, receiver: &SyntaxNode, method: &str,
 
 /// The enums and records of the file with their qualified names.
 fn declared_values(root: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
-    let package = kid(root, "packageDeclaration").and_then(|p| kid(p, "qualifiedName")).map(|n| format!("{}.", text(n))).unwrap_or_default();
+    let package = root.child("packageDeclaration").and_then(|p| p.child("qualifiedName")).map(|n| format!("{}.", text(n))).unwrap_or_default();
     visits(root, &|kind| kind == "enumDeclaration" || kind == "recordDeclaration")
         .into_iter()
         .map(|visit| (format!("{package}{}", nested_name(&visit)), visit.node))
@@ -59,7 +59,7 @@ fn keeps_its_value(root: &SyntaxNode, declaration: &SyntaxNode, method: &str, de
     };
     let mut held = Vec::new();
     for field in all_descendants(declaration).into_iter().filter(|n| n.kind == "classBodyDeclaration") {
-        let Some(field_declaration) = kid(field, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")) else {
+        let Some(field_declaration) = field.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")) else {
             continue;
         };
         let written = field.children.iter().filter(|c| c.kind == "modifier").map(text).collect::<Vec<_>>();
@@ -69,11 +69,11 @@ fn keeps_its_value(root: &SyntaxNode, declaration: &SyntaxNode, method: &str, de
         if !written.iter().any(|word| word == "final") {
             return false;
         }
-        held.extend(kid(field_declaration, "typeType").map(text));
+        held.extend(field_declaration.child("typeType").map(text));
     }
     let components: Vec<&SyntaxNode> = all_descendants(declaration).into_iter().filter(|n| n.kind == "recordComponent").collect();
-    held.extend(components.iter().filter_map(|c| kid(c, "typeType").map(text)));
-    let constant_bodies = all_descendants(declaration).iter().any(|n| n.kind == "enumConstant" && kid(n, "classBody").is_some());
+    held.extend(components.iter().filter_map(|c| c.child("typeType").map(text)));
+    let constant_bodies = all_descendants(declaration).iter().any(|n| n.kind == "enumConstant" && n.child("classBody").is_some());
     let derived = DERIVED.contains(&method) || components.iter().any(|c| name(c) == method);
     !constant_bodies
         && held.iter().all(|ty| unchanging_type(root, ty, depth))
@@ -125,17 +125,17 @@ fn own_names(declaration: &SyntaxNode) -> Vec<String> {
 }
 
 fn returns_own(method: &SyntaxNode, own: &[String]) -> bool {
-    let statements = kid(method, "methodBody")
-        .and_then(|body| kid(body, "block"))
+    let statements = method.child("methodBody")
+        .and_then(|body| body.child("block"))
         .map(|block| kids(block, "blockStatement"))
         .unwrap_or_default();
     let [only] = statements.as_slice() else {
         return false;
     };
-    let Some(statement) = kid(only, "statement") else {
+    let Some(statement) = only.child("statement") else {
         return false;
     };
-    let returned = statement.children.first().is_some_and(|c| text(c) == "return").then(|| kid(statement, "expression")).flatten();
+    let returned = statement.children.first().is_some_and(|c| text(c) == "return").then(|| statement.child("expression")).flatten();
     returned.is_some_and(|value| {
         let written = text(value);
         let field = written.strip_prefix("this.").unwrap_or(&written);

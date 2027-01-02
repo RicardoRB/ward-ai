@@ -1,7 +1,7 @@
 //! The Swift checks that read the scopes, as `SwiftUnusedParameterCheck`,
 //! `SwiftUnusedClosureParameterCheck`, `SwiftHiddenFieldCheck` and `SwiftCaptureVariableCheck` find
 //! them. The patterns spell out Java's ASCII `\s` and `\w`.
-use super::trees::{child, descendants, has_token, leaves, token, utf8_offset};
+use super::trees::{descendants, has_token, leaves, token, utf8_offset};
 use regex::Regex;
 use std::cell::OnceCell;
 use std::collections::HashSet;
@@ -88,7 +88,7 @@ fn read_as_another_spelling(closures: &[&SyntaxNode], binding: &Binding) -> bool
         .iter()
         .take_while(|inner| inner.span.start_offset() < closure.span.end_offset())
         .filter(|inner| {
-            child(inner, "closure_signature")
+            inner.child("closure_signature")
                 .is_some_and(|signature| leaves(signature).into_iter().filter_map(token).any(|name| bare(name) == bare(&binding.name)))
         })
         .collect();
@@ -140,9 +140,9 @@ fn same_name_bindings(root: &SyntaxNode) -> HashSet<usize> {
     descendants(root, "optional_binding_condition")
         .into_iter()
         .filter_map(|condition| {
-            let name = child(condition, "pattern").and_then(|pattern| descendants(pattern, "declaration_identifier").into_iter().next())?;
+            let name = condition.child("pattern").and_then(|pattern| descendants(pattern, "declaration_identifier").into_iter().next())?;
             let text = token_text(name);
-            let unwrapped = child(condition, "initializer").is_none_or(|initializer| unwraps(initializer, &text));
+            let unwrapped = condition.child("initializer").is_none_or(|initializer| unwraps(initializer, &text));
             unwrapped.then(|| name.span.start_offset())
         })
         .collect()
@@ -178,7 +178,7 @@ impl Statics {
         .flat_map(|(kind, head)| descendants(root, kind).into_iter().map(move |node| (head, node)))
         .filter(|(head, node)| {
             let head = node.children.iter().find(|child| child.kind == *head).unwrap_or(node);
-            child(head, "declaration_modifiers").is_some_and(|all| has_token(all, "static") || has_token(all, "class"))
+            head.child("declaration_modifiers").is_some_and(|all| has_token(all, "static") || has_token(all, "class"))
         })
         .collect();
         Self {

@@ -1,6 +1,6 @@
 //! A range whose type something else fixes. The other range type only serves where the range is iterated, indexes,
 //! or is the receiver of a method, in parentheses or not.
-use crate::domain::trees::{child, is_token};
+use crate::domain::trees::is_token;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The children of an expression in parentheses: the two and what they hold.
@@ -22,8 +22,8 @@ fn visit(node: &SyntaxNode, free: bool, found: &mut Vec<Span>) {
     // Parentheses, and a node that only wraps another, stand where it stands.
     let around = node.children.len() == 1
         || node.children.len() == IN_PARENTHESES && node.children.first().is_some_and(|c| c.kind == "'('");
-    let indexes = child(node, "'['").is_some();
-    let calls = child(node, "pathExprSegment").is_some() && child(node, "'('").is_some();
+    let indexes = node.child("'['").is_some();
+    let calls = node.child("pathExprSegment").is_some() && node.child("'('").is_some();
     let mut after_in = false;
     for (at, one) in node.children.iter().enumerate() {
         let takes_either = around && free || after_in || indexes && at > 0 || calls && at == 0;

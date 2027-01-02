@@ -1,6 +1,6 @@
 //! The declarations of a file that a call can name: the parameters of functions and constructors,
 //! and the arguments of a call as they map to them.
-use super::{child, has_token, operand};
+use super::{has_token, operand};
 use crate::domain::types::kotlin::signatures::{parameter, value_parameters};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{DeclaredCallable, DeclaredParameter};
@@ -39,12 +39,12 @@ impl Args {
         let mut named = Vec::new();
         for argument in values(suffix) {
             if has_token(argument, "=") {
-                named.push(child(argument, "simpleIdentifier").map(text).unwrap_or_default());
+                named.push(argument.child("simpleIdentifier").map(text).unwrap_or_default());
             } else {
                 unnamed += 1;
             }
         }
-        Self { unnamed, named, trailing: child(suffix, "annotatedLambda").is_some() }
+        Self { unnamed, named, trailing: suffix.child("annotatedLambda").is_some() }
     }
 
     /// The number of arguments, the trailing lambda included.
@@ -55,7 +55,7 @@ impl Args {
 
 /// The `valueArgument` nodes of a `callSuffix`.
 pub(super) fn values(suffix: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
-    child(suffix, "valueArguments")
+    suffix.child("valueArguments")
         .into_iter()
         .flat_map(|list| list.children.iter())
         .filter(|argument| argument.kind == "valueArgument")
@@ -108,20 +108,20 @@ pub(super) fn declarations(holder: &SyntaxNode) -> impl Iterator<Item = &SyntaxN
 
 /// The simple name of a declaration.
 pub(super) fn name_of(declaration: &SyntaxNode) -> String {
-    child(declaration, "identifier")
-        .or_else(|| child(declaration, "simpleIdentifier"))
+    declaration.child("identifier")
+        .or_else(|| declaration.child("simpleIdentifier"))
         .map(text)
         .unwrap_or_default()
 }
 
 /// The signature of a function declaration.
 pub(super) fn function_signature(function: &SyntaxNode) -> Signature {
-    Signature { params: child(function, "functionValueParameters").map(value_parameters).unwrap_or_default() }
+    Signature { params: function.child("functionValueParameters").map(value_parameters).unwrap_or_default() }
 }
 
 /// The `classParameter` nodes of the primary constructor of a class.
 pub(super) fn class_parameters(class: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(class, "primaryConstructor")
+    class.child("primaryConstructor")
         .unwrap_or(class)
         .children
         .iter()
@@ -142,7 +142,7 @@ pub(super) fn constructors(class: &SyntaxNode) -> Vec<Signature> {
         .map(function_signature)
         .collect();
     let primary = class_parameters(class);
-    let has_primary = !primary.is_empty() || child(class, "primaryConstructor").is_some() || secondary.is_empty();
+    let has_primary = !primary.is_empty() || class.child("primaryConstructor").is_some() || secondary.is_empty();
     let primary = has_primary.then(|| Signature { params: primary.into_iter().map(|p| parameter(p, p)).collect() });
     primary.into_iter().chain(secondary).collect()
 }
@@ -154,7 +154,7 @@ pub(super) fn class_body(class: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode
 
 /// Whether the last argument of a call is an unnamed lambda literal, and no lambda follows.
 pub(super) fn ends_in_lambda(suffix: &SyntaxNode) -> bool {
-    child(suffix, "annotatedLambda").is_none()
+    suffix.child("annotatedLambda").is_none()
         && values(suffix).last().is_some_and(|argument| {
             argument.children.len() == 1 && operand(&argument.children[0]).kind == "functionLiteral"
         })

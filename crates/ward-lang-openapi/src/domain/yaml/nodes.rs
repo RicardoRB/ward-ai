@@ -36,7 +36,7 @@ pub(super) fn plain_key(span: Span, value: String) -> SyntaxNode {
 pub(super) fn entry(key: SyntaxNode, value: SyntaxNode) -> SyntaxNode {
     SyntaxNode {
         kind: syntax::ENTRY.into(),
-        span: cover(&key.span, &value.span),
+        span: key.span.through(value.span),
         fields: ward_analysis_api::domain::ir::Fields::default(),
         children: vec![key, value].into(),
     }
@@ -76,18 +76,4 @@ pub(super) fn alias(original: &SyntaxNode, site: Span, name: &str) -> SyntaxNode
         fields,
         children: original.children.clone(),
     }
-}
-
-/// The region from the start of `first` to the end of `last`; `first` when `last` ends before it,
-/// which a `<<` merge of an earlier mapping can cause.
-pub(super) fn cover(first: &Span, last: &Span) -> Span {
-    Span::new(
-        first.start_line(),
-        first.start_column(),
-        last.end_line(),
-        last.end_column(),
-        first.start_offset(),
-        last.end_offset(),
-    )
-    .unwrap_or(*first)
 }

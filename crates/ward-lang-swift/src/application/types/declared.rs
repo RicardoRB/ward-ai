@@ -4,7 +4,7 @@
 //! and a warm run parses only the files that changed.
 use super::refs::constructed_name;
 use super::syntax::{self, Visit, has_child, inherited_types, is_type_declaration, name_of, path_of};
-use crate::domain::checks::trees::{child, text_of};
+use crate::domain::checks::trees::text_of;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -75,7 +75,7 @@ impl Declarations {
             }
         }
         if node.kind == "extension_declaration" && !visit.local
-            && let Some(extended) = child(node, syntax::TYPE_IDENTIFIER)
+            && let Some(extended) = node.child(syntax::TYPE_IDENTIFIER)
         {
             self.link(Target::Extended(path_of(extended)), visit, types());
         }
@@ -89,7 +89,7 @@ impl Declarations {
 
     fn import(&mut self, visit: &Visit<'_>) {
         if visit.node.kind == "import_declaration" {
-            let identifier = child(visit.node, "import_path").and_then(|path| child(path, "import_path_identifier"));
+            let identifier = visit.node.child("import_path").and_then(|path| path.child("import_path_identifier"));
             self.imports.extend(identifier.map(text_of));
         }
     }

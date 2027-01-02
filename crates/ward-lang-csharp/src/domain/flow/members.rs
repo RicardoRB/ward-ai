@@ -2,7 +2,7 @@
 //! empty graphs named `Type#ward:kind:key:value` that the engine reads across files.
 
 use super::types::simple;
-use crate::domain::syntax::{child, children, has_token, name_text, text};
+use crate::domain::syntax::{has_token, name_text, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, Span, SyntaxNode};
 
@@ -31,7 +31,7 @@ impl TypeUsings {
 
     fn using(&mut self, node: &SyntaxNode, marks: &mut Vec<ControlFlowGraph>) {
         // An alias names its target as a type, a `using static` as a name.
-        let Some(target) = child(node, "namespace_or_type_name").or_else(|| child(node, "type_")).and_then(|t| simple(&text(t))) else {
+        let Some(target) = node.child("namespace_or_type_name").or_else(|| node.child("type_")).and_then(|t| simple(&text(t))) else {
             return;
         };
         let global = has_token(node, "global");
@@ -61,12 +61,12 @@ pub fn mark(scope: &str, key: &str, value: &str, span: Span) -> Option<ControlFl
 /// methods return, and its extension methods.
 pub fn member_marks(scope: &str, declaration: &SyntaxNode, shared: bool, marks: &mut Vec<ControlFlowGraph>) {
     let shared = shared || declaration.kind == "interface_declaration";
-    let members = child(declaration, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    let members = declaration.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration"));
     for declared in members {
-        let Some(member) = child(declared, "member_body").and_then(|body| body.children.first()) else {
+        let Some(member) = declared.child("member_body").and_then(|body| body.children.first()) else {
             continue;
         };
-        let visible = shared || children(declared, "modifier").any(|m| matches!(text(m).as_str(), "public" | "protected" | "internal"));
+        let visible = shared || declared.children_of("modifier").any(|m| matches!(text(m).as_str(), "public" | "protected" | "internal"));
         match member.kind.as_str() {
             "method_declaration" => method_marks(scope, member, marks),
             "field_declaration" | "property_declaration" if visible => value_marks(scope, member, marks),
@@ -76,32 +76,32 @@ pub fn member_marks(scope: &str, declaration: &SyntaxNode, shared: bool, marks: 
 }
 
 fn value_marks(scope: &str, member: &SyntaxNode, marks: &mut Vec<ControlFlowGraph>) {
-    let Some(found) = child(member, "type_").and_then(|t| simple(&text(t))) else {
+    let Some(found) = member.child("type_").and_then(|t| simple(&text(t))) else {
         return;
     };
     let declarators = member.children.iter().filter(|list| list.kind.ends_with("_declarators")).flat_map(|list| &list.children);
-    let mut names: Vec<String> = declarators.filter(|d| child(d, "identifier").is_some()).map(name_text).collect();
-    names.extend(child(member, "member_name").map(text));
+    let mut names: Vec<String> = declarators.filter(|d| d.child("identifier").is_some()).map(name_text).collect();
+    names.extend(member.child("member_name").map(text));
     for name in names {
         marks.extend(mark(scope, &format!("member:{name}"), &found, member.span));
     }
 }
 
 fn method_marks(scope: &str, method: &SyntaxNode, marks: &mut Vec<ControlFlowGraph>) {
-    let Some(name) = child(method, "member_name").map(name_text) else {
+    let Some(name) = method.child("member_name").map(name_text) else {
         return;
     };
-    let parameters: Vec<&SyntaxNode> = child(method, "parameter_list").map(|list| children(list, "parameter").collect()).unwrap_or_default();
+    let parameters: Vec<&SyntaxNode> = method.child("parameter_list").map(|list| list.children_of("parameter").collect()).unwrap_or_default();
     let arity = parameters.len();
     if let Some(first) = parameters.first()
-        && children(first, "parameter_modifier").any(|word| text(word) == "this")
-        && let Some(written) = child(first, "type_").map(text)
+        && first.children_of("parameter_modifier").any(|word| text(word) == "this")
+        && let Some(written) = first.child("type_").map(text)
     {
         let receiver = simple(&written).unwrap_or_else(|| written.trim_end_matches('?').to_owned());
         marks.extend(mark("", &format!("extension:{name}/{arity}"), &format!("{scope}|{receiver}"), method.span));
     }
     // A private factory too: the call of its own type looks here.
-    if let Some(returned) = child(method, "return_type").and_then(|t| result_type(&text(t)))
+    if let Some(returned) = method.child("return_type").and_then(|t| result_type(&text(t)))
     {
         marks.extend(mark(scope, &format!("returns:{name}/{arity}"), &returned, method.span));
     }

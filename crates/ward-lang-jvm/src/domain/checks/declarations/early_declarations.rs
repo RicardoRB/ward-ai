@@ -1,5 +1,5 @@
 //! Locals declared before an early exit that does not use them.
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use crate::domain::checks::written_names::names_word;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -77,7 +77,7 @@ pub fn premature_declaration() -> FindBoxed {
         for visit in visits(root, &|k| k == "block") {
             let statements = kids(visit.node, "blockStatement");
             for (index, statement) in statements.iter().enumerate() {
-                let Some(declaration) = kid(statement, "localVariableDeclaration") else {
+                let Some(declaration) = statement.child("localVariableDeclaration") else {
                     continue;
                 };
                 let inside = all_descendants(declaration);

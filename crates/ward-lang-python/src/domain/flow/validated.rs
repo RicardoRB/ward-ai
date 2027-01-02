@@ -238,18 +238,13 @@ pub fn comparison(node: &SyntaxNode) -> Option<FlowSite> {
         return None;
     }
     Some(FlowSite {
-        kind: FlowSiteKind::Validated,
-        name: "comparison".into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: node
             .children
             .iter()
             .filter(|child| child.kind != "comp_op")
             .map(|child| child.span)
             .collect(),
-        span: node.span,
+        ..FlowSite::new(FlowSiteKind::Validated, "comparison", node.span)
     })
 }
 
@@ -344,13 +339,8 @@ pub fn has_identifier(words: &[String]) -> bool {
 #[must_use]
 pub fn literal_choice(condition: Span) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Validated,
-        name: "literal-choice".into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: vec![condition].into(),
-        span: condition,
+        ..FlowSite::new(FlowSiteKind::Validated, "literal-choice", condition)
     }
 }
 
@@ -382,12 +372,7 @@ fn is_literal(node: &SyntaxNode) -> bool {
 #[must_use]
 pub fn fixed_lookup(span: Span, keys: Vec<Span>) -> FlowSite {
     FlowSite {
-        kind: FlowSiteKind::Validated,
-        name: "fixed-lookup".into(),
-        qualifier: Default::default(),
-        receiver_type: None,
-        annotations: Default::default(),
         arguments: keys.into(),
-        span,
+        ..FlowSite::new(FlowSiteKind::Validated, "fixed-lookup", span)
     }
 }

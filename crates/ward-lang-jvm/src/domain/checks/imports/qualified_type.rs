@@ -98,13 +98,9 @@ impl RuleCheck for QualifiedTypeCheck {
     }
 }
 
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 fn qualified_name(ty: &SyntaxNode) -> Option<String> {
-    let package = child(ty, "packageName")?;
-    let simple = child(ty, "typeIdentifier")?;
+    let package = ty.child("packageName")?;
+    let simple = ty.child("typeIdentifier")?;
     Some(format!("{}.{}", text(package), text(simple)))
 }
 
@@ -150,7 +146,7 @@ fn from_jdk(supertype: &str, imported: &BTreeSet<String>) -> bool {
 }
 
 fn identifier_text(node: &SyntaxNode) -> Option<String> {
-    child(node, "identifier").map(text)
+    node.child("identifier").map(text)
 }
 
 fn simple_name(expression: &SyntaxNode) -> Option<String> {

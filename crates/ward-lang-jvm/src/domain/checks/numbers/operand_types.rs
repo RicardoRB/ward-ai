@@ -1,7 +1,6 @@
 //! What the declarations of a file say about the operands of `&`, `|` and `^`: whether an
 //! expression is an integer (a bit mask) or a boolean.
 
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -26,7 +25,7 @@ impl Operands {
         let mut booleans = BTreeSet::new();
         let mut others = BTreeSet::new();
         for declaration in all_descendants(root).into_iter().filter(|n| DECLARATIONS.contains(&n.kind.as_str())) {
-            let written = kid(declaration, "typeType").map(text).unwrap_or_default();
+            let written = declaration.child("typeType").map(text).unwrap_or_default();
             let into = if INTEGERS.contains(&written.as_str()) {
                 &mut integers
             } else if written == "boolean" {
@@ -47,7 +46,7 @@ impl Operands {
     pub fn integer(&self, node: &SyntaxNode) -> bool {
         match node.kind.as_str() {
             "integerLiteral" => true,
-            "literal" => kid(node, "integerLiteral").is_some() || kid(node, "CHAR_LITERAL").is_some(),
+            "literal" => node.child("integerLiteral").is_some() || node.child("CHAR_LITERAL").is_some(),
             "identifier" => self.integers.contains(&text(node)),
             "primary" => node.children.iter().any(|c| self.integer(c)),
             "expression" => self.integer_expression(node),
@@ -60,7 +59,7 @@ impl Operands {
         if has(&ARITHMETIC) || is_shift(node) {
             return true;
         }
-        let passes_on = has(&BITWISE) || kid(node, "primary").is_some();
+        let passes_on = has(&BITWISE) || node.child("primary").is_some();
         passes_on && node.children.iter().any(|c| self.integer(c))
     }
 
@@ -72,8 +71,8 @@ impl Operands {
             let mut operands = node.children.iter().filter(|c| c.kind == "expression");
             return operands.all(|operand| self.flags(operand));
         }
-        if let Some(primary) = kid(node, "primary")
-            && let Some(grouped) = kid(primary, "expression")
+        if let Some(primary) = node.child("primary")
+            && let Some(grouped) = primary.child("expression")
         {
             return self.flags(grouped);
         }
@@ -89,7 +88,7 @@ impl Operands {
             "expression" => {
                 let has = |kinds: &[&str]| node.children.iter().any(|c| kinds.contains(&c.kind.as_str()));
                 let compares = has(&COMPARISONS) || (has(&["'<'"]) && !is_shift(node));
-                let passes_on = has(&BITWISE) || kid(node, "primary").is_some();
+                let passes_on = has(&BITWISE) || node.child("primary").is_some();
                 (compares && !is_shift(node)) || (passes_on && node.children.iter().any(|c| self.boolean(c)))
             }
             _ => false,

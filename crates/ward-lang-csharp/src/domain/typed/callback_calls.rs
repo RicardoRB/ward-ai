@@ -7,7 +7,7 @@
 
 use super::serialized::has_attribute;
 use super::tree::{DEFERRED, TypeDecl, has_ancestor, type_declarations};
-use crate::domain::syntax::{child, children, name_text};
+use crate::domain::syntax::name_text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -62,8 +62,8 @@ fn callbacks<'a>(decl: &TypeDecl<'a>, members: &TypeMembers) -> Vec<&'a SyntaxNo
 
 /// The name and the number of parameters of a method declaration.
 pub(super) fn signature(method: &SyntaxNode) -> (String, usize) {
-    let name = child(method, "member_name").map(name_text).unwrap_or_default();
-    (name, child(method, "parameter_list").map_or(0, |l| children(l, "parameter").count()))
+    let name = method.child("member_name").map(name_text).unwrap_or_default();
+    (name, method.child("parameter_list").map_or(0, |l| l.children_of("parameter").count()))
 }
 
 fn dangerous_calls(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {

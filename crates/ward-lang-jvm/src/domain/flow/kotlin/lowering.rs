@@ -7,15 +7,14 @@ use super::calls::{Split, is_construct, splits};
 use super::file_types::FileTypes;
 use super::guards::{AllowListGuards, Guarded};
 use super::sites::{SharedSites, Sites};
-use super::syntax::{child, children, contains, label_of, may_throw, node, parts, start_of, token_text, unwrap};
+use super::syntax::{child, children, label_of, may_throw, node, parts, start_of, token_text, unwrap};
 use super::this_reads::{RECEIVER_FUNCTIONS, THIS};
 use super::view::{Carried, View, widened};
 use std::cell::RefCell;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AccessKind, ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSites, Span, SyntaxNode,
-    VariableAccess,
-};
+    VariableAccess};
 
 const LAMBDA_VALUE: [&str; 5] = ["let", "run", "with", "use", "synchronized"];
 const RECEIVER_VALUE: [&str; 4] = ["also", "apply", "takeIf", "takeUnless"];
@@ -163,7 +162,7 @@ impl Lowering {
         let mut hide = Vec::new();
         for other in all {
             hide.push(other.span());
-            if let Some(inner) = other.receiver.filter(|inner| *inner != region && contains(region, *inner)) {
+            if let Some(inner) = other.receiver.filter(|inner| *inner != region && region.covers(*inner)) {
                 hide.push(inner);
             }
         }
@@ -175,7 +174,7 @@ impl Lowering {
         let receiver = Carried::of("receiver", region);
         let mut found: Vec<VariableAccess> = all
             .iter()
-            .filter(|earlier| *earlier != split && contains(region, earlier.span()))
+            .filter(|earlier| *earlier != split && region.covers(earlier.span()))
             .map(|earlier| Carried::of("value", earlier.span()).read(earlier.span()))
             .collect();
         found.push(receiver.write(part_span));
@@ -353,7 +352,7 @@ fn lambda_parameters(split: &Split<'_>, part: Span) -> Vec<VariableAccess> {
 
 fn received_by_another(split: &Split<'_>, all: &[Split<'_>]) -> bool {
     all.iter().any(|other| {
-        other != split && other.receiver.is_some_and(|receiver| contains(receiver, split.span()))
+        other != split && other.receiver.is_some_and(|receiver| receiver.covers(split.span()))
     })
 }
 

@@ -75,10 +75,6 @@ impl NodeSafeValues<'_> {
     }
 }
 
-fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// Whether the declaration that starts at `declaration` is a parameter or variable written with
 /// a numeric type.
 fn declared_numeric(node: &SyntaxNode, declaration: Span) -> bool {
@@ -100,7 +96,7 @@ fn declared_numeric(node: &SyntaxNode, declaration: Span) -> bool {
     }
     node.children
         .iter()
-        .filter(|child| contains(child.span, declaration))
+        .filter(|child| child.span.covers(declaration))
         .any(|child| declared_numeric(child, declaration))
 }
 
@@ -127,7 +123,7 @@ fn ancestors<'t>(node: &'t SyntaxNode, read: &SyntaxNode, path: &mut Vec<&'t Syn
         && let Some(child) = node
             .children
             .iter()
-            .find(|child| contains(child.span, read.span))
+            .find(|child| child.span.covers(read.span))
     {
         ancestors(child, read, path);
     }

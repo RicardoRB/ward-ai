@@ -5,7 +5,7 @@ use super::receivers::{Written, written};
 use super::scopes::{outer_receiver, plain_type};
 use super::variables::{Variable, variable};
 use super::visibility::{Callee, File, Lookup};
-use super::{child, operand};
+use super::operand;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -19,8 +19,8 @@ fn simple_type(node: &SyntaxNode) -> Option<String> {
 
 /// Whether `node` declares a type parameter called `name`.
 pub(super) fn has_type_parameter(node: &SyntaxNode, name: &str) -> bool {
-    child(node, "typeParameters").is_some_and(|list| {
-        list.children.iter().any(|p| child(p, "simpleIdentifier").is_some_and(|n| text(n) == name))
+    node.child("typeParameters").is_some_and(|list| {
+        list.children.iter().any(|p| p.child("simpleIdentifier").is_some_and(|n| text(n) == name))
     })
 }
 
@@ -72,7 +72,7 @@ impl<'a> File<'a> {
     /// no function, value or import takes its name there.
     fn constructed(&self, head: &SyntaxNode, operation: &SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
         let head = operand(head);
-        let suffix = child(operation, "callSuffix").filter(|_| head.kind == "simpleIdentifier")?;
+        let suffix = operation.child("callSuffix").filter(|_| head.kind == "simpleIdentifier")?;
         let name = text(head);
         let class = self.class_named(&name, ancestors).filter(|class| class.kind == "classDeclaration")?;
         let called = !self.functions.contains(&name)

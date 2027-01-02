@@ -3,7 +3,7 @@
 //! `doPrivileged` and also uses it outside.
 use crate::domain::checks::classes::unchanging_value::unchanging;
 use crate::domain::checks::metrics::class_metrics::parameter_count;
-use crate::domain::checks::jnodes::{Member, holder_modifiers, kid, members_of, modifiers, name};
+use crate::domain::checks::jnodes::{Member, holder_modifiers, members_of, modifiers, name};
 use crate::domain::checks::members::{CONSTRUCTOR, FIELD, METHOD};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
@@ -21,7 +21,7 @@ fn declared_type(declaration: &SyntaxNode) -> Option<String> {
 }
 
 fn package_of(unit: &SyntaxNode) -> String {
-    let written = kid(unit, "packageDeclaration").map(text).unwrap_or_default();
+    let written = unit.child("packageDeclaration").map(text).unwrap_or_default();
     let body = written.strip_prefix("package").unwrap_or(&written);
     body.strip_suffix(';').unwrap_or(body).to_owned()
 }
@@ -138,7 +138,7 @@ impl Use<'_> {
 }
 
 fn parameters(method: &SyntaxNode) -> BTreeSet<String> {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .map(|list| {
             all_descendants(list)
                 .into_iter()
@@ -203,7 +203,7 @@ fn privileged_reports(root: &SyntaxNode, method: &SyntaxNode, types: &UnitTypeFa
     let names = parameters(method);
     let actions: Vec<&SyntaxNode> = all_descendants(method)
         .into_iter()
-        .filter(|n| n.kind == "methodCall" && kid(n, "identifier").map(text).as_deref() == Some("doPrivileged"))
+        .filter(|n| n.kind == "methodCall" && n.child("identifier").map(text).as_deref() == Some("doPrivileged"))
         .collect();
     let inside: Vec<Use<'_>> = actions
         .iter()

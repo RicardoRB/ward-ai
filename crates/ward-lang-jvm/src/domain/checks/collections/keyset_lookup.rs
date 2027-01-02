@@ -4,7 +4,7 @@
 //! the `toString()` of either. A name that was given another value before the lookup is no longer
 //! the key.
 use crate::domain::checks::bindings::{plain_name, unwrapped};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -36,9 +36,9 @@ struct Loop<'a> {
 
 fn each_loop(statement: &SyntaxNode) -> Option<Loop<'_>> {
     statement.children.iter().find(|child| child.kind == "'for'")?;
-    let each = kid(kid(statement, "forControl")?, "enhancedForControl")
-        .or_else(|| kid(statement, "enhancedForControl"))?;
-    let over = kid(each, EXPRESSION)?;
+    let each = statement.child("forControl")?.child("enhancedForControl")
+        .or_else(|| statement.child("enhancedForControl"))?;
+    let over = each.child(EXPRESSION)?;
     let [receiver, dot, call] = over.children.as_slice() else {
         return None;
     };
@@ -46,8 +46,8 @@ fn each_loop(statement: &SyntaxNode) -> Option<Loop<'_>> {
         return None;
     }
     Some(Loop {
-        written_type: kid(each, "typeType").map(text).unwrap_or_default(),
-        key: text(kid(each, DECLARATOR_ID)?),
+        written_type: each.child("typeType").map(text).unwrap_or_default(),
+        key: text(each.child(DECLARATOR_ID)?),
         map: plain_name(receiver)?,
         body: statement.children.last()?,
     })
@@ -88,10 +88,10 @@ fn got<'a>(node: &'a SyntaxNode, map: &str) -> Option<&'a SyntaxNode> {
     if dot.kind != "'.'" || plain_name(receiver).as_deref() != Some(map) {
         return None;
     }
-    if call.kind != "methodCall" || kid(call, "identifier").map(text).as_deref() != Some("get") {
+    if call.kind != "methodCall" || call.child("identifier").map(text).as_deref() != Some("get") {
         return None;
     }
-    let list = kid(kid(call, "arguments")?, "expressionList")?;
+    let list = call.child("arguments")?.child("expressionList")?;
     match kids(list, EXPRESSION).as_slice() {
         [only] => Some(only),
         _ => None,
@@ -125,12 +125,12 @@ fn copies(each: &Loop<'_>, holds: &dyn Fn(&str, usize) -> bool) -> BTreeSet<Stri
 fn declared(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     match node.kind.as_str() {
         "variableDeclarator" => Some((
-            text(kid(node, DECLARATOR_ID)?),
-            kid(kid(node, "variableInitializer")?, EXPRESSION)?,
+            text(node.child(DECLARATOR_ID)?),
+            node.child("variableInitializer")?.child(EXPRESSION)?,
         )),
         "localVariableDeclaration" => Some((
-            text(kid(node, "identifier").or_else(|| kid(node, DECLARATOR_ID))?),
-            kid(node, EXPRESSION)?,
+            text(node.child("identifier").or_else(|| node.child(DECLARATOR_ID))?),
+            node.child(EXPRESSION)?,
         )),
         _ => None,
     }
@@ -147,7 +147,7 @@ fn string_keys(root: &SyntaxNode, map: &str) -> bool {
             .into_iter()
             .any(|node| node.kind == DECLARATOR_ID && text(node) == map)
     })
-    .map(|visit| kid(visit.node, "typeType").map(text).unwrap_or_default())
+    .map(|visit| visit.node.child("typeType").map(text).unwrap_or_default())
     .peekable();
     found.peek().is_some() && found.all(|written| STRING.iter().any(|key| written.contains(&format!("<{key},"))))
 }

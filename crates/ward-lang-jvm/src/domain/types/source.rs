@@ -5,7 +5,7 @@ use super::members::{Entry, Member, MemberReader, body_entries, is_type, top_lev
 use super::model::{FINAL, JvmClass, Kind};
 use super::modifiers;
 use super::scope::{Exists, Imports, TypeScope, qualified};
-use super::syntax::{child, children, text, token};
+use super::syntax::{children, text, token};
 use super::written::Written;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -190,7 +190,7 @@ pub(super) fn package_annotations(tree: &SyntaxNode) -> Vec<String> {
     let Some(declaration) = tree.children.iter().find(|c| c.kind == "packageDeclaration") else { return Vec::new() };
     children(declaration, "annotation")
         .into_iter()
-        .filter_map(|annotation| child(annotation, "qualifiedName"))
+        .filter_map(|annotation| annotation.child("qualifiedName"))
         .map(|name| {
             let written = text(name);
             imports.single_import(&written).unwrap_or(written)

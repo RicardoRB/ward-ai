@@ -2,7 +2,7 @@
 //! reach it and be swallowed. Without types a call may suspend unless the file declares only
 //! non-suspending functions of its name, or it is a standard function that cannot.
 
-use super::{Options, child, has_modifier};
+use super::{Options, has_modifier};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -28,7 +28,7 @@ type Functions = BTreeMap<String, bool>;
 fn plain_functions(root: &SyntaxNode) -> Functions {
     let mut found = Functions::new();
     for visit in visits(root, &|kind| kind == "functionDeclaration") {
-        if let Some(name) = child(visit.node, "identifier") {
+        if let Some(name) = visit.node.child("identifier") {
             *found.entry(text(name)).or_insert(true) &= !has_modifier(visit.node, "suspend");
         }
     }
@@ -37,8 +37,8 @@ fn plain_functions(root: &SyntaxNode) -> Functions {
 
 /// The name each call of the chain `parts` calls.
 fn callees(parts: &[SyntaxNode]) -> impl Iterator<Item = String> {
-    parts.windows(2).filter(|pair| child(&pair[1], "callSuffix").is_some()).map(|pair| {
-        let written = if child(&pair[0], "callSuffix").is_some() { String::new() } else { text(&pair[0]) };
+    parts.windows(2).filter(|pair| pair[1].child("callSuffix").is_some()).map(|pair| {
+        let written = if pair[0].child("callSuffix").is_some() { String::new() } else { text(&pair[0]) };
         written.trim_start_matches(['?', '.']).to_owned()
     })
 }
@@ -55,7 +55,7 @@ fn may_suspend(call: &SyntaxNode, functions: &Functions) -> bool {
 /// The arguments of the call of `runCatching`, if `node` calls it.
 fn run_catching(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let at = node.children.iter().position(|part| text(part).trim_start_matches(['?', '.']) == "runCatching")?;
-    node.children.get(at + 1).filter(|part| child(part, "callSuffix").is_some())
+    node.children.get(at + 1).filter(|part| part.child("callSuffix").is_some())
 }
 
 /// Each `runCatching` of a suspend function whose block may suspend.

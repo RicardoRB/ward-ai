@@ -1,6 +1,6 @@
 //! Doc comments that document nothing: the ones before a statement, a tail expression or a match arm.
 use super::Found;
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A doc comment before a statement, a tail expression or a match arm.
@@ -35,7 +35,7 @@ fn is_outer_doc(node: &SyntaxNode) -> bool {
 fn documents_nothing(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         "matchArms" | "matchArm" | "expression" => true,
-        "statement" => child(node, "letStatement").or_else(|| child(node, "expressionStatement")).is_some(),
+        "statement" => node.child("letStatement").or_else(|| node.child("expressionStatement")).is_some(),
         "statements" => node.children.iter().find(|c| c.kind != "comment").is_some_and(documents_nothing),
         _ => false,
     }
