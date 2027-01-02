@@ -1,5 +1,5 @@
 //! Statements whose value is returned without `return`, and the rules that read them.
-use super::trees::{child, children, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -75,7 +75,7 @@ fn declares_result(root: &SyntaxNode) -> bool {
 }
 
 fn adds_observer(mut call: &SyntaxNode) -> bool {
-    if child(call, "trailing_closure").is_some() {
+    if call.child("trailing_closure").is_some() {
         match call.children.first() {
             Some(callee) => call = callee,
             None => return false,
@@ -88,7 +88,7 @@ fn adds_observer(mut call: &SyntaxNode) -> bool {
         && compact(name) == "addObserver"
         && descendants(clause, "function_call_argument")
             .first()
-            .is_some_and(|argument| child(argument, "label_identifier").is_some_and(|label| compact(label) == "forName"))
+            .is_some_and(|argument| argument.child("label_identifier").is_some_and(|label| compact(label) == "forName"))
 }
 
 /// The expression a statement is, looked at through the wrappers that add nothing.
@@ -114,18 +114,18 @@ fn implicit_returns(root: &SyntaxNode) -> HashSet<usize> {
 
 fn visit(node: &SyntaxNode, parent: Option<&SyntaxNode>, found: &mut HashSet<usize>) {
     match node.kind.as_str() {
-        "function_declaration" if gives_value(child(node, "function_signature")) => {
-            if let Some(block) = child(node, "function_body").and_then(|body| child(body, "code_block")) {
+        "function_declaration" if gives_value(node.child("function_signature")) => {
+            if let Some(block) = node.child("function_body").and_then(|body| body.child("code_block")) {
                 returned_block(block, found);
             }
         }
         "variable_declaration" | "subscript_declaration" if !returns_nothing(node) => {
-            children(node, "code_block")
-                .chain(node.children.iter().flat_map(|part| children(part, "getter_clause")).flat_map(|getter| children(getter, "code_block")))
+            node.children_of("code_block")
+                .chain(node.children.iter().flat_map(|part| part.children_of("getter_clause")).flat_map(|getter| getter.children_of("code_block")))
                 .for_each(|block| returned_block(block, found));
         }
         "postfix_expression" => mapped_closure(node).into_iter().for_each(|closure| returned_block(closure, found)),
-        "closure_expression" if gives_value(child(node, "closure_signature")) => returned_block(node, found),
+        "closure_expression" if gives_value(node.child("closure_signature")) => returned_block(node, found),
         "if_statement" | "switch_statement" if parent.is_some_and(|p| p.kind == "primary_expression") => {
             branches(node, found);
         }
@@ -136,8 +136,8 @@ fn visit(node: &SyntaxNode, parent: Option<&SyntaxNode>, found: &mut HashSet<usi
 
 fn gives_value(signature: Option<&SyntaxNode>) -> bool {
     signature
-        .and_then(|s| child(s, "function_result"))
-        .and_then(|result| child(result, "type_"))
+        .and_then(|s| s.child("function_result"))
+        .and_then(|result| result.child("type_"))
         .is_some_and(|type_| !is_no_value(&compact(type_)))
 }
 
@@ -145,7 +145,7 @@ fn gives_value(signature: Option<&SyntaxNode>) -> bool {
 fn returns_nothing(declaration: &SyntaxNode) -> bool {
     ["type_annotation", "subscript_result"]
         .iter()
-        .filter_map(|kind| child(declaration, kind))
+        .filter_map(|kind| declaration.child(kind))
         .any(|written| is_no_value(compact(written).trim_start_matches(':').trim_start_matches("->")))
 }
 
@@ -161,7 +161,7 @@ fn mapped_closure(call: &SyntaxNode) -> Vec<&SyntaxNode> {
         return Vec::new();
     }
     match argument.kind.as_str() {
-        "trailing_closure" => child(argument, "closure_expression").into_iter().collect(),
+        "trailing_closure" => argument.child("closure_expression").into_iter().collect(),
         _ => descendants(argument, "function_call_argument")
             .into_iter()
             .filter_map(|a| a.children.last().and_then(|value| sole_closure(value)))
@@ -212,7 +212,7 @@ fn returned_block(block: &SyntaxNode, found: &mut HashSet<usize>) {
 
 /// Whether an `if` chain has a plain `else`, without which it has no value.
 fn ends_in_else(node: &SyntaxNode) -> bool {
-    child(node, "else_clause").is_some_and(|clause| child(clause, "code_block").is_some() || child(clause, "if_statement").is_some_and(ends_in_else))
+    node.child("else_clause").is_some_and(|clause| clause.child("code_block").is_some() || clause.child("if_statement").is_some_and(ends_in_else))
 }
 
 fn branches(node: &SyntaxNode, found: &mut HashSet<usize>) {

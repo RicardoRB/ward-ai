@@ -1,6 +1,5 @@
 //! Regular expression literals that do not compile.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::strings::literal_argument::{compiles, literal_flag};
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::types::FactKind;
@@ -49,7 +48,7 @@ pub fn invalid_regex_literal() -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|k| k == "expression")
             .into_iter()
-            .filter_map(|v| kid(v.node, "methodCall").map(|method| (v.node, method)))
+            .filter_map(|v| v.node.child("methodCall").map(|method| (v.node, method)))
             .filter(|(expression, method)| {
                 types.call_target(&expression.span).is_some_and(|target| {
                     target

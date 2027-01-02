@@ -1,6 +1,6 @@
 //! Class literals that are stored and never read.
 use crate::domain::checks::builtin_sources::pattern;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -36,7 +36,7 @@ pub fn unused_class_literal() -> FindBoxed {
                 .filter(|d| {
                     uses_of(
                         &names,
-                        &kid(d, "variableDeclaratorId").map(text).unwrap_or_default(),
+                        &d.child("variableDeclaratorId").map(text).unwrap_or_default(),
                     ) == 1
                 })
                 .map(|d| Hit::at(d.span))

@@ -1,6 +1,6 @@
 //! The summary of a Kotlin file: its package and imports, the types and top-level members it
 //! declares (with the file facade class when it has top-level members), and the names it reads.
-use super::names::{add_external_candidates, children, dotted, qualify, segments, text_of};
+use super::names::{add_external_candidates, dotted, qualify, segments, text_of};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
 use ward_analysis_api::domain::port::FileSummarizer;
@@ -45,7 +45,7 @@ struct Scan<'a> {
 impl Scan<'_> {
     fn scan(&mut self, root: &SyntaxNode) -> FileSummary {
         let package = self.read_header(root);
-        for object in children(root, "topLevelObject") {
+        for object in root.children_of("topLevelObject") {
             object.children.iter().for_each(|declaration| self.declare(declaration, &package, true));
         }
         if self.top_level_members {
@@ -57,37 +57,37 @@ impl Scan<'_> {
 
     fn read_header(&mut self, root: &SyntaxNode) -> String {
         let mut package = String::new();
-        for preamble in children(root, "preamble") {
-            for header in children(preamble, "packageHeader") {
-                if let Some(name) = children(header, "identifier").next() {
+        for preamble in root.children_of("preamble") {
+            for header in preamble.children_of("packageHeader") {
+                if let Some(name) = header.children_of("identifier").next() {
                     package = segments(name);
                     self.references.push(reference(format!("package:{package}"), header.span));
                 }
             }
-            for list in children(preamble, "importList") {
-                children(list, "importHeader").for_each(|header| self.import(header));
+            for list in preamble.children_of("importList") {
+                list.children_of("importHeader").for_each(|header| self.import(header));
             }
         }
         package
     }
 
     fn import(&mut self, header: &SyntaxNode) {
-        let name = children(header, "identifier").next().map(segments).unwrap_or_default();
+        let name = header.children_of("identifier").next().map(segments).unwrap_or_default();
         let on_demand = header.children.iter().any(|child| child.children.is_empty() && text_of(child) == "*");
         if on_demand {
             self.references.push(reference(format!("on-demand:{name}"), header.span));
             return;
         }
         self.references.push(reference(format!("import:{name}"), header.span));
-        for alias in children(header, "importAlias") {
-            let simple = children(alias, "simpleIdentifier").next().map(dotted).unwrap_or_default();
+        for alias in header.children_of("importAlias") {
+            let simple = alias.children_of("simpleIdentifier").next().map(dotted).unwrap_or_default();
             self.references.push(reference(format!("alias:{simple}={name}"), header.span));
         }
     }
 
     fn visit(&mut self, node: &SyntaxNode) {
         if ["variableDeclaration", "parameter", "classParameter"].contains(&node.kind.as_str()) {
-            self.locals.extend(children(node, "simpleIdentifier").next().map(dotted));
+            self.locals.extend(node.children_of("simpleIdentifier").next().map(dotted));
         }
         if node.kind == "postfixUnaryExpression" {
             self.postfix(node, true);
@@ -99,12 +99,12 @@ impl Scan<'_> {
 
     fn reference(&mut self, node: &SyntaxNode) {
         match node.kind.as_str() {
-            "userType" => self.add_name(node, &children(node, "simpleUserType").map(segments).collect::<Vec<_>>().join(".")),
-            "callableReference" if children(node, "userType").next().is_none() => {
-                children(node, "identifier").for_each(|identifier| self.add_name(node, &segments(identifier)));
+            "userType" => self.add_name(node, &node.children_of("simpleUserType").map(segments).collect::<Vec<_>>().join(".")),
+            "callableReference" if node.children_of("userType").next().is_none() => {
+                node.children_of("identifier").for_each(|identifier| self.add_name(node, &segments(identifier)));
             }
-            "unescapedAnnotation" => children(node, "identifier").for_each(|identifier| self.add_name(node, &segments(identifier))),
-            "annotation" if children(node, "annotationUseSiteTarget").next().is_none() => self.add_name(node, &name_chain(node)),
+            "unescapedAnnotation" => node.children_of("identifier").for_each(|identifier| self.add_name(node, &segments(identifier))),
+            "annotation" if node.children_of("annotationUseSiteTarget").next().is_none() => self.add_name(node, &name_chain(node)),
             "LineStrRef" | "MultiLineStrRef" => {
                 let text = text_of(node);
                 self.add_name(node, text.rsplit('$').next().unwrap_or(text));
@@ -148,7 +148,7 @@ impl Scan<'_> {
     }
 
     fn declare_type(&mut self, node: &SyntaxNode, owner: &str) {
-        let name = children(node, "simpleIdentifier").next().map_or_else(|| "Companion".to_owned(), dotted);
+        let name = node.children_of("simpleIdentifier").next().map_or_else(|| "Companion".to_owned(), dotted);
         let qualified = qualify(owner, &name);
         self.declared.push(symbol(qualified.clone(), node.span));
         for child in &node.children {
@@ -191,17 +191,17 @@ impl Scan<'_> {
 
 fn member_name(node: &SyntaxNode) -> Option<String> {
     if node.kind == "functionDeclaration" {
-        return children(node, "identifier").next().map(segments);
+        return node.children_of("identifier").next().map(segments);
     }
-    children(node, "variableDeclaration").next().map(|variable| children(variable, "simpleIdentifier").next().map(dotted).unwrap_or_default())
+    node.children_of("variableDeclaration").next().map(|variable| variable.children_of("simpleIdentifier").next().map(dotted).unwrap_or_default())
 }
 
 fn starts_with_call(node: &SyntaxNode) -> bool {
-    children(node, "postfixUnaryOperation").next().is_some_and(|operation| children(operation, "callSuffix").next().is_some())
+    node.children_of("postfixUnaryOperation").next().is_some_and(|operation| operation.children_of("callSuffix").next().is_some())
 }
 
 fn atom_name(node: &SyntaxNode) -> String {
-    children(node, "atomicExpression").flat_map(|atom| children(atom, "simpleIdentifier")).map(dotted).next().unwrap_or_default()
+    node.children_of("atomicExpression").flat_map(|atom| atom.children_of("simpleIdentifier")).map(dotted).next().unwrap_or_default()
 }
 
 /// The dotted name a node starts with: identifiers joined by dots, up to the first other token.
@@ -270,18 +270,18 @@ fn facade_name(root: &SyntaxNode, path: &str) -> String {
 }
 
 fn jvm_name(root: &SyntaxNode) -> Option<String> {
-    children(root, "preamble")
-        .flat_map(|preamble| children(preamble, "fileAnnotations"))
-        .flat_map(|annotations| children(annotations, "fileAnnotation"))
-        .flat_map(|annotation| children(annotation, "unescapedAnnotation"))
+    root.children_of("preamble")
+        .flat_map(|preamble| preamble.children_of("fileAnnotations"))
+        .flat_map(|annotations| annotations.children_of("fileAnnotation"))
+        .flat_map(|annotation| annotation.children_of("unescapedAnnotation"))
         .find_map(jvm_name_argument)
 }
 
 fn jvm_name_argument(annotation: &SyntaxNode) -> Option<String> {
-    if !children(annotation, "identifier").any(|identifier| segments(identifier) == "JvmName") {
+    if !annotation.children_of("identifier").any(|identifier| segments(identifier) == "JvmName") {
         return None;
     }
-    children(annotation, "valueArguments").find_map(|arguments| first_quoted(&dotted(arguments)))
+    annotation.children_of("valueArguments").find_map(|arguments| first_quoted(&dotted(arguments)))
 }
 
 /// The first non-empty text between double quotes, as the pattern `"([^"]+)"` finds it.

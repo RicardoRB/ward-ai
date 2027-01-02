@@ -2,7 +2,7 @@
 //! imports and the type names it uses. Declarations are qualified by their enclosing type, and the
 //! type names come from the type positions.
 
-use super::names::{add_external_candidates, children, dotted, qualify, text_of};
+use super::names::{add_external_candidates, dotted, qualify, text_of};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
 use ward_analysis_api::domain::port::FileSummarizer;
@@ -56,7 +56,7 @@ fn reference(specifier: String, span: Span) -> Reference {
 }
 
 fn name_of(node: &SyntaxNode, kind: &str) -> String {
-    children(node, kind).next().map(dotted).unwrap_or_default()
+    node.children_of(kind).next().map(dotted).unwrap_or_default()
 }
 
 fn has_terminal(node: &SyntaxNode, text: &str) -> bool {
@@ -98,7 +98,7 @@ impl Scan {
             return;
         }
         if ["variableDeclaratorId", "lambdaParameters", "catchClause"].contains(&kind) {
-            self.locals.extend(children(node, "identifier").map(dotted));
+            self.locals.extend(node.children_of("identifier").map(dotted));
         }
         if TYPE_POSITIONS.contains(&kind) {
             let name = name_chain(node);

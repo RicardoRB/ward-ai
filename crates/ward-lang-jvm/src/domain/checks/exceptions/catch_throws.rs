@@ -1,6 +1,6 @@
 //! Checks on the `throw new X(...)` statements inside a `catch` block: the context a new exception
 //! carries, and the message of the caught exception it repeats.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -27,16 +27,16 @@ fn thrown_creation(statement: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     if !has(statement, "'throw'") {
         return None;
     }
-    let expression = kid(statement, "expression").filter(|e| has(e, "'new'"))?;
-    let creator = kid(expression, "creator")?;
-    let rest = kid(creator, "classCreatorRest").filter(|r| !has(r, "classBody"))?;
-    let name = text(kid(creator, "createdName")?);
-    Some((simple(name.split('<').next().unwrap_or(&name)).to_owned(), kid(rest, "arguments")?))
+    let expression = statement.child("expression").filter(|e| has(e, "'new'"))?;
+    let creator = expression.child("creator")?;
+    let rest = creator.child("classCreatorRest").filter(|r| !has(r, "classBody"))?;
+    let name = text(creator.child("createdName")?);
+    Some((simple(name.split('<').next().unwrap_or(&name)).to_owned(), rest.child("arguments")?))
 }
 
 /// The `throw` statements of a catch block that create a new exception, with the created type.
 fn throws_of(catch: &SyntaxNode) -> Vec<(&SyntaxNode, String, &SyntaxNode)> {
-    let Some(block) = kid(catch, "block") else {
+    let Some(block) = catch.child("block") else {
         return Vec::new();
     };
     all_descendants(block)
@@ -52,14 +52,14 @@ fn declared_in(node: &SyntaxNode, skip: Option<&SyntaxNode>, out: &mut BTreeSet<
             continue;
         }
         if child.kind == "variableDeclaratorId" {
-            out.extend(kid(child, "identifier").map(text));
+            out.extend(child.child("identifier").map(text));
         }
         declared_in(child, skip, out);
     }
 }
 
 fn lambda_names(lambda: &SyntaxNode, out: &mut BTreeSet<String>) {
-    if let Some(parameters) = kid(lambda, "lambdaParameters") {
+    if let Some(parameters) = lambda.child("lambdaParameters") {
         out.extend(all_descendants(parameters).into_iter().filter(|n| n.kind == "identifier").map(text));
     }
 }
@@ -71,7 +71,7 @@ fn outer_variables(visit: &Visit<'_>) -> BTreeSet<String> {
     for ancestor in &visit.ancestors {
         if ancestor.kind == "classBody" {
             for declaration in kids(ancestor, "classBodyDeclaration") {
-                let field = kid(declaration, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"));
+                let field = declaration.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration"));
                 if let Some(field) = field {
                     declared_in(field, None, &mut names);
                 }
@@ -83,14 +83,14 @@ fn outer_variables(visit: &Visit<'_>) -> BTreeSet<String> {
     }
     let mut inner = BTreeSet::new();
     declared_in(visit.node, None, &mut inner);
-    inner.extend(kid(visit.node, "identifier").map(text));
+    inner.extend(visit.node.child("identifier").map(text));
     names.retain(|n| !inner.contains(n));
     names
 }
 
 fn uses_context(arguments: &SyntaxNode, context: &BTreeSet<String>) -> bool {
     all_descendants(arguments).into_iter().any(|n| match n.kind.as_str() {
-        "primary" => kid(n, "identifier").is_some_and(|i| context.contains(&text(i))),
+        "primary" => n.child("identifier").is_some_and(|i| context.contains(&text(i))),
         "expression" => {
             matches!(n.children.as_slice(), [receiver, dot, member]
                 if text(receiver) == "this" && dot.kind == "'.'" && member.kind == "identifier")
@@ -102,7 +102,7 @@ fn uses_context(arguments: &SyntaxNode, context: &BTreeSet<String>) -> bool {
 /// Whether the caught exception is a whole argument of the creation, as its cause. A throw built
 /// with `initCause(caught)` is not a `throw new` statement, so the check never sees it.
 fn passes_cause(arguments: &SyntaxNode, caught: &str) -> bool {
-    kid(arguments, "expressionList").is_some_and(|list| kids(list, "expression").into_iter().any(|e| text(e) == caught))
+    arguments.child("expressionList").is_some_and(|list| kids(list, "expression").into_iter().any(|e| text(e) == caught))
 }
 
 /// A `throw new X(...)` in a `catch` block whose arguments read no variable declared outside it
@@ -115,7 +115,7 @@ pub fn exception_throw_without_context() -> FindBoxed {
             if throws.is_empty() {
                 continue;
             }
-            let caught = kid(visit.node, "identifier").map(text).unwrap_or_default();
+            let caught = visit.node.child("identifier").map(text).unwrap_or_default();
             let context = outer_variables(&visit);
             hits.extend(
                 throws
@@ -133,7 +133,7 @@ pub fn cause_message_of_same_type() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for catch in visits(root, &|k| k == "catchClause").into_iter().map(|v| v.node) {
-            let (Some(caught), Some(kind)) = (kid(catch, "identifier").map(text), kid(catch, "catchType")) else {
+            let (Some(caught), Some(kind)) = (catch.child("identifier").map(text), catch.child("catchType")) else {
                 continue;
             };
             if has(kind, "'|'") {

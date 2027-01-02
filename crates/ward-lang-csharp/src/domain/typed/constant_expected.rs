@@ -6,7 +6,7 @@
 //! not know are not decided.
 
 use super::serialized::has_attribute;
-use crate::domain::syntax::{child, children, descendants_of, text};
+use crate::domain::syntax::{descendants_of, text};
 use super::library::{call_parts, core, string_literal, type_of};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
@@ -51,8 +51,8 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 
 /// The `ConstantExpected` attribute of a parameter.
 fn marker(parameter: &SyntaxNode) -> Option<&SyntaxNode> {
-    let sections = children(child(parameter, "attributes")?, "attribute_section");
-    sections.filter_map(|s| child(s, "attribute_list")).flat_map(|list| children(list, "attribute")).find(|a| child(a, "attribute_name").is_some_and(|n| names_marker(&text(n))))
+    let sections = parameter.child("attributes")?.children_of("attribute_section");
+    sections.filter_map(|s| s.child("attribute_list")).flat_map(|list| list.children_of("attribute")).find(|a| a.child("attribute_name").is_some_and(|n| names_marker(&text(n))))
 }
 
 fn names_marker(written: &str) -> bool {
@@ -93,7 +93,7 @@ fn classify(parameter: &SyntaxNode, types: &UnitTypeFacts) -> Class {
 }
 
 fn is_enum(parameter: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    child(parameter, "type_").and_then(|written| types.shape_of(&written.span)).is_none_or(|shape| shape.kind == TypeKind::Enum)
+    parameter.child("type_").and_then(|written| types.shape_of(&written.span)).is_none_or(|shape| shape.kind == TypeKind::Enum)
 }
 
 /// A value an attribute bound is written as.
@@ -124,8 +124,8 @@ fn fits(class: &Class, bound: &Bound) -> bool {
 
 /// The bound a named argument `name = value` of the attribute gives, when it is a plain literal.
 fn named(attribute: &SyntaxNode, name: &str) -> Option<Bound> {
-    let arguments = child(attribute, "attribute_arguments")?;
-    let argument = children(arguments, "attribute_argument").find(|a| child(a, "identifier").is_some_and(|i| text(i) == name))?;
+    let arguments = attribute.child("attribute_arguments")?;
+    let argument = arguments.children_of("attribute_argument").find(|a| a.child("identifier").is_some_and(|i| text(i) == name))?;
     bound(argument.children.last()?)
 }
 
@@ -189,7 +189,7 @@ fn non_constant_arguments(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
         }
     }
     for declarator in descendants_of(method, "local_variable_declarator") {
-        not_constant.extend(child(declarator, "identifier").map(text));
+        not_constant.extend(declarator.child("identifier").map(text));
     }
     let mut found = Vec::new();
     calls(method, &mut |call, args| {
@@ -204,7 +204,7 @@ fn non_constant_arguments(method: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Spa
 }
 
 fn parameter_name(parameter: &SyntaxNode) -> Option<String> {
-    child(parameter, "identifier").map(text)
+    parameter.child("identifier").map(text)
 }
 
 fn calls<'a>(node: &'a SyntaxNode, visit: &mut impl FnMut(&'a SyntaxNode, Vec<&'a SyntaxNode>)) {

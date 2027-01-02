@@ -7,7 +7,6 @@
 //! lines left, without the `//` markers, parse as a program and hold a statement that does something: a declaration, a control statement, or a call, an assignment, a
 //! `return` or a `throw` that is certain to be code rather than a sentence.
 
-use super::tree::{child, children_of};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, leaf_text, leaves, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -119,10 +118,10 @@ fn runs<'a, 'b>(comments: &'b [LineComment<'a>]) -> Vec<&'b [LineComment<'a>]> {
 
 /// The statements of a parsed program.
 fn program_statements(tree: &SyntaxNode) -> Vec<&SyntaxNode> {
-    children_of(tree, "sourceElements")
-        .flat_map(|list| children_of(list, "sourceElement"))
+    tree.children_of("sourceElements")
+        .flat_map(|list| list.children_of("sourceElement"))
         .flat_map(|element| {
-            let own = children_of(element, "statement");
+            let own = element.children_of("statement");
             own.filter_map(|statement| statement.children.first())
         })
         .collect()
@@ -136,7 +135,7 @@ fn has_operation(node: &SyntaxNode) -> bool {
 
 /// Whether the statement ends with its own `;`.
 fn has_semicolon(statement: &SyntaxNode) -> bool {
-    child(statement, "';'").is_some() || child(statement, "eos").is_some_and(|eos| child(eos, "';'").is_some())
+    statement.child("';'").is_some() || statement.child("eos").is_some_and(|eos| eos.child("';'").is_some())
 }
 
 /// The `arguments` nodes below `node`.
@@ -170,8 +169,8 @@ fn is_usage_note(run_len: usize, statements: &[&SyntaxNode]) -> bool {
     let mut found = Vec::new();
     calls(statement, &mut found);
     let bare = |arguments: &&SyntaxNode| {
-        let list = child(arguments, "argumentList").unwrap_or(arguments);
-        children_of(list, "argument").all(is_bare_argument)
+        let list = arguments.child("argumentList").unwrap_or(arguments);
+        list.children_of("argument").all(is_bare_argument)
     };
     run_len == 1 && !found.is_empty() && found.iter().all(bare) && !has_semicolon(statement) && !has_operation(statement)
 }

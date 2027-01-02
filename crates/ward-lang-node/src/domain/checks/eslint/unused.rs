@@ -2,9 +2,8 @@
 
 use crate::domain::flags::Flags;
 use super::tree::{
-    EXPRESSION_STATEMENT, SINGLE, STATEMENT, child_of, is_directive, is_parenthesized, is_string_element, is_string_statement,
-    leaf_text, prefixed, singles,
-};
+    EXPRESSION_STATEMENT, SINGLE, STATEMENT, is_directive, is_parenthesized, is_string_element, is_string_statement,
+    leaf_text, prefixed, singles};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -114,7 +113,7 @@ impl UnusedExpressionsCheck {
         }
         // the body of a namespace has a directive prologue as a file and a function have
         if node.kind == "namespaceDeclaration"
-            && let Some(body) = child_of(node, "statementList")
+            && let Some(body) = node.child("statementList")
         {
             self.body(body, matches);
             return;

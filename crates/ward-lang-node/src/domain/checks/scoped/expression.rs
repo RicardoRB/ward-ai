@@ -1,6 +1,6 @@
 //! Reading an expression through what only groups or types it, for the scoped checks.
 
-use super::support::{child, code, text};
+use super::support::{code, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const SINGLE: &str = "singleExpression";
@@ -38,7 +38,7 @@ pub fn member(node: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
 /// The name of an expression that is one identifier.
 pub fn name(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let found = bare(node);
-    let only = child(found, "identifierName").or_else(|| child(found, "identifier"))?;
+    let only = found.child("identifierName").or_else(|| found.child("identifier"))?;
     (code(found).len() == 1).then_some(only)
 }
 

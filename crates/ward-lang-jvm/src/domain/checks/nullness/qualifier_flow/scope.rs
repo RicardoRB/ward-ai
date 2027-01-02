@@ -4,7 +4,7 @@
 
 use super::when::When;
 use crate::domain::checks::nullness::null_flow::scope::{method_key, type_of};
-use crate::domain::checks::nullness::null_flow::syntax::{annotations, descendants, first, simple_name};
+use crate::domain::checks::nullness::null_flow::syntax::{annotations, descendants, simple_name};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -72,7 +72,7 @@ fn qualifiers(root: &SyntaxNode) -> BTreeMap<String, Qualifier> {
         });
         let elements = elements(visit.node);
         if marked && !elements.iter().any(|e| element_name(e) == "value") {
-            let name = first(visit.node, IDENTIFIER).map(text).unwrap_or_default();
+            let name = visit.node.child(IDENTIFIER).map(text).unwrap_or_default();
             out.insert(name.clone(), qualifier(name, &elements));
         }
     }
@@ -104,7 +104,7 @@ fn elements(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn element_name(element: &SyntaxNode) -> String {
-    first(element, IDENTIFIER).map(text).unwrap_or_default()
+    element.child(IDENTIFIER).map(text).unwrap_or_default()
 }
 
 /// The innermost type declaration or class body entry among `ancestors`.
@@ -136,7 +136,7 @@ fn when_of(note: &SyntaxNode, qualifier: &Qualifier) -> Option<When> {
         .find(|node| element_name(node) == WHEN);
     match given {
         None => Some(qualifier.default_when),
-        Some(given) => first(given, "annotationValue").and_then(|value| When::parse(&text(value))),
+        Some(given) => given.child("annotationValue").and_then(|value| When::parse(&text(value))),
     }
 }
 
@@ -183,9 +183,9 @@ fn returns_parameter(method: &SyntaxNode) -> bool {
     let names: Vec<String> = descendants(method)
         .into_iter()
         .filter(|node| node.kind == "formalParameter")
-        .filter_map(|param| first(param, "variableDeclaratorId").map(text))
+        .filter_map(|param| param.child("variableDeclaratorId").map(text))
         .collect();
-    let Some(block) = first(method, "methodBody").and_then(|body| first(body, "block")) else {
+    let Some(block) = method.child("methodBody").and_then(|body| body.child("block")) else {
         return false;
     };
     let statements: Vec<String> = block

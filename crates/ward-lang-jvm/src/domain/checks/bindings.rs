@@ -1,6 +1,6 @@
 //! What declares a simple name where it is used: a parameter, a local variable with its
 //! initializer and whether it keeps it, or a field.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -84,7 +84,7 @@ fn in_block<'a>(block: &'a SyntaxNode, name: &str, at: usize) -> Option<Binding<
     kids(block, BLOCK_STATEMENT)
         .into_iter()
         .filter(|statement| statement.span.start_offset() < at)
-        .filter_map(|statement| kid(statement, LOCAL))
+        .filter_map(|statement| statement.child(LOCAL))
         .find_map(|local| local_of(local, name))
         .map(|Given { value }| Binding::Local { value, scope: block })
 }
@@ -97,23 +97,23 @@ struct Given<'a> {
 /// What the declaration gives `name`, when it declares it.
 fn local_of<'a>(declaration: &'a SyntaxNode, name: &str) -> Option<Given<'a>> {
     if named(declaration, name) {
-        return Some(Given { value: kid(declaration, EXPRESSION) });
+        return Some(Given { value: declaration.child(EXPRESSION) });
     }
-    if let Some(id) = kid(declaration, DECLARATOR_ID) {
-        return named(id, name).then(|| Given { value: kid(declaration, EXPRESSION) });
+    if let Some(id) = declaration.child(DECLARATOR_ID) {
+        return named(id, name).then(|| Given { value: declaration.child(EXPRESSION) });
     }
-    kid(declaration, "variableDeclarators")
+    declaration.child("variableDeclarators")
         .into_iter()
         .flat_map(|list| kids(list, "variableDeclarator"))
-        .find(|one| kid(one, DECLARATOR_ID).is_some_and(|id| named(id, name)))
+        .find(|one| one.child(DECLARATOR_ID).is_some_and(|id| named(id, name)))
         .map(|one| Given {
-            value: kid(one, "variableInitializer").and_then(|v| kid(v, EXPRESSION)),
+            value: one.child("variableInitializer").and_then(|v| v.child(EXPRESSION)),
         })
 }
 
 /// A resource of a `try`, or a variable of a `for`.
 fn in_statement<'a>(statement: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
-    let resources = kid(statement, "resourceSpecification").and_then(|s| kid(s, "resources"));
+    let resources = statement.child("resourceSpecification").and_then(|s| s.child("resources"));
     let resource = resources
         .into_iter()
         .flat_map(|list| kids(list, "resource"))
@@ -121,17 +121,17 @@ fn in_statement<'a>(statement: &'a SyntaxNode, name: &str) -> Option<Binding<'a>
     if let Some(Given { value }) = resource {
         return Some(Binding::Local { value, scope: statement });
     }
-    let control = kid(statement, "forControl")?;
-    if let Some(each) = kid(control, "enhancedForControl") {
-        let id = kid(each, DECLARATOR_ID)?;
+    let control = statement.child("forControl")?;
+    if let Some(each) = control.child("enhancedForControl") {
+        let id = each.child(DECLARATOR_ID)?;
         return named(id, name).then_some(Binding::Parameter);
     }
-    let local = kid(kid(control, "forInit")?, LOCAL)?;
+    let local = control.child("forInit")?.child(LOCAL)?;
     local_of(local, name).map(|Given { value }| Binding::Local { value, scope: statement })
 }
 
 fn lambda_parameter<'a>(lambda: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
-    let parameters = kid(lambda, "lambdaParameters")?;
+    let parameters = lambda.child("lambdaParameters")?;
     let declares = named(parameters, name)
         || all_descendants(parameters)
             .into_iter()
@@ -140,7 +140,7 @@ fn lambda_parameter<'a>(lambda: &'a SyntaxNode, name: &str) -> Option<Binding<'a
 }
 
 fn formal_parameter<'a>(callable: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
-    let parameters = kid(callable, "formalParameters")?;
+    let parameters = callable.child("formalParameters")?;
     all_descendants(parameters)
         .into_iter()
         .any(|n| n.kind == DECLARATOR_ID && named(n, name))
@@ -150,8 +150,8 @@ fn formal_parameter<'a>(callable: &'a SyntaxNode, name: &str) -> Option<Binding<
 fn field<'a>(body: &'a SyntaxNode, name: &str) -> Option<Binding<'a>> {
     kids(body, "classBodyDeclaration")
         .into_iter()
-        .filter_map(|member| kid(member, "memberDeclaration"))
-        .filter_map(|holder| kid(holder, "fieldDeclaration"))
+        .filter_map(|member| member.child("memberDeclaration"))
+        .filter_map(|holder| holder.child("fieldDeclaration"))
         .any(|field| local_of(field, name).is_some())
         .then_some(Binding::Field)
 }

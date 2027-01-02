@@ -1,5 +1,5 @@
 //! String literals repeated beside a constant that holds them.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, members_of};
+use crate::domain::checks::jnodes::{holder_modifiers, members_of};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeMap;
@@ -31,7 +31,7 @@ pub fn deduplicate_constants() -> FindBoxed {
                 {
                     let modifiers = holder_modifiers(member.holder);
                     let string_typed =
-                        kid(member.node, "typeType").is_some_and(|t| text(t).ends_with("String"));
+                        member.node.child("typeType").is_some_and(|t| text(t).ends_with("String"));
                     if !(modifiers.iter().any(|w| w == "static")
                         && modifiers.iter().any(|w| w == "final")
                         && string_typed)

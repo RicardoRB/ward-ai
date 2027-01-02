@@ -15,10 +15,6 @@ fn product(left: u64, right: u64) -> u64 {
     left.saturating_mul(right).min(CAP)
 }
 
-fn parts<'t>(node: &'t SyntaxNode, kind: &'t str) -> impl Iterator<Item = &'t SyntaxNode> {
-    node.children.iter().filter(move |part| part.kind == kind)
-}
-
 fn operators(node: &SyntaxNode) -> u64 {
     u64::from(OPERATORS.contains(&node.kind.as_str())) + node.children.iter().map(operators).sum::<u64>()
 }
@@ -29,15 +25,15 @@ fn condition(node: &SyntaxNode) -> u64 {
 }
 
 fn list_paths(list: &SyntaxNode) -> u64 {
-    parts(list, "statement").fold(1, |paths, statement| product(paths, statement_paths(statement)))
+    list.children_of("statement").fold(1, |paths, statement| product(paths, statement_paths(statement)))
 }
 
 fn statement_paths(statement: &SyntaxNode) -> u64 {
     let Some(inner) = statement.children.first() else { return 1 };
     match inner.kind.as_str() {
-        "block" => parts(inner, "statementList").next().map_or(1, list_paths),
+        "block" => inner.children_of("statementList").next().map_or(1, list_paths),
         "ifStatement" => if_paths(inner),
-        "iterationStatement" => condition(inner) + parts(inner, "statement").next().map_or(1, statement_paths) + 1,
+        "iterationStatement" => condition(inner) + inner.children_of("statement").next().map_or(1, statement_paths) + 1,
         "tryStatement" => try_paths(inner),
         "switchStatement" => switch_paths(inner),
         _ => 1,
@@ -45,36 +41,36 @@ fn statement_paths(statement: &SyntaxNode) -> u64 {
 }
 
 fn if_paths(node: &SyntaxNode) -> u64 {
-    let mut branches = parts(node, "statement");
+    let mut branches = node.children_of("statement");
     let then = branches.next().map_or(1, statement_paths);
     let otherwise = branches.next().map_or(1, statement_paths);
     condition(node) + then + otherwise
 }
 
 fn block_paths(block: Option<&SyntaxNode>) -> u64 {
-    block.and_then(|b| parts(b, "statementList").next()).map_or(1, list_paths)
+    block.and_then(|b| b.children_of("statementList").next()).map_or(1, list_paths)
 }
 
 fn try_paths(node: &SyntaxNode) -> u64 {
-    let body = block_paths(parts(node, "block").next());
-    let handlers: u64 = parts(node, "catchProduction").map(|clause| block_paths(parts(clause, "block").next())).sum();
+    let body = block_paths(node.children_of("block").next());
+    let handlers: u64 = node.children_of("catchProduction").map(|clause| block_paths(clause.children_of("block").next())).sum();
     body + handlers
 }
 
 fn switch_paths(node: &SyntaxNode) -> u64 {
-    let clauses: Vec<&SyntaxNode> = parts(node, "caseBlock")
+    let clauses: Vec<&SyntaxNode> = node.children_of("caseBlock")
         .flat_map(|block| block.children.iter())
         .flat_map(|group| group.children.iter().chain(std::iter::once(group)))
         .filter(|clause| matches!(clause.kind.as_str(), "caseClause" | "defaultClause"))
         .collect();
-    let total: u64 = clauses.iter().map(|clause| parts(clause, "statementList").next().map_or(1, list_paths)).sum();
+    let total: u64 = clauses.iter().map(|clause| clause.children_of("statementList").next().map_or(1, list_paths)).sum();
     if clauses.iter().any(|clause| clause.kind == "defaultClause") { total } else { total + 1 }
 }
 
 fn body_paths(body: &SyntaxNode) -> u64 {
-    parts(body, "sourceElements")
-        .flat_map(|elements| parts(elements, "sourceElement"))
-        .flat_map(|element| parts(element, "statement"))
+    body.children_of("sourceElements")
+        .flat_map(|elements| elements.children_of("sourceElement"))
+        .flat_map(|element| element.children_of("statement"))
         .fold(1, |paths, statement| product(paths, statement_paths(statement)))
 }
 

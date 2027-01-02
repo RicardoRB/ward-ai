@@ -13,7 +13,7 @@
 //! labelled closure follows other arguments, since only the callee shows where a trailing closure
 //! binds.
 use super::over_facts::{FactsCheck, Place};
-use super::trees::{child, children, descendants, leaves, token};
+use super::trees::{descendants, leaves, token};
 use super::types::declared_name;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -155,23 +155,23 @@ impl ClosureFacts {
     }
 
     fn add_function(&mut self, declaration: &SyntaxNode) {
-        let name = child(declaration, "function_name").and_then(|n| child(n, "declaration_identifier")).and_then(identifier);
-        let clause = child(declaration, "function_signature").and_then(|s| child(s, "parameter_clause"));
+        let name = declaration.child("function_name").and_then(|n| n.child("declaration_identifier")).and_then(identifier);
+        let clause = declaration.child("function_signature").and_then(|s| s.child("parameter_clause"));
         if let (Some(name), Some(clause)) = (name, clause) {
             self.functions.push((name, parameters(clause)));
         }
     }
 
     fn add_initializer(&mut self, declaration: &SyntaxNode, owner: Option<&str>) {
-        if let Some(clause) = child(declaration, "parameter_clause") {
+        if let Some(clause) = declaration.child("parameter_clause") {
             let owner = owner.unwrap_or_default().to_owned();
             self.initializers.push((owner, parameters(clause)));
         }
     }
 
     fn add_alias(&mut self, declaration: &SyntaxNode) {
-        let name = child(declaration, "typealias_name").and_then(identifier);
-        let target = child(declaration, "typealias_assignment").and_then(|a| child(a, "type_"));
+        let name = declaration.child("typealias_name").and_then(identifier);
+        let target = declaration.child("typealias_assignment").and_then(|a| a.child("type_"));
         if let (Some(name), Some(target)) = (name, target) {
             self.aliases.push((name, type_form(target)));
         }
@@ -300,9 +300,9 @@ fn is_existential(keyword: &SyntaxNode) -> bool {
 
 /// The last name of a type identifier, `C` of `A.B.C`.
 fn type_name(identifier_node: &SyntaxNode) -> Option<String> {
-    match child(identifier_node, "type_identifier") {
+    match identifier_node.child("type_identifier") {
         Some(nested) => type_name(nested),
-        None => child(identifier_node, "type_name").and_then(identifier),
+        None => identifier_node.child("type_name").and_then(identifier),
     }
 }
 
@@ -318,21 +318,21 @@ fn identifier(node: &SyntaxNode) -> Option<String> {
 }
 
 fn parameters(clause: &SyntaxNode) -> Vec<Parameter> {
-    let Some(list) = child(clause, "parameter_list") else {
+    let Some(list) = clause.child("parameter_list") else {
         return Vec::new();
     };
-    children(list, "parameter").map(parameter).collect()
+    list.children_of("parameter").map(parameter).collect()
 }
 
 fn parameter(node: &SyntaxNode) -> Parameter {
-    let name = child(node, "external_parameter_name").or_else(|| child(node, "local_parameter_name"));
+    let name = node.child("external_parameter_name").or_else(|| node.child("local_parameter_name"));
     let label = name.and_then(identifier).filter(|label| label != "_");
-    let annotation = child(node, "type_annotation").filter(|annotation| child(annotation, "attributes").is_none());
+    let annotation = node.child("type_annotation").filter(|annotation| annotation.child("attributes").is_none());
     Parameter {
         label,
-        defaulted: child(node, "default_argument_clause").is_some(),
-        variadic: child(node, "range_operator").is_some(),
-        annotation: annotation.and_then(|annotation| child(annotation, "type_")).map(type_form),
+        defaulted: node.child("default_argument_clause").is_some(),
+        variadic: node.child("range_operator").is_some(),
+        annotation: annotation.and_then(|annotation| annotation.child("type_")).map(type_form),
     }
 }
 
@@ -403,7 +403,7 @@ fn collect_calls(node: &SyntaxNode, parent: Option<&SyntaxNode>, in_condition: b
 }
 
 fn has_trailing_closure(node: &SyntaxNode) -> bool {
-    node.kind == CALL && child(node, "trailing_closure").is_some()
+    node.kind == CALL && node.child("trailing_closure").is_some()
 }
 
 fn call(node: &SyntaxNode) -> Option<Call> {
@@ -416,12 +416,12 @@ fn call(node: &SyntaxNode) -> Option<Call> {
     if inside != ["'('", "function_call_argument_list", "')'"] {
         return None;
     }
-    let arguments: Vec<&SyntaxNode> = child(clause, "function_call_argument_list").map(|list| children(list, "function_call_argument").collect()).unwrap_or_default();
+    let arguments: Vec<&SyntaxNode> = clause.child("function_call_argument_list").map(|list| list.children_of("function_call_argument").collect()).unwrap_or_default();
     let (last, before) = arguments.split_last()?;
     if !closure_argument(last) || before.iter().any(|a| has_closure(a)) {
         return None;
     }
-    let labels = arguments.iter().map(|a| child(a, "label_identifier").and_then(identifier)).collect();
+    let labels = arguments.iter().map(|a| a.child("label_identifier").and_then(identifier)).collect();
     Some(Call { at: Place(callee_name(head[0]).unwrap_or(node).span), callee: callee(head[0]), labels })
 }
 
@@ -461,7 +461,7 @@ fn member(parts: &[&SyntaxNode]) -> Option<Callee> {
         "declaration_identifier" => identifier(last).map(Callee::Name),
         "'init'" => {
             let receiver = parts.first().map(|r| unwrapped(r)).filter(|r| r.kind == "primary_expression");
-            let owner = receiver.and_then(|r| child(r, "declaration_identifier")).and_then(identifier).filter(|name| starts_upper(name));
+            let owner = receiver.and_then(|r| r.child("declaration_identifier")).and_then(identifier).filter(|name| starts_upper(name));
             Some(Callee::Init(owner))
         }
         _ => None,

@@ -1,6 +1,6 @@
 //! Java checks on the calls of one file: boolean literals without a parameter comment, methods that
 //! only return their input, Mockito mocks of types the file declares, and calls on mocks.
-use crate::domain::checks::jnodes::{imported, kid, kids, members_of, name};
+use crate::domain::checks::jnodes::{imported, kids, members_of, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use crate::domain::checks::symbol_facts::{declared, methods, modifier_texts, simple, types};
 use std::collections::BTreeSet;
@@ -20,7 +20,7 @@ const BOOLEANS: [&str; 2] = ["true", "false"];
 
 /// The argument expressions of a call or creation.
 fn arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(call, "arguments").and_then(|a| kid(a, "expressionList")).map(|l| kids(l, "expression")).unwrap_or_default()
+    call.child("arguments").and_then(|a| a.child("expressionList")).map(|l| kids(l, "expression")).unwrap_or_default()
 }
 
 /// A `@TestParameter` list that names every value of an enum of this file but one.
@@ -34,7 +34,7 @@ pub fn almost_exhaustive_test_parameter() -> FindBoxed {
         for parameter in visits(root, &|k| k == "formalParameter") {
             let Some(annotation) = all_descendants(parameter.node).into_iter().find(|n| n.kind == "annotation" && text(n).starts_with("@TestParameter(")) else { continue };
             let listed: BTreeSet<String> = all_descendants(annotation).into_iter().filter(|n| n.children.is_empty() && text(n).starts_with('"')).map(|n| text(n).trim_matches('"').to_owned()).collect();
-            let Some(kind) = kid(parameter.node, "typeType").map(|t| simple(&text(t)).to_owned()) else { continue };
+            let Some(kind) = parameter.node.child("typeType").map(|t| simple(&text(t)).to_owned()) else { continue };
             let Some(declaration) = declared(&all, &kind).filter(|d| d.kind == "enumDeclaration") else { continue };
             let constants: BTreeSet<String> = all_descendants(declaration).into_iter().filter(|n| n.kind == "enumConstant").map(name).collect();
             if listed.len() >= MIN_LISTED && constants.len() == listed.len() + 1 && listed.is_subset(&constants) {
@@ -70,7 +70,7 @@ fn returned_values(body: &SyntaxNode, out: &mut Vec<String>) {
         match child.kind.as_str() {
             "lambdaExpression" | "classBody" => {}
             "statement" if child.children.first().is_some_and(|c| c.kind == "'return'") => {
-                out.push(kid(child, "expression").map(text).unwrap_or_default());
+                out.push(child.child("expression").map(text).unwrap_or_default());
             }
             _ => returned_values(child, out),
         }
@@ -83,7 +83,7 @@ pub fn can_ignore_return_value_suggester() -> FindBoxed {
         let mut hits = Vec::new();
         for (class, _) in types(root).into_iter().filter(|(c, _)| c.kind == "classDeclaration") {
             for method in methods(class) {
-                let value = kid(method.decl, "typeTypeOrVoid").is_some_and(|t| text(t) != "void");
+                let value = method.decl.child("typeTypeOrVoid").is_some_and(|t| text(t) != "void");
                 let marked = method.mods.iter().any(|m| m.starts_with("@Override") || m.starts_with("@CanIgnoreReturnValue") || m.starts_with("@CheckReturnValue"));
                 let Some(body) = method.body.filter(|_| value && !marked) else { continue };
                 let mut returned = Vec::new();
@@ -120,7 +120,7 @@ fn mocked_types(root: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
     for (class, _) in types(root) {
         for member in members_of(class).into_iter().filter(|m| m.node.kind == "fieldDeclaration") {
             let mocked = modifier_texts(member.holder).iter().any(|m| m == "@Mock" || m.starts_with("@Mock("));
-            if let (true, Some(kind)) = (mocked, kid(member.node, "typeType")) {
+            if let (true, Some(kind)) = (mocked, member.node.child("typeType")) {
                 found.push((simple(&text(kind)).to_owned(), member.node));
             }
         }
@@ -165,8 +165,8 @@ pub fn cannot_mock_final_class() -> FindBoxed {
 fn mock_names(root: &SyntaxNode) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = visits(root, &|k| k == "variableDeclarator")
         .into_iter()
-        .filter(|v| kid(v.node, "variableInitializer").is_some_and(is_mock_call))
-        .filter_map(|v| kid(v.node, "variableDeclaratorId").map(name))
+        .filter(|v| v.node.child("variableInitializer").is_some_and(is_mock_call))
+        .filter_map(|v| v.node.child("variableDeclaratorId").map(name))
         .collect();
     for (class, _) in types(root) {
         for member in members_of(class).into_iter().filter(|m| m.node.kind == "fieldDeclaration") {
@@ -226,7 +226,7 @@ fn is_duration_argument(visit: &Visit<'_>) -> bool {
         && up[n - ARGUMENTS_FROM_END].kind == "arguments"
         && up[n - CALL_FROM_END].kind == "methodCall"
         && DURATION_FACTORIES.contains(&name(up[n - CALL_FROM_END]).as_str())
-        && kid(up[n - ARGUMENT_FROM_END], "expression").is_some_and(|_| up[n - ARGUMENT_FROM_END].children.len() == 1)
+        && up[n - ARGUMENT_FROM_END].child("expression").is_some_and(|_| up[n - ARGUMENT_FROM_END].children.len() == 1)
 }
 
 /// A private integral constant of a class that every use passes alone to a `Duration` factory.
@@ -236,7 +236,7 @@ pub fn strongly_type_time() -> FindBoxed {
         for (class, _) in types(root) {
             for member in members_of(class).into_iter().filter(|m| m.node.kind == "fieldDeclaration") {
                 let mods = modifier_texts(member.holder);
-                let integral = kid(member.node, "typeType").is_some_and(|t| matches!(text(t).as_str(), "long" | "int" | "Long" | "Integer"));
+                let integral = member.node.child("typeType").is_some_and(|t| matches!(text(t).as_str(), "long" | "int" | "Long" | "Integer"));
                 if !(integral && mods.iter().any(|m| m == "private") && mods.iter().any(|m| m == "final")) {
                     continue;
                 }

@@ -11,7 +11,7 @@
 
 use super::project::{CSHARP_8, lang_major};
 use super::tree::{DEFERRED, Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -31,7 +31,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
         if version >= CSHARP_8 && whole_struct(decl) {
             found.push(decl.name_span());
         } else if version >= CSHARP_8 {
-            found.extend(decl.members.iter().filter(|m| member_could_be_readonly(m)).map(|m| child(m.body, "member_name").map_or(m.body.span, |n| n.span)));
+            found.extend(decl.members.iter().filter(|m| member_could_be_readonly(m)).map(|m| m.body.child("member_name").map_or(m.body.span, |n| n.span)));
         }
     }
     found
@@ -54,12 +54,12 @@ fn whole_struct(decl: &TypeDecl<'_>) -> bool {
         }
         values += usize::from(instance && matches!(member.body.kind.as_str(), "field_declaration" | "property_declaration"));
     }
-    child(decl.node, "primary_parameters").is_none() && values > 0
+    decl.node.child("primary_parameters").is_none() && values > 0
 }
 
 fn has_accessor(member: &SyntaxNode, keyword: &str) -> bool {
-    let Some(body) = child(member, "property_body") else { return false };
-    children(body, "accessor_declaration").filter_map(|a| child(a, "accessor_keyword")).any(|k| text(k) == keyword)
+    let Some(body) = member.child("property_body") else { return false };
+    body.children_of("accessor_declaration").filter_map(|a| a.child("accessor_keyword")).any(|k| text(k) == keyword)
 }
 
 fn assigns_this(node: &SyntaxNode) -> bool {
@@ -74,19 +74,19 @@ fn member_could_be_readonly(member: &Member<'_>) -> bool {
         return false;
     }
     match member.body.kind.as_str() {
-        "method_declaration" => child(member.body, "method_body").is_some_and(inert),
-        "property_declaration" => child(member.body, "property_body").is_some_and(inert_property),
+        "method_declaration" => member.body.child("method_body").is_some_and(inert),
+        "property_declaration" => member.body.child("property_body").is_some_and(inert_property),
         _ => false,
     }
 }
 
 /// A property whose body is an expression, or whose accessors are all `get` with a body.
 fn inert_property(body: &SyntaxNode) -> bool {
-    let accessors: Vec<&SyntaxNode> = children(body, "accessor_declaration").collect();
+    let accessors: Vec<&SyntaxNode> = body.children_of("accessor_declaration").collect();
     if accessors.is_empty() {
         return body.children.first().is_some_and(|c| text(c) == "=>") && inert(body);
     }
-    accessors.iter().all(|a| child(a, "accessor_keyword").is_some_and(|k| text(k) == "get") && child(a, "accessor_body").is_some_and(|b| text(b) != ";" && inert(b)))
+    accessors.iter().all(|a| a.child("accessor_keyword").is_some_and(|k| text(k) == "get") && a.child("accessor_body").is_some_and(|b| text(b) != ";" && inert(b)))
 }
 
 /// Whether nothing under `node` changes state: no assignment, step, call, reference argument,

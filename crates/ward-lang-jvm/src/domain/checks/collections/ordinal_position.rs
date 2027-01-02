@@ -2,7 +2,7 @@
 //! mask. The value is the shift distance or the array index, also after `/` or `%` and through
 //! parentheses, or a local variable that only serves as one of the two or is compared with the
 //! length of an array.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, UnitTypeFacts};
@@ -104,7 +104,7 @@ fn local_places(ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
 
 /// The name the declaration gives the value of `initializer`.
 fn declared_name(declaration: &SyntaxNode, initializer: Option<&SyntaxNode>) -> Option<String> {
-    if let Some(name) = kid(declaration, "identifier") {
+    if let Some(name) = declaration.child("identifier") {
         return Some(text(name));
     }
     let span = initializer?.span;
@@ -112,7 +112,7 @@ fn declared_name(declaration: &SyntaxNode, initializer: Option<&SyntaxNode>) -> 
         .into_iter()
         .flat_map(|list| kids(list, "variableDeclarator"))
         .find(|declarator| all_descendants(declarator).iter().any(|n| n.span == span))
-        .and_then(|declarator| kid(declarator, "variableDeclaratorId"))
+        .and_then(|declarator| declarator.child("variableDeclaratorId"))
         .map(text)
 }
 
@@ -125,7 +125,7 @@ fn collect_uses<'n>(
     above: &mut Vec<&'n SyntaxNode>,
     found: &mut Vec<Use<'n>>,
 ) {
-    if node.kind == PRIMARY && kid(node, "identifier").is_some_and(|id| text(id) == name) {
+    if node.kind == PRIMARY && node.child("identifier").is_some_and(|id| text(id) == name) {
         found.push((above.clone(), node));
         return;
     }

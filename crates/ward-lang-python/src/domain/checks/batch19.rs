@@ -1,7 +1,7 @@
 //! Unused parameters, unused private typing names, reassigned parameters, repeated string literals,
 //! unannotated dataclass fields, async functions that never await and other checks of one definition.
 use crate::domain::syntax::{ASSIGNMENT_PARTS, DUNDER_MARKERS_LEN};
-use super::bodies::{child, own, own_scope, parameter_names};
+use super::bodies::{own, own_scope, parameter_names};
 use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
 use super::resolved_calls::Names;
@@ -100,12 +100,12 @@ fn trivial_statement(statement: &SyntaxNode) -> bool {
 }
 
 fn trivial_body(function: &SyntaxNode) -> bool {
-    child(function, "block").is_none_or(|block| statements(block).into_iter().all(trivial_statement))
+    function.child("block").is_none_or(|block| statements(block).into_iter().all(trivial_statement))
 }
 
 /// The parameter names of a function with the node that spells each.
 fn parameters(function: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
-    let Some(list) = child(function, "parameters") else { return Vec::new() };
+    let Some(list) = function.child("parameters") else { return Vec::new() };
     own(list, &["tfpdef"], &[])
         .into_iter()
         .filter_map(|p| leaves(p).first().map(|name| (text(name), *name)))
@@ -113,7 +113,7 @@ fn parameters(function: &SyntaxNode) -> Vec<(String, &SyntaxNode)> {
 }
 
 fn name_span(function: &SyntaxNode) -> ward_analysis_api::domain::ir::Span {
-    child(function, "name").map_or(function.span, |n| n.span)
+    function.child("name").map_or(function.span, |n| n.span)
 }
 
 // ---- unused parameters ----
@@ -131,7 +131,7 @@ fn kind_of(function: &SyntaxNode, context: &Context<'_>) -> Option<Kind> {
         return None;
     }
     let Some(owner) = context.owner.filter(|o| o.kind == "classdef") else { return Some(Kind::Function) };
-    let name = child(function, "name").map(text).unwrap_or_default();
+    let name = function.child("name").map(text).unwrap_or_default();
     if is_dunder(&name) || has_real_bases(owner) {
         return None;
     }
@@ -152,7 +152,7 @@ fn unused_parameters(root: &SyntaxNode, wanted: Kind) -> Vec<Hit> {
         if kind_of(visit.node, &context) != Some(wanted) || trivial_body(visit.node) {
             continue;
         }
-        let used = child(visit.node, "block").map(words).unwrap_or_default();
+        let used = visit.node.child("block").map(words).unwrap_or_default();
         if used.contains("locals") || used.contains("vars") {
             continue;
         }
@@ -285,7 +285,7 @@ fn implicit_class_var_in_dataclass(root: &SyntaxNode) -> Vec<Hit> {
         if !context.decorators.iter().any(|d| last_segment(d) == "dataclass") {
             continue;
         }
-        let Some(block) = child(visit.node, "block") else { continue };
+        let Some(block) = visit.node.child("block") else { continue };
         for statement in statements(block) {
             let node = core(statement);
             if node.kind != "expr_stmt" || node.children.len() != ASSIGNMENT_PARTS || text(&node.children[1]) != "=" {
@@ -321,12 +321,12 @@ fn unused_async(root: &SyntaxNode) -> Vec<Hit> {
         if !context.is_async || !context.decorators.is_empty() || trivial_body(visit.node) {
             continue;
         }
-        let name = child(visit.node, "name").map(text).unwrap_or_default();
+        let name = visit.node.child("name").map(text).unwrap_or_default();
         if is_dunder(&name) || context.owner.is_some_and(|o| o.kind == "classdef" && has_real_bases(o)) {
             continue;
         }
         let mut seen = BTreeSet::new();
-        if let Some(block) = child(visit.node, "block") {
+        if let Some(block) = visit.node.child("block") {
             own_words(block, &mut seen);
         }
         if !["await", "async", "yield"].iter().any(|w| seen.contains(*w)) {
@@ -352,7 +352,7 @@ fn cancel_scope_no_checkpoint(root: &SyntaxNode) -> Vec<Hit> {
                 SCOPES.iter().any(|s| source.starts_with(&format!("{m}.{s}(")))
             })
         });
-        let Some(block) = child(visit.node, "block") else { continue };
+        let Some(block) = visit.node.child("block") else { continue };
         let mut seen = BTreeSet::new();
         own_words(block, &mut seen);
         if scoped && !["await", "async"].iter().any(|w| seen.contains(*w)) {
@@ -369,7 +369,7 @@ fn no_self_use(root: &SyntaxNode) -> Vec<Hit> {
     for visit in of_kinds(root, &["funcdef"]) {
         let context = context(&visit.ancestors);
         let Some(owner) = context.owner.filter(|o| o.kind == "classdef") else { continue };
-        let name = child(visit.node, "name").map(text).unwrap_or_default();
+        let name = visit.node.child("name").map(text).unwrap_or_default();
         let lowered = name.to_lowercase();
         if !context.decorators.is_empty()
             || has_real_bases(owner)
@@ -382,7 +382,7 @@ fn no_self_use(root: &SyntaxNode) -> Vec<Hit> {
             continue;
         }
         let first = parameters(visit.node).into_iter().next().map(|(n, _)| n);
-        let used = child(visit.node, "block").map(words).unwrap_or_default();
+        let used = visit.node.child("block").map(words).unwrap_or_default();
         let blind = used.contains("locals") || used.contains("vars") || used.contains("__class__") || used.contains("super");
         if first.as_deref() == Some("self") && !used.contains("self") && !blind {
             found.push(Hit::at(name_span(visit.node)));
@@ -408,15 +408,15 @@ fn class_as_data_structure(root: &SyntaxNode) -> Vec<Hit> {
         if !context.decorators.is_empty() || has_real_bases(visit.node) {
             continue;
         }
-        let Some(block) = child(visit.node, "block") else { continue };
+        let Some(block) = visit.node.child("block") else { continue };
         let members: Vec<&SyntaxNode> =
             statements(block).into_iter().map(core).filter(|n| n.kind != "STRING").collect();
         let [init] = members.as_slice() else { continue };
-        if init.kind != "funcdef" || child(init, "name").map(text).as_deref() != Some("__init__") {
+        if init.kind != "funcdef" || init.child("name").map(text).as_deref() != Some("__init__") {
             continue;
         }
         let names: BTreeSet<String> = parameters(init).into_iter().skip(1).map(|(n, _)| n).collect();
-        let Some(inner) = child(init, "block") else { continue };
+        let Some(inner) = init.child("block") else { continue };
         let body: Vec<&SyntaxNode> = statements(inner).into_iter().filter(|s| !trivial_statement(s)).collect();
         if body.len() >= 2 && body.iter().all(|s| init_assignment(s, &names)) {
             found.push(Hit::at(name_span(visit.node)));
@@ -433,8 +433,8 @@ fn pytest_fixture_param_without_value(root: &SyntaxNode) -> Vec<Hit> {
     }
     let mut found = Vec::new();
     for visit in of_kinds(root, &["funcdef"]) {
-        let name = child(visit.node, "name").map(text).unwrap_or_default();
-        let Some(list) = child(visit.node, "parameters").and_then(|p| child(p, "typedargslist")) else { continue };
+        let name = visit.node.child("name").map(text).unwrap_or_default();
+        let Some(list) = visit.node.child("parameters").and_then(|p| p.child("typedargslist")) else { continue };
         if !name.starts_with("test") {
             continue;
         }
@@ -518,8 +518,8 @@ fn private_definitions<'t>(root: &'t SyntaxNode, kind: &str) -> Vec<(String, &'t
             }
             ("protocol" | "typed-dict", "classdef") => {
                 let base = if kind == "protocol" { "Protocol" } else { "TypedDict" };
-                let listed = child(statement, "arglist").map(text).unwrap_or_default();
-                (child(statement, "name").map(text), listed.split(',').any(|b| last_segment(b.split('[').next().unwrap_or(b)) == base))
+                let listed = statement.child("arglist").map(text).unwrap_or_default();
+                (statement.child("name").map(text), listed.split(',').any(|b| last_segment(b.split('[').next().unwrap_or(b)) == base))
             }
             _ => (None, false),
         };
@@ -537,7 +537,7 @@ fn unused_private(root: &SyntaxNode, kind: &str) -> Vec<Hit> {
         .filter(|(name, node)| {
             // The definition itself does not use the name: not its own token, and for a type variable
             // or an alias not the string that spells it.
-            let own = child(node, "name").map(|n| n.span.start_offset());
+            let own = node.child("name").map(|n| n.span.start_offset());
             let inside = |l: &SyntaxNode| {
                 own == Some(l.span.start_offset())
                     || (own.is_none() && (node.span.start_offset()..node.span.end_offset()).contains(&l.span.start_offset()))
@@ -552,7 +552,7 @@ fn unused_private(root: &SyntaxNode, kind: &str) -> Vec<Hit> {
             })
         })
         .map(|(name, node)| {
-            let span = child(node, "name").map_or(node.children[0].span, |n| n.span);
+            let span = node.child("name").map_or(node.children[0].span, |n| n.span);
             Hit::with(span, name)
         })
         .collect()

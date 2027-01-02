@@ -8,13 +8,11 @@
 use super::entry::TaintEntry;
 use super::local::LocalMethod;
 use super::shared::Reused;
-use super::spans::contains;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowEdgeKind, FlowSite, FlowSiteKind, Span,
-    VariableAccess,
-};
+    VariableAccess};
 
 /// The name of the site that a frontend gives an allow-list check that leaves a value clean.
 pub(super) const GUARD: &str = "<allow-listed>";
@@ -111,11 +109,11 @@ fn clean_arguments(site: &FlowSite, checking: &[Checking], accesses: &mut Vec<Va
 /// Writes the variable that the argument names clean, right after the last access of the call.
 fn clean_argument(site: &FlowSite, argument: Span, accesses: &mut Vec<VariableAccess>) {
     let inside_call = |access: &VariableAccess| {
-        contains(site.span, access.span)
+        site.span.covers(access.span)
             || site
                 .arguments
                 .iter()
-                .any(|part| contains(*part, access.span))
+                .any(|part| part.covers(access.span))
     };
     let last = accesses.iter().rposition(inside_call);
     let read = accesses

@@ -3,7 +3,7 @@
 
 use super::{Ctx, Typer, operators};
 use crate::domain::types::literal;
-use crate::domain::syntax::{child, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use crate::domain::types::expr::TypeExpr;
 use crate::domain::types::resolve::{Typed, Where, named, tuple};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -30,9 +30,9 @@ impl Typer<'_> {
             "interpolated_string_expression" => self.keyword("string"),
             "tuple_expression" => self.tuple_of(node, ctx, depth),
             "parenthesized_expression" => self.expression(node.children.get(1)?, ctx, depth),
-            "cast_expression" => self.written(child(node, "type_")?, ctx),
+            "cast_expression" => self.written(node.child("type_")?, ctx),
             "typeof_expression" => Some(self.index.typed_of(&named("System.Type"))),
-            "default_value_expression" => self.written(child(node.children.first()?, "type_")?, ctx),
+            "default_value_expression" => self.written(node.children.first()?.child("type_")?, ctx),
             "await_expression" => self.awaited(node.children.get(1)?, ctx, depth),
             "conditional_expression" => self.conditional(node, ctx, depth),
             "unary_expression" => self.unary(node, ctx, depth),
@@ -65,8 +65,8 @@ impl Typer<'_> {
 
     /// A `switch` expression whose arms all give one type.
     fn switched(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
-        let arms = child(node, "switch_expression_arms")?;
-        let mut types = arms.children.iter().filter(|arm| arm.kind == "switch_expression_arm").map(|arm| self.expression(child(arm, "switch_expression_arm_expression")?.children.first()?, ctx, depth));
+        let arms = node.child("switch_expression_arms")?;
+        let mut types = arms.children.iter().filter(|arm| arm.kind == "switch_expression_arm").map(|arm| self.expression(arm.child("switch_expression_arm_expression")?.children.first()?, ctx, depth));
         let first = types.next()??;
         types.all(|other| other.as_ref() == Some(&first)).then_some(first)
     }
@@ -79,7 +79,7 @@ impl Typer<'_> {
     fn tuple_of(&self, node: &SyntaxNode, ctx: Ctx<'_>, depth: usize) -> Option<Typed> {
         let elements = node.children.iter().filter(|c| c.kind == "tuple_element").map(|element| {
             let value = element.children.last()?;
-            let written = child(element, "argument_name").map_or_else(|| text(value), name_text);
+            let written = element.child("argument_name").map_or_else(|| text(value), name_text);
             let name = written.rsplit('.').next().unwrap_or_default().trim_end_matches(':').to_owned();
             Some((name, self.expression(value, ctx, depth)?))
         });

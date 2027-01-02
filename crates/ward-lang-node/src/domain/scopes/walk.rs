@@ -82,7 +82,7 @@ impl Walk {
 
     /// Visits `node` and everything under it.
     pub(super) fn visit(&mut self, node: &SyntaxNode) {
-        if self.imports.iter().any(|site| within(site, &node.span)) {
+        if self.imports.iter().any(|site| site.covers(node.span)) {
             return;
         }
         let kind = node.kind.as_str();
@@ -160,8 +160,4 @@ impl Walk {
         self.generic(node);
         self.builder.close();
     }
-}
-
-const fn within(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }

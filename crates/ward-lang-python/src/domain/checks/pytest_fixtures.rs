@@ -4,7 +4,7 @@ use super::helpers::{decorator_names, of_kinds};
 use super::shapes::statements;
 use super::support::Hit;
 use super::statement_readers::{is_token, imports};
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
 /// The `decorated` nodes of a file that imports `pytest`, with their function.
@@ -67,13 +67,9 @@ pub fn pytest_useless_yield_fixture(root: &SyntaxNode, _unit: &SourceUnit) -> Ve
             let last = *statements(block).last()?;
             // A yield nested in `with`, `try` or a loop has its teardown there, and `yield from` runs the teardown of the generator it delegates to.
             let bare = last.span.start_offset() == only.span.start_offset() && !leaves(only).get(1).is_some_and(|word| text(word) == "from");
-            (bare && within_span(last.span, only.span)).then(|| Hit::at(only.span))
+            (bare && last.span.covers(only.span)).then(|| Hit::at(only.span))
         })
         .collect()
-}
-
-fn within_span(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// A test function with a parameter that has a default value, which pytest ignores.

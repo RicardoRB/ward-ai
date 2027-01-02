@@ -2,7 +2,7 @@
 //! code saved in a binding before.
 
 use super::expression::{bare, member, name, node_at};
-use super::support::{ViewedCheck, child, code, text};
+use super::support::{ViewedCheck, code, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{ReferenceAccess, UnitScopes};
@@ -67,7 +67,7 @@ fn writes(node: &SyntaxNode, found: &mut Writes) {
 /// `name = value`, `name: Type` and `{ member, member: name } = Native.prototype`.
 fn declarator(node: &SyntaxNode, found: &mut Writes) {
     let parts = code(node);
-    let Some(target) = parts.first().map(|first| if first.kind == "assignable" { child(first, "objectLiteral").unwrap_or(first) } else { *first }) else { return };
+    let Some(target) = parts.first().map(|first| if first.kind == "assignable" { first.child("objectLiteral").unwrap_or(first) } else { *first }) else { return };
     let value = parts.iter().position(|part| part.kind == "'='").and_then(|at| parts.get(at + 1));
     if target.kind == "objectLiteral" {
         let Some(native) = value.and_then(|value| native_prototype(value)) else { return };
@@ -76,7 +76,7 @@ fn declarator(node: &SyntaxNode, found: &mut Writes) {
         }
         return;
     }
-    let Some(written) = child(target, "identifier") else { return };
+    let Some(written) = target.child("identifier") else { return };
     match value {
         None => found.insert(written.span.start_offset(), None),
         Some(value) => match native_member(value) {

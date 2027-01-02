@@ -1,7 +1,7 @@
 //! The variable accesses of a lowered node: the reads and writes of the locals of one body, with a
 //! use inside a closure as a capture.
 use super::values::{BOUND, JOINED};
-use crate::domain::trees::{child, find, is_token};
+use crate::domain::trees::is_token;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -87,13 +87,13 @@ impl RustAccesses {
         let write = access.kind == AccessKind::Write;
         let around: Vec<&Span> = closures
             .iter()
-            .filter(|c| contains(**c, access.span))
+            .filter(|c| c.covers(access.span))
             .collect();
         let captured = !around.is_empty();
-        if write && self.lowered.borrow().iter().any(|s| contains(*s, access.span)) {
+        if write && self.lowered.borrow().iter().any(|s| s.covers(access.span)) {
             return None;
         }
-        if captured && (write || around.iter().any(|c| contains(**c, access.declaration))) {
+        if captured && (write || around.iter().any(|c| c.covers(access.declaration))) {
             return None;
         }
         if captured {
@@ -118,11 +118,6 @@ fn closure_spans(node: &SyntaxNode, out: &mut Vec<Span>) {
     node.children.iter().for_each(|c| closure_spans(c, out));
 }
 
-/// Whether `inner` lies inside `outer`.
-pub(super) fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// Where each write of the file takes effect: the offset of the written name to the end of the
 /// `let`, assignment or `for` header that writes it.
 pub(super) fn write_ends(tree: &SyntaxNode) -> HashMap<usize, usize> {
@@ -133,10 +128,10 @@ pub(super) fn write_ends(tree: &SyntaxNode) -> HashMap<usize, usize> {
 
 fn collect_ends(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
     match node.kind.as_str() {
-        "letStatement" => names(child(node, "patternNoTopAlt"), node.span.end_offset(), ends),
+        "letStatement" => names(node.child("patternNoTopAlt"), node.span.end_offset(), ends),
         "iteratorLoopExpression" => {
-            if let Some(iterable) = child(node, "expression") {
-                names(child(node, "pattern"), iterable.span.end_offset(), ends);
+            if let Some(iterable) = node.child("expression") {
+                names(node.child("pattern"), iterable.span.end_offset(), ends);
             }
         }
         "expression" => expression_end(node, ends),
@@ -148,11 +143,11 @@ fn collect_ends(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
 fn expression_end(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
     let parts = &node.children;
     if parts.first().is_some_and(|p| is_token(p, "'let'")) {
-        names(child(node, "pattern"), node.span.end_offset(), ends);
+        names(node.child("pattern"), node.span.end_offset(), ends);
     } else if parts.len() == OPERATION
         && (is_token(&parts[1], "'='") || parts[1].kind == "compoundAssignOperator")
         && parts[0].children.len() == 1
-        && let Some(identifier) = find(&parts[0], "identifier")
+        && let Some(identifier) = parts[0].find_kind("identifier")
     {
         ends.insert(identifier.span.start_offset(), node.span.end_offset());
     }
@@ -163,7 +158,7 @@ fn names(pattern: Option<&SyntaxNode>, end: usize, ends: &mut HashMap<usize, usi
         return;
     };
     if pattern.kind == "identifierPattern"
-        && let Some(identifier) = child(pattern, "identifier")
+        && let Some(identifier) = pattern.child("identifier")
     {
         ends.insert(identifier.span.start_offset(), end);
     }

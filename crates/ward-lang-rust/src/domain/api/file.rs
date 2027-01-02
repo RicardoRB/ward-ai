@@ -4,7 +4,6 @@ use super::decls::{Decls, Impl, Module, Top, Use};
 use super::members::{Members, is_pub};
 use super::refs::{TypeRefs, identifier, imports, variables};
 use super::types::{Declared, Types};
-use crate::domain::trees::{child, children};
 use ward_analysis_api::domain::api::{ApiMember, ApiTypeKind};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -25,8 +24,8 @@ impl<'a> FileReader<'a> {
 
     /// Adds the items below `parent`, declared in the module `module`.
     pub(super) fn items(&self, parent: &SyntaxNode, module: &str, decls: &mut Decls) {
-        for vis_item in children(parent, "item").filter_map(|item| child(item, "visItem")) {
-            let public = is_pub(child(vis_item, VISIBILITY));
+        for vis_item in parent.children_of("item").filter_map(|item| item.child("visItem")) {
+            let public = is_pub(vis_item.child(VISIBILITY));
             for node in &vis_item.children {
                 self.declaration(node, public, module, decls);
             }
@@ -71,31 +70,31 @@ impl<'a> FileReader<'a> {
     }
 
     fn constant(&self, node: &SyntaxNode, public: bool) -> Option<ApiMember> {
-        let name = child(node, "identifier")?;
-        Some(self.members().field(identifier(node), child(node, TYPE)?, public, true, name))
+        let name = node.child("identifier")?;
+        Some(self.members().field(identifier(node), node.child(TYPE)?, public, true, name))
     }
 
     fn implementation(&self, node: &SyntaxNode, module: &str, decls: &mut Decls) {
-        let Some(inherent) = child(node, "inherentImpl") else {
+        let Some(inherent) = node.child("inherentImpl") else {
             return;
         };
-        let members = Members { path: self.path, refs: self.refs.with(variables(child(inherent, "genericParams"))) };
-        let written = child(inherent, TYPE).map(|t| self.refs.text(t)).unwrap_or_default();
+        let members = Members { path: self.path, refs: self.refs.with(variables(inherent.child("genericParams"))) };
+        let written = inherent.child(TYPE).map(|t| self.refs.text(t)).unwrap_or_default();
         let target = self.refs.reference(&written).erasure;
-        let found = children(inherent, "associatedItem").filter_map(|item| associated(item, &members)).collect();
+        let found = inherent.children_of("associatedItem").filter_map(|item| associated(item, &members)).collect();
         let name = target.rsplit("::").next().unwrap_or_default().to_owned();
         decls.impls.push(Impl { module: module.to_owned(), name, members: found });
     }
 }
 
 fn associated(item: &SyntaxNode, members: &Members<'_>) -> Option<ApiMember> {
-    let public = is_pub(child(item, VISIBILITY));
-    if let Some(function) = child(item, "function_") {
+    let public = is_pub(item.child(VISIBILITY));
+    if let Some(function) = item.child("function_") {
         return Some(members.function(function, public, false));
     }
-    let constant = child(item, CONSTANT)?;
-    let name = child(constant, "identifier")?;
-    Some(members.field(identifier(constant), child(constant, TYPE)?, public, true, name))
+    let constant = item.child(CONSTANT)?;
+    let name = constant.child("identifier")?;
+    Some(members.field(identifier(constant), constant.child(TYPE)?, public, true, name))
 }
 
 const fn declared(kind: ApiTypeKind, public: bool, module: &str) -> Declared<'_> {

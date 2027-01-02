@@ -13,7 +13,7 @@ mod narrowing;
 use crate::domain::checks::TYPED_NODES;
 use crate::domain::checks::scoped::support::sort_by_start;
 use crate::domain::checks::written::Written;
-use crate::domain::checks::written::syntax::{child, joined, unwrap};
+use crate::domain::checks::written::syntax::{joined, unwrap};
 use domain::{Domain, Types};
 use narrowing::{Asked, Narrowing};
 use std::cell::OnceCell;
@@ -93,8 +93,8 @@ impl SwitchDefaultCheck {
         let context = Context { root, view: views.scopes.as_ref(), types, javascript, written: OnceCell::new(), narrowing: Narrowing::default() };
         let mut found = Vec::new();
         for visit in visits(root, &|kind| kind == "switchStatement") {
-            let Some(block) = child(visit.node, "caseBlock") else { continue };
-            if child(block, "defaultClause").is_none() && misses_a_value(&context, visit.node, block, &visit.ancestors) {
+            let Some(block) = visit.node.child("caseBlock") else { continue };
+            if block.child("defaultClause").is_none() && misses_a_value(&context, visit.node, block, &visit.ancestors) {
                 found.push(RuleMatch::at(block.span, self.message.clone()));
             }
         }
@@ -105,7 +105,7 @@ impl SwitchDefaultCheck {
 
 /// The subject of a `switch`.
 fn subject_of(switch: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(switch, "expressionSequence").and_then(value_of)
+    switch.child("expressionSequence").and_then(value_of)
 }
 
 /// The value of a comma expression is its last part.
@@ -120,7 +120,7 @@ fn case_labels(block: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
         .iter()
         .filter(|part| part.kind == "caseClauses")
         .flat_map(|clauses| clauses.children.iter().filter(|part| part.kind == "caseClause"))
-        .filter_map(|clause| child(clause, "expressionSequence").and_then(value_of))
+        .filter_map(|clause| clause.child("expressionSequence").and_then(value_of))
 }
 
 /// Whether the cases of the switch, which has no `default`, leave a value of its subject out.

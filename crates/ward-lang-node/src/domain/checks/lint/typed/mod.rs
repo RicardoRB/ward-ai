@@ -261,16 +261,11 @@ fn is_array_name(name: &str) -> bool {
 /// The first argument expression of an argument list, if any. TypeScript wraps the arguments in
 /// an `argumentList`; JavaScript lists each `argument` directly.
 fn first_argument(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
-    let direct = children(arguments, "argument");
-    let wrapped = children(arguments, "argumentList").flat_map(|list| children(list, "argument"));
+    let direct = arguments.children_of("argument");
+    let wrapped = arguments.children_of("argumentList").flat_map(|list| list.children_of("argument"));
     direct
         .chain(wrapped)
-        .find_map(|argument| children(argument, EXPRESSION).next())
-}
-
-/// The direct children of `node` of `kind`.
-fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
-    node.children.iter().filter(move |child| child.kind == kind)
+        .find_map(|argument| argument.children_of(EXPRESSION).next())
 }
 
 /// Visits every node of `root` with its parent, in source order.

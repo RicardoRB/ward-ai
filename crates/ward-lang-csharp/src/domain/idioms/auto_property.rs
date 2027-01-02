@@ -3,7 +3,7 @@
 //! its type is the property's. An automatic property says the same. The type must not be partial.
 
 use crate::domain::syntax::tokens;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use crate::domain::typed::{Member, TypeDecl, Uses, classes_and_structs, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -23,7 +23,7 @@ pub fn auto_property_preferred(root: &SyntaxNode) -> Vec<Span> {
             let Some(field) = backing_field(property.body) else { continue };
             let uses = property_uses(property.body, &field);
             if names.exactly(&field, 1 + uses) && matching_field(decl, property, &field) {
-                found.extend(child(property.body, "member_name").map(|n| n.span));
+                found.extend(property.body.child("member_name").map(|n| n.span));
             }
         }
     }
@@ -38,8 +38,8 @@ fn inside_partial(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>]) -> bool {
 
 /// The field a property reads in its getter and assigns from `value` in its setter.
 fn backing_field(property: &SyntaxNode) -> Option<String> {
-    let body = child(property, "property_body")?;
-    let accessors: Vec<&SyntaxNode> = children(body, "accessor_declaration").collect();
+    let body = property.child("property_body")?;
+    let accessors: Vec<&SyntaxNode> = body.children_of("accessor_declaration").collect();
     let [getter, setter] = accessors.as_slice() else { return None };
     let (get, set) = (tokens(getter), tokens(setter));
     let field = read_field(&get)?;
@@ -72,13 +72,13 @@ fn property_uses(property: &SyntaxNode, field: &str) -> usize {
 /// and the property's type and staticness.
 fn matching_field(decl: &TypeDecl<'_>, property: &Member<'_>, field: &str) -> bool {
     decl.members.iter().any(|m| {
-        let named = |d: &SyntaxNode| child(d, "identifier").is_some_and(|i| text(i) == field);
-        let declarators: Vec<&SyntaxNode> = child(m.body, "variable_declarators").into_iter().flat_map(|l| children(l, "variable_declarator")).collect();
+        let named = |d: &SyntaxNode| d.child("identifier").is_some_and(|i| text(i) == field);
+        let declarators: Vec<&SyntaxNode> = m.body.child("variable_declarators").into_iter().flat_map(|l| l.children_of("variable_declarator")).collect();
         m.body.kind == "field_declaration"
             && !m.attributed
             && !["public", "protected", "internal", "const", "readonly", "volatile"].iter().any(|x| m.mods.contains(*x))
             && m.mods.contains("static") == property.mods.contains("static")
             && matches!(declarators.as_slice(), [d] if named(d) && !d.children.iter().any(|c| text(c) == "="))
-            && child(m.body, "type_").map(text) == child(property.body, "type_").map(text)
+            && m.body.child("type_").map(text) == property.body.child("type_").map(text)
     })
 }

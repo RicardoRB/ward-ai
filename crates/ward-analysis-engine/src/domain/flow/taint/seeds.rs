@@ -3,14 +3,13 @@
 use super::analysis::Origins;
 use super::entry::TaintEntry;
 use super::sanitized::{sanitized, split_covers};
-use super::spans::{contains, node_containing, source_of};
+use super::spans::{node_containing, source_of};
 use super::spec::TaintSpec;
 use super::carried::Taint;
 use super::unfollowed;
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span,
-    VariableAccess,
-};
+    VariableAccess};
 
 const SOURCE: &str = "source: ";
 
@@ -107,6 +106,6 @@ fn last_write_before(block: &BasicBlock, statement: Span, before: Span) -> Optio
 
 fn is_write_before(access: &VariableAccess, statement: Span, before: Span) -> bool {
     access.kind == AccessKind::Write
-        && contains(statement, access.span)
+        && statement.covers(access.span)
         && access.span.start_offset() < before.start_offset()
 }

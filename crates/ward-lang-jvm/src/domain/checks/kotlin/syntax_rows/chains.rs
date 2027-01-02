@@ -1,6 +1,6 @@
 //! The finders that read a chain of member accesses, as `a?.b?.c` or `a.b().c()`: how many safe
 //! calls it holds, how many calls stand on one line, and how its lines are wrapped.
-use super::{Options, child, has_token};
+use super::{Options, has_token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -56,7 +56,7 @@ fn collect(node: &SyntaxNode, links: &mut Vec<Link>) {
 fn is_call(node: &SyntaxNode) -> bool {
     node.children
         .iter()
-        .any(|c| c.kind == OPERATION && child(c, "callSuffix").is_some())
+        .any(|c| c.kind == OPERATION && c.child("callSuffix").is_some())
 }
 
 /// A chain of more than `max` safe calls, which a single `?.run { }` can replace.

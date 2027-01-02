@@ -1,5 +1,5 @@
 //! The ktlint checks that read declarations, calls and the file name.
-use super::{child, index_of};
+use super::index_of;
 use crate::domain::checks::kotlin::source_tokens::{expression, file_start, statements, text_of};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -238,7 +238,7 @@ fn public_declarations(root: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn identifier(declaration: &SyntaxNode) -> String {
-    child(declaration, IDENTIFIER)
+    declaration.child(IDENTIFIER)
         .map(|name| text(name).replace('`', ""))
         .unwrap_or_default()
 }
@@ -254,7 +254,7 @@ impl RuleCheck for FunctionExpressionBodyCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         of_kind(root, FUNCTION)
             .into_iter()
-            .filter_map(|visit| child(child(visit.node, "functionBody")?, "block"))
+            .filter_map(|visit| visit.node.child("functionBody")?.child("block"))
             .filter(|block| single_jump(block))
             .map(|block| RuleMatch::at(block.span, self.message.clone()))
             .collect()
@@ -262,7 +262,7 @@ impl RuleCheck for FunctionExpressionBodyCheck {
 }
 
 fn single_jump(block: &SyntaxNode) -> bool {
-    child(block, "statements")
+    block.child("statements")
         .map(statements)
         .filter(|list| list.len() == 1)
         .and_then(|list| expression(list[0], "jumpExpression"))
@@ -286,7 +286,7 @@ impl RuleCheck for StringTemplateCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut found = Vec::new();
         for visit in of_kind(root, "lineStringExpression") {
-            if let Some(expression) = child(visit.node, "expression")
+            if let Some(expression) = visit.node.child("expression")
                 && let Some(span) = template_span(&visit, expression)
             {
                 found.push(RuleMatch::at(span, self.message.clone()));

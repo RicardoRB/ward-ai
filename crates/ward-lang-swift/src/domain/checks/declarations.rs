@@ -1,5 +1,5 @@
 //! Checks of imports, enum cases, loops and generic parameters.
-use super::trees::{child, children, compact, descendants, has_token};
+use super::trees::{compact, descendants, has_token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -42,7 +42,7 @@ fn collect_imports<'a>(node: &'a SyntaxNode, inside: bool, out: &mut Vec<(&'a Sy
 }
 
 fn import_path(node: &SyntaxNode) -> String {
-    child(node, "import_path").map(compact).unwrap_or_default()
+    node.child("import_path").map(compact).unwrap_or_default()
 }
 
 /// `swift-duplicate-enum-cases`: every case name of an enum that appears more than once.
@@ -51,8 +51,8 @@ pub fn duplicate_enum_cases(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for enumeration in descendants(root, "enum_declaration") {
         let mut names = Vec::new();
-        if let Some(members) = child(enumeration, "union_style_enum")
-            .and_then(|u| child(u, "union_style_enum_members"))
+        if let Some(members) = enumeration.child("union_style_enum")
+            .and_then(|u| u.child("union_style_enum_members"))
         {
             enum_members(members, &mut names);
         }
@@ -78,8 +78,8 @@ fn enum_members<'a>(members: &'a SyntaxNode, names: &mut Vec<&'a SyntaxNode>) {
     for node in &members.children {
         match node.kind.as_str() {
             "union_style_enum_member" => {
-                if let Some(list) = child(node, "union_style_enum_case_clause")
-                    .and_then(|clause| child(clause, "union_style_enum_case_list"))
+                if let Some(list) = node.child("union_style_enum_case_clause")
+                    .and_then(|clause| clause.child("union_style_enum_case_list"))
                 {
                     enum_cases(list, names);
                 }
@@ -93,7 +93,7 @@ fn enum_members<'a>(members: &'a SyntaxNode, names: &mut Vec<&'a SyntaxNode>) {
 fn enum_cases<'a>(list: &'a SyntaxNode, names: &mut Vec<&'a SyntaxNode>) {
     for node in &list.children {
         match node.kind.as_str() {
-            "union_style_enum_case" => names.extend(child(node, "enum_case_name")),
+            "union_style_enum_case" => names.extend(node.child("enum_case_name")),
             "union_style_enum_case_list" => enum_cases(node, names),
             _ => {}
         }
@@ -107,19 +107,19 @@ pub fn for_where(root: &SyntaxNode) -> Vec<Span> {
     descendants(root, "for_in_statement")
         .into_iter()
         .filter_map(only_if)
-        .filter(|branch| child(branch, "else_clause").is_none() && single_simple_condition(branch))
+        .filter(|branch| branch.child("else_clause").is_none() && single_simple_condition(branch))
         .map(|branch| branch.span)
         .collect()
 }
 
 fn only_if(loop_node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if child(loop_node, "where_clause").is_some() {
+    if loop_node.child("where_clause").is_some() {
         return None;
     }
     let mut statements = Vec::new();
-    statement_list(child(loop_node, "code_block")?, &mut statements);
+    statement_list(loop_node.child("code_block")?, &mut statements);
     match statements.as_slice() {
-        [only] => child(only, "branch_statement").and_then(|branch| child(branch, "if_statement")),
+        [only] => only.child("branch_statement").and_then(|branch| branch.child("if_statement")),
         _ => None,
     }
 }
@@ -135,8 +135,8 @@ fn statement_list<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
 }
 
 fn single_simple_condition(branch: &SyntaxNode) -> bool {
-    let conditions: Vec<&SyntaxNode> = child(branch, "condition_list")
-        .map(|list| children(list, "condition").collect())
+    let conditions: Vec<&SyntaxNode> = branch.child("condition_list")
+        .map(|list| list.children_of("condition").collect())
         .unwrap_or_default();
     let [condition] = conditions.as_slice() else {
         return false;

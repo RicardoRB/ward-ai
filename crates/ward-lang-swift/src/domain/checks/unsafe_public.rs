@@ -2,7 +2,7 @@
 //! callback does is left out: C calls it with the context it was given, so no argument of the
 //! public function reaches it. A function that takes a pointer can pass it to C as that context,
 //! so nothing of such a function is left out.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -82,7 +82,7 @@ impl RuleCheck for UnsafePublicFunction {
         public
             .into_iter()
             .filter(|function| {
-                child(function, "function_body").is_some_and(|body| {
+                function.child("function_body").is_some_and(|body| {
                     let left_out = if declared.takes_a_pointer(function) { Vec::new() } else { declared.called_by_c(body) };
                     uses_unchecked(body, &left_out)
                 })
@@ -93,7 +93,7 @@ impl RuleCheck for UnsafePublicFunction {
 }
 
 fn is_public(function: &SyntaxNode) -> bool {
-    child(function, "function_head").and_then(|head| child(head, "declaration_modifiers")).is_some_and(|modifiers| {
+    function.child("function_head").and_then(|head| head.child("declaration_modifiers")).is_some_and(|modifiers| {
         descendants(modifiers, "access_level_modifier").into_iter().any(|level| matches!(compact(level).as_str(), "public" | "open"))
     })
 }
@@ -116,7 +116,7 @@ impl Declared {
             types.extend(descendants(root, kind).into_iter().map(compact));
         }
         for alias in descendants(root, "typealias_declaration") {
-            let Some(name) = child(alias, "typealias_name").map(compact) else { continue };
+            let Some(name) = alias.child("typealias_name").map(compact) else { continue };
             if compact(alias).contains("@convention(c)") {
                 c_functions.insert(name.clone());
             }
@@ -149,9 +149,9 @@ impl Declared {
     fn callback_value<'a>(&self, node: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
         match node.kind.as_str() {
             "pattern_initializer" => {
-                let typed = child(node, "pattern")
+                let typed = node.child("pattern")
                     .is_some_and(|pattern| descendants(pattern, "type_annotation").iter().any(|a| self.is_c_function(&compact(a))));
-                child(node, "initializer").filter(|_| typed).and_then(|i| child(i, "expression")).into_iter().collect()
+                node.child("initializer").filter(|_| typed).and_then(|i| i.child("expression")).into_iter().collect()
             }
             "postfix_expression" => self.context_callbacks(node),
             _ => Vec::new(),
@@ -166,13 +166,13 @@ impl Declared {
         let mut handed = HashSet::new();
         self.collect_handed(body, &mut found, &mut handed);
         found.extend(descendants(body, "function_declaration").into_iter().filter(|nested| {
-            child(nested, "function_name").is_some_and(|name| handed.contains(&compact(name)))
+            nested.child("function_name").is_some_and(|name| handed.contains(&compact(name)))
         }));
         let mut names = handed;
         let mut contexts = Vec::new();
         for binding in descendants(body, "pattern_initializer") {
-            let Some(value) = child(binding, "initializer").and_then(|i| child(i, "expression")) else { continue };
-            let Some(name) = child(binding, "pattern").and_then(|p| leaves(p).first().copied()).and_then(token) else { continue };
+            let Some(value) = binding.child("initializer").and_then(|i| i.child("expression")) else { continue };
+            let Some(name) = binding.child("pattern").and_then(|p| leaves(p).first().copied()).and_then(token) else { continue };
             if !self.callback_value(binding).is_empty() {
                 names.insert(name.to_owned());
             }
@@ -236,7 +236,7 @@ fn pointer_aliases(root: &SyntaxNode) -> HashSet<String> {
         let more: Vec<String> = declarations
             .iter()
             .filter(|alias| holds_pointer(alias, &found))
-            .filter_map(|alias| child(alias, "typealias_name").map(compact))
+            .filter_map(|alias| alias.child("typealias_name").map(compact))
             .filter(|name| !found.contains(name))
             .collect();
         if more.is_empty() {

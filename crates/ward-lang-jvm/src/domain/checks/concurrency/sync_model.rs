@@ -2,7 +2,7 @@
 //! fields it may report, and the private or protected methods that are only ever called with the
 //! lock on `this` held. It is empty when the class has something the check cannot read, such as
 //! two methods with the same name and parameter count, or a lock taken on a call result.
-use crate::domain::checks::jnodes::{Member, kid, kids, members_of, name};
+use crate::domain::checks::jnodes::{Member, kids, members_of, name};
 use crate::domain::checks::finder_checks::{all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -99,7 +99,7 @@ fn has(member: &Member<'_>, modifier: &str) -> bool {
 }
 
 fn arity(method: &SyntaxNode) -> usize {
-    let list = kid(method, "formalParameters").unwrap_or(method);
+    let list = method.child("formalParameters").unwrap_or(method);
     all_descendants(list)
         .iter()
         .filter(|node| node.kind == "formalParameter" || node.kind == "lastFormalParameter")
@@ -109,7 +109,7 @@ fn arity(method: &SyntaxNode) -> usize {
 fn methods_in<'a>(members: &[Member<'a>]) -> Vec<SyncMethod<'a>> {
     members
         .iter()
-        .filter(|member| member.node.kind == METHOD && kid(member.node, "methodBody").is_some())
+        .filter(|member| member.node.kind == METHOD && member.node.child("methodBody").is_some())
         .map(|member| SyncMethod {
             node: member.node,
             name: name(member.node),
@@ -193,7 +193,7 @@ fn guarded_by_this(member: &Member<'_>) -> bool {
 }
 
 fn nested_names(class: &SyntaxNode) -> BTreeSet<String> {
-    let own_body = kid(class, "classBody");
+    let own_body = class.child("classBody");
     all_descendants(class)
         .into_iter()
         .filter(|node| NESTED.contains(&node.kind.as_str()))

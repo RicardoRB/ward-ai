@@ -1,6 +1,6 @@
 //! What a name means where it is written: the declaration that the innermost scope around it
 //! gives, so that an exception about a variable or a field holds for that one alone.
-use crate::domain::checks::jnodes::{imported, kid, kids, resolves};
+use crate::domain::checks::jnodes::{imported, kids, resolves};
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -77,7 +77,7 @@ pub fn referred<'a>(
 ) -> Option<Declaration<'a>> {
     match expression.children.as_slice() {
         [primary] if primary.kind == "primary" => {
-            let name = kid(primary, "identifier").map(text)?;
+            let name = primary.child("identifier").map(text)?;
             resolve(ancestors, expression, &name)
         }
         [owner, dot, member] if dot.kind == "'.'" && member.kind == "identifier" => {
@@ -95,7 +95,7 @@ pub fn referred<'a>(
 fn type_body<'a>(root: &'a SyntaxNode, name: &str) -> Option<&'a SyntaxNode> {
     visits(root, &|k| TYPES.contains(&k))
         .into_iter()
-        .filter(|v| kid(v.node, "identifier").is_some_and(|id| text(id) == name))
+        .filter(|v| v.node.child("identifier").is_some_and(|id| text(id) == name))
         .find_map(|v| v.node.children.iter().find(|c| c.kind.ends_with("Body")))
 }
 
@@ -113,7 +113,7 @@ fn declared_in<'a>(scope: &'a SyntaxNode, child: &SyntaxNode, name: &str) -> Opt
             .iter()
             .take_while(|holder| !std::ptr::eq(*holder, child))
             .find_map(|holder| local_in(holder, name)),
-        "lambdaExpression" => kid(scope, "lambdaParameters")
+        "lambdaExpression" => scope.child("lambdaParameters")
             .filter(|parameters| mentions(parameters, name))
             .map(|parameters| parameter_in(parameters, name).unwrap_or_else(Declaration::unknown)),
         "statement" => scope
@@ -128,7 +128,7 @@ fn declared_in<'a>(scope: &'a SyntaxNode, child: &SyntaxNode, name: &str) -> Opt
             .then(Declaration::unknown),
         // the name of an `instanceof` pattern has a scope that the tree does not give
         "methodBody" => pattern_named(scope, name).then(Declaration::unknown),
-        "recordDeclaration" => kid(scope, "recordHeader")
+        "recordDeclaration" => scope.child("recordHeader")
             .filter(|header| mentions(header, name))
             .map(|_| Declaration::unknown()),
         _ => None,
@@ -159,7 +159,7 @@ fn local_in<'a>(holder: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
     let declaration = if holder.kind == "localVariableDeclaration" {
         holder
     } else {
-        kid(holder, "localVariableDeclaration").or_else(|| {
+        holder.child("localVariableDeclaration").or_else(|| {
             all_descendants(holder)
                 .into_iter()
                 .find(|n| n.kind == "localVariableDeclaration" && holder.kind != "blockStatement")
@@ -171,26 +171,26 @@ fn local_in<'a>(holder: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
     }
     declarator(declaration, "variableDeclarator", name).map(|one| Declaration {
         body: None,
-        ty: kid(declaration, "typeType").map(text).unwrap_or_default(),
+        ty: declaration.child("typeType").map(text).unwrap_or_default(),
         modifiers: Vec::new(),
-        value: kid(one, "variableInitializer"),
+        value: one.child("variableInitializer"),
     })
 }
 
 /// The declarator of `name`, when the declaration has one of that name.
 fn declarator<'a>(declaration: &'a SyntaxNode, kind: &str, name: &str) -> Option<&'a SyntaxNode> {
-    let list = kid(declaration, "variableDeclarators").unwrap_or(declaration);
+    let list = declaration.child("variableDeclarators").unwrap_or(declaration);
     kids(list, kind).into_iter().find(|one| one.children.first().is_some_and(|id| text(id) == name))
 }
 
 fn parameter_in<'a>(owner: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
-    all_descendants(kid(owner, "formalParameters").unwrap_or(owner))
+    all_descendants(owner.child("formalParameters").unwrap_or(owner))
         .into_iter()
         .filter(|n| matches!(n.kind.as_str(), "formalParameter" | "lastFormalParameter"))
-        .find(|p| kid(p, "variableDeclaratorId").is_some_and(|id| text(id) == name))
+        .find(|p| p.child("variableDeclaratorId").is_some_and(|id| text(id) == name))
         .map(|p| Declaration {
             body: None,
-            ty: kid(p, "typeType").map(text).unwrap_or_default(),
+            ty: p.child("typeType").map(text).unwrap_or_default(),
             modifiers: Vec::new(),
             value: None,
         })
@@ -198,21 +198,21 @@ fn parameter_in<'a>(owner: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>
 
 fn field_in<'a>(body: &'a SyntaxNode, name: &str) -> Option<Declaration<'a>> {
     body.children.iter().find_map(|member| {
-        let holder = kid(member, "memberDeclaration")
-            .or_else(|| kid(member, "interfaceMemberDeclaration"))?;
-        let (declaration, kind) = kid(holder, "fieldDeclaration")
+        let holder = member.child("memberDeclaration")
+            .or_else(|| member.child("interfaceMemberDeclaration"))?;
+        let (declaration, kind) = holder.child("fieldDeclaration")
             .map(|d| (d, "variableDeclarator"))
-            .or_else(|| kid(holder, "constDeclaration").map(|d| (d, "constantDeclarator")))?;
+            .or_else(|| holder.child("constDeclaration").map(|d| (d, "constantDeclarator")))?;
         declarator(declaration, kind, name).map(|one| Declaration {
             body: Some(body),
-            ty: kid(declaration, "typeType").map(text).unwrap_or_default(),
+            ty: declaration.child("typeType").map(text).unwrap_or_default(),
             modifiers: member
                 .children
                 .iter()
                 .filter(|c| c.kind.ends_with("modifier") || c.kind.ends_with("Modifier"))
                 .map(text)
                 .collect(),
-            value: kid(one, "variableInitializer"),
+            value: one.child("variableInitializer"),
         })
     })
 }
@@ -256,7 +256,7 @@ pub fn library_type(root: &SyntaxNode, simple: &str, qualified: &str) -> bool {
 pub fn declares_type(root: &SyntaxNode, name: &str) -> bool {
     visits(root, &|k| TYPES.contains(&k) || k == "annotationTypeDeclaration")
         .iter()
-        .any(|v| kid(v.node, "identifier").is_some_and(|id| text(id) == name))
+        .any(|v| v.node.child("identifier").is_some_and(|id| text(id) == name))
 }
 
 /// The annotations by which a check takes a framework or a generator to set, build or use what

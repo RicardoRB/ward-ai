@@ -7,7 +7,7 @@
 
 use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, type_of};
 use super::tree::DEFERRED;
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -31,7 +31,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn methods(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
-    let is_async = node.kind == "member_declaration" && node.children.iter().any(|c| text(c) == "async") && child(node, "member_body").is_some_and(|b| child(b, "method_declaration").is_some());
+    let is_async = node.kind == "member_declaration" && node.children.iter().any(|c| text(c) == "async") && node.child("member_body").is_some_and(|b| b.child("method_declaration").is_some());
     if is_async {
         let may_read_result = !COMPLETION.iter().any(|w| text(node).contains(w));
         blocking(node, types, may_read_result, found);

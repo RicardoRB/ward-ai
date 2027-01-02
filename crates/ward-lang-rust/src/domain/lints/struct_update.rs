@@ -3,7 +3,7 @@
 use super::derives::last_segment;
 use super::structs::{Def, all, definitions, name_of};
 use super::Found;
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -14,15 +14,15 @@ pub(crate) fn needless_update(root: &SyntaxNode) -> Vec<Found> {
     all(root, "structExprStruct")
         .into_iter()
         .filter_map(|literal| {
-            let name = text(child(literal, "pathInExpression")?);
-            let fields = child(literal, "structExprFields")?;
-            let base = child(fields, "structBase")?;
+            let name = text(literal.child("pathInExpression")?);
+            let fields = literal.child("structExprFields")?;
+            let base = fields.child("structBase")?;
             let def = defs.iter().find(|d| d.name == name)?;
-            let written: BTreeSet<String> = children(fields, "structExprField").filter_map(name_of).collect();
+            let written: BTreeSet<String> = fields.children_of("structExprField").filter_map(name_of).collect();
             let all_named = !def.fields.is_empty() && def.fields.iter().all(|(field, _)| written.contains(field));
-            let sealed = children(def.item, "outerAttribute").any(|a| text(a).contains("non_exhaustive"));
+            let sealed = def.item.children_of("outerAttribute").any(|a| text(a).contains("non_exhaustive"));
             (all_named && written.len() == def.fields.len() && !sealed)
-                .then(|| child(base, "expression").map_or_else(|| Found::sure(base.span), |e| Found::sure(e.span)))
+                .then(|| base.child("expression").map_or_else(|| Found::sure(base.span), |e| Found::sure(e.span)))
         })
         .collect()
 }
@@ -45,16 +45,16 @@ pub(crate) fn missing_fields_in_debug(root: &SyntaxNode) -> Vec<Found> {
 
 /// The struct of the file that an `impl Debug for Name` is for.
 fn debug_target<'a, 'd>(block: &SyntaxNode, defs: &'a [Def<'d>]) -> Option<&'a Def<'d>> {
-    let implemented = last_segment(&text(child(block, "typePath")?));
-    let on = last_segment(&text(child(block, "type_")?));
+    let implemented = last_segment(&text(block.child("typePath")?));
+    let on = last_segment(&text(block.child("type_")?));
     (implemented == "Debug").then(|| defs.iter().find(|d| d.name == on)).flatten()
 }
 
 fn fmt_body(block: &SyntaxNode) -> Option<&SyntaxNode> {
-    let method = children(block, "associatedItem")
-        .filter_map(|m| child(m, "function_"))
-        .find(|f| child(f, "identifier").is_some_and(|i| text(i) == "fmt"))?;
-    child(method, "blockExpression")
+    let method = block.children_of("associatedItem")
+        .filter_map(|m| m.child("function_"))
+        .find(|f| f.child("identifier").is_some_and(|i| text(i) == "fmt"))?;
+    method.child("blockExpression")
 }
 
 /// The fields a `fmt` body names with `self.field` or `.field("name", ..)`, when the body builds a `debug_struct`,
@@ -93,6 +93,6 @@ fn collect(node: &SyntaxNode, names: &mut BTreeSet<String>, direct: &mut bool) {
 fn field_label(call: &SyntaxNode) -> Option<String> {
     let [_, dot, segment, open, params, _] = call.children.as_slice() else { return None };
     let named = dot.kind == "'.'" && open.kind == "'('" && text(segment) == "field";
-    let first = child(params, "expression").filter(|_| named)?;
+    let first = params.child("expression").filter(|_| named)?;
     text(first).strip_prefix('"').and_then(|rest| rest.strip_suffix('"')).map(str::to_owned)
 }

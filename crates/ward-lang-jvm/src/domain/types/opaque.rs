@@ -6,7 +6,7 @@
 //! [`Declaration`] for every class it declares anywhere.
 use super::model::{JvmClass, Kind};
 use super::scope::{Imports, qualified};
-use super::syntax::{child, children, find, has_token, text, token};
+use super::syntax::{children, has_token, text, token};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -94,15 +94,15 @@ impl JavaReader<'_> {
         let name = name_of_declaration(node);
         let binary = prefix.map(|prefix| format!("{prefix}{name}"));
         let mut unshadowed = Vec::new();
-        let annotated = modifiers.iter().filter_map(|modifier| find(modifier, "annotation")).any(|annotation| !self.inert(annotation, &mut unshadowed));
-        let textual = annotated || child(node, "classBody").is_some_and(declares_to_string);
+        let annotated = modifiers.iter().filter_map(|modifier| modifier.find_kind("annotation")).any(|annotation| !self.inert(annotation, &mut unshadowed));
+        let textual = annotated || node.child("classBody").is_some_and(declares_to_string);
         self.found.push(Declaration { binary: binary.clone().unwrap_or_default(), parent: extended(node), name, textual, unshadowed });
         binary.map(|binary| format!("{binary}$"))
     }
 
     fn anonymous(&mut self, creator: &SyntaxNode) {
-        let Some(body) = child(creator, "classCreatorRest").and_then(|rest| child(rest, "classBody")) else { return };
-        let created = child(creator, "createdName").unwrap_or(creator);
+        let Some(body) = creator.child("classCreatorRest").and_then(|rest| rest.child("classBody")) else { return };
+        let created = creator.child("createdName").unwrap_or(creator);
         let parent = children(created, "identifier").last().map(|name| text(name)).unwrap_or_default();
         self.found.push(Declaration { binary: String::new(), parent, name: String::new(), textual: declares_to_string(body), unshadowed: Vec::new() });
     }
@@ -110,7 +110,7 @@ impl JavaReader<'_> {
     /// Whether `annotation` is one that writes no `toString`; a name that an import on demand
     /// gives is added to `unshadowed`.
     fn inert(&self, annotation: &SyntaxNode, unshadowed: &mut Vec<String>) -> bool {
-        let written = child(annotation, "qualifiedName").map(text).unwrap_or_default();
+        let written = annotation.child("qualifiedName").map(text).unwrap_or_default();
         if written.contains('.') {
             return listed(&written);
         }
@@ -152,25 +152,25 @@ fn listed(name: &str) -> bool {
 }
 
 fn name_of_declaration(node: &SyntaxNode) -> String {
-    child(node, "identifier").map(text).unwrap_or_default()
+    node.child("identifier").map(text).unwrap_or_default()
 }
 
 /// The simple name of the class that the `classDeclaration` `node` extends.
 fn extended(node: &SyntaxNode) -> String {
     let mut parts = node.children.iter().skip_while(|part| token(part) != "extends").skip(1);
-    let class = parts.next().and_then(|ty| find(ty, "classType"));
-    class.and_then(|class| child(class, "typeIdentifier")).map(text).unwrap_or_default()
+    let class = parts.next().and_then(|ty| ty.find_kind("classType"));
+    class.and_then(|class| class.child("typeIdentifier")).map(text).unwrap_or_default()
 }
 
 /// Whether the `classBody` declares a `toString` without parameters.
 fn declares_to_string(body: &SyntaxNode) -> bool {
     children(body, "classBodyDeclaration")
         .into_iter()
-        .filter_map(|declaration| child(declaration, "memberDeclaration"))
-        .filter_map(|member| child(member, "methodDeclaration"))
+        .filter_map(|declaration| declaration.child("memberDeclaration"))
+        .filter_map(|member| member.child("methodDeclaration"))
         .any(|method| {
-            child(method, "identifier").map(text).as_deref() == Some("toString")
-                && child(method, "formalParameters").is_some_and(|parameters| parameters.children.iter().all(|part| part.children.is_empty()))
+            method.child("identifier").map(text).as_deref() == Some("toString")
+                && method.child("formalParameters").is_some_and(|parameters| parameters.children.iter().all(|part| part.children.is_empty()))
         })
 }
 
@@ -182,8 +182,8 @@ pub(super) fn kotlin_declarations(tree: &SyntaxNode) -> Vec<Declaration> {
     while let Some(node) = pending.pop() {
         let parents: Vec<String> = match node.kind.as_str() {
             "delegationSpecifier" => user_type(node).into_iter().collect(),
-            "importHeader" if child(node, "importAlias").is_some() => identifiers(child(node, "identifier").unwrap_or(node)).pop().into_iter().collect(),
-            "typeAlias" => child(node, "type").map(identifiers).unwrap_or_default(),
+            "importHeader" if node.child("importAlias").is_some() => identifiers(node.child("identifier").unwrap_or(node)).pop().into_iter().collect(),
+            "typeAlias" => node.child("type").map(identifiers).unwrap_or_default(),
             _ => Vec::new(),
         };
         found.extend(parents.into_iter().map(|parent| Declaration { binary: String::new(), parent, name: String::new(), textual: true, unshadowed: Vec::new() }));
@@ -194,9 +194,9 @@ pub(super) fn kotlin_declarations(tree: &SyntaxNode) -> Vec<Declaration> {
 
 /// The last simple name of the type that a `delegationSpecifier` writes, without its arguments.
 fn user_type(specifier: &SyntaxNode) -> Option<String> {
-    let written = find(specifier, "userType")?;
+    let written = specifier.find_kind("userType")?;
     let last = *children(written, "simpleUserType").last()?;
-    child(last, "simpleIdentifier").map(text)
+    last.child("simpleIdentifier").map(text)
 }
 
 /// The names written below `node`.

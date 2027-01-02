@@ -5,7 +5,7 @@
 //! library collection.
 
 use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, member_calls, stable_key, type_of};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -124,11 +124,11 @@ pub(super) fn contains_key_then_read(root: &SyntaxNode, types: &UnitTypeFacts) -
 
 fn ifs(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     if node.kind == "if_statement"
-        && let Some(condition) = child(node, "boolean_expression").and_then(|c| c.children.first())
+        && let Some(condition) = node.child("boolean_expression").and_then(|c| c.children.first())
         && let Some(call) = as_call(core(condition)).filter(|c| c.name == "ContainsKey" && c.args.len() == 1)
         && type_of(types, call.receiver).is_some_and(|t| is_generic(t, "System.Collections.Generic", &DICTIONARIES))
         && stable_key(call.args[0])
-        && let Some(then) = child(node, "embedded_statement")
+        && let Some(then) = node.child("embedded_statement")
         && reads(then, &text(call.receiver), &text(call.args[0]))
     {
         found.push(call.node.span);

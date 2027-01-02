@@ -1,7 +1,7 @@
 //! Java checks on literals and constructor calls that the syntax tree decides: a decimal literal
 //! given to a `BigDecimal`, a negated zero, a floating point literal that holds more digits than
 //! its type keeps, and the constructors of the wrapper classes.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
@@ -18,22 +18,22 @@ fn plain_creation(expression: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     if new.kind != "'new'" || creator.kind != "creator" {
         return None;
     }
-    let rest = kid(creator, "classCreatorRest")?;
-    if kid(rest, "classBody").is_some() {
+    let rest = creator.child("classCreatorRest")?;
+    if rest.child("classBody").is_some() {
         return None;
     }
-    Some((text(kid(creator, "createdName")?), rest))
+    Some((text(creator.child("createdName")?), rest))
 }
 
 fn arguments_of(rest: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(rest, "arguments")
-        .and_then(|a| kid(a, "expressionList"))
+    rest.child("arguments")
+        .and_then(|a| a.child("expressionList"))
         .map(|list| kids(list, EXPRESSION))
         .unwrap_or_default()
 }
 
 fn literal_node(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(kid(kid(expression, "primary")?, "literal")?, "floatLiteral")
+    expression.child("primary")?.child("literal")?.child("floatLiteral")
 }
 
 fn signed_float(argument: &SyntaxNode) -> bool {
@@ -96,8 +96,8 @@ pub fn attempted_negative_zero() -> FindBoxed {
                     && operand
                         .children
                         .first()
-                        .and_then(|p| kid(p, "literal"))
-                        .and_then(|l| kid(l, "integerLiteral"))
+                        .and_then(|p| p.child("literal"))
+                        .and_then(|l| l.child("integerLiteral"))
                         .is_some_and(|n| is_zero(leaf_text_of(n).as_str()))
             })
             .map(|e| Hit::at(e.span))

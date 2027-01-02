@@ -4,7 +4,7 @@
 //! passed by `ref` or `out`, and no other statement of the file assigns a name like it.
 
 use crate::domain::syntax::tokens;
-use crate::domain::syntax::{child, children, is_assignment, text};
+use crate::domain::syntax::{is_assignment, text};
 use crate::domain::typed::{Member, TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -34,9 +34,9 @@ pub fn field_could_be_readonly(root: &SyntaxNode) -> Vec<Span> {
         let own = own_types(&all);
         let constructors: Vec<Span> = decl.members.iter().filter(|m| m.body.kind == "constructor_declaration" && !m.mods.contains("static")).map(|m| m.body.span).collect();
         for field in decl.members.iter().filter(|m| plain_private_field(m, &own)) {
-            let declarators = child(field.body, "variable_declarators").into_iter().flat_map(|l| children(l, "variable_declarator"));
+            let declarators = field.body.child("variable_declarators").into_iter().flat_map(|l| l.children_of("variable_declarator"));
             for declarator in declarators {
-                let Some(name) = child(declarator, "identifier") else { continue };
+                let Some(name) = declarator.child("identifier") else { continue };
                 if could_be_readonly(root, &text(name), declarator, &constructors) {
                     found.push(name.span);
                 }
@@ -61,7 +61,7 @@ fn own_types(all: &[TypeDecl<'_>]) -> Vec<String> {
 
 fn plain_private_field(member: &Member<'_>, own: &[String]) -> bool {
     let hidden = !["public", "protected", "internal", "const", "static", "readonly", "volatile", "extern", "unsafe", "new"].iter().any(|m| member.mods.contains(*m));
-    member.body.kind == "field_declaration" && hidden && !member.attributed && child(member.body, "type_").is_some_and(|t| safe_type(&text(t), own))
+    member.body.kind == "field_declaration" && hidden && !member.attributed && member.body.child("type_").is_some_and(|t| safe_type(&text(t), own))
 }
 
 fn safe_type(written: &str, own: &[String]) -> bool {

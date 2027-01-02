@@ -2,7 +2,7 @@
 //! takes, the one in a tuple with its `Condvar`, or else the only mutex beside one. Where a wait does not show its
 //! mutex, every mutex beside a `Condvar` is left alone.
 use super::declared_paths::is_standard;
-use crate::domain::trees::{all, child, text};
+use crate::domain::trees::{all, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -96,9 +96,9 @@ fn renamed(declaration: &str) -> Option<String> {
 
 /// The name of a field, a parameter or a static.
 fn name_of(node: &SyntaxNode) -> Option<String> {
-    child(node, "identifier")
+    node.child("identifier")
         .map(text)
-        .or_else(|| all(node, "identifierPattern").first().and_then(|p| child(p, "identifier")).map(text))
+        .or_else(|| all(node, "identifierPattern").first().and_then(|p| p.child("identifier")).map(text))
 }
 
 fn mutexes(node: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -124,9 +124,9 @@ fn every<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) 
 /// function around it.
 fn waited_on(node: &SyntaxNode, function: &SyntaxNode, found: &mut Waited) {
     let function = if node.kind == "function_" { node } else { function };
-    let method = child(node, "pathExprSegment").map(text);
+    let method = node.child("pathExprSegment").map(text);
     if node.kind == "expression" && method.is_some_and(|m| WAITS.contains(&m.as_str())) {
-        let guard = child(node, "callParams").and_then(|args| child(args, "expression"));
+        let guard = node.child("callParams").and_then(|args| args.child("expression"));
         if let Some(guard) = guard {
             let written = text(guard);
             let name = written.strip_prefix("&mut").unwrap_or(&written);
@@ -149,8 +149,8 @@ fn guard_of(function: &SyntaxNode, guard: &str, wait: Span) -> Option<String> {
     every(function, "letStatement", &mut lets);
     let binds = |one: &&SyntaxNode| {
         one.span.start_offset() < wait.start_offset()
-            && child(one, "patternNoTopAlt").is_some_and(|p| all(p, "identifier").iter().any(|name| text(name) == guard))
+            && one.child("patternNoTopAlt").is_some_and(|p| all(p, "identifier").iter().any(|name| text(name) == guard))
     };
     let last = lets.into_iter().rfind(binds)?;
-    child(last, "expression").and_then(|value| locked(&text(value)))
+    last.child("expression").and_then(|value| locked(&text(value)))
 }

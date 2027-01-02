@@ -1,6 +1,6 @@
 //! The shapes of calls and operators in a Rust expression tree, which the checks of the type facts
 //! read: a call, a method call, a cast and a binary operation, each as its parts.
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A call `callee(arguments)`.
@@ -31,7 +31,7 @@ fn collect<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>
 }
 
 fn arguments(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(node, "callParams").map(|params| children(params, "expression").collect()).unwrap_or_default()
+    node.child("callParams").map(|params| params.children_of("expression").collect()).unwrap_or_default()
 }
 
 /// The call that `node` is, when it is one.
@@ -44,7 +44,7 @@ pub(super) fn call(node: &SyntaxNode) -> Option<Call<'_>> {
 pub(super) fn method_call(node: &SyntaxNode) -> Option<MethodCall<'_>> {
     let [receiver, dot, segment, open, ..] = node.children.as_slice() else { return None };
     let is_call = node.kind == "expression" && receiver.kind == "expression" && dot.kind == "'.'" && segment.kind == "pathExprSegment" && open.kind == "'('";
-    is_call.then(|| MethodCall { receiver, name: find(segment, "identifier").map(name).unwrap_or_default(), arguments: arguments(node) })
+    is_call.then(|| MethodCall { receiver, name: segment.find_kind("identifier").map(name).unwrap_or_default(), arguments: arguments(node) })
 }
 
 /// The operand and the type of a cast `operand as type`.

@@ -1,7 +1,7 @@
 //! The declarations of a C# file with the documentation comments before them.
 
 use super::doc::{Doc, is_documentation};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Where a declaration sits.
@@ -75,28 +75,28 @@ impl<'a> Decl<'a> {
 
     /// The names of the parameters of a method, constructor, indexer, operator, delegate or record.
     pub(super) fn parameters(&self) -> Vec<String> {
-        let list = child(self.core, "parameter_list")
-            .or_else(|| child(self.core, "primary_parameters").and_then(|p| child(p, "parameter_list")));
-        list.map(|list| children(list, "parameter").map(name_text).collect()).unwrap_or_default()
+        let list = self.core.child("parameter_list")
+            .or_else(|| self.core.child("primary_parameters").and_then(|p| p.child("parameter_list")));
+        list.map(|list| list.children_of("parameter").map(name_text).collect()).unwrap_or_default()
     }
 
     /// The names of the type parameters of a type, method or delegate.
     pub(super) fn type_parameters(&self) -> Vec<String> {
-        if let Some(list) = child(self.core, "type_parameter_list") {
-            return children(list, "type_parameter_declaration")
-                .filter_map(|declaration| child(declaration, "type_parameter"))
+        if let Some(list) = self.core.child("type_parameter_list") {
+            return list.children_of("type_parameter_declaration")
+                .filter_map(|declaration| declaration.child("type_parameter"))
                 .map(name_text)
                 .collect();
         }
-        child(self.core, "member_name")
-            .and_then(|name| child(name, "type_argument_list"))
-            .map(|list| children(list, "type_argument").map(text).collect())
+        self.core.child("member_name")
+            .and_then(|name| name.child("type_argument_list"))
+            .map(|list| list.children_of("type_argument").map(text).collect())
             .unwrap_or_default()
     }
 
     /// The text of the return type of a method or delegate.
     pub(super) fn return_type(&self) -> Option<String> {
-        child(self.core, "return_type").map(text)
+        self.core.child("return_type").map(text)
     }
 }
 
@@ -104,7 +104,7 @@ impl<'a> Decl<'a> {
 pub(super) fn declarations(root: &SyntaxNode) -> Vec<Decl<'_>> {
     let mut found = Vec::new();
     let scope = Scope { place: Place::Namespace, exposed: true, inherits: false, owner: String::new() };
-    if let Some(unit) = child(root, "compilation_unit") {
+    if let Some(unit) = root.child("compilation_unit") {
         // Comments at the very top of the file stand before the whole unit, not inside it.
         let leading = root.children.iter().filter(|node| is_documentation(node)).collect();
         scan(unit, &scope, leading, &mut found);
@@ -131,8 +131,8 @@ fn scan<'a>(parent: &'a SyntaxNode, scope: &Scope, mut docs: Vec<&'a SyntaxNode>
 }
 
 fn declare<'a>(wrapper: &'a SyntaxNode, docs: Vec<&'a SyntaxNode>, scope: &Scope, found: &mut Vec<Decl<'a>>) {
-    if let Some(namespace) = child(wrapper, "namespace_declaration") {
-        if let Some(body) = child(namespace, "namespace_body") {
+    if let Some(namespace) = wrapper.child("namespace_declaration") {
+        if let Some(body) = namespace.child("namespace_body") {
             scan(body, scope, Vec::new(), found);
         }
         return;
@@ -140,13 +140,13 @@ fn declare<'a>(wrapper: &'a SyntaxNode, docs: Vec<&'a SyntaxNode>, scope: &Scope
     let Some((holder, core)) = locate(wrapper) else {
         return;
     };
-    let modifiers: Vec<&str> = children(holder, "modifier").filter_map(|m| m.children.first()).map(token).collect();
+    let modifiers: Vec<&str> = holder.children_of("modifier").filter_map(|m| m.children.first()).map(token).collect();
     let exposed = scope.exposed && is_exposed(&modifiers, scope.place);
     let owner = scope.owner.clone();
     let decl = Decl { wrapper, core, modifiers, place: scope.place, exposed, inherits: scope.inherits, docs, owner };
-    let inherits = child(core, "class_base").is_some() || decl.has_modifier("partial");
+    let inherits = core.child("class_base").is_some() || decl.has_modifier("partial");
     let inside = Scope { place: place_of(core), exposed, inherits, owner: format!("{}.{}", scope.owner, name_text(core)) };
-    let body = child(core, "class_body").or_else(|| child(core, "enum_body"));
+    let body = core.child("class_body").or_else(|| core.child("enum_body"));
     found.push(decl);
     if let Some(body) = body {
         scan(body, &inside, Vec::new(), found);
@@ -158,12 +158,12 @@ fn locate(wrapper: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> {
     match wrapper.kind.as_str() {
         "enum_member_declaration" => Some((wrapper, wrapper)),
         "namespace_member_declaration" => {
-            let declaration = child(wrapper, "type_declaration")?;
-            Some((declaration, child(declaration, "type_declaration_body")?.children.first()?))
+            let declaration = wrapper.child("type_declaration")?;
+            Some((declaration, declaration.child("type_declaration_body")?.children.first()?))
         }
         _ => {
-            let body = child(wrapper, "member_body")?;
-            let core = match child(body, "type_declaration_body") {
+            let body = wrapper.child("member_body")?;
+            let core = match body.child("type_declaration_body") {
                 Some(types) => types.children.first()?,
                 None => body.children.first()?,
             };

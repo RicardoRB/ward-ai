@@ -5,7 +5,7 @@ use super::content::is_written;
 use super::objects::Objects;
 use super::tables::{CONTENT_CALLS, CONTENT_RESULTS};
 use super::values::Values;
-use crate::domain::syntax::{child, children, is_assignment, text};
+use crate::domain::syntax::{is_assignment, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The content type a method such as `Results.File(..)` or a result is given second.
@@ -31,7 +31,7 @@ pub fn is_content_type(objects: &Objects, target: &SyntaxNode) -> bool {
 }
 
 fn argument_name(argument: &SyntaxNode) -> Option<String> {
-    child(argument, "argument_name").and_then(|n| child(n, "identifier")).map(text)
+    argument.child("argument_name").and_then(|n| n.child("identifier")).map(text)
 }
 
 /// Whether the content type given to `Results.File(..)` and its like is one the file does not write.
@@ -45,16 +45,16 @@ pub fn unwritten_argument(values: &Values, chain: &Chain) -> bool {
         }
         let named = arguments.iter().find(|a| argument_name(a).as_deref() == Some("contentType"));
         let second = || arguments.get(CONTENT_TYPE_ARGUMENT).filter(|a| argument_name(a).is_none());
-        named.or_else(second).and_then(|a| child(a, "argument_value")).is_some_and(|value| !is_written(value, values))
+        named.or_else(second).and_then(|a| a.child("argument_value")).is_some_and(|value| !is_written(value, values))
     })
 }
 
 /// Whether a result made with an initializer or a constructor is given a content type the file does
 /// not write.
 pub fn unwritten_result(values: &Values, node: &SyntaxNode) -> bool {
-    let Some(kind) = child(node, "type_").and_then(type_name).filter(|k| CONTENT_RESULTS.contains(&k.as_str())) else { return false };
-    let constructed: Vec<&SyntaxNode> = child(node, "argument_list").map(|l| children(l, "argument").collect()).unwrap_or_default();
-    let argument = constructed.get(CONTENT_TYPE_ARGUMENT).filter(|_| kind != "ContentResult").and_then(|a| child(a, "argument_value"));
+    let Some(kind) = node.child("type_").and_then(type_name).filter(|k| CONTENT_RESULTS.contains(&k.as_str())) else { return false };
+    let constructed: Vec<&SyntaxNode> = node.child("argument_list").map(|l| l.children_of("argument").collect()).unwrap_or_default();
+    let argument = constructed.get(CONTENT_TYPE_ARGUMENT).filter(|_| kind != "ContentResult").and_then(|a| a.child("argument_value"));
     argument.into_iter().chain(initialized(node)).any(|value| !is_written(value, values))
 }
 

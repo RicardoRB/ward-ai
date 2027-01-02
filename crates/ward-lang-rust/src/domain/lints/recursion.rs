@@ -7,7 +7,7 @@
 //! the parameters on as they are counts; upgrade with the argument types of the facts when a converted argument of the
 //! same type is worth finding.
 use super::Found;
-use crate::domain::trees::{all, child, children, find, leaves, name, text};
+use crate::domain::trees::{all, leaves, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -23,12 +23,12 @@ impl Declared {
     fn of(root: &SyntaxNode) -> Self {
         let mut types = BTreeSet::new();
         for kind in ["structStruct", "tupleStruct", "enumeration", "union_"] {
-            types.extend(all(root, kind).into_iter().filter_map(|n| child(n, "identifier")).map(name));
+            types.extend(all(root, kind).into_iter().filter_map(|n| n.child("identifier")).map(name));
         }
         let mut inherent = BTreeSet::new();
         for block in all(root, "inherentImpl") {
             let Some(owner) = impl_type(block) else { continue };
-            let methods = all(block, "function_").into_iter().filter_map(|f| child(f, "identifier")).map(name);
+            let methods = all(block, "function_").into_iter().filter_map(|f| f.child("identifier")).map(name);
             inherent.extend(methods.map(|method| (owner.clone(), method)));
         }
         Self { types, inherent }
@@ -41,8 +41,8 @@ impl Declared {
 
 /// The last name of the type that an impl block is for.
 fn impl_type(block: &SyntaxNode) -> Option<String> {
-    let ty = children(block, "type_").next()?;
-    find(ty, "typePathSegment").and_then(|segment| find(segment, "identifier")).map(name)
+    let ty = block.children_of("type_").next()?;
+    ty.find_kind("typePathSegment").and_then(|segment| segment.find_kind("identifier")).map(name)
 }
 
 /// Where a function stands, which decides how it can name itself.
@@ -77,8 +77,8 @@ struct Context<'a> {
 /// Whether a trait, or the trait that an impl names, has generic parameters or arguments.
 fn is_generic_trait(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
-        "trait_" => child(node, "genericParams").is_some(),
-        _ => child(node, "typePath").is_some_and(|path| find(path, "genericArgs").is_some()),
+        "trait_" => node.child("genericParams").is_some(),
+        _ => node.child("typePath").is_some_and(|path| path.find_kind("genericArgs").is_some()),
     }
 }
 
@@ -95,7 +95,7 @@ fn visit(node: &SyntaxNode, home: Home, context: &Context, found: &mut Vec<Found
         "traitImpl" => Home::TraitImpl,
         "trait_" => Home::Trait,
         "function_" => {
-            let method = child(node, "identifier").map(name).unwrap_or_default();
+            let method = node.child("identifier").map(name).unwrap_or_default();
             if home != Home::TraitImpl || context.declared.resolves_to_the_trait(context.owner, &method) {
                 found.extend(recursive_call(node, home, context.generic));
             }
@@ -108,10 +108,10 @@ fn visit(node: &SyntaxNode, home: Home, context: &Context, found: &mut Vec<Found
 
 /// The names of the parameters after `self`, in order, when each is a plain name.
 fn parameter_names(function: &SyntaxNode) -> Option<Vec<String>> {
-    let list = child(function, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
+    let list = function.child("functionParameters").into_iter().flat_map(|p| p.children_of("functionParam"));
     list.map(|param| {
-        let pattern = child(child(param, "functionParamPattern")?, "pattern")?;
-        find(pattern, "identifierPattern").and_then(|binding| child(binding, "identifier")).map(name)
+        let pattern = param.child("functionParamPattern")?.child("pattern")?;
+        pattern.find_kind("identifierPattern").and_then(|binding| binding.child("identifier")).map(name)
     })
     .collect()
 }
@@ -119,13 +119,13 @@ fn parameter_names(function: &SyntaxNode) -> Option<Vec<String>> {
 /// Whether the call hands the parameters of `function` on as they are, in order, so that every argument has the type
 /// of the parameter and the call reaches the impl it stands in.
 fn passes_parameters_on(call: &SyntaxNode, function: &SyntaxNode) -> bool {
-    let arguments: Vec<String> = find(call, "callParams").map(|params| children(params, "expression").map(text).collect()).unwrap_or_default();
+    let arguments: Vec<String> = call.find_kind("callParams").map(|params| params.children_of("expression").map(text).collect()).unwrap_or_default();
     parameter_names(function).is_some_and(|names| names == arguments)
 }
 
 fn recursive_call(function: &SyntaxNode, home: Home, generic: bool) -> Option<Found> {
-    let own = name(child(function, "identifier")?);
-    let statements = child(child(function, "blockExpression")?, "statements")?;
+    let own = name(function.child("identifier")?);
+    let statements = function.child("blockExpression")?.child("statements")?;
     for statement in statements.children.iter().filter(|s| s.kind != "comment") {
         let call = expression_of(statement).and_then(|e| self_call(e, &own, home));
         if let Some(call) = call.filter(|call| !generic || home == Home::Free || passes_parameters_on(call, function)) {
@@ -146,8 +146,8 @@ fn expression_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
     if statement.kind == "expression" {
         return Some(statement);
     }
-    let inner = child(statement, "expressionStatement").or_else(|| child(statement, "letStatement"))?;
-    children(inner, "expression").last()
+    let inner = statement.child("expressionStatement").or_else(|| statement.child("letStatement"))?;
+    inner.children_of("expression").last()
 }
 
 fn escapes(node: &SyntaxNode) -> bool {

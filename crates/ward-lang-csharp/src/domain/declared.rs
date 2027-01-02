@@ -2,7 +2,7 @@
 //! from the syntax tree alone: a type is visible when it and every type around it is `public`, or
 //! (for a nested type) `protected`. The design rules share this reading.
 
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A type declaration: the node of its kind (`class_declaration`, `enum_declaration`, ...).
@@ -39,7 +39,7 @@ impl Declared<'_> {
     /// and its name and parameters are then set by the interface.
     #[must_use]
     pub fn has_base_list(&self) -> bool {
-        child(self.decl, "class_base").is_some()
+        self.decl.child("class_base").is_some()
     }
 
     #[must_use]
@@ -57,14 +57,14 @@ impl Declared<'_> {
 /// The modifier keywords of a declaration, in source order.
 #[must_use]
 pub fn modifiers(holder: &SyntaxNode) -> Vec<String> {
-    children(holder, "modifier").map(text).collect()
+    holder.children_of("modifier").map(text).collect()
 }
 
 /// The names of the attributes of a declaration.
 #[must_use]
 pub fn attribute_names(holder: &SyntaxNode) -> Vec<String> {
     let mut found = Vec::new();
-    if let Some(attributes) = child(holder, "attributes") {
+    if let Some(attributes) = holder.child("attributes") {
         names_under(attributes, &mut found);
     }
     found
@@ -96,8 +96,8 @@ pub fn declared_types(root: &SyntaxNode) -> Vec<Declared<'_>> {
 
 fn type_body(holder: &SyntaxNode) -> Option<&SyntaxNode> {
     match holder.kind.as_str() {
-        "type_declaration" => child(holder, "type_declaration_body"),
-        "member_declaration" => child(holder, "member_body").and_then(|b| child(b, "type_declaration_body")),
+        "type_declaration" => holder.child("type_declaration_body"),
+        "member_declaration" => holder.child("member_body").and_then(|b| b.child("type_declaration_body")),
         _ => None,
     }
 }
@@ -117,12 +117,12 @@ fn walk<'a>(node: &'a SyntaxNode, enclosing_visible: bool, out: &mut Vec<Declare
 #[must_use]
 pub fn members<'a>(declared: &Declared<'a>) -> Vec<Member<'a>> {
     let interface = declared.decl.kind == "interface_declaration";
-    let Some(body) = child(declared.decl, "class_body").or_else(|| child(declared.decl, "interface_body")) else {
+    let Some(body) = declared.decl.child("class_body").or_else(|| declared.decl.child("interface_body")) else {
         return Vec::new();
     };
-    children(body, "member_declaration")
+    body.children_of("member_declaration")
         .filter_map(|holder| {
-            let inner = child(holder, "member_body")?.children.first()?;
+            let inner = holder.child("member_body")?.children.first()?;
             let modifiers = modifiers(holder);
             let own = if interface { !modifiers.iter().any(|m| m == "private") } else { is_visible(&modifiers, false) };
             Some(Member { holder, body: inner, modifiers, visible: declared.visible && own })

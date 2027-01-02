@@ -4,7 +4,7 @@
 //! instead of a documentation ID (`~M:Ns.Type.Member`). Whether a target names a symbol that
 //! exists needs the compilation, so it is not decided here.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -23,8 +23,8 @@ pub(crate) fn invalid_global_suppression(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
-    if node.kind == "global_attribute_section" && child(node, "global_attribute_target_specifier").is_some_and(|t| matches!(text(t).as_str(), "assembly:" | "module:")) {
-        let attributes = child(node, "attribute_list").into_iter().flat_map(|l| children(l, "attribute"));
+    if node.kind == "global_attribute_section" && node.child("global_attribute_target_specifier").is_some_and(|t| matches!(text(t).as_str(), "assembly:" | "module:")) {
+        let attributes = node.child("attribute_list").into_iter().flat_map(|l| l.children_of("attribute"));
         found.extend(attributes.filter(|a| invalid(a)).map(|a| a.span));
     }
     node.children.iter().for_each(|c| visit(c, found));
@@ -32,14 +32,14 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
 
 /// The string a named argument `name = "..."` of the attribute gives.
 fn named(attribute: &SyntaxNode, name: &str) -> Option<String> {
-    let arguments = child(attribute, "attribute_arguments")?;
-    let argument = children(arguments, "attribute_argument").find(|a| child(a, "identifier").is_some_and(|i| text(i) == name))?;
+    let arguments = attribute.child("attribute_arguments")?;
+    let argument = arguments.children_of("attribute_argument").find(|a| a.child("identifier").is_some_and(|i| text(i) == name))?;
     let value = text(argument.children.last()?);
     value.strip_prefix('"')?.strip_suffix('"').filter(|v| !v.contains(['"', '\\'])).map(str::to_owned)
 }
 
 fn invalid(attribute: &SyntaxNode) -> bool {
-    if !child(attribute, "attribute_name").is_some_and(|n| NAMES.contains(&text(n).as_str())) {
+    if !attribute.child("attribute_name").is_some_and(|n| NAMES.contains(&text(n).as_str())) {
         return false;
     }
     let scope = named(attribute, "Scope").map(|s| s.to_ascii_lowercase());

@@ -7,7 +7,7 @@
 //! conditions of two branches exclude each other.
 
 use super::tree::DEFERRED;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The events a node stands for by itself, counted on each node of an expression.
@@ -110,12 +110,12 @@ fn is_inner(node: &SyntaxNode) -> bool {
 
 /// `throw ...;`, which the grammar writes as an expression statement.
 fn throws(node: &SyntaxNode) -> bool {
-    child(node, "statement_expression").is_some_and(|e| text(e).starts_with("throw"))
+    node.child("statement_expression").is_some_and(|e| text(e).starts_with("throw"))
 }
 
 fn branch(node: &SyntaxNode, events: Events<'_>) -> Paths {
-    let condition = child(node, "boolean_expression").map_or(0, |c| expression(c, events));
-    let mut arms = children(node, "embedded_statement").map(|a| statement(a, events));
+    let condition = node.child("boolean_expression").map_or(0, |c| expression(c, events));
+    let mut arms = node.children_of("embedded_statement").map(|a| statement(a, events));
     let then = arms.next().unwrap_or_else(|| Paths::leaf(0));
     let otherwise = arms.next().unwrap_or_else(|| Paths::leaf(0));
     then.or(otherwise).plus(condition)
@@ -124,16 +124,16 @@ fn branch(node: &SyntaxNode, events: Events<'_>) -> Paths {
 /// One pass over the body, with the events of the header.
 fn looped(node: &SyntaxNode, events: Events<'_>) -> Paths {
     let head: u32 = node.children.iter().filter(|c| c.kind != "embedded_statement").map(|c| expression(c, events)).sum::<u32>();
-    let body = children(node, "embedded_statement").map(|b| statement(b, events)).fold(Paths::leaf(0), Paths::then);
+    let body = node.children_of("embedded_statement").map(|b| statement(b, events)).fold(Paths::leaf(0), Paths::then);
     Paths { fall: Some(head + body.fall.unwrap_or(0)), exit: head + body.exit.max(body.fall.unwrap_or(0)) }
 }
 
 /// The sections as alternatives, each without the `break` that ends it.
 fn switched(node: &SyntaxNode, events: Events<'_>) -> Paths {
-    let head = child(node, "selector_expression").map_or(0, |h| expression(h, events));
+    let head = node.child("selector_expression").map_or(0, |h| expression(h, events));
     let mut sections = Vec::new();
     collect_sections(node, &mut sections);
-    let arms = sections.into_iter().filter_map(|s| child(s, "statement_list")).map(|list| {
+    let arms = sections.into_iter().filter_map(|s| s.child("statement_list")).map(|list| {
         let ends_with_break = list.children.last().is_some_and(|last| text(last).trim() == "break;");
         sequence(&list.children[..list.children.len() - usize::from(ends_with_break)], events)
     });
@@ -152,7 +152,7 @@ fn collect_sections<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
 
 /// The try block followed by the finally block.
 fn tried(node: &SyntaxNode, events: Events<'_>) -> Paths {
-    let block = child(node, "block").map(|b| statement(b, events)).unwrap_or_else(|| Paths::leaf(0));
-    let finally = child(node, "finally_clause").and_then(|f| child(f, "block")).map(|b| statement(b, events)).unwrap_or_else(|| Paths::leaf(0));
+    let block = node.child("block").map(|b| statement(b, events)).unwrap_or_else(|| Paths::leaf(0));
+    let finally = node.child("finally_clause").and_then(|f| f.child("block")).map(|b| statement(b, events)).unwrap_or_else(|| Paths::leaf(0));
     block.then(finally)
 }

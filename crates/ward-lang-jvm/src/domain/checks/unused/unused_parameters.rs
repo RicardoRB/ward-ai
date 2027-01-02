@@ -1,6 +1,5 @@
 //! Catch parameters, resources and lambda parameters that are never read.
 use crate::domain::checks::node_readers::has;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -25,7 +24,7 @@ pub fn unused_catch_parameter() -> FindBoxed {
             .into_iter()
             .map(|v| v.node)
             .filter_map(|catch| {
-                let parameter = kid(catch, "identifier")?;
+                let parameter = catch.child("identifier")?;
                 let name = text(parameter);
                 (name != UNNAMED && uses_of(catch, &name) == 1).then(|| Hit::at(parameter.span))
             })
@@ -41,14 +40,14 @@ pub fn unused_try_resource() -> FindBoxed {
             if !has(statement, "'try'") {
                 continue;
             }
-            let Some(specification) = kid(statement, "resourceSpecification") else {
+            let Some(specification) = statement.child("resourceSpecification") else {
                 continue;
             };
             hits.extend(
                 all_descendants(specification)
                     .into_iter()
                     .filter(|n| n.kind == "resource")
-                    .filter_map(|resource| kid(resource, "variableDeclaratorId"))
+                    .filter_map(|resource| resource.child("variableDeclaratorId"))
                     .filter(|declared| {
                         let name = text(declared);
                         name != UNNAMED && uses_of(statement, &name) == 1
@@ -75,7 +74,7 @@ pub fn unused_lambda_parameter() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for lambda in visits(root, &|k| k == "lambdaExpression").into_iter().map(|v| v.node) {
-            let Some(parameters) = kid(lambda, "lambdaParameters") else {
+            let Some(parameters) = lambda.child("lambdaParameters") else {
                 continue;
             };
             let mut names = Vec::new();

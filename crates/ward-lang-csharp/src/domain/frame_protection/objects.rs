@@ -3,7 +3,7 @@
 
 use super::chain::{Chain, Link, sole_chain, type_name};
 use super::tables::{APP_TYPES, BUILDER_FACTORIES, BUILDER_TYPES};
-use crate::domain::syntax::{child, children, descendants_of, sole_descendant, text};
+use crate::domain::syntax::{descendants_of, sole_descendant, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -36,7 +36,7 @@ impl Objects {
     fn visit(&mut self, node: &SyntaxNode) {
         match node.kind.as_str() {
             "parameter" | "explicit_anonymous_function_parameter" => {
-                if let Some((name, written)) = child(node, "identifier").zip(child(node, "type_")) {
+                if let Some((name, written)) = node.child("identifier").zip(node.child("type_")) {
                     self.typed(written, text(name));
                 }
             }
@@ -60,17 +60,17 @@ impl Objects {
     }
 
     fn field(&mut self, node: &SyntaxNode) {
-        let Some((written, list)) = child(node, "type_").zip(child(node, "variable_declarators")) else { return };
-        for name in children(list, "variable_declarator").filter_map(|d| child(d, "identifier")) {
+        let Some((written, list)) = node.child("type_").zip(node.child("variable_declarators")) else { return };
+        for name in list.children_of("variable_declarator").filter_map(|d| d.child("identifier")) {
             self.typed(written, text(name));
         }
     }
 
     fn local(&mut self, node: &SyntaxNode) {
-        let written = child(node, "local_variable_type").and_then(|t| child(t, "type_"));
-        for declarator in children(node, "local_variable_declarator") {
-            let Some(name) = child(declarator, "identifier").map(text) else { continue };
-            match (written, child(declarator, "local_variable_initializer")) {
+        let written = node.child("local_variable_type").and_then(|t| t.child("type_"));
+        for declarator in node.children_of("local_variable_declarator") {
+            let Some(name) = declarator.child("identifier").map(text) else { continue };
+            match (written, declarator.child("local_variable_initializer")) {
                 (Some(written), _) => self.typed(written, name),
                 (None, Some(value)) => self.infer(name, value),
                 (None, None) => {}
@@ -155,12 +155,12 @@ fn configured(node: &SyntaxNode, made: &BTreeSet<String>, used: &mut BTreeSet<St
 /// The single parameter of a lambda that writes no types.
 fn lambda_parameter(argument: &SyntaxNode) -> Option<String> {
     let lambda = sole_descendant(argument, "lambda_expression")?;
-    let written = child(lambda, "anonymous_function_signature")?.children.first()?;
+    let written = lambda.child("anonymous_function_signature")?.children.first()?;
     if written.kind != "implicit_anonymous_function_signature" {
         return None;
     }
     match descendants_of(written, "implicit_anonymous_function_parameter").as_slice() {
-        [only] => child(only, "identifier").map(text),
+        [only] => only.child("identifier").map(text),
         _ => None,
     }
 }

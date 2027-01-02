@@ -1,5 +1,5 @@
 //! Catch branches with the same body.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -16,7 +16,7 @@ fn broad(clause: &SyntaxNode) -> bool {
         "ReflectiveOperationException",
         "SQLException",
     ];
-    kid(clause, "catchType").is_some_and(|ty| {
+    clause.child("catchType").is_some_and(|ty| {
         kids(ty, "qualifiedName")
             .into_iter()
             .any(|n| BROAD.contains(&text(n).rsplit('.').next().unwrap_or("")))
@@ -24,7 +24,7 @@ fn broad(clause: &SyntaxNode) -> bool {
 }
 
 fn catch_body(clause: &SyntaxNode) -> String {
-    kid(clause, "block").map(text).unwrap_or_default()
+    clause.child("block").map(text).unwrap_or_default()
 }
 
 /// A `catch` branch with the same body as an earlier branch of the same `try`.
@@ -44,7 +44,7 @@ pub fn identical_catch_branches() -> FindBoxed {
                 if let Some(earlier) = earlier {
                     hits.push(Hit::with(
                         clause.span,
-                        kid(earlier, "catchType").map(text).unwrap_or_default(),
+                        earlier.child("catchType").map(text).unwrap_or_default(),
                     ));
                 }
             }

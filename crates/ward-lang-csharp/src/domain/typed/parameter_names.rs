@@ -4,7 +4,7 @@
 //! library method) decides nothing.
 
 use super::tree::{Member, type_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -28,8 +28,8 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 /// The identifier of the first parameter of the override whose name no base method of the same
 /// signature uses at its position, when no base method has all the names.
 fn differing_parameter(method: &Member<'_>, members: &TypeMembers) -> Option<Span> {
-    let name = name_text(child(method.body, "member_name")?);
-    let written: Vec<(String, Span)> = children(child(method.body, "parameter_list")?, "parameter").map(|p| Some((text(child(p, "identifier")?), child(p, "identifier")?.span))).collect::<Option<_>>()?;
+    let name = name_text(method.body.child("member_name")?);
+    let written: Vec<(String, Span)> = method.body.child("parameter_list")?.children_of("parameter").map(|p| Some((text(p.child("identifier")?), p.child("identifier")?.span))).collect::<Option<_>>()?;
     let names: Vec<&str> = written.iter().map(|(n, _)| n.as_str()).collect();
     let own = members.methods.iter().find(|m| m.name == name && m.is_override == Some(true) && same_names(m, &names))?;
     let bases: Vec<&CallTarget> = members.inherited_methods.iter().filter(|m| m.name == name && m.parameters == own.parameters).collect();

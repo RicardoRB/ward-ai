@@ -1,6 +1,6 @@
 //! Which fields each method reads and writes, under which lock, and which methods can run with none.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, imported, kid, members_of, resolves};
+use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, imported, members_of, resolves};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::{BTreeMap, BTreeSet};
@@ -498,7 +498,7 @@ impl<'a> FieldAccessScan<'a> {
                 && (p.children.len() == 1
                     || (p.children.len() == BINARY_PARTS && text(&p.children[0]) == "this"))
         });
-        let name = kid(node, "identifier").map(text).unwrap_or_default();
+        let name = node.child("identifier").map(text).unwrap_or_default();
         if own && !name.is_empty() {
             self.graph.calls.push(Call {
                 callee: name,

@@ -1,5 +1,5 @@
 //! `swift-discouraged-optional-collection`: an optional array, dictionary or set type.
-use super::trees::{child, compact, has_token, token};
+use super::trees::{compact, has_token, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const TYPES: [&str; 4] = ["class_declaration", "struct_declaration", "enum_declaration", "extension_declaration"];
@@ -45,7 +45,7 @@ fn is_override(node: &SyntaxNode) -> bool {
 }
 
 fn declares_supertypes(declaration: &SyntaxNode) -> bool {
-    let clause = |node: &SyntaxNode| child(node, "type_inheritance_clause").is_some();
+    let clause = |node: &SyntaxNode| node.child("type_inheritance_clause").is_some();
     clause(declaration) || declaration.children.iter().any(clause)
 }
 
@@ -62,8 +62,8 @@ fn collection(node: &SyntaxNode) -> bool {
         "type_" => matches!(node.children.as_slice(), [only] if collection(only)),
         "array_type" | "dictionary_type" => true,
         "type_identifier" => {
-            child(node, "generic_argument_clause").is_some()
-                && child(node, "type_name")
+            node.child("generic_argument_clause").is_some()
+                && node.child("type_name")
                     .is_some_and(|name| matches!(compact(name).as_str(), "Array" | "Dictionary" | "Set"))
         }
         _ => false,

@@ -5,7 +5,7 @@
 //! shortcut: a function of another file is unknown; upgrade with project-wide type facts.
 use super::ascii;
 use super::names::{UNKNOWN, classify, declared, declared_text, impl_type, is_impl, trait_name, until_top_level};
-use crate::domain::trees::{all, child, name};
+use crate::domain::trees::{all, name};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -46,12 +46,12 @@ impl ReceiverTypes {
     }
 
     fn structure(&mut self, node: &SyntaxNode) {
-        let Some(struct_name) = child(node, "identifier") else {
+        let Some(struct_name) = node.child("identifier") else {
             return;
         };
         let mut own = BTreeMap::new();
         for field in all(node, "structField") {
-            if let Some(field_name) = child(field, "identifier") {
+            if let Some(field_name) = field.child("identifier") {
                 own.insert(name(field_name), declared(field));
             }
         }
@@ -122,7 +122,7 @@ impl ReturnTypes {
         } else if node.kind == "trait_" {
             inner = trait_name(node, outer);
         } else if node.kind == "function_" {
-            let text = child(node, "functionReturnType").map_or_else(String::new, declared_text);
+            let text = node.child("functionReturnType").map_or_else(String::new, declared_text);
             self.declare(false, node, outer, text);
         } else if node.kind == "typeAlias" {
             self.declare(true, node, outer, declared_text(node));
@@ -131,7 +131,7 @@ impl ReturnTypes {
     }
 
     fn declare(&mut self, alias: bool, node: &SyntaxNode, owner: &str, text: String) {
-        let Some(declared_name) = child(node, "identifier") else {
+        let Some(declared_name) = node.child("identifier") else {
             return;
         };
         let key = format!("{owner}::{}", name(declared_name));

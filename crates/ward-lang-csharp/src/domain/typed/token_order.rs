@@ -5,7 +5,7 @@
 //! method whose last such parameter is a token reports nothing, also when an earlier one is a
 //! token as well. The finding sits on the token parameter.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -32,7 +32,7 @@ fn lists(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn misplaced(list: &SyntaxNode, found: &mut Vec<Span>) {
-    let parameters: Vec<&SyntaxNode> = children(list, "parameter").collect();
+    let parameters: Vec<&SyntaxNode> = list.children_of("parameter").collect();
     let kept = parameters.len() - parameters.iter().rev().take_while(|p| exempt(p)).count();
     let leading = &parameters[..kept];
     if leading.last().is_some_and(|p| !is_token(p)) {
@@ -41,10 +41,10 @@ fn misplaced(list: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn is_token(parameter: &SyntaxNode) -> bool {
-    child(parameter, "type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).trim_end_matches('?')))
+    parameter.child("type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).trim_end_matches('?')))
 }
 
 /// A parameter that may follow a token: optional, `ref`, `out` or `params`.
 fn exempt(parameter: &SyntaxNode) -> bool {
-    child(parameter, "default_argument").is_some() || children(parameter, "parameter_modifier").any(|m| matches!(text(m).as_str(), "ref" | "out" | "params"))
+    parameter.child("default_argument").is_some() || parameter.children_of("parameter_modifier").any(|m| matches!(text(m).as_str(), "ref" | "out" | "params"))
 }

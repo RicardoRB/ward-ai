@@ -3,7 +3,7 @@
 
 use super::analysis::Origins;
 use super::sanitized::{self, split_covers, splits};
-use super::spans::{contains, node_containing};
+use super::spans::node_containing;
 use super::spec::TaintSpec;
 use super::carried::{Taint, best};
 use super::{seeds, stores, unfollowed};
@@ -102,7 +102,7 @@ impl<'a> Run<'a> {
         block: &BasicBlock,
     ) -> bool {
         use_.access.kind == AccessKind::Read
-            && contains(statement, use_.access.span)
+            && statement.covers(use_.access.span)
             && (use_.block == definition.block || split_covers(block, use_.access.span))
             && self
                 .reaching
@@ -118,7 +118,7 @@ impl<'a> Run<'a> {
             .entry(use_.block)
             .or_insert_with(|| sanitized::arguments(&graph.blocks()[use_.block], spec))
             .iter()
-            .any(|argument| contains(*argument, use_.access.span))
+            .any(|argument| argument.covers(use_.access.span))
     }
 
     fn taint_from(&self, use_: &AccessSite, definition: &AccessSite, statement: Span) -> Option<Taint> {

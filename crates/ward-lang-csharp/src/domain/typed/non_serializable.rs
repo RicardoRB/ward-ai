@@ -8,7 +8,6 @@
 
 use super::serialized::{declared_names, field_named, has_attribute};
 use super::tree::type_declarations;
-use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -30,7 +29,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
             continue;
         }
         for member in decl.members.iter().filter(|m| m.body.kind == "field_declaration") {
-            let Some(written) = child(member.body, "type_") else { continue };
+            let Some(written) = member.body.child("type_") else { continue };
             let plain = types.type_of(&written.span).is_some_and(|t| t.array_depth == 0 && t.arguments.is_empty());
             let unserializable = plain && types.reach_of(&written.span).is_some_and(|reach| reach.not_serializable);
             let stored = |name: &String| field_named(&members.fields, name).is_some_and(|f| !f.is_static && !has_attribute(&f.annotations, "NonSerialized"));

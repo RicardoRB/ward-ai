@@ -4,8 +4,7 @@
 use super::members::TypeUsings;
 use super::types::{inferred_locals, is_plain, predefined_types, simple, variable_names};
 use crate::domain::syntax::{
-    OTHER_BODIES, arguments_of, between, child, is_assignment, name_text, sole_descendant, text,
-};
+    OTHER_BODIES, arguments_of, is_assignment, name_text, sole_descendant, text};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
@@ -164,7 +163,7 @@ impl CSharpFlowSites {
                 qualifier: written.qualifier.into(),
                 annotations: Default::default(),
                 arguments: vec![value.span].into(),
-                span: between(&target.span, &node.span),
+                span: target.span.through(node.span),
             });
         }
     }
@@ -174,7 +173,7 @@ impl CSharpFlowSites {
         for c in &node.children {
             self.walk(c, found);
         }
-        if let Some(created) = child(node, "type_").and_then(|t| simple(&text(t))) {
+        if let Some(created) = node.child("type_").and_then(|t| simple(&text(t))) {
             found.push(self.site(created, String::new(), &arguments, node.span));
         }
     }
@@ -219,7 +218,7 @@ impl CSharpFlowSites {
             return Chain::new(first.span, "()".to_owned(), String::new());
         }
         if first.kind == "base_access"
-            && let Some(member) = child(first, "identifier")
+            && let Some(member) = first.child("identifier")
         {
             let mut chain = Chain::new(first.children[0].span, "base".to_owned(), String::new());
             chain.member(text(member), member.span);
@@ -248,7 +247,7 @@ impl CSharpFlowSites {
                 inner.opaque(last, "[]");
             }
             "." | "?" => self.member(inner, parts, called, target, found),
-            _ => inner.end = between(&inner.start, &next.span),
+            _ => inner.end = inner.start.through(next.span),
         }
     }
 
@@ -287,7 +286,7 @@ impl CSharpFlowSites {
         }
         let last = parts[parts.len() - 1].span;
         if !chain.name.is_empty() {
-            let span = between(&chain.start, &last);
+            let span = chain.start.through(last);
             let mut site = self.site(chain.name.clone(), chain.qualifier.clone(), &arguments, span);
             if !chain.member && self.methods.contains(&chain.name) {
                 site.receiver_type = Some(self.scope.clone().into());
@@ -375,6 +374,6 @@ impl Chain {
     }
 
     fn span(&self) -> Span {
-        between(&self.start, &self.end)
+        self.start.through(self.end)
     }
 }

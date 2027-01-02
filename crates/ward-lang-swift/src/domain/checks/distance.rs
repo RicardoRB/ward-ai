@@ -1,5 +1,5 @@
 //! What `swift-variable-distance` knows of Swift: which values depend on when they are taken.
-use super::trees::{child, compact, descendants};
+use super::trees::{compact, descendants};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -34,7 +34,7 @@ pub fn measures_time(root: &SyntaxNode, names: &[Span]) -> Vec<bool> {
 
 /// The name of the clock that the variable at `name` starts from reading.
 fn reading_of(root: &SyntaxNode, name: &Span) -> Option<&'static str> {
-    let value = binding_of(root, name).and_then(|binding| child(binding, "initializer")).and_then(|i| child(i, "expression"))?;
+    let value = binding_of(root, name).and_then(|binding| binding.child("initializer")).and_then(|i| i.child("expression"))?;
     let written = compact(value);
     CLOCK_READINGS.iter().find(|(_, reading)| written == *reading).map(|(declared, _)| *declared)
 }

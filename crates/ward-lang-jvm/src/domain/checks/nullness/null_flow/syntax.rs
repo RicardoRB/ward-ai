@@ -9,11 +9,6 @@ pub(super) const HOLDERS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "
 /// The simple names of the annotations that say a declaration is never null.
 pub(super) const NON_NULL: [&str; 3] = ["Nonnull", "NonNull", "NotNull"];
 
-/// The first direct child of `kind`.
-pub(crate) fn first<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 /// Every descendant of `node`, in source order, `node` excluded.
 pub(crate) fn descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     crate::domain::checks::finder_checks::all_descendants(node)
@@ -34,7 +29,7 @@ pub(crate) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// The simple name of the annotation `node`.
 pub(crate) fn simple_name(node: &SyntaxNode) -> String {
-    let name = first(node, "qualifiedName").map_or_else(|| text(node), text);
+    let name = node.child("qualifiedName").map_or_else(|| text(node), text);
     after_dot(&name).to_owned()
 }
 
@@ -62,7 +57,7 @@ pub(super) fn modifiers(holder: &SyntaxNode) -> Vec<String> {
 
 /// The text of the identifier child of `node`, empty when there is none.
 pub(super) fn identifier(node: &SyntaxNode) -> String {
-    first(node, "identifier").map(text).unwrap_or_default()
+    node.child("identifier").map(text).unwrap_or_default()
 }
 
 /// The operator of a binary expression: its middle child, or empty.

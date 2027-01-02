@@ -1,9 +1,9 @@
 //! Java checks on the declarations of a type: constructors, fields, overrides, `final` where it
 //! changes nothing, interfaces of static methods and permitted subtypes that need no list.
-use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, kid, kids, members_of, modifiers, name};
+use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, kids, members_of, modifiers, name};
 use crate::domain::checks::concurrency::per_instance_locals::holds_object_state;
 use crate::domain::checks::scope::foreign_annotation;
-use crate::domain::checks::style_nodes::{call_arguments, call_name, token, type_declarations, type_name};
+use crate::domain::checks::style_nodes::{call_arguments, call_name, type_declarations, type_name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -40,7 +40,7 @@ pub fn at_least_one_constructor() -> FindBoxed {
                 let only_static = !members.is_empty() && members.iter().all(is_static);
                 no_constructor && !only_static
             })
-            .filter_map(|v| kid(v.node, "identifier"))
+            .filter_map(|v| v.node.child("identifier"))
             .map(|id| Hit::at(id.span))
             .collect()
     })
@@ -63,8 +63,8 @@ fn without_blanks(node: &SyntaxNode) -> String {
 /// after a check) or writes it with one (`this.field = value;`, a setter or a fluent one): the
 /// accessor pair of a value class or a builder, which reads better than any other name.
 fn is_accessor_of(method: &SyntaxNode, field: &str) -> bool {
-    let parameters = kid(method, "formalParameters").map(without_blanks).unwrap_or_default();
-    let body = kid(method, "methodBody").map(without_blanks).unwrap_or_default();
+    let parameters = method.child("formalParameters").map(without_blanks).unwrap_or_default();
+    let body = method.child("methodBody").map(without_blanks).unwrap_or_default();
     let reads = [format!("return{field};}}"), format!("returnthis.{field};}}")];
     let writes = [format!("this.{field}="), format!(";{field}="), format!("{{{field}=")];
     name(method) == field
@@ -84,7 +84,7 @@ pub fn avoid_field_name_matching_method_name() -> FindBoxed {
             let methods = methods_by_name(&members);
             for field in members.iter().filter(|m| m.node.kind == "fieldDeclaration") {
                 let declared = all_descendants(field.node).into_iter().filter(|n| n.kind == "variableDeclaratorId");
-                for id in declared.filter_map(|d| kid(d, "identifier")) {
+                for id in declared.filter_map(|d| d.child("identifier")) {
                     let written = text(id);
                     let lower = written.to_lowercase();
                     let mut same = methods.iter().filter(|(n, _)| *n == lower).peekable();
@@ -109,7 +109,7 @@ pub fn unnecessary_permits_clause() -> FindBoxed {
         type_declarations(root)
             .into_iter()
             .map(|v| v.node)
-            .filter_map(|node| Some((token(node, "'permits'")?, permitted(node)?)))
+            .filter_map(|node| Some((node.child("'permits'")?, permitted(node)?)))
             .filter(|(_, list)| {
                 let listed: Vec<String> = kids(list, "typeType").into_iter().map(text).collect();
                 !listed.is_empty() && listed.iter().all(|n| declared.contains(n))
@@ -135,12 +135,12 @@ pub fn interface_with_only_statics() -> FindBoxed {
         type_declarations(root)
             .into_iter()
             .map(|v| v.node)
-            .filter(|node| node.kind == "interfaceDeclaration" && token(node, "'extends'").is_none())
+            .filter(|node| node.kind == "interfaceDeclaration" && node.child("'extends'").is_none())
             .filter(|node| {
-                let Some(body) = kid(node, "interfaceBody") else { return false };
+                let Some(body) = node.child("interfaceBody") else { return false };
                 let members: Vec<(&SyntaxNode, &SyntaxNode)> = kids(body, "interfaceBodyDeclaration")
                     .into_iter()
-                    .filter_map(|holder| Some((holder, kid(holder, "interfaceMemberDeclaration")?.children.first()?)))
+                    .filter_map(|holder| Some((holder, holder.child("interfaceMemberDeclaration")?.children.first()?)))
                     .collect();
                 let statics = members.iter().filter(|(h, d)| is_static_method(d, h)).count();
                 let others_ok = members.iter().all(|(h, d)| {
@@ -148,7 +148,7 @@ pub fn interface_with_only_statics() -> FindBoxed {
                 });
                 statics > 0 && others_ok
             })
-            .filter_map(|node| kid(node, "identifier"))
+            .filter_map(|node| node.child("identifier"))
             .map(|id| Hit::at(id.span))
             .collect()
     })
@@ -180,7 +180,7 @@ pub fn non_final_static_field() -> FindBoxed {
 }
 
 fn parameter_names(method: &SyntaxNode) -> Vec<String> {
-    all_descendants(kid(method, "formalParameters").unwrap_or(method))
+    all_descendants(method.child("formalParameters").unwrap_or(method))
         .into_iter()
         .filter(|n| n.kind == "variableDeclaratorId")
         .map(text)
@@ -189,16 +189,16 @@ fn parameter_names(method: &SyntaxNode) -> Vec<String> {
 
 /// The `super.name(args)` call that is a statement or a returned value, with its arguments.
 fn super_call(statement: &SyntaxNode) -> Option<(String, Vec<String>)> {
-    let expression = kid(statement, "expression")?;
+    let expression = statement.child("expression")?;
     let [receiver, dot, call] = expression.children.as_slice() else { return None };
     let on_super = text(receiver) == "super" && dot.kind == "'.'" && call.kind == "methodCall";
     on_super.then(|| (call_name(call), call_arguments(call).into_iter().map(text).collect()))
 }
 
 fn forwards_only(method: &SyntaxNode) -> bool {
-    let statements = kid(method, "methodBody").and_then(|b| kid(b, "block")).map(|b| kids(b, "blockStatement")).unwrap_or_default();
+    let statements = method.child("methodBody").and_then(|b| b.child("block")).map(|b| kids(b, "blockStatement")).unwrap_or_default();
     let [only] = statements.as_slice() else { return false };
-    let Some((called, arguments)) = kid(only, "statement").and_then(super_call) else { return false };
+    let Some((called, arguments)) = only.child("statement").and_then(super_call) else { return false };
     called == name(method) && arguments == parameter_names(method)
 }
 
@@ -221,7 +221,7 @@ pub fn redundant_override() -> FindBoxed {
             .filter(|v| !matches!(name(v.node).as_str(), "clone" | "finalize"))
             .filter(|v| !widens_visibility(v))
             .filter(|v| forwards_only(v.node))
-            .filter_map(|v| kid(v.node, "identifier"))
+            .filter_map(|v| v.node.child("identifier"))
             .map(|id| Hit::at(id.span))
             .collect()
     })
@@ -234,7 +234,7 @@ pub fn unnecessary_final() -> FindBoxed {
             .into_iter()
             .filter(|v| v.parent().is_some_and(|p| LOCAL_HOLDERS.contains(&p.kind.as_str())))
             .filter(|v| !v.ancestors.iter().any(|a| METHODS.contains(&a.kind.as_str()) && !has_body(a)))
-            .filter_map(|v| token(v.node, "'final'"))
+            .filter_map(|v| v.node.child("'final'"))
             .map(|keyword| Hit::at(keyword.span))
             .collect()
     })
@@ -252,9 +252,9 @@ pub fn comment_default_access_modifier() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for declaration in type_declarations(root).iter().filter(|v| v.node.kind == "classDeclaration") {
-            let Some(body) = kid(declaration.node, "classBody") else { continue };
+            let Some(body) = declaration.node.child("classBody") else { continue };
             for (at, holder) in body.children.iter().enumerate().filter(|(_, c)| c.kind == "classBodyDeclaration") {
-                let declared = kid(holder, "memberDeclaration").and_then(|m| m.children.first());
+                let declared = holder.child("memberDeclaration").and_then(|m| m.children.first());
                 let held = holder_modifiers(holder);
                 let visible = held.iter().any(|m| matches!(m.as_str(), "public" | "protected" | "private"));
                 if declared.is_some() && !visible && !annotated_with(&held, &TEST_HOOKS) && !says_default(&body.children[..at]) {
@@ -290,7 +290,7 @@ pub fn thread_local_usage() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| matches!(k, "fieldDeclaration" | "localVariableDeclaration")) {
-            let Some(ty) = kid(visit.node, "typeType") else { continue };
+            let Some(ty) = visit.node.child("typeType") else { continue };
             if !used_type(ty, &["ThreadLocal"], &["java.lang."]) {
                 continue;
             }

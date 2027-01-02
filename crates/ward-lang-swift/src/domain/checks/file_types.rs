@@ -1,7 +1,7 @@
 //! `swift-file-types-order`: the top-level types of a file out of the order supporting types, main
 //! type, extensions, preview providers, library content providers.
 use super::sources::{NAMED, declared_name};
-use super::trees::{child, descendants, leaves, token};
+use super::trees::{descendants, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 
 const SUPPORTING: u8 = 0;
@@ -42,7 +42,7 @@ fn top_level(root: &SyntaxNode) -> Vec<&SyntaxNode> {
 fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     for part in &node.children {
         match part.kind.as_str() {
-            "statement" => found.extend(child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str()))),
+            "statement" => found.extend(part.child("declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str()))),
             "statements" | "statements_impl" => collect(part, found),
             _ => {}
         }
@@ -54,7 +54,7 @@ fn rank(declaration: &SyntaxNode, stem: &str) -> Option<u8> {
         "typealias_declaration" => None,
         "extension_declaration" => Some(EXTENSION),
         _ => {
-            let inherited: Vec<&str> = child(declaration, "type_inheritance_clause").into_iter().flat_map(|c| descendants(c, "type_inheritance_item")).flat_map(leaves).filter_map(token).collect();
+            let inherited: Vec<&str> = declaration.child("type_inheritance_clause").into_iter().flat_map(|c| descendants(c, "type_inheritance_item")).flat_map(leaves).filter_map(token).collect();
             Some(if inherited.contains(&"PreviewProvider") {
                 PREVIEW
             } else if inherited.contains(&"LibraryContentProvider") {

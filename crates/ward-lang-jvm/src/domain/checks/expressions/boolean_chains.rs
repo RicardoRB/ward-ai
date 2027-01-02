@@ -1,5 +1,4 @@
 //! Long chains of logical operators.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::numbers::operand_types::Operands;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -15,7 +14,7 @@ const BITWISE: [&str; 3] = ["'&'", "'|'", "'^'"];
 /// The logical operators of an expression. An `&`, `|` or `^` over integers is not one.
 fn operators(node: &SyntaxNode, operands: &Operands, argument: bool, bits: bool) -> usize {
     let bitwise = node.children.iter().any(|c| BITWISE.contains(&c.kind.as_str()));
-    let grouping = node.kind == "primary" || kid(node, "primary").is_some();
+    let grouping = node.kind == "primary" || node.child("primary").is_some();
     // In the argument of a call, bit operators over named constants combine flags.
     let mask = bitwise && (bits || operands.integer(node) || (argument && !operands.boolean(node) && operands.flags(node)));
     let bits = mask || (bits && grouping);

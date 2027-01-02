@@ -1,6 +1,6 @@
 //! The module references of one file, found by one walk over its syntax tree.
 
-use crate::domain::trees::{child, children, is_token, name, text};
+use crate::domain::trees::{is_token, name, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Reference, Span, SyntaxNode};
 
@@ -28,7 +28,7 @@ fn collect_children(node: &SyntaxNode, found: &mut HashSet<String>) {
 }
 
 fn module_name(node: &SyntaxNode) -> String {
-    child(node, "identifier").map(name).unwrap_or_default()
+    node.child("identifier").map(name).unwrap_or_default()
 }
 
 fn has_token(node: &SyntaxNode, token: &str) -> bool {
@@ -46,7 +46,7 @@ impl Walk {
         if node.kind == MODULE {
             self.module(node);
         } else if node.kind == "useDeclaration" {
-            if let Some(tree) = child(node, USE_TREE) {
+            if let Some(tree) = node.child(USE_TREE) {
                 self.use_tree(tree, &[]);
             }
         } else {
@@ -66,13 +66,13 @@ impl Walk {
     }
 
     fn use_tree(&mut self, tree: &SyntaxNode, prefix: &[String]) {
-        let path = child(tree, "simplePath");
+        let path = tree.child("simplePath");
         let mut segments = prefix.to_vec();
         if let Some(path) = path {
-            segments.extend(children(path, "simplePathSegment").map(text));
+            segments.extend(path.children_of("simplePathSegment").map(text));
         }
         if has_token(tree, "'{'") {
-            for inner in children(tree, USE_TREE) {
+            for inner in tree.children_of(USE_TREE) {
                 self.use_tree(inner, &segments);
             }
         } else if has_token(tree, "'*'") || path.is_some() {

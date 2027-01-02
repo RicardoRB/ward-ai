@@ -21,7 +21,7 @@ use sites::SwiftFlowSites;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
-use syntax::{OTHER_BODIES, child, children, text};
+use syntax::{OTHER_BODIES, text};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
 use ward_analysis_api::domain::scope::UnitScopes;
@@ -85,7 +85,7 @@ fn visit(node: &SyntaxNode, place: &Place, flow: &Flow, graphs: &mut Vec<Control
     let lowered = match node.kind.as_str() {
         "function_declaration" => {
             calls = calls.binding(node);
-            let global = child(node, "function_name").is_some_and(|name| calls.declares(&text(name)));
+            let global = node.child("function_name").is_some_and(|name| calls.declares(&text(name)));
             let scope = if place.free && global && globals::is_visible(node) { globals::OWNER } else { &owner };
             function(node, scope, &calls, flow)
         }
@@ -102,16 +102,16 @@ fn visit(node: &SyntaxNode, place: &Place, flow: &Flow, graphs: &mut Vec<Control
 }
 
 fn function(node: &SyntaxNode, scope: &str, calls: &Callable, flow: &Flow) -> Option<ControlFlowGraph> {
-    let body = child(node, "function_body")?;
-    let signature = child(node, "function_signature")?;
-    let name = child(node, "function_name").map(text).unwrap_or_default();
-    let parts = Parts { parameters: child(signature, PARAMETERS)?, block: child(body, CODE_BLOCK)?, calls };
+    let body = node.child("function_body")?;
+    let signature = node.child("function_signature")?;
+    let name = node.child("function_name").map(text).unwrap_or_default();
+    let parts = Parts { parameters: signature.child(PARAMETERS)?, block: body.child(CODE_BLOCK)?, calls };
     lower(scope, &name, node, &parts, flow)
 }
 
 fn initializer(node: &SyntaxNode, scope: &str, calls: &Callable, flow: &Flow) -> Option<ControlFlowGraph> {
-    let body = child(node, "initializer_body")?;
-    let parts = Parts { parameters: child(node, PARAMETERS)?, block: child(body, CODE_BLOCK)?, calls };
+    let body = node.child("initializer_body")?;
+    let parts = Parts { parameters: node.child(PARAMETERS)?, block: body.child(CODE_BLOCK)?, calls };
     lower(scope, "init", node, &parts, flow)
 }
 
@@ -130,8 +130,8 @@ fn lower(
     flow: &Flow,
 ) -> Option<ControlFlowGraph> {
     let Parts { parameters, block, calls } = *parts;
-    let list = child(parameters, "parameter_list").unwrap_or(parameters);
-    let arity = children(list, "parameter").count();
+    let list = parameters.child("parameter_list").unwrap_or(parameters);
+    let arity = list.children_of("parameter").count();
     let prefix = if scope.is_empty() { String::new() } else { format!("{scope}#") };
     let graph = format!("{prefix}{name}({arity})");
     let mut found = Vec::new();
@@ -155,7 +155,7 @@ fn nested(node: &SyntaxNode, found: &mut Vec<Span>) {
 
 fn owner_of(node: &SyntaxNode, owner: &str) -> String {
     let written = if node.kind == "extension_declaration" {
-        child(node, "type_identifier").map(text).unwrap_or_default()
+        node.child("type_identifier").map(text).unwrap_or_default()
     } else {
         node.children.iter().find(|c| TYPE_NAMES.contains(&c.kind.as_str())).map(text).unwrap_or_default()
     };
@@ -171,11 +171,11 @@ fn owner_of(node: &SyntaxNode, owner: &str) -> String {
 fn collect_write_ends(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
     match node.kind.as_str() {
         "pattern_initializer" | "optional_binding_condition" => {
-            pattern_names(child(node, "pattern"), node.span.end_offset(), ends);
+            pattern_names(node.child("pattern"), node.span.end_offset(), ends);
         }
         "for_in_statement" => {
-            if let Some(iterable) = child(node, "expression") {
-                pattern_names(child(node, "pattern"), iterable.span.end_offset(), ends);
+            if let Some(iterable) = node.child("expression") {
+                pattern_names(node.child("pattern"), iterable.span.end_offset(), ends);
             }
         }
         "expression" => assigned_name(node, ends),
@@ -197,7 +197,7 @@ fn pattern_names(pattern: Option<&SyntaxNode>, end: usize, ends: &mut HashMap<us
 }
 
 fn assigned_name(node: &SyntaxNode, ends: &mut HashMap<usize, usize>) {
-    if let (Some(target), Some(operators)) = (child(node, "prefix_expression"), child(node, "binary_expressions"))
+    if let (Some(target), Some(operators)) = (node.child("prefix_expression"), node.child("binary_expressions"))
         && assigns_to(operators)
         && let Some(name) = plain_name(target)
     {

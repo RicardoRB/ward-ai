@@ -1,7 +1,7 @@
 //! The excuses of the rules that suggest a shorter expression, which a fact of the source can rule out.
 use super::declared::{Typer, head, referred};
 use super::{Place, at_places, attributes, place};
-use crate::domain::trees::{all, child, children, find, name, text};
+use crate::domain::trees::{all, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -23,7 +23,7 @@ fn leave_out<'a>(
 /// The receiver and the name of a method call.
 fn method(node: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
     let [receiver, dot, segment, ..] = node.children.as_slice() else { return None };
-    (text(dot) == ".").then(|| (receiver, find(segment, "identifier").map(name).unwrap_or_default()))
+    (text(dot) == ".").then(|| (receiver, segment.find_kind("identifier").map(name).unwrap_or_default()))
 }
 
 /// `pointer.as_ptr() as *mut T` of a `NonNull`, whose `as_ptr` already gives a `*mut`.
@@ -40,7 +40,7 @@ pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeS
     let mut typer = Typer::of(root);
     let assignable: BTreeSet<String> = all_impls(root)
         .into_iter()
-        .filter_map(|one| child(one, "typePath").map(|path| (text(path), child(one, "type_"))))
+        .filter_map(|one| one.child("typePath").map(|path| (text(path), one.child("type_"))))
         .filter(|(path, _)| path.contains("Assign"))
         .filter_map(|(_, ty)| ty.map(|ty| head(&super::declared::type_text(ty)).to_owned()))
         .collect();
@@ -53,7 +53,7 @@ pub fn assign_op_pattern(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeS
                 "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "f32" | "f64" | "bool" | "{integer}" | "Duration" | "Instant"
             )
         };
-        let number = find(operand, "literalExpression").is_some_and(|one| text(one) == text(operand));
+        let number = operand.find_kind("literalExpression").is_some_and(|one| text(one) == text(operand));
         let known = [left, operand].into_iter().any(|one| {
             typer.type_of(one, above).is_some_and(|ty| {
                 primitive(head(&ty)) || head(&ty) == "String" || assignable.contains(head(&ty))
@@ -83,8 +83,8 @@ pub fn assigning_clones(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSe
 /// `8 * size_of::<T>()` of a pointer, a reference, an array or a tuple, which have no `BITS`.
 pub fn manual_bit_width(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     leave_out(root, matched, |node, _| {
-        find(node, "genericArgs")
-            .and_then(|arguments| find(arguments, "type_"))
+        node.find_kind("genericArgs")
+            .and_then(|arguments| arguments.find_kind("type_"))
             .is_some_and(|ty| text(ty).starts_with(['*', '&', '[', '(']))
     })
 }
@@ -122,12 +122,12 @@ pub fn ok_expect(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place
 fn shadowed_parameter(value: &SyntaxNode, above: &[&SyntaxNode]) -> Option<String> {
     let read = text(value);
     let shadows = above.iter().rev().find(|one| one.kind == "letStatement");
-    shadows.filter(|one| child(one, "patternNoTopAlt").is_some_and(|pattern| text(pattern) == read))?;
+    shadows.filter(|one| one.child("patternNoTopAlt").is_some_and(|pattern| text(pattern) == read))?;
     let function = above.iter().rev().find(|one| one.kind == "function_")?;
     all(function, "functionParamPattern")
         .into_iter()
-        .find(|one| child(one, "pattern").is_some_and(|pattern| text(pattern) == read))
-        .and_then(|one| child(one, "type_"))
+        .find(|one| one.child("pattern").is_some_and(|pattern| text(pattern) == read))
+        .and_then(|one| one.child("type_"))
         .map(text)
 }
 
@@ -141,8 +141,8 @@ fn associated(ty: &str, above: &[&SyntaxNode]) -> String {
         .find(|one| one.kind == "traitImpl")
         .into_iter()
         .flat_map(|block| all(block, "typeAlias"))
-        .find(|one| child(one, "identifier").is_some_and(|id| name(id) == alias))
-        .and_then(|one| child(one, "type_"))
+        .find(|one| one.child("identifier").is_some_and(|id| name(id) == alias))
+        .and_then(|one| one.child("type_"))
         .map_or_else(|| ty.to_owned(), text)
 }
 
@@ -164,13 +164,13 @@ fn error_type(ty: &str) -> Option<String> {
 /// Whether `error` is a type parameter of an item around the node that no bound of that item requires `Debug` of.
 fn without_debug(error: &str, above: &[&SyntaxNode]) -> bool {
     above.iter().any(|one| {
-        let parameters = child(one, "genericParams");
+        let parameters = one.child("genericParams");
         let declares = parameters.is_some_and(|all_of| {
-            all(all_of, "typeParam").into_iter().any(|one| child(one, "identifier").is_some_and(|id| name(id) == error))
+            all(all_of, "typeParam").into_iter().any(|one| one.child("identifier").is_some_and(|id| name(id) == error))
         });
         declares
-            && !children(one, "genericParams")
-                .chain(children(one, "whereClause"))
+            && !one.children_of("genericParams")
+                .chain(one.children_of("whereClause"))
                 .any(|bounds| text(bounds).contains("Debug") || text(bounds).contains("Error"))
     }) && !above.iter().any(|one| attributes(one).any(|name| name == "derive"))
 }

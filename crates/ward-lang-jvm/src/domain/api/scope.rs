@@ -1,6 +1,6 @@
 //! Names of a Java file: its imports and how a written name becomes a binary name.
 
-use super::syntax::{child, children, has_token, text};
+use super::syntax::{children, has_token, text};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -18,8 +18,8 @@ pub(super) struct Imports {
 
 impl Imports {
     pub(super) fn of(root: &SyntaxNode) -> Self {
-        let package = child(root, "packageDeclaration")
-            .and_then(|p| child(p, "qualifiedName"))
+        let package = root.child("packageDeclaration")
+            .and_then(|p| p.child("qualifiedName"))
             .map(text)
             .unwrap_or_default();
         let mut imports = Self {
@@ -27,7 +27,7 @@ impl Imports {
             ..Self::default()
         };
         for declaration in children(root, "importDeclaration") {
-            let Some(name) = child(declaration, "qualifiedName").map(text) else {
+            let Some(name) = declaration.child("qualifiedName").map(text) else {
                 continue;
             };
             if has_token(declaration, "static") {

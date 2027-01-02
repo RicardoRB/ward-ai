@@ -6,7 +6,7 @@ use super::clamp::{bounds, ordered};
 use super::refined::{Refine, Verdict};
 use super::shapes::{binary, call, every, method_call, unwrapped};
 use super::typed::{integer_value, looked_through};
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef};
 
@@ -38,7 +38,7 @@ pub const BOOL_ASSERT: Refine = |node, types| {
     if !matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
         return None;
     }
-    let operands: Vec<&SyntaxNode> = children(node, "expression").collect();
+    let operands: Vec<&SyntaxNode> = node.children_of("expression").collect();
     let [first, second, ..] = operands.as_slice() else { return None };
     let other = if is_bool_literal(second) { first } else { second };
     Some(Verdict::when(types.type_of(&other.span).is_some_and(|ty| ty.name == "bool")))
@@ -46,7 +46,7 @@ pub const BOOL_ASSERT: Refine = |node, types| {
 
 /// The two last names of the path a call names.
 fn path_tail(callee: &SyntaxNode) -> Vec<String> {
-    let names: Vec<String> = every(callee, "pathExprSegment").into_iter().filter_map(|s| find(s, "identifier")).map(name).collect();
+    let names: Vec<String> = every(callee, "pathExprSegment").into_iter().filter_map(|s| s.find_kind("identifier")).map(name).collect();
     names.iter().rev().take(2).rev().cloned().collect()
 }
 
@@ -82,7 +82,7 @@ pub const IO_AMOUNT: Refine = |node, types| {
     if node.kind != "expressionStatement" {
         return None;
     }
-    let dropped = dropped_result(child(node, "expression")?)?;
+    let dropped = dropped_result(node.child("expression")?)?;
     method_call(dropped).filter(|m| matches!(m.name.as_str(), "read" | "write"))?;
     Some(Verdict::when(types.call_target(&dropped.span).is_some_and(is_io_amount)))
 };
@@ -93,7 +93,7 @@ pub const PEEKABLE_BINDING: Refine = |node, types| {
     if node.kind != "letStatement" {
         return None;
     }
-    let value = children(node, "expression").last()?;
+    let value = node.children_of("expression").last()?;
     Some(Verdict::when(types.type_of(&value.span).is_some_and(|ty| ty.name == "Peekable")))
 };
 

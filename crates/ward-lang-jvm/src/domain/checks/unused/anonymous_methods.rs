@@ -1,5 +1,4 @@
 //! A method of an anonymous class that overrides nothing and that nothing in the file calls.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::jsyntax::name_of;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -68,18 +67,18 @@ fn argument_count(call: &SyntaxNode) -> usize {
     all_descendants(call)
         .into_iter()
         .find(|node| node.kind == "arguments")
-        .and_then(|args| kid(args, "expressionList"))
+        .and_then(|args| args.child("expressionList"))
         .map_or(0, |list| list.children.iter().filter(|c| c.kind == "expression").count())
 }
 
 fn supertype(creator: &SyntaxNode, types: &UnitTypeFacts) -> Option<TypeMembers> {
-    let name = kid(creator, "createdName")?;
+    let name = creator.child("createdName")?;
     types.type_of(&name.span).filter(|ty| ty.name != OBJECT)?;
     types.members_of(&name.span).cloned()
 }
 
 fn class_body(creator: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(kid(creator, "classCreatorRest")?, "classBody")
+    creator.child("classCreatorRest")?.child("classBody")
 }
 
 fn signatures(members: &TypeMembers) -> BTreeSet<String> {

@@ -1,5 +1,5 @@
 //! `swift-accessibility-trait-for-button`: a tap gesture on a view that does not say it is a button.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// Modifiers that take a view, or a view it holds, out of the accessibility tree or group it.
@@ -51,7 +51,7 @@ fn chain_has_trait(tap: &SyntaxNode) -> bool {
 /// Whether the call says the view is a button or a link, or takes it out of the accessibility tree.
 fn is_trait_call(node: &SyntaxNode) -> bool {
     let argument = first_argument(node);
-    let label = argument.and_then(|argument| child(argument, "label_identifier")).map(compact);
+    let label = argument.and_then(|argument| argument.child("label_identifier")).map(compact);
     let gives = || argument.and_then(|argument| argument.children.last()).is_some_and(|value| gives_tappable(&compact(value)));
     match node.children.first().and_then(member) {
         Some("accessibilityAddTraits") => gives(),
@@ -82,7 +82,7 @@ fn says_false(argument: Option<&SyntaxNode>) -> bool {
 }
 
 fn first_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let clause = child(call, "function_call_argument_clause")?;
+    let clause = call.child("function_call_argument_clause")?;
     descendants(clause, "function_call_argument").into_iter().next()
 }
 

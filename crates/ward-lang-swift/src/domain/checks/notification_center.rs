@@ -1,7 +1,7 @@
 //! `swift-notification-center-detachment`: `removeObserver(self)` outside `deinit`. Other types have
 //! a `removeObserver` too, so the rule is silent where the file shows that the receiver is one of
 //! them: a member of another type, or a name declared with another type.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -178,24 +178,24 @@ fn type_name(node: &SyntaxNode) -> Option<String> {
 
 /// The declarations below `node`, which is in `scope`.
 fn declared_types(node: &SyntaxNode, scope: Span, owner: Option<&str>, found: &mut Declared) {
-    let inherits_center = || child(node, "type_inheritance_clause").is_some_and(|clause| compact(clause).contains(CENTER));
+    let inherits_center = || node.child("type_inheritance_clause").is_some_and(|clause| compact(clause).contains(CENTER));
     if node.kind == "class_declaration" && inherits_center() {
-        found.centers.extend(child(node, "class_name").map(compact));
+        found.centers.extend(node.child("class_name").map(compact));
     }
-    let annotated = |node: &SyntaxNode| child(node, "type_annotation").and_then(|annotation| child(annotation, "type_")).map(compact);
+    let annotated = |node: &SyntaxNode| node.child("type_annotation").and_then(|annotation| annotation.child("type_")).map(compact);
     let declared = match node.kind.as_str() {
-        "pattern_initializer" => child(node, "pattern").and_then(|pattern| {
-            let name = child(pattern, "identifier_pattern").map(compact)?;
+        "pattern_initializer" => node.child("pattern").and_then(|pattern| {
+            let name = pattern.child("identifier_pattern").map(compact)?;
             Some((name, annotated(pattern).or_else(|| constructed(node))))
         }),
-        "variable_declaration" => child(node, "variable_name").map(|name| (compact(name), annotated(node))),
-        "parameter" => child(node, "local_parameter_name").map(|name| (compact(name), annotated(node))),
-        "optional_binding_condition" => child(node, "pattern").map(|pattern| (compact(pattern), annotated(pattern))),
+        "variable_declaration" => node.child("variable_name").map(|name| (compact(name), annotated(node))),
+        "parameter" => node.child("local_parameter_name").map(|name| (compact(name), annotated(node))),
+        "optional_binding_condition" => node.child("pattern").map(|pattern| (compact(pattern), annotated(pattern))),
         _ => None,
     };
     if node.kind == "typealias_declaration"
-        && let Some(alias) = child(node, "typealias_name").map(compact)
-        && let Some(target) = child(node, "typealias_assignment").and_then(|a| child(a, "type_")).map(compact)
+        && let Some(alias) = node.child("typealias_name").map(compact)
+        && let Some(target) = node.child("typealias_assignment").and_then(|a| a.child("type_")).map(compact)
     {
         found.aliases.insert(alias, target);
     }
@@ -214,7 +214,7 @@ fn declared_types(node: &SyntaxNode, scope: Span, owner: Option<&str>, found: &m
 
 /// `Registry` of `= Registry(…)`, and `Center` of `= Center.default`.
 fn constructed(initializer: &SyntaxNode) -> Option<String> {
-    let value = child(initializer, "initializer")?;
+    let value = initializer.child("initializer")?;
     let tokens: Vec<&str> = leaves(value).into_iter().filter_map(token).collect();
     match tokens.as_slice() {
         ["=", type_, ".", "shared" | "default"] | ["=", type_, ".", "default", "(", ")"] if type_.starts_with(char::is_uppercase) => {

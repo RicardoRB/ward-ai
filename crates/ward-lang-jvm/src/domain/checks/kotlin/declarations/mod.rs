@@ -17,11 +17,6 @@ pub(crate) fn fill(template: &str, value: &str, max: &str) -> String {
     template.replace(VALUE, value).replace(MAX, max)
 }
 
-/// The first child of `node` of `kind`.
-pub(crate) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 /// The words of the children of `node` whose kind `list` accepts, in source order.
 pub(crate) fn words_of(node: &SyntaxNode, list: impl Fn(&str) -> bool) -> Vec<String> {
     node.children

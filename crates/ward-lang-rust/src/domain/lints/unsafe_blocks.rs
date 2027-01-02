@@ -1,6 +1,6 @@
 //! `unsafe` blocks that no `SAFETY:` comment explains.
 use super::Found;
-use crate::domain::trees::{find, leaves, text};
+use crate::domain::trees::{leaves, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const MARKER: &str = "safety:";
@@ -98,7 +98,7 @@ fn opens_unsafe(node: &SyntaxNode) -> bool {
 
 /// Whether the node holds an `unsafe` keyword or a macro call, whose expansion could hold one.
 fn mentions_unsafe(node: &SyntaxNode) -> bool {
-    has_unsafe(node) || find(node, "macroInvocation").is_some() || find(node, "macroInvocationSemi").is_some()
+    has_unsafe(node) || node.find_kind("macroInvocation").is_some() || node.find_kind("macroInvocationSemi").is_some()
 }
 
 fn has_unsafe(node: &SyntaxNode) -> bool {

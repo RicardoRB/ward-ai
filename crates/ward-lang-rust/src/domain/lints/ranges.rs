@@ -1,6 +1,6 @@
 //! Ranges written with two integer literals.
 use super::Found;
-use crate::domain::trees::{children, find, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The radix of hexadecimal and of octal literals.
@@ -73,14 +73,14 @@ fn visit_patterns(node: &SyntaxNode, found: &mut Vec<Found>) {
 
 /// Whether every alternative of the pattern is an integer literal and the values are consecutive.
 fn is_run(pattern: &SyntaxNode) -> bool {
-    let alternatives: Vec<&SyntaxNode> = children(pattern, "patternNoTopAlt").collect();
+    let alternatives: Vec<&SyntaxNode> = pattern.children_of("patternNoTopAlt").collect();
     if alternatives.len() < MOST_LITERALS {
         return false;
     }
     let values: Option<Vec<u128>> = alternatives
         .iter()
         .map(|alternative| {
-            let literal = find(alternative, "literalPattern")?;
+            let literal = alternative.find_kind("literalPattern")?;
             (text(alternative) == text(literal) && literal.children.len() == 1).then_some(())?;
             integer(&text(literal))
         })

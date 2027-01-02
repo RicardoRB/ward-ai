@@ -3,12 +3,11 @@
 use super::classes::{Entry, body_entries, is_type};
 use super::jtype::{JType, TypeParameter, TypeRefs};
 use super::scope::TypeScope;
-use super::syntax::{child, children, find, has_token, name_of};
+use super::syntax::{children, has_token, name_of};
 use super::types::{dimensions, type_of, type_or_void, type_parameters};
 use ward_analysis_api::domain::api::{
     ApiModifier, ApiModifiers,
-    ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiVisibility,
-};
+    ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 pub(super) const PUBLIC: u32 = 0x1;
@@ -38,7 +37,7 @@ impl Kind {
 pub(super) fn flags(modifiers: &[&SyntaxNode]) -> u32 {
     modifiers
         .iter()
-        .filter(|m| find(m, "annotation").is_none())
+        .filter(|m| m.find_kind("annotation").is_none())
         .map(|m| match super::syntax::text(m).as_str() {
             "public" => PUBLIC,
             "private" => PRIVATE,
@@ -136,7 +135,7 @@ impl MemberReader<'_, '_> {
         }
         let self_type = JType::class(self.owner);
         let access = PUBLIC | STATIC | FINAL;
-        let listed = child(type_node, "enumConstants")
+        let listed = type_node.child("enumConstants")
             .map(|list| children(list, "enumConstant"))
             .unwrap_or_default();
         for constant in listed {
@@ -151,12 +150,12 @@ impl MemberReader<'_, '_> {
         if self.kind != Kind::Record {
             return;
         }
-        let list = child(type_node, "recordHeader").and_then(|h| child(h, "recordComponentList"));
+        let list = type_node.child("recordHeader").and_then(|h| h.child("recordComponentList"));
         for component in list
             .map(|l| children(l, "recordComponent"))
             .unwrap_or_default()
         {
-            let Some(type_) = child(component, "typeType").and_then(|t| type_of(t, self.scope))
+            let Some(type_) = component.child("typeType").and_then(|t| type_of(t, self.scope))
             else {
                 continue;
             };
@@ -180,7 +179,7 @@ impl MemberReader<'_, '_> {
 
     fn fields(&self, entry: &Entry, out: &mut Vec<ApiMember>) {
         let node = entry.declaration;
-        let Some(base) = child(node, "typeType").and_then(|t| type_of(t, self.scope)) else {
+        let Some(base) = node.child("typeType").and_then(|t| type_of(t, self.scope)) else {
             return;
         };
         let mut access = flags(&entry.modifiers);
@@ -188,7 +187,7 @@ impl MemberReader<'_, '_> {
             access |= PUBLIC | STATIC | FINAL;
         }
         for declarator in declarators(node) {
-            let id = child(declarator, "variableDeclaratorId").unwrap_or(declarator);
+            let id = declarator.child("variableDeclaratorId").unwrap_or(declarator);
             let type_ = JType::array_of(base.clone(), dimensions(id));
             out.push(self.field(&name_of(id), access, &type_, entry.outer));
         }
@@ -238,7 +237,7 @@ impl MemberReader<'_, '_> {
         let returns = if constructor {
             Some(JType::Primitive("void".to_owned()))
         } else {
-            child(core, "typeTypeOrVoid").and_then(|w| type_or_void(w, &inner))
+            core.child("typeTypeOrVoid").and_then(|w| type_or_void(w, &inner))
         };
         if !resolved {
             return None;
@@ -247,10 +246,10 @@ impl MemberReader<'_, '_> {
         modifiers.extend(children(node, "interfaceMethodModifier"));
         modifiers.extend(children(core, "interfaceMethodModifier"));
         let has_body = if constructor {
-            child(core, "block").is_some()
+            core.child("block").is_some()
         } else {
-            child(core, "methodBody")
-                .and_then(|b| child(b, "block"))
+            core.child("methodBody")
+                .and_then(|b| b.child("block"))
                 .is_some()
         };
         let access = method_flags(flags(&modifiers), self.kind, has_body, varargs);
@@ -297,11 +296,11 @@ impl MemberReader<'_, '_> {
         let mut resolved = true;
         let mut varargs = false;
         for parameter in formal_parameters(core) {
-            let id = child(parameter, "variableDeclaratorId").unwrap_or(parameter);
+            let id = parameter.child("variableDeclaratorId").unwrap_or(parameter);
             let variadic = has_token(parameter, "...");
             varargs = variadic;
             let extra = dimensions(id) + usize::from(variadic);
-            let type_ = child(parameter, "typeType")
+            let type_ = parameter.child("typeType")
                 .and_then(|t| type_of(t, scope))
                 .map(|t| JType::array_of(t, extra));
             match type_ {
@@ -409,14 +408,14 @@ fn unwrap(node: &SyntaxNode) -> Option<&SyntaxNode> {
             .iter()
             .find(|c| c.kind.ends_with("Declaration")),
         "interfaceMethodDeclaration" | "genericInterfaceMethodDeclaration" => {
-            child(node, "interfaceCommonBodyDeclaration")
+            node.child("interfaceCommonBodyDeclaration")
         }
         _ => None,
     }
 }
 
 fn formal_parameters(core: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let Some(list) = child(core, "formalParameters") else {
+    let Some(list) = core.child("formalParameters") else {
         return Vec::new();
     };
     let mut found = children(list, "formalParameter");

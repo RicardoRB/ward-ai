@@ -2,7 +2,7 @@
 
 use super::Written;
 use super::functions::{annotation, names_a_parameter, type_parameter_names};
-use super::syntax::{child, declared_name, fields, initial_value, joined, this_class, unwrap};
+use super::syntax::{declared_name, fields, initial_value, joined, this_class, unwrap};
 use super::types::union;
 use super::values::Trail;
 use crate::domain::checks::type_text::written_text;
@@ -20,7 +20,7 @@ impl Written<'_> {
     /// `new Name<...>(...)` of a class, an import or a global.
     pub(super) fn constructed(&self, value: &SyntaxNode) -> Option<String> {
         let name = value.children.get(1)?;
-        self.constructed_from(name, child(value, "typeArguments"))
+        self.constructed_from(name, value.child("typeArguments"))
     }
 
     pub(super) fn constructed_from(&self, name: &SyntaxNode, type_arguments: Option<&SyntaxNode>) -> Option<String> {
@@ -82,7 +82,7 @@ impl Written<'_> {
     /// The type an annotation writes; an optional parameter or field may also be `undefined`.
     fn annotated(&self, node: &SyntaxNode, written: &SyntaxNode, ancestors: &[&SyntaxNode]) -> Option<String> {
         let ty = self.known_type(&self.expanded(&written_text(written)), ancestors)?;
-        let optional = child(node, "'?'").is_some();
+        let optional = node.child("'?'").is_some();
         Some(if optional { union([ty.as_str(), "undefined"]) } else { ty })
     }
 
@@ -99,7 +99,7 @@ impl Written<'_> {
             .filter(|field| is_static_field(class, field) == statics)
             .collect();
         let [field] = named[..] else { return None };
-        if child(field, "callSignature").is_some() {
+        if field.child("callSignature").is_some() {
             return None;
         }
         if let Some(written) = annotation(field) {

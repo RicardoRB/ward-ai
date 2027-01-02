@@ -156,7 +156,7 @@ impl Corpus<'_> {
             .iter()
             .map(|&member| Copy {
                 path: self.files[self.file_of[member]].0.to_owned(),
-                span: span_between(self.span(member), self.span(member + extended - 1)),
+                span: self.span(member).through(self.span(member + extended - 1)),
             })
             .collect();
         Some(Clone {
@@ -219,17 +219,4 @@ impl Corpus<'_> {
         let file = self.file_of[start];
         start + length <= self.starts[file] + self.files[file].1.len()
     }
-}
-
-/// The span from the start of `first` to the end of `last`.
-fn span_between(first: Span, last: Span) -> Span {
-    Span::new(
-        first.start_line(),
-        first.start_column(),
-        last.end_line(),
-        last.end_column(),
-        first.start_offset(),
-        last.end_offset(),
-    )
-    .unwrap_or(first)
 }

@@ -2,7 +2,7 @@
 //! a file that loads no module from another file, because only then every use of a private function is in this file.
 use super::Found;
 use crate::domain::test_code;
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Attributes that a function may carry and still be a plain private function.
@@ -20,7 +20,7 @@ pub(crate) fn single_call_fn(root: &SyntaxNode) -> Vec<Found> {
 
 /// Whether the file holds a `mod name;`, whose file may use the private functions of this one.
 fn loads_files(node: &SyntaxNode) -> bool {
-    (node.kind == "module" && child(node, "';'").is_some()) || node.children.iter().any(loads_files)
+    (node.kind == "module" && node.child("';'").is_some()) || node.children.iter().any(loads_files)
 }
 
 fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>, root: &SyntaxNode) {
@@ -32,10 +32,10 @@ fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>, root: &SyntaxNod
 }
 
 fn single_call(item: &SyntaxNode, root: &SyntaxNode) -> Option<Found> {
-    let visible = child(item, "visItem")?;
-    let function = child(visible, "function_")?;
-    let plain = child(visible, "visibility").is_none() && children(item, "outerAttribute").all(is_plain);
-    let name = child(function, "identifier").map(text)?;
+    let visible = item.child("visItem")?;
+    let function = visible.child("function_")?;
+    let plain = visible.child("visibility").is_none() && item.children_of("outerAttribute").all(is_plain);
+    let name = function.child("identifier").map(text)?;
     (plain && name != "main" && uses(root, &name) == 1).then(|| Found::unsure(function.span))
 }
 

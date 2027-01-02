@@ -1,7 +1,7 @@
 //! `toLowerCase()` and `toUpperCase()` with no `Locale`, leaving out the calls of a method of that
 //! name that a type of the same file declares.
 
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,15 +17,15 @@ fn declared(root: &SyntaxNode) -> BTreeSet<String> {
         .filter(|n| matches!(n.kind.as_str(), "classDeclaration" | "recordDeclaration"));
     let mut found = BTreeSet::new();
     for ty in types {
-        let owner = kid(ty, "identifier").map(text).unwrap_or_default();
-        let body = kid(ty, "classBody").or_else(|| kid(ty, "recordBody"));
+        let owner = ty.child("identifier").map(text).unwrap_or_default();
+        let body = ty.child("classBody").or_else(|| ty.child("recordBody"));
         let methods = body
             .into_iter()
             .flat_map(|b| kids(b, "classBodyDeclaration"))
-            .filter_map(|member| kid(kid(member, "memberDeclaration")?, "methodDeclaration"));
+            .filter_map(|member| member.child("memberDeclaration")?.child("methodDeclaration"));
         for method in methods {
-            let name = kid(method, "identifier").map(text).unwrap_or_default();
-            let takes_nothing = kid(method, "formalParameters").is_some_and(|p| text(p) == "()");
+            let name = method.child("identifier").map(text).unwrap_or_default();
+            let takes_nothing = method.child("formalParameters").is_some_and(|p| text(p) == "()");
             if takes_nothing && CONVERSIONS.contains(&name.as_str()) {
                 found.insert(format!("{owner}.{name}"));
             }
@@ -40,7 +40,7 @@ fn declarations<'a>(node: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
         "block" => kids(node, "blockStatement"),
         "classBody" | "recordBody" => kids(node, "classBodyDeclaration")
             .into_iter()
-            .filter_map(|member| kid(member, "memberDeclaration"))
+            .filter_map(|member| member.child("memberDeclaration"))
             .collect(),
         "methodDeclaration" | "constructorDeclaration" => kids(node, "formalParameters"),
         _ => Vec::new(),
@@ -51,7 +51,7 @@ fn declarations<'a>(node: &'a SyntaxNode, name: &str) -> Vec<&'a SyntaxNode> {
         .filter(|n| DECLARATIONS.contains(&n.kind.as_str()))
         .filter(|n| {
             // A `var` declaration holds its name directly, with no declarator.
-            kid(n, "identifier").is_some_and(|id| text(id) == name)
+            n.child("identifier").is_some_and(|id| text(id) == name)
                 || all_descendants(n).iter().any(|id| id.kind == "variableDeclaratorId" && text(id) == name)
         })
         .collect()
@@ -89,7 +89,7 @@ fn type_at(ancestors: &[&SyntaxNode], name: &str) -> Option<String> {
             return None;
         }
         if let [declaration, ..] = declarations(node, name).as_slice() {
-            return kid(declaration, "typeType").map(text);
+            return declaration.child("typeType").map(text);
         }
     }
     None
@@ -101,12 +101,12 @@ pub fn case_without_locale() -> FindBoxed {
         visits(root, &|k| k == "methodCall")
             .into_iter()
             .filter(|v| {
-                let name = kid(v.node, "identifier").map(text).unwrap_or_default();
-                let bare = kid(v.node, "arguments").is_some_and(|a| text(a) == "()");
+                let name = v.node.child("identifier").map(text).unwrap_or_default();
+                let bare = v.node.child("arguments").is_some_and(|a| text(a) == "()");
                 if !bare || !CONVERSIONS.contains(&name.as_str()) {
                     return false;
                 }
-                let receiver = v.parent().and_then(|call| kid(call, "expression")).map(text);
+                let receiver = v.parent().and_then(|call| call.child("expression")).map(text);
                 let ty = receiver.and_then(|r| type_at(&v.ancestors, &r));
                 ty.is_none_or(|ty| !own.contains(&format!("{ty}.{name}")))
             })

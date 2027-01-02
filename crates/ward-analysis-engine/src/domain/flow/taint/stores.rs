@@ -1,13 +1,12 @@
 //! Values stored into a container (`items.append(x)`, `items[k] = x`) taint the container.
 
 use super::analysis::{Origins, taint_of};
-use super::spans::{contains, node_containing};
+use super::spans::node_containing;
 use super::spec::{Entries, TaintSpec};
 use super::carried::Taint;
 use crate::domain::flow::{AccessSite, ReachingDefinitions};
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span,
-};
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
 
 const STORED: &str = "stored into ";
 const THIS: &str = "this";
@@ -97,12 +96,12 @@ fn container_reads(
         .iter()
         .filter(|use_| use_.access.kind == AccessKind::Read)
         .filter(|use_| use_.access.name == site.qualifier)
-        .filter(|use_| contains(statement.span, use_.access.span))
+        .filter(|use_| statement.span.covers(use_.access.span))
         .collect();
     if site.kind == FlowSiteKind::MemberWrite {
         return reads
             .into_iter()
-            .filter(|use_| contains(site.span, use_.access.span))
+            .filter(|use_| site.span.covers(use_.access.span))
             .cloned()
             .collect();
     }

@@ -2,7 +2,7 @@
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::casts::cast_classes::named_class;
 use crate::domain::checks::casts::held_types::{holds, same};
-use crate::domain::checks::jnodes::{kid, name, parameter_types};
+use crate::domain::checks::jnodes::{name, parameter_types};
 use crate::domain::checks::casts::known_conditions::{bare, parts};
 use crate::domain::checks::finder_checks::descendants;
 use crate::domain::checks::type_compat::{EXPRESSION, receiver_of};
@@ -132,7 +132,7 @@ impl Result<'_> {
             .peekable();
         declared.peek().is_none()
             || declared.any(|method| {
-                kid(method, "typeTypeOrVoid").map(text).is_some_and(|returned| {
+                method.child("typeTypeOrVoid").map(text).is_some_and(|returned| {
                     target.type_parameters.contains(&returned) && parameter_types(method).get(at) == Some(&returned)
                 })
             })

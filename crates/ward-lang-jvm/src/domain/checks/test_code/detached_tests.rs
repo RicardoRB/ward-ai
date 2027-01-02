@@ -1,5 +1,5 @@
 //! Test methods that no annotation runs.
-use crate::domain::checks::jnodes::{kid, members_of, simple_name};
+use crate::domain::checks::jnodes::{members_of, simple_name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -46,7 +46,7 @@ pub fn detached_test_case() -> FindBoxed {
                         w.starts_with('@')
                             || matches!(w.as_str(), "private" | "protected" | "static")
                     })
-                    && kid(m.node, "typeTypeOrVoid").map(text).as_deref() == Some("void")
+                    && m.node.child("typeTypeOrVoid").map(text).as_deref() == Some("void")
                     && all_descendants(m.node)
                         .iter()
                         .all(|n| n.kind != "formalParameter")

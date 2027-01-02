@@ -1,7 +1,7 @@
 //! Checks on JUnit 3 tests, JUnitParams methods, serial constructors and incompatible modifiers.
 use crate::domain::checks::supertypes::{superclass, implemented, annotation_name, annotations};
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{kid, members_of, modifiers, name};
+use crate::domain::checks::jnodes::{members_of, modifiers, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,9 +32,9 @@ fn has(holder: &SyntaxNode, modifier: &str) -> bool {
 // ---- junit3-test-not-run ----
 
 fn runnable(holder: &SyntaxNode, method: &SyntaxNode) -> bool {
-    let returns_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
+    let returns_void = method.child("typeTypeOrVoid").is_some_and(|t| text(t) == "void");
     let no_parameters =
-        kid(method, "formalParameters").is_none_or(|p| kid(p, "formalParameter").is_none());
+        method.child("formalParameters").is_none_or(|p| p.child("formalParameter").is_none());
     has(holder, "public") && !has(holder, "static") && returns_void && no_parameters
 }
 
@@ -43,7 +43,7 @@ pub fn junit3_test_not_run() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == CLASS) {
-            let extends = kid(visit.node, "typeType")
+            let extends = visit.node.child("typeType")
                 .map(text)
                 .is_some_and(|n| n == "TestCase" || n.ends_with(".TestCase"));
             if !extends {
@@ -119,7 +119,7 @@ fn constructors(class: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn takes_nothing(declaration: &SyntaxNode) -> bool {
-    kid(declaration, "formalParameters").is_none_or(|list| {
+    declaration.child("formalParameters").is_none_or(|list| {
         !all_descendants(list)
             .into_iter()
             .any(|n| n.kind == "formalParameter" || n.kind == "receiverParameter")

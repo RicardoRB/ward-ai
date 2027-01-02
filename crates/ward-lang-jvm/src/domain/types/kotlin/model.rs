@@ -5,7 +5,7 @@ use super::names::{imports, written};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::model::{ABSTRACT, Arity, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, SUSPEND, TypeParam, Unresolved};
 use crate::domain::types::scope::{Exists, TypeScope, qualified};
-use crate::domain::types::syntax::{child, children, find, has_token, text};
+use crate::domain::types::syntax::{children, has_token, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -66,7 +66,7 @@ fn collect_classes<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
 }
 
 fn name_of(declaration: &SyntaxNode) -> String {
-    child(declaration, SIMPLE).map(text).unwrap_or_default()
+    declaration.child(SIMPLE).map(text).unwrap_or_default()
 }
 
 /// The member declarations of a class, wherever the grammar put the class body.
@@ -132,12 +132,12 @@ fn constructor(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, interfa
     let mut types = Vec::new();
     let mut resolved = true;
     for parameter in constructor_parameters(node) {
-        let ty = child(parameter, "type").and_then(|ty| written(ty, inner, exists));
+        let ty = parameter.child("type").and_then(|ty| written(ty, inner, exists));
         resolved &= ty.is_some();
         let Some(ty) = ty else { continue };
         types.push(ty.clone());
         if has_token(parameter, "val") || has_token(parameter, "var") {
-            property(&text(child(parameter, SIMPLE).unwrap_or(parameter)), ty, has_token(parameter, "var"), fields, methods);
+            property(&text(parameter.child(SIMPLE).unwrap_or(parameter)), ty, has_token(parameter, "var"), fields, methods);
         }
     }
     if interface {
@@ -165,7 +165,7 @@ fn is_vararg(parameter: &SyntaxNode) -> bool {
 }
 
 fn constructor_parameters(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(node, "primaryConstructor").and_then(|ctor| child(ctor, "classParameters")).map(|list| children(list, "classParameter")).unwrap_or_default()
+    node.child("primaryConstructor").and_then(|ctor| ctor.child("classParameters")).map(|list| children(list, "classParameter")).unwrap_or_default()
 }
 
 /// Whether the class is an `expect` declaration: the `actual` one of a platform may hold members
@@ -180,11 +180,11 @@ fn supertypes(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> (Opti
     let mut superclass = Some(JType::object());
     let mut interfaces = Vec::new();
     let mut unread = false;
-    let specifiers = child(node, "delegationSpecifiers").map(|found| children(found, "delegationSpecifier")).unwrap_or_default();
+    let specifiers = node.child("delegationSpecifiers").map(|found| children(found, "delegationSpecifier")).unwrap_or_default();
     for specifier in specifiers {
-        let invocation = child(specifier, "constructorInvocation");
-        let holder = invocation.or_else(|| child(specifier, "explicitDelegation")).unwrap_or(specifier);
-        let ty = child(holder, "userType").and_then(|user| written(user, inner, exists)).filter(|ty| matches!(ty, JType::Class { .. }));
+        let invocation = specifier.child("constructorInvocation");
+        let holder = invocation.or_else(|| specifier.child("explicitDelegation")).unwrap_or(specifier);
+        let ty = holder.child("userType").and_then(|user| written(user, inner, exists)).filter(|ty| matches!(ty, JType::Class { .. }));
         match ty {
             Some(ty) if invocation.is_some() => superclass = Some(ty),
             Some(ty) => interfaces.push(ty),
@@ -195,11 +195,11 @@ fn supertypes(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> (Opti
 }
 
 fn type_params(node: &SyntaxNode) -> Vec<TypeParam> {
-    child(node, "typeParameters")
+    node.child("typeParameters")
         .map(|list| children(list, "typeParameter"))
         .unwrap_or_default()
         .into_iter()
-        .map(|parameter| TypeParam { name: text(child(parameter, SIMPLE).unwrap_or(parameter)), bounds: Vec::new() })
+        .map(|parameter| TypeParam { name: text(parameter.child(SIMPLE).unwrap_or(parameter)), bounds: Vec::new() })
         .collect()
 }
 
@@ -236,13 +236,13 @@ fn property(name: &str, ty: JType, mutable: bool, fields: &mut Vec<JvmField>, me
 /// Reads a property with a written type that resolves; gives back the name of one that is left
 /// out and may be called like a function.
 fn property_member(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) -> Option<Unresolved> {
-    let variable = child(member, "variableDeclaration")?;
-    let name = text(child(variable, SIMPLE).unwrap_or(variable));
-    let declared = child(variable, "type");
+    let variable = member.child("variableDeclaration")?;
+    let name = text(variable.child(SIMPLE).unwrap_or(variable));
+    let declared = variable.child("type");
     let Some(ty) = declared.and_then(|ty| written(ty, inner, exists)) else {
         let callable = match declared {
-            Some(written) => find(written, "functionType").is_some(),
-            None => child(member, "expression").is_some_and(is_function_value),
+            Some(written) => written.find_kind("functionType").is_some(),
+            None => member.child("expression").is_some_and(is_function_value),
         };
         return callable.then(|| callable_property(name));
     };
@@ -253,8 +253,8 @@ fn property_member(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, f
 /// A constructor property of a function type, which is not read and may be called by its name.
 fn unread_callable_parameter(parameter: &SyntaxNode) -> Option<Unresolved> {
     let held = has_token(parameter, "val") || has_token(parameter, "var");
-    let function = child(parameter, "type").is_some_and(|ty| find(ty, "functionType").is_some());
-    (held && function).then(|| callable_property(text(child(parameter, SIMPLE).unwrap_or(parameter))))
+    let function = parameter.child("type").is_some_and(|ty| ty.find_kind("functionType").is_some());
+    (held && function).then(|| callable_property(text(parameter.child(SIMPLE).unwrap_or(parameter))))
 }
 
 /// A property left out under its name, which a call with any number of arguments may reach.
@@ -282,27 +282,27 @@ fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Optio
             .into_iter()
             .flat_map(|list| children(list, "functionValueParameter"))
             .collect();
-        Unresolved { name: text(child(member, "identifier").unwrap_or(member)), arity: arity(&parameters) }
+        Unresolved { name: text(member.child("identifier").unwrap_or(member)), arity: arity(&parameters) }
     }))
 }
 
 /// A member function whose parameters all have a resolved type, and whose return type is written
 /// or is `void` for a block body.
 fn signature(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<JvmMethod> {
-    let name = text(child(member, "identifier").unwrap_or(member));
+    let name = text(member.child("identifier").unwrap_or(member));
     let mut params = Vec::new();
     for list in children(member, "functionValueParameters") {
         for holder in children(list, "functionValueParameter") {
-            params.push(find(holder, "type").and_then(|ty| written(ty, inner, exists))?);
+            params.push(holder.find_kind("type").and_then(|ty| written(ty, inner, exists))?);
         }
     }
-    let returns = match child(member, "type") {
+    let returns = match member.child("type") {
         Some(declared) => written(declared, inner, exists),
-        None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
+        None => member.find_kind("functionBody").filter(|body| body.child("block").is_some()).map(|_| JType::primitive("void")),
     }?;
     let mut found = method(&name, params, returns);
     found.annotations = annotations(member, inner, exists);
-    if child(member, "functionModifierList").is_some_and(is_suspend) {
+    if member.child("functionModifierList").is_some_and(is_suspend) {
         found.access |= SUSPEND;
     }
     Some(found)
@@ -327,7 +327,7 @@ fn annotations(declaration: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) 
         .filter(|part| matches!(part.kind.as_str(), "modifierList" | "functionModifierList"))
         .flat_map(|list| children(list, "annotations"))
         .flat_map(|group| group.children.iter())
-        .filter(|written| child(written, "annotationUseSiteTarget").is_none())
+        .filter(|written| written.child("annotationUseSiteTarget").is_none())
         .flat_map(|written| match written.kind.as_str() {
             "annotation" => vec![written],
             "annotationList" => children(written, "unescapedAnnotation"),

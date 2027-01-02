@@ -2,7 +2,7 @@
 //! marked as the sites of a parameter source. A parameter is named by the last segment of its type
 //! (`Query` of `web::Query<T>`), and a value the framework parses into a number or a flag is no input.
 use super::paths::Scope;
-use crate::domain::trees::{all, child, children, find, name, text};
+use crate::domain::trees::{all, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SyntaxNode};
 
@@ -66,8 +66,8 @@ impl Names<'_> {
 
 /// Whether the outer attributes of `item` hold a route attribute with a `<parameter>` in its path.
 pub(super) fn is_routed(item: &SyntaxNode) -> bool {
-    children(item, "outerAttribute").any(|attribute| {
-        let route = find(attribute, "simplePath")
+    item.children_of("outerAttribute").any(|attribute| {
+        let route = attribute.find_kind("simplePath")
             .is_some_and(|path| ROUTE_ATTRIBUTES.contains(&text(path).as_str()));
         route && text(attribute).contains('<')
     })
@@ -77,16 +77,16 @@ pub(super) fn is_routed(item: &SyntaxNode) -> bool {
 pub(super) fn parameter_sites(parameters: Option<&SyntaxNode>, handler: Handler, names: Names<'_>) -> Vec<FlowSite> {
     let Some(parameters) = parameters else { return Vec::new() };
     let mut found = Vec::new();
-    for formal in children(parameters, "functionParam") {
+    for formal in parameters.children_of("functionParam") {
         let (Some(pattern), Some(ty)) = (
-            child(formal, "functionParamPattern").and_then(|p| child(p, "pattern")),
-            child(formal, "functionParamPattern").and_then(|p| child(p, "type_")),
+            formal.child("functionParamPattern").and_then(|p| p.child("pattern")),
+            formal.child("functionParamPattern").and_then(|p| p.child("type_")),
         ) else {
             continue;
         };
         let Some(mark) = mark_of(ty, handler, names) else { continue };
         for binding in all(pattern, "identifierPattern") {
-            let Some(identifier) = find(binding, "identifier") else { continue };
+            let Some(identifier) = binding.find_kind("identifier") else { continue };
             found.push(FlowSite {
                 kind: FlowSiteKind::Parameter,
                 name: name(identifier).into(),
@@ -103,7 +103,7 @@ pub(super) fn parameter_sites(parameters: Option<&SyntaxNode>, handler: Handler,
 
 fn mark_of(ty: &SyntaxNode, handler: Handler, names: Names<'_>) -> Option<String> {
     let (path, last, arguments) = last_segment(ty)?;
-    let written = name(find(last, "identifier")?);
+    let written = name(last.find_kind("identifier")?);
     if EXTRACTORS.contains(&written.as_str()) {
         if GENERIC.contains(&written.as_str()) && !is_extractor(path, arguments, names) {
             return None;
@@ -125,8 +125,8 @@ fn is_extractor(path: &SyntaxNode, arguments: Option<&SyntaxNode>, names: Names<
     if type_arguments(arguments) > 1 {
         return false;
     }
-    let mut segments: Vec<String> = children(path, "typePathSegment")
-        .filter_map(|segment| find(segment, "identifier").or_else(|| segment.children.first()).map(name))
+    let mut segments: Vec<String> = path.children_of("typePathSegment")
+        .filter_map(|segment| segment.find_kind("identifier").or_else(|| segment.children.first()).map(name))
         .collect();
     if text(path).starts_with("::") {
         segments.insert(0, String::new());
@@ -136,8 +136,8 @@ fn is_extractor(path: &SyntaxNode, arguments: Option<&SyntaxNode>, names: Names<
 
 /// How many types the arguments write. Lifetimes and constants are none; a name in capitals is a constant.
 fn type_arguments(arguments: &SyntaxNode) -> usize {
-    let grouped = children(arguments, "genericArgsTypes").flat_map(|group| children(group, "type_"));
-    let single = children(arguments, "genericArg").filter_map(|argument| child(argument, "type_"));
+    let grouped = arguments.children_of("genericArgsTypes").flat_map(|group| group.children_of("type_"));
+    let single = arguments.children_of("genericArg").filter_map(|argument| argument.child("type_"));
     let constant = |ty: &&SyntaxNode| {
         let written = text(ty);
         written.len() > 1 && written.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
@@ -147,9 +147,9 @@ fn type_arguments(arguments: &SyntaxNode) -> usize {
 
 /// The path a type names, through references, its last segment and the generic arguments of that.
 fn last_segment(ty: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode, Option<&SyntaxNode>)> {
-    let path = find(ty, "typePath")?;
-    let last = children(path, "typePathSegment").last()?;
-    Some((path, last, child(last, "genericArgs")))
+    let path = ty.find_kind("typePath")?;
+    let last = path.children_of("typePathSegment").last()?;
+    Some((path, last, last.child("genericArgs")))
 }
 
 /// Whether every type written in the generic arguments is a number or a flag, alone or in a tuple.
@@ -157,6 +157,6 @@ fn only_plain(arguments: &SyntaxNode) -> bool {
     let paths = all(arguments, "typePath");
     !paths.is_empty()
         && paths.iter().all(|path| {
-            children(path, "typePathSegment").count() == 1 && PLAIN.contains(&text(path).as_str())
+            path.children_of("typePathSegment").count() == 1 && PLAIN.contains(&text(path).as_str())
         })
 }

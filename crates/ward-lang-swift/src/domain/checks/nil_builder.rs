@@ -2,7 +2,7 @@
 //! node declares.
 use super::nil_declarations::{Binding, Declarations, Reach, Scope, TypeScope};
 use super::nil_type_names::collect;
-use super::trees::{child, compact, leaves, token};
+use super::trees::{compact, leaves, token};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -95,14 +95,14 @@ impl<'a> Walker<'a> {
     /// supertypes or `node` is an extension.
     fn type_scope(&mut self, node: &SyntaxNode, parent: usize) -> Option<TypeScope> {
         let name = declared_type_name(node)?;
-        let own = child(node, "type_identifier").map_or_else(|| name.clone(), qualified_name);
+        let own = node.child("type_identifier").map_or_else(|| name.clone(), qualified_name);
         let path = match &self.declarations.scopes[parent].type_ {
             Some(outer) => format!("{}.{own}", outer.path),
             // a type local to a block is not the type of that name anywhere else
             None if parent != 0 => format!("{parent}:{own}"),
             None => own,
         };
-        if node.kind == "extension_declaration" || child(node, "type_inheritance_clause").is_some() {
+        if node.kind == "extension_declaration" || node.child("type_inheritance_clause").is_some() {
             self.declarations.open_types.insert(path.clone());
         }
         Some(TypeScope { name, path })
@@ -121,13 +121,13 @@ impl<'a> Binder<'_, 'a> {
             "expression" => self.declarations.expressions.push((node, self.place.scope)),
             "function_declaration" | "protocol_method_declaration" => self.function(node),
             "parameter" => self.parameter(node),
-            "pattern" => self.bind(child(node, "identifier_pattern"), written_type(node)),
+            "pattern" => self.bind(node.child("identifier_pattern"), written_type(node)),
             // `case let name?` binds a name that no `pattern` node holds
-            "optional_pattern" => self.bind(child(node, "identifier_pattern"), None),
+            "optional_pattern" => self.bind(node.child("identifier_pattern"), None),
             "variable_declaration" | "protocol_property_declaration" => {
-                self.bind(child(node, "variable_name"), written_type(node));
+                self.bind(node.child("variable_name"), written_type(node));
             }
-            "closure_parameter" => self.bind(child(node, "closure_parameter_name"), written_type(node)),
+            "closure_parameter" => self.bind(node.child("closure_parameter_name"), written_type(node)),
             "closure_parameter_clause_identifier_list" | "setter_name" => self.bind_all(node),
             "capture_list_item" => self.capture(node),
             _ => {}
@@ -135,24 +135,24 @@ impl<'a> Binder<'_, 'a> {
     }
 
     fn function(&mut self, node: &'a SyntaxNode) {
-        let Some(name) = child(node, "function_name") else { return };
-        let result = child(node, "function_signature")
-            .and_then(|signature| child(signature, "function_result"))
-            .and_then(|result| child(result, "type_"));
+        let Some(name) = node.child("function_name") else { return };
+        let result = node.child("function_signature")
+            .and_then(|signature| signature.child("function_result"))
+            .and_then(|result| result.child("type_"));
         let binding = Binding { scope: self.place.scope, type_: result, reach: None };
         self.declarations.functions.entry(compact(name)).or_default().push(binding);
     }
 
     fn parameter(&mut self, node: &'a SyntaxNode) {
-        let name = child(node, "local_parameter_name").or_else(|| child(node, "external_parameter_name"));
+        let name = node.child("local_parameter_name").or_else(|| node.child("external_parameter_name"));
         // a variadic parameter is an array of the written type, not a value of it
-        let type_ = written_type(node).filter(|_| child(node, "range_operator").is_none());
+        let type_ = written_type(node).filter(|_| node.child("range_operator").is_none());
         self.bind(name, type_);
     }
 
     /// A captured name is a new value: `[weak delegate]` even makes it optional.
     fn capture(&mut self, node: &'a SyntaxNode) {
-        let operand = child(node, "expression").and_then(|expression| child(expression, "prefix_expression"));
+        let operand = node.child("expression").and_then(|expression| expression.child("prefix_expression"));
         if let Some(operand) = operand {
             self.bind_all(operand);
         }
@@ -192,22 +192,22 @@ fn reach_in(node: &SyntaxNode, place: Place, in_block: bool) -> Option<Reach> {
 
 /// The body of an `if` or a `while`; each condition moves the start to its own end.
 fn body_reach(statement: &SyntaxNode) -> Option<Reach> {
-    let body = child(statement, "code_block")?;
+    let body = statement.child("code_block")?;
     Some(Reach { from: body.span.start_offset(), to: body.span.end_offset() })
 }
 
 /// What follows the sequence of a `for`: its `where` clause and its body.
 fn loop_reach(statement: &SyntaxNode) -> Option<Reach> {
-    let sequence = child(statement, "expression")?;
+    let sequence = statement.child("expression")?;
     Some(Reach { from: sequence.span.end_offset(), to: statement.span.end_offset() })
 }
 
 /// The name the language binds by itself in a `catch`, a setter or an observer.
 fn implicit_name(node: &SyntaxNode) -> Option<&'static str> {
     match node.kind.as_str() {
-        "catch_clause" if child(node, "pattern").is_none() => Some("error"),
-        "setter_clause" | "willSet_clause" if child(node, "setter_name").is_none() => Some("newValue"),
-        "didSet_clause" if child(node, "setter_name").is_none() => Some("oldValue"),
+        "catch_clause" if node.child("pattern").is_none() => Some("error"),
+        "setter_clause" | "willSet_clause" if node.child("setter_name").is_none() => Some("newValue"),
+        "didSet_clause" if node.child("setter_name").is_none() => Some("oldValue"),
         _ => None,
     }
 }
@@ -216,19 +216,19 @@ fn implicit_name(node: &SyntaxNode) -> Option<&'static str> {
 fn qualified_name(identifier: &SyntaxNode) -> String {
     let parts = identifier.children.iter().filter_map(|part| match part.kind.as_str() {
         "type_identifier" => Some(qualified_name(part)),
-        "type_name" => child(part, "declaration_identifier").map(compact),
+        "type_name" => part.child("declaration_identifier").map(compact),
         _ => None,
     });
     parts.collect::<Vec<_>>().join(".")
 }
 
 fn written_type(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, "type_annotation").and_then(|annotation| child(annotation, "type_"))
+    node.child("type_annotation").and_then(|annotation| annotation.child("type_"))
 }
 
 fn declared_type_name(node: &SyntaxNode) -> Option<String> {
     ["class_name", "struct_name", "enum_name", "protocol_name", "actor_name", "type_identifier"]
         .iter()
-        .find_map(|kind| child(node, kind))
+        .find_map(|kind| node.child(kind))
         .map(compact)
 }

@@ -208,10 +208,6 @@ fn unsafe_targets(root: &SyntaxNode, literal: &HashSet<String>) -> HashSet<Span>
     spans
 }
 
-fn contains(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 fn offsets(span: &Span) -> (usize, usize) {
     (span.start_offset(), span.end_offset())
 }
@@ -229,7 +225,7 @@ fn enclosing_names<'g>(
     }
     graphs
         .iter()
-        .filter(|g| g.span() != graph.span() && contains(&g.span(), &graph.span()))
+        .filter(|g| g.span() != graph.span() && g.span().covers(graph.span()))
         .flat_map(local_names)
         .collect()
 }
@@ -900,11 +896,11 @@ impl UnguardedReads<'_> {
 
     fn node(&mut self, node: &SyntaxNode) -> bool {
         let span = node.span;
-        if writes_of(self.graph, self.name).iter().any(|write| contains(&span, write)) {
+        if writes_of(self.graph, self.name).iter().any(|write| span.covers(*write)) {
             return true;
         }
         let accesses = self.graph.blocks().iter().flat_map(|b| &b.accesses);
-        let reads = accesses.filter(|a| a.kind == AccessKind::Read && a.name == self.name && contains(&span, &a.span));
+        let reads = accesses.filter(|a| a.kind == AccessKind::Read && a.name == self.name && span.covers(a.span));
         self.found.extend(reads.map(|a| Hit::with(a.span, self.name)));
         false
     }
@@ -914,7 +910,7 @@ impl UnguardedReads<'_> {
 fn graph_of<'g>(flow: &'g FlowView, place: &Span) -> Option<&'g ControlFlowGraph> {
     flow.graphs
         .iter()
-        .filter(|graph| contains(&graph.span(), place))
+        .filter(|graph| graph.span().covers(*place))
         .min_by_key(|graph| graph.span().end_offset() - graph.span().start_offset())
 }
 
@@ -924,7 +920,7 @@ fn bound_outside(flow: &FlowView, graph: &ControlFlowGraph, name: &str, place: &
     let before = writes_of(graph, name).iter().any(|write| write.start_offset() < place.start_offset());
     before
         || flow.graphs.iter().any(|outer| {
-            outer.span() != graph.span() && contains(&outer.span(), &graph.span()) && !writes_of(outer, name).is_empty()
+            outer.span() != graph.span() && outer.span().covers(graph.span()) && !writes_of(outer, name).is_empty()
         })
 }
 

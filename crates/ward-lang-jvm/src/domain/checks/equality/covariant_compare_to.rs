@@ -38,7 +38,7 @@ pub fn covariant_compare_to(abstract_class: bool) -> FindBoxed {
             .map(|visit| visit.node)
             .filter(|class| {
                 superclass(class).is_none()
-                    && crate::domain::checks::jnodes::kid(class, "typeParameters").is_none()
+                    && class.child("typeParameters").is_none()
                     && !implements_generic_comparable(class)
             })
             .filter(|class| declares_covariant_only(class))

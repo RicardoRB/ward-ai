@@ -4,8 +4,7 @@
 //! a key that two methods share is left out, so a call is never matched to the wrong one.
 
 use super::syntax::{
-    after_dot, annotations, descendants, first, identifier, modifiers, non_null, simple_name,
-};
+    after_dot, annotations, descendants, identifier, modifiers, non_null, simple_name};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -144,7 +143,7 @@ fn method(visit: &Visit<'_>) -> Method {
 
 /// Whether the last statement of the method is a `throw` and no statement of it returns.
 fn always_throws(method: &SyntaxNode) -> bool {
-    let Some(block) = first(method, "methodBody").and_then(|body| first(body, "block")) else {
+    let Some(block) = method.child("methodBody").and_then(|body| body.child("block")) else {
         return false;
     };
     let ends_thrown = block
@@ -206,7 +205,7 @@ fn non_null_fields(entry: &SyntaxNode) -> Vec<String> {
     if member.kind != "fieldDeclaration" {
         return Vec::new();
     }
-    let type_node = first(member, "typeType").unwrap_or(member);
+    let type_node = member.child("typeType").unwrap_or(member);
     let marked = non_null(entry) || non_null(type_node);
     if !marked || is_primitive(type_node) {
         return Vec::new();
@@ -214,7 +213,7 @@ fn non_null_fields(entry: &SyntaxNode) -> Vec<String> {
     visits(member, &|kind| kind == "variableDeclarator")
         .iter()
         .map(|visit| {
-            first(visit.node, "variableDeclaratorId")
+            visit.node.child("variableDeclaratorId")
                 .map(identifier)
                 .unwrap_or_default()
         })
@@ -237,7 +236,7 @@ fn first_member(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn is_primitive(type_node: &SyntaxNode) -> bool {
-    first(type_node, "primitiveType").is_some()
+    type_node.child("primitiveType").is_some()
         && !type_node.children.iter().any(|child| text(child) == "[")
 }
 
@@ -249,7 +248,7 @@ fn nullable_parameters(root: &SyntaxNode) -> BTreeSet<usize> {
                 .into_iter()
                 .any(|note| simple_name(note) == "CheckForNull")
         })
-        .filter_map(|visit| first(visit.node, "variableDeclaratorId"))
+        .filter_map(|visit| visit.node.child("variableDeclaratorId"))
         .map(|id| id.span.start_offset())
         .collect()
 }

@@ -398,7 +398,7 @@ fn is_inner(child: &SyntaxNode) -> bool {
 
 fn element_opening(child: &SyntaxNode) -> Option<&SyntaxNode> {
     (child.kind == jsx::ELEMENT)
-        .then(|| jsx::child(child, jsx::OPENING))
+        .then(|| child.child(jsx::OPENING))
         .flatten()
 }
 
@@ -443,7 +443,7 @@ impl RuleCheck for SvgTitleCheck {
         let nodes = elements
             .into_iter()
             .filter_map(|visit| {
-                let opening = jsx::child(visit.node, jsx::OPENING)?;
+                let opening = visit.node.child(jsx::OPENING)?;
                 self.reported(visit.node, opening, unit.text())
                     .then_some(opening)
             })

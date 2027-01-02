@@ -1,5 +1,5 @@
 //! Checks of enum case order, closing braces and closure signatures.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::cmp::Ordering;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -43,7 +43,7 @@ fn implicit_integer_raw_values(enumeration: &SyntaxNode) -> bool {
         && (!descendants(enumeration, "union_style_enum_case").is_empty()
             || descendants(enumeration, "raw_value_style_enum_case")
             .into_iter()
-            .any(|case| child(case, "raw_value_assignment").is_none()))
+            .any(|case| case.child("raw_value_assignment").is_none()))
 }
 
 fn check_enum(enumeration: &SyntaxNode, found: &mut Vec<Span>) {
@@ -124,7 +124,7 @@ pub fn closure_parameter_position(root: &SyntaxNode) -> Vec<Span> {
     let mut found: Vec<Span> = descendants(root, "closure_expression")
         .into_iter()
         .filter_map(|closure| {
-            child(closure, "closure_signature")
+            closure.child("closure_signature")
                 .filter(|signature| signature.span.start_line() > closure.span.start_line())
         })
         .map(|signature| {

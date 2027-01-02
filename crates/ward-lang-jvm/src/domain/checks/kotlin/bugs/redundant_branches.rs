@@ -1,5 +1,5 @@
 //! A repeated operand of `||` and `&&`, and an `else` that an exhaustive `when` makes unreachable.
-use super::{child, nodes};
+use super::nodes;
 use crate::domain::checks::finder_checks::Hit;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -31,8 +31,8 @@ fn enums(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
         .into_iter()
         .filter(|class| nodes(class, "classModifier").iter().any(|modifier| text(modifier) == "enum"))
         .filter_map(|class| {
-            let name = text(child(class, IDENTIFIER)?);
-            let entries = nodes(class, "enumEntry").into_iter().filter_map(|entry| child(entry, IDENTIFIER)).map(text).collect();
+            let name = text(class.child(IDENTIFIER)?);
+            let entries = nodes(class, "enumEntry").into_iter().filter_map(|entry| entry.child(IDENTIFIER)).map(text).collect();
             Some((name, entries))
         })
         .collect()

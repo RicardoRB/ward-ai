@@ -3,7 +3,7 @@
 
 use super::offsets::Offsets;
 use crate::domain::scopes::CSharpScopes;
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -57,8 +57,8 @@ impl<'a> Declarations<'a> {
 /// The value of the local variable whose name starts at the offset `declared`.
 fn initializer_at(node: &SyntaxNode, declared: usize) -> Option<String> {
     let names = |part: &SyntaxNode| part.span.start_offset() == declared;
-    if node.kind == "local_variable_declarator" && child(node, "identifier").is_some_and(names) {
-        return child(node, "local_variable_initializer").map(text);
+    if node.kind == "local_variable_declarator" && node.child("identifier").is_some_and(names) {
+        return node.child("local_variable_initializer").map(text);
     }
     let around = |part: &&SyntaxNode| part.span.start_offset() <= declared && declared < part.span.end_offset();
     node.children.iter().filter(around).find_map(|part| initializer_at(part, declared))

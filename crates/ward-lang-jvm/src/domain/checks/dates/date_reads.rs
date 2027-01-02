@@ -3,7 +3,6 @@
 use crate::domain::checks::bindings::{Binding, local_value, plain_name, reassigned, resolve, unwrapped, uses};
 use crate::domain::checks::call_readers::{call_on, called_name};
 use crate::domain::checks::dates::date_boundary::{DATE, TO_INSTANT, is_date};
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -65,7 +64,7 @@ fn is_parameter(visit: &Visit, expression: &SyntaxNode, types: &UnitTypeFacts) -
 }
 
 fn declares_parameter(callable: &SyntaxNode, name: &str) -> bool {
-    kid(callable, "formalParameters").is_some_and(|list| {
+    callable.child("formalParameters").is_some_and(|list| {
         all_descendants(list)
             .into_iter()
             .filter(|n| n.kind == "variableDeclaratorId")
@@ -76,7 +75,7 @@ fn declares_parameter(callable: &SyntaxNode, name: &str) -> bool {
 /// Whether the value is what a method declared to return `Date` gave, a type argument of its
 /// receiver included, or what a method with an unknown declaration gave.
 fn is_result(value: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    if kid(value, "methodCall").is_none() {
+    if value.child("methodCall").is_none() {
         return false;
     }
     types.call_target(&value.span).is_none_or(|source| {

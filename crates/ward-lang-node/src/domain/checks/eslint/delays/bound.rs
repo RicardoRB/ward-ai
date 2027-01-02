@@ -1,6 +1,6 @@
 //! What a file binds that decides whether a call waits.
 
-use super::super::tree::{arguments_of, child_of};
+use super::super::tree::arguments_of;
 use super::syntax::{ARGUMENTS, SINGLE, member_of, required_module, single_name, unwrapped};
 use crate::domain::project::imports::ImportedName;
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,11 +48,11 @@ impl<'t> Bound<'t> {
     }
 
     pub(super) fn promisifies_timer(&self, call: &SyntaxNode) -> bool {
-        let arguments = child_of(call, ARGUMENTS).map(arguments_of).unwrap_or_default();
+        let arguments = call.child(ARGUMENTS).map(arguments_of).unwrap_or_default();
         let [argument] = arguments.as_slice() else {
             return false;
         };
-        child_of(argument, SINGLE).and_then(single_name) == Some(TIMER) && self.is_callback_timer()
+        argument.child(SINGLE).and_then(single_name) == Some(TIMER) && self.is_callback_timer()
     }
 
     /// Whether `name` is the whole `timers/promises` module.

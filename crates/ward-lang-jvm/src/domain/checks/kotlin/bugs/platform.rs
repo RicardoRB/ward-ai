@@ -1,11 +1,10 @@
 //! Reports a declaration that exposes a platform type, and tells from a path whether a Kotlin file
 //! can see Java at all.
-use super::{child, nodes};
+use super::nodes;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{
-    CallTarget, FactKind, Nullness, UnitTypeFacts, nullness_of,
-};
+    CallTarget, FactKind, Nullness, UnitTypeFacts, nullness_of};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
@@ -113,7 +112,7 @@ pub(super) fn has_written_type(declaration: &SyntaxNode) -> bool {
             .children
             .iter()
             .filter(|c| c.kind == "variableDeclaration")
-            .any(|variable| child(variable, TYPE).is_some());
+            .any(|variable| variable.child(TYPE).is_some());
     }
     declaration
         .children
@@ -124,13 +123,13 @@ pub(super) fn has_written_type(declaration: &SyntaxNode) -> bool {
 /// The expression that gives a property or an expression-bodied function its value.
 pub(super) fn initializer(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     if declaration.kind == PROPERTY {
-        return child(declaration, EXPRESSION);
+        return declaration.child(EXPRESSION);
     }
     declaration
         .children
         .iter()
         .filter(|c| c.kind == "functionBody")
-        .find_map(|body| child(body, EXPRESSION))
+        .find_map(|body| body.child(EXPRESSION))
 }
 
 /// Whether a call reaches a `java.*` method that returns an unannotated reference.

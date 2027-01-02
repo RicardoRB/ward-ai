@@ -8,7 +8,7 @@
 
 use super::library::{as_call, call_parts, core, is_type, type_of};
 use super::scope_values::{assigned_values, scopes, walk};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -96,9 +96,9 @@ fn tainted(node: &SyntaxNode, types: &UnitTypeFacts, entries: &[String], names: 
 /// The target path argument when `node` is a call or a creation that writes to a path.
 fn sink_argument(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if node.kind == "object_creation_expression" {
-        let created = text(child(node, "type_")?);
-        let list = child(node, "argument_list")?;
-        return matches!(created.rsplit('.').next()?, "FileStream" | "FileInfo").then(|| children(list, "argument").next()).flatten();
+        let created = text(node.child("type_")?);
+        let list = node.child("argument_list")?;
+        return matches!(created.rsplit('.').next()?, "FileStream" | "FileInfo").then(|| list.children_of("argument").next()).flatten();
     }
     let (callee, args) = call_parts(node)?;
     let [receiver, dot, name] = callee.children.as_slice() else { return None };
@@ -112,5 +112,5 @@ fn sink_argument(node: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The `type_` node a parameter or a loop variable is declared with.
 fn written_type(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, "type_").or_else(|| child(child(node, "local_variable_type")?, "type_"))
+    node.child("type_").or_else(|| node.child("local_variable_type")?.child("type_"))
 }

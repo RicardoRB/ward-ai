@@ -4,7 +4,6 @@
 //! `Flags` do not belong to an enum. A type that the type facts do not know reports nothing.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -23,7 +22,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let mut found = Vec::new();
     for decl in type_declarations(root).iter().filter(|d| d.externally_visible) {
         if wrong_suffix(decl, types) {
-            found.push(child(decl.node, "identifier").map_or(decl.node.span, |n| n.span));
+            found.push(decl.node.child("identifier").map_or(decl.node.span, |n| n.span));
         }
     }
     found

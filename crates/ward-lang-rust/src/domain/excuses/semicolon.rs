@@ -1,7 +1,7 @@
 //! The `;` after an `if` or a `match` that has a value: without it the value would be the value of the statement,
 //! which the compiler rejects or returns. The semicolon changes nothing only where a branch is shown to be `()`.
 use super::{Place, at_places, function_name, place};
-use crate::domain::trees::{child, find, name, text};
+use crate::domain::trees::{name, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -17,7 +17,7 @@ pub fn unnecessary_semicolon(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BT
     let proof = Unit { returning };
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
-        let conditional = child(node, "expressionWithBlock");
+        let conditional = node.child("expressionWithBlock");
         if node.kind == "expressionStatement" && !conditional.is_some_and(|one| proof.shown(one)) {
             excused.insert(place(node));
         }
@@ -30,7 +30,7 @@ fn collect_functions(node: &SyntaxNode, found: &mut HashMap<String, bool>) {
     if node.kind == "function_"
         && let Some(name) = function_name(node)
     {
-        *found.entry(name).or_insert(true) &= child(node, "functionReturnType").is_none();
+        *found.entry(name).or_insert(true) &= node.child("functionReturnType").is_none();
     }
     node.children.iter().for_each(|below| collect_functions(below, found));
 }
@@ -49,10 +49,10 @@ impl Unit {
             "ifExpression" => self.conditional(node),
             "matchExpression" => self.matching(node),
             "blockExpression" => self.block(node),
-            "unsafeBlockExpression" => find(node, "blockExpression").is_some_and(|one| self.block(one)),
-            "loopExpression" => find(node, "infiniteLoopExpression").is_none(),
+            "unsafeBlockExpression" => node.find_kind("blockExpression").is_some_and(|one| self.block(one)),
+            "loopExpression" => node.find_kind("infiniteLoopExpression").is_none(),
             "macroInvocation" | "macroInvocationSemi" => {
-                find(node, "simplePath").map(text).is_some_and(|path| {
+                node.find_kind("simplePath").map(text).is_some_and(|path| {
                     UNIT_MACROS.contains(&path.rsplit("::").next().unwrap_or(&path))
                 })
             }
@@ -73,7 +73,7 @@ impl Unit {
 
     /// Every arm has the type of the match, so one arm that shows `()` is enough.
     fn matching(&self, node: &SyntaxNode) -> bool {
-        let Some(arms) = child(node, "matchArms") else { return false };
+        let Some(arms) = node.child("matchArms") else { return false };
         arms.children
             .iter()
             .filter(|one| matches!(one.kind.as_str(), "expression" | "matchArmExpression"))
@@ -81,7 +81,7 @@ impl Unit {
     }
 
     fn block(&self, node: &SyntaxNode) -> bool {
-        let Some(statements) = child(node, "statements") else { return true };
+        let Some(statements) = node.child("statements") else { return true };
         let Some(last) = statements.children.iter().next_back() else { return true };
         if last.kind != "statement" {
             return self.shown(last);
@@ -90,7 +90,7 @@ impl Unit {
         let diverges = ["return", "break", "continue", "panic!", "unreachable!", "todo!", "unimplemented!"]
             .iter()
             .any(|one| written.starts_with(one));
-        !diverges && (written.ends_with(';') || written.starts_with("let") || find(last, "expressionWithBlock").is_some_and(|one| self.shown(one)))
+        !diverges && (written.ends_with(';') || written.starts_with("let") || last.find_kind("expressionWithBlock").is_some_and(|one| self.shown(one)))
     }
 
     fn expression(&self, node: &SyntaxNode) -> bool {
@@ -101,7 +101,7 @@ impl Unit {
             [_, operator, ..] if operator.kind == "compoundAssignOperator" => true,
             [callee, open, ..] if text(open) == "(" => self.returns_nothing(&text(callee)),
             [receiver, dot, segment, open, ..] if text(dot) == "." && text(open) == "(" => {
-                text(receiver) == "self" && find(segment, "identifier").map(name).is_some_and(|one| self.returns_nothing(&one))
+                text(receiver) == "self" && segment.find_kind("identifier").map(name).is_some_and(|one| self.returns_nothing(&one))
             }
             _ => false,
         }

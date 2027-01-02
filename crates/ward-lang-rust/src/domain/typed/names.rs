@@ -2,7 +2,7 @@
 //! generic arguments. A slice, array, `Vec` or `VecDeque` is [`SEQUENCE`], and a type the source
 //! does not state is [`UNKNOWN`]. Written type text has no whitespace.
 use super::ascii;
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -50,27 +50,27 @@ pub fn of_creation(expression: &SyntaxNode) -> String {
 
 /// The written type that the `type_` child of `node` states, or unknown.
 pub fn declared_text(node: &SyntaxNode) -> String {
-    child(node, "type_").map_or_else(|| UNKNOWN.to_owned(), text)
+    node.child("type_").map_or_else(|| UNKNOWN.to_owned(), text)
 }
 
 /// The type that the `type_` child of `node` states, or [`UNKNOWN`].
 pub fn declared(node: &SyntaxNode) -> String {
-    child(node, "type_").map_or_else(|| UNKNOWN.to_owned(), |ty| classify(&text(ty)))
+    node.child("type_").map_or_else(|| UNKNOWN.to_owned(), |ty| classify(&text(ty)))
 }
 
 /// The first path segment of the type of an `impl`, or empty.
 pub fn impl_type(node: &SyntaxNode) -> String {
-    children(node, "type_")
+    node.children_of("type_")
         .next()
-        .and_then(|ty| find(ty, "typePathSegment"))
-        .and_then(|segment| find(segment, "identifier"))
+        .and_then(|ty| ty.find_kind("typePathSegment"))
+        .and_then(|segment| segment.find_kind("identifier"))
         .map(name)
         .unwrap_or_default()
 }
 
 /// The name a trait declares, or `outer` when it has none.
 pub fn trait_name(trait_: &SyntaxNode, outer: &str) -> String {
-    child(trait_, "identifier").map_or_else(|| outer.to_owned(), name)
+    trait_.child("identifier").map_or_else(|| outer.to_owned(), name)
 }
 
 /// Whether `node` is an `impl` block.

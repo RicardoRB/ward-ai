@@ -7,7 +7,7 @@
 
 use super::framework::targets_net;
 use super::library::{FACT_KINDS, as_call, call_parts, core, is_type, type_of};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -50,9 +50,9 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 
 /// `ReadOnlySpan<char> part = text[1..3];`
 fn declared(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
-    let Some(target) = child(node, "local_variable_type").map(|t| text(t).replace("System.", "")) else { return };
-    for declarator in children(node, "local_variable_declarator") {
-        let Some(value) = child(declarator, "local_variable_initializer").and_then(|i| i.children.first()) else { continue };
+    let Some(target) = node.child("local_variable_type").map(|t| text(t).replace("System.", "")) else { return };
+    for declarator in node.children_of("local_variable_declarator") {
+        let Some(value) = declarator.child("local_variable_initializer").and_then(|i| i.children.first()) else { continue };
         let value = core(value);
         if range_source(value, types).is_some_and(|source| accepts(source, &target)) {
             found.push(value.span);

@@ -3,7 +3,7 @@
 //! Anything else, and every call that more than one method can answer, is unknown.
 
 use super::{Ctx, Typer, WRAPPERS};
-use crate::domain::syntax::{child, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use crate::domain::types::expr::TypeExpr;
 use crate::domain::types::lookup::{Arg, Cand, Pick, Resolved};
 use crate::domain::types::model::{Library, Using};
@@ -111,7 +111,7 @@ impl Typer<'_> {
             inner = &inner.children[0];
         }
         match inner.kind.as_str() {
-            "lambda_expression" => child(inner, "anonymous_function_signature").map_or(Arg::Unknown, |signature| Arg::Lambda(parameters(signature))),
+            "lambda_expression" => inner.child("anonymous_function_signature").map_or(Arg::Unknown, |signature| Arg::Lambda(parameters(signature))),
             // An interpolated string converts to the types its handlers name as well.
             "interpolated_string_expression" => Arg::Unknown,
             kind => self.expression(node, ctx, depth).map_or(Arg::Unknown, |typed| constant_argument(kind, typed, self.constant(node, ctx).is_some())),
@@ -148,7 +148,7 @@ impl Typer<'_> {
     /// `name(arguments)`: a method of the enclosing type or of what it inherits, else of a type
     /// that `using static` imports.
     fn unqualified(&self, callee: &SyntaxNode, args: &[Arg], ctx: Ctx<'_>) -> Option<Pick> {
-        if child(callee, "type_argument_list").is_some() {
+        if callee.child("type_argument_list").is_some() {
             return None;
         }
         let name = name_text(callee);

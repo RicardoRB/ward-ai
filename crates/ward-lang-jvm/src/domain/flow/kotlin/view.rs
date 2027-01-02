@@ -1,7 +1,7 @@
 //! What the accesses and sites of one added node may show, and the synthetic values the
 //! lowering writes and reads to join split expressions.
 
-use super::syntax::{contains, span, start_of};
+use super::syntax::{span, start_of};
 use ward_analysis_api::domain::ir::{AccessKind, Span, VariableAccess};
 
 /// The part of a node the next access and site queries see.
@@ -47,8 +47,8 @@ impl View {
 
     /// Whether a site or access at `place` is shown.
     pub(super) fn shows(&self, place: Span) -> bool {
-        self.only.is_none_or(|only| contains(only, place))
-            && !self.hidden.iter().any(|inner| contains(*inner, place))
+        self.only.is_none_or(|only| only.covers(place))
+            && !self.hidden.iter().any(|inner| inner.covers(place))
     }
 
     /// Whether `access` is shown.

@@ -1,6 +1,5 @@
 //! The values the names of one file are given, which say what a content type can be.
 
-use crate::domain::syntax::{child, children};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -27,14 +26,14 @@ impl<'a> Values<'a> {
     fn visit(&mut self, node: &'a SyntaxNode) {
         match node.kind.as_str() {
             "parameter" | "explicit_anonymous_function_parameter" => {
-                self.parameters.extend(child(node, "identifier").map(text));
+                self.parameters.extend(node.child("identifier").map(text));
             }
             "local_variable_declarator" => self.give(node, "local_variable_initializer"),
             "variable_declarator" => self.give(node, "variable_initializer"),
             "constant_declarator" => self.give(node, "constant_expression"),
             "method_declaration" | "local_function_declaration" => self.method(node),
             "class_declaration" | "struct_declaration" | "record_declaration" => {
-                self.types.extend(child(node, "identifier").map(text));
+                self.types.extend(node.child("identifier").map(text));
             }
             _ => {}
         }
@@ -43,18 +42,18 @@ impl<'a> Values<'a> {
 
     /// The value of a declarator, which is its child of kind `value`.
     fn give(&mut self, declarator: &'a SyntaxNode, value: &str) {
-        if let Some((name, value)) = child(declarator, "identifier").zip(declarator.children.iter().find(|c| c.kind == value)) {
+        if let Some((name, value)) = declarator.child("identifier").zip(declarator.children.iter().find(|c| c.kind == value)) {
             self.given.entry(text(name)).or_default().push(value);
         }
     }
 
     fn method(&mut self, node: &'a SyntaxNode) {
-        let written = child(node, "member_name").unwrap_or(node);
-        let Some((name, body)) = child(written, "identifier").zip(child(node, "method_body")) else { return };
+        let written = node.child("member_name").unwrap_or(node);
+        let Some((name, body)) = written.child("identifier").zip(node.child("method_body")) else { return };
         let arrow = body.children.first().is_some_and(|c| c.fields.get("text").is_some_and(|t| t == "=>"));
         let found = self.returned.entry(text(name)).or_default();
         if arrow {
-            found.extend(children(body, "expression"));
+            found.extend(body.children_of("expression"));
         } else {
             returns_of(body, found);
         }
@@ -71,7 +70,7 @@ fn returns_of<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
         return;
     }
     if node.kind == "return_statement" {
-        found.extend(child(node, "expression"));
+        found.extend(node.child("expression"));
     }
     node.children.iter().for_each(|part| returns_of(part, found));
 }

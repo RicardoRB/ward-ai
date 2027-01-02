@@ -1,7 +1,7 @@
 //! Java checks on what a class must declare together: the reads of an input stream, the message
 //! of a throwable, and the type check before the cast in `equals`.
 use crate::domain::checks::javadoc::comment_tags::parameter_names;
-use crate::domain::checks::jnodes::{holder_modifiers, imported, is_object, kid, methods_of, parameter_types, resolves, type_text};
+use crate::domain::checks::jnodes::{holder_modifiers, imported, is_object, methods_of, parameter_types, resolves, type_text};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -16,7 +16,7 @@ pub(crate) fn superclass(class: &SyntaxNode) -> Option<String> {
 }
 
 fn method_named<'a>(class: &'a SyntaxNode, wanted: &str) -> Vec<&'a SyntaxNode> {
-    methods_of(class).into_iter().filter(|m| kid(m, "identifier").is_some_and(|n| text(n) == wanted)).collect()
+    methods_of(class).into_iter().filter(|m| m.child("identifier").is_some_and(|n| text(n) == wanted)).collect()
 }
 
 /// Whether the method of `class` is declared `native`: it has no body here and still reads.
@@ -41,11 +41,11 @@ pub fn input_stream_slow_multibyte_read() -> FindBoxed {
                 // An abstract `read()` (no body, not `native`) reads nothing byte by byte: the subclass decides how it reads.
                 let reads: Vec<usize> = method_named(v.node, "read")
                     .iter()
-                    .filter(|m| kid(m, "methodBody").is_some_and(|body| kid(body, "block").is_some()) || native(v.node, m))
+                    .filter(|m| m.child("methodBody").is_some_and(|body| body.child("block").is_some()) || native(v.node, m))
                     .map(|m| parameter_types(m).len())
                     .collect();
                 let slow = reads.contains(&0) && !reads.contains(&3);
-                let place = kid(v.node, "identifier")?.span;
+                let place = v.node.child("identifier")?.span;
                 slow.then(|| if certain { Hit::at(place) } else { Hit::at(place).low() })
             })
             .collect()
@@ -63,7 +63,7 @@ pub fn override_throwable_to_string() -> FindBoxed {
                 continue;
             }
             for method in method_named(class.node, "toString").into_iter().filter(|m| parameter_types(m).is_empty()) {
-                let place = kid(method, "identifier").map_or(method.span, |n| n.span);
+                let place = method.child("identifier").map_or(method.span, |n| n.span);
                 hits.push(if standard { Hit::at(place) } else { Hit::at(place).low() });
             }
         }
@@ -74,14 +74,14 @@ pub fn override_throwable_to_string() -> FindBoxed {
 fn is_cast_of(node: &SyntaxNode, parameter: &str) -> bool {
     node.kind == "expression"
         && node.children.first().is_some_and(|c| c.kind == "'('")
-        && kid(node, "typeType").is_some()
+        && node.child("typeType").is_some()
         && node.children.last().is_some_and(|operand| operand.kind == "expression" && text(operand) == parameter)
 }
 
 fn checks_type(method: &SyntaxNode) -> bool {
     all_descendants(method).into_iter().any(|n| {
         n.children.iter().any(|c| c.kind == "'instanceof'")
-            || (n.kind == "methodCall" && kid(n, "identifier").is_some_and(|i| text(i) == "getClass"))
+            || (n.kind == "methodCall" && n.child("identifier").is_some_and(|i| text(i) == "getClass"))
     })
 }
 

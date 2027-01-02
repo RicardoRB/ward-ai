@@ -1,7 +1,7 @@
 //! Casts between types a rule lists.
 use crate::domain::tree_shapes::CAST_PARTS;
 use crate::domain::checks::dominance::{dominated, member_start, written_targets};
-use crate::domain::checks::jnodes::{kid, simple_name};
+use crate::domain::checks::jnodes::simple_name;
 use crate::domain::checks::fields::replaced_field::replaced_by_call;
 use crate::domain::checks::finder_checks::TypedFind;
 use std::collections::BTreeSet;
@@ -31,7 +31,7 @@ fn narrowed(ancestors: &[&SyntaxNode], cast: &SyntaxNode) -> bool {
         written_targets(ancestors[at]).iter().any(|(written, _)| text(written) == subject)
     });
     let named = match value.children.as_slice() {
-        [primary] => primary.kind == "primary" && kid(primary, "identifier").is_some(),
+        [primary] => primary.kind == "primary" && primary.child("identifier").is_some(),
         [owner, _, member] => text(owner) == "this" && member.kind == "identifier",
         _ => false,
     };

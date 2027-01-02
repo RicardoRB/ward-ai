@@ -6,7 +6,7 @@ mod members;
 mod refs;
 mod types;
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use types::TypeReader;
 use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType, ApiVisibility, LibraryExists};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
@@ -37,7 +37,7 @@ impl ApiSurfaceReader for CSharpApiSurfaceReader {
                     message: format!("syntax error{at}"),
                 });
             }
-            if let Some(root) = child(&result.tree, "compilation_unit") {
+            if let Some(root) = result.tree.child("compilation_unit") {
                 let mut reader = TypeReader::new(unit.path(), &mut found);
                 members(root, "", &mut reader);
             }
@@ -50,7 +50,7 @@ impl ApiSurfaceReader for CSharpApiSurfaceReader {
 /// Reads the declarations of a compilation unit or a namespace body.
 fn members(container: &SyntaxNode, namespace: &str, types: &mut TypeReader<'_>) {
     let mut current = namespace.to_owned();
-    for member in children(container, "namespace_member_declaration") {
+    for member in container.children_of("namespace_member_declaration") {
         for declaration in &member.children {
             current = declare(declaration, namespace, &current, types);
         }
@@ -61,7 +61,7 @@ fn members(container: &SyntaxNode, namespace: &str, types: &mut TypeReader<'_>) 
 fn declare(declaration: &SyntaxNode, outer: &str, current: &str, types: &mut TypeReader<'_>) -> String {
     match declaration.kind.as_str() {
         "namespace_declaration" => {
-            if let Some(body) = child(declaration, "namespace_body") {
+            if let Some(body) = declaration.child("namespace_body") {
                 members(body, &join(current, &name_of(declaration)), types);
             }
             current.to_owned()
@@ -76,7 +76,7 @@ fn declare(declaration: &SyntaxNode, outer: &str, current: &str, types: &mut Typ
 }
 
 fn name_of(declaration: &SyntaxNode) -> String {
-    child(declaration, "qualified_identifier").map(text).unwrap_or_default()
+    declaration.child("qualified_identifier").map(text).unwrap_or_default()
 }
 
 fn join(prefix: &str, name: &str) -> String {

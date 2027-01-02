@@ -5,7 +5,7 @@ use crate::domain::types::hierarchy::Found;
 use crate::domain::types::infer::Shape;
 use crate::domain::types::jtype::{Bindings, JType};
 use crate::domain::types::model::JvmMethod;
-use crate::domain::types::syntax::{child, children, find, text, token};
+use crate::domain::types::syntax::{children, text, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -23,7 +23,7 @@ impl Typer {
     }
 
     pub(super) fn lambda_parameters(&self, lambda: &SyntaxNode) -> Vec<SyntaxNode> {
-        let Some(parameters) = child(lambda, "lambdaParameters") else { return Vec::new() };
+        let Some(parameters) = lambda.child("lambdaParameters") else { return Vec::new() };
         let mut found: Vec<SyntaxNode> = children(parameters, "identifier").into_iter().cloned().collect();
         for list in children(parameters, "formalParameterList") {
             found.extend(children(list, "formalParameter").into_iter().cloned());
@@ -96,17 +96,17 @@ impl Typer {
     fn lambda_body(&mut self, lambda: &SyntaxNode, params: &[Option<JType>]) -> Option<JType> {
         self.frames_push();
         for (index, parameter) in self.lambda_parameters(lambda).iter().enumerate() {
-            let name = if parameter.kind == "identifier" { text(parameter) } else { find(parameter, "identifier").map(text).unwrap_or_default() };
-            let explicit = child(parameter, "typeType").and_then(|written| self.written(written));
+            let name = if parameter.kind == "identifier" { text(parameter) } else { parameter.find_kind("identifier").map(text).unwrap_or_default() };
+            let explicit = parameter.child("typeType").and_then(|written| self.written(written));
             self.declare_variable(name, explicit.or_else(|| params.get(index).cloned().flatten()));
         }
-        let result = child(lambda, "lambdaBody").and_then(|body| self.body_type(body));
+        let result = lambda.child("lambdaBody").and_then(|body| self.body_type(body));
         self.frames_pop();
         result
     }
 
     fn body_type(&mut self, body: &SyntaxNode) -> Option<JType> {
-        if let Some(expression) = child(body, "expression") {
+        if let Some(expression) = body.child("expression") {
             return self.expression(expression, None).ty;
         }
         let returns = self.collecting_returns(body);

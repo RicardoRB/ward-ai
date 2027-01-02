@@ -1,7 +1,7 @@
 //! A `return` that leaves a `finally` block. One that only leaves a lambda or a function written
 //! inside the block stays in it.
 
-use super::{Options, child};
+use super::Options;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -26,7 +26,7 @@ pub fn return_from_finally(root: &SyntaxNode, options: &Options) -> Vec<RuleMatc
 fn stays_inside(path: &[&SyntaxNode], label: Option<&str>) -> bool {
     path.iter().enumerate().any(|(at, node)| match node.kind.as_str() {
         "anonymousFunction" => true,
-        "functionDeclaration" => label.is_none_or(|label| child(node, "identifier").is_some_and(|name| text(name) == label)),
+        "functionDeclaration" => label.is_none_or(|label| node.child("identifier").is_some_and(|name| text(name) == label)),
         "functionLiteral" => label.is_some_and(|label| lambda_has_label(&path[..=at], label)),
         _ => false,
     })
@@ -46,6 +46,6 @@ fn callee(path: &[&SyntaxNode]) -> Option<String> {
     let holder = *path.get(at + 1)?;
     let index = path[at].children.iter().position(|c| std::ptr::eq(c, holder))?;
     let before = &path[at].children[..index];
-    let name = before.iter().rev().find(|part| child(part, "callSuffix").is_none())?;
+    let name = before.iter().rev().find(|part| part.child("callSuffix").is_none())?;
     Some(text(name).trim_start_matches(['?', '.']).to_owned())
 }

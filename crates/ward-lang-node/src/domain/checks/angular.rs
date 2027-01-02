@@ -33,13 +33,9 @@ const LIFECYCLE: [&str; 8] = [
 /// The module of `takeUntilDestroyed`.
 const INTEROP: &str = "@angular/core/rxjs-interop";
 
-pub(super) fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 /// The names of the decorators of a class or of a class element.
 pub(super) fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
-    let Some(list) = child(owner, "decoratorList") else {
+    let Some(list) = owner.child("decoratorList") else {
         return Vec::new();
     };
     list.children
@@ -54,26 +50,19 @@ pub(super) fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
 }
 
 pub(super) fn elements(class: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(class, "classTail")
+    class.child("classTail")
         .map(|tail| tail.children.iter().filter(|part| part.kind == ELEMENT).collect())
         .unwrap_or_default()
 }
 
 /// The node that names a class element: the first `propertyName` before any initializer.
 pub(super) fn element_name(element: &SyntaxNode) -> Option<&SyntaxNode> {
-    let member = child(element, MEMBER)?;
-    first_of_kind(member, "propertyName")
-}
-
-pub(super) fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|part| first_of_kind(part, kind))
+    let member = element.child(MEMBER)?;
+    member.find_kind("propertyName")
 }
 
 pub(super) fn is_method(element: &SyntaxNode) -> bool {
-    child(element, MEMBER).is_some_and(|member| child(member, "callSignature").is_some())
+    element.child(MEMBER).is_some_and(|member| member.child("callSignature").is_some())
 }
 
 pub(super) fn angular_classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -166,18 +155,18 @@ pub fn large_inline_declarations(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<S
         .into_iter()
         .filter(|visit| {
             visit.parent().is_some_and(|list| list.kind == "decoratorList")
-                && first_of_kind(visit.node, "decoratorMemberExpression").is_some_and(|name| text(name) == "Component")
+                && visit.node.find_kind("decoratorMemberExpression").is_some_and(|name| text(name) == "Component")
         })
-        .filter_map(|visit| first_of_kind(visit.node, "objectLiteral"))
+        .filter_map(|visit| visit.node.find_kind("objectLiteral"))
         .flat_map(|object| {
             object
                 .children
                 .iter()
                 .filter(|part| part.kind == "propertyAssignment")
                 .filter_map(|property| {
-                    let name = child(property, "propertyName")?;
+                    let name = property.child("propertyName")?;
                     let limit = limit_of(&text(name))?;
-                    let value = child(property, SINGLE)?;
+                    let value = property.child(SINGLE)?;
                     (lines_of(value) > limit).then_some(name.span)
                 })
                 .collect::<Vec<_>>()
@@ -211,8 +200,8 @@ fn in_method_body(ancestors: &[&SyntaxNode]) -> bool {
     let Some(position) = ancestors.iter().rposition(|part| part.kind == ELEMENT) else {
         return false;
     };
-    child(ancestors[position], MEMBER)
-        .is_some_and(|member| child(member, "callSignature").is_some() && child(member, "functionBody").is_some())
+    ancestors[position].child(MEMBER)
+        .is_some_and(|member| member.child("callSignature").is_some() && member.child("functionBody").is_some())
 }
 
 /// Whether the innermost function around the call is one that Angular runs in an injection context:
@@ -284,8 +273,8 @@ fn signal_properties(class: &SyntaxNode, imported: &[String]) -> Vec<String> {
         .into_iter()
         .filter(|element| !is_method(element))
         .filter_map(|element| {
-            let initializer = child(child(element, MEMBER)?, "initializer")?;
-            let call = child(initializer, SINGLE)?;
+            let initializer = element.child(MEMBER)?.child("initializer")?;
+            let call = initializer.child(SINGLE)?;
             let callee = text(call.children.first().filter(|_| call.children.len() == 2)?);
             let factory = callee.strip_suffix(".required").unwrap_or(&callee);
             (SIGNAL_FACTORIES.contains(&factory) && imported.iter().any(|name| name == factory))
@@ -300,7 +289,7 @@ fn tested<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
     let kids = node.children.as_slice();
     let operand = match (node.kind.as_str(), kids) {
         ("ifStatement" | "whileStatement" | "doWhileStatement", _) => {
-            child(node, "expressionSequence").and_then(|test| test.children.first())
+            node.child("expressionSequence").and_then(|test| test.children.first())
         }
         (SINGLE, [test, mark, ..]) if mark.kind == "'?'" => Some(test),
         (SINGLE, [mark, operand]) if mark.kind == "'!'" => Some(operand),

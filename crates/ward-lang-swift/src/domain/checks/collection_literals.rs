@@ -3,7 +3,7 @@
 //! type of its own that has none.
 use super::nil_coalescing::{left_operand, named};
 use super::nil_declarations::{Declarations, Read};
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -38,8 +38,8 @@ impl RuleCheck for EmptyCollectionLiteral {
 
 /// `== []`, `!= []`, `== [:]` or `!= [:]`.
 fn compares_with_empty(operation: &SyntaxNode) -> bool {
-    let operator = child(operation, "binary_operator").map(compact);
-    let operand = child(operation, "prefix_expression").map(compact);
+    let operator = operation.child("binary_operator").map(compact);
+    let operand = operation.child("prefix_expression").map(compact);
     matches!(operator.as_deref(), Some("==" | "!=")) && matches!(operand.as_deref(), Some("[]" | "[:]"))
 }
 
@@ -49,7 +49,7 @@ fn compared_literal_types(root: &SyntaxNode) -> HashSet<*const SyntaxNode> {
     let mut literal_types: Option<HashSet<String>> = None;
     let mut found = HashSet::new();
     for &(expression, scope) in declarations.expressions() {
-        let Some(operations) = child(expression, "binary_expressions") else { continue };
+        let Some(operations) = expression.child("binary_expressions") else { continue };
         for (index, comparison) in operations.children.iter().enumerate().filter(|(_, node)| compares_with_empty(node)) {
             let operand = left_operand(expression, &operations.children, index);
             let name = operand.and_then(|operand| operand.children.first().filter(|_| operand.children.len() == 1)).and_then(named);
@@ -76,10 +76,10 @@ fn literal_types_of(root: &SyntaxNode) -> HashSet<String> {
     let kinds = ["class_declaration", "struct_declaration", "extension_declaration", "union_style_enum", "raw_value_style_enum"];
     let mut types: HashMap<String, Declared> = HashMap::new();
     for declaration in kinds.iter().flat_map(|kind| descendants(root, kind)) {
-        let name = ["class_name", "struct_name", "enum_name", "type_identifier"].iter().find_map(|kind| child(declaration, kind));
+        let name = ["class_name", "struct_name", "enum_name", "type_identifier"].iter().find_map(|kind| declaration.child(kind));
         let Some(name) = name.map(compact) else { continue };
         let declared = types.entry(name).or_default();
-        let clause = child(declaration, "type_inheritance_clause");
+        let clause = declaration.child("type_inheritance_clause");
         for protocol in clause.iter().flat_map(|clause| descendants(clause, "type_inheritance_item")).map(compact) {
             declared.literal |= LITERALS.contains(&protocol.as_str());
             declared.may_have_is_empty |= !LITERALS.contains(&protocol.as_str()) && !WITHOUT_IS_EMPTY.contains(&protocol.as_str());

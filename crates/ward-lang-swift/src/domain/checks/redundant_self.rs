@@ -1,5 +1,5 @@
 //! `swift-redundant-self`: an explicit `self.` that Swift does not need.
-use super::trees::{child, descendants, leaves, token};
+use super::trees::{descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use std::collections::BTreeSet;
 
@@ -38,7 +38,7 @@ fn rebindings(node: &SyntaxNode, block_end: usize, found: &mut Vec<(usize, usize
     match node.kind.as_str() {
         CLOSURE => return,
         "if_statement" | "while_statement" if binds_self(node) => {
-            found.extend(child(node, "code_block").map(|block| (block.span.start_offset(), block.span.end_offset())));
+            found.extend(node.child("code_block").map(|block| (block.span.start_offset(), block.span.end_offset())));
         }
         "guard_statement" if binds_self(node) => found.push((node.span.end_offset(), block_end)),
         _ => {}
@@ -50,7 +50,7 @@ fn rebindings(node: &SyntaxNode, block_end: usize, found: &mut Vec<(usize, usize
 fn binds_self(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         CLOSURE | "code_block" | "else_clause" => false,
-        "optional_binding_condition" => child(node, "pattern").is_some_and(|pattern| leaves(pattern).iter().any(|leaf| token(leaf) == Some("self"))),
+        "optional_binding_condition" => node.child("pattern").is_some_and(|pattern| leaves(pattern).iter().any(|leaf| token(leaf) == Some("self"))),
         _ => node.children.iter().any(binds_self),
     }
 }
@@ -62,9 +62,9 @@ fn self_member(node: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> {
     }
     let [owner, dot, member] = node.children.as_slice() else { return None };
     let is_self = owner.kind == POSTFIX
-        && child(owner, "primary_expression").is_some_and(|primary| child(primary, "self_expression").is_some())
+        && owner.child("primary_expression").is_some_and(|primary| primary.child("self_expression").is_some())
         && leaves(owner).iter().any(|leaf| token(leaf) == Some("self"));
-    let named = child(member, IDENTIFIER).or_else(|| (member.kind == IDENTIFIER).then_some(member));
+    let named = member.child(IDENTIFIER).or_else(|| (member.kind == IDENTIFIER).then_some(member));
     (is_self && token(dot) == Some(".")).then_some(()).and(named).map(|member| (owner, member))
 }
 

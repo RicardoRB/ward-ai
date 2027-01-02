@@ -1,6 +1,6 @@
 //! A default method of a `@FunctionalInterface` that overrides the single method of a
 //! functional superinterface and does more than pass the call on.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::{annotations_of, name_of};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -66,7 +66,7 @@ fn in_interface(declaration: &SyntaxNode, types: &UnitTypeFacts) -> Vec<ward_ana
 }
 
 fn methods(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(declaration, "interfaceBody")
+    declaration.child("interfaceBody")
         .map(|body| {
             kids(body, "interfaceBodyDeclaration")
                 .into_iter()
@@ -82,7 +82,7 @@ fn modifiers(method: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn common(method: &SyntaxNode) -> &SyntaxNode {
-    kid(method, "interfaceCommonBodyDeclaration").unwrap_or(method)
+    method.child("interfaceCommonBodyDeclaration").unwrap_or(method)
 }
 
 fn only_sam(declaration: &SyntaxNode) -> Option<Sam> {
@@ -105,7 +105,7 @@ fn only_sam(declaration: &SyntaxNode) -> Option<Sam> {
 }
 
 fn functional_supers(declaration: &SyntaxNode, types: &UnitTypeFacts) -> BTreeSet<String> {
-    let listed = kid(declaration, "typeList");
+    let listed = declaration.child("typeList");
     all_descendants(declaration)
         .into_iter()
         .filter(|ty| ty.kind == "typeType")
@@ -151,7 +151,7 @@ fn statements_at_depth_one(method: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 fn preserves(method: &SyntaxNode, own: &str, sam: &Sam, types: &UnitTypeFacts) -> bool {
     let statements = statements_at_depth_one(method);
-    let boxed_void = kid(common(method), "typeTypeOrVoid").is_some_and(|ty| text(ty).ends_with("Void"));
+    let boxed_void = common(method).child("typeTypeOrVoid").is_some_and(|ty| text(ty).ends_with("Void"));
     if boxed_void {
         return statements.len() == 2
             && calls_sam(statements[0], own, sam, types)

@@ -8,7 +8,7 @@
 
 use super::body_locals::{Role, Use, Variable, block_of, methods, scopes_of, variables};
 use super::library::core;
-use crate::domain::syntax::{child, contains, has_token, text};
+use crate::domain::syntax::{has_token, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -88,7 +88,7 @@ fn visit_lists(node: &SyntaxNode, tests: &[NullTest<'_>], found: &mut Vec<Span>)
         for (index, statement) in node.children.iter().enumerate() {
             if guards(statement, tests) {
                 let later = &node.children[index + 1..];
-                found.extend(tests.iter().filter(|t| later.iter().any(|s| contains(&s.span, &t.node.span))).map(|t| t.node.span));
+                found.extend(tests.iter().filter(|t| later.iter().any(|s| s.span.covers(t.node.span))).map(|t| t.node.span));
             }
         }
     }
@@ -99,7 +99,7 @@ fn visit_lists(node: &SyntaxNode, tests: &[NullTest<'_>], found: &mut Vec<Span>)
 fn guards(statement: &SyntaxNode, tests: &[NullTest<'_>]) -> bool {
     let Some(branch) = if_without_else(statement) else { return false };
     let Some(body) = branch.children.last() else { return false };
-    child(branch, "boolean_expression").and_then(|c| c.children.first()).map(core).is_some_and(|c| tests.iter().any(|t| t.is_null && t.node.span == c.span)) && leaves(body)
+    branch.child("boolean_expression").and_then(|c| c.children.first()).map(core).is_some_and(|c| tests.iter().any(|t| t.is_null && t.node.span == c.span)) && leaves(body)
 }
 
 fn if_without_else(statement: &SyntaxNode) -> Option<&SyntaxNode> {

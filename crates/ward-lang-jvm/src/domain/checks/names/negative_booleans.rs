@@ -1,8 +1,7 @@
 //! Booleans named for what they are not.
 use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::jnodes::{
-    holder_modifiers, kid,
-};
+    holder_modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -25,15 +24,15 @@ pub fn negative_boolean() -> FindBoxed {
             matches!(k, "fieldDeclaration" | "localVariableDeclaration" | "formalParameter" | "methodDeclaration")
         }) {
             let node = visit.node;
-            let written = kid(node, "typeType").or_else(|| kid(node, "typeTypeOrVoid")).map(text);
+            let written = node.child("typeType").or_else(|| node.child("typeTypeOrVoid")).map(text);
             if !matches!(written.as_deref(), Some("boolean" | "Boolean")) || is_override(node, &visit.ancestors) {
                 continue;
             }
             let mut named: Vec<&SyntaxNode> = Vec::new();
             if node.kind == members::METHOD {
-                named.extend(kid(node, "identifier"));
+                named.extend(node.child("identifier"));
             } else if node.kind == "formalParameter" {
-                named.extend(kid(node, "variableDeclaratorId"));
+                named.extend(node.child("variableDeclaratorId"));
             } else {
                 named.extend(all_descendants(node).into_iter().filter(|n| n.kind == "variableDeclaratorId"));
             }

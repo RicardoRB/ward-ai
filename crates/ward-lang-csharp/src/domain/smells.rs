@@ -15,7 +15,7 @@
 //! - a call is matched by the name of the method and the position or the name of the argument, so
 //!   it must pass a literal `true` or `false` there.
 
-use crate::domain::syntax::{child, children, name_text, sole_descendant, text};
+use crate::domain::syntax::{name_text, sole_descendant, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -57,13 +57,13 @@ pub(super) struct Parameter {
 }
 
 pub(super) fn parameters(list: &SyntaxNode) -> Vec<Parameter> {
-    children(list, "parameter").map(parameter).collect()
+    list.children_of("parameter").map(parameter).collect()
 }
 
 fn parameter(node: &SyntaxNode) -> Parameter {
-    let variadic = children(node, "parameter_modifier").any(|m| text(m) == "params");
-    let written = child(node, "type_").map(text).unwrap_or_default();
-    Parameter { name: name_text(node), optional: child(node, "default_argument").is_some(), variadic, takes_bool: can_take_bool(&written, variadic) }
+    let variadic = node.children_of("parameter_modifier").any(|m| text(m) == "params");
+    let written = node.child("type_").map(text).unwrap_or_default();
+    Parameter { name: name_text(node), optional: node.child("default_argument").is_some(), variadic, takes_bool: can_take_bool(&written, variadic) }
 }
 
 fn can_take_bool(written: &str, variadic: bool) -> bool {
@@ -176,9 +176,9 @@ fn collect_methods<'t>(
     candidates: &mut Vec<Candidate<'t>>,
     declared: &mut HashMap<String, usize>,
 ) {
-    let in_test_class = in_test_class || (node.kind == "type_declaration" && is_test(child(node, "attributes")));
+    let in_test_class = in_test_class || (node.kind == "type_declaration" && is_test(node.child("attributes")));
     if matches!(node.kind.as_str(), "method_declaration" | "local_function_declaration") {
-        let name = child(node, "member_name").or_else(|| child(node, "identifier")).map(text).unwrap_or_default();
+        let name = node.child("member_name").or_else(|| node.child("identifier")).map(text).unwrap_or_default();
         *declared.entry(name).or_default() += 1;
     }
     if node.kind == "member_declaration" && !in_test_class {
@@ -190,22 +190,22 @@ fn collect_methods<'t>(
 }
 
 fn member_candidates(member: &SyntaxNode) -> Vec<Candidate<'_>> {
-    let modifiers: Vec<String> = children(member, "modifier").map(text).collect();
+    let modifiers: Vec<String> = member.children_of("modifier").map(text).collect();
     let visible = modifiers.iter().any(|m| VISIBLE.contains(&m.as_str()));
     let private = modifiers.iter().any(|m| m == "private");
     let skipped = modifiers.iter().any(|m| NOT_CALLED_BY_NAME.contains(&m.as_str()));
     let Some((method, constructor)) = callable(member) else { return Vec::new() };
-    if !visible || private || skipped || is_test(child(member, "attributes")) {
+    if !visible || private || skipped || is_test(member.child("attributes")) {
         return Vec::new();
     }
-    let (Some(parameters), Some(body)) = (child(method, "parameter_list"), child(method, "method_body")) else {
+    let (Some(parameters), Some(body)) = (method.child("parameter_list"), method.child("method_body")) else {
         return Vec::new();
     };
-    let list: Vec<&SyntaxNode> = children(parameters, "parameter").collect();
-    if list.iter().any(|p| children(p, "parameter_modifier").any(|m| text(m) == "this")) {
+    let list: Vec<&SyntaxNode> = parameters.children_of("parameter").collect();
+    if list.iter().any(|p| p.children_of("parameter_modifier").any(|m| text(m) == "this")) {
         return Vec::new();
     }
-    let name = if constructor { name_text(method) } else { child(method, "member_name").map(text).unwrap_or_default() };
+    let name = if constructor { name_text(method) } else { method.child("member_name").map(text).unwrap_or_default() };
     if is_dispose_pattern(&name, &modifiers, list.len()) {
         return Vec::new();
     }
@@ -219,8 +219,8 @@ fn member_candidates(member: &SyntaxNode) -> Vec<Candidate<'_>> {
 
 /// The method or constructor a member declares, and whether it is a constructor.
 pub(super) fn callable(member: &SyntaxNode) -> Option<(&SyntaxNode, bool)> {
-    let body = child(member, "member_body")?;
-    child(body, "method_declaration").map(|m| (m, false)).or_else(|| child(body, "constructor_declaration").map(|c| (c, true)))
+    let body = member.child("member_body")?;
+    body.child("method_declaration").map(|m| (m, false)).or_else(|| body.child("constructor_declaration").map(|c| (c, true)))
 }
 
 /// `protected virtual void Dispose(bool disposing)`: the flag is the .NET dispose pattern's.
@@ -229,8 +229,8 @@ fn is_dispose_pattern(name: &str, modifiers: &[String], parameters: usize) -> bo
 }
 
 fn is_plain_bool(parameter: &SyntaxNode) -> bool {
-    let skipped = children(parameter, "parameter_modifier").any(|m| SKIPPED_PARAMETER_MODIFIERS.contains(&text(m).as_str()));
-    let boolean = child(parameter, "type_").is_some_and(|t| matches!(text(t).as_str(), "bool" | "Boolean" | "System.Boolean"));
+    let skipped = parameter.children_of("parameter_modifier").any(|m| SKIPPED_PARAMETER_MODIFIERS.contains(&text(m).as_str()));
+    let boolean = parameter.child("type_").is_some_and(|t| matches!(text(t).as_str(), "bool" | "Boolean" | "System.Boolean"));
     boolean && !skipped
 }
 
@@ -308,11 +308,11 @@ fn collect_calls<'t>(node: &'t SyntaxNode, path: &mut Vec<&'t SyntaxNode>, found
 }
 
 fn literal_arguments<'t>(list: &SyntaxNode, method: &str, constructor: bool, path: &[&'t SyntaxNode], found: &mut Vec<LiteralArgument<'t>>) {
-    let arguments: Vec<&SyntaxNode> = children(list, "argument").collect();
+    let arguments: Vec<&SyntaxNode> = list.children_of("argument").collect();
     let mut position = 0;
     for argument in &arguments {
-        let named = child(argument, "argument_name").map(name_text);
-        if child(argument, "argument_value").is_some_and(|v| sole_descendant(v, "boolean_literal").is_some()) {
+        let named = argument.child("argument_name").map(name_text);
+        if argument.child("argument_value").is_some_and(|v| sole_descendant(v, "boolean_literal").is_some()) {
             found.push(LiteralArgument {
                 method: method.to_owned(),
                 constructor,
@@ -329,13 +329,13 @@ fn literal_arguments<'t>(list: &SyntaxNode, method: &str, constructor: bool, pat
 /// What `node` calls with an argument list: a method by name, or a constructor by the type written
 /// after `new` (empty for `new(..)`), `this` or `base`.
 fn called(node: &SyntaxNode) -> Option<(String, bool, &SyntaxNode)> {
-    let list = || child(node, "argument_list");
+    let list = || node.child("argument_list");
     match node.kind.as_str() {
-        "object_creation_expression" => Some((child(node, "type_").map(text).unwrap_or_default(), true, list()?)),
-        "class_base" => Some(("base".to_owned(), true, child(node.children.last()?, "argument_list").or_else(list)?)),
+        "object_creation_expression" => Some((node.child("type_").map(text).unwrap_or_default(), true, list()?)),
+        "class_base" => Some(("base".to_owned(), true, node.children.last()?.child("argument_list").or_else(list)?)),
         "constructor_initializer" => Some((node.children.get(1).map(text)?, true, list()?)),
         "primary_expression" => match node.children.as_slice() {
-            [_, question, _, name, access, ..] if text(question) == "?" => Some((text(name), false, child(access, "argument_list")?)),
+            [_, question, _, name, access, ..] if text(question) == "?" => Some((text(name), false, access.child("argument_list")?)),
             _ => Some((called_name(node)?, false, list()?)),
         },
         _ => None,
@@ -348,8 +348,8 @@ fn called_name(node: &SyntaxNode) -> Option<String> {
         return None;
     }
     let callee = &node.children[0];
-    if let Some(simple) = child(callee, "simple_name") {
-        return child(simple, "identifier").map(text);
+    if let Some(simple) = callee.child("simple_name") {
+        return simple.child("identifier").map(text);
     }
-    children(callee, "identifier").last().map(text)
+    callee.children_of("identifier").last().map(text)
 }

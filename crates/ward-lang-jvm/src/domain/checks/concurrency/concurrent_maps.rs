@@ -1,7 +1,7 @@
 //! Writes to concurrent maps after a separate test.
 use crate::domain::checks::builtin_sources::pattern as regex;
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{imported, kid, resolves};
+use crate::domain::checks::jnodes::{imported, resolves};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -65,7 +65,7 @@ fn is_put_on(node: &SyntaxNode, maps: &BTreeSet<String>) -> bool {
         && parts.len() == CALL_PARTS
         && parts[1].kind == "'.'"
         && parts[2].kind == "methodCall"
-        && kid(&parts[2], "identifier").is_some_and(|id| text(id) == "put")
+        && parts[2].child("identifier").is_some_and(|id| text(id) == "put")
         && maps.contains(
             text(&parts[0])
                 .strip_prefix("this.")

@@ -1,6 +1,6 @@
 //! `clone` declared to return `Object`, so that every caller has to cast.
 
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::jsyntax::modifier_texts;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -19,18 +19,18 @@ pub fn clone_return_type() -> FindBoxed {
 }
 
 fn returns_object(method: &SyntaxNode) -> bool {
-    let written = kid(method, "typeTypeOrVoid").map(text);
+    let written = method.child("typeTypeOrVoid").map(text);
     name(method) == "clone"
         && matches!(written.as_deref(), Some("Object" | "java.lang.Object"))
-        && kid(method, "formalParameters").is_some_and(|list| !all_descendants(list).iter().any(|n| n.kind == "formalParameter"))
+        && method.child("formalParameters").is_some_and(|list| !all_descendants(list).iter().any(|n| n.kind == "formalParameter"))
 }
 
 fn only_throws(method: &SyntaxNode) -> bool {
-    let Some(block) = kid(method, "methodBody").and_then(|body| kid(body, "block")) else {
+    let Some(block) = method.child("methodBody").and_then(|body| body.child("block")) else {
         return false;
     };
     match kids(block, "blockStatement").as_slice() {
-        [only] => kid(only, "statement").is_some_and(|statement| kid(statement, "'throw'").is_some()),
+        [only] => only.child("statement").is_some_and(|statement| statement.child("'throw'").is_some()),
         _ => false,
     }
 }

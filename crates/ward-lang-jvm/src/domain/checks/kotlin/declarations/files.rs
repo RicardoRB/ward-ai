@@ -1,5 +1,5 @@
 //! The checks that compare a file's declarations with its path.
-use super::{child, fill};
+use super::fill;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -46,7 +46,7 @@ impl RuleCheck for KotlinPackageDirectoryCheck {
 
 impl KotlinPackageDirectoryCheck {
     fn check_package(&self, header: &SyntaxNode, path: &str) -> Option<RuleMatch> {
-        let package: String = child(header, "identifier")
+        let package: String = header.child("identifier")
             .map(text)
             .unwrap_or_default()
             .chars()
@@ -127,21 +127,21 @@ impl KotlinMatchingDeclarationNameCheck {
         {
             return None;
         }
-        let name = child(only, NAME)?;
+        let name = only.child(NAME)?;
         (text(name) != file_name)
             .then(|| RuleMatch::at(name.span, fill(&self.message, file_name, "")))
     }
 }
 
 fn is_private(declaration: &SyntaxNode) -> bool {
-    child(declaration, "modifierList").is_some_and(|m| text(m).contains("private"))
+    declaration.child("modifierList").is_some_and(|m| text(m).contains("private"))
 }
 
 fn has_type_alias(declarations: &[&SyntaxNode], name: &str) -> bool {
     declarations
         .iter()
         .filter(|d| d.kind == TYPE_ALIAS)
-        .any(|d| child(d, NAME).is_some_and(|n| text(n) == name))
+        .any(|d| d.child(NAME).is_some_and(|n| text(n) == name))
 }
 
 fn file_name_without_suffix(file_name: &str) -> String {

@@ -5,7 +5,7 @@
 
 use super::operands::{NullOperands, field_name, is_creation, is_guarded, method_name};
 use super::states::Nullity;
-use super::syntax::{descendants, first};
+use super::syntax::descendants;
 use crate::domain::checks::jsyntax::is_assignment;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, FlowEdgeKind, Span, SyntaxNode};
@@ -204,7 +204,7 @@ pub(super) fn test(block: &BasicBlock) -> Option<Test> {
 /// The arguments of the call or creation `holder`.
 pub(super) fn arguments(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     first_descendant(holder, "arguments", &BTreeSet::new())
-        .and_then(|args| first(args, "expressionList"))
+        .and_then(|args| args.child("expressionList"))
         .map(|list| {
             list.children
                 .iter()
@@ -258,7 +258,7 @@ impl<'a> Reader<'a> {
 
     fn declarator(&mut self, node: &'a SyntaxNode) {
         let Some(variable) =
-            first(node, "variableDeclaratorId").and_then(|id| self.operands.local(id.span))
+            node.child("variableDeclaratorId").and_then(|id| self.operands.local(id.span))
         else {
             return;
         };

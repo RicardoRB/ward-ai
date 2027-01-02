@@ -1,6 +1,6 @@
 //! The finders that read how the members of a class refer to each other: a property read before
 //! its declaration has run, and an inner class that never reaches its outer class.
-use super::{Options, child, has_modifier, has_token};
+use super::{Options, has_modifier, has_token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -22,7 +22,7 @@ fn members(body: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// The name a property declares.
 fn property_name(property: &SyntaxNode) -> Option<String> {
-    child(property, "variableDeclaration").and_then(|v| child(v, "simpleIdentifier")).map(text)
+    property.child("variableDeclaration").and_then(|v| v.child("simpleIdentifier")).map(text)
 }
 
 /// Each name that `node` reads on its own, with its place: not a member of a receiver, not the name
@@ -32,7 +32,7 @@ fn plain_reads(node: &SyntaxNode, out: &mut Vec<(String, Span)>, locals: &mut BT
         return;
     }
     if node.kind == "variableDeclaration" {
-        locals.extend(child(node, "simpleIdentifier").map(text));
+        locals.extend(node.child("simpleIdentifier").map(text));
     }
     for (index, part) in node.children.iter().enumerate() {
         let name_of_argument = node.kind == "valueArgument" && index == 0 && has_token(node, "=");
@@ -76,12 +76,12 @@ fn later_names(list: &[&SyntaxNode], from: usize) -> BTreeSet<String> {
 
 /// The names of the primary constructor's parameters, which an initializer reads before any member.
 fn constructor_parameters(class: &SyntaxNode) -> BTreeSet<String> {
-    child(class, "primaryConstructor")
-        .and_then(|constructor| child(constructor, "classParameters"))
+    class.child("primaryConstructor")
+        .and_then(|constructor| constructor.child("classParameters"))
         .into_iter()
         .flat_map(|list| list.children.iter())
         .filter(|p| p.kind == "classParameter")
-        .filter_map(|p| child(p, "simpleIdentifier"))
+        .filter_map(|p| p.child("simpleIdentifier"))
         .map(text)
         .collect()
 }
@@ -124,11 +124,11 @@ pub fn property_used_before_declaration(root: &SyntaxNode, options: &Options) ->
 /// properties, functions, companion members, and type parameters.
 fn outer_names(outer: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    for parameter in child(outer, "typeParameters").into_iter().flat_map(|l| l.children.iter()) {
-        names.extend(child(parameter, "simpleIdentifier").map(text));
+    for parameter in outer.child("typeParameters").into_iter().flat_map(|l| l.children.iter()) {
+        names.extend(parameter.child("simpleIdentifier").map(text));
     }
     names.extend(constructor_parameters(outer));
-    if let Some(body) = child(outer, "classBody") {
+    if let Some(body) = outer.child("classBody") {
         collect_members(body, &mut names);
     }
     names
@@ -138,9 +138,9 @@ fn collect_members(body: &SyntaxNode, names: &mut BTreeSet<String>) {
     for member in members(body) {
         match member.kind.as_str() {
             "propertyDeclaration" => names.extend(property_name(member)),
-            "functionDeclaration" => names.extend(child(member, "identifier").map(text)),
+            "functionDeclaration" => names.extend(member.child("identifier").map(text)),
             "companionObject" => {
-                if let Some(inner) = child(member, "classBody") {
+                if let Some(inner) = member.child("classBody") {
                     collect_members(inner, names);
                 }
             }
@@ -151,7 +151,7 @@ fn collect_members(body: &SyntaxNode, names: &mut BTreeSet<String>) {
 
 /// Whether the class states the `inner` keyword; the text of an annotation on it does not count.
 fn is_inner(class: &SyntaxNode) -> bool {
-    child(class, "modifierList").is_some_and(|list| has_keyword(list, "inner"))
+    class.child("modifierList").is_some_and(|list| has_keyword(list, "inner"))
 }
 
 fn has_keyword(node: &SyntaxNode, word: &str) -> bool {
@@ -165,13 +165,13 @@ fn has_keyword(node: &SyntaxNode, word: &str) -> bool {
 /// Whether a supertype of `class` is an `inner` class of the same `outer`: a class that extends it
 /// needs the outer instance to build its supertype, so it cannot lose the keyword.
 fn extends_inner_sibling(class: &SyntaxNode, outer: &SyntaxNode) -> bool {
-    let Some(supers) = child(class, "delegationSpecifiers") else { return false };
-    let inner_siblings: BTreeSet<String> = child(outer, "classBody")
+    let Some(supers) = class.child("delegationSpecifiers") else { return false };
+    let inner_siblings: BTreeSet<String> = outer.child("classBody")
         .map(members)
         .unwrap_or_default()
         .into_iter()
         .filter(|m| m.kind == "classDeclaration" && is_inner(m))
-        .filter_map(|m| child(m, "simpleIdentifier").map(text))
+        .filter_map(|m| m.child("simpleIdentifier").map(text))
         .collect();
     leaves(supers).into_iter().any(|leaf| leaf.kind == "Identifier" && inner_siblings.contains(leaf_text(leaf)))
 }
@@ -189,16 +189,16 @@ pub fn unnecessary_inner_class(root: &SyntaxNode, options: &Options) -> Vec<Rule
             if extends_inner_sibling(visit.node, outer) {
                 return None;
             }
-            let own = child(visit.node, "simpleIdentifier").map(text).unwrap_or_default();
+            let own = visit.node.child("simpleIdentifier").map(text).unwrap_or_default();
             let reaches = outer_names(outer);
-            let outer_name = child(outer, "simpleIdentifier").map(text).unwrap_or_default();
+            let outer_name = outer.child("simpleIdentifier").map(text).unwrap_or_default();
             let used = leaves(visit.node)
                 .into_iter()
                 .any(|leaf| leaf.kind == "Identifier" && (reaches.contains(leaf_text(leaf)) || leaf_text(leaf) == outer_name));
             if used || has_modifier(outer, "inner") {
                 return None;
             }
-            let certainty = if child(outer, "delegationSpecifiers").is_some() { Certainty::Low } else { Certainty::High };
+            let certainty = if outer.child("delegationSpecifiers").is_some() { Certainty::Low } else { Certainty::High };
             Some(RuleMatch::at(visit.node.span, options.say(&own)).with_certainty(certainty))
         })
         .collect()

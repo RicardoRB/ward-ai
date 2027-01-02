@@ -1,6 +1,6 @@
 //! The eslint check of `'use strict'` directives.
 
-use super::tree::{child_of, is_module, is_string_element, leaf_text, uses_commonjs};
+use super::tree::{is_module, is_string_element, leaf_text, uses_commonjs};
 use ward_analysis_engine::domain::check::{leaves, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -101,7 +101,7 @@ impl StrictDirectiveCheck {
             class_depth: 0,
             matches: Vec::new(),
         };
-        if let Some(elements) = child_of(root, SOURCE_ELEMENTS) {
+        if let Some(elements) = root.child(SOURCE_ELEMENTS) {
             walk.program(elements);
             for element in &elements.children {
                 walk.visit(element);
@@ -280,7 +280,7 @@ fn directives(elements: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The directives of a function body, which is a block with source elements.
 fn body_directives(function: &SyntaxNode) -> Vec<&SyntaxNode> {
     find_body(function)
-        .and_then(|body| child_of(body, SOURCE_ELEMENTS))
+        .and_then(|body| body.child(SOURCE_ELEMENTS))
         .map(directives)
         .unwrap_or_default()
 }
@@ -317,5 +317,5 @@ fn simple_parameters(function: &SyntaxNode) -> bool {
 fn is_function(node: &SyntaxNode) -> bool {
     node.kind == "functionDeclaration"
         || node.kind == ARROW
-        || (node.kind == "anonymousFunction" && child_of(node, ARROW).is_none())
+        || (node.kind == "anonymousFunction" && node.child(ARROW).is_none())
 }

@@ -5,8 +5,7 @@ use crate::domain::tree_shapes::BINARY_PARTS;
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::javadoc::comment_tags::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, tags_of};
 use crate::domain::checks::jnodes::{
-    holder_modifiers, imported, kid, kids, members_of, name, parameter_types, simple_name,
-};
+    holder_modifiers, imported, kids, members_of, name, parameter_types, simple_name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -52,7 +51,7 @@ pub fn return_from_void() -> FindBoxed {
         let modifier_kinds = kinds_of(&MODIFIER_KINDS);
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "methodDeclaration") {
-            let returns_nothing = kid(visit.node, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
+            let returns_nothing = visit.node.child("typeTypeOrVoid").is_some_and(|t| text(t) == "void");
             let Some((_, comment)) = documented_by(&visit, &modifier_kinds).filter(|_| returns_nothing)
             else {
                 continue;
@@ -94,7 +93,7 @@ pub fn suppress_warnings_without_explanation() -> FindBoxed {
 }
 
 fn suppresses_warnings(annotation: &SyntaxNode) -> bool {
-    kid(annotation, "qualifiedName")
+    annotation.child("qualifiedName")
         .map(text)
         .is_some_and(|written| written == "SuppressWarnings" || written == "java.lang.SuppressWarnings")
 }
@@ -155,7 +154,7 @@ pub fn type_name_shadowing() -> FindBoxed {
                     .filter(|a| is_type(&a.kind) && Some(a.span.start_offset()) != own_class)
                     .any(|a| member_types(a).contains(&parameter));
             if hides {
-                hits.push(Hit::with(kid(visit.node, "identifier").unwrap_or(visit.node).span, parameter));
+                hits.push(Hit::with(visit.node.child("identifier").unwrap_or(visit.node).span, parameter));
             }
         }
         hits
@@ -184,13 +183,13 @@ pub fn incorrect_main_method(release: usize) -> FindBoxed {
                 if method.kind != "methodDeclaration" || name(method) != "main" || !takes_string_array(method) {
                     continue;
                 }
-                let returns = kid(method, "typeTypeOrVoid").map(text).unwrap_or_default();
+                let returns = method.child("typeTypeOrVoid").map(text).unwrap_or_default();
                 let modifiers = holder_modifiers(member.holder);
                 let has = |word: &str| modifiers.iter().any(|x| x == word);
                 let never = returns != "void" || has("private");
                 let too_early = release > 0 && release < PREVIEW_MAIN && !(has("public") && has("static"));
                 if never || too_early {
-                    hits.push(Hit::at(kid(method, "identifier").unwrap_or(method).span));
+                    hits.push(Hit::at(method.child("identifier").unwrap_or(method).span));
                 }
             }
         }
@@ -215,10 +214,10 @@ pub fn lock_on_non_enclosing_class_literal() -> FindBoxed {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "statement") {
             let statement = visit.node;
-            if kid(statement, "'synchronized'").is_none() {
+            if statement.child("'synchronized'").is_none() {
                 continue;
             }
-            let Some(locked) = kid(statement, "expression") else {
+            let Some(locked) = statement.child("expression") else {
                 continue;
             };
             let Some(literal) = class_literal(locked) else {
@@ -251,7 +250,7 @@ fn formats_with(call: &SyntaxNode, constant: &str) -> bool {
     if !FORMATTERS.contains(&name_of.as_str()) {
         return false;
     }
-    let Some(arguments) = kid(call, "arguments").and_then(|a| kid(a, "expressionList")) else {
+    let Some(arguments) = call.child("arguments").and_then(|a| a.child("expressionList")) else {
         return false;
     };
     kids(arguments, "expression")
@@ -300,7 +299,7 @@ pub fn inline_format_string() -> FindBoxed {
                     continue;
                 };
                 let id = all_descendants(declarator).into_iter().find(|n| n.kind == "identifier");
-                let literal = kid(declarator, "variableInitializer").map(text).unwrap_or_default();
+                let literal = declarator.child("variableInitializer").map(text).unwrap_or_default();
                 let Some(id) = id.filter(|_| literal.starts_with('"') && FORMAT_SPECIFIER.is_match(&literal)) else {
                     continue;
                 };

@@ -3,7 +3,7 @@ use super::flow::{Call, Known, arguments, call};
 use super::library;
 use super::model::{Method, Type};
 use super::private_guards;
-use super::syntax::{self, BINARY, first, scan};
+use super::syntax::{self, BINARY, scan};
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::finder_checks::Hit;
 use crate::domain::types::NULLABLE_BOUND;
@@ -47,7 +47,7 @@ pub(super) fn resolve<'a>(
 }
 
 fn created(creator: &SyntaxNode) -> String {
-    first(creator, "createdName").map_or_else(String::new, syntax::base_name)
+    creator.child("createdName").map_or_else(String::new, syntax::base_name)
 }
 
 fn unique<'a>(
@@ -200,12 +200,12 @@ fn arrays(ty: &Type<'_>, method: &Method<'_>) -> BTreeMap<String, bool> {
         arrays.insert(field.name.clone(), field.array() && !field.notes.nullable());
     }
     for param in &method.params {
-        let declared = first(param.node, "typeType");
+        let declared = param.node.child("typeType");
         let array = declared.is_some_and(syntax::is_array) && !param.notes.nullable();
         arrays.insert(param.name.clone(), array);
     }
     for local in scan(method.body, &["localVariableDeclaration"]) {
-        let declared = first(local, "typeType");
+        let declared = local.child("typeType");
         let array = declared.is_some_and(syntax::is_array);
         let nullable = syntax::notes_in(local).nullable()
             || declared.is_some_and(|node| syntax::notes_in(node).nullable());

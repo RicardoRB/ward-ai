@@ -9,12 +9,8 @@ const MEMBER: &str = "propertyMemberDeclaration";
 const CALL: &str = "callSignature";
 const BODY: &str = "functionBody";
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 fn is_static(member: &SyntaxNode) -> bool {
-    child(member, "propertyMemberBase").is_some_and(|base| leaves(base).iter().any(|token| token.kind == "'static'"))
+    member.child("propertyMemberBase").is_some_and(|base| leaves(base).iter().any(|token| token.kind == "'static'"))
 }
 
 /// The return statements of a body, without those of the functions nested in it.
@@ -29,11 +25,11 @@ fn own_returns<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
 }
 
 fn returns_this(statement: &SyntaxNode) -> bool {
-    child(statement, "expressionSequence").is_some_and(|value| text(value) == "this")
+    statement.child("expressionSequence").is_some_and(|value| text(value) == "this")
 }
 
 fn return_type(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(call, "typeAnnotation").and_then(|annotation| child(annotation, "type_"))
+    call.child("typeAnnotation").and_then(|annotation| annotation.child("type_"))
 }
 
 /// A method whose declared return type is its own class and that returns nothing but `this`: a
@@ -43,17 +39,17 @@ fn return_type(call: &SyntaxNode) -> Option<&SyntaxNode> {
 pub fn explicit_class_return(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
-        .filter_map(|visit| Some((child(visit.node, "identifier").map(text)?, visit.node)))
+        .filter_map(|visit| Some((visit.node.child("identifier").map(text)?, visit.node)))
         .flat_map(|(class_name, class)| {
-            let tail = child(class, "classTail");
+            let tail = class.child("classTail");
             tail.iter()
                 .flat_map(|tail| tail.children.iter().filter(|part| part.kind == ELEMENT))
-                .filter_map(|element| child(element, MEMBER))
+                .filter_map(|element| element.child(MEMBER))
                 .filter(|member| !is_static(member))
                 .filter_map(|member| {
-                    let kind = return_type(child(member, CALL)?)?;
+                    let kind = return_type(member.child(CALL)?)?;
                     let mut returns = Vec::new();
-                    own_returns(child(member, BODY)?, &mut returns);
+                    own_returns(member.child(BODY)?, &mut returns);
                     (text(kind) == class_name && !returns.is_empty() && returns.iter().all(|statement| returns_this(statement)))
                         .then_some(kind.span)
                 })
@@ -69,31 +65,31 @@ struct Signature<'t> {
 }
 
 fn function_signature(element: &SyntaxNode) -> Option<Signature<'_>> {
-    let function = child(child(element, "statement")?, "functionDeclaration")?;
-    child(function, BODY).is_none().then_some(())?;
-    Some(Signature { name: text(child(function, "identifier")?), call: child(function, CALL)? })
+    let function = element.child("statement")?.child("functionDeclaration")?;
+    function.child(BODY).is_none().then_some(())?;
+    Some(Signature { name: text(function.child("identifier")?), call: function.child(CALL)? })
 }
 
 fn method_signature(element: &SyntaxNode) -> Option<Signature<'_>> {
-    let member = child(element, MEMBER)?;
-    child(member, BODY).is_none().then_some(())?;
-    let name = format!("{}{}", child(member, "propertyMemberBase").map(text).unwrap_or_default(), text(child(member, "propertyName")?));
-    Some(Signature { name, call: child(member, CALL)? })
+    let member = element.child(MEMBER)?;
+    member.child(BODY).is_none().then_some(())?;
+    let name = format!("{}{}", member.child("propertyMemberBase").map(text).unwrap_or_default(), text(member.child("propertyName")?));
+    Some(Signature { name, call: member.child(CALL)? })
 }
 
 /// The parameters of a signature as (name with its marks, type).
 fn parameters(call: &SyntaxNode) -> Option<Vec<(String, String)>> {
-    if child(call, "typeParameters").is_some() {
+    if call.child("typeParameters").is_some() {
         return None;
     }
-    let list = child(call, "parameterList")?;
+    let list = call.child("parameterList")?;
     list.children
         .iter()
         .filter(|part| part.kind == "parameter")
         .map(|parameter| {
             let inner = parameter.children.first()?;
-            let name = format!("{}:{}", inner.kind, child(inner, "identifierOrPattern").map(text)?);
-            let kind = child(inner, "typeAnnotation").map(text).unwrap_or_default();
+            let name = format!("{}:{}", inner.kind, inner.child("identifierOrPattern").map(text)?);
+            let kind = inner.child("typeAnnotation").map(text).unwrap_or_default();
             Some((name, kind))
         })
         .collect()
@@ -173,19 +169,19 @@ fn first_descendant<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNo
 fn accessor_of(member: &SyntaxNode) -> Option<Accessor> {
     let (holder, is_static) = match member.kind.as_str() {
         ELEMENT => {
-            let declaration = child(member, MEMBER)?;
-            let holder = child(declaration, "getAccessor").or_else(|| child(declaration, "setAccessor"))?;
+            let declaration = member.child(MEMBER)?;
+            let holder = declaration.child("getAccessor").or_else(|| declaration.child("setAccessor"))?;
             (holder, is_static(declaration))
         }
         "typeMember" => (member, false),
         _ => return None,
     };
-    let reads = holder.kind == "getAccessor" || child(holder, "getter").is_some();
-    if !reads && child(holder, "setter").is_none() && holder.kind != "setAccessor" {
+    let reads = holder.kind == "getAccessor" || holder.child("getter").is_some();
+    if !reads && holder.child("setter").is_none() && holder.kind != "setAccessor" {
         return None;
     }
     let name = text(first_descendant(holder, "classElementName")?);
-    let annotation = if reads { child(holder, "typeAnnotation") } else { first_descendant(holder, "typeAnnotation") };
+    let annotation = if reads { holder.child("typeAnnotation") } else { first_descendant(holder, "typeAnnotation") };
     let keyword = annotation
         .map(|part| text(part).trim_start_matches(':').to_owned())
         .filter(|written| PRIMITIVE_KEYWORDS.contains(&written.as_str()));

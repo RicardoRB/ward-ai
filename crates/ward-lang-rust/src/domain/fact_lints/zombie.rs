@@ -3,7 +3,7 @@
 //! a struct has a `Drop`, and the type of a command, come from the compiler's facts; whatever may still be waited on
 //! is left alone.
 use super::shapes::{MethodCall, call, every, method_call, unwrapped};
-use crate::domain::trees::{child, find, leaves, name, text};
+use crate::domain::trees::{leaves, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
@@ -41,7 +41,7 @@ struct Body<'a> {
 
 impl Zombies {
     fn kept(&self, root: &SyntaxNode, unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let bodies: Vec<Body<'_>> = every(root, "function_").into_iter().filter_map(|f| child(f, "blockExpression")).map(|node| Body { node, types }).collect();
+        let bodies: Vec<Body<'_>> = every(root, "function_").into_iter().filter_map(|f| f.child("blockExpression")).map(|node| Body { node, types }).collect();
         let mut found = self.inner.matches(root, unit);
         found.retain(|found| found.span.as_ref().is_some_and(|span| !gathered(root, span) && binds_child(&bodies, span)));
         let mut spans = Vec::new();
@@ -76,7 +76,7 @@ fn binds_child(bodies: &[Body<'_>], span: &Span) -> bool {
     let Some(body) = bodies.iter().rfind(within) else { return false };
     let statement = every(body.node, "letStatement").into_iter().find(|l| l.span.start_offset() == span.start_offset());
     let Some(statement) = statement else { return false };
-    let value = child(statement, "expression");
+    let value = statement.child("expression");
     !value.is_some_and(|v| body.builds_struct(v)) && (spellings(statement, COMMAND, 0) > 0 || body.spawns_on_held_command(statement))
 }
 
@@ -84,7 +84,7 @@ fn binds_child(bodies: &[Body<'_>], span: &Span) -> bool {
 /// macro, which may hand it on.
 fn gathered(root: &SyntaxNode, span: &Span) -> bool {
     let binding = every(root, "letStatement").into_iter().find(|l| l.span.start_offset() == span.start_offset());
-    let spelled = binding.and_then(|l| child(l, "patternNoTopAlt")).and_then(|p| find(p, "identifierPattern")).and_then(|p| child(p, "identifier"));
+    let spelled = binding.and_then(|l| l.child("patternNoTopAlt")).and_then(|p| p.find_kind("identifierPattern")).and_then(|p| p.child("identifier"));
     let Some(spelled) = spelled.map(name) else { return false };
     let holders = ["arrayExpression", "tupleExpression", "macroInvocation", "macroInvocationSemi"];
     holders.iter().flat_map(|kind| every(root, kind)).filter(|h| h.span.start_offset() > span.start_offset()).any(|h| taken_whole(h, &spelled))
@@ -102,7 +102,7 @@ impl Body<'_> {
     fn forgotten(&self, node: &SyntaxNode, found: &mut Vec<Span>) {
         let forgets = match node.kind.as_str() {
             "function_" => return,
-            "expressionStatement" => child(node, "expression").is_some_and(|v| self.drops_child(v)),
+            "expressionStatement" => node.child("expression").is_some_and(|v| self.drops_child(v)),
             "expression" => discarded(node).is_some_and(|v| self.drops_child(v)),
             "letStatement" => self.let_forgets(node),
             _ => false,
@@ -119,9 +119,9 @@ impl Body<'_> {
     }
 
     fn let_forgets(&self, statement: &SyntaxNode) -> bool {
-        let Some(value) = child(statement, "expression") else { return false };
-        let Some(pattern) = child(statement, "patternNoTopAlt") else { return false };
-        let binding = find(pattern, "identifierPattern").and_then(|p| child(p, "identifier")).map(name);
+        let Some(value) = statement.child("expression") else { return false };
+        let Some(pattern) = statement.child("patternNoTopAlt") else { return false };
+        let binding = pattern.find_kind("identifierPattern").and_then(|p| p.child("identifier")).map(name);
         let held = self.held_in(value, &|v| self.spawns(v));
         if !held.is_empty() {
             return self.holder_forgotten(pattern, &held, statement);
@@ -172,8 +172,8 @@ impl Body<'_> {
 
     fn made_here(&self, spelled: &str) -> bool {
         let made = every(self.node, "letStatement").into_iter().find(|statement| {
-            let bound = find(statement, "identifierPattern").and_then(|p| child(p, "identifier"));
-            bound.is_some_and(|b| name(b) == spelled) && child(statement, "expression").is_some_and(new_command)
+            let bound = statement.find_kind("identifierPattern").and_then(|p| p.child("identifier"));
+            bound.is_some_and(|b| name(b) == spelled) && statement.child("expression").is_some_and(new_command)
         });
         let Some(made) = made else { return false };
         let written = written(self.node, made.span.end_offset());
@@ -196,7 +196,7 @@ impl Body<'_> {
             _ => value,
         };
         let noted = &self.types.at(&value.span).annotations;
-        child(value, "structExpression").is_some() || noted.iter().any(|n| n == PLAIN_STRUCT || n == DROPPING_STRUCT)
+        value.child("structExpression").is_some() || noted.iter().any(|n| n == PLAIN_STRUCT || n == DROPPING_STRUCT)
     }
 
     /// The fields of the struct that `value` builds which take a child, when the struct has no `Drop`.
@@ -205,10 +205,10 @@ impl Body<'_> {
         if !self.types.at(&value.span).annotations.iter().any(|note| note == PLAIN_STRUCT) {
             return Vec::new();
         }
-        if let Some(literal) = child(value, "structExpression").and_then(|s| child(s, "structExprStruct")) {
+        if let Some(literal) = value.child("structExpression").and_then(|s| s.child("structExprStruct")) {
             let fields = every(literal, "structExprField").into_iter();
-            let taken = fields.filter(|field| is_child(child(field, "expression").unwrap_or(field)));
-            return taken.map(|field| child(field, "identifier").map_or_else(|| text(field), name)).collect();
+            let taken = fields.filter(|field| is_child(field.child("expression").unwrap_or(field)));
+            return taken.map(|field| field.child("identifier").map_or_else(|| text(field), name)).collect();
         }
         let arguments = call(value).map(|c| c.arguments).unwrap_or_default();
         arguments.iter().enumerate().filter(|(_, argument)| is_child(argument)).map(|(at, _)| at.to_string()).collect()
@@ -220,7 +220,7 @@ impl Body<'_> {
         if text(pattern) == "_" {
             return true;
         }
-        let Some(holder) = find(pattern, "identifierPattern").and_then(|p| child(p, "identifier")).map(name) else { return false };
+        let Some(holder) = pattern.find_kind("identifierPattern").and_then(|p| p.child("identifier")).map(name) else { return false };
         let written = written(self.node, statement.span.end_offset());
         let mut uses = written.iter().enumerate().filter(|(_, leaf)| **leaf == holder);
         uses.all(|(at, _)| match &written[at + 1..] {
@@ -235,12 +235,12 @@ impl Body<'_> {
         let (mut moved, mut read) = (0, 0);
         let takes = |value: &SyntaxNode| text(value) == spelled;
         for statement in every(self.node, "letStatement").into_iter().filter(|l| l.span.start_offset() >= from) {
-            let Some(pattern) = child(statement, "patternNoTopAlt") else { continue };
-            let held = child(statement, "expression").map_or_else(Vec::new, |v| self.held_in(v, &takes));
+            let Some(pattern) = statement.child("patternNoTopAlt") else { continue };
+            let held = statement.child("expression").map_or_else(Vec::new, |v| self.held_in(v, &takes));
             moved += if held.is_empty() || !self.holder_forgotten(pattern, &held, statement) { 0 } else { held.len() };
         }
         for statement in every(self.node, "expressionStatement").into_iter().filter(|s| s.span.start_offset() >= from) {
-            moved += child(statement, "expression").map_or(0, |v| self.held_in(v, &takes).len());
+            moved += statement.child("expression").map_or(0, |v| self.held_in(v, &takes).len());
         }
         for expression in every(self.node, "expression").into_iter().filter(|e| e.span.start_offset() >= from) {
             moved += discarded(expression).map_or(0, |v| self.held_in(v, &takes).len());

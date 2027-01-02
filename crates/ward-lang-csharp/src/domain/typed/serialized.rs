@@ -2,7 +2,7 @@
 //! the names a field or property declaration declares, and whether a property keeps its own value.
 //! The attributes are read as written, without their namespace and without the `Attribute` suffix.
 
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FieldRef;
 
@@ -17,8 +17,8 @@ pub(super) fn has_attribute(written: &[String], name: &str) -> bool {
 /// The names a `field_declaration` or a `property_declaration` declares.
 pub(super) fn declared_names(body: &SyntaxNode) -> Vec<String> {
     match body.kind.as_str() {
-        "field_declaration" => child(body, "variable_declarators").into_iter().flat_map(|list| children(list, "variable_declarator")).map(name_text).collect(),
-        "property_declaration" => child(body, "member_name").map(name_text).into_iter().collect(),
+        "field_declaration" => body.child("variable_declarators").into_iter().flat_map(|list| list.children_of("variable_declarator")).map(name_text).collect(),
+        "property_declaration" => body.child("member_name").map(name_text).into_iter().collect(),
         _ => Vec::new(),
     }
 }
@@ -33,6 +33,6 @@ pub(super) fn stores_value(body: &SyntaxNode) -> bool {
     if body.kind == "field_declaration" {
         return true;
     }
-    let accessors: Vec<&SyntaxNode> = child(body, "property_body").into_iter().flat_map(|list| children(list, "accessor_declaration")).collect();
-    body.kind == "property_declaration" && !accessors.is_empty() && accessors.iter().all(|a| child(a, "accessor_body").is_some_and(|b| text(b) == ";"))
+    let accessors: Vec<&SyntaxNode> = body.child("property_body").into_iter().flat_map(|list| list.children_of("accessor_declaration")).collect();
+    body.kind == "property_declaration" && !accessors.is_empty() && accessors.iter().all(|a| a.child("accessor_body").is_some_and(|b| text(b) == ";"))
 }

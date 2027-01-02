@@ -3,7 +3,6 @@
 //! A name counts as a field access when it is `x` or `this.x` for a field `x` of the class and no
 //! parameter or local variable of the member is also named `x`. The value of an assignment is read
 //! before its target is written, and a compound assignment or an increment reads before it writes.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::scope::foreign_annotation;
 use crate::domain::checks::members::{self, FIELD};
@@ -234,7 +233,7 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
         .find(|n| n.kind == "variableDeclaratorId")
         .map(text)
         .unwrap_or_default();
-    let initializer = kid(declarator, "variableInitializer");
+    let initializer = declarator.child("variableInitializer");
     Field {
         name,
         declarator,
@@ -264,7 +263,7 @@ fn member<'a>(declaration: &'a SyntaxNode, names: &BTreeSet<String>) -> MemberUs
         .filter(|c| c.kind == "memberDeclaration")
         .flat_map(|c| c.children.iter())
         .find(|c| c.kind == members::METHOD)
-        .and_then(|method| kid(method, "identifier"))
+        .and_then(|method| method.child("identifier"))
         .map(text)
         .unwrap_or_default();
     MemberUse {
@@ -491,7 +490,7 @@ fn annotation_nodes(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn annotation_name(annotation: &SyntaxNode) -> String {
-    let written = kid(annotation, "qualifiedName").map_or_else(|| text(annotation), text);
+    let written = annotation.child("qualifiedName").map_or_else(|| text(annotation), text);
     written.rsplit('.').next().unwrap_or(&written).to_owned()
 }
 

@@ -22,11 +22,6 @@ const ATOMIC: &str = "atomicExpression";
 /// The kind of a postfix operation.
 const OPERATION: &str = "postfixUnaryOperation";
 
-/// The first child of `node` of `kind`.
-fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 /// The nodes below `root`, `root` included, whose kind is `kind`, in source order.
 fn nodes<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
     visits(root, &|k| k == kind)

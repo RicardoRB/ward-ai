@@ -1,6 +1,6 @@
 //! One walk of a file: what it declares, and what each of its names refers to.
 
-use super::syntax::{child, declared_name, joined, only_child_chain};
+use super::syntax::{declared_name, joined, only_child_chain};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{Binding, ReferenceAccess, UnitScopes};
@@ -82,7 +82,7 @@ impl<'u> Index<'u> {
             }
             return;
         }
-        let Some(name) = child(node, "identifier").map(only_child_chain) else { return };
+        let Some(name) = node.child("identifier").map(only_child_chain) else { return };
         if FUNCTIONS.contains(&kind) {
             self.functions.insert(name.span.start_offset(), visit);
             return;
@@ -94,7 +94,7 @@ impl<'u> Index<'u> {
         match kind {
             "enumDeclaration" => self.enums.entry(name).or_default().push(node),
             "typeAliasDeclaration" => {
-                let value = child(node, "type_").filter(|_| child(node, "typeParameters").is_none());
+                let value = node.child("type_").filter(|_| node.child("typeParameters").is_none());
                 self.aliases.entry(name).or_default().push(value);
             }
             "interfaceDeclaration" => {
@@ -123,7 +123,7 @@ impl<'u> Index<'u> {
     /// list, which includes itself.
     pub(super) fn overloads(&self, declared: usize) -> Vec<&'u SyntaxNode> {
         let Some(function) = self.functions.get(&declared) else { return Vec::new() };
-        let name = |visit: &Visit<'u>| child(visit.node, "identifier").map(joined);
+        let name = |visit: &Visit<'u>| visit.node.child("identifier").map(joined);
         self.functions
             .values()
             .filter(|other| name(other) == name(function))
@@ -154,7 +154,7 @@ fn block_of<'u>(visit: &Visit<'u>) -> Option<&'u SyntaxNode> {
 pub(super) fn members_of(enumeration: &SyntaxNode) -> Vec<String> {
     visits(enumeration, &|kind| kind == "enumMember")
         .into_iter()
-        .filter_map(|member| child(member.node, "propertyName"))
+        .filter_map(|member| member.node.child("propertyName"))
         .map(|name| match leaves(name).as_slice() {
             [only] if only.kind == "StringLiteral" => {
                 let text = leaf_text(only);

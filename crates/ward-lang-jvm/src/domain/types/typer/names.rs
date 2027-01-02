@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::domain::types::jtype::JType;
 use crate::domain::types::refs::field_ref;
 use crate::domain::types::scope::binary_of;
-use crate::domain::types::syntax::{child, children, text};
+use crate::domain::types::syntax::{children, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 impl Typer {
@@ -59,7 +59,7 @@ impl Typer {
         if right.kind == "explicitGenericInvocation" {
             // shortcut: the explicit type arguments are not bound, inference types the call as
             // without them; bind them if a rule needs the declared instantiation.
-            return child(right, "explicitGenericInvocationSuffix")
+            return right.child("explicitGenericInvocationSuffix")
                 .map_or_else(Typed::default, |suffix| self.qualified_call(&qualifier, suffix));
         }
         if right.kind != "identifier" {
@@ -97,9 +97,9 @@ impl Typer {
 
     /// Records the variable a type pattern in `instanceof` declares.
     pub(super) fn instance_of(&mut self, pattern: &SyntaxNode) {
-        let written = if pattern.kind == "typeType" { Some(pattern) } else { child(pattern, "typeType") };
+        let written = if pattern.kind == "typeType" { Some(pattern) } else { pattern.child("typeType") };
         let Some(written) = written else { return };
-        let identifiers: Vec<String> = crate::domain::types::syntax::find(written, "classType")
+        let identifiers: Vec<String> = written.find_kind("classType")
             .map(|found| children(found, "typeIdentifier").into_iter().map(text).collect())
             .unwrap_or_default();
         if let Some((binding, type_names)) = identifiers.split_last().filter(|(_, rest)| !rest.is_empty()) {
@@ -116,20 +116,20 @@ impl Typer {
 
     /// Records the variable a type pattern or a case label declares.
     pub(super) fn declare_pattern(&mut self, node: &SyntaxNode) {
-        let Some(written) = child(node, "typeType") else { return };
+        let Some(written) = node.child("typeType") else { return };
         let ty = self.written(written);
-        let named: Vec<String> = child(node, "variableDeclarators")
+        let named: Vec<String> = node.child("variableDeclarators")
             .map(|list| children(list, "variableDeclarator"))
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|declarator| child(declarator, "variableDeclaratorId"))
-            .filter_map(|id| child(id, "identifier"))
+            .filter_map(|declarator| declarator.child("variableDeclaratorId"))
+            .filter_map(|id| id.child("identifier"))
             .map(text)
             .collect();
         for name in named {
             self.declare_variable(name, ty.clone());
         }
-        if let Some(name) = child(node, "identifier") {
+        if let Some(name) = node.child("identifier") {
             self.declare_variable(text(name), ty);
         }
     }

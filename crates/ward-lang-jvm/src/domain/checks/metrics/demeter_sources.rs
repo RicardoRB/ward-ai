@@ -2,7 +2,7 @@
 //! of a local gives it, what a pattern variable was tested from, the bodies of lambdas and classes
 //! that capture locals, and the classes of the file.
 use crate::domain::checks::call_readers::call_arguments;
-use crate::domain::checks::jnodes::{kid, name};
+use crate::domain::checks::jnodes::name;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -80,8 +80,8 @@ impl<'a> Sources<'a> {
         let node = visit.node;
         let span = (node.span.start_offset(), node.span.end_offset());
         match node.kind.as_str() {
-            "variableDeclarator" => self.declared(node, kid(node, "variableInitializer").and_then(|i| kid(i, EXPRESSION))),
-            "localVariableDeclaration" | "resource" | "enhancedForControl" => self.declared(node, kid(node, EXPRESSION)),
+            "variableDeclarator" => self.declared(node, node.child("variableInitializer").and_then(|i| i.child(EXPRESSION))),
+            "localVariableDeclaration" | "resource" | "enhancedForControl" => self.declared(node, node.child(EXPRESSION)),
             EXPRESSION => self.expression(visit),
             "switchExpression" | "statement" => self.case_patterns(visit),
             LAMBDA | "classBody" => self.bodies.push(span),
@@ -92,8 +92,8 @@ impl<'a> Sources<'a> {
 
     /// The name that `node` declares, with `value` as what it holds.
     fn declared(&mut self, node: &'a SyntaxNode, value: Option<&'a SyntaxNode>) {
-        let holder = kid(node, "variableDeclaratorId").unwrap_or(node);
-        if let Some((identifier, value)) = kid(holder, "identifier").zip(value) {
+        let holder = node.child("variableDeclaratorId").unwrap_or(node);
+        if let Some((identifier, value)) = holder.child("identifier").zip(value) {
             self.values.insert(identifier.span.start_offset(), value);
         }
     }
@@ -102,7 +102,7 @@ impl<'a> Sources<'a> {
         let node = visit.node;
         match node.children.as_slice() {
             [target, assign, value] if assign.kind == "'='" && node.children.len() == ASSIGNMENT_PARTS => {
-                if let Some(identifier) = kid(target, "primary").and_then(|p| kid(p, "identifier")) {
+                if let Some(identifier) = target.child("primary").and_then(|p| p.child("identifier")) {
                     self.values.insert(identifier.span.start_offset(), value);
                 }
             }
@@ -118,7 +118,7 @@ impl<'a> Sources<'a> {
         if node.children.first().is_none_or(|first| first.kind != "'switch'") {
             return;
         }
-        let Some(tested) = kid(node, EXPRESSION) else { return };
+        let Some(tested) = node.child(EXPRESSION) else { return };
         for label in all_descendants(node).into_iter().filter(|part| part.kind == "casePattern") {
             self.bind(visit, tested, label);
         }
@@ -143,7 +143,7 @@ impl<'a> Sources<'a> {
 fn lambda_values<'a>(receiver: &'a SyntaxNode, call: &'a SyntaxNode) -> Vec<(usize, &'a SyntaxNode)> {
     call_arguments(call)
         .into_iter()
-        .filter_map(|argument| kid(argument, LAMBDA).and_then(|lambda| kid(lambda, "lambdaParameters")))
+        .filter_map(|argument| argument.child(LAMBDA).and_then(|lambda| lambda.child("lambdaParameters")))
         .flat_map(names_bound)
         .map(|identifier| (identifier.span.start_offset(), receiver))
         .collect()
@@ -174,7 +174,7 @@ fn names_bound(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn package_of(root: &SyntaxNode) -> String {
-    let declared = kid(root, "packageDeclaration").and_then(|package| kid(package, "qualifiedName"));
+    let declared = root.child("packageDeclaration").and_then(|package| package.child("qualifiedName"));
     declared.map(text).unwrap_or_default()
 }
 

@@ -18,10 +18,6 @@ const FUNCTIONS: [&str; 4] = [
     "methodDefinition",
 ];
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 /// The name a member access `owner.name` reads, when the node is one.
 fn accessed(node: &SyntaxNode) -> Option<String> {
     if node.kind != SINGLE {
@@ -86,23 +82,23 @@ impl Writes {
 
 /// The private property of the element that has no modifier but `private`, with its name.
 fn private_property(element: &SyntaxNode) -> Option<(&SyntaxNode, String)> {
-    if child(element, "decoratorList").is_some() {
+    if element.child("decoratorList").is_some() {
         return None;
     }
-    let member = child(element, MEMBER)?;
+    let member = element.child(MEMBER)?;
     if member.children.iter().any(|part| matches!(part.kind.as_str(), "callSignature" | "getAccessor" | "setAccessor")) {
         return None;
     }
-    let modifiers: Vec<String> = child(member, "propertyMemberBase")
+    let modifiers: Vec<String> = member.child("propertyMemberBase")
         .map(|base| leaves(base).into_iter().map(text).collect())
         .unwrap_or_default();
     if modifiers.iter().any(|word| word == "readonly") {
         return None;
     }
-    if let Some(private) = child(member, "privateIdentifier") {
+    if let Some(private) = member.child("privateIdentifier") {
         return Some((private, text(private)));
     }
-    let name = child(member, "propertyName")?;
+    let name = member.child("propertyName")?;
     modifiers.iter().any(|word| word == "private").then(|| (name, text(name)))
 }
 
@@ -122,7 +118,7 @@ pub fn unreassigned_private_members(root: &SyntaxNode, _unit: &SourceUnit) -> Ve
                 .filter(|element| element.kind == "classElement")
                 .filter_map(|element| {
                     let (name, written) = private_property(element)?;
-                    let initialized = child(child(element, MEMBER)?, "initializer").is_some();
+                    let initialized = element.child(MEMBER)?.child("initializer").is_some();
                     let bare = written.trim_start_matches('#');
                     let set_once = initialized || writes.in_constructor.contains(&written) || writes.in_constructor.contains(bare);
                     let changed = writes.elsewhere.contains(&written) || writes.elsewhere.contains(bare);

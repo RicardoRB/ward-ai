@@ -87,7 +87,7 @@ fn has_verb(attributes: &[String]) -> bool {
 }
 
 fn method_name(method: &SyntaxNode) -> String {
-    crate::domain::syntax::child(method, "member_name").map(crate::domain::syntax::name_text).unwrap_or_default()
+    method.child("member_name").map(crate::domain::syntax::name_text).unwrap_or_default()
 }
 
 fn changes_data(method: &SyntaxNode) -> bool {
@@ -101,5 +101,5 @@ fn returns_result(method: &SyntaxNode) -> bool {
 }
 
 fn takes_input(method: &SyntaxNode) -> bool {
-    crate::domain::syntax::child(method, "parameter_list").is_some_and(|list| crate::domain::syntax::children(list, "parameter").next().is_some())
+    method.child("parameter_list").is_some_and(|list| list.children_of("parameter").next().is_some())
 }

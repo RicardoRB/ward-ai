@@ -1,7 +1,7 @@
 //! Forms that a rule's definition excepts and that only the scopes of the file show.
 
 use std::collections::{BTreeMap, BTreeSet};
-use super::support::{ReferencesByPlace, ViewedCheck, covers, leaf_texts};
+use super::support::{ReferencesByPlace, ViewedCheck, leaf_texts};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingFlag, ReferenceAccess, UnitScopes};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, leaves};
@@ -123,7 +123,7 @@ fn named_values(value: &SyntaxNode, spans: &mut Vec<Span>) {
 /// Whether one of the `spans` holds `inner`.
 fn holds(spans: &[Span], inner: &Span) -> bool {
     let after = spans.partition_point(|span| span.start_offset() <= inner.start_offset());
-    spans[..after].last().is_some_and(|span| covers(span, inner))
+    spans[..after].last().is_some_and(|span| span.covers(*inner))
 }
 
 /// Whether a binding that `statement` declares is exported, also by one of the `lists`, or read
@@ -133,7 +133,7 @@ fn used_widely(scopes: &UnitScopes, bindings: &[&Binding], lists: &[Span], state
     bindings[first..]
         .iter()
         .take_while(|binding| binding.declaration.start_offset() <= statement.end_offset())
-        .filter(|binding| covers(statement, &binding.declaration))
+        .filter(|binding| statement.covers(binding.declaration))
         .any(|binding| {
             binding.has(BindingFlag::Exported)
                 || scopes.uses_of(binding).iter().any(|reference| holds(lists, &reference.span))
@@ -210,5 +210,5 @@ fn reads_from(references: &ReferencesByPlace<'_>, outer: &Span, inner: &Span) ->
     references
         .inside(inner)
         .filter_map(|reference| reference.resolved.as_ref())
-        .any(|binding| covers(outer, &binding.declaration) && !covers(inner, &binding.declaration))
+        .any(|binding| outer.covers(binding.declaration) && !inner.covers(binding.declaration))
 }

@@ -4,10 +4,9 @@
 //! not.
 
 use super::operands::is_any_value;
-use super::{SEQUENCE, children, is_untyped};
+use super::{SEQUENCE, is_untyped};
 use crate::domain::checks::lint::text::{
-    TYPED_DECLARATION_PARTS, children_of, last, nodes_of, text_of,
-};
+    TYPED_DECLARATION_PARTS, children_of, last, nodes_of, text_of};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -52,7 +51,7 @@ fn is_function_node(node: &SyntaxNode) -> bool {
 fn collect_returns<'a>(types: &UnitTypeFacts, node: &'a SyntaxNode, exempt: bool, found: &mut Vec<&'a SyntaxNode>) {
     let exempt = if is_function_node(node) { declares_untyped_return(types, node) } else { exempt };
     if node.kind == "returnStatement" && !exempt {
-        found.extend(children(node, SEQUENCE).filter(|value| is_any_value(types, value)));
+        found.extend(node.children_of(SEQUENCE).filter(|value| is_any_value(types, value)));
     }
     for child in &node.children {
         collect_returns(types, child, exempt, found);

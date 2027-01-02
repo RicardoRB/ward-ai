@@ -4,7 +4,7 @@
 use super::ascii;
 use super::names::{UNKNOWN, classify, declared_text, element, of_creation};
 use super::returns::ReturnTypes;
-use crate::domain::trees::{child, find, is_token, name, text};
+use crate::domain::trees::{is_token, name, text};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -53,9 +53,9 @@ impl Binder<'_> {
         match node.kind.as_str() {
             "letStatement" => {
                 let ty = self.let_type(node);
-                self.declare(child(node, "patternNoTopAlt"), ty);
+                self.declare(node.child("patternNoTopAlt"), ty);
             }
-            "functionParamPattern" => self.declare(child(node, "pattern"), declared_text(node)),
+            "functionParamPattern" => self.declare(node.child("pattern"), declared_text(node)),
             "iteratorLoopExpression" => self.for_loop(node),
             "expression" => self.closure(&text(node)),
             _ => {}
@@ -64,7 +64,7 @@ impl Binder<'_> {
     }
 
     fn for_loop(&mut self, node: &SyntaxNode) {
-        if let (Some(pattern), Some(source)) = (child(node, "pattern"), child(node, "expression")) {
+        if let (Some(pattern), Some(source)) = (node.child("pattern"), node.child("expression")) {
             let ty = self.items(&text(source));
             self.declare(Some(pattern), ty);
         }
@@ -120,7 +120,7 @@ impl Binder<'_> {
     }
 
     fn declare(&mut self, pattern: Option<&SyntaxNode>, ty: String) {
-        if let Some(bound) = pattern.and_then(|p| find(p, "identifier")) {
+        if let Some(bound) = pattern.and_then(|p| p.find_kind("identifier")) {
             self.record(name(bound), ty);
         }
     }

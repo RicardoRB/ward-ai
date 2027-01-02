@@ -11,7 +11,7 @@
 use super::library::{positional, type_of};
 use super::redundant_lambda::{Ctx, Target, written_target};
 use super::tree::TypeDecl;
-use crate::domain::syntax::{child, children, has_token, text};
+use crate::domain::syntax::{has_token, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::TypeRef;
 
@@ -32,7 +32,7 @@ pub(super) fn creation(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNod
     if node.kind != "object_creation_expression" {
         return None;
     }
-    let created = child(node, "type_")?;
+    let created = node.child("type_")?;
     let open = node.children.iter().position(|c| text(c) == "(")?;
     let close = node.children.iter().position(|c| text(c) == ")")?;
     Some((created, positional(node.children.get(open..=close)?)?))
@@ -54,7 +54,7 @@ pub(super) fn initializer_target(owner: &TypeDecl<'_>, initializer: &SyntaxNode,
         let written = type_parameters(owner.node).into_iter().map(|name| vec![name]).collect();
         Created { name: owner.name.clone(), written, types: None }
     } else {
-        let base = child(owner.node, "class_base")?.children.iter().find(|c| c.kind != ":" && text(c) != ":")?;
+        let base = owner.node.child("class_base")?.children.iter().find(|c| c.kind != ":" && text(c) != ":")?;
         let (name, written) = named(&tokens(base))?;
         Created { name, written, types: None }
     };
@@ -102,7 +102,7 @@ fn named(tokens: &[String]) -> Option<(String, Vec<Vec<String>>)> {
 }
 
 fn type_parameters(declaration: &SyntaxNode) -> Vec<String> {
-    let Some(list) = child(declaration, "type_parameter_list") else { return Vec::new() };
+    let Some(list) = declaration.child("type_parameter_list") else { return Vec::new() };
     list.children.iter().filter(|c| !matches!(text(c).as_str(), "<" | "," | ">")).filter_map(|c| tokens(c).pop()).collect()
 }
 
@@ -115,8 +115,8 @@ fn same_file_class<'d, 'a>(class: &Created<'_>, ctx: &Ctx<'d, 'a>) -> Option<&'d
 
 /// The parameters of a constructor, when it can take `count` arguments.
 fn taking(constructor: &SyntaxNode, count: usize) -> Option<Vec<&SyntaxNode>> {
-    let parameters: Vec<&SyntaxNode> = child(constructor, "parameter_list").map(|list| children(list, "parameter").collect()).unwrap_or_default();
-    let optional = parameters.iter().filter(|p| child(p, "default_argument").is_some()).count();
+    let parameters: Vec<&SyntaxNode> = constructor.child("parameter_list").map(|list| list.children_of("parameter").collect()).unwrap_or_default();
+    let optional = parameters.iter().filter(|p| p.child("default_argument").is_some()).count();
     let open_ended = parameters.iter().any(|p| has_token(p, "params"));
     let fits = count + optional + usize::from(open_ended) >= parameters.len() && (count <= parameters.len() || open_ended);
     fits.then_some(parameters)
@@ -125,7 +125,7 @@ fn taking(constructor: &SyntaxNode, count: usize) -> Option<Vec<&SyntaxNode>> {
 fn declared_target(declared: &TypeDecl<'_>, class: &Created<'_>, position: usize, count: usize, ctx: &Ctx<'_, '_>) -> Option<Target> {
     // The written types alone would decide without any fact of the file, which the rule does not do.
     // A primary constructor is one more constructor, which this does not read.
-    if ctx.types.is_empty() || child(declared.node, "parameter_list").is_some() {
+    if ctx.types.is_empty() || declared.node.child("parameter_list").is_some() {
         return None;
     }
     let mut candidates = declared.members.iter().filter(|m| m.body.kind == "constructor_declaration").filter_map(|m| taking(m.body, count));
@@ -133,7 +133,7 @@ fn declared_target(declared: &TypeDecl<'_>, class: &Created<'_>, position: usize
     if candidates.next().is_some() || parameters.len() != count || parameters.iter().any(|p| p.children.len() != 2) {
         return None;
     }
-    let parameter = child(parameters.get(position)?, "type_")?;
+    let parameter = parameters.get(position)?.child("type_")?;
     let names = type_parameters(declared.node);
     let written = substituted(&tokens(parameter), &names, &class.written);
     let delegate = type_of(ctx.types, parameter).cloned().or_else(|| system_delegate(parameter, &names, class, ctx));
@@ -162,20 +162,13 @@ fn system_delegate(parameter: &SyntaxNode, names: &[String], class: &Created<'_>
     if own || !DELEGATES.contains(&head.as_str()) {
         return None;
     }
-    let list = descendant(parameter, "type_argument_list")?;
+    let list = parameter.find_kind("type_argument_list")?;
     let arguments = list.children.iter().filter(|c| !matches!(text(c).as_str(), "<" | "," | ">"));
     let types = arguments.map(|argument| match names.iter().position(|name| *name == text(argument)) {
         Some(at) => class.types?.arguments.get(at).cloned(),
         None => type_of(ctx.types, argument).cloned(),
     });
     Some(TypeRef { name: format!("System.{head}"), arguments: types.collect::<Option<Vec<_>>>()?, array_depth: 0, primitive: false })
-}
-
-fn descendant<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|c| descendant(c, kind))
 }
 
 /// The one constructor the facts list for a class that another file declares.

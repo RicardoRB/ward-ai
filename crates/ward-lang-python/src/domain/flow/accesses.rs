@@ -1,13 +1,12 @@
 //! The variable accesses of a statement, in the order the control-flow graph records them.
 
-use super::super::syntax::{THREE_PARTS, first_of_kind, index_of_token, is_token};
+use super::super::syntax::{THREE_PARTS, index_of_token, is_token};
 use super::names::{NameAccesses, first_name, pattern_accesses};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
-    AccessKind, Span, SyntaxNode, VariableAccess, VariableAccesses,
-};
+    AccessKind, Span, SyntaxNode, VariableAccess, VariableAccesses};
 
 const NOTHING: [&str; 3] = ["global_stmt", "nonlocal_stmt", "pass_stmt"];
 
@@ -209,7 +208,7 @@ fn annotated(
 
 fn definition(names: &NameAccesses, node: &SyntaxNode, out: &mut Vec<VariableAccess>) {
     if node.kind == "decorated" {
-        let wrapped = first_of_kind(node, "funcdef").or_else(|| first_of_kind(node, "classdef"));
+        let wrapped = node.find_kind("funcdef").or_else(|| node.find_kind("classdef"));
         if let Some(wrapped) = wrapped {
             definition(names, wrapped, out);
         }

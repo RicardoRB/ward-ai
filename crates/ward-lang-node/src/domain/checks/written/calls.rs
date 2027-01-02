@@ -2,7 +2,7 @@
 //! standard global it does not declare itself.
 
 use super::Written;
-use super::syntax::{arguments, child, joined, only_child_chain, unwrap};
+use super::syntax::{arguments, joined, only_child_chain, unwrap};
 use super::types::{array_of, element_of, members, union, widened};
 use super::values::Trail;
 use super::functions::annotation;
@@ -125,15 +125,15 @@ impl Written<'_> {
     fn mapped(&self, call: Call<'_, '_>, trail: &mut Trail) -> Option<String> {
         let [(callback, false), ..] = arguments(call.arguments)[..] else { return None };
         let arrow = only_child_chain(callback);
-        let body = child(arrow, "arrowFunctionBody")?;
+        let body = arrow.child("arrowFunctionBody")?;
         if let Some(written) = annotation(arrow) {
             let written = self.expanded(&written_text(written));
             return super::functions::type_parameter_names(arrow).is_empty().then(|| array_of(&written));
         }
-        if child(arrow, "'async'").is_some() {
+        if arrow.child("'async'").is_some() {
             return Some("Promise<unknown>[]".to_owned());
         }
-        let value = child(body, "singleExpression")?;
+        let value = body.child("singleExpression")?;
         let mut ancestors = call.ancestors.to_vec();
         ancestors.extend([call.arguments, arrow, body]);
         let ty = self.value_type(value, &ancestors, trail)?;

@@ -4,7 +4,7 @@
 //! every label must be a plain constant of that enum, so a guard or a pattern that cannot be
 //! counted leaves the switch alone.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
@@ -42,7 +42,7 @@ fn collect_enums(node: &SyntaxNode, types: &UnitTypeFacts, enums: &mut Enums) {
 
 fn switches(node: &SyntaxNode, types: &UnitTypeFacts, enums: &Enums, found: &mut Vec<Span>) {
     let covered = match node.kind.as_str() {
-        "switch_statement" => child(node, "selector_expression").and_then(|s| child(s, "expression")).map(|selector| (selector, statement_labels(node))),
+        "switch_statement" => node.child("selector_expression").and_then(|s| s.child("expression")).map(|selector| (selector, statement_labels(node))),
         "shift_expression" if node.children.iter().any(|c| text(c) == "switch" && c.children.is_empty()) => node.children.first().map(|selector| (selector, expression_labels(node))),
         _ => None,
     };
@@ -79,13 +79,13 @@ const CATCH_ALL: &str = "*";
 /// The constants the labels of a statement name, `*` for a `default` or a catch-all; none when a label cannot be counted.
 fn statement_labels(node: &SyntaxNode) -> Option<Vec<String>> {
     let mut found = Vec::new();
-    for label in child(node, "switch_block")?.children.iter().filter(|c| c.kind == "switch_section").flat_map(|s| children(s, "switch_label")) {
+    for label in node.child("switch_block")?.children.iter().filter(|c| c.kind == "switch_section").flat_map(|s| s.children_of("switch_label")) {
         if label.children.first().is_some_and(|t| text(t) == "default") {
             found.push(CATCH_ALL.to_owned());
-        } else if child(label, "case_guard").is_none() {
-            found.extend(constants(child(label, "pattern")?)?);
+        } else if label.child("case_guard").is_none() {
+            found.extend(constants(label.child("pattern")?)?);
         } else {
-            constants(child(label, "pattern")?)?;
+            constants(label.child("pattern")?)?;
         }
     }
     Some(found)
@@ -93,8 +93,8 @@ fn statement_labels(node: &SyntaxNode) -> Option<Vec<String>> {
 
 fn expression_labels(node: &SyntaxNode) -> Option<Vec<String>> {
     let mut found = Vec::new();
-    for arm in child(node, "switch_expression_arms")?.children.iter().filter(|c| c.kind == "switch_expression_arm") {
-        let constants = constants(child(arm, "pattern")?)?;
+    for arm in node.child("switch_expression_arms")?.children.iter().filter(|c| c.kind == "switch_expression_arm") {
+        let constants = constants(arm.child("pattern")?)?;
         if !arm.children.iter().any(|c| c.kind == "case_guard" || text(c) == "when") {
             found.extend(constants);
         }

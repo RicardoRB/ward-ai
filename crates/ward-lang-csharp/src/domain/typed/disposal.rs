@@ -7,7 +7,7 @@
 //! known.
 
 use super::tree::{Member, TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text};
+use crate::domain::syntax::{is_assignment, name_text, sole_descendant, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -53,13 +53,13 @@ fn owned_fields(decl: &TypeDecl<'_>, types: &UnitTypeFacts) -> Vec<(String, Span
     let mut found = Vec::new();
     let fields = decl.members.iter().filter(|m| m.body.kind == "field_declaration" && !m.mods.contains("static") && !m.mods.contains("const"));
     for field in fields {
-        if !child(field.body, "type_").is_some_and(|t| disposable_type(t, types)) {
+        if !field.body.child("type_").is_some_and(|t| disposable_type(t, types)) {
             continue;
         }
-        for declarator in child(field.body, "variable_declarators").into_iter().flat_map(|d| children(d, "variable_declarator")) {
-            let Some(id) = child(declarator, "identifier") else { continue };
+        for declarator in field.body.child("variable_declarators").into_iter().flat_map(|d| d.children_of("variable_declarator")) {
+            let Some(id) = declarator.child("identifier") else { continue };
             let name = text(id);
-            if child(declarator, "variable_initializer").is_some_and(creates) || assigned_new(decl.node, &name) {
+            if declarator.child("variable_initializer").is_some_and(creates) || assigned_new(decl.node, &name) {
                 found.push((name, id.span));
             }
         }
@@ -99,7 +99,7 @@ pub(super) fn field_not_disposed(root: &SyntaxNode, types: &UnitTypeFacts) -> Ve
 }
 
 fn member_name(member: &Member<'_>) -> String {
-    child(member.body, "member_name").map(name_text).unwrap_or_default()
+    member.body.child("member_name").map(name_text).unwrap_or_default()
 }
 
 fn mentions(node: &SyntaxNode, name: &str) -> bool {
@@ -126,7 +126,7 @@ pub(super) fn without_finalizer(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec
 
 fn holds_raw_handle(decl: &TypeDecl<'_>, types: &UnitTypeFacts) -> bool {
     let fields = decl.members.iter().filter(|m| m.body.kind == "field_declaration" && !m.mods.contains("static") && !m.mods.contains("const"));
-    fields.filter_map(|f| child(f.body, "type_")).any(|t| raw_handle(t, types))
+    fields.filter_map(|f| f.body.child("type_")).any(|t| raw_handle(t, types))
 }
 
 /// A field type that is a raw handle. The library table does not declare `IntPtr` and its kin, so
@@ -154,8 +154,8 @@ fn has_protected_virtual_dispose(decl: &TypeDecl<'_>) -> bool {
 }
 
 fn takes_one_bool(method: &SyntaxNode) -> bool {
-    let Some(list) = child(method, "parameter_list") else { return false };
-    matches!(children(list, "parameter").collect::<Vec<_>>().as_slice(), [only] if child(only, "type_").is_some_and(|t| text(t) == "bool"))
+    let Some(list) = method.child("parameter_list") else { return false };
+    matches!(list.children_of("parameter").collect::<Vec<_>>().as_slice(), [only] if only.child("type_").is_some_and(|t| text(t) == "bool"))
 }
 
 /// `dispose-without-suppress-finalize`: the public `Dispose()` of a disposable class that can be
@@ -169,23 +169,23 @@ pub(super) fn without_suppress_finalize(root: &SyntaxNode, types: &UnitTypeFacts
             continue;
         }
         let disposals = decl.members.iter().filter(|m| plain_dispose(m)).filter(|m| !suppresses_or_defers(m.body));
-        found.extend(disposals.filter_map(|m| child(m.body, "member_name")).map(|name| name.span));
+        found.extend(disposals.filter_map(|m| m.body.child("member_name")).map(|name| name.span));
     }
     found
 }
 
 /// A public instance `Dispose()` with a body that nothing overrides or hides.
 fn plain_dispose(member: &Member<'_>) -> bool {
-    let no_parameters = child(member.body, "parameter_list").is_none_or(|l| children(l, "parameter").next().is_none());
+    let no_parameters = member.body.child("parameter_list").is_none_or(|l| l.children_of("parameter").next().is_none());
     member.body.kind == "method_declaration"
         && member_name(member) == "Dispose"
         && no_parameters
         && member.mods.contains("public")
         && ["override", "abstract", "static", "extern", "new"].iter().all(|m| !member.mods.contains(*m))
-        && child(member.body, "method_body").is_some()
+        && member.body.child("method_body").is_some()
 }
 
 fn suppresses_or_defers(method: &SyntaxNode) -> bool {
-    let body = child(method, "method_body").map(text).unwrap_or_default();
+    let body = method.child("method_body").map(text).unwrap_or_default();
     body.contains("SuppressFinalize") || body.contains("base.") || calls_other_method(method)
 }

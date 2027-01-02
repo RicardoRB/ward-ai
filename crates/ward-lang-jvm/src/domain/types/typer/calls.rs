@@ -5,7 +5,7 @@ use crate::domain::types::hierarchy::Found;
 use crate::domain::types::jtype::{JType, NULL};
 use crate::domain::types::model::{CONSTRUCTOR, JvmMethod};
 use crate::domain::types::overload::Argument;
-use crate::domain::types::syntax::{child, children, text};
+use crate::domain::types::syntax::{children, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -94,8 +94,8 @@ impl Typer {
 
     /// Types the arguments of the call or creator `node`.
     pub(in crate::domain::types) fn prepare<'a>(&mut self, node: &'a SyntaxNode) -> Prepared<'a> {
-        let nodes: Vec<&'a SyntaxNode> = child(node, "arguments")
-            .and_then(|arguments| child(arguments, "expressionList"))
+        let nodes: Vec<&'a SyntaxNode> = node.child("arguments")
+            .and_then(|arguments| arguments.child("expressionList"))
             .map(|list| children(list, "expression"))
             .unwrap_or_default();
         let arguments = nodes.iter().map(|argument| self.argument(argument)).collect();
@@ -163,7 +163,7 @@ impl Typer {
     /// What the walk found out about an element of an array initializer; a nested initializer has
     /// the type of the elements of the array.
     fn element_argument(&self, element: &SyntaxNode, component: Option<&JType>) -> Argument {
-        let Some(expression) = child(element, "expression") else { return Argument::of(component.cloned()) };
+        let Some(expression) = element.child("expression") else { return Argument::of(component.cloned()) };
         // The walk leaves the `null` literal of Java without a type.
         if text(expression) == "null" {
             return Argument::of(Some(JType::class(NULL)));
@@ -180,7 +180,7 @@ impl Typer {
 
 /// The elements of the initializer of the array that `argument` creates.
 fn initializer_elements(argument: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
-    let creator = child(argument, "creator")?;
-    let initializer = child(child(creator, "arrayCreatorRest")?, "arrayInitializer")?;
+    let creator = argument.child("creator")?;
+    let initializer = creator.child("arrayCreatorRest")?.child("arrayInitializer")?;
     Some(children(initializer, "variableInitializer"))
 }

@@ -10,7 +10,7 @@ use super::literals::is_constant;
 use super::fcalls::{FCall, calls as fstring_calls};
 use super::imports::Aliases;
 use super::query::{operands_of, query_part};
-use super::tokens::{join, joined_text};
+use super::tokens::joined_text;
 use super::validated::{SharedValidated, comparison, fixed_lookup, literal_choice, ternary};
 use regex::Regex;
 use std::cell::RefCell;
@@ -438,6 +438,6 @@ impl Chain {
     }
 
     fn span(&self) -> Span {
-        join(self.start, self.end)
+        self.start.through(self.end)
     }
 }

@@ -128,8 +128,8 @@ impl<'g> NodeValueFlow<'g> {
     fn graph_of(&self, span: Span) -> Option<usize> {
         let mut best: Option<usize> = None;
         for (index, graph) in self.graphs.iter().enumerate() {
-            let inner = best.is_none_or(|found| contains(self.graphs[found].span(), graph.span()));
-            if contains(graph.span(), span) && inner {
+            let inner = best.is_none_or(|found| self.graphs[found].span().covers(graph.span()));
+            if graph.span().covers(span) && inner {
                 best = Some(index);
             }
         }
@@ -165,7 +165,7 @@ fn write_holds(
     let block = &context.graph.blocks()[definition.block];
     let written = &definition.access;
     for statement in block.nodes.iter() {
-        if contains(statement.span, written.span) {
+        if statement.span.covers(written.span) {
             return assigned(statement, &written.name, written.span)
                 .is_some_and(|value| value_holds(context, visiting, definition, &value, depth));
         }
@@ -230,10 +230,6 @@ fn assigned<'t>(statement: &'t SyntaxNode, name: &str, at: Span) -> Option<Assig
     statement
         .children
         .iter()
-        .filter(|child| contains(child.span, at))
+        .filter(|child| child.span.covers(at))
         .find_map(|child| assigned(child, name, at))
-}
-
-fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }

@@ -1,6 +1,5 @@
 //! Navigation over the Java syntax tree that the style checks of this family share: operators,
 //! calls on a receiver, the name of a written type and the type declarations of a file.
-use crate::domain::checks::jnodes::kid;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
@@ -15,11 +14,6 @@ pub(super) const TYPE_KINDS: [&str; 5] = [
 /// Whether a direct child is the token `kind`, written with its quotes, as in `'static'`.
 pub(super) fn has_token(node: &SyntaxNode, kind: &str) -> bool {
     node.children.iter().any(|child| child.kind == kind)
-}
-
-/// The direct child token of kind `kind`.
-pub(super) fn token<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
 }
 
 /// The operator token of an expression `left op right`, with its operands.
@@ -56,13 +50,13 @@ pub(super) fn call_or_bare(expression: &SyntaxNode) -> Option<(String, &SyntaxNo
 
 /// The name of a method call.
 pub(super) fn call_name(call: &SyntaxNode) -> String {
-    kid(call, "identifier").map(text).unwrap_or_default()
+    call.child("identifier").map(text).unwrap_or_default()
 }
 
 /// The argument expressions of a method call.
 pub(super) fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(call, "arguments")
-        .and_then(|arguments| kid(arguments, "expressionList"))
+    call.child("arguments")
+        .and_then(|arguments| arguments.child("expressionList"))
         .map(|list| list.children.iter().filter(|c| c.kind == "expression").collect())
         .unwrap_or_default()
 }
@@ -86,8 +80,8 @@ pub(super) fn type_declarations(root: &SyntaxNode) -> Vec<Visit<'_>> {
 
 /// The expression below parentheses, as `(a)` stands for `a`.
 pub(super) fn unparenthesized(expression: &SyntaxNode) -> &SyntaxNode {
-    let inner = kid(expression, "primary")
+    let inner = expression.child("primary")
         .filter(|primary| has_token(primary, "'('"))
-        .and_then(|primary| kid(primary, "expression"));
+        .and_then(|primary| primary.child("expression"));
     inner.map_or(expression, unparenthesized)
 }

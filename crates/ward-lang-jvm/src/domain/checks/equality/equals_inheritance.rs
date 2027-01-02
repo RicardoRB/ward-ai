@@ -3,8 +3,7 @@
 //! facts of the class are unknown.
 use crate::domain::checks::equality::effective_equals::{equals_of, inherited_equals, is_identity};
 use crate::domain::checks::jnodes::{
-    flat, holder_modifiers, is_object, kid, members_of, methods_of, modifiers, name, parameter_types,
-};
+    flat, holder_modifiers, is_object, members_of, methods_of, modifiers, name, parameter_types};
 use crate::domain::checks::members::FIELD;
 use crate::domain::checks::finder_checks::TypedFind;
 use crate::domain::types::equality::declaration_requires_super;
@@ -88,7 +87,7 @@ impl Subject<'_> {
 }
 
 fn identifier(method: &SyntaxNode) -> Span {
-    kid(method, "identifier").unwrap_or(method).span
+    method.child("identifier").unwrap_or(method).span
 }
 
 fn inherits(members: &TypeMembers, wanted: &str, parameters: usize, object: bool) -> bool {

@@ -1,7 +1,7 @@
 //! Checks on methods that redeclare or override what a type already has, read from the type facts:
 //! an override that is more accessible than the method it overrides, and an abstract method that an
 //! interface of the class already declares. A type the resolver cannot read is not reported.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, members_of, modifiers, name, parameter_types};
+use crate::domain::checks::jnodes::{holder_modifiers, members_of, modifiers, name, parameter_types};
 use crate::domain::checks::finder_checks::TypedFind;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, FactKind, TypeKind, UnitTypeFacts};
@@ -69,7 +69,7 @@ pub fn widened_override() -> TypedFind {
             let Some((own, class)) = written_rank(&modifiers(&visit)).zip(holder) else { continue };
             let overridden: Vec<u8> = types.at(&visit.node.span).more.overrides.iter().filter_map(|t| t.accessibility).map(rank).collect();
             if overridden.iter().max().is_some_and(|&widest| own > widest) && !published_clone(visit.node, class, types) {
-                found.push(kid(visit.node, "identifier").unwrap_or(visit.node).span);
+                found.push(visit.node.child("identifier").unwrap_or(visit.node).span);
             }
         }
         found
@@ -104,7 +104,7 @@ pub fn useless_abstract() -> TypedFind {
                         && m.declaring_type.as_ref().is_some_and(|d| from_interface(&d.name))
                 });
                 if redundant {
-                    found.push(kid(method, "identifier").unwrap_or(method).span);
+                    found.push(method.child("identifier").unwrap_or(method).span);
                 }
             }
         }

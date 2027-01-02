@@ -1,5 +1,5 @@
 //! The finders that read names, modifiers and imports.
-use super::{Options, child, has_modifier, has_token};
+use super::{Options, has_modifier, has_token};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -70,10 +70,10 @@ pub fn parameter_name(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
         .into_iter()
         .map(|visit| visit.node)
         .filter(|function| !has_modifier(function, "override"))
-        .filter_map(|function| child(function, "functionValueParameters"))
+        .filter_map(|function| function.child("functionValueParameters"))
         .flat_map(|list| list.children.iter())
         .filter(|c| c.kind == "functionValueParameter")
-        .filter_map(|parameter| child(child(parameter, "parameter")?, "simpleIdentifier"))
+        .filter_map(|parameter| parameter.child("parameter")?.child("simpleIdentifier"))
         .filter(|name| !pattern.is_whole_match(&text(name)))
         .map(|name| RuleMatch::at(name.span, options.say(&text(name))))
         .collect()
@@ -101,9 +101,9 @@ pub fn abbreviation_as_word_in_name(root: &SyntaxNode, options: &Options) -> Vec
 
 fn declared_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
     match node.kind.as_str() {
-        "functionDeclaration" => child(node, "identifier"),
-        "propertyDeclaration" => child(child(node, "variableDeclaration")?, "simpleIdentifier"),
-        _ => child(node, "simpleIdentifier"),
+        "functionDeclaration" => node.child("identifier"),
+        "propertyDeclaration" => node.child("variableDeclaration")?.child("simpleIdentifier"),
+        _ => node.child("simpleIdentifier"),
     }
 }
 
@@ -134,15 +134,15 @@ fn too_long_abbreviation(name: &str, allowed: usize) -> bool {
 pub fn redundant_import(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let package = visits(root, &|kind| kind == "packageHeader")
         .first()
-        .and_then(|visit| child(visit.node, "identifier").map(text))
+        .and_then(|visit| visit.node.child("identifier").map(text))
         .unwrap_or_default();
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
     for visit in visits(root, &|kind| kind == "importHeader") {
         let import = visit.node;
         let written = text(import);
-        let name = child(import, "identifier").map(text).unwrap_or_default();
-        let own_package = !has_token(import, "*") && child(import, "importAlias").is_none() && name.rsplit_once('.').is_some_and(|(qualifier, _)| qualifier == package);
+        let name = import.child("identifier").map(text).unwrap_or_default();
+        let own_package = !has_token(import, "*") && import.child("importAlias").is_none() && name.rsplit_once('.').is_some_and(|(qualifier, _)| qualifier == package);
         if !seen.insert(written) || own_package {
             found.push(RuleMatch::at(import.span, options.say(&name)));
         }

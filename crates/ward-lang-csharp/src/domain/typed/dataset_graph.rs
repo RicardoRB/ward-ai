@@ -12,7 +12,7 @@
 use super::library::{as_call, is_type, type_of};
 use super::serialized::has_attribute;
 use super::tree::type_declarations;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
@@ -112,7 +112,7 @@ fn cast_of_formatter(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<String>
     if node.kind != "cast_expression" {
         return None;
     }
-    let target = resolved(types, child(node, "type_")?)?;
+    let target = resolved(types, node.child("type_")?)?;
     let call = node.children.iter().rev().find_map(descendant_call)?;
     let receiver_type = type_of(types, call.receiver)?;
     (call.name == "Deserialize" && FORMATTERS.iter().any(|f| is_type(Some(receiver_type), f))).then_some(target)
@@ -130,20 +130,12 @@ fn serializer_for(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
     if node.kind != "object_creation_expression" {
         return None;
     }
-    let created = types.type_of(&child(node, "type_")?.span)?;
+    let created = types.type_of(&node.child("type_")?.span)?;
     if !SERIALIZERS.contains(&simple(&created.name).as_str()) {
         return None;
     }
-    let first = children(child(node, "argument_list")?, "argument").next()?;
-    resolved(types, descendant(first, "typeof_expression").and_then(|typeof_| child(typeof_, "type_"))?)
-}
-
-/// The first node of `kind` in the tree under `node`.
-fn descendant<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|c| descendant(c, kind))
+    let first = node.child("argument_list")?.children_of("argument").next()?;
+    resolved(types, first.find_kind("typeof_expression").and_then(|typeof_| typeof_.child("type_"))?)
 }
 
 /// The type argument of `JsonConvert.DeserializeObject<T>(...)`.
@@ -151,7 +143,7 @@ fn json_convert(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
     let callee = (node.kind == "primary_expression" && node.children.get(1).is_some_and(|open| text(open) == "(")).then(|| &node.children[0])?;
     let (head, _) = text(callee).split_once('<').map(|(head, rest)| (head.to_owned(), rest.to_owned()))?;
     matches!(head.as_str(), "JsonConvert.DeserializeObject" | "Newtonsoft.Json.JsonConvert.DeserializeObject").then_some(())?;
-    resolved(types, descendant(descendant(callee, "type_argument_list")?, "type_")?)
+    resolved(types, callee.find_kind("type_argument_list")?.find_kind("type_")?)
 }
 
 /// A parameter whose type holds a data set, when `node` is a method marked as a web service operation.
@@ -160,7 +152,7 @@ fn web_parameter(node: &SyntaxNode, types: &UnitTypeFacts, graph: &Graph) -> Opt
         return None;
     }
     let marked = node.children.iter().filter(|c| c.kind.contains("attribute")).map(text).any(|a| a.contains("WebMethod") || a.contains("OperationContract"));
-    let method = child(child(node, "member_body")?, "method_declaration")?;
-    let list = child(method, "parameter_list")?;
-    children(list, "parameter").filter(|_| marked).find(|p| child(p, "type_").and_then(|t| resolved(types, t)).is_some_and(|name| unsafe_type(&name, graph))).map(|p| p.span)
+    let method = node.child("member_body")?.child("method_declaration")?;
+    let list = method.child("parameter_list")?;
+    list.children_of("parameter").filter(|_| marked).find(|p| p.child("type_").and_then(|t| resolved(types, t)).is_some_and(|name| unsafe_type(&name, graph))).map(|p| p.span)
 }

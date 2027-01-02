@@ -4,7 +4,7 @@
 use super::decl::{Decl, Place};
 use super::doc::Doc;
 use super::xml::Element;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of declaration that need documentation.
@@ -37,8 +37,8 @@ pub(super) fn element_undocumented(decl: &Decl) -> bool {
 
 /// The type around a partial element, its kind, name, type parameters and parameter list.
 fn partial_key(decl: &Decl) -> (String, String, String, usize, String) {
-    let name = child(decl.core, "member_name").map_or_else(|| decl.type_name(), text);
-    let parameters = child(decl.core, "parameter_list").map(text).unwrap_or_default();
+    let name = decl.core.child("member_name").map_or_else(|| decl.type_name(), text);
+    let parameters = decl.core.child("parameter_list").map(text).unwrap_or_default();
     (decl.owner.clone(), decl.kind().to_owned(), name, decl.type_parameters().len(), parameters)
 }
 
@@ -165,15 +165,15 @@ enum Access {
 
 /// The access the accessors give, without the accessors whose own access is in `hidden`.
 fn accessors(decl: &Decl, hidden: &[&str]) -> Option<Access> {
-    let body = child(decl.core, "property_body")?;
+    let body = decl.core.child("property_body")?;
     let mut keywords: Vec<String> = Vec::new();
     if body.children.first().is_some_and(|first| text(first) == "=>") {
         keywords.push("get".to_owned());
     }
-    for accessor in children(body, "accessor_declaration") {
-        let restricted = child(accessor, "accessor_modifier").is_some_and(|m| hidden.contains(&text(m).as_str()));
+    for accessor in body.children_of("accessor_declaration") {
+        let restricted = accessor.child("accessor_modifier").is_some_and(|m| hidden.contains(&text(m).as_str()));
         if !restricted {
-            keywords.extend(child(accessor, "accessor_keyword").map(text));
+            keywords.extend(accessor.child("accessor_keyword").map(text));
         }
     }
     let get = keywords.iter().any(|k| k == "get");
@@ -211,11 +211,11 @@ const MAY_HIDE: [&str; 3] = ["private", "internal", "privateprotected"];
 
 /// Whether the property is read and set only while the object is made.
 fn is_get_and_init(decl: &Decl) -> bool {
-    let body = child(decl.core, "property_body");
+    let body = decl.core.child("property_body");
     let keywords: Vec<String> = body
         .into_iter()
-        .flat_map(|body| children(body, "accessor_declaration"))
-        .filter_map(|accessor| child(accessor, "accessor_keyword").map(text))
+        .flat_map(|body| body.children_of("accessor_declaration"))
+        .filter_map(|accessor| accessor.child("accessor_keyword").map(text))
         .collect();
     keywords.iter().any(|k| k == "get") && keywords.iter().any(|k| k == "init")
 }
@@ -317,10 +317,10 @@ pub(super) fn inheritdoc_without_base(decl: &Decl, doc: &Doc) -> bool {
     if decl.is_type() {
         return decl.kind() != "enum_declaration"
             && decl.kind() != "delegate_declaration"
-            && child(decl.core, "class_base").is_none()
+            && decl.core.child("class_base").is_none()
             && !decl.has_modifier("partial");
     }
-    let explicit = child(decl.core, "member_name").is_some_and(|name| text(name).contains('.'));
+    let explicit = decl.core.child("member_name").is_some_and(|name| text(name).contains('.'));
     let derives = decl.has_modifier("override") || decl.has_modifier("new") || explicit;
     decl.place == Place::Class && !decl.inherits && !derives
 }

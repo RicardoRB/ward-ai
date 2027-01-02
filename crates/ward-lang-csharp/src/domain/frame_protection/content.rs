@@ -3,7 +3,7 @@
 
 use super::chain::{Chain, Link, sole_chain};
 use super::values::Values;
-use crate::domain::syntax::{child, children, has_token};
+use crate::domain::syntax::has_token;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// How many names or methods a value is followed through.
@@ -23,7 +23,7 @@ fn written(node: &SyntaxNode, values: &Values, depth: usize) -> bool {
         return true;
     }
     match current.kind.as_str() {
-        "conditional_expression" => children(current, "expression").all(|arm| written(arm, values, depth)),
+        "conditional_expression" => current.children_of("expression").all(|arm| written(arm, values, depth)),
         "operator_expression" if has_token(current, "??") => current.children.iter().filter(|c| c.kind != "??").all(|c| written(c, values, depth)),
         "operator_expression" if has_token(current, "throw") => true,
         "shift_expression" if has_token(current, "switch") => switch_arms(current).all(|arm| written(arm, values, depth)),
@@ -41,7 +41,7 @@ fn is_literal(node: &SyntaxNode) -> bool {
 }
 
 fn switch_arms(switch: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
-    child(switch, "switch_expression_arms").into_iter().flat_map(|arms| children(arms, "switch_expression_arm")).filter_map(|arm| child(arm, "switch_expression_arm_expression"))
+    switch.child("switch_expression_arms").into_iter().flat_map(|arms| arms.children_of("switch_expression_arm")).filter_map(|arm| arm.child("switch_expression_arm_expression"))
 }
 
 /// A name, a `MediaTypeNames` member or a call of a method of this file.

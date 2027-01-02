@@ -1,6 +1,6 @@
 //! Checks of property declarations, as `SwiftUnusedSetterValueCheck` and
 //! `SwiftValidIbinspectableCheck` find them.
-use super::trees::{child, compact, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -118,7 +118,7 @@ pub fn valid_ibinspectable(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn declared_type(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    descendants(declaration, "type_annotation").first().and_then(|annotation| child(annotation, "type_"))
+    descendants(declaration, "type_annotation").first().and_then(|annotation| annotation.child("type_"))
 }
 
 /// `text` without the module written before a type, when that module is the type's own.

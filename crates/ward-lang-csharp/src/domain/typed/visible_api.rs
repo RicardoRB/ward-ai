@@ -4,7 +4,7 @@
 //! count of an inherited one is left out: it carries out a signature someone else wrote.
 
 use super::tree::type_declarations;
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, UnitTypeFacts};
 use super::Entry;
@@ -26,16 +26,16 @@ pub(super) fn reference_parameter(root: &SyntaxNode, types: &UnitTypeFacts) -> V
     for decl in type_declarations(root).iter().filter(|d| matches!(d.node.kind.as_str(), "class_declaration" | "struct_declaration") && d.externally_visible) {
         let Some(members) = types.members_of(&decl.node.span) else { continue };
         let methods = decl.members.iter().filter(|m| m.body.kind == "method_declaration" && !m.attributed && (m.mods.contains("public") || m.mods.contains("protected")) && !["override", "extern"].iter().any(|w| m.mods.contains(*w)));
-        for method in methods.filter(|m| !name_text(child(m.body, "member_name").unwrap_or(m.body)).starts_with("Try")) {
-            let Some(list) = child(method.body, "parameter_list") else { continue };
-            let count = children(list, "parameter").count();
-            let name = child(method.body, "member_name").map(name_text).unwrap_or_default();
+        for method in methods.filter(|m| !name_text(m.body.child("member_name").unwrap_or(m.body)).starts_with("Try")) {
+            let Some(list) = method.body.child("parameter_list") else { continue };
+            let count = list.children_of("parameter").count();
+            let name = method.body.child("member_name").map(name_text).unwrap_or_default();
             // A method that carries out an inherited signature cannot change how it takes its parameters.
             if members.inherited_methods.iter().any(|m| m.name == name && m.parameters.len() == count) {
                 continue;
             }
-            for parameter in children(list, "parameter").filter(|p| passed_by_reference(p) && types.type_of(&p.span).is_some()) {
-                found.extend(child(parameter, "identifier").map(|id| id.span));
+            for parameter in list.children_of("parameter").filter(|p| passed_by_reference(p) && types.type_of(&p.span).is_some()) {
+                found.extend(parameter.child("identifier").map(|id| id.span));
             }
         }
     }
@@ -43,7 +43,7 @@ pub(super) fn reference_parameter(root: &SyntaxNode, types: &UnitTypeFacts) -> V
 }
 
 fn passed_by_reference(parameter: &SyntaxNode) -> bool {
-    child(parameter, "parameter_modifier").is_some_and(|m| matches!(text(m).as_str(), "ref" | "out"))
+    parameter.child("parameter_modifier").is_some_and(|m| matches!(text(m).as_str(), "ref" | "out"))
 }
 
 pub(super) fn public_in_executable(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {

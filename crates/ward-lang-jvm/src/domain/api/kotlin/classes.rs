@@ -3,13 +3,12 @@
 //! enum.
 
 use super::super::jtype::source;
-use super::super::syntax::{child, children, find, has_token, text};
+use super::super::syntax::{children, has_token, text};
 use super::members::{Members, location, parameter, parameters_of};
 use super::types::{Modifiers, Refs, declare, named_class, type_parameter_names, unit};
 use ward_analysis_api::domain::api::{
     ApiModifier, ApiModifiers,
-    ApiMember, ApiMemberKind, ApiParameter, ApiType, ApiTypeKind, ApiTypeRef, ApiVisibility,
-};
+    ApiMember, ApiMemberKind, ApiParameter, ApiType, ApiTypeKind, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const CLASS: &str = "classDeclaration";
@@ -24,7 +23,7 @@ pub(super) fn is_type(node: &SyntaxNode) -> bool {
 
 /// The simple name of a class, interface or object declaration.
 pub(super) fn name_of(node: &SyntaxNode) -> String {
-    child(node, NAME).map_or_else(
+    node.child(NAME).map_or_else(
         || if node.kind == COMPANION { "Companion".to_owned() } else { String::new() },
         text,
     )
@@ -137,10 +136,10 @@ fn is_final(kind: ApiTypeKind, modifiers: &Modifiers) -> bool {
 }
 
 fn supertypes(node: &SyntaxNode, refs: &Refs<'_>) -> Vec<ApiTypeRef> {
-    child(node, "delegationSpecifiers")
+    node.child("delegationSpecifiers")
         .map_or_else(Vec::new, |list| children(list, "delegationSpecifier"))
         .into_iter()
-        .filter_map(|specifier| find(specifier, "userType"))
+        .filter_map(|specifier| specifier.find_kind("userType"))
         .map(|written| refs.of(written))
         .filter(|type_ref| type_ref.erasure != "java.lang.Object")
         .collect()
@@ -148,8 +147,8 @@ fn supertypes(node: &SyntaxNode, refs: &Refs<'_>) -> Vec<ApiTypeRef> {
 
 /// The parameters of the primary constructor of `node`.
 fn primary_parameters(node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    child(node, PRIMARY)
-        .and_then(|primary| child(primary, "classParameters"))
+    node.child(PRIMARY)
+        .and_then(|primary| primary.child("classParameters"))
         .map_or_else(Vec::new, |list| children(list, "classParameter"))
 }
 
@@ -166,7 +165,7 @@ struct Constructors<'p, 'r, 'a> {
 impl Constructors<'_, '_, '_> {
     /// The primary constructor, the secondary ones, or the implicit one when the class writes none.
     fn of(&self, node: &SyntaxNode, body: &[&SyntaxNode]) -> Vec<ApiMember> {
-        let primary = child(node, PRIMARY);
+        let primary = node.child(PRIMARY);
         let secondaries: Vec<&SyntaxNode> = body
             .iter()
             .copied()
@@ -267,7 +266,7 @@ impl Constructors<'_, '_, '_> {
             .flat_map(|list| children(list, "enumEntry"))
             .map(|entry| ApiMember {
                 kind: ApiMemberKind::Field,
-                name: child(entry, NAME).map(text).unwrap_or_default(),
+                name: entry.child(NAME).map(text).unwrap_or_default(),
                 visibility: ApiVisibility::Public,
                 modifiers: ApiModifiers::default()
                     .with(ApiModifier::Static, true)

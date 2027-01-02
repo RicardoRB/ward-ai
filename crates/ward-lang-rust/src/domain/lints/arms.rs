@@ -1,7 +1,7 @@
 //! The arms of one `match` that spell the same body.
 use super::arm_types::{BindingTypes, Variants, binding_types};
 use super::{Found, ranges};
-use crate::domain::trees::{child, find, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// One arm: its pattern, whether a guard follows it, its body and where it starts, and the types of what it binds
@@ -38,7 +38,7 @@ fn arms(node: &SyntaxNode, variants: &Variants) -> Vec<Arm> {
             guarded: arm.children.iter().any(|c| c.kind == "matchArmGuard"),
             body: text(body).trim_end_matches(',').to_owned(),
             span: arm.span,
-            types: child(arm, "pattern").and_then(|pattern| binding_types(pattern, variants)),
+            types: arm.child("pattern").and_then(|pattern| binding_types(pattern, variants)),
         });
     }
     arms
@@ -127,11 +127,11 @@ fn covered(arm: &SyntaxNode) -> Option<Covered> {
     if arm.children.iter().any(|c| c.kind == "matchArmGuard") {
         return None;
     }
-    let pattern = find(arm, "pattern")?;
-    if let Some(range) = find(pattern, "rangePattern").filter(|r| text(r) == text(pattern)) {
+    let pattern = arm.find_kind("pattern")?;
+    if let Some(range) = pattern.find_kind("rangePattern").filter(|r| text(r) == text(pattern)) {
         return range_of(range, arm.span);
     }
-    let literal = find(pattern, "literalPattern").filter(|l| text(l) == text(pattern))?;
+    let literal = pattern.find_kind("literalPattern").filter(|l| text(l) == text(pattern))?;
     let value = ranges::integer(&text(literal))?;
     Some(Covered { low: value, high: value, span: arm.span })
 }

@@ -1,5 +1,4 @@
 //! Static methods called through an expression.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{Hit, TypedHitFind};
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::visits;
@@ -20,7 +19,7 @@ pub fn static_qualified_using_expression() -> TypedHitFind {
                 let call = visit.node;
                 let target = types.call_target(&call.span).filter(|t| t.is_static)?;
                 let first = call.children.first().filter(|c| c.kind == "expression")?;
-                kid(call, "methodCall")?;
+                call.child("methodCall")?;
                 types.type_of(&first.span)?;
                 Some(Hit::with(call.span, target.name.clone()))
             })

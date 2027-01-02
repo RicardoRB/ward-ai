@@ -1,7 +1,7 @@
 //! The one definition of Rust test code that every Rust rule and the report share (#1349): the
 //! attributes that make an item test code, a module named `tests`, the files that are tests by
 //! their path, and the paths that are not production code (examples, benchmarks, build scripts).
-use super::trees::{child, name, text};
+use super::trees::{name, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::StdBuiltin;
@@ -58,9 +58,9 @@ pub fn top_level_terms(list: &str) -> Vec<&str> {
 #[must_use]
 pub fn is_tests_module(node: &SyntaxNode) -> bool {
     node.kind == "item"
-        && child(node, "visItem")
-            .and_then(|vis| child(vis, "module"))
-            .and_then(|module| child(module, "identifier"))
+        && node.child("visItem")
+            .and_then(|vis| vis.child("module"))
+            .and_then(|module| module.child("identifier"))
             .is_some_and(|identifier| name(identifier) == "tests")
 }
 
@@ -69,7 +69,7 @@ pub fn is_tests_module(node: &SyntaxNode) -> bool {
 /// being a module named `tests`. The code below it is test code too; the caller carries that down.
 #[must_use]
 pub fn is_test_item(node: &SyntaxNode) -> bool {
-    let module = child(node, "visItem").and_then(|vis| child(vis, "module"));
+    let module = node.child("visItem").and_then(|vis| vis.child("module"));
     is_tests_module(node) || has_test_attribute(node) || module.is_some_and(has_test_attribute)
 }
 

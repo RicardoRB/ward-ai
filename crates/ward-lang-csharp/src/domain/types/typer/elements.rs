@@ -4,7 +4,7 @@
 //! a collection the project declares may index and enumerate as it likes, so it gives none.
 
 use super::{Ctx, MemberCtx, Typer};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use crate::domain::types::model::Library;
 use crate::domain::types::resolve::Typed;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -130,7 +130,7 @@ pub(super) fn lambda_parameters(node: &SyntaxNode) -> Vec<String> {
     if !named || text(open) != "(" || list.kind != "argument_list" || text(close) != ")" {
         return Vec::new();
     }
-    children(list, "argument").filter_map(lambda_of).collect()
+    list.children_of("argument").filter_map(lambda_of).collect()
 }
 
 /// The parameter of the lambda that an argument is, when it has the one parameter and no type.
@@ -140,8 +140,8 @@ fn lambda_of(node: &SyntaxNode) -> Option<String> {
         let [only] = inner.children.as_slice() else { return None };
         inner = only;
     }
-    let signature = child(inner, "anonymous_function_signature")?;
-    let implicit = child(signature, "implicit_anonymous_function_signature")?;
+    let signature = inner.child("anonymous_function_signature")?;
+    let implicit = signature.child("implicit_anonymous_function_signature")?;
     let [parameter] = implicit.children.as_slice() else { return None };
     Some(name_text(parameter))
 }

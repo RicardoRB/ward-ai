@@ -6,7 +6,7 @@
 
 use super::library::{FACT_KINDS, MemberCall, as_call, call_of, type_of};
 use super::tree::DEFERRED;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -37,9 +37,9 @@ fn methods(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 
 /// Whether the last parameter of the method is a `CancellationToken` and no other is.
 fn ends_with_only_token(method: &SyntaxNode) -> bool {
-    let Some(list) = child(method, "parameter_list") else { return false };
-    let is_token = |p: &SyntaxNode| child(p, "type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).as_str()));
-    let parameters: Vec<&SyntaxNode> = children(list, "parameter").collect();
+    let Some(list) = method.child("parameter_list") else { return false };
+    let is_token = |p: &SyntaxNode| p.child("type_").is_some_and(|t| TOKEN_TYPES.contains(&text(t).as_str()));
+    let parameters: Vec<&SyntaxNode> = list.children_of("parameter").collect();
     parameters.last().is_some_and(|p| is_token(p)) && parameters.iter().filter(|p| is_token(p)).count() == 1
 }
 

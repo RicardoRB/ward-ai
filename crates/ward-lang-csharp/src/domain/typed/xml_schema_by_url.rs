@@ -3,7 +3,7 @@
 //! receiver and the argument must both have a known type; the other overloads take a reader or a
 //! schema.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -33,10 +33,10 @@ fn adds_by_url(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     if text(open) != "(" || text(close) != ")" || list.kind != "argument_list" || text(dot) != "." || text(name) != "Add" {
         return false;
     }
-    let arguments: Vec<&SyntaxNode> = children(list, "argument").collect();
+    let arguments: Vec<&SyntaxNode> = list.children_of("argument").collect();
     let [_, location] = arguments.as_slice() else { return false };
     types.type_of(&receiver.span).is_some_and(|t| t.name == "System.Xml.Schema.XmlSchemaSet" && t.array_depth == 0)
-        && child(location, "argument_value").and_then(|value| types.type_of(&value.span)).is_some_and(is_string)
+        && location.child("argument_value").and_then(|value| types.type_of(&value.span)).is_some_and(is_string)
 }
 
 fn is_string(ty: &TypeRef) -> bool {

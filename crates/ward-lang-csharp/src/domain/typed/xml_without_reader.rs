@@ -5,7 +5,6 @@
 //! `new XPathDocument(...)`, each with a first argument of a known type that is such a source.
 
 use super::library::{as_call, type_of};
-use crate::domain::syntax::{child, children};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -68,6 +67,6 @@ fn creates_from_source(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     if node.kind != "object_creation_expression" || !super::library::is_type(type_of(types, node), XPATH_DOCUMENT) {
         return false;
     }
-    let first = child(node, "argument_list").and_then(|list| children(list, "argument").next());
-    first.and_then(|argument| child(argument, "argument_value")).and_then(|value| type_of(types, value)).is_some_and(is_source)
+    let first = node.child("argument_list").and_then(|list| list.children_of("argument").next());
+    first.and_then(|argument| argument.child("argument_value")).and_then(|value| type_of(types, value)).is_some_and(is_source)
 }

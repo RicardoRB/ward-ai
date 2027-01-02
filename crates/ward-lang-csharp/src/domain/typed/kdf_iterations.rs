@@ -7,7 +7,7 @@
 
 use super::library::{core, is_type, type_of};
 use super::scope_values::{assigned_values, scopes, value_of, walk};
-use crate::domain::syntax::{child, children, is_assignment, text};
+use crate::domain::syntax::{is_assignment, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -54,5 +54,5 @@ fn count_argument<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Option<&'a
     if node.kind != "object_creation_expression" || !is_type(type_of(types, node), DERIVE) {
         return None;
     }
-    children(child(node, "argument_list")?, "argument").nth(2)
+    node.child("argument_list")?.children_of("argument").nth(2)
 }

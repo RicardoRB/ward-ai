@@ -1,7 +1,6 @@
 //! Calls to a part of a value that only make sense with the other part: `getNano()` without
 //! `getSeconds()`, or `getDays()` with no look at the months and years of a period.
 use crate::domain::checks::dates::divided_part::is_divided;
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -20,7 +19,7 @@ pub fn need() -> FactNeed {
 
 /// The name a call expression calls, `None` for any other expression.
 fn called(expression: &SyntaxNode) -> Option<String> {
-    kid(kid(expression, "methodCall")?, "identifier").map(text)
+    expression.child("methodCall")?.child("identifier").map(text)
 }
 
 fn resolves(declaring: &BTreeSet<String>, expression: &SyntaxNode, name: &str, types: &UnitTypeFacts) -> bool {

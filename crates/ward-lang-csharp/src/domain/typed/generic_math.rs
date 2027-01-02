@@ -6,7 +6,7 @@
 //! parameter of the declaration as the argument is left alone.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
@@ -71,9 +71,9 @@ fn names_another_type(base: &TypeRef, decl: &TypeDecl<'_>) -> bool {
 }
 
 fn type_parameters(declaration: &SyntaxNode) -> Vec<String> {
-    child(declaration, "type_parameter_list")
+    declaration.child("type_parameter_list")
         .into_iter()
-        .flat_map(|list| children(list, "type_parameter_declaration"))
-        .map(|declared| text(child(declared, "type_parameter").unwrap_or(declared)))
+        .flat_map(|list| list.children_of("type_parameter_declaration"))
+        .map(|declared| text(declared.child("type_parameter").unwrap_or(declared)))
         .collect()
 }

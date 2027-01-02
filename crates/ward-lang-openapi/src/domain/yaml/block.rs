@@ -25,7 +25,7 @@ impl Parser {
             }
         }
         let first = self.span(start, start + 1);
-        let whole = items.last().map_or(first, |last| nodes::cover(&first, &last.span));
+        let whole = items.last().map_or(first, |last| first.through(last.span));
         Ok(nodes::array(items, whole))
     }
 

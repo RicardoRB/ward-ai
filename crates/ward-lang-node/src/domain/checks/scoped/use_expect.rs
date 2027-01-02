@@ -4,7 +4,7 @@
 //! a type.
 
 use super::expression::{member, name, node_at};
-use super::support::{ViewedCheck, code, covers, text};
+use super::support::{ViewedCheck, code, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{Binding, BindingKind, NameReference, UnitScopes};
@@ -110,7 +110,7 @@ fn is_assertion_call(node: &SyntaxNode) -> bool {
 /// The function that the name declared at `declaration` is: a function declaration, or a variable
 /// whose value is a function.
 fn function_of<'t>(node: &'t SyntaxNode, declaration: &Span) -> Option<&'t SyntaxNode> {
-    if !covers(&node.span, declaration) {
+    if !node.span.covers(*declaration) {
         return None;
     }
     let inner = node.children.iter().find_map(|child| function_of(child, declaration));

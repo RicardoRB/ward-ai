@@ -3,9 +3,8 @@ use crate::domain::checks::builtin_sources::pattern as regex;
 use crate::domain::checks::node_readers::{identifier_span, classes};
 use crate::domain::tree_shapes::BINARY_PARTS;
 use crate::domain::checks::jnodes::{
-    holder_modifiers, kid, kids, members_of, name,
-    parameter_types,
-};
+    holder_modifiers, kids, members_of, name,
+    parameter_types};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -57,7 +56,7 @@ pub fn missing_implements_comparable() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for class in classes(root) {
-            if kid(class, "'extends'").is_some() || implements_comparable(class) {
+            if class.child("'extends'").is_some() || implements_comparable(class) {
                 continue;
             }
             for member in members_of(class) {
@@ -65,7 +64,7 @@ pub fn missing_implements_comparable() -> FindBoxed {
                 let compares = method.kind == members::METHOD
                     && name(method) == "compareTo"
                     && takes_its_own_class(method, class)
-                    && kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "int")
+                    && method.child("typeTypeOrVoid").is_some_and(|t| text(t) == "int")
                     && !holder_modifiers(member.holder).iter().any(|m| m == "static" || m == "private");
                 if compares {
                     hits.push(Hit::at(identifier_span(method)));
@@ -99,11 +98,11 @@ pub fn super_call_to_object_method() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for class in classes(root) {
-            if kid(class, "'extends'").is_some() {
+            if class.child("'extends'").is_some() {
                 continue;
             }
             let mut calls = Vec::new();
-            if let Some(body) = kid(class, members::CLASS_BODY) {
+            if let Some(body) = class.child(members::CLASS_BODY) {
                 super_calls(body, &mut calls);
             }
             hits.extend(
@@ -125,10 +124,10 @@ pub fn throwable_equals_hash_code() -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for class in classes(root) {
-            let Some(parent) = kid(class, "typeType") else {
+            let Some(parent) = class.child("typeType") else {
                 continue;
             };
-            if kid(class, "'extends'").is_none() || !throwable.is_match(&text(parent)) {
+            if class.child("'extends'").is_none() || !throwable.is_match(&text(parent)) {
                 continue;
             }
             for member in members_of(class) {

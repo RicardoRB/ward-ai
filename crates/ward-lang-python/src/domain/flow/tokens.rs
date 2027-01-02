@@ -148,20 +148,6 @@ pub fn mentions(tokens: &[String], range: Range, names: &HashSet<String>) -> boo
         .any(|index| names.contains(&tokens[index]) && (index == 0 || tokens[index - 1] != "."))
 }
 
-/// The span from the start of `start` to the end of `end`.
-#[must_use]
-pub fn join(start: Span, end: Span) -> Span {
-    Span::new(
-        start.start_line(),
-        start.start_column(),
-        end.end_line(),
-        end.end_column(),
-        start.start_offset(),
-        end.end_offset(),
-    )
-    .unwrap_or(start)
-}
-
 /// The empty span at the start of `span`.
 #[must_use]
 pub fn empty_at_start(span: Span) -> Span {

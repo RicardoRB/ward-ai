@@ -4,7 +4,7 @@
 //! element count (`block-copy-count-in-elements`). The argument types must be known.
 
 use super::library::{FACT_KINDS, core, member_calls, type_of};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -40,7 +40,7 @@ fn declared_types(node: &SyntaxNode, found: &mut Vec<Declared>) {
         "class_declaration" | "interface_declaration" | "record_declaration" | "delegate_declaration" => Some(false),
         _ => None,
     };
-    if let (Some(value), Some(name)) = (value, child(node, "identifier")) {
+    if let (Some(value), Some(name)) = (value, node.child("identifier")) {
         found.push(Declared { value, name: text(name) });
     }
     node.children.iter().for_each(|c| declared_types(c, found));

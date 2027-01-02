@@ -1,6 +1,6 @@
 //! The check of a class that declares more methods than a limit allows.
 
-use super::tree::{child, children_of, statements, words};
+use super::tree::{statements, words};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -28,23 +28,23 @@ impl MethodLimitCheck {
 /// The name of a method, empty when it has none. TypeScript names a method with `propertyName`
 /// or `privateIdentifier`, JavaScript with `classElementName`.
 fn method_name(member: &SyntaxNode) -> String {
-    let name = ["propertyName", "privateIdentifier", "classElementName"].iter().find_map(|kind| child(member, kind));
+    let name = ["propertyName", "privateIdentifier", "classElementName"].iter().find_map(|kind| member.child(kind));
     name.map_or_else(String::new, |node| words(node).concat())
 }
 
 /// Whether the class element is a method with a body that is not an accessor or the constructor.
 fn counts(element: &SyntaxNode) -> bool {
-    let Some(member) = child(element, "propertyMemberDeclaration").or_else(|| child(element, "methodDefinition")) else {
+    let Some(member) = element.child("propertyMemberDeclaration").or_else(|| element.child("methodDefinition")) else {
         return false;
     };
-    let keyword_accessor = child(member, "getter").is_some() || child(member, "setter").is_some();
-    child(member, "functionBody").is_some() && !keyword_accessor && method_name(member) != "constructor" && !is_simple_accessor(member)
+    let keyword_accessor = member.child("getter").is_some() || member.child("setter").is_some();
+    member.child("functionBody").is_some() && !keyword_accessor && method_name(member) != "constructor" && !is_simple_accessor(member)
 }
 
 fn is_simple_accessor(member: &SyntaxNode) -> bool {
     let name = method_name(member);
     let named = ACCESSOR_PREFIXES.iter().any(|prefix| name.starts_with(prefix));
-    named && child(member, "functionBody").is_some_and(|body| statements(body).len() <= 1)
+    named && member.child("functionBody").is_some_and(|body| statements(body).len() <= 1)
 }
 
 impl RuleCheck for MethodLimitCheck {
@@ -52,7 +52,7 @@ impl RuleCheck for MethodLimitCheck {
         visits(root, &|kind| kind == "classTail")
             .into_iter()
             .filter_map(|visit| {
-                let count = children_of(visit.node, "classElement").filter(|element| counts(element)).count();
+                let count = visit.node.children_of("classElement").filter(|element| counts(element)).count();
                 let class = visit.parent()?;
                 (count > self.max).then(|| {
                     let message = self.message.replace("{value}", &count.to_string()).replace("{max}", &self.max.to_string());

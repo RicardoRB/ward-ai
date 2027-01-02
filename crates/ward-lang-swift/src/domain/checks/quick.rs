@@ -1,6 +1,6 @@
 //! `swift-quick-discouraged-call`: a call or object creation directly in the body of a Quick
 //! `describe`, `context` or `sharedExamples` closure, which runs while the examples are collected.
-use super::trees::{compact, child, descendants, has_token, leaves, token};
+use super::trees::{compact, descendants, has_token, leaves, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -19,7 +19,7 @@ pub fn quick_discouraged_call(root: &SyntaxNode) -> Vec<Span> {
     }
     let mut found = Vec::new();
     for call in descendants(root, "postfix_expression") {
-        let Some(closure) = child(call, "trailing_closure").and_then(|t| child(t, "closure_expression")) else { continue };
+        let Some(closure) = call.child("trailing_closure").and_then(|t| t.child("closure_expression")) else { continue };
         if callee(call).is_some_and(|name| GROUPS.contains(&name)) {
             check_statements(closure, &mut found);
         }
@@ -38,7 +38,7 @@ fn check_statements(closure: &SyntaxNode, found: &mut Vec<Span>) {
 
 /// The closure of a `forEach` that declares examples or groups, which is read as the group is.
 fn generator(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let call = descendants(child(statement, "expression")?, "postfix_expression").into_iter().next()?;
+    let call = descendants(statement.child("expression")?, "postfix_expression").into_iter().next()?;
     if leaves(call.children.first()?).last().copied().and_then(token) != Some("forEach") {
         return None;
     }
@@ -102,7 +102,7 @@ impl Own {
     fn read(&mut self, node: &SyntaxNode, scope: Span, type_: Option<&str>) {
         let kind = node.kind.as_str();
         if kind == "function_declaration"
-            && let Some(name) = child(node, "function_name")
+            && let Some(name) = node.child("function_name")
         {
             self.functions.push((compact(name), scope, type_.map(str::to_owned)));
         }
@@ -149,8 +149,8 @@ fn focused_call(node: &SyntaxNode) -> Option<(&str, Span)> {
         return None;
     }
     let name = leaves(name).first().copied().and_then(token).filter(|name| FOCUSED.contains(name))?;
-    let list = child(clause, "function_call_argument_list").unwrap_or(clause);
-    let labelled = child(list, "function_call_argument").is_some_and(|first| has_token(first, ":") && child(first, "label_identifier").is_some());
+    let list = clause.child("function_call_argument_list").unwrap_or(clause);
+    let labelled = list.child("function_call_argument").is_some_and(|first| has_token(first, ":") && first.child("label_identifier").is_some());
     (!labelled).then_some((name, node.span))
 }
 
@@ -173,11 +173,11 @@ pub fn empty_test_method(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn declared_name(type_: &SyntaxNode) -> String {
-    child(type_, "class_name").or_else(|| child(type_, "type_identifier")).map(compact).unwrap_or_default()
+    type_.child("class_name").or_else(|| type_.child("type_identifier")).map(compact).unwrap_or_default()
 }
 
 fn inherited(type_: &SyntaxNode) -> impl Iterator<Item = &str> {
-    child(type_, "type_inheritance_clause").into_iter().flat_map(leaves).filter_map(token)
+    type_.child("type_inheritance_clause").into_iter().flat_map(leaves).filter_map(token)
 }
 
 fn ends_with_any(name: &str, endings: &[&str]) -> bool {
@@ -231,9 +231,9 @@ fn empty_tests(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn is_empty_test(function: &SyntaxNode) -> bool {
-    let named = child(function, "function_name").is_some_and(|name| compact(name).starts_with("test"));
-    let no_parameters = child(function, "function_signature").is_some_and(|signature| compact(signature) == "()");
-    let empty = child(function, "function_body").is_some_and(|body| compact(body) == "{}");
+    let named = function.child("function_name").is_some_and(|name| compact(name).starts_with("test"));
+    let no_parameters = function.child("function_signature").is_some_and(|signature| compact(signature) == "()");
+    let empty = function.child("function_body").is_some_and(|body| compact(body) == "{}");
     named && no_parameters && empty
 }
 
@@ -241,8 +241,8 @@ fn discouraged(statement: &SyntaxNode) -> bool {
     if has_token(statement, "TestState") {
         return false;
     }
-    let declaration = child(statement, "declaration");
-    let expression = child(statement, "expression");
+    let declaration = statement.child("declaration");
+    let expression = statement.child("expression");
     match (declaration, expression) {
         (Some(declaration), _) => matches!(declaration.children.first().map(|d| d.kind.as_str()), Some("variable_declaration" | "constant_declaration")) && has_call(declaration),
         (_, Some(expression)) => has_call(expression) && !callee_allowed(expression),

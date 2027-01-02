@@ -184,10 +184,6 @@ pub fn loop_variable(problem: &str) -> Option<FindBoxed> {
 
 // ---- loop-closure ----
 
-fn within(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 /// A closure defined inside a `for` loop that reads the target of that loop, which the loop
 /// rebinds. A function defined before the loop is not a closure of one iteration.
 pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
@@ -201,7 +197,7 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
         scopes.scopes().iter().any(|scope| {
             scope.id == id
                 && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
-                && within(whole, &scope.span)
+                && whole.covers(scope.span)
                 && target.end_offset() <= scope.span.start_offset()
                 && !eager.iter().any(|lambda| lambda.start_offset() == scope.span.start_offset())
         })
@@ -213,7 +209,7 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
             reference.resolved.as_ref().is_some_and(|binding| {
                 reference.scope != binding.scope
                     && loops.iter().any(|(target, whole)| {
-                        within(target, &binding.declaration)
+                        target.covers(binding.declaration)
                             && closure_in(reference.scope, target, whole)
                     })
             })
@@ -310,7 +306,7 @@ pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeVi
 // ---- redefinition ----
 
 fn covers(node: &SyntaxNode, place: &Span) -> bool {
-    within(&node.span, place)
+    node.span.covers(*place)
 }
 
 fn end_of(statement: &SyntaxNode, index: usize) -> usize {

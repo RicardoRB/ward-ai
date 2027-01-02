@@ -9,7 +9,7 @@
 //! shortcut: a name is matched by its spelling, so a nested closure or `let` that rebinds the name counts as a use of
 //! the parameter and keeps it from being reported; a function nested in the body is not read.
 use crate::domain::test_code;
-use crate::domain::trees::{child, children, name, private_module, public_function, text};
+use crate::domain::trees::{name, private_module, public_function, text};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -59,11 +59,11 @@ fn visit(node: &SyntaxNode, max_lines: usize, found: &mut Vec<Span>) {
 
 /// The bindings of the `bool` parameters that the long body of `function` only tests.
 fn flags_of(function: &SyntaxNode, max_lines: usize) -> Vec<Span> {
-    let Some(body) = child(function, "blockExpression") else { return Vec::new() };
+    let Some(body) = function.child("blockExpression") else { return Vec::new() };
     if body.span.end_line() - body.span.start_line() < max_lines {
         return Vec::new();
     }
-    let parameters = child(function, "functionParameters").into_iter().flat_map(|list| children(list, "functionParam"));
+    let parameters = function.child("functionParameters").into_iter().flat_map(|list| list.children_of("functionParam"));
     parameters
         .filter_map(boolean_binding)
         .filter(|(spelled, _)| is_only_tested(body, spelled))
@@ -73,13 +73,13 @@ fn flags_of(function: &SyntaxNode, max_lines: usize) -> Vec<Span> {
 
 /// The name and the binding node of a parameter written `name: bool`.
 fn boolean_binding(parameter: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
-    let pattern = child(parameter, "functionParamPattern")?;
-    if text(child(pattern, "type_")?) != "bool" {
+    let pattern = parameter.child("functionParamPattern")?;
+    if text(pattern.child("type_")?) != "bool" {
         return None;
     }
-    let plain = child(child(child(pattern, "pattern")?, "patternNoTopAlt")?, "patternWithoutRange")?;
-    let binding = child(plain, "identifierPattern")?;
-    Some((name(child(binding, "identifier")?), binding))
+    let plain = pattern.child("pattern")?.child("patternNoTopAlt")?.child("patternWithoutRange")?;
+    let binding = plain.child("identifierPattern")?;
+    Some((name(binding.child("identifier")?), binding))
 }
 
 /// What the uses of one name in a body add up to.

@@ -3,7 +3,7 @@
 use super::jtype::JType;
 use super::model::TypeParam;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, dimensions, has_token, text};
+use super::syntax::{children, dimensions, has_token, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// Reads written types in a scope.
@@ -18,7 +18,7 @@ impl Written<'_> {
     pub(super) fn ty(&self, node: &SyntaxNode) -> Option<JType> {
         let base = node.children.iter().find_map(|part| match part.kind.as_str() {
             "primitiveType" => Some(JType::Primitive(text(part))),
-            "classOrInterfaceType" => child(part, "classType").and_then(|found| self.class_type(found)),
+            "classOrInterfaceType" => part.child("classType").and_then(|found| self.class_type(found)),
             _ => None,
         })?;
         Some(JType::array_of(base, dimensions(node)))
@@ -26,7 +26,7 @@ impl Written<'_> {
 
     /// The type of a `typeTypeOrVoid` node.
     pub(super) fn type_or_void(&self, node: &SyntaxNode) -> Option<JType> {
-        Some(child(node, "typeType").and_then(|written| self.ty(written)).unwrap_or_else(|| JType::primitive("void")))
+        Some(node.child("typeType").and_then(|written| self.ty(written)).unwrap_or_else(|| JType::primitive("void")))
     }
 
     /// The names a `classType` node writes, such as `java`, `util` and `List`.
@@ -56,7 +56,7 @@ impl Written<'_> {
     }
 
     fn argument(&self, node: &SyntaxNode) -> Option<JType> {
-        let written = child(node, "typeType");
+        let written = node.child("typeType");
         if !has_token(node, "?") {
             return written.and_then(|found| self.ty(found));
         }
@@ -72,7 +72,7 @@ impl Written<'_> {
 
     /// The type parameters the `typeParameters` child of `node` declares.
     pub(super) fn type_params(&self, node: &SyntaxNode) -> Vec<TypeParam> {
-        let declared: Vec<&SyntaxNode> = child(node, "typeParameters").map(|found| children(found, "typeParameter")).unwrap_or_default();
+        let declared: Vec<&SyntaxNode> = node.child("typeParameters").map(|found| children(found, "typeParameter")).unwrap_or_default();
         let named: Vec<TypeParam> = declared.iter().map(|each| TypeParam { name: super::syntax::name_of(each), bounds: Vec::new() }).collect();
         let inner = self.scope.with_type_params(&named);
         let reader = Written { scope: &inner, exists: self.exists };
@@ -80,7 +80,7 @@ impl Written<'_> {
             .iter()
             .map(|each| TypeParam {
                 name: super::syntax::name_of(each),
-                bounds: child(each, "typeBound").map(|bound| reader.type_list(bound)).unwrap_or_default(),
+                bounds: each.child("typeBound").map(|bound| reader.type_list(bound)).unwrap_or_default(),
             })
             .collect()
     }

@@ -2,7 +2,7 @@
 //! `print` and `println`, and the Java annotations that Kotlin replaces.
 use super::callee::Args;
 use super::visibility::{Callee, File, Lookup};
-use super::{Options, child, imported, operand};
+use super::{Options, imported, operand};
 use crate::domain::checks::finder_checks::{Hit, TypedHitCheck, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,7 +17,7 @@ const OPERATION: &str = "postfixUnaryOperation";
 fn plain_call(postfix: &SyntaxNode) -> Option<(String, Args)> {
     let [head, operation, ..] = postfix.children.as_slice() else { return None };
     let name = operand(head);
-    let suffix = (operation.kind == OPERATION).then(|| child(operation, "callSuffix")).flatten()?;
+    let suffix = (operation.kind == OPERATION).then(|| operation.child("callSuffix")).flatten()?;
     (name.kind == "simpleIdentifier").then(|| (text(name), Args::of(suffix)))
 }
 

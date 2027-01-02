@@ -1,6 +1,6 @@
 //! A call whose result the code cannot use: it programs or verifies a mock, it is expected to
 //! throw, or its type `java.lang.Void` has no value.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -63,7 +63,7 @@ fn on_a_mock(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 }
 
 fn called(method_call: &SyntaxNode) -> Option<String> {
-    kid(method_call, "identifier").map(text)
+    method_call.child("identifier").map(text)
 }
 
 /// Whether the call `name(...)` at `call` may be that of a test library: a method that the facts
@@ -125,7 +125,7 @@ fn statement_in_block<'a>(ancestors: &[&'a SyntaxNode]) -> Option<(Vec<&'a Synta
 
 /// The method call a block statement consists of.
 fn statement_call(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(kid(statement, "statement")?, EXPRESSION)
+    statement.child("statement")?.child(EXPRESSION)
 }
 
 /// `try { call(); fail(); }`: reaching the end of the call is the failure.
@@ -141,7 +141,7 @@ fn before_fail(ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
                 .get(index + 1)
                 .and_then(|next| statement_call(next))
                 .is_some_and(|call| {
-                    kid(call, "methodCall").and_then(called).is_some_and(|name| name == "fail")
+                    call.child("methodCall").and_then(called).is_some_and(|name| name == "fail")
                         && of_a_test_library(call, types)
                 })
     })
@@ -159,11 +159,11 @@ fn expected_by_rule(ancestors: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
 }
 
 fn expects(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let named = kid(call, "methodCall")
+    let named = call.child("methodCall")
         .and_then(called)
         .is_some_and(|name| name.starts_with("expect"));
     named
-        && kid(call, EXPRESSION)
+        && call.child(EXPRESSION)
             .and_then(|receiver| types.type_of(&receiver.span))
             .is_some_and(|ty| ty.name == "org.junit.rules.ExpectedException")
 }

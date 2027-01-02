@@ -1,7 +1,7 @@
 //! The locals and constants of one file whose text is known where a header is written: declared
 //! with string literals, and mentioned nowhere else but as the value of a header.
 
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -71,7 +71,7 @@ fn count<'a>(node: &'a SyntaxNode, outer: &[&'a SyntaxNode], found: &mut BTreeMa
 /// The argument or the assigned part of `….Headers.Append(name, value)` or `….Headers[name] = value`.
 fn header_value(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let written = text(node);
-    if let Some(list) = child(node, "argument_list") {
+    if let Some(list) = node.child("argument_list") {
         let callee = node.children.first().map(text)?;
         let adds = [".Headers.Append", ".Headers.Add"].iter().any(|end| callee.ends_with(end));
         return adds.then(|| list.children.iter().rfind(|part| part.kind == "argument")).flatten();

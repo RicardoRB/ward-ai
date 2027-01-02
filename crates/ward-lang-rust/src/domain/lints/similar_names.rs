@@ -3,7 +3,7 @@
 //! that holds them.
 use super::Found;
 use crate::domain::test_code;
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use std::cmp::Ordering;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -51,11 +51,11 @@ fn visit(node: &SyntaxNode, test: bool, found: &mut Vec<Found>) {
 
 fn check_function(function: &SyntaxNode, found: &mut Vec<Found>) {
     let mut known = Vec::new();
-    let params = child(function, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
-    for pattern in params.filter_map(|p| child(p, "functionParamPattern")).filter_map(|p| child(p, "pattern")) {
+    let params = function.child("functionParameters").into_iter().flat_map(|p| p.children_of("functionParam"));
+    for pattern in params.filter_map(|p| p.child("functionParamPattern")).filter_map(|p| p.child("pattern")) {
         bind(pattern, &mut known, found);
     }
-    if let Some(body) = child(function, "blockExpression") {
+    if let Some(body) = function.child("blockExpression") {
         walk(body, &mut known, found);
     }
 }
@@ -68,7 +68,7 @@ fn walk(node: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
         "function_" => {}
         "letStatement" => let_statement(node, known, found),
         "matchArm" => {
-            if let Some(pattern) = child(node, "pattern") {
+            if let Some(pattern) = node.child("pattern") {
                 bind(pattern, known, found);
             }
             let rest = node.children.iter().filter(|c| c.kind != "pattern");
@@ -87,7 +87,7 @@ fn walk(node: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
 /// The initializer is read before the pattern binds, and the names it binds inside blocks are gone after it.
 fn let_statement(node: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
     let kept = known.len();
-    let pattern = child(node, "patternNoTopAlt");
+    let pattern = node.child("patternNoTopAlt");
     for part in node.children.iter().filter(|c| matches!(c.kind.as_str(), "expression" | "blockExpression")) {
         walk(part, known, found);
     }
@@ -100,7 +100,7 @@ fn let_statement(node: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Foun
 /// Checks and records each name a pattern binds; of alternatives `a | b` the first stands for all.
 fn bind(pattern: &SyntaxNode, known: &mut Vec<Known>, found: &mut Vec<Found>) {
     if pattern.kind == "identifierPattern" {
-        if let Some(identifier) = child(pattern, "identifier") {
+        if let Some(identifier) = pattern.child("identifier") {
             record(identifier, known, found);
         }
         return;

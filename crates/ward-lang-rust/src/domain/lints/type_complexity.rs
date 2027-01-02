@@ -1,7 +1,6 @@
 //! Types that are written out in full where a `type` alias would name them: each type of a parameter, a return value,
 //! a field, a `let` or a constant gets a score from its shape, and a type over the limit is reported.
 use super::Found;
-use crate::domain::trees::{child, children};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// What a trait object and a function pointer add to the score, for each level of nesting.
@@ -39,12 +38,12 @@ fn is_type(node: &SyntaxNode) -> bool {
 fn written_types(node: &SyntaxNode, in_trait_impl: bool) -> Vec<&SyntaxNode> {
     match node.kind.as_str() {
         "function_" if !in_trait_impl => {
-            let params = child(node, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
-            let typed = params.filter_map(|p| child(p, "functionParamPattern")).filter_map(|p| child(p, "type_"));
-            let returned = child(node, "functionReturnType").and_then(|r| child(r, "type_"));
+            let params = node.child("functionParameters").into_iter().flat_map(|p| p.children_of("functionParam"));
+            let typed = params.filter_map(|p| p.child("functionParamPattern")).filter_map(|p| p.child("type_"));
+            let returned = node.child("functionReturnType").and_then(|r| r.child("type_"));
             typed.chain(returned).collect()
         }
-        "structField" | "letStatement" | "constantItem" | "staticItem" => children(node, "type_").collect(),
+        "structField" | "letStatement" | "constantItem" | "staticItem" => node.children_of("type_").collect(),
         _ => Vec::new(),
     }
 }
@@ -58,7 +57,7 @@ fn score(node: &SyntaxNode, nest: u64, in_bound: bool) -> u64 {
         "typePath" if in_bound => (0, 0, false),
         "typePath" | "qualifiedPathInType" | "tupleType" | "sliceType" | "arrayType" => (10 * nest, 1, false),
         "bareFunctionType" => bare_function(node, nest),
-        "traitObjectTypeOneBound" if child(node, "'dyn'").is_some() => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
+        "traitObjectTypeOneBound" if node.child("'dyn'").is_some() => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
         "traitObjectTypeOneBound" => (0, 0, false),
         "traitObjectType" => (TRAIT_OBJECT_WEIGHT * nest, 0, true),
         "implTraitType" | "implTraitTypeOneBound" => (0, 0, true),
@@ -70,6 +69,6 @@ fn score(node: &SyntaxNode, nest: u64, in_bound: bool) -> u64 {
 
 /// A function pointer costs more than a plain type unless it has another ABI than Rust's.
 fn bare_function(node: &SyntaxNode, nest: u64) -> (u64, u64, bool) {
-    let foreign = child(node, "functionTypeQualifiers").is_some_and(|q| child(q, "'extern'").is_some());
+    let foreign = node.child("functionTypeQualifiers").is_some_and(|q| q.child("'extern'").is_some());
     if foreign { (0, 0, false) } else { (BARE_FUNCTION_WEIGHT * nest, 1, false) }
 }

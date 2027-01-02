@@ -1,7 +1,7 @@
 //! Calls whose result is dropped on purpose: `hashCode()` run for its work, a `parse` or
 //! `valueOf` run to see that a text is accepted, and a call that a mocking library records or
 //! verifies.
-use crate::domain::checks::jnodes::{imported, kid, kids, resolves};
+use crate::domain::checks::jnodes::{imported, kids, resolves};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
@@ -55,10 +55,10 @@ impl Mocks {
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let statics = kids(root, "importDeclaration")
             .into_iter()
-            .filter(|declaration| kid(declaration, "'static'").is_some())
+            .filter(|declaration| declaration.child("'static'").is_some())
             .filter_map(|declaration| {
-                let written = text(kid(declaration, "qualifiedName")?);
-                Some(if kid(declaration, "'*'").is_some() {
+                let written = text(declaration.child("qualifiedName")?);
+                Some(if declaration.child("'*'").is_some() {
                     format!("{written}.*")
                 } else {
                     written
@@ -84,7 +84,7 @@ impl Mocks {
     }
 
     fn expects_last(&self, statement: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-        let mut at = kid(statement, "statement").and_then(|inner| kid(inner, EXPRESSION));
+        let mut at = statement.child("statement").and_then(|inner| inner.child(EXPRESSION));
         while let Some(expression) = at {
             if called(expression).is_some_and(|name| name == RECORDS) {
                 return self.comes_from(expression, RECORDS, &[EASYMOCK], types);
@@ -143,7 +143,7 @@ impl Mocks {
 /// The method name of a call expression.
 fn called(expression: &SyntaxNode) -> Option<String> {
     let call = expression.children.last().filter(|last| last.kind == METHOD_CALL)?;
-    kid(call, "identifier").map(text)
+    call.child("identifier").map(text)
 }
 
 /// The expression before the dot of a call or a member access.

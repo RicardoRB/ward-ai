@@ -76,17 +76,6 @@ pub fn has_token(node: &SyntaxNode, text: &str) -> bool {
         .any(|leaf| token(leaf) == Some(text))
 }
 
-/// The first child of kind `kind`.
-#[must_use]
-pub fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
-/// The children of kind `kind`.
-pub fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
-    node.children.iter().filter(move |child| child.kind == kind)
-}
-
 /// The descendants of kind `kind` in document order, `node` itself left out.
 #[must_use]
 pub fn descendants<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {

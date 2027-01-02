@@ -1,6 +1,6 @@
 //! The children that are reaped, or never made, though the function does not wait on the binding.
 use super::{ITEM_DEPTH, Place, at_places, attributes, place};
-use crate::domain::trees::{child, find, leaves, name, text};
+use crate::domain::trees::{leaves, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -20,7 +20,7 @@ pub fn zombie_processes(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSe
 /// Whether the function awaits `kill` of the child that `node` binds: the `kill` of an asynchronous child also
 /// waits, and the one of the standard library is not awaited.
 fn killed(node: &SyntaxNode, function: &SyntaxNode) -> bool {
-    let bound = child(node, "patternNoTopAlt").and_then(|pattern| find(pattern, "identifier")).map(name);
+    let bound = node.child("patternNoTopAlt").and_then(|pattern| pattern.find_kind("identifier")).map(name);
     let Some(bound) = bound else { return false };
     let mut all = Vec::new();
     leaves(function, &mut all);
@@ -36,8 +36,8 @@ fn panics_there(node: &SyntaxNode, above: &[&SyntaxNode]) -> bool {
     let tested = above.iter().rev().take(ITEM_DEPTH).flat_map(|one| attributes(one)).any(|one| one == "should_panic");
     let last = above
         .last()
-        .and_then(|function| child(function, "blockExpression"))
-        .and_then(|body| child(body, "statements"))
+        .and_then(|function| function.child("blockExpression"))
+        .and_then(|body| body.child("statements"))
         .and_then(|statements| statements.children.iter().next_back());
     tested && last.is_some_and(|last| last.span.start_offset() <= node.span.start_offset() && node.span.end_offset() <= last.span.end_offset())
 }

@@ -1,6 +1,6 @@
 //! Checks on locks: lazy static initialization and `wait` calls.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, kids, members_of};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -166,10 +166,10 @@ impl WaitMode {
 }
 
 fn is_wait(call: &SyntaxNode) -> bool {
-    let arguments = kid(call, "arguments")
-        .and_then(|list| kid(list, "expressionList"))
+    let arguments = call.child("arguments")
+        .and_then(|list| list.child("expressionList"))
         .map_or(0, |list| kids(list, EXPRESSION).len());
-    kid(call, "identifier").is_some_and(|name| text(name) == "wait") && arguments <= MAX_ARGUMENTS
+    call.child("identifier").is_some_and(|name| text(name) == "wait") && arguments <= MAX_ARGUMENTS
 }
 
 /// The name of a class, qualified or not.
@@ -305,7 +305,7 @@ pub fn unsynchronized_static_formatter() -> FindBoxed {
 }
 
 fn is_static_formatter(field: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let Some(written) = kid(field, "typeType").map(text) else {
+    let Some(written) = field.child("typeType").map(text) else {
         return false;
     };
     let simple = written.strip_prefix("java.text.").unwrap_or(&written);
@@ -392,12 +392,12 @@ fn in_block_on(chain: &[&SyntaxNode], name: &str, class: &SyntaxNode) -> bool {
         .iter()
         .rposition(|a| std::ptr::eq(*a, class))
         .and_then(|at| at.checked_sub(1))
-        .and_then(|at| kid(chain[at], "identifier"))
+        .and_then(|at| chain[at].child("identifier"))
         .map(text);
     running(chain).any(|a| {
         a.kind == STATEMENT
             && first_is(a, "'synchronized'")
-            && kid(a, EXPRESSION).is_some_and(|lock| {
+            && a.child(EXPRESSION).is_some_and(|lock| {
                 let locked = text(lock);
                 locked == name
                     || locked == format!("this.{name}")

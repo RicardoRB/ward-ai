@@ -5,7 +5,7 @@
 //! members of every ancestor are known.
 
 use super::tree::{Member, TypeDecl, class_and_struct_declarations};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{Accessibility, UnitTypeFacts};
 use super::Entry;
@@ -38,7 +38,7 @@ fn declares(decl: &TypeDecl<'_>, name: &str) -> bool {
 }
 
 fn name_text_of(method: &SyntaxNode) -> String {
-    child(method, "member_name").map(name_text).unwrap_or_default()
+    method.child("member_name").map(name_text).unwrap_or_default()
 }
 
 /// Whether a visible method of an ancestor has one of the names; true when the ancestors are not all known.
@@ -52,11 +52,11 @@ fn inherits(decl: &TypeDecl<'_>, types: &UnitTypeFacts, names: &[String]) -> boo
 
 /// The names of the alternative methods of an operator, or none for an operator the rule leaves out.
 fn alternates(operator: &SyntaxNode) -> Option<Vec<String>> {
-    let parameters = child(operator, "parameter_list").map_or(0, |list| children(list, "parameter").count());
+    let parameters = operator.child("parameter_list").map_or(0, |list| list.children_of("parameter").count());
     if operator.children.iter().any(|c| matches!(text(c).as_str(), "implicit" | "explicit")) {
         return conversion(operator);
     }
-    let token = text(child(operator, "overloadable_operator")?);
+    let token = text(operator.child("overloadable_operator")?);
     let find = |table: &[(&str, &'static [&'static str])]| table.iter().find(|(op, _)| *op == token).map(|(_, names)| *names);
     let names = if parameters == 1 { find(UNARY).or_else(|| find(OPERATORS)) } else { find(OPERATORS) }?;
     Some(names.iter().map(|n| (*n).to_owned()).collect())
@@ -91,8 +91,8 @@ const OPERATORS: &[(&str, &[&str])] = &[
 
 /// `To<Target>` and `From<Source>` of a conversion operator.
 fn conversion(operator: &SyntaxNode) -> Option<Vec<String>> {
-    let target = type_name(child(operator, "type_")?)?;
-    let source = type_name(child(child(child(operator, "parameter_list")?, "parameter")?, "type_")?)?;
+    let target = type_name(operator.child("type_")?)?;
+    let source = type_name(operator.child("parameter_list")?.child("parameter")?.child("type_")?)?;
     Some(vec![format!("To{target}"), format!("From{source}")])
 }
 

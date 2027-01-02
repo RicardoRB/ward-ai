@@ -1,6 +1,6 @@
 //! `swift-unused-enumerated`: a loop over `.enumerated()` that keeps only half of the pair, where
 //! the chain in between does not need the other half.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -39,7 +39,7 @@ fn is_unused(statement: &SyntaxNode) -> bool {
 
 /// Whether the pattern is `(_, name)` or `(name, _)`: true when the offset is the dropped half.
 fn dropped_half(pattern: &SyntaxNode) -> Option<bool> {
-    let [first, _, second] = child(pattern, "tuple_pattern_element_list")?.children.as_slice() else { return None };
+    let [first, _, second] = pattern.child("tuple_pattern_element_list")?.children.as_slice() else { return None };
     let (first, second) = (compact(first), compact(second));
     let is_name = |text: &str| text != "_" && text.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '`');
     match (first.as_str(), second.as_str()) {
@@ -100,7 +100,7 @@ fn outermost<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNod
 
 /// Whether every use the closure makes of its `pairs` pairs is `.element`.
 fn reads_only_elements(closure: &SyntaxNode, pairs: usize) -> bool {
-    let signature = child(closure, "closure_signature");
+    let signature = closure.child("closure_signature");
     let names = signature.map(parameter_names);
     if names.as_ref().is_some_and(|names| names.len() != pairs) {
         return false;

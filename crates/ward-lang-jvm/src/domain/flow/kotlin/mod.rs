@@ -18,7 +18,7 @@ use self::calls::receiver_of;
 use self::file_types::{FileTypes, type_names};
 use self::lowering::Lowering;
 use self::sites::Sites;
-use self::syntax::{between, child, parts, text, token_text};
+use self::syntax::{child, parts, text, token_text};
 use self::view::View;
 use super::types::TypeNames;
 use crate::domain::kotlin_scopes::KotlinScopes;
@@ -29,8 +29,7 @@ use std::sync::Arc;
 use ward_analysis_engine::domain::flow::ScopedAccesses;
 use ward_analysis_api::domain::ir::{
     AccessKind, AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
-    VariableAccess,
-};
+    VariableAccess};
 use ward_analysis_api::domain::port::{BuiltinNames, ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
 use ward_analysis_api::domain::scope::UnitScopes;
 
@@ -293,5 +292,5 @@ fn accessor<'a>(getter: &'a SyntaxNode, name: &str, found: &mut Vec<(String, &'a
 }
 
 fn value_body(token: &SyntaxNode, value: &SyntaxNode) -> SyntaxNode {
-    syntax::node("functionBody", between(token.span, value.span), vec![token.clone(), value.clone()])
+    syntax::node("functionBody", token.span.through(value.span), vec![token.clone(), value.clone()])
 }

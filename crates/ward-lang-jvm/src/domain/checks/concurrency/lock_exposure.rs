@@ -1,7 +1,7 @@
 //! Synchronization on a lock that other code can reach: a field that is not private, or one a
 //! non-private method returns or replaces, and a view of a collection whose backing collection is
 //! reachable the same way.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -40,16 +40,16 @@ fn is_collection_type(declared: &SyntaxNode) -> bool {
 fn fields_of(body: &SyntaxNode) -> BTreeMap<String, Field<'_>> {
     let mut fields = BTreeMap::new();
     for holder in kids(body, "classBodyDeclaration") {
-        let Some(field) = kid(holder, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")) else {
+        let Some(field) = holder.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")) else {
             continue;
         };
         let private = kids(holder, "modifier").iter().any(|m| text(m) == "private");
-        let collection = kid(field, "typeType").is_some_and(is_collection_type);
-        for declarator in kid(field, "variableDeclarators").map(|d| kids(d, "variableDeclarator")).unwrap_or_default() {
-            let Some(name) = kid(declarator, "variableDeclaratorId").map(text) else {
+        let collection = field.child("typeType").is_some_and(is_collection_type);
+        for declarator in field.child("variableDeclarators").map(|d| kids(d, "variableDeclarator")).unwrap_or_default() {
+            let Some(name) = declarator.child("variableDeclaratorId").map(text) else {
                 continue;
             };
-            let initializer = kid(declarator, "variableInitializer").and_then(|i| kid(i, "expression"));
+            let initializer = declarator.child("variableInitializer").and_then(|i| i.child("expression"));
             fields.insert(name, Field { private, collection, initializer });
         }
     }
@@ -59,7 +59,7 @@ fn fields_of(body: &SyntaxNode) -> BTreeMap<String, Field<'_>> {
 /// The name a lock expression stands for when it is a plain name or `this.name`.
 fn simple_lock(expression: &SyntaxNode) -> Option<String> {
     match expression.children.as_slice() {
-        [only] if only.kind == "primary" => kid(only, "identifier").map(text),
+        [only] if only.kind == "primary" => only.child("identifier").map(text),
         [receiver, dot, member] if text(receiver) == "this" && dot.kind == "'.'" && member.kind == "identifier" => {
             Some(text(member))
         }
@@ -75,9 +75,9 @@ fn names_field(expression: &SyntaxNode, name: &str) -> bool {
 fn exposed_fields(body: &SyntaxNode, fields: &BTreeMap<String, Field<'_>>) -> BTreeSet<String> {
     let mut exposed = BTreeSet::new();
     for holder in kids(body, "classBodyDeclaration") {
-        let method = kid(holder, "memberDeclaration").and_then(|m| match m.children.first() {
+        let method = holder.child("memberDeclaration").and_then(|m| match m.children.first() {
             Some(first) if first.kind == "methodDeclaration" => Some(first),
-            Some(first) if first.kind == "genericMethodDeclaration" => kid(first, "methodDeclaration"),
+            Some(first) if first.kind == "genericMethodDeclaration" => first.child("methodDeclaration"),
             _ => None,
         });
         let Some(method) = method.filter(|_| !kids(holder, "modifier").iter().any(|m| text(m) == "private")) else {
@@ -89,7 +89,7 @@ fn exposed_fields(body: &SyntaxNode, fields: &BTreeMap<String, Field<'_>>) -> BT
             let reached = nodes.iter().any(|n| match n.kind.as_str() {
                 "statement" => {
                     n.children.first().is_some_and(|c| c.kind == "'return'")
-                        && kid(n, "expression").is_some_and(|e| names_field(e, name))
+                        && n.child("expression").is_some_and(|e| names_field(e, name))
                 }
                 "expression" => {
                     matches!(n.children.as_slice(), [target, op, _] if op.kind == ASSIGNMENT && names_field(target, name))
@@ -116,7 +116,7 @@ fn synchronized_in(member: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode, BTreeS
     let locals: BTreeSet<String> = nodes
         .iter()
         .filter(|n| n.kind == "variableDeclaratorId")
-        .filter_map(|n| kid(n, "identifier").map(text))
+        .filter_map(|n| n.child("identifier").map(text))
         .chain(
             nodes
                 .iter()
@@ -127,7 +127,7 @@ fn synchronized_in(member: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode, BTreeS
     nodes
         .into_iter()
         .filter(|n| n.kind == "statement" && n.children.first().is_some_and(|c| c.kind == "'synchronized'"))
-        .filter_map(|s| kid(s, "expression").map(|lock| (s, lock, locals.clone())))
+        .filter_map(|s| s.child("expression").map(|lock| (s, lock, locals.clone())))
         .collect()
 }
 
@@ -136,7 +136,7 @@ fn backing_of_view(expression: &SyntaxNode) -> Option<String> {
     let [receiver, dot, call] = expression.children.as_slice() else {
         return None;
     };
-    let viewing = dot.kind == "'.'" && call.kind == "methodCall" && kid(call, "identifier").is_some_and(|i| VIEW_CALLS.contains(&text(i).as_str()));
+    let viewing = dot.kind == "'.'" && call.kind == "methodCall" && call.child("identifier").is_some_and(|i| VIEW_CALLS.contains(&text(i).as_str()));
     (viewing).then(|| simple_lock(receiver)).flatten()
 }
 
@@ -152,9 +152,9 @@ fn backing_of_lock(lock: &SyntaxNode, fields: &BTreeMap<String, Field<'_>>, memb
     let local = nodes
         .iter()
         .filter(|n| n.kind == "variableDeclarator")
-        .find(|d| kid(d, "variableDeclaratorId").is_some_and(|id| text(id) == name));
+        .find(|d| d.child("variableDeclaratorId").is_some_and(|id| text(id) == name));
     let initializer = match local {
-        Some(declarator) => kid(declarator, "variableInitializer").and_then(|i| kid(i, "expression")),
+        Some(declarator) => declarator.child("variableInitializer").and_then(|i| i.child("expression")),
         None => fields.get(&name).and_then(|f| f.initializer),
     };
     initializer.and_then(backing_of_view)
@@ -167,7 +167,7 @@ type LockedField = fn(&SyntaxNode, &BTreeMap<String, Field<'_>>, &SyntaxNode, &B
 /// The `synchronized` blocks whose lock `locked` resolves to a field other code can reach.
 fn reachable_locks(root: &SyntaxNode, locked: LockedField) -> Vec<Hit> {
     let mut hits = Vec::new();
-    for class in visits(root, &|k| k == "classDeclaration").into_iter().filter_map(|v| kid(v.node, "classBody")) {
+    for class in visits(root, &|k| k == "classDeclaration").into_iter().filter_map(|v| v.node.child("classBody")) {
         let fields = fields_of(class);
         let exposed = exposed_fields(class, &fields);
         for member in kids(class, "classBodyDeclaration") {

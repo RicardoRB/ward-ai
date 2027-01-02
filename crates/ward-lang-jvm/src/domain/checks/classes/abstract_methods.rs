@@ -1,9 +1,8 @@
 //! Empty methods of abstract classes.
 use crate::domain::checks::builtin_sources::pattern;
 use crate::domain::checks::jnodes::{
-    kid, members_of,
-    modifiers,
-};
+    members_of,
+    modifiers};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
@@ -21,8 +20,8 @@ pub fn empty_method_in_abstract_class() -> FindBoxed {
             .map(|m| m.node)
             .filter(|node| node.kind == members::METHOD)
             .filter(|method| {
-                kid(method, "methodBody")
-                    .and_then(|body| kid(body, "block"))
+                method.child("methodBody")
+                    .and_then(|body| body.child("block"))
                     .is_some_and(|block| trivial.is_whole_match(&text(block)))
             })
             .map(|method| Hit::at(method.span))

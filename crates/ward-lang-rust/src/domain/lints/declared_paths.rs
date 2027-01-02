@@ -1,6 +1,6 @@
 //! What a path written at a place of a file names among the items the file declares: by module and block, not by
 //! the text of the last segment.
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The roots of the paths of the standard library.
@@ -36,15 +36,15 @@ impl<'a> Declared<'a> {
             self.places.push((node.span, scope.clone()));
         }
         if kinds.contains(&node.kind.as_str())
-            && let Some(name) = child(node, "identifier").map(text)
+            && let Some(name) = node.child("identifier").map(text)
         {
             self.items.push((scope.clone(), name, node));
         }
         if node.kind == "useDeclaration" {
-            children(node, "useTree").for_each(|tree| imports(tree, scope, &[], &mut self.imports));
+            node.children_of("useTree").for_each(|tree| imports(tree, scope, &[], &mut self.imports));
         }
         let opened = match node.kind.as_str() {
-            "module" => Some(child(node, "identifier").map(text).unwrap_or_default()),
+            "module" => Some(node.child("identifier").map(text).unwrap_or_default()),
             "blockExpression" => Some(String::new()),
             _ => None,
         };
@@ -122,15 +122,15 @@ impl<'a> Declared<'a> {
 /// The names that a `use` tree brings, below the path `before`.
 fn imports(tree: &SyntaxNode, scope: &[String], before: &[String], found: &mut Vec<Import>) {
     let mut path = before.to_vec();
-    if let Some(simple) = child(tree, "simplePath") {
+    if let Some(simple) = tree.child("simplePath") {
         path.extend(text(simple).split("::").filter(|part| !part.is_empty()).map(str::to_owned));
     }
-    if child(tree, "'{'").is_some() {
-        children(tree, "useTree").for_each(|inner| imports(inner, scope, &path, found));
+    if tree.child("'{'").is_some() {
+        tree.children_of("useTree").for_each(|inner| imports(inner, scope, &path, found));
         return;
     }
-    let renamed = child(tree, "identifier").map(text);
-    let name = if child(tree, "'*'").is_some() {
+    let renamed = tree.child("identifier").map(text);
+    let name = if tree.child("'*'").is_some() {
         "*".to_owned()
     } else {
         renamed.or_else(|| path.last().cloned()).unwrap_or_default()

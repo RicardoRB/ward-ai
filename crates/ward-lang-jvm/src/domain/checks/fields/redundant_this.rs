@@ -1,6 +1,6 @@
 //! `this.` that no local name asks for.
 use crate::domain::checks::node_readers::declared_ids;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,14 +17,14 @@ const METHOD_CALL: &str = "methodCall";
 /// The fields and methods a class body declares, by name.
 fn declared_members(body: &SyntaxNode) -> (BTreeSet<String>, BTreeSet<String>) {
     let (mut fields, mut methods) = (BTreeSet::new(), BTreeSet::new());
-    for member in kids(body, "classBodyDeclaration").into_iter().filter_map(|h| kid(h, "memberDeclaration")) {
+    for member in kids(body, "classBodyDeclaration").into_iter().filter_map(|h| h.child("memberDeclaration")) {
         for declaration in &member.children {
             match declaration.kind.as_str() {
                 "fieldDeclaration" => fields.extend(declared_ids(declaration).into_iter().map(text)),
-                "methodDeclaration" => methods.extend(kid(declaration, "identifier").map(text)),
+                "methodDeclaration" => methods.extend(declaration.child("identifier").map(text)),
                 "genericMethodDeclaration" => {
-                    let inner = kid(declaration, "methodDeclaration");
-                    methods.extend(inner.and_then(|m| kid(m, "identifier")).map(text));
+                    let inner = declaration.child("methodDeclaration");
+                    methods.extend(inner.and_then(|m| m.child("identifier")).map(text));
                 }
                 _ => {}
             }
@@ -112,7 +112,7 @@ fn redundant_in_member<'a>(
     let locals: BTreeSet<String> = nodes
         .iter()
         .flat_map(|n| match n.kind.as_str() {
-            VARIABLE_ID | "catchClause" => kid(n, "identifier").into_iter().collect(),
+            VARIABLE_ID | "catchClause" => n.child("identifier").into_iter().collect(),
             "lambdaParameters" | "pattern" => all_descendants(n).into_iter().filter(|d| d.kind == "identifier").collect(),
             _ => Vec::new(),
         })
@@ -132,7 +132,7 @@ fn redundant_in_member<'a>(
 fn this_method(node: &SyntaxNode, methods: &BTreeSet<String>) -> bool {
     matches!(node.children.as_slice(), [receiver, dot, call]
         if is_this(receiver) && dot.kind == "'.'" && call.kind == METHOD_CALL
-        && kid(call, "identifier").is_some_and(|i| methods.contains(&text(i))))
+        && call.child("identifier").is_some_and(|i| methods.contains(&text(i))))
 }
 
 /// A `this.` qualifier on a field, or on a method when asked, of the class that no local name hides.
@@ -144,7 +144,7 @@ pub fn redundant_this(options: RedundantThisOptions) -> FindBoxed {
             for holder in kids(body, "classBodyDeclaration") {
                 let own = holder.children.iter().filter(|c| c.kind == "memberDeclaration" || c.kind == "block");
                 for member in own {
-                    let nested = kid(member, "classDeclaration").is_some();
+                    let nested = member.child("classDeclaration").is_some();
                     if !nested {
                         hits.extend(
                             redundant_in_member(member, &fields, &methods, options).into_iter().map(|e| Hit::at(e.span)),

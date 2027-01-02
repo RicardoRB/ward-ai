@@ -7,7 +7,6 @@ mod collect;
 mod syntax;
 mod timer_promise;
 
-use super::tree::child_of;
 use bound::{Bound, Function, Scope, TIMER, TIMER_MODULES};
 use collect::bound_of;
 use std::collections::BTreeMap;
@@ -45,7 +44,7 @@ impl<'t> Delays<'t> {
         if expression.children.first().is_some_and(|first| first.kind == "'await'") {
             return expression.children.get(1).is_some_and(|operand| self.is_delay(operand));
         }
-        if child_of(expression, ARGUMENTS).is_some() {
+        if expression.child(ARGUMENTS).is_some() {
             return self.is_delay_call(expression);
         }
         single_name(expression).is_some_and(|name| self.is_delay_value(name))

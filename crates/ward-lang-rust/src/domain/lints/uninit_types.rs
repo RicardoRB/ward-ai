@@ -1,7 +1,7 @@
 //! `MaybeUninit::uninit().assume_init()` as the value of an array or a tuple of `MaybeUninit`, which needs no
 //! initialisation: the declared type of the `let`, or the return type of the function it ends, says so.
 use super::declared_paths::is_standard;
-use crate::domain::trees::{child, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The values of the file that the declared type makes an array or tuple of `MaybeUninit`.
@@ -15,14 +15,14 @@ pub fn arrays_of_uninit(root: &SyntaxNode) -> Vec<Span> {
 
 fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
     let value = match node.kind.as_str() {
-        "letStatement" => child(node, "type_")
+        "letStatement" => node.child("type_")
             .map(text)
             .filter(|written| is_uninit_group(written))
-            .and_then(|_| child(node, "expression")),
-        "function_" => child(node, "functionReturnType")
+            .and_then(|_| node.child("expression")),
+        "function_" => node.child("functionReturnType")
             .map(text)
             .filter(|written| is_uninit_group(written.trim_start_matches("->")))
-            .and_then(|_| child(node, "blockExpression")),
+            .and_then(|_| node.child("blockExpression")),
         _ => None,
     };
     if let Some(value) = value {
@@ -37,7 +37,7 @@ fn tail_values(value: &SyntaxNode, found: &mut Vec<Span>) {
         found.push(value.span);
     }
     let inner = match value.kind.as_str() {
-        "blockExpression" => child(value, "statements").and_then(|s| s.children.last()),
+        "blockExpression" => value.child("statements").and_then(|s| s.children.last()),
         "statement" | "expressionStatement" | "expression" | "expressionWithBlock" | "unsafeBlockExpression" => {
             value.children.iter().find(|c| {
                 matches!(

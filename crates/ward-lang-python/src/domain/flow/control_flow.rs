@@ -1,12 +1,11 @@
 //! Lowers a Python file to one control-flow graph for the module and one for each definition.
 
-use super::super::syntax::{children, first_of_kind, text, tokens};
+use super::super::syntax::{children, text, tokens};
 use super::charset;
 use super::declarations::{declared_names, has_star_import};
 use super::facts::{
     FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, imported_enums,
-    inner_aliases, test_cases, top_level_functions,
-};
+    inner_aliases, test_cases, top_level_functions};
 use super::imports::{self, module_name};
 use super::literals;
 use super::lowering::Lowering;
@@ -18,8 +17,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, ControlFlowGraph, FindingDetail, SourceUnit, Span,
-    SyntaxNode,
-};
+    SyntaxNode};
 use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ProjectContext};
 
 const MODULE: &str = "<module>";
@@ -176,7 +174,7 @@ fn collect_definitions(
 }
 
 fn is_test_case(definition: &SyntaxNode, facts: &FileFacts) -> bool {
-    first_of_kind(definition, "name")
+    definition.find_kind("name")
         .and_then(|name| tokens(name).first().map(|token| text(token).to_owned()))
         .is_some_and(|name| facts.never.test_cases.contains(&name))
 }
@@ -197,7 +195,7 @@ fn definition(definition: &SyntaxNode, facts: &FileFacts, decorators: &[&SyntaxN
         usable.remove(access.name.as_str());
     }
     let aliases = inner_aliases(definition, &facts.aliases);
-    let name = first_of_kind(definition, "name")
+    let name = definition.find_kind("name")
         .and_then(|name| tokens(name).first().map(|token| text(token).to_owned()))
         .unwrap_or_else(|| MODULE.to_owned());
     let suffix = if is_variadic(definition) {

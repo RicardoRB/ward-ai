@@ -5,7 +5,7 @@
 //! `{0x...}` GUID form are not decided.
 
 use super::library::string_literal;
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -65,10 +65,10 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 
 fn read_scope(node: &SyntaxNode, scope: &mut Scope) {
     if node.kind == "using_directive" && node.children.len() == USING_DIRECTIVE_PARTS {
-        scope.imports.extend(child(node, "namespace_or_type_name").map(text));
+        scope.imports.extend(node.child("namespace_or_type_name").map(text));
     }
     if node.kind == "class_declaration" {
-        scope.classes.extend(child(node, "identifier").map(text));
+        scope.classes.extend(node.child("identifier").map(text));
     }
     node.children.iter().for_each(|c| read_scope(c, scope));
 }
@@ -81,7 +81,7 @@ fn visit(node: &SyntaxNode, scope: &Scope, found: &mut Vec<Span>) {
 }
 
 fn unparsable(attribute: &SyntaxNode, scope: &Scope) -> bool {
-    let Some(written) = child(attribute, "attribute_name").map(text) else { return false };
+    let Some(written) = attribute.child("attribute_name").map(text) else { return false };
     let (namespace, short) = written.rsplit_once('.').map_or(("", written.as_str()), |(n, s)| (n, s));
     let short = short.strip_suffix("Attribute").unwrap_or(short);
     let Some((_, home, format)) = ATTRIBUTES.iter().find(|(name, _, _)| *name == short) else { return false };
@@ -92,8 +92,8 @@ fn unparsable(attribute: &SyntaxNode, scope: &Scope) -> bool {
 
 /// The text of the first argument, when it is a positional string literal.
 fn first_literal(attribute: &SyntaxNode) -> Option<String> {
-    let first = children(child(attribute, "attribute_arguments")?, "attribute_argument").next()?;
-    if child(first, "identifier").is_some() {
+    let first = attribute.child("attribute_arguments")?.children_of("attribute_argument").next()?;
+    if first.child("identifier").is_some() {
         return None;
     }
     string_literal(first.children.last()?)

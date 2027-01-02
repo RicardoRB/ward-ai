@@ -2,7 +2,7 @@
 //! no `isDisjoint`, so the rule is silent where the file shows that one of the two is one.
 use super::nil_coalescing::named;
 use super::nil_declarations::{Declarations, Read};
-use super::trees::{child, compact, token};
+use super::trees::{compact, token};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -50,7 +50,7 @@ fn sides(node: &SyntaxNode) -> Option<[&SyntaxNode; 2]> {
     if clause.kind != "function_call_argument_clause" {
         return None;
     }
-    let list = child(clause, "function_call_argument_list").unwrap_or(clause);
+    let list = clause.child("function_call_argument_list").unwrap_or(clause);
     let mut arguments = list.children.iter().filter(|part| part.kind == "function_call_argument");
     match (arguments.next(), arguments.next()) {
         (Some(argument), None) => Some([receiver, argument.children.last()?]),
@@ -69,11 +69,11 @@ fn selected<'a>(node: &'a SyntaxNode, member: &str) -> Option<&'a SyntaxNode> {
 /// The written types of the properties named `name`.
 fn property_types(node: &SyntaxNode, name: &str, found: &mut Vec<String>) {
     let declared = match node.kind.as_str() {
-        "pattern_initializer" => child(node, "pattern").filter(|pattern| child(pattern, "identifier_pattern").is_some_and(|n| compact(n) == name)),
-        "variable_declaration" => child(node, "variable_name").is_some_and(|n| compact(n) == name).then_some(node),
+        "pattern_initializer" => node.child("pattern").filter(|pattern| pattern.child("identifier_pattern").is_some_and(|n| compact(n) == name)),
+        "variable_declaration" => node.child("variable_name").is_some_and(|n| compact(n) == name).then_some(node),
         _ => None,
     };
-    found.extend(declared.and_then(|d| child(d, "type_annotation")).and_then(|a| child(a, "type_")).map(compact));
+    found.extend(declared.and_then(|d| d.child("type_annotation")).and_then(|a| a.child("type_")).map(compact));
     node.children.iter().for_each(|child| property_types(child, name, found));
 }
 

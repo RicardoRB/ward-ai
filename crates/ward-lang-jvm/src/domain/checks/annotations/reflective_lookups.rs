@@ -1,6 +1,6 @@
 //! Lookups of annotations that are not kept at run time.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kid};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -41,7 +41,7 @@ pub fn non_runtime_annotation_lookup() -> FindBoxed {
         let hidden: Vec<String> = visits(root, &|k| k == "annotationTypeDeclaration")
             .into_iter()
             .filter(|visit| !is_runtime(&visit.ancestors))
-            .filter_map(|visit| kid(visit.node, "identifier").map(text))
+            .filter_map(|visit| visit.node.child("identifier").map(text))
             .collect();
         if hidden.is_empty() {
             return Vec::new();

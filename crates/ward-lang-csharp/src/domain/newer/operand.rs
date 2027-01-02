@@ -6,7 +6,7 @@
 use super::declared::Declarations;
 use super::form::Form;
 use crate::domain::query::{path_to, translated};
-use crate::domain::syntax::{children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 
@@ -169,7 +169,7 @@ const PARAMETERS_BELOW: usize = 2;
 fn declares_type_parameter(node: &SyntaxNode, name: &str, below: usize) -> bool {
     node.children.iter().any(|inner| match inner.kind.as_str() {
         "type_parameter_list" => writes(inner, name),
-        "member_name" => children(inner, "type_argument_list").any(|list| writes(list, name)),
+        "member_name" => inner.children_of("type_argument_list").any(|list| writes(list, name)),
         _ => below > 0 && inner.kind != "member_declaration" && declares_type_parameter(inner, name, below - 1),
     })
 }

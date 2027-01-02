@@ -1,6 +1,5 @@
 //! The type declarations of a project by simple name: what each inherits or conforms to, and the
 //! members of its body.
-use super::trees::child;
 use super::types::{declared_name, inherited};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -26,7 +25,7 @@ pub type Supertypes = HashMap<String, HashSet<String>>;
 fn head(declaration: &SyntaxNode) -> &SyntaxNode {
     ["union_style_enum", "raw_value_style_enum"]
         .into_iter()
-        .find_map(|kind| child(declaration, kind))
+        .find_map(|kind| declaration.child(kind))
         .unwrap_or(declaration)
 }
 

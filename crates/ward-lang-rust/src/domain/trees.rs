@@ -1,26 +1,6 @@
 //! Reads over the syntax tree of a Rust file that the checks, the scopes and the lowering share.
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-/// The direct children of `node` with `kind`, in source order.
-pub fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
-    node.children.iter().filter(move |child| child.kind == kind)
-}
-
-/// The first direct child of `node` with `kind`.
-#[must_use]
-pub fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
-/// The first node of `kind` at or below `node`.
-#[must_use]
-pub fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| find(child, kind))
-}
-
 /// The outermost nodes of `kind` at or below `node`, in source order.
 #[must_use]
 pub fn all<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
@@ -96,17 +76,17 @@ pub fn name(identifier: &SyntaxNode) -> String {
 /// A module without the `pub` keyword, whose items cannot be reached from outside.
 #[must_use]
 pub fn private_module(member: &SyntaxNode) -> bool {
-    child(member, "visItem").is_some_and(|visible| {
-        child(visible, "module").is_some() && child(visible, "visibility").is_none_or(|vis| text(vis) != "pub")
+    member.child("visItem").is_some_and(|visible| {
+        visible.child("module").is_some() && visible.child("visibility").is_none_or(|vis| text(vis) != "pub")
     })
 }
 
 /// The function that `member` declares with the `pub` keyword.
 #[must_use]
 pub fn public_function(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    let (visibility, function) = match child(member, "visItem") {
-        Some(visible) => (child(visible, "visibility")?, child(visible, "function_")?),
-        None => (child(member, "visibility")?, child(member, "function_")?),
+    let (visibility, function) = match member.child("visItem") {
+        Some(visible) => (visible.child("visibility")?, visible.child("function_")?),
+        None => (member.child("visibility")?, member.child("function_")?),
     };
     (text(visibility) == "pub").then_some(function)
 }

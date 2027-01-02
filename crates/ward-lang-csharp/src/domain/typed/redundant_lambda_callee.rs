@@ -5,7 +5,7 @@ use super::library::core;
 use super::redundant_lambda::{Output, Signature};
 use super::redundant_lambda_constructor::tokens;
 use super::tree::TypeDecl;
-use crate::domain::syntax::{child, children, has_token, name_text, text};
+use crate::domain::syntax::{has_token, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -43,12 +43,12 @@ fn names(owner: &TypeDecl<'_>) -> Names {
     let mut found = Names::default();
     for member in &owner.members {
         if member.body.kind == "method_declaration" {
-            if let Some(name) = child(member.body, "member_name") {
+            if let Some(name) = member.body.child("member_name") {
                 *found.methods.entry(name_text(name)).or_default() += 1;
             }
         } else if member.body.kind == "field_declaration" && member.mods.contains("readonly") {
-            let declarators = child(member.body, "variable_declarators");
-            found.readonly_fields.extend(declarators.into_iter().flat_map(|list| children(list, "variable_declarator")).map(name_text));
+            let declarators = member.body.child("variable_declarators");
+            found.readonly_fields.extend(declarators.into_iter().flat_map(|list| list.children_of("variable_declarator")).map(name_text));
         }
     }
     found
@@ -66,22 +66,18 @@ impl<'m> Known<'m> {
     }
 }
 
-fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 impl<'c, 'a> Callee<'c, 'a> {
     /// The types around the lambda, innermost first.
     fn enclosing(&self) -> impl Iterator<Item = &'c TypeDecl<'a>> {
         let lambda = self.lambda;
-        self.declared.iter().rev().filter(move |d| contains(d.node.span, lambda))
+        self.declared.iter().rev().filter(move |d| d.node.span.covers(lambda))
     }
 
     fn member(&self) -> Option<&SyntaxNode> {
         // the members are in the order of the source and do not overlap
         let members = &self.enclosing().next()?.members;
         let at = members.partition_point(|m| m.declaration.span.end_offset() < self.lambda.end_offset());
-        members.get(at).map(|m| m.declaration).filter(|declaration| contains(declaration.span, self.lambda))
+        members.get(at).map(|m| m.declaration).filter(|declaration| declaration.span.covers(self.lambda))
     }
 }
 
@@ -104,11 +100,11 @@ pub(super) fn written_as(callee: &Callee<'_, '_>, written: &[String]) -> bool {
 fn declared_type(node: &SyntaxNode, name: &str) -> Option<Vec<String>> {
     let holds = match node.kind.as_str() {
         "parameter" => name_text(node) == name,
-        "local_variable_declaration" => children(node, "local_variable_declarator").any(|d| name_text(d) == name),
+        "local_variable_declaration" => node.children_of("local_variable_declarator").any(|d| name_text(d) == name),
         _ => false,
     };
     if holds {
-        let written = child(node, "type_").or_else(|| child(child(node, "local_variable_type")?, "type_"))?;
+        let written = node.child("type_").or_else(|| node.child("local_variable_type")?.child("type_"))?;
         return Some(tokens(written));
     }
     node.children.iter().find_map(|c| declared_type(c, name))

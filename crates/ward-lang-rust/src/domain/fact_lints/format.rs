@@ -2,7 +2,7 @@
 //! format string (`"{}", name` for `"{name}"`). The syntax decides what the arguments are; the
 //! compiler's facts say that the macro is the standard one and that the package may capture inline.
 use super::usage::spans_noted;
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -63,14 +63,14 @@ fn visit(node: &SyntaxNode, allowed: &BTreeSet<(usize, usize)>, found: &mut Vec<
 /// Whether the call is allowed to capture and every argument after its format string is a plain
 /// name that a placeholder without a name takes.
 fn could_capture(call: &SyntaxNode, allowed: &BTreeSet<(usize, usize)>) -> bool {
-    let Some(path) = child(call, "simplePath").filter(|path| allowed.contains(&start(&path.span))) else { return false };
+    let Some(path) = call.child("simplePath").filter(|path| allowed.contains(&start(&path.span))) else { return false };
     let macro_name = text(path);
     let Some(&(_, skipped)) = MACROS.iter().find(|(name, _)| *name == macro_name) else { return false };
-    let arguments = child(call, "delimTokenTree").unwrap_or(call);
-    if child(arguments, "macroNamedArgument").is_some() {
+    let arguments = call.child("delimTokenTree").unwrap_or(call);
+    if arguments.child("macroNamedArgument").is_some() {
         return false;
     }
-    let mut expressions = children(arguments, "expression").skip(skipped);
+    let mut expressions = arguments.children_of("expression").skip(skipped);
     let Some(format) = expressions.next().and_then(literal) else { return false };
     let names: Vec<&SyntaxNode> = expressions.collect();
     !names.is_empty() && names.iter().all(|argument| is_name(argument)) && placeholders_take(&format, names.len())

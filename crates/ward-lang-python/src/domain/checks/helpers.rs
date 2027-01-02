@@ -1,5 +1,5 @@
 //! Readers of definitions, signatures, bindings and decorators that several checks share.
-use super::bodies::{child, own_scope};
+use super::bodies::own_scope;
 use super::shapes::top_level_arguments;
 use super::support::{Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -92,7 +92,7 @@ fn add_definitions<'t>(node: &'t SyntaxNode, found: &mut HashMap<String, &'t Syn
 /// The text of the `name` child of a definition.
 #[must_use]
 pub fn defined_name(definition: &SyntaxNode) -> Option<String> {
-    child(definition, "name").map(text)
+    definition.child("name").map(text)
 }
 
 /// Whether a class definition has a base list.
@@ -352,7 +352,7 @@ impl MethodSignature {
     /// The signature of a `funcdef` node.
     #[must_use]
     pub fn of(function: &SyntaxNode) -> Option<Self> {
-        child(function, "parameters").map(|parameters| Self::parse(&text(parameters)))
+        function.child("parameters").map(|parameters| Self::parse(&text(parameters)))
     }
 
     /// The signature a parameter list (with its parentheses) spells.

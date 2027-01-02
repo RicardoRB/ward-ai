@@ -1,6 +1,6 @@
 //! An interface that a type lists although another listed interface, or its superclass, already
 //! provides. Only types declared in the same file are followed.
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::jsyntax::TYPE_KINDS;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -59,7 +59,7 @@ fn direct(declaration: &SyntaxNode) -> BTreeSet<String> {
 
 fn superclass(declaration: &SyntaxNode) -> Option<String> {
     (declaration.kind == CLASS)
-        .then(|| kid(declaration, TYPE).map(simple_name))
+        .then(|| declaration.child(TYPE).map(simple_name))
         .flatten()
 }
 

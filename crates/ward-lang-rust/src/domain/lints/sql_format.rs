@@ -1,7 +1,7 @@
 //! SQL text built with `format!` and handed to a query method, unless every value placed in the text is a literal or a
 //! `const`/`static` item: such a statement is fixed at compile time and no run-time value can change it.
 use super::Found;
-use crate::domain::trees::{child, children, find, name, text};
+use crate::domain::trees::{name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -67,13 +67,13 @@ fn formatted_bindings<'a>(root: &'a SyntaxNode, node: &SyntaxNode, span: &Span, 
 }
 
 fn format_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let invocation = child(child(statement, "expression")?, "macroInvocation")?;
-    (child(invocation, "simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
+    let invocation = statement.child("expression")?.child("macroInvocation")?;
+    (invocation.child("simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
 }
 
 /// A binding that takes no more text (not `mut`) and whose `format!` holds only constants.
 fn constant_binding(statement: &SyntaxNode) -> bool {
-    let mutable = find(statement, "identifierPattern").is_some_and(|pattern| child(pattern, "'mut'").is_some());
+    let mutable = statement.find_kind("identifierPattern").is_some_and(|pattern| pattern.child("'mut'").is_some());
     !mutable && format_of(statement).is_some_and(constant_only)
 }
 
@@ -85,7 +85,7 @@ fn bindings_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, bind
     }
     for member in &node.children {
         let statement = find_let(member).filter(|l| l.span.end_offset() <= span.start_offset());
-        let bound = statement.and_then(|l| find(l, "identifierPattern")).and_then(|p| child(p, "identifier"));
+        let bound = statement.and_then(|l| l.find_kind("identifierPattern")).and_then(|p| p.child("identifier"));
         if bound.is_some_and(|identifier| name(identifier) == name_bound) {
             bindings.extend(statement);
         }
@@ -97,7 +97,7 @@ fn bindings_before<'a>(node: &'a SyntaxNode, name_bound: &str, span: &Span, bind
 fn find_let(member: &SyntaxNode) -> Option<&SyntaxNode> {
     match member.kind.as_str() {
         "letStatement" => Some(member),
-        "statement" => child(member, "letStatement"),
+        "statement" => member.child("letStatement"),
         _ => None,
     }
 }
@@ -122,47 +122,47 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
 /// The `format!` call that is the first argument (possibly borrowed) of a query method or function call.
 fn formatted_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
     let first = query_argument(call)?;
-    let target = child(first, "expression").filter(|_| child(first, "'&'").is_some()).unwrap_or(first);
-    let invocation = child(target, "macroInvocation")?;
-    (child(invocation, "simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
+    let target = first.child("expression").filter(|_| first.child("'&'").is_some()).unwrap_or(first);
+    let invocation = target.child("macroInvocation")?;
+    (invocation.child("simplePath").map(text).as_deref() == Some("format")).then_some(invocation)
 }
 
 /// The first argument of a query method or function call.
 fn query_argument(call: &SyntaxNode) -> Option<&SyntaxNode> {
-    let params = child(call, "callParams")?;
+    let params = call.child("callParams")?;
     let callee = if let Some(segment) = call_method(call) {
         METHODS.contains(&segment.as_str()).then_some(())
     } else {
         call_function(call).filter(|last| FUNCTIONS.contains(&last.as_str())).map(|_| ())
     };
     callee?;
-    child(params, "expression")
+    params.child("expression")
 }
 
 /// The name of the method a call expression calls, when it is `receiver.name(...)`.
 fn call_method(call: &SyntaxNode) -> Option<String> {
-    child(call, "'.'")?;
-    child(call, "pathExprSegment").and_then(|s| find(s, "identifier")).map(name)
+    call.child("'.'")?;
+    call.child("pathExprSegment").and_then(|s| s.find_kind("identifier")).map(name)
 }
 
 /// The last segment of the path a call expression calls, when it is `path(...)`.
 fn call_function(call: &SyntaxNode) -> Option<String> {
-    let callee = child(call, "expression")?;
-    let path = child(child(callee, "pathExpression")?, "pathInExpression")?;
-    children(path, "pathExprSegment").last().and_then(|s| find(s, "identifier")).map(name)
+    let callee = call.child("expression")?;
+    let path = callee.child("pathExpression")?.child("pathInExpression")?;
+    path.children_of("pathExprSegment").last().and_then(|s| s.find_kind("identifier")).map(name)
 }
 
 /// Whether every argument of the `format!` call, and every name its placeholders capture, is fixed at compile time.
 fn constant_only(invocation: &SyntaxNode) -> bool {
-    let Some(arguments) = child(invocation, "delimTokenTree") else { return false };
-    let mut expressions = children(arguments, "expression");
+    let Some(arguments) = invocation.child("delimTokenTree") else { return false };
+    let mut expressions = arguments.children_of("expression");
     let Some(template) = expressions.next().map(text).and_then(|literal| template_of(&literal)) else {
         return false;
     };
-    let named: Vec<(String, bool)> = children(arguments, "macroNamedArgument")
+    let named: Vec<(String, bool)> = arguments.children_of("macroNamedArgument")
         .map(|named| {
-            let label = child(named, "identifier").map(name).unwrap_or_default();
-            (label, child(named, "expression").is_some_and(|value| fixed(&text(value))))
+            let label = named.child("identifier").map(name).unwrap_or_default();
+            (label, named.child("expression").is_some_and(|value| fixed(&text(value))))
         })
         .collect();
     expressions.all(|argument| fixed(&text(argument)))

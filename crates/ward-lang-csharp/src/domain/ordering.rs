@@ -1,7 +1,7 @@
 //! Ordering rules that compare one member or one directive with the ones before it, and the rule
 //! for the trailing comma of a multi-line list. Each function lists the spans to report.
 
-use crate::domain::syntax::{child, children, has_token, name_text, text};
+use crate::domain::syntax::{has_token, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -55,8 +55,8 @@ struct Member<'a> {
 }
 
 fn member(wrapper: &SyntaxNode) -> Option<Member<'_>> {
-    let core = child(wrapper, "member_body")?.children.first()?;
-    let words: Vec<String> = children(wrapper, "modifier").map(text).collect();
+    let core = wrapper.child("member_body")?.children.first()?;
+    let words: Vec<String> = wrapper.children_of("modifier").map(text).collect();
     let has = |word: &str| words.iter().any(|w| w == word);
     let access = match (has("public"), has("internal"), has("protected"), has("private")) {
         (true, ..) => ACCESS_PUBLIC,
@@ -80,7 +80,7 @@ fn member(wrapper: &SyntaxNode) -> Option<Member<'_>> {
 fn bodies(root: &SyntaxNode) -> Vec<Vec<Member<'_>>> {
     all(root, &|node| node.kind == "class_body")
         .into_iter()
-        .map(|body| children(body, "member_declaration").filter_map(member).collect())
+        .map(|body| body.children_of("member_declaration").filter_map(member).collect())
         .collect()
 }
 
@@ -183,19 +183,19 @@ fn start(span: Span) -> (usize, usize) {
 /// Where the members of interfaces that name no access start: they are public.
 fn interface_members(root: &SyntaxNode) -> BTreeSet<(usize, usize)> {
     let unmarked = |wrapper: &&SyntaxNode| {
-        !children(wrapper, "modifier").map(text).any(|word| matches!(word.as_str(), "private" | "protected" | "internal"))
+        !wrapper.children_of("modifier").map(text).any(|word| matches!(word.as_str(), "private" | "protected" | "internal"))
     };
     all(root, &|node| node.kind == "interface_declaration")
         .into_iter()
-        .filter_map(|interface| child(interface, "class_body"))
-        .flat_map(|body| children(body, "member_declaration").filter(unmarked))
+        .filter_map(|interface| interface.child("class_body"))
+        .flat_map(|body| body.children_of("member_declaration").filter(unmarked))
         .map(|wrapper| start(wrapper.span))
         .collect()
 }
 
 fn counts_as_public(member: &Member) -> bool {
     let core = member.core;
-    let explicit = || child(core, "member_name").is_some_and(|name| text(name).contains('.'));
+    let explicit = || core.child("member_name").is_some_and(|name| text(name).contains('.'));
     match member.kind.as_str() {
         "constructor_declaration" => member.is_static,
         "method_declaration" | "property_declaration" | "event_declaration" => explicit(),
@@ -244,12 +244,12 @@ struct Directive {
 }
 
 fn directive(node: &SyntaxNode) -> Option<Directive> {
-    let using = child(node, "using_directive")?;
+    let using = node.child("using_directive")?;
     let (group, name) = if has_token(using, "=") {
         (Using::Alias, name_text(using))
     } else {
         let group = if has_token(using, "static") { Using::Static } else { Using::Namespace };
-        (group, child(using, "namespace_or_type_name").map(text).unwrap_or_default())
+        (group, using.child("namespace_or_type_name").map(text).unwrap_or_default())
     };
     Some(Directive { group, global: has_token(using, "global"), name, span: node.span })
 }
@@ -261,7 +261,7 @@ fn directive_lists(root: &SyntaxNode) -> Vec<Vec<Directive>> {
         .into_iter()
         .flat_map(|scope| {
             let (global, local): (Vec<_>, Vec<_>) =
-                children(scope, "namespace_member_declaration").filter_map(directive).partition(|using| using.global);
+                scope.children_of("namespace_member_declaration").filter_map(directive).partition(|using| using.global);
             [global, local]
         })
         .collect()

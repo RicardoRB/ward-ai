@@ -1,5 +1,5 @@
 //! Checks of how a whole file is written: its name, its line endings and the end of its text.
-use super::trees::{child, descendants, end_line, leaves, token};
+use super::trees::{descendants, end_line, leaves, token};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 
 /// A span of one position of the file.
@@ -49,11 +49,11 @@ pub fn array_trailing_comma(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn missing_comma(literal: &SyntaxNode) -> Option<Span> {
-    let mut items = child(literal, "array_literal_items")?;
-    while let Some(rest) = child(items, "array_literal_items") {
+    let mut items = literal.child("array_literal_items")?;
+    while let Some(rest) = items.child("array_literal_items") {
         items = rest;
     }
-    let last = child(items, "array_literal_item")?;
+    let last = items.child("array_literal_item")?;
     let closing = literal.children.last().filter(|part| token(part) == Some("]"))?;
     let comma = leaves(items).last().is_some_and(|leaf| token(leaf) == Some(","));
     (!comma && closing.span.start_line() > end_line(last)).then_some(last.span)
@@ -123,7 +123,7 @@ fn collect_names(node: &SyntaxNode, names: &mut Vec<Declared>) {
     for part in &node.children {
         match part.kind.as_str() {
             "statement" => {
-                let declaration = child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str()));
+                let declaration = part.child("declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str()));
                 names.extend(declaration.and_then(|d| declared_name(d).map(|name| Declared { name, extension: d.kind == "extension_declaration" })));
                 collect_names(part, names);
             }
@@ -136,6 +136,6 @@ fn collect_names(node: &SyntaxNode, names: &mut Vec<Declared>) {
 pub(super) fn declared_name(declaration: &SyntaxNode) -> Option<String> {
     let name = ["class_name", "struct_name", "enum_name", "protocol_name", "typealias_name", "actor_name", "type_identifier"]
         .into_iter()
-        .find_map(|kind| child(declaration, kind))?;
+        .find_map(|kind| declaration.child(kind))?;
     Some(leaves(name).iter().filter_map(|leaf| token(leaf)).collect())
 }

@@ -1,6 +1,6 @@
 //! A getter that is not synchronized while the setter of the same field is.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, kid, members_of, name};
+use crate::domain::checks::jnodes::{Member, field_names, holder_modifiers, members_of, name};
 use crate::domain::checks::jsyntax::{assignment_target, assignments};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
@@ -29,7 +29,7 @@ fn methods(class: &SyntaxNode) -> Vec<Member<'_>> {
 }
 
 fn takes_nothing(method: &SyntaxNode) -> bool {
-    kid(method, "formalParameters").is_none_or(|list| {
+    method.child("formalParameters").is_none_or(|list| {
         !all_descendants(list)
             .into_iter()
             .any(|n| n.kind == "formalParameter" || n.kind == "receiverParameter")
@@ -41,7 +41,7 @@ static FIELD_RETURN: LazyLock<Builtin> =
     LazyLock::new(|| regex("^\\{return(?:this\\.)?(\\w+);\\}$"));
 
 fn returned(method: &SyntaxNode) -> Option<String> {
-    let body = text(kid(method, "methodBody")?);
+    let body = text(method.child("methodBody")?);
     FIELD_RETURN
         .captures(&body)
         .and_then(|c| c.get(1).map(str::to_owned))

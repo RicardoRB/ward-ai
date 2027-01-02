@@ -1,6 +1,6 @@
 //! `AutoValue_` constructor arguments out of order.
 use ward_analysis_engine::domain::regex::Builtin;
-use crate::domain::checks::jnodes::{imported, kid, kids, members_of, modifiers, name, resolves};
+use crate::domain::checks::jnodes::{imported, kids, members_of, modifiers, name, resolves};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,7 +30,7 @@ fn accessor(member: &crate::domain::checks::jnodes::Member<'_>) -> bool {
     method.kind == members::METHOD
         && mods.iter().any(|m| m == "abstract")
         && !mods.iter().any(|m| m == "static")
-        && kid(method, "formalParameters").is_none_or(|l| {
+        && method.child("formalParameters").is_none_or(|l| {
             !all_descendants(l)
                 .into_iter()
                 .any(|n| n.kind == "formalParameter" || n.kind == "receiverParameter")
@@ -91,9 +91,9 @@ fn auto_value_properties(root: &SyntaxNode) -> BTreeMap<String, Vec<String>> {
 static OWN_NAME: LazyLock<Builtin> = LazyLock::new(|| regex("^(?:this\\.)?([A-Za-z_$][\\w$]*)$"));
 
 fn argument_names(creator: &SyntaxNode) -> Vec<String> {
-    let arguments = kid(creator, "classCreatorRest")
-        .and_then(|rest| kid(rest, "arguments"))
-        .and_then(|list| kid(list, "expressionList"))
+    let arguments = creator.child("classCreatorRest")
+        .and_then(|rest| rest.child("arguments"))
+        .and_then(|list| list.child("expressionList"))
         .map(|list| kids(list, "expression"))
         .unwrap_or_default();
     let mut names = Vec::new();
@@ -116,7 +116,7 @@ pub fn auto_value_order() -> FindBoxed {
         visits(root, &|k| k == "creator")
             .into_iter()
             .filter_map(|visit| {
-                let created = kid(visit.node, "createdName").map(text).unwrap_or_default();
+                let created = visit.node.child("createdName").map(text).unwrap_or_default();
                 let up = visit.ancestors.last()?;
                 if !created.starts_with("AutoValue_") {
                     return None;

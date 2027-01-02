@@ -1,5 +1,5 @@
 //! Checks of a type that names itself where `Self` would do.
-use super::trees::{child, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const TYPES: [&str; 4] = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration"];
@@ -22,11 +22,11 @@ pub fn prefer_self_in_static_references(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn plain_name(declaration: &SyntaxNode) -> Option<String> {
-    let head = ["union_style_enum", "raw_value_style_enum"].into_iter().find_map(|kind| child(declaration, kind)).unwrap_or(declaration);
-    if child(head, "generic_parameter_clause").is_some() || !can_be_self(declaration) {
+    let head = ["union_style_enum", "raw_value_style_enum"].into_iter().find_map(|kind| declaration.child(kind)).unwrap_or(declaration);
+    if head.child("generic_parameter_clause").is_some() || !can_be_self(declaration) {
         return None;
     }
-    let name = ["struct_name", "enum_name", "class_name"].into_iter().find_map(|kind| child(head, kind))?;
+    let name = ["struct_name", "enum_name", "class_name"].into_iter().find_map(|kind| head.child(kind))?;
     Some(compact(name))
 }
 
@@ -49,14 +49,14 @@ fn visit(node: &SyntaxNode, name: &str, skip_initializer: bool, found: &mut Vec<
         match part.kind.as_str() {
             "variable_declaration" | "constant_declaration" => visit(part, name, !is_static(part), found),
             "initializer" if skip_initializer => {}
-            "primary_expression" if compact(part) == name && child(part, "declaration_identifier").is_some() => found.push(part.span),
+            "primary_expression" if compact(part) == name && part.child("declaration_identifier").is_some() => found.push(part.span),
             _ => visit(part, name, skip_initializer, found),
         }
     }
 }
 
 fn is_static(declaration: &SyntaxNode) -> bool {
-    let head = child(declaration, "variable_declaration_head").unwrap_or(declaration);
-    child(head, "declaration_modifiers")
+    let head = declaration.child("variable_declaration_head").unwrap_or(declaration);
+    head.child("declaration_modifiers")
         .is_some_and(|modifiers| leaves(modifiers).into_iter().filter_map(token).any(|text| matches!(text, "static" | "class")))
 }

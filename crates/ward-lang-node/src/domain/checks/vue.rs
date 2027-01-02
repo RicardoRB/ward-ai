@@ -18,10 +18,6 @@ fn is_component_file(unit: &SourceUnit) -> bool {
     unit.path().to_ascii_lowercase().ends_with(".vue")
 }
 
-fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|part| part.kind == kind)
-}
-
 /// The written text of a name token, without the quotes of a string.
 fn name_text(node: &SyntaxNode) -> String {
     let joined: String = leaves(node).into_iter().map(leaf_text).collect();
@@ -31,9 +27,9 @@ fn name_text(node: &SyntaxNode) -> String {
 /// The key of a property of an object literal and the node to report it at; none for a spread
 /// and for a computed key, whose name is not written.
 fn key_of(property: &SyntaxNode) -> Option<(String, Span)> {
-    let named = child(property, "propertyName")
-        .or_else(|| child(property, METHOD).and_then(|method| child(method, "propertyName")))
-        .or_else(|| child(property, "identifierOrKeyWord"))
+    let named = property.child("propertyName")
+        .or_else(|| property.child(METHOD).and_then(|method| method.child("propertyName")))
+        .or_else(|| property.child("identifierOrKeyWord"))
         .or_else(|| shorthand(property))?;
     let written = leaves(named);
     (written.first().is_some_and(|first| leaf_text(first) != "[")).then(|| (name_text(named), named.span))
@@ -44,7 +40,7 @@ fn shorthand(property: &SyntaxNode) -> Option<&SyntaxNode> {
     let [only] = property.children.as_slice() else {
         return None;
     };
-    (only.kind == "singleExpression").then(|| child(only, "identifier")).flatten()
+    (only.kind == "singleExpression").then(|| only.child("identifier")).flatten()
 }
 
 fn keys_of_object(object: &SyntaxNode) -> Vec<(String, Span)> {
@@ -145,11 +141,11 @@ fn components(root: &SyntaxNode) -> Vec<&SyntaxNode> {
         .into_iter()
         .filter(|export| export.node.children.iter().any(|part| part.kind == "'default'"))
         .filter_map(|export| {
-            let value = child(export.node, "singleExpression")?;
+            let value = export.node.child("singleExpression")?;
             first_object(value).or_else(|| {
-                let call = child(value, "arguments")?;
+                let call = value.child("arguments")?;
                 let first = visits(call, &|kind| kind == OBJECT).into_iter().next()?;
-                let callee = child(value, "singleExpression").map(name_text)?;
+                let callee = value.child("singleExpression").map(name_text)?;
                 (callee == "defineComponent").then_some(first.node)
             })
         })
@@ -210,7 +206,7 @@ fn macro_of(statement: &SyntaxNode) -> Option<&'static str> {
         .into_iter()
         .next()
         .and_then(|declaration| declaration.node.children.iter().find(|part| part.kind == "singleExpression"))
-        .or_else(|| child(statement, "expressionSequence"))?;
+        .or_else(|| statement.child("expressionSequence"))?;
     let words: Vec<&str> = leaves(expression).into_iter().map(leaf_text).collect();
     match words.as_slice() {
         ["withDefaults", "(", inner, ..] => macro_named(inner),

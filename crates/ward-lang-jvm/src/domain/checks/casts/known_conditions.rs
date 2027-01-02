@@ -1,7 +1,7 @@
 //! What the tests around a place prove: the conditions that hold, or fail, whenever control reaches
 //! it, read from the statements and operators that enclose it and the statements before it.
 use crate::domain::checks::call_readers::call_arguments;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::type_compat::{EXPRESSION, receiver_of};
 use crate::domain::checks::call_readers::invoked_name;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -29,7 +29,7 @@ pub(super) fn parts(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 /// The expression inside any parentheses.
 pub(super) fn bare(expression: &SyntaxNode) -> &SyntaxNode {
     let inner = match parts(expression).as_slice() {
-        [primary] if primary.kind == "primary" => kid(primary, EXPRESSION),
+        [primary] if primary.kind == "primary" => primary.child(EXPRESSION),
         _ => None,
     };
     inner.map_or(expression, bare)
@@ -96,7 +96,7 @@ fn evaluated<'a>(expression: &'a SyntaxNode, child: &SyntaxNode, known: &mut Vec
 
 /// Control went past a block statement.
 fn passed<'a>(block_statement: &'a SyntaxNode, known: &mut Vec<Known<'a>>) {
-    if let Some(statement) = kid(block_statement, STATEMENT) {
+    if let Some(statement) = block_statement.child(STATEMENT) {
         ended(statement, known);
     }
 }
@@ -169,7 +169,7 @@ fn exits(statement: &SyntaxNode) -> bool {
     if head.kind == "block" {
         return kids(head, BLOCK_STATEMENT)
             .last()
-            .and_then(|last| kid(last, STATEMENT))
+            .and_then(|last| last.child(STATEMENT))
             .is_some_and(exits);
     }
     EXITS.contains(&text(head).as_str())

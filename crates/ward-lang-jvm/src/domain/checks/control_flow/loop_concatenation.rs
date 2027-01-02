@@ -1,7 +1,7 @@
 //! A string built with `+=` in a loop. A string that the turn declares is new in each turn, unless
 //! what fills it grows from turn to turn.
 use crate::domain::checks::bindings::{Binding, is_loop, plain_name, resolve};
-use crate::domain::checks::jnodes::{kid, kids, simple_name};
+use crate::domain::checks::jnodes::{kids, simple_name};
 use crate::domain::checks::jsyntax::is_assignment;
 use crate::domain::checks::scope::{self, referred};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
@@ -55,9 +55,9 @@ fn is_numeric<'a>(root: &'a SyntaxNode, visit: &Visit<'a>, target: &'a SyntaxNod
         .ancestors
         .iter()
         .rev()
-        .filter_map(|node| kid(node, "forControl").and_then(|control| kid(control, "enhancedForControl")))
-        .find(|each| kid(each, "variableDeclaratorId").is_some_and(|id| text(id) == name))
-        .and_then(|each| kid(each, "typeType"))
+        .filter_map(|node| node.child("forControl").and_then(|control| control.child("enhancedForControl")))
+        .find(|each| each.child("variableDeclaratorId").is_some_and(|id| text(id) == name))
+        .and_then(|each| each.child("typeType"))
         .is_some_and(|written| is_number(&text(written)))
 }
 
@@ -126,12 +126,12 @@ impl Reads {
 
     fn declaration(&mut self, node: &SyntaxNode) {
         if node.kind == "variableDeclarator"
-            && let Some((id, value)) = kid(node, "variableDeclaratorId").zip(kid(node, "variableInitializer"))
+            && let Some((id, value)) = node.child("variableDeclaratorId").zip(node.child("variableInitializer"))
         {
             self.add(text(id), value);
         }
         if node.kind == "localVariableDeclaration"
-            && let Some((id, value)) = kid(node, "identifier").zip(kid(node, EXPRESSION))
+            && let Some((id, value)) = node.child("identifier").zip(node.child(EXPRESSION))
         {
             self.add(text(id), value);
         }
@@ -162,7 +162,7 @@ impl Reads {
             return;
         };
         let appends = call.kind == "methodCall"
-            && kid(call, "identifier").is_some_and(|id| APPENDING.contains(&text(id).as_str()));
+            && call.child("identifier").is_some_and(|id| APPENDING.contains(&text(id).as_str()));
         if let Some(name) = plain_name(receiver).filter(|_| appends) {
             self.0.entry(name.clone()).or_default().insert(name.clone());
             self.add(name, call);

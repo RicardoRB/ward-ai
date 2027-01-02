@@ -2,7 +2,7 @@
 //! `SwiftHandlerLowering` lower them.
 
 use super::lowering::BodyLowering;
-use super::syntax::{between, child, step};
+use super::syntax::step;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
 const CODE_BLOCK: &str = "code_block";
@@ -22,8 +22,8 @@ impl BodyLowering {
         let after = self.flow.new_block();
         self.flow.edge(self.flow.current(), header, FlowEdgeKind::Normal);
         self.flow.move_to(header);
-        self.conditions(child(node, "condition_list"), after);
-        self.loop_body(child(node, CODE_BLOCK), label, after, header);
+        self.conditions(node.child("condition_list"), after);
+        self.loop_body(node.child(CODE_BLOCK), label, after, header);
         self.flow.move_to(after);
     }
 
@@ -33,9 +33,9 @@ impl BodyLowering {
         let after = self.flow.new_block();
         self.flow.edge(self.flow.current(), start, FlowEdgeKind::Normal);
         self.flow.move_to(start);
-        self.loop_body(child(node, CODE_BLOCK), label, after, test);
+        self.loop_body(node.child(CODE_BLOCK), label, after, test);
         self.flow.move_to(test);
-        if let Some(condition) = child(node, EXPRESSION) {
+        if let Some(condition) = node.child(EXPRESSION) {
             step(&mut self.flow, condition);
         }
         self.flow.branch(start, after);
@@ -50,16 +50,16 @@ impl BodyLowering {
         self.flow.move_to(header);
         self.flow.branch(body, after);
         self.flow.move_to(body);
-        if let (Some(pattern), Some(iterable)) = (child(node, "pattern"), child(node, EXPRESSION)) {
+        if let (Some(pattern), Some(iterable)) = (node.child("pattern"), node.child(EXPRESSION)) {
             let binding = SyntaxNode {
                 kind: "for_header".into(),
-                span: between(&pattern.span, &iterable.span),
+                span: pattern.span.through(iterable.span),
                 fields: ward_analysis_api::domain::ir::Fields::default(),
                 children: vec![pattern.clone(), iterable.clone()].into(),
             };
             step(&mut self.flow, &binding);
         }
-        self.loop_body(child(node, CODE_BLOCK), label, after, header);
+        self.loop_body(node.child(CODE_BLOCK), label, after, header);
         self.flow.move_to(after);
     }
 
@@ -72,7 +72,7 @@ impl BodyLowering {
     }
 
     pub(super) fn switch_statement(&mut self, node: &SyntaxNode) {
-        if let Some(subject) = child(node, EXPRESSION) {
+        if let Some(subject) = node.child(EXPRESSION) {
             step(&mut self.flow, subject);
         }
         let after = self.flow.new_block();
@@ -88,7 +88,7 @@ impl BodyLowering {
             self.flow.edge(test, entry, FlowEdgeKind::True);
             self.flow.move_to(entry);
             step(&mut self.flow, label);
-            self.statements(child(case, "statements"));
+            self.statements(case.child("statements"));
             self.flow.edge(self.flow.current(), after, FlowEdgeKind::Normal);
         }
         self.flow.jumps().pop_frame();
@@ -102,14 +102,14 @@ impl BodyLowering {
         let mut catches = Vec::new();
         collect(node, "catch_clause", "catch_clauses", &mut catches);
         self.flow.tries().push_try(!catches.is_empty(), false);
-        self.statements(child(node, CODE_BLOCK));
+        self.statements(node.child(CODE_BLOCK));
         self.flow.tries().end_try_body();
         for handler in catches {
             self.flow.tries().begin_catch();
-            if let Some(pattern) = child(handler, "pattern") {
+            if let Some(pattern) = handler.child("pattern") {
                 self.flow.add(pattern.clone(), false);
             }
-            self.statements(child(handler, CODE_BLOCK));
+            self.statements(handler.child(CODE_BLOCK));
             self.flow.tries().end_catch();
         }
         self.flow.tries().begin_finally();

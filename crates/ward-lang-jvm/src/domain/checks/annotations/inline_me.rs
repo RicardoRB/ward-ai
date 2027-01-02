@@ -1,13 +1,13 @@
 //! Methods marked `@InlineMe`.
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kids, members_of, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
 
 fn statement_count(method: &SyntaxNode) -> usize {
-    kid(method, "methodBody")
-        .and_then(|body| kid(body, "block"))
+    method.child("methodBody")
+        .and_then(|body| body.child("block"))
         .map_or(0, |block| kids(block, "blockStatement").len())
 }
 

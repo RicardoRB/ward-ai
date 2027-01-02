@@ -1,7 +1,7 @@
 //! An assignment to a bare name that is both a parameter of the method and an instance field of
 //! the class: the parameter is assigned and the field is not, unless the name is written `this.name`.
 use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
-use crate::domain::checks::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
+use crate::domain::checks::jnodes::{field_names, holder_modifiers, kids, members_of};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -18,8 +18,8 @@ fn instance_fields(declaration: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn parameters(callable: &SyntaxNode) -> BTreeSet<String> {
-    kid(callable, "formalParameters")
-        .map(|list| kids(list, "formalParameter").into_iter().filter_map(|p| kid(p, "variableDeclaratorId").map(text)).collect())
+    callable.child("formalParameters")
+        .map(|list| kids(list, "formalParameter").into_iter().filter_map(|p| p.child("variableDeclaratorId").map(text)).collect())
         .unwrap_or_default()
 }
 
@@ -31,7 +31,7 @@ fn assigned<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, String)>)
         }
         if child.kind == "expression" && child.children.len() == ASSIGNMENT_PARTS && child.children[1].kind == "'='" {
             let target = &child.children[0];
-            if target.children.len() == 1 && let Some(identifier) = kid(&target.children[0], "identifier") {
+            if target.children.len() == 1 && let Some(identifier) = target.children[0].child("identifier") {
                 found.push((target, text(identifier)));
             }
         }

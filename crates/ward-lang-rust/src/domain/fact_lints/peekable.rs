@@ -3,7 +3,7 @@
 //! use of the type: a trait of the project or of another crate may be implemented for `Peekable` and
 //! not for the iterator below it, and code that takes the value may name its type.
 use super::shapes::{every, method_call, unwrapped};
-use crate::domain::trees::{child, find, leaves, name, text};
+use crate::domain::trees::{leaves, name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -50,7 +50,7 @@ impl RuleCheck for OnlyIterated {
 
 /// The `let` statement that the statement `node` is, when it is one.
 fn let_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == "letStatement" { Some(node) } else { child(node, "letStatement") }
+    if node.kind == "letStatement" { Some(node) } else { node.child("letStatement") }
 }
 
 /// Whether the statements after the `let` at `span`, in its block, only iterate what it binds.
@@ -58,7 +58,7 @@ fn iterated_after(blocks: &[&SyntaxNode], span: &Span, types: &UnitTypeFacts) ->
     blocks.iter().any(|block| {
         let mut rest = block.children.iter();
         let Some(statement) = rest.by_ref().find_map(|node| let_of(node).filter(|statement| statement.span == *span)) else { return false };
-        let bound = child(statement, "patternNoTopAlt").and_then(|pattern| find(pattern, "identifierPattern")).and_then(|pattern| child(pattern, "identifier"));
+        let bound = statement.child("patternNoTopAlt").and_then(|pattern| pattern.find_kind("identifierPattern")).and_then(|pattern| pattern.child("identifier"));
         let Some(bound) = bound else { return false };
         let binding = Binding { name: name(bound), types };
         rest.all(|node| binding.only_iterated(node))

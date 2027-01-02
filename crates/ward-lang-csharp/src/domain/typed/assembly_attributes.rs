@@ -5,7 +5,6 @@
 //! first source file in path order (the finding is at the first `[assembly: ...]` attribute of
 //! that file, else at its start). A project whose build settings are not known gives nothing.
 
-use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -40,7 +39,7 @@ impl RuleCheck for AssemblyAttributes {
 }
 
 fn first_attribute(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    if node.kind == "global_attribute_section" && child(node, "global_attribute_target_specifier").is_some_and(|t| crate::domain::syntax::text(t) == "assembly:") {
+    if node.kind == "global_attribute_section" && node.child("global_attribute_target_specifier").is_some_and(|t| crate::domain::syntax::text(t) == "assembly:") {
         return Some(node);
     }
     node.children.iter().find_map(first_attribute)

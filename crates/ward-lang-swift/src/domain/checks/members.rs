@@ -1,5 +1,5 @@
 //! Checks of switch cases, class members, sendable types and return clauses.
-use super::trees::{after, child, compact, descendants, has_token, leaves};
+use super::trees::{after, compact, descendants, has_token, leaves};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -84,7 +84,7 @@ pub fn redundant_sendable(root: &SyntaxNode) -> Vec<Span> {
     ] {
         for node in descendants(root, kind) {
             let sendable =
-                child(node, "type_inheritance_clause").is_some_and(|c| has_token(c, "Sendable"));
+                node.child("type_inheritance_clause").is_some_and(|c| has_token(c, "Sendable"));
             let actor = node.kind == "actor_declaration"
                 || node
                     .children
@@ -92,7 +92,7 @@ pub fn redundant_sendable(root: &SyntaxNode) -> Vec<Span> {
                     .filter(|child| !child.kind.ends_with("body"))
                     .any(|child| has_token(child, "actor"));
             let main_actor =
-                child(node, "attributes").is_some_and(|a| compact(a).contains("MainActor"));
+                node.child("attributes").is_some_and(|a| compact(a).contains("MainActor"));
             if sendable
                 && (actor || main_actor)
                 && let Some(name) = node.children.iter().find(|c| c.kind.ends_with("_name"))
@@ -127,7 +127,7 @@ fn void_results(
     found: &mut Vec<Span>,
 ) {
     let signature = matches!(parent, "function_signature" | "closure_signature");
-    let void = child(node, "type_").is_some_and(|t| matches!(compact(t).as_str(), "Void" | "()"));
+    let void = node.child("type_").is_some_and(|t| matches!(compact(t).as_str(), "Void" | "()"));
     if node.kind == "function_result"
         && signature
         && void

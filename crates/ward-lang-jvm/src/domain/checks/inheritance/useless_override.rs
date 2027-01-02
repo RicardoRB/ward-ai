@@ -4,7 +4,7 @@
 //! the methods the override overrides.
 use crate::domain::checks::file_types::{body_holders, local_type, member_type, top_type};
 use crate::domain::checks::imports::import_declarations;
-use crate::domain::checks::jnodes::{is_object, kid, kids, name, parameter_types};
+use crate::domain::checks::jnodes::{is_object, kids, name, parameter_types};
 use crate::domain::checks::inheritance::override_signature::{Scope, Signature, Substitution, Ty};
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -70,7 +70,7 @@ enum Half {
 
 /// Which of the pair the member declares, matched as `equals-hash-code` matches them.
 fn half_of(holder: &SyntaxNode) -> Option<Half> {
-    let method = kid(kid(holder, "memberDeclaration")?, "methodDeclaration")?;
+    let method = holder.child("memberDeclaration")?.child("methodDeclaration")?;
     let parameters = parameter_types(method);
     match name(method).as_str() {
         "equals" if parameters.len() == 1 && is_object(&parameters[0]) => Some(Half::Equals),
@@ -114,10 +114,10 @@ fn removable<'a>(
 
 /// The method of a member that only delegates to `super`.
 fn delegating_method(holder: &SyntaxNode) -> Option<Delegating<'_>> {
-    let method = kid(holder, "methodDeclaration").or_else(|| {
-        let member = kid(holder, "memberDeclaration")?;
-        kid(member, "methodDeclaration").or_else(|| {
-            kid(member, "genericMethodDeclaration").and_then(|g| kid(g, "methodDeclaration"))
+    let method = holder.child("methodDeclaration").or_else(|| {
+        let member = holder.child("memberDeclaration")?;
+        member.child("methodDeclaration").or_else(|| {
+            member.child("genericMethodDeclaration").and_then(|g| g.child("methodDeclaration"))
         })
     })?;
     let [_, name_node, params, .., body] = method.children.as_slice() else {
@@ -138,12 +138,12 @@ fn delegating_method(holder: &SyntaxNode) -> Option<Delegating<'_>> {
 
 /// The expression and the arguments of the one `super.<name>(...)` statement that makes up `body`.
 fn delegated_call<'a>(body: &'a SyntaxNode, name: &str) -> Option<(&'a SyntaxNode, Vec<String>)> {
-    let block = kid(body, "block")?;
+    let block = body.child("block")?;
     let [_, wrapper, _] = block.children.as_slice() else {
         return None;
     };
     let statement = wrapper.children.first().filter(|c| c.kind == "statement")?;
-    let expression = kid(statement, "expression")?;
+    let expression = statement.child("expression")?;
     let [sup, dot, call] = expression.children.as_slice() else {
         return None;
     };
@@ -181,11 +181,11 @@ fn changes_nothing(holder: &SyntaxNode, method: &SyntaxNode) -> bool {
             modifier == "final" || modifier == "synchronized"
         }
     });
-    let annotated_return = kid(method, "typeTypeOrVoid")
+    let annotated_return = method.child("typeTypeOrVoid")
         .is_some_and(|returned| all_descendants(returned).iter().any(|n| n.kind == "annotation"));
-    let annotated_type_parameter = kid(holder, "memberDeclaration")
-        .and_then(|member| kid(member, "genericMethodDeclaration"))
-        .and_then(|generic| kid(generic, "typeParameters"))
+    let annotated_type_parameter = holder.child("memberDeclaration")
+        .and_then(|member| member.child("genericMethodDeclaration"))
+        .and_then(|generic| generic.child("typeParameters"))
         .is_some_and(|list| all_descendants(list).iter().any(|n| n.kind == "annotation"));
     !adds && !annotated_return && !annotated_type_parameter
 }
@@ -272,15 +272,15 @@ fn declared_in<'a>(
 }
 
 fn parameter_count(method: &SyntaxNode) -> usize {
-    kid(method, "formalParameters")
+    method.child("formalParameters")
         .map_or(0, |list| visits(list, &|k| k == "formalParameter").len())
 }
 
 /// The method a member declares, when it declares one.
 fn member_method(holder: &SyntaxNode) -> Option<&SyntaxNode> {
-    let member = kid(holder, "memberDeclaration")?;
-    kid(member, "methodDeclaration").or_else(|| {
-        kid(member, "genericMethodDeclaration").and_then(|g| kid(g, "methodDeclaration"))
+    let member = holder.child("memberDeclaration")?;
+    member.child("methodDeclaration").or_else(|| {
+        member.child("genericMethodDeclaration").and_then(|g| g.child("methodDeclaration"))
     })
 }
 
@@ -333,8 +333,8 @@ fn extends_link<'a>(
     let class_type = class
         .children
         .get(after + 1)
-        .and_then(|ty| kid(ty, "classOrInterfaceType"))
-        .and_then(|ty| kid(ty, "classType"))?;
+        .and_then(|ty| ty.child("classOrInterfaceType"))
+        .and_then(|ty| ty.child("classType"))?;
     let written = class_type.children.last().filter(|c| c.kind == "typeArguments");
     let mut at = around.to_vec();
     at.push(class);
@@ -359,11 +359,11 @@ fn superclass_of<'a>(root: &'a SyntaxNode, ancestors: &[&'a SyntaxNode]) -> Opti
         "classDeclaration" => extends_link(root, around, ancestors[at]),
         "classCreatorRest" => {
             let creator = around.last().filter(|c| c.kind == "creator")?;
-            let created = kid(creator, "createdName")?;
+            let created = creator.child("createdName")?;
             let placed = resolve(root, around, &segments(created))?;
             // A diamond has no `typeArguments`: its own node gives no type, so it stays unread.
-            let written = kid(created, "typeArgumentsOrDiamond")
-                .map(|diamond| kid(diamond, "typeArguments").unwrap_or(diamond));
+            let written = created.child("typeArgumentsOrDiamond")
+                .map(|diamond| diamond.child("typeArguments").unwrap_or(diamond));
             Some(link(placed, written, around))
         }
         "enumConstant" => {

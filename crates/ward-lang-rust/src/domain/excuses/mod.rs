@@ -33,7 +33,7 @@ pub use underscores::*;
 pub use unused_async::*;
 pub use unused_self::*;
 
-use crate::domain::trees::{child, find, name, text};
+use crate::domain::trees::{name, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -124,17 +124,17 @@ fn attributes(node: &SyntaxNode) -> impl Iterator<Item = String> + '_ {
     node.children
         .iter()
         .filter(|one| one.kind == "outerAttribute")
-        .filter_map(|one| find(one, "simplePath"))
+        .filter_map(|one| one.find_kind("simplePath"))
         .map(text)
 }
 
 /// The name a function declares.
 fn function_name(function: &SyntaxNode) -> Option<String> {
-    child(function, "identifier").map(name)
+    function.child("identifier").map(name)
 }
 
 /// Whether the function takes `self`.
 fn takes_self(function: &SyntaxNode) -> bool {
-    child(function, "selfParam").is_some()
-        || child(function, "functionParameters").is_some_and(|all| child(all, "selfParam").is_some())
+    function.child("selfParam").is_some()
+        || function.child("functionParameters").is_some_and(|all| all.child("selfParam").is_some())
 }

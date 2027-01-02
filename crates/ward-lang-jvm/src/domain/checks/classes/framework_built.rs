@@ -1,5 +1,5 @@
 //! Whether something other than the class's own code builds a class with private constructors.
-use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kid, kids};
+use crate::domain::checks::jnodes::{annotation_simple_name, annotation_texts, kids};
 use crate::domain::checks::scope::foreign_annotation;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::Visit;
@@ -23,12 +23,12 @@ pub(crate) fn framework_built(root: &SyntaxNode, visit: &Visit<'_>) -> bool {
             .any(|written| names.contains(&annotation_simple_name(written)))
     };
     marked(declaration, &ON_CLASS)
-        || kid(visit.node, "classBody")
+        || visit.node.child("classBody")
             .map(|body| kids(body, "classBodyDeclaration"))
             .unwrap_or_default()
             .into_iter()
             .filter(|member| {
-                kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some())
+                member.child("memberDeclaration").is_some_and(|m| m.child("constructorDeclaration").is_some())
             })
             .any(|member| marked(member, &ON_CONSTRUCTOR))
 }

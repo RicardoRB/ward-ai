@@ -2,10 +2,9 @@
 //! compile to methods (`get_X`, `set_X`, `add_X`, `remove_X`, operators), as in the assembly.
 
 use super::refs::{Modifiers, Refs, is_varargs, names, void};
-use crate::domain::syntax::{IDENTIFIER, child, children, name, text};
+use crate::domain::syntax::{IDENTIFIER, name, text};
 use ward_analysis_api::domain::api::{
-    ApiLocation, ApiMember, ApiMemberKind, ApiModifier, ApiModifiers, ApiParameter, ApiTypeParameter, ApiTypeRef, ApiVisibility,
-};
+    ApiLocation, ApiMember, ApiMemberKind, ApiModifier, ApiModifiers, ApiParameter, ApiTypeParameter, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const TYPE: &str = "type_";
@@ -139,11 +138,11 @@ pub fn read(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode) -> Vec<A
 
 /// An explicit interface implementation (`IFoo.Bar`) is reached through the interface.
 fn is_qualified(member_name: &SyntaxNode) -> bool {
-    children(member_name, IDENTIFIER).count() > 1
+    member_name.children_of(IDENTIFIER).count() > 1
 }
 
 fn method(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: Modifiers) -> Vec<ApiMember> {
-    let (Some(member_name), Some(returned)) = (child(body, MEMBER_NAME), child(body, "return_type")) else {
+    let (Some(member_name), Some(returned)) = (body.child(MEMBER_NAME), body.child("return_type")) else {
         return Vec::new();
     };
     if is_qualified(member_name) {
@@ -151,9 +150,9 @@ fn method(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: Modi
     }
     let type_names = type_names(body, member_name);
     let refs = owner.refs.with_method_variables(&type_names);
-    let parameters = child(body, PARAMETERS);
-    let bodyless = child(body, "method_body").is_none_or(|b| text(b) == ";");
-    let clauses: Vec<&SyntaxNode> = children(body, "type_parameter_constraints_clause").collect();
+    let parameters = body.child(PARAMETERS);
+    let bodyless = body.child("method_body").is_none_or(|b| text(b) == ";");
+    let clauses: Vec<&SyntaxNode> = body.children_of("type_parameter_constraints_clause").collect();
     vec![
         Draft::new(ApiMemberKind::Method, name(member_name).map(text).unwrap_or_default(), mods, owner, declaration)
             .signature(refs.type_parameters(&type_names, &clauses), refs.parameters(parameters), refs.type_of(returned))
@@ -165,12 +164,12 @@ fn method(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: Modi
 
 /// The grammar reads `M<T>` as a member name with type arguments, so look there too.
 fn type_names(body: &SyntaxNode, member_name: &SyntaxNode) -> Vec<String> {
-    let declared = names(child(body, "type_parameter_list"));
+    let declared = names(body.child("type_parameter_list"));
     if !declared.is_empty() {
         return declared;
     }
-    child(member_name, "type_argument_list")
-        .map(|list| children(list, "type_argument").map(text).collect())
+    member_name.child("type_argument_list")
+        .map(|list| list.children_of("type_argument").map(text).collect())
         .unwrap_or_default()
 }
 
@@ -178,7 +177,7 @@ fn constructor(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods:
     if mods.has("static") {
         return Vec::new();
     }
-    let parameters = child(body, PARAMETERS);
+    let parameters = body.child(PARAMETERS);
     vec![
         Draft::new(ApiMemberKind::Constructor, ApiMember::CONSTRUCTOR.to_owned(), mods, owner, declaration)
             .signature(Vec::new(), owner.refs.parameters(parameters), void())
@@ -188,7 +187,7 @@ fn constructor(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods:
 }
 
 fn fields(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modifiers, constant: bool) -> Vec<ApiMember> {
-    let Some(declared) = child(body, TYPE) else {
+    let Some(declared) = body.child(TYPE) else {
         return Vec::new();
     };
     let type_ref = owner.refs.type_of(declared);
@@ -220,7 +219,7 @@ struct Shape {
 }
 
 fn property(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modifiers) -> Vec<ApiMember> {
-    let (Some(member_name), Some(declared)) = (child(body, MEMBER_NAME), child(body, TYPE)) else {
+    let (Some(member_name), Some(declared)) = (body.child(MEMBER_NAME), body.child(TYPE)) else {
         return Vec::new();
     };
     if is_qualified(member_name) {
@@ -231,30 +230,30 @@ fn property(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &M
 }
 
 fn indexer(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modifiers) -> Vec<ApiMember> {
-    let Some(declared) = child(body, TYPE) else {
+    let Some(declared) = body.child(TYPE) else {
         return Vec::new();
     };
     let shape = Shape {
         name: "Item".to_owned(),
-        indexes: owner.refs.parameters(child(body, PARAMETERS)),
+        indexes: owner.refs.parameters(body.child(PARAMETERS)),
         type_ref: owner.refs.type_of(declared),
     };
     accessors(owner, declaration, body, mods, &shape)
 }
 
 fn accessors(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modifiers, shape: &Shape) -> Vec<ApiMember> {
-    let Some(property_body) = child(body, "property_body") else {
+    let Some(property_body) = body.child("property_body") else {
         return Vec::new();
     };
-    let declared: Vec<&SyntaxNode> = children(property_body, "accessor_declaration").collect();
+    let declared: Vec<&SyntaxNode> = property_body.children_of("accessor_declaration").collect();
     if declared.is_empty() {
         return vec![accessor(owner, declaration, mods.clone(), shape, "get", false)];
     }
     declared
         .into_iter()
         .map(|node| {
-            let keyword = child(node, "accessor_keyword").map(text).unwrap_or_default();
-            let bodyless = child(node, "accessor_body").is_none_or(|b| text(b) == ";");
+            let keyword = node.child("accessor_keyword").map(text).unwrap_or_default();
+            let bodyless = node.child("accessor_body").is_none_or(|b| text(b) == ";");
             accessor(owner, declaration, mods.with_accessor(node), shape, &keyword, bodyless)
         })
         .collect()
@@ -275,11 +274,11 @@ fn accessor(owner: &Owner, declaration: &SyntaxNode, mods: Modifiers, shape: &Sh
 }
 
 fn event(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modifiers) -> Vec<ApiMember> {
-    let Some(declared) = child(body, TYPE) else {
+    let Some(declared) = body.child(TYPE) else {
         return Vec::new();
     };
     let type_ref = owner.refs.type_of(declared);
-    let member_name = child(body, MEMBER_NAME);
+    let member_name = body.child(MEMBER_NAME);
     let events = member_name.map_or_else(|| declared_names(body), |n| vec![text(n)]);
     let mut found = Vec::new();
     for event in &events {
@@ -296,16 +295,16 @@ fn event(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: &Modi
 }
 
 fn operator(owner: &Owner, declaration: &SyntaxNode, body: &SyntaxNode, mods: Modifiers) -> Vec<ApiMember> {
-    let Some(returned) = child(body, TYPE) else {
+    let Some(returned) = body.child(TYPE) else {
         return Vec::new();
     };
-    let operator_name = match child(body, "overloadable_operator") {
+    let operator_name = match body.child("overloadable_operator") {
         Some(symbol) => format!("operator {}", text(symbol)),
         None => format!("{} operator", body.children.first().map(text).unwrap_or_default()),
     };
     vec![
         Draft::new(ApiMemberKind::Method, operator_name, mods, owner, declaration)
-            .signature(Vec::new(), owner.refs.parameters(child(body, PARAMETERS)), owner.refs.type_of(returned))
+            .signature(Vec::new(), owner.refs.parameters(body.child(PARAMETERS)), owner.refs.type_of(returned))
             .build(),
     ]
 }

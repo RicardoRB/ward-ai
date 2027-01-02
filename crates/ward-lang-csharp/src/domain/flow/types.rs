@@ -2,7 +2,7 @@
 //! type of its receiver: a parameter `Process p`, a local `var c = new SqlCommand(...)`, the variable of a
 //! `catch (Exception e)` or of a `foreach (Entry e in list)`.
 
-use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, sole_descendant, text};
+use crate::domain::syntax::{OTHER_BODIES, name_text, sole_descendant, text};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -29,21 +29,21 @@ const VARIABLES: &[&str] = &[
 #[must_use]
 pub fn member_types(declaration: &SyntaxNode) -> HashMap<String, String> {
     let mut types = HashMap::new();
-    let primary = child(declaration, "primary_parameters").and_then(|list| child(list, "parameter_list"));
-    for parameter in primary.into_iter().flat_map(|list| children(list, "parameter")) {
+    let primary = declaration.child("primary_parameters").and_then(|list| list.child("parameter_list"));
+    for parameter in primary.into_iter().flat_map(|list| list.children_of("parameter")) {
         written(parameter, &name_text(parameter), &mut types);
     }
-    let members = child(declaration, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
-    for member in members.filter_map(|declared| child(declared, "member_body")?.children.first()) {
+    let members = declaration.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration"));
+    for member in members.filter_map(|declared| declared.child("member_body")?.children.first()) {
         match member.kind.as_str() {
             "field_declaration" => {
                 let lists = member.children.iter().filter(|list| list.kind.ends_with("_declarators"));
-                for declarator in lists.flat_map(|list| &list.children).filter(|d| child(d, "identifier").is_some()) {
+                for declarator in lists.flat_map(|list| &list.children).filter(|d| d.child("identifier").is_some()) {
                     written(member, &name_text(declarator), &mut types);
                 }
             }
             "property_declaration" => {
-                if let Some(name) = child(member, "member_name") {
+                if let Some(name) = member.child("member_name") {
                     written(member, &text(name), &mut types);
                 }
             }
@@ -56,20 +56,20 @@ pub fn member_types(declaration: &SyntaxNode) -> HashMap<String, String> {
 /// The names of the methods that the type `declaration` declares.
 #[must_use]
 pub fn method_names(declaration: &SyntaxNode) -> HashSet<String> {
-    let members = child(declaration, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    let members = declaration.child("class_body").into_iter().flat_map(|body| body.children_of("member_declaration"));
     members
-        .filter_map(|declared| child(declared, "member_body")?.children.first())
+        .filter_map(|declared| declared.child("member_body")?.children.first())
         .filter(|member| member.kind == "method_declaration")
-        .filter_map(|method| child(method, "member_name").map(name_text))
+        .filter_map(|method| method.child("member_name").map(name_text))
         .collect()
 }
 
 /// The simple names of the types that a type declaration derives from.
 #[must_use]
 pub fn base_names(declaration: &SyntaxNode) -> Vec<String> {
-    child(declaration, "class_base")
+    declaration.child("class_base")
         .into_iter()
-        .flat_map(|list| children(list, "base_type"))
+        .flat_map(|list| list.children_of("base_type"))
         .filter_map(|base| {
             let written = text(base);
             // A record base can pass arguments, `Base(x)`.
@@ -80,7 +80,7 @@ pub fn base_names(declaration: &SyntaxNode) -> Vec<String> {
 
 /// Records the type that `node` writes for `name`, when it is a type name.
 fn written(node: &SyntaxNode, name: &str, types: &mut HashMap<String, String>) {
-    if let Some(found) = child(node, "type_").and_then(|t| simple(&text(t))) {
+    if let Some(found) = node.child("type_").and_then(|t| simple(&text(t))) {
         types.insert(name.to_owned(), found);
     }
 }
@@ -94,8 +94,8 @@ pub fn local_types(parameters: Option<&SyntaxNode>, body: &SyntaxNode, members: 
         hide(node, &mut types);
     }
     types.extend(members.iter().map(|(name, found)| (format!("this.{name}"), found.clone())));
-    for parameter in parameters.into_iter().flat_map(|list| children(list, "parameter")) {
-        if let Some(found) = child(parameter, "type_").and_then(|t| simple(&text(t))) {
+    for parameter in parameters.into_iter().flat_map(|list| list.children_of("parameter")) {
+        if let Some(found) = parameter.child("type_").and_then(|t| simple(&text(t))) {
             types.insert(name_text(parameter), found);
         }
     }
@@ -130,8 +130,8 @@ fn predefined(written: &str) -> Option<String> {
 #[must_use]
 pub fn predefined_types(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMap<String, String> {
     let mut types = HashMap::new();
-    for parameter in parameters.into_iter().flat_map(|list| children(list, "parameter")) {
-        if let Some(found) = child(parameter, "type_").and_then(|t| predefined(&text(t))) {
+    for parameter in parameters.into_iter().flat_map(|list| list.children_of("parameter")) {
+        if let Some(found) = parameter.child("type_").and_then(|t| predefined(&text(t))) {
             types.insert(name_text(parameter), found);
         }
     }
@@ -144,9 +144,9 @@ fn predefined_locals(node: &SyntaxNode, types: &mut HashMap<String, String>) {
         return;
     }
     if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration")
-        && let Some(found) = child(node, "local_variable_type").and_then(|t| predefined(&text(t)))
+        && let Some(found) = node.child("local_variable_type").and_then(|t| predefined(&text(t)))
     {
-        for declarator in children(node, "local_variable_declarator") {
+        for declarator in node.children_of("local_variable_declarator") {
             types.insert(name_text(declarator), found.clone());
         }
     }
@@ -159,10 +159,10 @@ pub fn inferred_locals<'n>(node: &'n SyntaxNode, found: &mut Vec<(String, &'n Sy
         return;
     }
     if matches!(node.kind.as_str(), "local_variable_declaration" | "non_ref_local_variable_declaration")
-        && child(node, "local_variable_type").is_some_and(|t| text(t) == "var")
+        && node.child("local_variable_type").is_some_and(|t| text(t) == "var")
     {
-        for declarator in children(node, "local_variable_declarator").filter(|d| created(d).is_none()) {
-            found.extend(child(declarator, "local_variable_initializer").map(|value| (name_text(declarator), value)));
+        for declarator in node.children_of("local_variable_declarator").filter(|d| created(d).is_none()) {
+            found.extend(declarator.child("local_variable_initializer").map(|value| (name_text(declarator), value)));
         }
     }
     node.children.iter().for_each(|c| inferred_locals(c, found));
@@ -186,8 +186,8 @@ fn declarations(node: &SyntaxNode, types: &mut HashMap<String, String>) {
         node.kind.as_str(),
         "local_variable_declaration" | "non_ref_local_variable_declaration"
     ) {
-        let declared = child(node, "local_variable_type").map(text).unwrap_or_default();
-        for declarator in children(node, "local_variable_declarator") {
+        let declared = node.child("local_variable_type").map(text).unwrap_or_default();
+        for declarator in node.children_of("local_variable_declarator") {
             let found = if declared == "var" { created(declarator) } else { simple(&declared) };
             if let Some(found) = found {
                 types.insert(name_text(declarator), found);
@@ -195,8 +195,8 @@ fn declarations(node: &SyntaxNode, types: &mut HashMap<String, String>) {
         }
     }
     if matches!(node.kind.as_str(), "exception_specifier" | "foreach_statement")
-        && let Some(found) = child(node, "type_").or_else(|| child(node, "local_variable_type")).and_then(|t| simple(&text(t)))
-        && child(node, "identifier").is_some()
+        && let Some(found) = node.child("type_").or_else(|| node.child("local_variable_type")).and_then(|t| simple(&text(t)))
+        && node.child("identifier").is_some()
     {
         types.insert(name_text(node), found);
     }
@@ -207,9 +207,9 @@ fn declarations(node: &SyntaxNode, types: &mut HashMap<String, String>) {
 
 /// The type of an initializer that is one creation, `new T(...)`, and nothing else.
 fn created(declarator: &SyntaxNode) -> Option<String> {
-    let initializer = child(declarator, "local_variable_initializer")?;
+    let initializer = declarator.child("local_variable_initializer")?;
     let creation = sole_descendant(initializer, "object_creation_expression")?;
-    simple(&text(child(creation, "type_")?))
+    simple(&text(creation.child("type_")?))
 }
 
 /// The simple name of a written type, or none when it is not a type name: the last segment of

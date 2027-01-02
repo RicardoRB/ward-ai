@@ -3,7 +3,7 @@
 
 use super::chain::{Chain, Link, sole_chain};
 use super::creates_builder;
-use crate::domain::syntax::{child, children, sole_descendant, text};
+use crate::domain::syntax::{sole_descendant, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The calls whose lambda configures the web host of a builder.
@@ -56,11 +56,11 @@ fn gives(chain: &Chain, from: usize) -> bool {
 /// Whether the host configuration lambda gives the server to its parameter.
 fn lambda_gives(argument: &SyntaxNode) -> bool {
     let Some(lambda) = sole_descendant(argument, "lambda_expression") else { return false };
-    let Some(parameter) = child(lambda, "anonymous_function_signature").map(text) else { return false };
-    let Some(body) = child(lambda, "anonymous_function_body") else { return false };
-    match child(body, "block").and_then(|b| child(b, "statement_list")) {
-        Some(list) => given_later(&children(list, "statement").collect::<Vec<_>>(), &parameter),
-        None => child(body, "expression").is_some_and(|e| is_given(e, &parameter)),
+    let Some(parameter) = lambda.child("anonymous_function_signature").map(text) else { return false };
+    let Some(body) = lambda.child("anonymous_function_body") else { return false };
+    match body.child("block").and_then(|b| b.child("statement_list")) {
+        Some(list) => given_later(&list.children_of("statement").collect::<Vec<_>>(), &parameter),
+        None => body.child("expression").is_some_and(|e| is_given(e, &parameter)),
     }
 }
 
@@ -84,8 +84,8 @@ fn given_later(statements: &[&SyntaxNode], name: &str) -> bool {
 
 /// The expression of a statement that only evaluates one.
 fn statement_expression(statement: &SyntaxNode) -> Option<&SyntaxNode> {
-    let evaluated = child(child(statement, "embedded_statement")?, "expression_statement")?;
-    child(child(evaluated, "statement_expression")?, "expression")
+    let evaluated = statement.child("embedded_statement")?.child("expression_statement")?;
+    evaluated.child("statement_expression")?.child("expression")
 }
 
 /// Whether a statement may return or jump past the ones after it.
@@ -100,8 +100,8 @@ fn leaves(node: &SyntaxNode) -> bool {
 /// The builders declared by a statement of `node` and given the server by a later one.
 fn local_builders_given(node: &SyntaxNode) -> usize {
     let statements: Vec<&SyntaxNode> = match node.kind.as_str() {
-        "statement_list" => children(node, "statement").collect(),
-        "compilation_unit" => children(node, "namespace_member_declaration").filter_map(|m| child(child(m, "global_statement")?, "statement")).collect(),
+        "statement_list" => node.children_of("statement").collect(),
+        "compilation_unit" => node.children_of("namespace_member_declaration").filter_map(|m| m.child("global_statement")?.child("statement")).collect(),
         _ => return 0,
     };
     let given = |at: usize| declared_builder(statements[at]).is_some_and(|name| given_later(&statements[at + 1..], &name));
@@ -110,11 +110,11 @@ fn local_builders_given(node: &SyntaxNode) -> usize {
 
 /// The local a statement declares as a new builder that its own chain does not give the server.
 fn declared_builder(statement: &SyntaxNode) -> Option<String> {
-    let declaration = child(child(statement, "declaration_statement")?, "local_variable_declaration")?;
-    let declarator = child(declaration, "local_variable_declarator")?;
-    let value = child(child(declarator, "local_variable_initializer")?, "expression")?;
+    let declaration = statement.child("declaration_statement")?.child("local_variable_declaration")?;
+    let declarator = declaration.child("local_variable_declarator")?;
+    let value = declarator.child("local_variable_initializer")?.child("expression")?;
     let chain = sole_chain(value)?;
     let after = creation_end(&chain)?;
     let built = chain.calls().any(|(_, method, _)| method == "Build");
-    (!built && !gives(&chain, after)).then(|| child(declarator, "identifier").map(text))?
+    (!built && !gives(&chain, after)).then(|| declarator.child("identifier").map(text))?
 }

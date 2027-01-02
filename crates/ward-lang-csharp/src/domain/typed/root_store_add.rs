@@ -8,7 +8,7 @@
 //! assignment, so the store may be the root store on some path.
 
 use super::scope_values::{assigned_values, value_of};
-use crate::domain::syntax::{child, children, name_text, text};
+use crate::domain::syntax::{name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -64,7 +64,7 @@ fn rooted_names(scope: &SyntaxNode, name: Name) -> Option<Vec<String>> {
 /// The names of the locals of `scope` that hold a store created for the root store.
 fn root_stores(node: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>, names: &mut Vec<String>) {
     if node.kind == "local_variable_declarator"
-        && let Some(initializer) = child(node, "local_variable_initializer")
+        && let Some(initializer) = node.child("local_variable_initializer")
         && creates_root_store(initializer, types, rooted)
     {
         names.push(name_text(node));
@@ -82,7 +82,7 @@ fn creates_root_store(node: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&
 }
 
 fn root_creation(creation: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>) -> bool {
-    let first = child(creation, "argument_list").and_then(|list| children(list, "argument").next());
+    let first = creation.child("argument_list").and_then(|list| list.children_of("argument").next());
     let names_store = |argument: &SyntaxNode| match rooted {
         None => names_root(&text(argument)),
         Some(locals) => locals.contains(&text(argument)),

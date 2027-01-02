@@ -1,7 +1,7 @@
 //! The walk of a Swift tree for the type facts, as `SwiftTypeSyntax` and `SwiftNodes` read it: each
 //! node with its enclosing type scope, its parent's kind, and whether it is local or inside an
 //! extension body.
-use crate::domain::checks::trees::{child, text_of};
+use crate::domain::checks::trees::text_of;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 pub(super) const TYPE_IDENTIFIER: &str = "type_identifier";
@@ -86,11 +86,11 @@ pub(super) fn path_of(identifier: &SyntaxNode) -> Vec<String> {
     let mut path = Vec::new();
     let mut current = Some(identifier);
     while let Some(node) = current {
-        let Some(name) = child(node, "type_name") else {
+        let Some(name) = node.child("type_name") else {
             return Vec::new();
         };
         path.push(text_of(name));
-        current = child(node, TYPE_IDENTIFIER);
+        current = node.child(TYPE_IDENTIFIER);
     }
     path
 }
@@ -120,7 +120,7 @@ pub(super) fn type_child(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 pub(super) fn has_child(node: &SyntaxNode, kind: &str) -> bool {
-    child(node, kind).is_some()
+    node.child(kind).is_some()
 }
 
 /// The outermost descendants of `node` with `kind`, in order.

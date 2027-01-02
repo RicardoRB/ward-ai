@@ -1,6 +1,6 @@
 //! A container that a loop changes while it iterates over it.
 use crate::domain::syntax::METHOD_CALL_PARTS;
-use super::bodies::{child, parameter_names};
+use super::bodies::parameter_names;
 use super::helpers::{bare_name, binding_targets, is_token, of_kinds, unwrap_any, values_of};
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -188,7 +188,7 @@ fn modifies_iterated(visit: &ward_analysis_engine::domain::check::Visit<'_>, kin
     let Some(at) = parts.iter().position(|p| is_token(p, "in")) else {
         return false;
     };
-    let (Some(iterated), Some(body)) = (parts.get(at + 1), child(visit.node, "block")) else {
+    let (Some(iterated), Some(body)) = (parts.get(at + 1), visit.node.child("block")) else {
         return false;
     };
     bare_name(iterated).is_some_and(|name| {

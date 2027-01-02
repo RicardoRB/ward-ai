@@ -58,7 +58,7 @@ impl<'s> ReferencesByPlace<'s> {
             .iter()
             .copied()
             .take_while(|reference| reference.span.start_offset() <= span.end_offset())
-            .filter(|reference| covers(span, &reference.span))
+            .filter(|reference| span.covers(reference.span))
     }
 }
 
@@ -70,11 +70,6 @@ pub fn fill(message: &str, value: &str) -> String {
 /// The children of `node` that are not comments.
 pub fn code(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     node.children.iter().filter(|c| c.kind != COMMENT).collect()
-}
-
-/// The first direct child of `node` of `kind`.
-pub fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
 }
 
 /// Every direct child of `node` of `kind`.
@@ -141,11 +136,6 @@ pub fn first_identifier_leaf(node: &SyntaxNode) -> Option<&SyntaxNode> {
 /// Whether `outer` holds the offset: from its start, before its end.
 pub const fn holds_offset(outer: &Span, offset: usize) -> bool {
     outer.start_offset() <= offset && offset < outer.end_offset()
-}
-
-/// Whether `outer` covers all of `inner`.
-pub const fn covers(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// The nodes of `kind` under `root`, the root included, in source order.

@@ -10,7 +10,7 @@
 
 use super::library::{MemberCall, as_call, core, type_of};
 use super::scope_values::{assigned_values, scopes, value_of, walk};
-use crate::domain::syntax::{child, children, is_assignment, name_text, text};
+use crate::domain::syntax::{is_assignment, name_text, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -157,7 +157,7 @@ fn is_name(written: &str) -> bool {
 
 fn collect_fields(node: &SyntaxNode, fields: &mut Fields) {
     if node.kind == "field_declaration" {
-        for declarator in child(node, "variable_declarators").into_iter().flat_map(|list| children(list, "variable_declarator")) {
+        for declarator in node.child("variable_declarators").into_iter().flat_map(|list| list.children_of("variable_declarator")) {
             let init = text(declarator).split_once('=').map(|(_, value)| squeeze(value)).unwrap_or_default();
             fields.entry(name_text(declarator)).or_default().push(init);
         }
@@ -166,5 +166,5 @@ fn collect_fields(node: &SyntaxNode, fields: &mut Fields) {
 }
 
 fn parameter_names(scope: &SyntaxNode) -> Vec<String> {
-    child(scope, "parameter_list").into_iter().flat_map(|list| children(list, "parameter")).map(name_text).collect()
+    scope.child("parameter_list").into_iter().flat_map(|list| list.children_of("parameter")).map(name_text).collect()
 }

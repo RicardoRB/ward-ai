@@ -7,7 +7,7 @@ use super::literals;
 use super::model::{ABSTRACT, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, STATIC, VARARGS, FINAL, CONSTRUCTOR, NEVER_RETURNS, Arity, Unresolved};
 use super::modifiers;
 use super::scope::{Exists, TypeScope};
-use super::syntax::{child, children, dimensions, find, has_token, name_of, text, token};
+use super::syntax::{children, dimensions, has_token, name_of, text, token};
 use super::written::Written;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use std::sync::Arc;
@@ -27,14 +27,14 @@ pub(crate) struct Entry<'a> {
 
 impl Entry<'_> {
     pub(crate) fn name(&self) -> String {
-        child(self.declaration, "identifier").map(text).unwrap_or_default()
+        self.declaration.child("identifier").map(text).unwrap_or_default()
     }
 
     /// Whether the modifiers hold the keyword `word` (an annotation is not a keyword).
     pub(crate) fn has(&self, word: &str) -> bool {
         self.modifiers
             .iter()
-            .filter(|m| find(m, "annotation").is_none())
+            .filter(|m| m.find_kind("annotation").is_none())
             .any(|m| text(m) == word)
     }
 }
@@ -65,7 +65,7 @@ fn entry_of(member: &SyntaxNode) -> Option<Entry<'_>> {
     if member.kind == "compactConstructorDeclaration" {
         return Some(Entry { outer: member, modifiers, declaration: member });
     }
-    if let Some(block) = child(member, "block") {
+    if let Some(block) = member.child("block") {
         return Some(Entry { outer: member, modifiers, declaration: block });
     }
     let inner = member.children.iter().find(|c| c.kind.ends_with("MemberDeclaration") || c.kind == "memberDeclaration")?;
@@ -80,7 +80,7 @@ fn closed(kind: Kind, flags: u16) -> bool {
 /// Whether the last statement of the body is a `throw` and none of its statements returns.
 fn always_throws(body: &SyntaxNode) -> bool {
     let last = body.children.iter().rfind(|child| child.kind == "blockStatement");
-    last.and_then(|statement| child(statement, "statement")).is_some_and(|statement| has_token(statement, "throw"))
+    last.and_then(|statement| statement.child("statement")).is_some_and(|statement| has_token(statement, "throw"))
         && !returns(body)
 }
 
@@ -155,7 +155,7 @@ impl MemberReader<'_> {
         match node.kind.as_str() {
             "fieldDeclaration" | "constDeclaration" => Some(self.fields(entry)),
             "block" => Some(self.plain(entry, Some(node))),
-            "compactConstructorDeclaration" => Some(self.plain(entry, child(node, "block"))),
+            "compactConstructorDeclaration" => Some(self.plain(entry, node.child("block"))),
             _ if is_type(node) => None,
             _ => self.method(entry),
         }
@@ -168,7 +168,7 @@ impl MemberReader<'_> {
     fn fields<'n>(&self, entry: &Entry<'n>) -> Member<'n> {
         let node = entry.declaration;
         let reader = self.written(self.scope);
-        let base = child(node, "typeType").and_then(|written| reader.ty(written));
+        let base = node.child("typeType").and_then(|written| reader.ty(written));
         let mut flags = modifiers::flags(&entry.modifiers);
         if self.in_interface() {
             flags |= PUBLIC | STATIC | FINAL;
@@ -176,10 +176,10 @@ impl MemberReader<'_> {
         let annotations = modifiers::annotations(&entry.modifiers, self.scope, self.exists);
         let mut member = self.plain(entry, Some(node));
         for declarator in declarators(node) {
-            let id = child(declarator, "variableDeclaratorId").unwrap_or(declarator);
+            let id = declarator.child("variableDeclaratorId").unwrap_or(declarator);
             let ty = base.clone().map(|found| JType::array_of(found, dimensions(id)));
             let name = name_of(id);
-            let constant = (flags & FINAL != 0).then(|| find(declarator, "expression").and_then(constant_of)).flatten();
+            let constant = (flags & FINAL != 0).then(|| declarator.find_kind("expression").and_then(constant_of)).flatten();
             if let Some(ty) = ty.clone() {
                 member.fields.push(JvmField { name: name.clone(), access: flags, ty, constant, annotations: annotations.clone() });
             }
@@ -204,19 +204,19 @@ impl MemberReader<'_> {
         let mut varargs = false;
         for formal in formals {
             compatible_with.push(modifiers::compatible_with(&children(formal, "variableModifier"), &inner, self.exists));
-            let id = child(formal, "variableDeclaratorId").unwrap_or(formal);
+            let id = formal.child("variableDeclaratorId").unwrap_or(formal);
             varargs = has_token(formal, "...");
             let extra = dimensions(id) + usize::from(varargs);
-            let ty = child(formal, "typeType").and_then(|written| reader.ty(written)).map(|found| JType::array_of(found, extra));
+            let ty = formal.child("typeType").and_then(|written| reader.ty(written)).map(|found| JType::array_of(found, extra));
             param_annotations.push(modifiers::parameter_annotations(formal, ty.as_ref(), &inner, self.exists));
             variables.push(Variable { name: name_of(id), ty });
         }
         let returns = if constructor {
             Some(JType::primitive("void"))
         } else {
-            child(core, "typeTypeOrVoid").and_then(|written| reader.type_or_void(written))
+            core.child("typeTypeOrVoid").and_then(|written| reader.type_or_void(written))
         };
-        let body = if constructor { child(core, "block") } else { child(core, "methodBody").and_then(|b| child(b, "block")) };
+        let body = if constructor { core.child("block") } else { core.child("methodBody").and_then(|b| b.child("block")) };
         let mut mods = entry.modifiers.clone();
         mods.extend(children(node, "interfaceMethodModifier"));
         mods.extend(children(core, "interfaceMethodModifier"));
@@ -235,7 +235,7 @@ impl MemberReader<'_> {
         }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();
         let param_names = variables.iter().map(|v| v.name.clone()).collect();
-        let thrown = child(core, "qualifiedNameList")
+        let thrown = core.child("qualifiedNameList")
             .map(|list| children(list, "qualifiedName"))
             .unwrap_or_default()
             .into_iter()
@@ -273,7 +273,7 @@ impl MemberReader<'_> {
             return Vec::new();
         }
         let own = JType::class(self.owner);
-        let list = child(type_node, "enumConstants").map(|found| children(found, "enumConstant")).unwrap_or_default();
+        let list = type_node.child("enumConstants").map(|found| children(found, "enumConstant")).unwrap_or_default();
         list.into_iter()
             .map(|constant| {
                 let name = name_of(constant);
@@ -288,14 +288,14 @@ impl MemberReader<'_> {
             return Vec::new();
         }
         let reader = self.written(self.scope);
-        let list = child(type_node, "recordHeader")
-            .and_then(|header| child(header, "recordComponentList"))
+        let list = type_node.child("recordHeader")
+            .and_then(|header| header.child("recordComponentList"))
             .map(|found| children(found, "recordComponent"))
             .unwrap_or_default();
         list.into_iter()
             .map(|component| {
                 let name = name_of(component);
-                let ty = child(component, "typeType").and_then(|written| reader.ty(written));
+                let ty = component.child("typeType").and_then(|written| reader.ty(written));
                 let fields = ty.iter().map(|found| JvmField { name: name.clone(), access: PRIVATE | FINAL, ty: found.clone(), constant: None, annotations: Vec::new() }).collect();
                 Member { node: component, wrapper: None, outer: component, scope: self.scope.clone(), method: None, fields, params: vec![Variable { name, ty }], body: None }
             })
@@ -353,13 +353,13 @@ fn unwrap(node: &SyntaxNode) -> Option<&SyntaxNode> {
     match node.kind.as_str() {
         "methodDeclaration" | "constructorDeclaration" | "interfaceCommonBodyDeclaration" => Some(node),
         "genericMethodDeclaration" | "genericConstructorDeclaration" => node.children.iter().find(|c| c.kind.ends_with("Declaration")),
-        "interfaceMethodDeclaration" | "genericInterfaceMethodDeclaration" => child(node, "interfaceCommonBodyDeclaration"),
+        "interfaceMethodDeclaration" | "genericInterfaceMethodDeclaration" => node.child("interfaceCommonBodyDeclaration"),
         _ => None,
     }
 }
 
 fn formal_parameters(core: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let Some(list) = child(core, "formalParameters") else { return Vec::new() };
+    let Some(list) = core.child("formalParameters") else { return Vec::new() };
     let mut found = children(list, "formalParameter");
     for more in children(list, "formalParameterList") {
         found.extend(children(more, "formalParameter"));

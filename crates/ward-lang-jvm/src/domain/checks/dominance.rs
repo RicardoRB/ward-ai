@@ -1,6 +1,6 @@
 //! What is known where a node is reached, from the `if`, `?:`, `&&`, `||` and early exits around
 //! it, and what a member writes.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -64,7 +64,7 @@ fn guarded(parent: &SyntaxNode, child: &SyntaxNode, leaf: Establishes<'_>) -> bo
             .children
             .iter()
             .take_while(|statement| !is(statement))
-            .filter_map(|statement| kid(statement, STATEMENT))
+            .filter_map(|statement| statement.child(STATEMENT))
             .any(|statement| {
                 early_exit(statement).is_some_and(|condition| known(condition, false))
             });
@@ -101,7 +101,7 @@ pub(super) fn leaves(statement: &SyntaxNode) -> bool {
     if first.kind == "block" {
         return kids(first, "blockStatement")
             .last()
-            .and_then(|last| kid(last, STATEMENT))
+            .and_then(|last| last.child(STATEMENT))
             .is_some_and(leaves);
     }
     LEAVES.contains(&text(first).as_str())

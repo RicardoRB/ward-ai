@@ -1,12 +1,11 @@
 //! The check of names used before their declaration.
 
 use super::redeclare::declaration_kinds;
-use super::support::{ViewedCheck, covers, fill, nodes_of};
+use super::support::{ViewedCheck, fill, nodes_of};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingKind, NameReference, ScopeKind, UnitScopes,
-};
+    Binding, BindingKind, NameReference, ScopeKind, UnitScopes};
 use ward_analysis_engine::domain::check::ScopeView;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -56,7 +55,7 @@ fn spans_of(root: &SyntaxNode, kind: &str) -> Vec<Span> {
 }
 
 fn within(reference: &Span, spans: &[Span]) -> bool {
-    spans.iter().any(|span| covers(span, reference))
+    spans.iter().any(|span| span.covers(*reference))
 }
 
 /// Whether the reference is in a function nested in the scope of the declaration.

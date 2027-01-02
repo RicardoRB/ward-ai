@@ -1,5 +1,5 @@
 //! Checks of access levels and of the blank line between variables and other declarations.
-use super::trees::{child, children, descendants, leaves, token};
+use super::trees::{descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const SINGLE: &[&str] = &[
@@ -129,7 +129,7 @@ fn keyword(node: &SyntaxNode) -> Option<&SyntaxNode> {
 pub fn extension_access_modifier(root: &SyntaxNode) -> Vec<Span> {
     descendants(root, "extension_declaration")
         .into_iter()
-        .filter(|extension| access_modifiers(extension).is_empty() && child(extension, "type_inheritance_clause").is_none())
+        .filter(|extension| access_modifiers(extension).is_empty() && extension.child("type_inheritance_clause").is_none())
         // `open` cannot go on an extension, and `private` there means `fileprivate`.
         .filter(|extension| shared_member_level(extension).is_some_and(|level| !matches!(level, "open" | "private")))
         .map(|extension| extension.span)
@@ -138,8 +138,8 @@ pub fn extension_access_modifier(root: &SyntaxNode) -> Vec<Span> {
 
 fn shared_member_level(extension: &SyntaxNode) -> Option<&str> {
     let mut shared: Option<&str> = None;
-    for member in children(child(extension, "extension_body")?, "extension_member") {
-        let declaration = child(member, "declaration")?.children.first()?;
+    for member in extension.child("extension_body")?.children_of("extension_member") {
+        let declaration = member.child("declaration")?.children.first()?;
         let level = access_modifiers(declaration)
             .into_iter()
             .find(|modifier| modifier.children.len() == 1)

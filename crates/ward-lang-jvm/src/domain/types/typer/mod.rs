@@ -15,7 +15,7 @@ use super::jtype::JType;
 use super::model::{JvmClass, JvmField, JvmMethod};
 use super::scope::TypeScope;
 use super::source::{ClassDecl, UnitModel};
-use super::syntax::{child, token};
+use super::syntax::token;
 use super::members::Member;
 use super::written::Written;
 use std::collections::{HashMap, HashSet};
@@ -290,7 +290,7 @@ impl Typer {
 
     fn statement(&mut self, node: &SyntaxNode) {
         let word = node.children.first().map_or("", |first| token(first));
-        let value = child(node, "expression");
+        let value = node.child("expression");
         if let (Some(value), true) = (value, matches!(word, "return" | "yield")) {
             let ty = self.expression(value, None).ty;
             let stack = if word == "yield" { self.yields.last_mut() } else { self.returns.last_mut() };

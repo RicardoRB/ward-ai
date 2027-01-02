@@ -1,6 +1,6 @@
 //! The exemptions that read the declarations around a match.
 
-use crate::domain::syntax::{child, children, is_assignment, name_text, text};
+use crate::domain::syntax::{is_assignment, name_text, text};
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingKind, UnitScopes};
@@ -20,11 +20,11 @@ fn is_expression_body(node: &SyntaxNode) -> bool {
 }
 
 fn is_static(member: &SyntaxNode) -> bool {
-    children(member, "modifier").any(|modifier| text(modifier) == "static")
+    member.children_of("modifier").any(|modifier| text(modifier) == "static")
 }
 
 fn body_of(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(member, "member_body")?.children.first()
+    member.child("member_body")?.children.first()
 }
 
 /// Whether the match is in the initializer of a static field or property, or in a static
@@ -40,7 +40,7 @@ pub(super) fn runs_once(path: &[&SyntaxNode]) -> bool {
 pub(super) fn base_disposed_in_helper(path: &[&SyntaxNode]) -> bool {
     let Some((at, dispose)) = member(path) else { return false };
     let Some(class) = at.checked_sub(1).and_then(|above| path.get(above)) else { return false };
-    let methods: Vec<&SyntaxNode> = children(class, "member_declaration").filter_map(body_of).filter(|body| body.kind == "method_declaration").collect();
+    let methods: Vec<&SyntaxNode> = class.children_of("member_declaration").filter_map(body_of).filter(|body| body.kind == "method_declaration").collect();
     let mut seen = BTreeSet::new();
     let mut pending: Vec<&SyntaxNode> = vec![dispose];
     while let Some(body) = pending.pop() {
@@ -60,8 +60,8 @@ pub(super) fn base_disposed_in_helper(path: &[&SyntaxNode]) -> bool {
 
 /// The name and the number of parameters of a method.
 fn signature(method: &SyntaxNode) -> (String, usize) {
-    let name = child(method, "member_name").map(name_text).unwrap_or_default();
-    (name, child(method, "parameter_list").map_or(0, |list| children(list, "parameter").count()))
+    let name = method.child("member_name").map(name_text).unwrap_or_default();
+    (name, method.child("parameter_list").map_or(0, |list| list.children_of("parameter").count()))
 }
 
 /// The calls `Name(…)` and `this.Name(…)` under `node`, each with its number of arguments.
@@ -74,7 +74,7 @@ fn own_calls(node: &SyntaxNode) -> Vec<(String, usize)> {
     let written = text(callee);
     let name = written.strip_prefix("this.").unwrap_or(&written);
     if name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        let arguments = rest.iter().find(|list| list.kind == "argument_list").map_or(0, |list| children(list, "argument").count());
+        let arguments = rest.iter().find(|list| list.kind == "argument_list").map_or(0, |list| list.children_of("argument").count());
         found.push((name.to_owned(), arguments));
     }
     found
@@ -134,8 +134,8 @@ fn sql_text(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if is_assignment(node) {
         return node.children.last();
     }
-    let arguments = child(node, "argument_list").filter(|_| node.kind == "object_creation_expression")?;
-    child(child(arguments, "argument")?, "argument_value")
+    let arguments = node.child("argument_list").filter(|_| node.kind == "object_creation_expression")?;
+    arguments.child("argument")?.child("argument_value")
 }
 
 fn is_sum(node: &SyntaxNode) -> bool {

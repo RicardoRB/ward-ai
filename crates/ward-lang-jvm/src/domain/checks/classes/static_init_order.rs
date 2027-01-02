@@ -2,8 +2,7 @@
 use crate::domain::checks::node_readers::{has_modifier, field_members};
 use ward_analysis_engine::domain::regex::Builtin;
 use crate::domain::checks::jnodes::{
-    field_names, kid, parameter_types,
-};
+    field_names, parameter_types};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -79,7 +78,7 @@ fn names_in_set_up(class: &SyntaxNode, arity: Option<usize>) -> BTreeSet<String>
     };
     let members = members::members(body);
     for member in &members {
-        if kid(member, "block").is_some() && kid(member, "'static'").is_none() {
+        if member.child("block").is_some() && member.child("'static'").is_none() {
             leaf_names(member, &mut names);
         }
     }

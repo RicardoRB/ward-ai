@@ -3,7 +3,7 @@
 use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::casts::cast_proofs::{Evidence, STEPS, equality};
 use crate::domain::checks::casts::held_types::{PRIMITIVES, boxes_to, holds, is_a, same, writes};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::casts::known_conditions::{Known, bare};
 use crate::domain::checks::finder_checks::all_descendants;
 use crate::domain::checks::call_readers::invoked_name;
@@ -129,16 +129,16 @@ pub(super) fn class_receiver(expression: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The type written in a class literal.
 pub(super) fn class_literal(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    let primary = kid(bare(expression), "primary")?;
-    kid(primary, "'class'")?;
-    kid(primary, "typeTypeOrVoid")
+    let primary = bare(expression).child("primary")?;
+    primary.child("'class'")?;
+    primary.child("typeTypeOrVoid")
 }
 
 /// The type that `long.class`, `Sub.class` or `Long.TYPE` names; none for any other expression and
 /// for a type that is not resolved.
 pub(super) fn named_class(expression: &SyntaxNode, types: &UnitTypeFacts) -> Option<TypeRef> {
     if let Some(written) = class_literal(expression) {
-        return kid(written, "typeType").and_then(|ty| types.type_of(&ty.span)).cloned();
+        return written.child("typeType").and_then(|ty| types.type_of(&ty.span)).cloned();
     }
     let field = bare(expression);
     let class = types.type_of(&field.span).filter(|ty| ty.name == CLASS)?;
@@ -149,7 +149,7 @@ pub(super) fn named_class(expression: &SyntaxNode, types: &UnitTypeFacts) -> Opt
 }
 
 pub(super) fn is_parameter(method: &SyntaxNode, name: &str) -> bool {
-    kid(method, "formalParameters").is_some_and(|list| {
+    method.child("formalParameters").is_some_and(|list| {
         all_descendants(list).into_iter().any(|node| node.kind == "variableDeclaratorId" && text(node) == name)
     })
 }

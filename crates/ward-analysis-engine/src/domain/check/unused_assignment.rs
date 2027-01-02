@@ -192,7 +192,7 @@ fn read_handlers(handlers: &[Handler], reads: &[(Span, Span)]) -> Vec<ReadHandle
 fn read_within(reads: &[(Span, Span)], part: Span) -> HashSet<Span> {
     reads
         .iter()
-        .filter(|(_, at)| inside(part, *at))
+        .filter(|(_, at)| part.covers(*at))
         .map(|(declaration, _)| *declaration)
         .collect()
 }
@@ -204,7 +204,7 @@ fn held_by_handler(definition: &AccessSite, handlers: &[ReadHandler]) -> bool {
     let access = &definition.access;
     handlers
         .iter()
-        .any(|handler| inside(handler.body, access.span) && handler.read.contains(&access.declaration))
+        .any(|handler| handler.body.covers(access.span) && handler.read.contains(&access.declaration))
 }
 
 /// A `finally` clause, the variables of the graph that it reads and the writes that reach a write
@@ -240,10 +240,6 @@ fn held_by_finally(reaching: &ReachingDefinitions, definition: &AccessSite, fina
         read.read.contains(&access.declaration)
             && (read.finally.follows(access.span) || reaching.holds(&read.reach_later, definition))
     })
-}
-
-fn inside(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 #[cfg(test)]

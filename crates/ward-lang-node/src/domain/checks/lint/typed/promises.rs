@@ -2,9 +2,8 @@
 
 use super::void_promises::void_promises;
 use super::{
-    ARGUMENTS, EXPRESSION, SEQUENCE, TypedFind, children, is_maybe_awaitable, is_primitive,
-    is_promise, is_untyped, type_of,
-};
+    ARGUMENTS, EXPRESSION, SEQUENCE, TypedFind, is_maybe_awaitable, is_primitive,
+    is_promise, is_untyped, type_of};
 use crate::domain::checks::lint::text::{INFIX_PARTS, has_token, is_token, last, nodes_of, text_of};
 use crate::domain::checks::type_text::split_outer;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -77,15 +76,15 @@ impl AwaitThenableCheck {
 
 /// The value expressions of the array literal that is the first argument, or none.
 fn first_array_elements(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
-    let array = children(arguments, "argumentList")
+    let array = arguments.children_of("argumentList")
         .next()
-        .and_then(|list| children(list, "argument").next())
-        .and_then(|argument| children(argument, EXPRESSION).next())
-        .and_then(|value| children(value, "arrayLiteral").next());
+        .and_then(|list| list.children_of("argument").next())
+        .and_then(|argument| argument.children_of(EXPRESSION).next())
+        .and_then(|value| value.children_of("arrayLiteral").next());
     array.map_or_else(Vec::new, |array| {
-        children(array, "elementList")
-            .flat_map(|list| children(list, "arrayElement"))
-            .flat_map(|element| children(element, EXPRESSION))
+        array.children_of("elementList")
+            .flat_map(|list| list.children_of("arrayElement"))
+            .flat_map(|element| element.children_of(EXPRESSION))
             .collect()
     })
 }
@@ -213,7 +212,7 @@ impl MisusedPromiseCheck {
     fn conditions<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
         nodes_of(root, "ifStatement")
             .into_iter()
-            .flat_map(|statement| children(statement, SEQUENCE))
+            .flat_map(|statement| statement.children_of(SEQUENCE))
             .filter(|condition| is_always_promise_value(types, condition))
             .collect()
     }

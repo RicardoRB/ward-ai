@@ -1,6 +1,5 @@
 //! `new Promise(..)` that only a timer resolves, which is a pause.
 
-use super::super::tree::child_of;
 use super::bound::{Bound, TIMER};
 use super::syntax::{Body, body_of, first_argument, first_word, function_of, member_of, single_name, statement_values, statements};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -65,7 +64,7 @@ fn only_in_timer(executor: &SyntaxNode, timer: &SyntaxNode, parameters: &[String
     let Some(resolve) = parameters.first() else {
         return true;
     };
-    let body = child_of(executor, "arrowFunctionBody").or_else(|| child_of(executor, "functionBody"));
+    let body = executor.child("arrowFunctionBody").or_else(|| executor.child("functionBody"));
     body.is_some_and(|body| count_words(body, resolve) == count_words(timer, resolve))
 }
 
@@ -75,10 +74,10 @@ fn count_words(node: &SyntaxNode, word: &str) -> usize {
 
 /// The names of the parameters, in order.
 fn parameters_of(function: &SyntaxNode) -> Vec<String> {
-    let Some(parameters) = child_of(function, "arrowFunctionParameters") else {
-        return child_of(function, "formalParameterList").map(listed_names).unwrap_or_default();
+    let Some(parameters) = function.child("arrowFunctionParameters") else {
+        return function.child("formalParameterList").map(listed_names).unwrap_or_default();
     };
-    match child_of(parameters, "formalParameterList") {
+    match parameters.child("formalParameterList") {
         Some(list) => listed_names(list),
         None => first_word(parameters).map(str::to_owned).into_iter().collect(),
     }

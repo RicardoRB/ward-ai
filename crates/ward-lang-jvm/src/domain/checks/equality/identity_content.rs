@@ -3,7 +3,7 @@ use crate::domain::checks::call_readers::call_arguments;
 use crate::domain::checks::dominance::{member_start, written_targets};
 use crate::domain::checks::equality::identity_operands::constant_or_fixed;
 use crate::domain::checks::equality::identity_shortcut::{every_node, uncast};
-use crate::domain::checks::jnodes::{flat, kid, name};
+use crate::domain::checks::jnodes::{flat, name};
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -72,11 +72,11 @@ fn reads(node: &SyntaxNode, names: &BTreeSet<String>) -> bool {
 fn declared(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     match node.kind.as_str() {
         "variableDeclarator" => {
-            let id = kid(node, "variableDeclaratorId")?;
-            let value = kid(node, "variableInitializer").and_then(|v| kid(v, EXPRESSION))?;
+            let id = node.child("variableDeclaratorId")?;
+            let value = node.child("variableInitializer").and_then(|v| v.child(EXPRESSION))?;
             Some((name(id), value))
         }
-        "localVariableDeclaration" => Some((name(node), kid(node, EXPRESSION)?)),
+        "localVariableDeclaration" => Some((name(node), node.child(EXPRESSION)?)),
         _ => None,
     }
 }
@@ -164,7 +164,7 @@ fn decides(node: &SyntaxNode, called: &str, method: &str, types: &UnitTypeFacts)
 /// `switch` over it.
 fn reads_other(node: &SyntaxNode, aliases: &Aliases, constant: [bool; 2]) -> bool {
     let subject = match node.kind.as_str() {
-        "switchExpression" => kid(node, EXPRESSION),
+        "switchExpression" => node.child(EXPRESSION),
         EXPRESSION => match node.children.as_slice() {
             [receiver, dot, made] if text(dot) == "." && made.kind == METHOD_CALL => Some(receiver),
             _ => None,

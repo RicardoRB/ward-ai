@@ -3,7 +3,7 @@
 use super::shapes::{binary, call, every, method_call, unwrapped};
 use super::usage::spans_noted;
 use super::{EXPRESSIONS, FactCheck};
-use crate::domain::trees::{child, children, name, text};
+use crate::domain::trees::{name, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -132,7 +132,7 @@ fn needless_get_in(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
 fn collect_non_zero(node: &SyntaxNode, in_const: bool, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     let const_here = in_const
         || matches!(node.kind.as_str(), "constantItem" | "staticItem")
-        || (node.kind == "function_" && child(node, "functionQualifiers").is_some_and(|q| q.children.iter().any(|c| c.kind == "'const'")));
+        || (node.kind == "function_" && node.child("functionQualifiers").is_some_and(|q| q.children.iter().any(|c| c.kind == "'const'")));
     if !const_here && node.kind == "expression" {
         found.extend(needless_get_in(node, types));
     }
@@ -339,13 +339,13 @@ fn is_path_like(ty: &TypeRef) -> bool {
 
 /// The arguments of the format macro `node` that a `Debug` placeholder formats and that are paths.
 fn debugged_paths<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<&'a SyntaxNode> {
-    let Some(skipped) = child(node, "simplePath").map(text).and_then(|macro_name| FORMAT_MACROS.iter().find(|(known, _)| *known == macro_name).map(|(_, skipped)| *skipped)) else { return Vec::new() };
-    let body = child(node, "delimTokenTree").unwrap_or(node);
-    let expressions: Vec<&SyntaxNode> = children(body, "expression").skip(skipped).collect();
+    let Some(skipped) = node.child("simplePath").map(text).and_then(|macro_name| FORMAT_MACROS.iter().find(|(known, _)| *known == macro_name).map(|(_, skipped)| *skipped)) else { return Vec::new() };
+    let body = node.child("delimTokenTree").unwrap_or(node);
+    let expressions: Vec<&SyntaxNode> = body.children_of("expression").skip(skipped).collect();
     let Some((format, positional)) = expressions.split_first() else { return Vec::new() };
     let Some(placeholders) = literal(format).as_deref().and_then(debug_placeholders) else { return Vec::new() };
     let format = *format;
-    let named = |wanted: &str| children(body, "macroNamedArgument").find(|a| child(a, "identifier").is_some_and(|i| name(i) == wanted)).and_then(|a| child(a, "expression"));
+    let named = |wanted: &str| body.children_of("macroNamedArgument").find(|a| a.child("identifier").is_some_and(|i| name(i) == wanted)).and_then(|a| a.child("expression"));
     placeholders
         .iter()
         .filter_map(|argument| match argument {
@@ -367,7 +367,7 @@ fn captured_paths<'a>(node: &SyntaxNode, format: &'a SyntaxNode, placeholders: &
 }
 
 fn collect_debugged(node: &SyntaxNode, in_debug_impl: bool, types: &UnitTypeFacts, found: &mut Vec<Span>) {
-    let debug_here = in_debug_impl || (node.kind == "traitImpl" && child(node, "typePath").map(text).is_some_and(|path| path == "Debug" || path.ends_with("::Debug")));
+    let debug_here = in_debug_impl || (node.kind == "traitImpl" && node.child("typePath").map(text).is_some_and(|path| path == "Debug" || path.ends_with("::Debug")));
     if !debug_here && matches!(node.kind.as_str(), "macroInvocation" | "macroInvocationSemi") {
         found.extend(debugged_paths(node, types).into_iter().map(|argument| argument.span));
     }
@@ -522,7 +522,7 @@ fn borrowed_receiver(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<(Span, 
 /// The iterable of a `for` loop that makes a copy of what it could borrow: `&v.to_vec()`, or
 /// `v.to_vec()` over a slice, with the name the copy is made of.
 fn copied_iterable(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<(Span, String)> {
-    let iterable = child(node, "expression")?;
+    let iterable = node.child("expression")?;
     let borrowed = is_plain_borrow(iterable).filter(|operand| is_owning_conversion(operand, types).is_some());
     let by_value = is_owning_conversion(iterable, types).is_some_and(|wanted| wanted.name == "[]").then_some(iterable);
     borrowed.or(by_value).and_then(converted_name).map(|name| (iterable.span, name))
@@ -534,7 +534,7 @@ fn collect_copies(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span
     let copy = match node.kind.as_str() {
         "statement" => every(node, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types)).collect(),
         // the last expression of a block, which has no semicolon and so is no statement
-        "statements" => children(node, "expression").flat_map(|tail| every(tail, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types).filter(|(_, name)| mentions(tail, name) == 1))).collect(),
+        "statements" => node.children_of("expression").flat_map(|tail| every(tail, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types).filter(|(_, name)| mentions(tail, name) == 1))).collect(),
         "iteratorLoopExpression" => copied_iterable(node, types).into_iter().collect(),
         _ => Vec::new(),
     };
@@ -572,10 +572,10 @@ fn first_adjusted(pattern: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
 /// function or closure parameter, and the arms of a match, of which only the first that reports does.
 fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     match node.kind.as_str() {
-        "letStatement" | "closureParam" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
-        "iteratorLoopExpression" | "functionParamPattern" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
-        "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
-        "matchArms" => found.extend(children(node, "matchArm").find_map(|arm| child(arm, "pattern").and_then(|p| first_adjusted(p, types)))),
+        "letStatement" | "closureParam" => found.extend(node.child("patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
+        "iteratorLoopExpression" | "functionParamPattern" => found.extend(node.child("pattern").and_then(|p| first_adjusted(p, types))),
+        "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => found.extend(node.child("pattern").and_then(|p| first_adjusted(p, types))),
+        "matchArms" => found.extend(node.children_of("matchArm").find_map(|arm| arm.child("pattern").and_then(|p| first_adjusted(p, types)))),
         _ => {}
     }
     node.children.iter().for_each(|c| collect_mismatches(c, types, found));

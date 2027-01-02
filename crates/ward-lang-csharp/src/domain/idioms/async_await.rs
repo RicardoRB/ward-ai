@@ -2,7 +2,7 @@
 //! `await`, `await foreach` or `await using` of its own and is no async iterator. What a nested
 //! function awaits does not count for the one around it.
 
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use crate::domain::typed::DEFERRED;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -30,13 +30,13 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
 fn async_function(node: &SyntaxNode) -> Option<(&SyntaxNode, Span)> {
     match node.kind.as_str() {
         "member_declaration" if node.children.iter().any(|c| c.kind == "modifier" && text(c) == "async") => {
-            let method = child(child(node, "member_body")?, "method_declaration")?;
-            Some((child(method, "method_body")?, child(method, "member_name")?.span))
+            let method = node.child("member_body")?.child("method_declaration")?;
+            Some((method.child("method_body")?, method.child("member_name")?.span))
         }
-        "local_function_declaration" if child(node, "local_function_modifier").is_some_and(|m| text(m) == "async") => Some((child(node, "method_body")?, child(node, "identifier")?.span)),
+        "local_function_declaration" if node.child("local_function_modifier").is_some_and(|m| text(m) == "async") => Some((node.child("method_body")?, node.child("identifier")?.span)),
         "lambda_expression" => {
-            let modifier = child(node, "lambda_modifier").filter(|m| text(m) == "async")?;
-            Some((child(node, "anonymous_function_body")?, modifier.span))
+            let modifier = node.child("lambda_modifier").filter(|m| text(m) == "async")?;
+            Some((node.child("anonymous_function_body")?, modifier.span))
         }
         _ => None,
     }
@@ -57,5 +57,5 @@ fn suspends(node: &SyntaxNode) -> bool {
 
 /// `await Call();` reads as a local function named `Call` whose return type is `await`.
 fn misread_await(node: &SyntaxNode) -> bool {
-    node.kind == "local_function_declaration" && child(node, "return_type").is_some_and(|t| text(t) == "await")
+    node.kind == "local_function_declaration" && node.child("return_type").is_some_and(|t| text(t) == "await")
 }

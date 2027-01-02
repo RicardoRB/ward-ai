@@ -1,6 +1,6 @@
 //! The check of `var` names that are used outside the block that declares them.
 
-use super::support::{ViewedCheck, covers, fill, sort_by_start};
+use super::support::{ViewedCheck, fill, sort_by_start};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{BindingFlag, BindingKind};
 use ward_analysis_engine::domain::check::{ScopeView, visits};
@@ -29,7 +29,7 @@ fn region_of(root: &SyntaxNode, declaration: &Span) -> Option<Span> {
     visits(root, &|kind| REGIONS.contains(&kind))
         .into_iter()
         .map(|visit| visit.node.span)
-        .filter(|span| covers(span, declaration))
+        .filter(|span| span.covers(*declaration))
         .min_by_key(|span| span.end_offset() - span.start_offset())
 }
 
@@ -45,7 +45,7 @@ impl ViewedCheck for BlockScopedVarCheck {
                 scopes
                     .uses_of(binding)
                     .into_iter()
-                    .filter(|used| !covers(&region, &used.span))
+                    .filter(|used| !region.covers(used.span))
                     .map(|used| RuleMatch::at(used.span, fill(&self.message, &binding.name)))
                     .collect::<Vec<_>>()
             })

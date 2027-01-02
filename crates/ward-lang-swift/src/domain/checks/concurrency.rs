@@ -1,7 +1,7 @@
 //! `swift-incompatible-concurrency-annotation`: a public declaration that uses `@MainActor`, a
 //! `@Sendable` closure or a `Sendable` requirement without `@preconcurrency`.
 use super::access::access_modifiers;
-use super::trees::{attribute_name, child, descendants, has_token, leaves, token};
+use super::trees::{attribute_name, descendants, has_token, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const DECLARATIONS: &[&str] = &[
@@ -51,7 +51,7 @@ fn attributes(declaration: &SyntaxNode) -> Vec<String> {
     let heads = declaration.children.iter().filter(|c| HEADS.contains(&c.kind.as_str()));
     std::iter::once(declaration)
         .chain(heads)
-        .filter_map(|owner| child(owner, "attributes"))
+        .filter_map(|owner| owner.child("attributes"))
         .flat_map(|attrs| descendants(attrs, "attribute_name"))
         .map(attribute_name)
         .collect()
@@ -62,10 +62,10 @@ fn uses_concurrency(declaration: &SyntaxNode) -> bool {
 }
 
 fn sendable_closure(declaration: &SyntaxNode) -> bool {
-    let signature = child(declaration, "function_signature").or_else(|| child(declaration, "parameter_clause"));
+    let signature = declaration.child("function_signature").or_else(|| declaration.child("parameter_clause"));
     signature.into_iter().flat_map(|s| descendants(s, "attribute_name")).any(|name| attribute_name(name) == "Sendable")
 }
 
 fn sendable_requirement(declaration: &SyntaxNode) -> bool {
-    child(declaration, "generic_where_clause").is_some_and(|clause| has_token(clause, "Sendable"))
+    declaration.child("generic_where_clause").is_some_and(|clause| has_token(clause, "Sendable"))
 }

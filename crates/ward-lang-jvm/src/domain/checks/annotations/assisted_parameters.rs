@@ -1,7 +1,6 @@
 //! `@Assisted` parameters that cannot be told apart.
 use crate::domain::checks::jnodes::{
-    kid, kids,
-};
+    kids};
 use crate::domain::checks::supertypes::{annotation_name, annotations};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
@@ -11,7 +10,7 @@ use ward_analysis_engine::domain::check::{text, visits};
 // ---- assisted-parameters ----
 
 fn type_of(parameter: &SyntaxNode) -> String {
-    kid(parameter, "typeType").map(text).unwrap_or_default()
+    parameter.child("typeType").map(text).unwrap_or_default()
 }
 
 fn assisted_key(parameter: &SyntaxNode) -> String {

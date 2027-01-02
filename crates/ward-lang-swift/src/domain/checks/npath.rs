@@ -1,5 +1,5 @@
 //! The NPath complexity of a function: how many acyclic paths run through its body.
-use super::trees::{child, children, compact, descendants};
+use super::trees::{compact, descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The most paths a function may have.
@@ -17,11 +17,11 @@ fn logical_operators(node: &SyntaxNode) -> u64 {
 }
 
 fn branch(node: &SyntaxNode, kind: &str) -> u64 {
-    child(node, kind).map_or(1, paths)
+    node.child(kind).map_or(1, paths)
 }
 
 fn conditional(node: &SyntaxNode) -> u64 {
-    child(node, "condition_list").map_or(0, logical_operators)
+    node.child("condition_list").map_or(0, logical_operators)
 }
 
 fn paths(node: &SyntaxNode) -> u64 {
@@ -30,7 +30,7 @@ fn paths(node: &SyntaxNode) -> u64 {
         "if_statement" => conditional(node) + branch(node, "code_block") + branch(node, "else_clause"),
         "guard_statement" | "while_statement" | "for_in_statement" | "repeat_while_statement" => conditional(node) + branch(node, "code_block") + 1,
         "switch_statement" => switch_cases(node).into_iter().map(paths_of_children).sum::<u64>().max(1),
-        "do_statement" => branch(node, "code_block") + child(node, "catch_clauses").map_or(0, catch_paths),
+        "do_statement" => branch(node, "code_block") + node.child("catch_clauses").map_or(0, catch_paths),
         "conditional_operator" => 2,
         _ => paths_of_children(node),
     }
@@ -54,15 +54,15 @@ fn catch_paths(clauses: &SyntaxNode) -> u64 {
 
 fn switch_cases(switch: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
-    for group in children(switch, "switch_cases") {
+    for group in switch.children_of("switch_cases") {
         collect_cases(group, &mut found);
     }
     found
 }
 
 fn collect_cases<'a>(group: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
-    found.extend(children(group, "switch_case"));
-    for rest in children(group, "switch_cases") {
+    found.extend(group.children_of("switch_case"));
+    for rest in group.children_of("switch_cases") {
         collect_cases(rest, found);
     }
 }

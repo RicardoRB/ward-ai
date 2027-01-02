@@ -5,7 +5,7 @@
 //! Only `object` elements are decided: another element type may convert implicitly.
 
 use super::library::{core, type_of};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -35,7 +35,7 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
 }
 
 fn casts_hidden(foreach: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let Some(declared) = child(foreach, "local_variable_type").and_then(|t| child(t, "type_")) else { return false };
+    let Some(declared) = foreach.child("local_variable_type").and_then(|t| t.child("type_")) else { return false };
     let Some(at) = foreach.children.iter().position(|c| text(c) == "in") else { return false };
     let Some(collection) = foreach.children.get(at + 1) else { return false };
     let declared_known = type_of(types, declared).is_some_and(|t| t.name != OBJECT || t.array_depth > 0);

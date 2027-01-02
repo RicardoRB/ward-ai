@@ -1,6 +1,6 @@
 //! The excuses of the rules of declarations and macros.
 use super::{Place, at_places, place};
-use crate::domain::trees::{all, child, find, leaves, name, text};
+use crate::domain::trees::{all, leaves, name, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -12,7 +12,7 @@ pub fn explicit_outlives_requirements(root: &SyntaxNode, matched: &BTreeSet<Plac
         .flat_map(|kind| all(root, kind))
         .filter_map(|one| {
             let written = text(one);
-            Some((name(child(one, "identifier")?), written.contains(":'") || written.contains("&'")))
+            Some((name(one.child("identifier")?), written.contains(":'") || written.contains("&'")))
         })
         .collect();
     let mut excused = BTreeSet::new();
@@ -33,7 +33,7 @@ fn inferred(item: &SyntaxNode, own: &BTreeMap<String, bool>) -> bool {
         .flat_map(|kind| all(item, kind))
         .map(text)
         .collect();
-    let Some(parameters) = child(item, "genericParams") else { return false };
+    let Some(parameters) = item.child("genericParams") else { return false };
     all(parameters, "typeParam").into_iter().any(|parameter| {
         let Some((of, lifetime)) = text(parameter).split_once(':').map(|(a, b)| (a.to_owned(), b.to_owned())) else {
             return false;
@@ -162,7 +162,7 @@ pub fn used_underscore_items(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BT
 /// The names that start a path to the project: the modules of the file and what it imports from the project.
 fn own_roots(root: &SyntaxNode) -> BTreeSet<String> {
     let mut own: BTreeSet<String> =
-        all(root, "module").into_iter().filter_map(|one| find(one, "identifier").map(name)).collect();
+        all(root, "module").into_iter().filter_map(|one| one.find_kind("identifier").map(name)).collect();
     for declaration in all(root, "useDeclaration") {
         let written = text(declaration);
         if ["usecrate::", "useself::", "usesuper::"].iter().any(|start| written.starts_with(start)) {

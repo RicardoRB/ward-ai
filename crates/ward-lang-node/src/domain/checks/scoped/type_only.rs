@@ -1,12 +1,11 @@
 //! The checks of imports and exports that only carry types without saying `type`.
 
-use super::support::{ViewedCheck, child, children, holds_offset};
+use super::support::{ViewedCheck, children, holds_offset};
 use crate::domain::scopes::DECORATOR_METADATA;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    BUILTIN_ID, Binding, BindingFlag, BindingKind, NameReference, ReferenceAccess, UnitScopes,
-};
+    BUILTIN_ID, Binding, BindingFlag, BindingKind, NameReference, ReferenceAccess, UnitScopes};
 use ward_analysis_engine::domain::check::ScopeView;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -177,11 +176,11 @@ impl TypeOnlyExportCheck {
         if !children(statement, TYPE_MODIFIER).is_empty() {
             return None;
         }
-        let block = child(statement, BLOCK)?;
-        if child(block, "importFrom").is_some() {
+        let block = statement.child(BLOCK)?;
+        if block.child("importFrom").is_some() {
             return None;
         }
-        child(block, ITEMS)
+        block.child(ITEMS)
     }
 
     fn clause(
@@ -211,7 +210,7 @@ impl TypeOnlyExportCheck {
 
     /// The local name of an alias when the name resolves to a type-only binding.
     fn type_name(alias: &SyntaxNode, resolved: &HashMap<usize, &NameReference>) -> Option<String> {
-        let name = child(alias, "moduleExportName")?;
+        let name = alias.child("moduleExportName")?;
         let reference = resolved.get(&first_leaf(name).span.start_offset())?;
         reference
             .resolved

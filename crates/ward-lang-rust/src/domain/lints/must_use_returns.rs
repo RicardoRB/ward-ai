@@ -1,6 +1,6 @@
 //! A function that returns a type of the file marked `#[must_use]`: the value cannot be dropped unnoticed already.
 use super::declared_paths::Declared;
-use crate::domain::trees::{child, children, text};
+use crate::domain::trees::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The items and members of the file whose return type is such a type.
@@ -16,8 +16,8 @@ pub fn must_use_returns(root: &SyntaxNode) -> Vec<Span> {
 /// The places of the definitions below `node` that `#[must_use]` marks.
 fn marked_definitions(node: &SyntaxNode, found: &mut Vec<Span>) {
     if node.kind == "item"
-        && children(node, "outerAttribute").any(|a| text(a).starts_with("#[must_use"))
-        && let Some(visible) = child(node, "visItem")
+        && node.children_of("outerAttribute").any(|a| text(a).starts_with("#[must_use"))
+        && let Some(visible) = node.child("visItem")
     {
         found.extend(visible.children.iter().flat_map(|c| std::iter::once(c).chain(&c.children)).map(|d| d.span));
     }
@@ -27,8 +27,8 @@ fn marked_definitions(node: &SyntaxNode, found: &mut Vec<Span>) {
 fn visit(node: &SyntaxNode, types: &Declared<'_>, marked: &[Span], found: &mut Vec<Span>) {
     if matches!(node.kind.as_str(), "item" | "associatedItem") {
         let function =
-            child(node, "function_").or_else(|| child(node, "visItem").and_then(|v| child(v, "function_")));
-        let returned = function.and_then(|f| child(f, "functionReturnType")).map(text);
+            node.child("function_").or_else(|| node.child("visItem").and_then(|v| v.child("function_")));
+        let returned = function.and_then(|f| f.child("functionReturnType")).map(text);
         let named = returned.and_then(|written| {
             let name = written.trim_start_matches("->").split('<').next().unwrap_or_default().to_owned();
             types.resolve(&name, node.span)

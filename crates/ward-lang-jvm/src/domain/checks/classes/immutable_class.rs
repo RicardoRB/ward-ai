@@ -1,7 +1,7 @@
 //! A field of a class annotated `@Immutable` that is not final, is an array, or has a well-known
 //! mutable type, as Error Prone's Immutable does for the plain case. The short annotation counts
 //! only when the file imports the annotation with its qualified name.
-use crate::domain::checks::jnodes::{Member, holder_modifiers, imported, kid, members_of, modifiers, resolves};
+use crate::domain::checks::jnodes::{Member, holder_modifiers, imported, members_of, modifiers, resolves};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -86,7 +86,7 @@ fn mutable(member: &Member<'_>, imports: &BTreeSet<String>, final_only: bool) ->
     if final_only {
         return false;
     }
-    let Some(ty) = kid(member.node, "typeType") else {
+    let Some(ty) = member.node.child("typeType") else {
         return false;
     };
     let written = text(ty);

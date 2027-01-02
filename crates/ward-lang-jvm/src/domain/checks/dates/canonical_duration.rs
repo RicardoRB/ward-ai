@@ -1,5 +1,4 @@
 //! `canonical-duration`: a `Duration.ofX(n)` call whose count a larger unit holds exactly.
-use crate::domain::checks::jnodes::kid;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -40,9 +39,9 @@ pub fn canonical_duration() -> FindBoxed {
                 if dot.kind != "'.'" || call.kind != "methodCall" || !(named == "Duration" || named == "java.time.Duration") {
                     return None;
                 }
-                let method = text(kid(call, "identifier")?);
+                let method = text(call.child("identifier")?);
                 let start = UNITS.iter().position(|(name, _)| *name == method)?;
-                let count = literal(&text(kid(call, "arguments")?))?;
+                let count = literal(&text(call.child("arguments")?))?;
                 canonical(start, count).map(|better| Hit::with(visit.node.span, better))
             })
             .collect()

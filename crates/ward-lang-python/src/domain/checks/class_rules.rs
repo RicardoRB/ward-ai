@@ -1,5 +1,4 @@
 //! Calls of this module's functions, and methods against the classes they override.
-use super::bodies::child;
 use super::class_index::{assignments_by_class, bases_of};
 use super::helpers::{Param, decorator_names_near, of_kinds, split_list, spells, values_of};
 use crate::domain::summary::origins::Origins;
@@ -83,7 +82,7 @@ fn function_name(function: &SyntaxNode) -> String {
 }
 
 fn parameters_text(function: &SyntaxNode) -> String {
-    text(child(function, "parameters").unwrap_or(function))
+    text(function.child("parameters").unwrap_or(function))
 }
 
 // Decorators of a library that return the function with the signature it had.

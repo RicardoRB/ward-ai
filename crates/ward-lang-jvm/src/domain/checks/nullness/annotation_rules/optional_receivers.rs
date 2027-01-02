@@ -1,5 +1,5 @@
 //! What the `get-on-empty-optional` rule needs to know about a receiver name.
-use super::syntax::{self, first};
+use super::syntax::self;
 use crate::domain::checks::finder_checks::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -17,7 +17,7 @@ pub(super) fn names(root: &SyntaxNode) -> BTreeSet<String> {
     let mut optional = BTreeSet::new();
     let mut other = BTreeSet::new();
     for visit in visits(root, &|kind| DECLARATIONS.contains(&kind)) {
-        let written = first(visit.node, "typeType").map(text).unwrap_or_default();
+        let written = visit.node.child("typeType").map(text).unwrap_or_default();
         let raw = written.split('<').next().unwrap_or_default();
         let target = if OPTIONAL_TYPES.contains(&raw) {
             &mut optional

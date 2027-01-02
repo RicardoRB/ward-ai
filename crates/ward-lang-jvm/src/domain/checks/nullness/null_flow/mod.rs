@@ -200,7 +200,7 @@ fn catches(root: &SyntaxNode) -> BTreeSet<Span> {
                 .is_some_and(|first| text(first) == "try")
         })
         .filter(|node| catches_null(node))
-        .filter_map(|node| syntax::first(node, "block").map(|block| block.span))
+        .filter_map(|node| node.child("block").map(|block| block.span))
         .collect()
 }
 

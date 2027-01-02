@@ -2,7 +2,7 @@
 //! JVM types they compile to, as 0.12.x `KotlinTypes` does.
 use crate::domain::types::jtype::{JType, OBJECT, STRING};
 use crate::domain::types::scope::{Exists, Imports, TypeScope};
-use crate::domain::types::syntax::{child, children, find, has_token, segments, text};
+use crate::domain::types::syntax::{children, has_token, segments, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -44,9 +44,9 @@ pub(crate) const CLASSES: [(&str, &str); 19] = [
 pub(super) fn imports(root: &SyntaxNode) -> Imports {
     let mut single = HashMap::new();
     let mut on_demand = Vec::new();
-    for list in root.children.iter().filter_map(|part| find(part, "importList")) {
+    for list in root.children.iter().filter_map(|part| part.find_kind("importList")) {
         for header in children(list, "importHeader") {
-            let Some(name) = child(header, "identifier") else { continue };
+            let Some(name) = header.child("identifier") else { continue };
             let dotted = segments(name).join(".");
             // The header ends with its line end or `;`, so the star is looked for among its tokens.
             if has_token(header, "*") {
@@ -57,7 +57,7 @@ pub(super) fn imports(root: &SyntaxNode) -> Imports {
             }
         }
     }
-    let package = find(root, "packageHeader").and_then(|header| child(header, "identifier")).map(|name| segments(name).join(".")).unwrap_or_default();
+    let package = root.find_kind("packageHeader").and_then(|header| header.child("identifier")).map(|name| segments(name).join(".")).unwrap_or_default();
     Imports::kotlin(package, single, on_demand)
 }
 
@@ -68,8 +68,8 @@ pub(super) fn written(node: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) 
     let mut names = Vec::new();
     let mut arguments = Vec::new();
     for simple in children(user, "simpleUserType") {
-        names.push(text(child(simple, "simpleIdentifier").unwrap_or(simple)));
-        arguments = child(simple, "typeArguments").map(|found| type_arguments(found, scope, exists)).unwrap_or_default();
+        names.push(text(simple.child("simpleIdentifier").unwrap_or(simple)));
+        arguments = simple.child("typeArguments").map(|found| type_arguments(found, scope, exists)).unwrap_or_default();
     }
     named(&names, arguments, nullable, scope, exists)
 }
@@ -86,7 +86,7 @@ pub(super) fn user_type(node: &SyntaxNode) -> Option<&SyntaxNode> {
 fn type_arguments(node: &SyntaxNode, scope: &TypeScope, exists: Exists<'_>) -> Vec<JType> {
     let mut found = Vec::new();
     for projection in children(node, "typeProjection") {
-        let Some(argument) = child(projection, "type").and_then(|ty| written(ty, scope, exists)) else { return Vec::new() };
+        let Some(argument) = projection.child("type").and_then(|ty| written(ty, scope, exists)) else { return Vec::new() };
         found.push(argument.boxed());
     }
     found

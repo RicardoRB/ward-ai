@@ -6,7 +6,7 @@
 use super::project::{CSHARP_13, NET_9, lang_major, runtime_at_least};
 use super::tree::type_declarations;
 use super::unused_field::{Uses, classes_and_structs, partial_or_laid_out};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -32,7 +32,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     for decl in classes_and_structs(&all, |d| partial_or_laid_out(d, &all)) {
         for field in decl.members.iter().filter(|m| m.body.kind == "field_declaration" && !m.attributed && lock_shaped(&m.mods)) {
             let Some(declarator) = lock_declarator(field.body) else { continue };
-            let name = child(declarator, "identifier").map(text).unwrap_or_default();
+            let name = declarator.child("identifier").map(text).unwrap_or_default();
             let uses = locked.get(&name).copied().unwrap_or(0);
             if uses > 0 && names.exactly(&name, 1 + uses) {
                 found.push(declarator.span);
@@ -48,18 +48,18 @@ fn lock_shaped(mods: &std::collections::BTreeSet<String>) -> bool {
 
 /// The declarator of the only variable of a field `object x = new object();`, or `new()`.
 fn lock_declarator(field: &SyntaxNode) -> Option<&SyntaxNode> {
-    let ty = text(child(field, "type_")?);
+    let ty = text(field.child("type_")?);
     if !matches!(ty.as_str(), "object" | "Object" | "System.Object") {
         return None;
     }
-    let [declarator] = children(child(field, "variable_declarators")?, "variable_declarator").collect::<Vec<_>>()[..] else { return None };
-    let init = text(child(declarator, "variable_initializer")?);
+    let [declarator] = field.child("variable_declarators")?.children_of("variable_declarator").collect::<Vec<_>>()[..] else { return None };
+    let init = text(declarator.child("variable_initializer")?);
     matches!(init.as_str(), "new()" | "newobject()" | "newObject()" | "newSystem.Object()").then_some(declarator)
 }
 
 /// How many `lock (name)` statements name each identifier alone.
 fn locked_names(node: &SyntaxNode, found: &mut HashMap<String, usize>) {
-    if node.kind == "lock_statement" && let Some(expression) = child(node, "expression") {
+    if node.kind == "lock_statement" && let Some(expression) = node.child("expression") {
         let written = text(expression);
         if written.chars().all(|c| c.is_alphanumeric() || c == '_') {
             *found.entry(written).or_default() += 1;

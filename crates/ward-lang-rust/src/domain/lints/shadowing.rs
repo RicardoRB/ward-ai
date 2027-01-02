@@ -5,7 +5,7 @@
 //! shortcut: only plain `name` patterns inside tuples, tuple structs, slices and `@` bindings count; the shorthand
 //! fields of a struct pattern are not read; upgrade with the scopes when those are worth finding.
 use super::Found;
-use crate::domain::trees::{child, children, leaves, name, text};
+use crate::domain::trees::{leaves, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A binding that takes the name of another binding in scope and does not read it.
@@ -24,11 +24,11 @@ fn visit(node: &SyntaxNode, found: &mut Vec<Found>) {
 
 fn check_function(function: &SyntaxNode, found: &mut Vec<Found>) {
     let mut known = Vec::new();
-    let params = child(function, "functionParameters").into_iter().flat_map(|p| children(p, "functionParam"));
-    for pattern in params.filter_map(|p| child(p, "functionParamPattern")).filter_map(|p| child(p, "pattern")) {
+    let params = function.child("functionParameters").into_iter().flat_map(|p| p.children_of("functionParam"));
+    for pattern in params.filter_map(|p| p.child("functionParamPattern")).filter_map(|p| p.child("pattern")) {
         bind(pattern, None, &mut known, found);
     }
-    if let Some(body) = child(function, "blockExpression") {
+    if let Some(body) = function.child("blockExpression") {
         walk(body, &mut known, found);
     }
 }
@@ -56,22 +56,22 @@ fn walk(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>) {
 /// The initializer is read before the pattern binds, and the names it binds inside blocks are gone after it.
 fn let_statement(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>) {
     let kept = known.len();
-    let init = children(node, "expression").next();
+    let init = node.children_of("expression").next();
     for part in node.children.iter().filter(|c| matches!(c.kind.as_str(), "expression" | "blockExpression")) {
         walk(part, known, found);
     }
     known.truncate(kept);
-    if let Some(pattern) = child(node, "patternNoTopAlt") {
+    if let Some(pattern) = node.child("patternNoTopAlt") {
         bind(pattern, init, known, found);
     }
 }
 
 fn match_expression(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>) {
-    let scrutinee = child(node, "expression");
+    let scrutinee = node.child("expression");
     scrutinee.into_iter().for_each(|s| walk(s, known, found));
-    for arm in child(node, "matchArms").into_iter().flat_map(|arms| children(arms, "matchArm")) {
+    for arm in node.child("matchArms").into_iter().flat_map(|arms| arms.children_of("matchArm")) {
         let kept = known.len();
-        if let Some(pattern) = child(arm, "pattern") {
+        if let Some(pattern) = arm.child("pattern") {
             bind(pattern, scrutinee, known, found);
         }
         arm.children.iter().filter(|c| c.kind != "pattern").for_each(|c| walk(c, known, found));
@@ -80,12 +80,12 @@ fn match_expression(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<
 }
 
 fn iterator_loop(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>) {
-    let iterable = child(node, "expression");
+    let iterable = node.child("expression");
     iterable.into_iter().for_each(|i| walk(i, known, found));
-    if let Some(pattern) = child(node, "pattern") {
+    if let Some(pattern) = node.child("pattern") {
         bind(pattern, iterable, known, found);
     }
-    children(node, "blockExpression").for_each(|b| walk(b, known, found));
+    node.children_of("blockExpression").for_each(|b| walk(b, known, found));
 }
 
 /// An `if` or `while` whose condition binds with `let`: the names last through the first block only.
@@ -121,8 +121,8 @@ fn condition(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>)
 }
 
 fn closure(node: &SyntaxNode, known: &mut Vec<String>, found: &mut Vec<Found>) {
-    let params = child(node, "closureParameters").into_iter().flat_map(|p| children(p, "closureParam"));
-    for pattern in params.filter_map(|p| child(p, "patternNoTopAlt")) {
+    let params = node.child("closureParameters").into_iter().flat_map(|p| p.children_of("closureParam"));
+    for pattern in params.filter_map(|p| p.child("patternNoTopAlt")) {
         bind(pattern, None, known, found);
     }
     node.children.iter().filter(|c| c.kind != "closureParameters").for_each(|c| walk(c, known, found));
@@ -144,7 +144,7 @@ fn bind(pattern: &SyntaxNode, init: Option<&SyntaxNode>, known: &mut Vec<String>
 
 fn collect<'a>(pattern: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
     if pattern.kind == "identifierPattern" {
-        out.extend(child(pattern, "identifier").filter(|i| !name(i).starts_with(char::is_uppercase)));
+        out.extend(pattern.child("identifier").filter(|i| !name(i).starts_with(char::is_uppercase)));
     }
     let mut alternatives = 0;
     for part in &pattern.children {

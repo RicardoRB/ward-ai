@@ -1,15 +1,14 @@
 //! The scopes of a C# file: types, members, parameters, locals, loop, query and pattern
 //! variables, and the uses of simple names. Type names (`type_`) and member names are not uses.
 
-use crate::domain::syntax::{self, ASSIGNMENT_PARTS, IDENTIFIER, child, children, has_token, name, sole_descendant, text};
+use crate::domain::syntax::{self, ASSIGNMENT_PARTS, IDENTIFIER, has_token, name, sole_descendant, text};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{
     BindingFlag, BindingKind, ClassScopes, ImportOrigin, ReferenceAccess, ScopeBuilder, ScopeKind,
-    UnitScopes,
-};
+    UnitScopes};
 
 /// The scope analysis of C# files over the names C# provides without a declaration.
 pub struct CSharpScopes {
@@ -114,7 +113,7 @@ impl Walk {
                 }
             }
             "labeled_statement" => {
-                if let Some(statement) = child(node, "statement") {
+                if let Some(statement) = node.child("statement") {
                     self.visit(statement);
                 }
             }
@@ -193,7 +192,7 @@ impl Walk {
     }
 
     fn type_(&mut self, node: &SyntaxNode) {
-        let open = self.partial || child(node, "class_base").is_some();
+        let open = self.partial || node.child("class_base").is_some();
         if let Some(found) = name(node) {
             self.declare(found, BindingKind::Class, false, None);
         }
@@ -210,10 +209,10 @@ impl Walk {
     }
 
     fn type_parameter(&mut self, node: &SyntaxNode) {
-        if let Some(found) = child(node, "type_parameter").and_then(name) {
+        if let Some(found) = node.child("type_parameter").and_then(name) {
             self.declare(found, BindingKind::Type, false, None);
         }
-        for attributes in children(node, "attributes") {
+        for attributes in node.children_of("attributes") {
             self.visit(attributes);
         }
     }
@@ -222,7 +221,7 @@ impl Walk {
         let found = if node.kind == "local_function_declaration" {
             name(node)
         } else {
-            child(node, "member_name").and_then(|m| children(m, IDENTIFIER).last())
+            node.child("member_name").and_then(|m| m.children_of(IDENTIFIER).last())
         };
         if let Some(found) = found {
             self.declare(found, BindingKind::Function, false, Some(BindingFlag::Hoisted));
@@ -231,14 +230,14 @@ impl Walk {
     }
 
     fn property(&mut self, node: &SyntaxNode) {
-        if let Some(found) = child(node, "member_name").and_then(|m| children(m, IDENTIFIER).last()) {
+        if let Some(found) = node.child("member_name").and_then(|m| m.children_of(IDENTIFIER).last()) {
             self.declare(found, BindingKind::Variable, false, None);
         }
         self.generic(node);
     }
 
     fn accessor(&mut self, node: &SyntaxNode) {
-        let keyword = child(node, "accessor_keyword").map(text).unwrap_or_default();
+        let keyword = node.child("accessor_keyword").map(text).unwrap_or_default();
         self.builder.open(ScopeKind::Function, node.span);
         if matches!(keyword.as_str(), "set" | "init" | "add" | "remove") {
             self.builder.declare("value", BindingKind::Parameter, node.span, BTreeSet::new());
@@ -280,14 +279,14 @@ impl Walk {
     }
 
     fn range_variables(&mut self, node: &SyntaxNode) {
-        for found in children(node, IDENTIFIER) {
+        for found in node.children_of(IDENTIFIER) {
             self.declare(found, BindingKind::Variable, true, Some(BindingFlag::Destructured));
         }
         self.visit_unnamed(node);
     }
 
     fn expression_variable(&mut self, node: &SyntaxNode) {
-        let found = name(node).or_else(|| child(node, "designation").and_then(name));
+        let found = name(node).or_else(|| node.child("designation").and_then(name));
         if let Some(found) = found {
             self.declare(found, BindingKind::Variable, true, Some(BindingFlag::Destructured));
         }
@@ -295,7 +294,7 @@ impl Walk {
     }
 
     fn using_directive(&mut self, node: &SyntaxNode) {
-        if let (Some(alias), Some(target)) = (name(node), child(node, "type_")) {
+        if let (Some(alias), Some(target)) = (name(node), node.child("type_")) {
             let origin = ImportOrigin {
                 specifier: text(target),
                 member: String::new(),

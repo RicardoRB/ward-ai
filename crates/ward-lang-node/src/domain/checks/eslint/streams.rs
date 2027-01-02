@@ -22,10 +22,6 @@ fn gets_reader(value: &SyntaxNode) -> bool {
     matches!(words(value).as_slice(), [.., ".", "getReader", "(", ")"])
 }
 
-fn holds(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
-}
-
 impl Readers {
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let mut readers = Self::default();
@@ -106,7 +102,7 @@ impl Readers {
         let [_, value] = node.children.as_slice() else {
             return false;
         };
-        let nearest = self.loops.iter().filter(|span| holds(**span, node.span)).max_by_key(|span| span.start_offset());
+        let nearest = self.loops.iter().filter(|span| span.covers(node.span)).max_by_key(|span| span.start_offset());
         let places = match words(value).as_slice() {
             [reader, ".", "read", "(", ..] => self.named.get(*reader),
             _ => None,
@@ -114,6 +110,6 @@ impl Readers {
         let (Some(nearest), Some(Some(places))) = (nearest, places) else {
             return false;
         };
-        !places.is_empty() && !places.iter().any(|place| holds(*nearest, *place))
+        !places.is_empty() && !places.iter().any(|place| nearest.covers(*place))
     }
 }

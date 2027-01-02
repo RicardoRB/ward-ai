@@ -4,7 +4,7 @@ use super::ascii;
 use super::locals;
 use super::names::{SEQUENCE, UNKNOWN, classify, declared_text, element, impl_type, is_impl};
 use super::returns::{ReceiverTypes, ReturnTypes};
-use crate::domain::trees::{child, children, count_tokens, find, name, text};
+use crate::domain::trees::{count_tokens, name, text};
 use ward_analysis_engine::domain::regex::StdBuiltin;
 use regex::Captures;
 use std::collections::{BTreeMap, BTreeSet};
@@ -138,7 +138,7 @@ impl<T: Target> Walk<'_, T> {
         }
         (node.kind == "function_").then(|| Context {
             owner: outer.owner.clone(),
-            function: child(node, "identifier").map(name).unwrap_or_default(),
+            function: node.child("identifier").map(name).unwrap_or_default(),
             locals: locals::of(node, &outer.owner, self.returns),
         })
     }
@@ -279,8 +279,8 @@ impl Target for KvMapTarget {
         if node.kind != "iteratorLoopExpression" {
             return None;
         }
-        KEY_OR_VALUE_ONLY.is_match(&text(child(node, "pattern")?)).then_some(())?;
-        let source = text(child(node, "expression")?);
+        KEY_OR_VALUE_ONLY.is_match(&text(node.child("pattern")?)).then_some(())?;
+        let source = text(node.child("expression")?);
         let call = MAP_SOURCE.captures(&source)?;
         let (head, path) = call.get(1).map_or_else(|| (&call[3], &call[4]), |head| (head.as_str(), &call[2]));
         MAPS.contains(&scope.receiver(head, path).ty.as_str()).then_some(node.span)
@@ -394,7 +394,7 @@ impl Target for ClosureTarget {
             let item = ITEM.captures(&text)?;
             (item[3] == item[5]).then(|| (item_type(&item, scope), item[4].to_owned()))?
         };
-        let closure = find(node, "closureExpression")?;
+        let closure = node.find_kind("closureExpression")?;
         let same = !argument.is_empty()
             && free_functions(scope.root).get(&callee) == Some(&argument);
         same.then_some(closure.span)
@@ -420,8 +420,8 @@ fn free_functions(root: &SyntaxNode) -> BTreeMap<String, String> {
 
 /// Whether the attribute is `track_caller`, alone or under a `cfg_attr`; a string or a comment that says it is not.
 fn tracks_caller(attribute: &SyntaxNode) -> bool {
-    let Some(attr) = child(attribute, "attr") else { return false };
-    let path = child(attr, "simplePath").map(text).unwrap_or_default();
+    let Some(attr) = attribute.child("attr") else { return false };
+    let path = attr.child("simplePath").map(text).unwrap_or_default();
     path == "track_caller" || path == "cfg_attr" && count_tokens(attr, "NON_KEYWORD_IDENTIFIER", "track_caller") > 0
 }
 
@@ -430,8 +430,8 @@ fn collect(node: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &mut 
         return;
     }
     // A function that reports where it is called from moves that place when it is passed instead of called.
-    if node.kind == "item" && children(node, "outerAttribute").any(tracks_caller) {
-        if let Some(function_name) = find(node, "function_").and_then(|f| child(f, "identifier")) {
+    if node.kind == "item" && node.children_of("outerAttribute").any(tracks_caller) {
+        if let Some(function_name) = node.find_kind("function_").and_then(|f| f.child("identifier")) {
             let key = name(function_name);
             types.remove(&key);
             names.insert(key);
@@ -445,7 +445,7 @@ fn collect(node: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &mut 
 }
 
 fn record(function: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &mut BTreeSet<String>) {
-    let Some(function_name) = child(function, "identifier") else {
+    let Some(function_name) = function.child("identifier") else {
         return;
     };
     let key = name(function_name);
@@ -453,12 +453,12 @@ fn record(function: &SyntaxNode, types: &mut BTreeMap<String, String>, names: &m
         types.remove(&key);
         return;
     }
-    let Some(parameters) = child(function, "functionParameters") else {
+    let Some(parameters) = function.child("functionParameters") else {
         return;
     };
-    let params: Vec<&SyntaxNode> = children(parameters, "functionParam").collect();
-    if params.len() == 1 && child(parameters, "selfParam").is_none()
-        && let Some(pattern) = child(params[0], "functionParamPattern")
+    let params: Vec<&SyntaxNode> = parameters.children_of("functionParam").collect();
+    if params.len() == 1 && parameters.child("selfParam").is_none()
+        && let Some(pattern) = params[0].child("functionParamPattern")
     {
         types.insert(key, declared_text(pattern));
     }

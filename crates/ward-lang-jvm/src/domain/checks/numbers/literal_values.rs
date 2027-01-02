@@ -1,6 +1,6 @@
 //! `new BigDecimal(literal)` where the double does not hold the value the literal writes.
 
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -28,12 +28,12 @@ fn inexact(literal: &str) -> bool {
 
 /// The one argument of `new BigDecimal(...)`.
 fn argument(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    let creator = kid(expression, "creator")?;
-    let name: String = text(kid(creator, "createdName")?);
+    let creator = expression.child("creator")?;
+    let name: String = text(creator.child("createdName")?);
     if !matches!(name.as_str(), "BigDecimal" | "java.math.BigDecimal") {
         return None;
     }
-    let list = kid(kid(kid(creator, "classCreatorRest")?, "arguments")?, "expressionList")?;
+    let list = creator.child("classCreatorRest")?.child("arguments")?.child("expressionList")?;
     match kids(list, "expression").as_slice() {
         [only] => Some(only),
         _ => None,

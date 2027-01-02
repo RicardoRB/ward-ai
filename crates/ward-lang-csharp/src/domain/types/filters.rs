@@ -3,7 +3,7 @@
 //! `AddControllersWithViews`, `AddMvc`, `AddControllers` or `Configure<MvcOptions>`, or of
 //! `RegisterGlobalFilters` of MVC 5, with no condition and no `return` before it.
 
-use crate::domain::syntax::{child, children, descendants_of, text};
+use crate::domain::syntax::{descendants_of, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The calls whose lambda configures the filters of the application.
@@ -34,7 +34,7 @@ pub struct Filters {
 
 impl Filters {
     pub(super) fn of(tree: &SyntaxNode) -> Self {
-        if descendants_of(tree, "using_directive").iter().any(|using| child(using, "namespace_or_type_name").is_some_and(|name| TESTING.contains(&text(name).as_str()))) {
+        if descendants_of(tree, "using_directive").iter().any(|using| using.child("namespace_or_type_name").is_some_and(|name| TESTING.contains(&text(name).as_str()))) {
             return Self::default();
         }
         let written = text(tree);
@@ -84,21 +84,21 @@ fn lambda_body(argument: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// `RegisterGlobalFilters(GlobalFilterCollection filters)`.
 fn registers_globally(node: &SyntaxNode) -> bool {
-    if node.kind != "method_declaration" || !child(node, "member_name").is_some_and(|name| text(name) == "RegisterGlobalFilters") {
+    if node.kind != "method_declaration" || !node.child("member_name").is_some_and(|name| text(name) == "RegisterGlobalFilters") {
         return false;
     }
-    let parameter = child(node, "parameter_list").and_then(|list| children(list, "parameter").next());
-    let collection = parameter.filter(|one| child(one, "type_").is_some_and(|ty| text(ty).ends_with("GlobalFilterCollection")));
-    let name = collection.and_then(|one| child(one, "identifier")).map(text);
-    name.is_some_and(|name| child(node, "method_body").is_some_and(|body| body_adds(body, Some(&name))))
+    let parameter = node.child("parameter_list").and_then(|list| list.children_of("parameter").next());
+    let collection = parameter.filter(|one| one.child("type_").is_some_and(|ty| text(ty).ends_with("GlobalFilterCollection")));
+    let name = collection.and_then(|one| one.child("identifier")).map(text);
+    name.is_some_and(|name| node.child("method_body").is_some_and(|body| body_adds(body, Some(&name))))
 }
 
 /// Whether a direct statement of the body, or the expression it is, adds the filter to `.Filters`,
 /// or to the collection `global`.
 fn body_adds(body: &SyntaxNode, global: Option<&str>) -> bool {
-    let block = if body.kind == "block" { Some(body) } else { child(body, "block") };
+    let block = if body.kind == "block" { Some(body) } else { body.child("block") };
     let Some(block) = block else { return is_registration(sole(body), global) };
-    child(block, "statement_list").is_some_and(|list| until_a_return(list).any(|statement| direct(statement).is_some_and(|call| is_registration(call, global))))
+    block.child("statement_list").is_some_and(|list| until_a_return(list).any(|statement| direct(statement).is_some_and(|call| is_registration(call, global))))
 }
 
 /// The call that a statement is, when it is a statement of its own and no other.
@@ -120,7 +120,7 @@ fn call(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNode>)> {
     if node.kind != "primary_expression" || text(open) != "(" {
         return None;
     }
-    let arguments = rest.iter().find(|list| list.kind == "argument_list").map(|list| children(list, "argument").collect()).unwrap_or_default();
+    let arguments = rest.iter().find(|list| list.kind == "argument_list").map(|list| list.children_of("argument").collect()).unwrap_or_default();
     Some((callee, arguments))
 }
 
@@ -135,7 +135,7 @@ fn is_registration(node: &SyntaxNode, global: Option<&str>) -> bool {
         return false;
     }
     let argument = arguments.first().map(|one| text(one)).unwrap_or_default();
-    let written = match generic.first().and_then(|list| child(list, "type_argument")) {
+    let written = match generic.first().and_then(|list| list.child("type_argument")) {
         Some(typed) => text(typed),
         None => argument.strip_prefix("new").or_else(|| argument.strip_prefix("typeof(")).unwrap_or_default().to_owned(),
     };

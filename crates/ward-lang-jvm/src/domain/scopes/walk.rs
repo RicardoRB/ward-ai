@@ -28,12 +28,8 @@ pub(super) fn text(node: &SyntaxNode) -> String {
     ward_analysis_engine::domain::check::text(node)
 }
 
-pub(super) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
 pub(super) fn identifier_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(node, IDENTIFIER)
+    node.child(IDENTIFIER)
 }
 
 fn has_terminal(node: &SyntaxNode, written: &str) -> bool {
@@ -125,7 +121,7 @@ impl Walk {
 /// Declarations of types, members and variables.
 impl Walk {
     fn import_declaration(&mut self, node: &SyntaxNode) {
-        let Some(name) = child(node, "qualifiedName") else {
+        let Some(name) = node.child("qualifiedName") else {
             return;
         };
         if has_terminal(node, "*") {
@@ -173,7 +169,7 @@ impl Walk {
     }
 
     fn declarator(&mut self, node: &SyntaxNode) {
-        let name = child(node, DECLARATOR_ID).and_then(identifier_of);
+        let name = node.child(DECLARATOR_ID).and_then(identifier_of);
         let constant = self.final_member || self.final_local;
         let kind = if constant {
             BindingKind::Constant
@@ -297,7 +293,7 @@ impl Walk {
             .iter()
             .filter(|p| p.kind == EXPRESSION)
             .for_each(|p| self.visit(p));
-        let id = child(node, DECLARATOR_ID).and_then(identifier_of);
+        let id = node.child(DECLARATOR_ID).and_then(identifier_of);
         self.declare_opt(id, BindingKind::Variable, false, true, true);
     }
 
@@ -318,7 +314,7 @@ impl Walk {
     }
 
     fn resource(&mut self, node: &SyntaxNode) {
-        let name = child(node, DECLARATOR_ID).map_or_else(|| identifier_of(node), identifier_of);
+        let name = node.child(DECLARATOR_ID).map_or_else(|| identifier_of(node), identifier_of);
         node.children
             .iter()
             .filter(|p| p.kind == EXPRESSION)
@@ -330,7 +326,7 @@ impl Walk {
 /// Parameters and lambdas.
 impl Walk {
     fn parameter(&mut self, node: &SyntaxNode) {
-        let id = child(node, DECLARATOR_ID);
+        let id = node.child(DECLARATOR_ID);
         if let Some(id) = id {
             self.declare_opt(
                 identifier_of(id),

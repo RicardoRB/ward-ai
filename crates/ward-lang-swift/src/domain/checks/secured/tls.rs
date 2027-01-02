@@ -3,7 +3,7 @@
 //! evaluates it.
 
 use super::{call, mentions, statements, walk};
-use crate::domain::checks::trees::{child, compact, leaves, token};
+use crate::domain::checks::trees::{compact, leaves, token};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -57,7 +57,7 @@ impl<'a> FileNames<'a> {
                 names.declared.entry(compact(node)).or_default().push((constant, functions));
             }
             "function_declaration" => {
-                if let Some(name) = child(node, "function_name") {
+                if let Some(name) = node.child("function_name") {
                     names.functions.entry(compact(name)).or_default().push((type_of(path), node));
                 }
             }
@@ -86,10 +86,10 @@ fn checked<'a>(names: &'a FileNames<'a>, path: &'a [&'a SyntaxNode], trust: &'a 
         "statements" => statements(pair[0])
             .iter()
             .take_while(|s| !path.iter().any(|n| std::ptr::eq(*n, **s)))
-            .filter_map(|s| child(s, "branch_statement").and_then(|b| child(b, "guard_statement")))
+            .filter_map(|s| s.child("branch_statement").and_then(|b| b.child("guard_statement")))
             .any(|guard| proves(&site, guard)),
         "if_statement" => {
-            child(pair[0], "code_block").is_some_and(|then| std::ptr::eq(then, pair[1])) && proves(&site, pair[0])
+            pair[0].child("code_block").is_some_and(|then| std::ptr::eq(then, pair[1])) && proves(&site, pair[0])
         }
         _ => false,
     })
@@ -101,14 +101,14 @@ fn bound_once(function: &SyntaxNode, name: &str, value: Option<&str>) -> bool {
     let mut assigned = false;
     walk(function, &mut Vec::new(), &mut |node, path| match node.kind.as_str() {
         "optional_binding_condition" | "pattern_initializer"
-            if child(node, "pattern").is_some_and(|p| compact(p).split(':').next() == Some(name)) =>
+            if node.child("pattern").is_some_and(|p| compact(p).split(':').next() == Some(name)) =>
         {
             let holder = if node.kind == "pattern_initializer" { path.iter().rev().nth(1).copied() } else { Some(node) };
             let constant = holder.is_some_and(|h| leaves(h).first().and_then(|l| token(l)) == Some("let"));
-            let initial = child(node, "initializer").map(compact).unwrap_or_default();
+            let initial = node.child("initializer").map(compact).unwrap_or_default();
             bindings.push(constant && value.is_none_or(|v| initial == format!("={v}")));
         }
-        "parameter" if child(node, "local_parameter_name").is_some_and(|p| compact(p) == name) => {
+        "parameter" if node.child("local_parameter_name").is_some_and(|p| compact(p) == name) => {
             bindings.push(value.is_none());
         }
         "expression" => {
@@ -127,11 +127,11 @@ fn rebound_by_pattern(function: &SyntaxNode, name: &str) -> bool {
     walk(function, &mut Vec::new(), &mut |node, _| {
         rebound |= match node.kind.as_str() {
             "closure_signature" => holds(node),
-            "for_in_statement" => child(node, "pattern").is_some_and(holds),
+            "for_in_statement" => node.child("pattern").is_some_and(holds),
             "case_condition" | "case_label" => binds(node) && holds(node),
             // `let (trust, _) = other` and `(trust, _) = other`
             "pattern_initializer" | "optional_binding_condition" => {
-                child(node, "pattern").is_some_and(|p| compact(p).starts_with('(') && holds(p))
+                node.child("pattern").is_some_and(|p| compact(p).starts_with('(') && holds(p))
             }
             "expression" => destructures(node, name),
             _ => false,
@@ -157,8 +157,8 @@ fn binds_locally(function: &SyntaxNode, name: &str) -> bool {
 }
 
 fn proves(site: &Site<'_>, branch: &SyntaxNode) -> bool {
-    let Some(conditions) = child(branch, "condition_list") else { return false };
-    conditions.children.iter().filter_map(|c| child(c, "expression")).any(|condition| {
+    let Some(conditions) = branch.child("condition_list") else { return false };
+    conditions.children.iter().filter_map(|c| c.child("expression")).any(|condition| {
         let text = compact(condition);
         pins(site, &text) || calls_evaluator(site, &text)
     })
@@ -218,13 +218,13 @@ fn evaluates(function: &SyntaxNode) -> bool {
         }
     });
     let [parameter] = parameters.as_slice() else { return false };
-    let Some(local) = child(parameter, "local_parameter_name") else { return false };
-    let returns_bool = child(function, "function_signature")
-        .and_then(|s| child(s, "function_result"))
+    let Some(local) = parameter.child("local_parameter_name") else { return false };
+    let returns_bool = function.child("function_signature")
+        .and_then(|s| s.child("function_result"))
         .is_some_and(|r| compact(r) == "->Bool");
-    let body = child(function, "function_body")
-        .and_then(|b| child(b, "code_block"))
-        .and_then(|b| child(b, "statements"));
+    let body = function.child("function_body")
+        .and_then(|b| b.child("code_block"))
+        .and_then(|b| b.child("statements"));
     let unshadowed = bound_once(function, &compact(local), None);
     let Some(body) = body.filter(|_| returns_bool && unshadowed) else { return false };
     let evaluation = format!("SecTrustEvaluateWithError({},", compact(local));

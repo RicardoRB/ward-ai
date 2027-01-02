@@ -5,7 +5,7 @@
 
 use super::members::{Draft, Owner, read};
 use super::refs::{Modifiers, Refs, Variables, is_varargs, names, void};
-use crate::domain::syntax::{child, children, has_token, name, text};
+use crate::domain::syntax::{has_token, name, text};
 use ward_analysis_api::domain::api::{ApiLocation, ApiMember, ApiMemberKind, ApiType, ApiTypeKind, ApiTypeRef, ApiVisibility};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -37,7 +37,7 @@ impl<'f> TypeReader<'f> {
             return;
         };
         let mods = Modifiers::of(declaration);
-        let own = names(child(shape, "type_parameter_list"));
+        let own = names(shape.child("type_parameter_list"));
         let mut variables = outer.clone();
         for variable in &own {
             let key = format!("!{}", variables.len());
@@ -50,7 +50,7 @@ impl<'f> TypeReader<'f> {
         let visibility = mods.visibility(unmarked);
         let is_interface = shape.kind == "interface_declaration";
         let is_struct = matches!(shape.kind.as_str(), "struct_declaration" | "union_declaration") || shape.kind == "record_declaration" && has_token(shape, "struct");
-        let clauses: Vec<&SyntaxNode> = children(shape, "type_parameter_constraints_clause").collect();
+        let clauses: Vec<&SyntaxNode> = shape.children_of("type_parameter_constraints_clause").collect();
         let type_parameters = refs.type_parameters(&own, &clauses);
         let supertypes = supertypes(shape, &refs);
         let owner = Owner { path: self.path.clone(), is_interface, is_struct, refs };
@@ -75,12 +75,12 @@ impl<'f> TypeReader<'f> {
 }
 
 fn shape(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    let body = child(declaration, BODY).or_else(|| child(declaration, "member_body").and_then(|b| child(b, BODY)))?;
+    let body = declaration.child(BODY).or_else(|| declaration.child("member_body").and_then(|b| b.child(BODY)))?;
     body.children.first()
 }
 
 fn class_members(shape: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode> {
-    child(shape, CLASS_BODY).into_iter().flat_map(|body| children(body, "member_declaration"))
+    shape.child(CLASS_BODY).into_iter().flat_map(|body| body.children_of("member_declaration"))
 }
 
 fn kind(shape: &SyntaxNode) -> ApiTypeKind {
@@ -93,10 +93,10 @@ fn kind(shape: &SyntaxNode) -> ApiTypeKind {
 }
 
 fn supertypes(shape: &SyntaxNode, refs: &Refs) -> Vec<ApiTypeRef> {
-    child(shape, "class_base")
+    shape.child("class_base")
         .into_iter()
-        .flat_map(|base| children(base, "base_type"))
-        .map(|base| refs.type_of(child(base, "type_name").unwrap_or(base)))
+        .flat_map(|base| base.children_of("base_type"))
+        .map(|base| refs.type_of(base.child("type_name").unwrap_or(base)))
         .collect()
 }
 
@@ -108,7 +108,7 @@ fn members(declaration: &SyntaxNode, shape: &SyntaxNode, mods: &Modifiers, owner
         return constants(owner, shape);
     }
     let mut found: Vec<ApiMember> = class_members(shape)
-        .filter_map(|member| child(member, "member_body").and_then(|b| b.children.first()).map(|body| read(owner, member, body)))
+        .filter_map(|member| member.child("member_body").and_then(|b| b.children.first()).map(|body| read(owner, member, body)))
         .flatten()
         .collect();
     let added = synthesized(owner, declaration, shape, mods, &found);
@@ -117,8 +117,8 @@ fn members(declaration: &SyntaxNode, shape: &SyntaxNode, mods: &Modifiers, owner
 }
 
 fn invoke(owner: &Owner, declaration: &SyntaxNode, shape: &SyntaxNode) -> Option<ApiMember> {
-    let returned = child(shape, "return_type")?;
-    let parameters = child(shape, PARAMETERS);
+    let returned = shape.child("return_type")?;
+    let parameters = shape.child(PARAMETERS);
     Some(
         Draft::new(ApiMemberKind::Method, "Invoke".to_owned(), Modifiers::word(PUBLIC), owner, declaration)
             .signature(Vec::new(), owner.refs.parameters(parameters), owner.refs.type_of(returned))
@@ -129,9 +129,9 @@ fn invoke(owner: &Owner, declaration: &SyntaxNode, shape: &SyntaxNode) -> Option
 
 fn constants(owner: &Owner, shape: &SyntaxNode) -> Vec<ApiMember> {
     let own = ApiTypeRef::of(&text(name(shape).unwrap_or(shape)));
-    child(shape, "enum_body")
+    shape.child("enum_body")
         .into_iter()
-        .flat_map(|body| children(body, "enum_member_declaration"))
+        .flat_map(|body| body.children_of("enum_member_declaration"))
         .map(|member| {
             Draft::new(ApiMemberKind::Field, name(member).map(text).unwrap_or_default(), Modifiers::word(PUBLIC), owner, member)
                 .signature(Vec::new(), Vec::new(), own.clone())
@@ -144,8 +144,8 @@ fn constants(owner: &Owner, shape: &SyntaxNode) -> Vec<ApiMember> {
 /// The constructor of the primary parameters, the default constructor and the record properties.
 fn synthesized(owner: &Owner, declaration: &SyntaxNode, shape: &SyntaxNode, mods: &Modifiers, declared: &[ApiMember]) -> Vec<ApiMember> {
     let mut added = Vec::new();
-    let primary = child(shape, PRIMARY);
-    let parameters = primary.and_then(|list| child(list, PARAMETERS));
+    let primary = shape.child(PRIMARY);
+    let parameters = primary.and_then(|list| list.child(PARAMETERS));
     if primary.is_some() {
         added.push(constructor(owner, declaration, parameters, Modifiers::word(PUBLIC)));
     }
@@ -170,11 +170,11 @@ fn constructor(owner: &Owner, declaration: &SyntaxNode, parameters: Option<&Synt
 fn record_properties(owner: &Owner, declaration: &SyntaxNode, parameters: Option<&SyntaxNode>) -> Vec<ApiMember> {
     parameters
         .into_iter()
-        .flat_map(|list| children(list, "parameter"))
+        .flat_map(|list| list.children_of("parameter"))
         .map(|parameter| {
             let property = format!("get_{}", name(parameter).map(text).unwrap_or_default());
             Draft::new(ApiMemberKind::Method, property, Modifiers::word(PUBLIC), owner, declaration)
-                .signature(Vec::new(), Vec::new(), owner.refs.type_of(child(parameter, "type_").unwrap_or(parameter)))
+                .signature(Vec::new(), Vec::new(), owner.refs.type_of(parameter.child("type_").unwrap_or(parameter)))
                 .build()
         })
         .collect()

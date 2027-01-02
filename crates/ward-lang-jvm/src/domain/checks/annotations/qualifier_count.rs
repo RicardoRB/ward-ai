@@ -1,5 +1,5 @@
 //! Declarations with more than one qualifier.
-use crate::domain::checks::jnodes::{annotation_simple_name, holder_modifiers, kid, kids};
+use crate::domain::checks::jnodes::{annotation_simple_name, holder_modifiers, kids};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -33,7 +33,7 @@ fn qualifier_names(root: &SyntaxNode) -> BTreeSet<String> {
                     .iter()
                     .any(|t| annotation_simple_name(t) == "Qualifier")
             });
-        if qualifier && let Some(id) = kid(visit.node, "identifier") {
+        if qualifier && let Some(id) = visit.node.child("identifier") {
             names.insert(text(id));
         }
     }

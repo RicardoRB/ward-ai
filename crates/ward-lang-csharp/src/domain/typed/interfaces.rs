@@ -4,7 +4,7 @@
 //! library base class other than `object` is left out because the table does not list it whole.
 
 use super::tree::{TypeDecl, has_ancestor, type_declarations};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeKind, TypeMembers, UnitTypeFacts};
 use super::Entry;
@@ -36,7 +36,7 @@ pub(super) fn comparable_operators_missing(root: &SyntaxNode, types: &UnitTypeFa
 }
 
 fn declares_all_orderings(decl: &TypeDecl<'_>) -> bool {
-    let declared: Vec<String> = decl.members.iter().filter(|m| m.body.kind == "operator_declaration").filter_map(|m| child(m.body, "overloadable_operator").map(text)).collect();
+    let declared: Vec<String> = decl.members.iter().filter(|m| m.body.kind == "operator_declaration").filter_map(|m| m.body.child("overloadable_operator").map(text)).collect();
     ORDERING.iter().all(|op| declared.iter().any(|d| d == op))
 }
 

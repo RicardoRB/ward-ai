@@ -1,6 +1,6 @@
 //! The `? super T` argument whose bound may not satisfy the bound of the type parameter, where
 //! the code stores `null` into a value of that type.
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::jsyntax::name_of;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,7 +27,7 @@ struct Wildcards {
 }
 
 fn bound_of(parameter: &SyntaxNode) -> String {
-    kid(parameter, "typeBound").map(text).unwrap_or_default()
+    parameter.child("typeBound").map(text).unwrap_or_default()
 }
 
 impl Wildcards {
@@ -66,10 +66,10 @@ impl Wildcards {
     }
 
     fn unsafe_arguments(&self, ty: &SyntaxNode) -> bool {
-        let declared = kid(ty, "typeIdentifier")
+        let declared = ty.child("typeIdentifier")
             .and_then(|id| self.bounds.get(&text(id)))
             .map_or(&[][..], Vec::as_slice);
-        let arguments = kid(ty, "typeArguments")
+        let arguments = ty.child("typeArguments")
             .map(|list| kids(list, "typeArgument"))
             .unwrap_or_default();
         arguments
@@ -91,7 +91,7 @@ impl Wildcards {
 }
 
 fn parameter_bounds(declaration: &SyntaxNode) -> Vec<String> {
-    kid(declaration, "typeParameters")
+    declaration.child("typeParameters")
         .map(|list| kids(list, "typeParameter").into_iter().map(bound_of).collect())
         .unwrap_or_default()
 }
@@ -117,7 +117,7 @@ fn look(visit: &Visit<'_>, wildcards: &Wildcards) -> Vec<Hit> {
 }
 
 fn declaration(node: &SyntaxNode, wildcards: &Wildcards) -> Vec<Hit> {
-    let Some(ty) = kid(node, TYPE_TYPE).filter(|ty| wildcards.unsafe_type(ty)) else {
+    let Some(ty) = node.child(TYPE_TYPE).filter(|ty| wildcards.unsafe_type(ty)) else {
         return Vec::new();
     };
     all_descendants(node)
@@ -131,7 +131,7 @@ fn declaration(node: &SyntaxNode, wildcards: &Wildcards) -> Vec<Hit> {
 }
 
 fn initializer(declarator: &SyntaxNode) -> Option<&SyntaxNode> {
-    kid(declarator, "variableInitializer").and_then(|init| kid(init, "expression"))
+    declarator.child("variableInitializer").and_then(|init| init.child("expression"))
 }
 
 fn supertypes(node: &SyntaxNode, wildcards: &Wildcards) -> Vec<Hit> {
@@ -158,8 +158,8 @@ fn returned(visit: &Visit<'_>, wildcards: &Wildcards) -> Vec<Hit> {
         .ancestors
         .iter()
         .rfind(|ancestor| ancestor.kind == "methodDeclaration")
-        .and_then(|method| kid(method, "typeTypeOrVoid"))
-        .and_then(|returns| kid(returns, TYPE_TYPE))
+        .and_then(|method| method.child("typeTypeOrVoid"))
+        .and_then(|returns| returns.child(TYPE_TYPE))
         .is_some_and(|ty| wildcards.unsafe_type(ty));
     if unsafe_return {
         vec![Hit::at(parts[1].span)]

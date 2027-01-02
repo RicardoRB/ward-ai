@@ -59,8 +59,8 @@ fn many(root: &SyntaxNode, source: Span) -> bool {
     let mut innermost: Option<&SyntaxNode> = None;
     for node in descendants(root) {
         if node.kind == "block"
-            && contains(node.span, source)
-            && innermost.is_none_or(|known| contains(known.span, node.span))
+            && node.span.covers(source)
+            && innermost.is_none_or(|known| known.span.covers(node.span))
         {
             innermost = Some(node);
         }
@@ -76,7 +76,7 @@ fn count(block: &SyntaxNode, source: Span) -> usize {
         .collect();
     let holder = statements
         .iter()
-        .position(|statement| contains(statement.span, source))
+        .position(|statement| statement.span.covers(source))
         .unwrap_or(statements.len());
     statements[holder.saturating_sub(WINDOW)..holder]
         .iter()
@@ -99,8 +99,4 @@ fn null_tests(text: &str) -> usize {
         }
     }
     found
-}
-
-const fn contains(outer: Span, inner: Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }

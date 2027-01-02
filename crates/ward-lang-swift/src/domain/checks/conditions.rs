@@ -1,5 +1,5 @@
 //! Checks of repeated conditions, dictionary keys and SwiftLint commands.
-use super::trees::{child, children, compact, descendants, leaves, token};
+use super::trees::{compact, descendants, leaves, token};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -74,7 +74,7 @@ fn chains(node: &SyntaxNode, else_if: bool, found: &mut Vec<Span>) {
         let mut groups: Vec<(BTreeSet<String>, Vec<Span>)> = Vec::new();
         let mut link = Some(node);
         while let Some(current) = link {
-            if let Some(list) = child(current, "condition_list") {
+            if let Some(list) = current.child("condition_list") {
                 let key: BTreeSet<String> = list
                     .children
                     .iter()
@@ -83,7 +83,7 @@ fn chains(node: &SyntaxNode, else_if: bool, found: &mut Vec<Span>) {
                     .collect();
                 push_group(&mut groups, key, list.span);
             }
-            link = child(current, "else_clause").and_then(|clause| child(clause, "if_statement"));
+            link = current.child("else_clause").and_then(|clause| clause.child("if_statement"));
         }
         report(groups, found);
     }
@@ -128,9 +128,9 @@ fn case_items(node: &SyntaxNode, groups: &mut Vec<(String, Vec<Span>)>) {
         return;
     }
     if node.kind == "case_item_list"
-        && let Some(pattern) = child(node, "pattern")
+        && let Some(pattern) = node.child("pattern")
     {
-        let key = compact(pattern) + &child(node, "where_clause").map(compact).unwrap_or_default();
+        let key = compact(pattern) + &node.child("where_clause").map(compact).unwrap_or_default();
         push_group(groups, key, node.span);
     }
     node.children
@@ -150,7 +150,7 @@ pub fn duplicated_dictionary_key(root: &SyntaxNode) -> Vec<Span> {
         .into_iter()
         .filter(|binding| annotated_as_other_type(binding))
         .filter_map(|binding| {
-            let expression = child(child(binding, "initializer")?, "expression")?;
+            let expression = binding.child("initializer")?.child("expression")?;
             only_literal(expression).map(|literal| literal.span)
         })
         .collect();
@@ -182,7 +182,7 @@ fn only_literal(expression: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn annotated_as_other_type(binding: &SyntaxNode) -> bool {
-    let Some(annotation) = child(binding, "pattern").and_then(|p| child(p, "type_annotation"))
+    let Some(annotation) = binding.child("pattern").and_then(|p| p.child("type_annotation"))
     else {
         return false;
     };
@@ -199,7 +199,7 @@ fn annotated_as_other_type(binding: &SyntaxNode) -> bool {
 fn dictionary_keys<'a>(node: &'a SyntaxNode, keys: &mut Vec<&'a SyntaxNode>) {
     for node in &node.children {
         if node.kind == "dictionary_literal_item" {
-            keys.extend(child(node, "expression"));
+            keys.extend(node.child("expression"));
         } else if node.kind == "dictionary_literal_items" {
             dictionary_keys(node, keys);
         }
@@ -287,12 +287,12 @@ struct Operand<'a> {
 }
 
 fn operands(expression: &SyntaxNode) -> Option<Vec<Operand<'_>>> {
-    let first = child(expression, "prefix_expression")?;
+    let first = expression.child("prefix_expression")?;
     let mut items = vec![Operand { operator: String::new(), text: compact(first), node: first }];
-    for part in children(child(expression, "binary_expressions")?, "binary_expression") {
-        let item = match child(part, "type_casting_operator") {
+    for part in expression.child("binary_expressions")?.children_of("binary_expression") {
+        let item = match part.child("type_casting_operator") {
             Some(cast) => Operand { operator: leaves(cast).first().copied().and_then(token)?.to_owned(), text: String::new(), node: part },
-            None => Operand { operator: compact(child(part, "binary_operator")?), text: compact(child(part, "prefix_expression")?), node: part },
+            None => Operand { operator: compact(part.child("binary_operator")?), text: compact(part.child("prefix_expression")?), node: part },
         };
         items.push(item);
     }

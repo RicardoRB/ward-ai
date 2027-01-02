@@ -1,7 +1,7 @@
 //! Trait derives and trait impls of one type that stand in one scope: a derive that a hand-written impl of a related
 //! trait contradicts, and the inherent constructors that a missing `Default` impl leaves bare.
 use super::Found;
-use crate::domain::trees::{child, children, find, leaves, text};
+use crate::domain::trees::{leaves, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// What one scope says about its types.
@@ -41,7 +41,7 @@ impl Facts<'_> {
     fn must_use_type(&self, on: &str) -> bool {
         self.types
             .iter()
-            .any(|(t, _, item)| t == on && children(item, "outerAttribute").any(|a| text(a).starts_with("#[must_use")))
+            .any(|(t, _, item)| t == on && item.children_of("outerAttribute").any(|a| text(a).starts_with("#[must_use")))
     }
 
     fn defines(&self, on: &str) -> bool {
@@ -79,10 +79,10 @@ pub(crate) fn unsafe_derive_deserialize(root: &SyntaxNode) -> Vec<Found> {
 
 /// Whether an unsafe block or an unsafe method sits in `block`.
 fn has_unsafe(block: &SyntaxNode) -> bool {
-    find(block, "unsafeBlockExpression").is_some()
-        || children(block, "associatedItem")
+    block.find_kind("unsafeBlockExpression").is_some()
+        || block.children_of("associatedItem")
             .filter_map(function)
-            .any(|f| child(f, "functionQualifiers").is_some_and(|q| text(q).contains("unsafe")))
+            .any(|f| f.child("functionQualifiers").is_some_and(|q| text(q).contains("unsafe")))
 }
 
 /// A type that derives one of `Ord` and `PartialOrd` and writes the other by hand.
@@ -138,7 +138,7 @@ pub(crate) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {
             let bare = facts.defines(on) && !facts.has(on, "Default");
-            for member in children(block, "associatedItem").filter(|m| is_bare_new(m, on) && bare) {
+            for member in block.children_of("associatedItem").filter(|m| is_bare_new(m, on) && bare) {
                 found.push(Found::sure(member.span));
             }
         }
@@ -151,34 +151,34 @@ pub(crate) fn return_self_not_must_use(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for item in facts.items.iter().copied() {
-            let Some(block) = child(item, "visItem").and_then(|v| child(v, "implementation")).and_then(|i| child(i, "inherentImpl")) else { continue };
-            let on = child(block, "type_").map(|t| last_segment(&text(t))).unwrap_or_default();
+            let Some(block) = item.child("visItem").and_then(|v| v.child("implementation")).and_then(|i| i.child("inherentImpl")) else { continue };
+            let on = block.child("type_").map(|t| last_segment(&text(t))).unwrap_or_default();
             if facts.must_use_type(&on) {
                 continue;
             }
-            found.extend(children(block, "associatedItem").filter(|m| is_unmarked_self_builder(m)).map(|m| Found::sure(m.span)));
+            found.extend(block.children_of("associatedItem").filter(|m| is_unmarked_self_builder(m)).map(|m| Found::sure(m.span)));
         }
         found
     })
 }
 
 fn is_unmarked_self_builder(member: &SyntaxNode) -> bool {
-    let marked = children(member, "outerAttribute").any(|a| text(a).starts_with("#[must_use"));
+    let marked = member.children_of("outerAttribute").any(|a| text(a).starts_with("#[must_use"));
     let returns_self = |f: &SyntaxNode| {
-        child(f, "functionReturnType").is_some_and(|r| text(r).trim_start_matches("->") == "Self")
+        f.child("functionReturnType").is_some_and(|r| text(r).trim_start_matches("->") == "Self")
     };
     !marked
         && is_public(member)
         && function(member).is_some_and(|f| {
-            child(f, "functionParameters").is_some_and(changes_self) && returns_self(f)
+            f.child("functionParameters").is_some_and(changes_self) && returns_self(f)
         })
 }
 
 /// A receiver by value, or a borrowed one with an argument that says the change: `&self` alone
 /// returns a new handle on shared state as often as a changed copy, and dropping a handle loses nothing.
 fn changes_self(parameters: &SyntaxNode) -> bool {
-    child(parameters, "selfParam").is_some_and(|receiver| {
-        !text(receiver).starts_with('&') || child(parameters, "functionParam").is_some()
+    parameters.child("selfParam").is_some_and(|receiver| {
+        !text(receiver).starts_with('&') || parameters.child("functionParam").is_some()
     })
 }
 
@@ -188,7 +188,7 @@ pub(crate) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {
             let snake = snake_case(on);
-            for member in children(block, "associatedItem").filter(|m| is_public_constructor(m, on, &snake)) {
+            for member in block.children_of("associatedItem").filter(|m| is_public_constructor(m, on, &snake)) {
                 found.push(Found::sure(member.span));
             }
         }
@@ -201,7 +201,7 @@ pub(crate) fn new_ret_no_self(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
         for (on, block) in &facts.inherent {
-            for member in children(block, "associatedItem").filter(|m| is_new_of_other_type(m, on)) {
+            for member in block.children_of("associatedItem").filter(|m| is_new_of_other_type(m, on)) {
                 found.push(Found::unsure(member.span));
             }
         }
@@ -212,10 +212,10 @@ pub(crate) fn new_ret_no_self(root: &SyntaxNode) -> Vec<Found> {
 /// A `new` without a receiver whose return type names neither `Self` nor the type of the impl; an alias could hide it.
 fn is_new_of_other_type(member: &SyntaxNode, on: &str) -> bool {
     function(member).is_some_and(|f| {
-        let named = child(f, "identifier").is_some_and(|i| text(i) == "new");
-        let no_receiver = child(f, "functionParameters").is_none_or(|p| child(p, "selfParam").is_none());
+        let named = f.child("identifier").is_some_and(|i| text(i) == "new");
+        let no_receiver = f.child("functionParameters").is_none_or(|p| p.child("selfParam").is_none());
         let mut tokens = Vec::new();
-        child(f, "functionReturnType").into_iter().for_each(|r| leaves(r, &mut tokens));
+        f.child("functionReturnType").into_iter().for_each(|r| leaves(r, &mut tokens));
         let mentions = tokens.iter().any(|t| text(t) == "Self" || text(t) == on);
         named && no_receiver && !mentions
     })
@@ -238,7 +238,7 @@ fn run(root: &SyntaxNode, scan: Scan) -> Vec<Found> {
 }
 
 fn visit(node: &SyntaxNode, scan: Scan, found: &mut Vec<Found>) {
-    if children(node, "item").next().is_some() {
+    if node.children_of("item").next().is_some() {
         found.extend(scan(&facts(node)));
     }
     node.children.iter().for_each(|c| visit(c, scan, found));
@@ -246,9 +246,9 @@ fn visit(node: &SyntaxNode, scan: Scan, found: &mut Vec<Found>) {
 
 fn facts(scope: &SyntaxNode) -> Facts<'_> {
     let mut facts = Facts { types: Vec::new(), traits: Vec::new(), inherent: Vec::new(), items: Vec::new() };
-    for item in children(scope, "item") {
+    for item in scope.children_of("item") {
         facts.items.push(item);
-        let Some(visible) = child(item, "visItem") else { continue };
+        let Some(visible) = item.child("visItem") else { continue };
         if let Some(defined) = defined_type(visible) {
             facts.types.push((defined, derived(item), item));
         } else if !gated(item) {
@@ -259,15 +259,15 @@ fn facts(scope: &SyntaxNode) -> Facts<'_> {
 }
 
 fn collect_impl<'a>(item: &'a SyntaxNode, visible: &'a SyntaxNode, facts: &mut Facts<'a>) {
-    let Some(implementation) = child(visible, "implementation") else { return };
-    if let Some(block) = child(implementation, "traitImpl") {
-        let name = child(block, "typePath").map(|p| last_segment(&text(p))).unwrap_or_default();
-        let on = child(block, "type_").map(|t| last_segment(&text(t))).unwrap_or_default();
-        let generic = child(block, "genericParams").is_some();
+    let Some(implementation) = visible.child("implementation") else { return };
+    if let Some(block) = implementation.child("traitImpl") {
+        let name = block.child("typePath").map(|p| last_segment(&text(p))).unwrap_or_default();
+        let on = block.child("type_").map(|t| last_segment(&text(t))).unwrap_or_default();
+        let generic = block.child("genericParams").is_some();
         facts.traits.push(TraitImpl { item, block, name, on, generic });
-    } else if let Some(block) = child(implementation, "inherentImpl") {
-        let on = child(block, "type_").map(|t| last_segment(&text(t))).unwrap_or_default();
-        if child(block, "genericParams").is_none() {
+    } else if let Some(block) = implementation.child("inherentImpl") {
+        let on = block.child("type_").map(|t| last_segment(&text(t))).unwrap_or_default();
+        if block.child("genericParams").is_none() {
             facts.inherent.push((on, block));
         }
     }
@@ -275,13 +275,13 @@ fn collect_impl<'a>(item: &'a SyntaxNode, visible: &'a SyntaxNode, facts: &mut F
 
 /// The name of the struct, enum or union that `visible` defines.
 fn defined_type(visible: &SyntaxNode) -> Option<String> {
-    let definition = child(visible, "struct_").or_else(|| child(visible, "enumeration"))?;
-    find(definition, "identifier").map(text)
+    let definition = visible.child("struct_").or_else(|| visible.child("enumeration"))?;
+    definition.find_kind("identifier").map(text)
 }
 
 /// The traits that the `derive` attributes of `item` name.
 pub(super) fn derived(item: &SyntaxNode) -> Vec<String> {
-    children(item, "outerAttribute")
+    item.children_of("outerAttribute")
         .map(text)
         .filter_map(|t| t.strip_prefix("#[derive(").map(str::to_owned))
         .flat_map(|rest| rest.trim_end_matches(")]").split(',').map(last_segment).collect::<Vec<_>>())
@@ -289,7 +289,7 @@ pub(super) fn derived(item: &SyntaxNode) -> Vec<String> {
 }
 
 fn gated(item: &SyntaxNode) -> bool {
-    children(item, "outerAttribute").any(|a| text(a).starts_with("#[cfg"))
+    item.children_of("outerAttribute").any(|a| text(a).starts_with("#[cfg"))
 }
 
 /// The last path segment of `path`, without its generic arguments.
@@ -300,22 +300,22 @@ pub(super) fn last_segment(path: &str) -> String {
 
 /// Whether the body of the method `method` in `block` satisfies `accepts`; a block without it is accepted.
 fn body_is(block: &SyntaxNode, method: &str, accepts: impl Fn(&str) -> bool) -> bool {
-    children(block, "associatedItem")
-        .filter_map(|m| child(m, "function_"))
-        .filter(|f| child(f, "identifier").is_some_and(|i| text(i) == method))
-        .all(|f| child(f, "blockExpression").is_some_and(|b| accepts(&text(b))))
+    block.children_of("associatedItem")
+        .filter_map(|m| m.child("function_"))
+        .filter(|f| f.child("identifier").is_some_and(|i| text(i) == method))
+        .all(|f| f.child("blockExpression").is_some_and(|b| accepts(&text(b))))
 }
 
 fn function(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    child(member, "function_")
+    member.child("function_")
 }
 
 fn is_public(member: &SyntaxNode) -> bool {
-    child(member, "visibility").is_some_and(|v| text(v) == "pub")
+    member.child("visibility").is_some_and(|v| text(v) == "pub")
 }
 
 fn returns_own_type(function: &SyntaxNode, on: &str) -> bool {
-    child(function, "functionReturnType").is_some_and(|r| {
+    function.child("functionReturnType").is_some_and(|r| {
         let written = text(r);
         let spelled = last_segment(written.trim_start_matches("->"));
         spelled == "Self" || spelled == on
@@ -323,20 +323,20 @@ fn returns_own_type(function: &SyntaxNode, on: &str) -> bool {
 }
 
 fn has_parameters(function: &SyntaxNode) -> bool {
-    child(function, "functionParameters").is_some()
+    function.child("functionParameters").is_some()
 }
 
 fn is_plain(function: &SyntaxNode) -> bool {
-    child(function, "functionQualifiers").is_none_or(|q| !text(q).contains("unsafe") && !text(q).contains("async"))
+    function.child("functionQualifiers").is_none_or(|q| !text(q).contains("unsafe") && !text(q).contains("async"))
 }
 
 fn is_bare_new(member: &SyntaxNode, on: &str) -> bool {
     is_public(member)
         && function(member).is_some_and(|f| {
-            child(f, "identifier").is_some_and(|i| text(i) == "new")
+            f.child("identifier").is_some_and(|i| text(i) == "new")
                 && !has_parameters(f)
                 && is_plain(f)
-                && child(f, "genericParams").is_none()
+                && f.child("genericParams").is_none()
                 && returns_own_type(f, on)
         })
 }
@@ -344,8 +344,8 @@ fn is_bare_new(member: &SyntaxNode, on: &str) -> bool {
 fn is_public_constructor(member: &SyntaxNode, on: &str, snake: &str) -> bool {
     is_public(member)
         && function(member).is_some_and(|f| {
-            child(f, "identifier").is_some_and(|i| text(i) == snake)
-                && child(f, "functionParameters").is_none_or(|p| child(p, "selfParam").is_none())
+            f.child("identifier").is_some_and(|i| text(i) == snake)
+                && f.child("functionParameters").is_none_or(|p| p.child("selfParam").is_none())
                 && returns_own_type(f, on)
         })
 }

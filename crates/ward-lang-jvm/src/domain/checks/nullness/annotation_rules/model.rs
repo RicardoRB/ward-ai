@@ -6,7 +6,7 @@ use crate::domain::checks::jnodes::imported;
 use crate::domain::checks::nullness::nullness_markers::TYPE_USE;
 use crate::domain::checks::scope::foreign_annotation;
 use super::members;
-use super::syntax::{self, Notes, TYPES, annotations, first, simple_name};
+use super::syntax::{self, Notes, TYPES, annotations, simple_name};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -139,7 +139,7 @@ fn type_of<'a>(visit: &Visit<'a>, default_marked: bool) -> Type<'a> {
         }
     }
     Type {
-        name: first(node, "identifier").map(text).unwrap_or_default(),
+        name: node.child("identifier").map(text).unwrap_or_default(),
         node,
         marked: marked(visit, default_marked),
         supertypes: supertypes(node),

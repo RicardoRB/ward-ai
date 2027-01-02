@@ -4,7 +4,7 @@
 //! assembly are read, as the analyzers do by default.
 
 use crate::domain::declared::{Declared, Member, declared_types, members};
-use crate::domain::syntax::{child, children, name, name_text, text, tokens};
+use crate::domain::syntax::{name, name_text, text, tokens};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
@@ -54,13 +54,13 @@ fn enumerations(root: &SyntaxNode) -> Vec<Enumeration<'_>> {
 /// The identifier and the value of each member; `None` when a value is not a constant this reader
 /// can compute (a cast, a member of another type, a call).
 fn values(decl: &SyntaxNode) -> Option<Vec<(&SyntaxNode, i128)>> {
-    let body = child(decl, "enum_body")?;
+    let body = decl.child("enum_body")?;
     let mut known = BTreeMap::new();
     let mut out = Vec::new();
     let mut next: i128 = 0;
-    for member in children(body, "enum_member_declaration") {
+    for member in body.children_of("enum_member_declaration") {
         let identifier = name(member)?;
-        let value = match child(member, "constant_expression") {
+        let value = match member.child("constant_expression") {
             Some(expression) => evaluate(&text(expression), &known)?,
             None => next,
         };
@@ -270,9 +270,9 @@ pub fn enum_member_prefixed_with_type_name(root: &SyntaxNode) -> Vec<Span> {
         .filter(|d| d.decl.kind == "enum_declaration" && d.visible)
         .flat_map(|d| {
             let prefix = d.name().to_lowercase();
-            let body = child(d.decl, "enum_body");
+            let body = d.decl.child("enum_body");
             body.into_iter()
-                .flat_map(|b| children(b, "enum_member_declaration"))
+                .flat_map(|b| b.children_of("enum_member_declaration"))
                 .filter_map(name)
                 .filter(|id| !prefix.is_empty() && text(id).to_lowercase().starts_with(&prefix))
                 .map(|id| id.span)
@@ -283,7 +283,7 @@ pub fn enum_member_prefixed_with_type_name(root: &SyntaxNode) -> Vec<Span> {
 
 fn operator_symbol(member: &Member<'_>) -> Option<String> {
     (member.body.kind == "operator_declaration")
-        .then(|| child(member.body, "overloadable_operator").map(text))
+        .then(|| member.body.child("overloadable_operator").map(text))
         .flatten()
 }
 
@@ -312,13 +312,13 @@ pub fn equality_operator_on_reference_type(root: &SyntaxNode) -> Vec<Span> {
 fn overrides_equals(member: &Member<'_>) -> bool {
     member.body.kind == "method_declaration"
         && member.has("override")
-        && child(member.body, "member_name").is_some_and(|n| text(n) == "Equals")
-        && child(member.body, "parameter_list")
-            .is_some_and(|p| children(p, "parameter").count() == 1 && is_object(&parameter_type(p)))
+        && member.body.child("member_name").is_some_and(|n| text(n) == "Equals")
+        && member.body.child("parameter_list")
+            .is_some_and(|p| p.children_of("parameter").count() == 1 && is_object(&parameter_type(p)))
 }
 
 fn parameter_type(list: &SyntaxNode) -> String {
-    children(list, "parameter").next().and_then(|p| child(p, "type_")).map(text).unwrap_or_default()
+    list.children_of("parameter").next().and_then(|p| p.child("type_")).map(text).unwrap_or_default()
 }
 
 fn is_object(type_text: &str) -> bool {
@@ -357,7 +357,7 @@ pub fn static_holder_type_not_static(root: &SyntaxNode) -> Vec<Span> {
             !d.has("static")
                 && !d.has("abstract")
                 && !d.has("partial")
-                && child(d.decl, "class_base").is_none()
+                && d.decl.child("class_base").is_none()
                 && found.iter().any(|m| m.body.kind != "constructor_declaration")
                 && found.iter().all(is_static_member)
         })
@@ -371,16 +371,16 @@ fn static_fields(found: &[Member<'_>]) -> Vec<String> {
         .iter()
         .filter(|m| m.body.kind == "field_declaration" && m.has("static"))
         .flat_map(|m| {
-            child(m.body, "variable_declarators")
+            m.body.child("variable_declarators")
                 .into_iter()
-                .flat_map(|list| children(list, "variable_declarator").map(name_text))
+                .flat_map(|list| list.children_of("variable_declarator").map(name_text))
         })
         .collect()
 }
 
 /// Whether every statement of `block` assigns a static field of the type with `=`.
 fn only_field_assignments(block: &SyntaxNode, fields: &[String], owner: &str) -> bool {
-    let Some(list) = child(block, "statement_list") else {
+    let Some(list) = block.child("statement_list") else {
         return false;
     };
     !list.children.is_empty()
@@ -410,8 +410,8 @@ pub fn static_field_initialized_in_static_constructor(root: &SyntaxNode) -> Vec<
                 .iter()
                 .filter(|m| m.body.kind == "constructor_declaration" && m.has("static"))
                 .filter(|m| {
-                    child(m.body, "method_body")
-                        .and_then(|b| child(b, "block"))
+                    m.body.child("method_body")
+                        .and_then(|b| b.child("block"))
                         .is_some_and(|block| only_field_assignments(block, &fields, &owner))
                 })
                 .map(|m| m.holder.span)
@@ -422,16 +422,16 @@ pub fn static_field_initialized_in_static_constructor(root: &SyntaxNode) -> Vec<
 
 /// The name of the property a constructor parameter should have.
 fn is_attribute_base(declared: &Declared<'_>) -> bool {
-    child(declared.decl, "class_base").is_some_and(|base| {
-        let types: Vec<&SyntaxNode> = children(base, "base_type").collect();
+    declared.decl.child("class_base").is_some_and(|base| {
+        let types: Vec<&SyntaxNode> = base.children_of("base_type").collect();
         types.len() == 1 && matches!(text(types[0]).as_str(), "Attribute" | "System.Attribute")
     })
 }
 
 fn has_getter(property: &SyntaxNode) -> bool {
-    child(property, "property_body").is_some_and(|b| {
+    property.child("property_body").is_some_and(|b| {
         b.children.iter().any(|c| c.kind == "expression")
-            || children(b, "accessor_declaration").any(|a| child(a, "accessor_keyword").is_some_and(|k| text(k) == "get"))
+            || b.children_of("accessor_declaration").any(|a| a.child("accessor_keyword").is_some_and(|k| text(k) == "get"))
     })
 }
 
@@ -446,12 +446,12 @@ pub fn attribute_argument_without_accessor(root: &SyntaxNode) -> Vec<Span> {
             let properties: Vec<String> = found
                 .iter()
                 .filter(|m| m.body.kind == "property_declaration" && has_getter(m.body))
-                .filter_map(|m| child(m.body, "member_name").map(|n| text(n).to_lowercase()))
+                .filter_map(|m| m.body.child("member_name").map(|n| text(n).to_lowercase()))
                 .collect();
             found
                 .iter()
                 .filter(|m| m.body.kind == "constructor_declaration" && m.visible && !m.has("static"))
-                .flat_map(|m| child(m.body, "parameter_list").into_iter().flat_map(|l| children(l, "parameter")))
+                .flat_map(|m| m.body.child("parameter_list").into_iter().flat_map(|l| l.children_of("parameter")))
                 .filter_map(name)
                 .filter(|p| !properties.contains(&text(p).to_lowercase()))
                 .map(|p| p.span)
@@ -477,8 +477,8 @@ pub fn indexer_argument_type(root: &SyntaxNode) -> Vec<Span> {
         .flat_map(|d| members(&d))
         .filter(|m| m.visible && !m.has("override") && m.body.kind == "indexer_declaration")
         .filter(|m| {
-            child(m.body, "parameter_list").is_some_and(|l| {
-                children(l, "parameter").any(|p| child(p, "type_").is_some_and(|t| !is_index_type(&text(t))))
+            m.body.child("parameter_list").is_some_and(|l| {
+                l.children_of("parameter").any(|p| p.child("type_").is_some_and(|t| !is_index_type(&text(t))))
             })
         })
         .map(|m| m.body.span)
@@ -496,7 +496,7 @@ pub fn method_should_be_event(root: &SyntaxNode) -> Vec<Span> {
         .filter(|d| d.visible && !d.has_base_list() && matches!(d.decl.kind.as_str(), "class_declaration" | "struct_declaration" | "interface_declaration"))
         .flat_map(|d| members(&d))
         .filter(|m| m.visible && !m.has("override") && m.body.kind == "method_declaration")
-        .filter_map(|m| child(m.body, "member_name"))
+        .filter_map(|m| m.body.child("member_name"))
         .filter(|n| {
             let id = text(n);
             EVENT_PREFIXES.iter().any(|p| {

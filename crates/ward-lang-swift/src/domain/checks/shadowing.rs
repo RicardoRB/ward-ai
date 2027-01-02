@@ -1,6 +1,6 @@
 //! `swift-variable-shadowing`: a local `let` or `var` that reuses the name of a local declared in an
 //! enclosing block of the same function.
-use super::trees::{child, descendants, token};
+use super::trees::{descendants, token};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -35,10 +35,10 @@ fn visit(node: &SyntaxNode, frames: &mut Vec<HashSet<String>>, found: &mut Vec<S
 
 fn declare(node: &SyntaxNode, frames: &mut [HashSet<String>], found: &mut Vec<Span>) {
     let Some((current, outer)) = frames.split_last_mut() else { return };
-    let Some(list) = child(node, "pattern_initializer_list") else { return };
+    let Some(list) = node.child("pattern_initializer_list") else { return };
     // Only the declared patterns: a closure in an initializer declares names in a frame of its own.
     for initializer in list.children.iter().filter(|c| c.kind == "pattern_initializer") {
-        let Some(pattern) = child(initializer, "pattern") else { continue };
+        let Some(pattern) = initializer.child("pattern") else { continue };
         for identifier in descendants(pattern, "identifier_pattern") {
             for name in descendants(identifier, "Identifier") {
                 let Some(text) = token(name).filter(|text| *text != "_") else { continue };

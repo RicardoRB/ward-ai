@@ -2,7 +2,7 @@
 use crate::domain::checks::field_accesses::FieldAccesses;
 use crate::domain::checks::inheritance::fresh_results::FreshMethods;
 use crate::domain::checks::classes::initialization::simple_name;
-use crate::domain::checks::jnodes::{kid, type_text};
+use crate::domain::checks::jnodes::type_text;
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -71,7 +71,7 @@ fn methods_of(class: &SyntaxNode) -> Vec<Method<'_>> {
                 .flat_map(|c| c.children.iter())
                 .find(|c| c.kind == members::METHOD)?;
             Some(Method {
-                name: kid(node, "identifier").map(text).unwrap_or_default(),
+                name: node.child("identifier").map(text).unwrap_or_default(),
                 node,
                 is_static: member
                     .children
@@ -88,7 +88,7 @@ fn parameter_types(method: &SyntaxNode) -> Vec<String> {
         .into_iter()
         .filter(|n| n.kind == "formalParameter")
         .map(|p| {
-            kid(p, "typeType")
+            p.child("typeType")
                 .map(|t| simple_name(&type_text(t)))
                 .unwrap_or_default()
         })
@@ -176,7 +176,7 @@ fn deprecated_names(class: &SyntaxNode) -> BTreeSet<String> {
             .filter(|c| c.span != declaration.span)
             .any(|c| text(c).contains(DEPRECATED));
         if marked {
-            names.insert(kid(declaration, "identifier").map(text).unwrap_or_default());
+            names.insert(declaration.child("identifier").map(text).unwrap_or_default());
         }
     }
     names

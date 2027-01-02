@@ -1,6 +1,6 @@
 //! The finders that read where annotations stand: on lines of their own, or on the line of the
 //! declaration they annotate.
-use super::{Options, child};
+use super::Options;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -40,7 +40,7 @@ fn placed(root: &SyntaxNode) -> Vec<Placed<'_>> {
             let Some(next) = list.children[index + 1..].iter().find(|c| c.kind != NEWLINE).or(after) else {
                 continue;
             };
-            let Some(annotation) = child(&list.children[index], "annotation") else { continue };
+            let Some(annotation) = list.children[index].child("annotation") else { continue };
             let declared = list.children[index + 1..].iter().find(|c| c.kind != NEWLINE && c.kind != "annotations").or(after);
             found.push(Placed {
                 annotation,
@@ -59,7 +59,7 @@ fn placed(root: &SyntaxNode) -> Vec<Placed<'_>> {
 pub fn annotation_location(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     placed(root)
         .into_iter()
-        .filter(|p| p.with_declaration && (p.siblings > 1 || child(p.annotation, "valueArguments").is_some()))
+        .filter(|p| p.with_declaration && (p.siblings > 1 || p.annotation.child("valueArguments").is_some()))
         .map(|p| RuleMatch::at(p.annotation.span, options.say("")))
         .collect()
 }

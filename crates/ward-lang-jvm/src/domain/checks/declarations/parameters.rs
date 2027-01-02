@@ -1,6 +1,6 @@
 //! Java checks on parameters, local variables, parentheses and method counts.
 use crate::domain::checks::library_names::from_packages;
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids};
+use crate::domain::checks::jnodes::{holder_modifiers, kids};
 use crate::domain::checks::jsyntax::{assignment_target, class_members, is_assignment, method_of};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use crate::domain::checks::written_names::writes;
@@ -47,7 +47,7 @@ fn may_be_serializable(ancestors: &[&SyntaxNode]) -> bool {
 /// Whether the method is the private `readObject` or `writeObject` that serialization calls: the
 /// JDK finds it by its one stream parameter, so the parameter stays whether or not it is used.
 fn serialization_hook(root: &SyntaxNode, method: &SyntaxNode) -> bool {
-    let stream = match kid(method, IDENTIFIER).map(text).as_deref() {
+    let stream = match method.child(IDENTIFIER).map(text).as_deref() {
         Some("readObject") => "ObjectInputStream",
         Some("writeObject") => "ObjectOutputStream",
         _ => return false,
@@ -56,9 +56,9 @@ fn serialization_hook(root: &SyntaxNode, method: &SyntaxNode) -> bool {
         .into_iter()
         .flat_map(all_descendants)
         .filter(|p| p.kind == PARAMETER)
-        .filter_map(|p| kid(p, "typeType").map(text))
+        .filter_map(|p| p.child("typeType").map(text))
         .collect();
-    kid(method, "typeTypeOrVoid").is_some_and(|result| text(result) == "void")
+    method.child("typeTypeOrVoid").is_some_and(|result| text(result) == "void")
         && matches!(types.as_slice(), [only] if only.rsplit('.').next() == Some(stream) && from_packages(root, only, &["java.io"]))
 }
 
@@ -355,7 +355,7 @@ fn never_final_locals<'a>(
     declarators(declaration)
         .into_iter()
         .filter_map(|declarator| {
-            let initialized = kid(declarator, "variableInitializer").is_some();
+            let initialized = declarator.child("variableInitializer").is_some();
             let leaf = first_leaf(declarator)?;
             let written = leaf_text(leaf).to_owned();
             let stays = if initialized {
@@ -393,7 +393,7 @@ fn enhanced_loops(root: &SyntaxNode) -> Vec<Hit> {
                 .rfind(|a| a.kind == "statement")
                 .copied()
                 .unwrap_or(control);
-            let leaf = first_leaf(kid(control, PARAMETER_ID)?)?;
+            let leaf = first_leaf(control.child(PARAMETER_ID)?)?;
             let written = leaf_text(leaf).to_owned();
             let skipped = is_final(control) || !is_name(&written) || reassigns(loop_node, &written);
             (!skipped).then(|| Hit::with(leaf.span, written))

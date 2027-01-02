@@ -2,7 +2,7 @@
 //! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
 use super::contracts::{ensured_at, required_of_caller};
 use super::model::{Method, Param, Type, Shared};
-use super::syntax::{self, BINARY, Notes, first, first_descendant};
+use super::syntax::{self, BINARY, Notes, first_descendant};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -54,7 +54,7 @@ pub(super) fn call(expression: &SyntaxNode) -> Option<Call<'_>> {
         return None;
     }
     Some(Call {
-        name: first(last, "identifier").map(text).unwrap_or_default(),
+        name: last.child("identifier").map(text).unwrap_or_default(),
         receiver: if qualified {
             text(&parts[0])
         } else {
@@ -68,7 +68,7 @@ pub(super) fn call(expression: &SyntaxNode) -> Option<Call<'_>> {
 /// The argument expressions of a method call or an object creation.
 pub(super) fn arguments(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     first_descendant(holder, "arguments", &[])
-        .and_then(|args| first(args, "expressionList"))
+        .and_then(|args| args.child("expressionList"))
         .map(|list| {
             list.children
                 .iter()
@@ -128,13 +128,13 @@ fn marks_elements(ty: &Type<'_>, type_node: &SyntaxNode, varargs: Option<&Syntax
 }
 
 fn marks_param_elements(ty: &Type<'_>, param: &Param<'_>) -> bool {
-    first(param.node, "typeType")
+    param.node.child("typeType")
         .is_some_and(|node| marks_elements(ty, node, param.varargs.then_some(param.node)))
 }
 
 fn returns_elements(ty: &Type<'_>, method: &Method<'_>) -> bool {
-    first(method.node, "typeTypeOrVoid")
-        .and_then(|node| first(node, "typeType"))
+    method.node.child("typeTypeOrVoid")
+        .and_then(|node| node.child("typeType"))
         .is_some_and(|node| marks_elements(ty, node, None))
 }
 

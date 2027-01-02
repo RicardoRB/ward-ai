@@ -11,7 +11,7 @@
 use super::project::{CSHARP_12, built_lang_major};
 use super::tree::{TypeDecl, type_declarations};
 use crate::domain::modern::{statement, statements_of};
-use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text, tokens};
+use crate::domain::syntax::{is_assignment, name_text, sole_descendant, text, tokens};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -37,17 +37,17 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 fn copying_constructor(decl: &TypeDecl<'_>) -> Option<Span> {
     let mut constructors = decl.members.iter().filter(|m| m.body.kind == "constructor_declaration");
     let only = constructors.next().filter(|_| constructors.next().is_none())?;
-    if only.attributed || !only.mods.contains("public") || child(decl.node, "parameter_list").is_some() {
+    if only.attributed || !only.mods.contains("public") || decl.node.child("parameter_list").is_some() {
         return None;
     }
     let constructor = only.body;
-    let parameters: Vec<String> = child(constructor, "parameter_list").into_iter().flat_map(|l| children(l, "parameter")).filter_map(|p| child(p, "identifier")).map(text).collect();
-    let chained = child(constructor, "constructor_initializer").is_some_and(|i| tokens(i).get(1).is_none_or(|t| t != "base"));
-    let body = child(constructor, "method_body").and_then(|b| child(b, "block"))?;
+    let parameters: Vec<String> = constructor.child("parameter_list").into_iter().flat_map(|l| l.children_of("parameter")).filter_map(|p| p.child("identifier")).map(text).collect();
+    let chained = constructor.child("constructor_initializer").is_some_and(|i| tokens(i).get(1).is_none_or(|t| t != "base"));
+    let body = constructor.child("method_body").and_then(|b| b.child("block"))?;
     let copies = statements_of(body);
     let declared = declared_names(decl);
     let all_copy = !copies.is_empty() && copies.iter().all(|s| copies_parameter(s, &parameters, &declared));
-    (!parameters.is_empty() && !chained && all_copy).then(|| child(constructor, "identifier").map_or(constructor.span, |n| n.span))
+    (!parameters.is_empty() && !chained && all_copy).then(|| constructor.child("identifier").map_or(constructor.span, |n| n.span))
 }
 
 /// The names of the fields and automatic properties of an instance, which an initializer can set.
@@ -55,10 +55,10 @@ fn declared_names(decl: &TypeDecl<'_>) -> Vec<String> {
     let mut names = Vec::new();
     for member in decl.members.iter().filter(|m| !m.mods.contains("static") && !m.mods.contains("const")) {
         match member.body.kind.as_str() {
-            "property_declaration" if is_automatic(member.body) => names.extend(child(member.body, "member_name").map(name_text)),
+            "property_declaration" if is_automatic(member.body) => names.extend(member.body.child("member_name").map(name_text)),
             "field_declaration" => {
-                let declarators = child(member.body, "variable_declarators").into_iter().flat_map(|l| children(l, "variable_declarator"));
-                names.extend(declarators.filter_map(|d| child(d, "identifier")).map(text));
+                let declarators = member.body.child("variable_declarators").into_iter().flat_map(|l| l.children_of("variable_declarator"));
+                names.extend(declarators.filter_map(|d| d.child("identifier")).map(text));
             }
             _ => {}
         }
@@ -68,14 +68,14 @@ fn declared_names(decl: &TypeDecl<'_>) -> Vec<String> {
 
 /// Whether every accessor of the property is a bare `get;`, `set;` or `init;`.
 fn is_automatic(property: &SyntaxNode) -> bool {
-    let accessors: Vec<&SyntaxNode> = child(property, "property_body").into_iter().flat_map(|body| children(body, "accessor_declaration")).collect();
-    !accessors.is_empty() && accessors.iter().all(|a| tokens(a).last().is_some_and(|t| t == ";") && child(a, "accessor_body").is_none_or(|body| text(body) == ";"))
+    let accessors: Vec<&SyntaxNode> = property.child("property_body").into_iter().flat_map(|body| body.children_of("accessor_declaration")).collect();
+    !accessors.is_empty() && accessors.iter().all(|a| tokens(a).last().is_some_and(|t| t == ";") && a.child("accessor_body").is_none_or(|body| text(body) == ";"))
 }
 
 /// `member = parameter;` or `this.member = parameter;`.
 fn copies_parameter(node: &SyntaxNode, parameters: &[String], declared: &[String]) -> bool {
     let node = statement(node);
-    let Some(assignment) = child(node, "statement_expression").and_then(|e| sole_descendant(e, "expression")).filter(|e| is_assignment(e)) else { return false };
+    let Some(assignment) = node.child("statement_expression").and_then(|e| sole_descendant(e, "expression")).filter(|e| is_assignment(e)) else { return false };
     let target = tokens(&assignment.children[0]);
     let member = match target.as_slice() {
         [name] => name,

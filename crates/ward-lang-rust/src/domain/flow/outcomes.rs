@@ -3,7 +3,7 @@
 
 use super::results::{Variables, method_call, unwrapped};
 use super::values::{BOUND, JOINED};
-use crate::domain::trees::{child, find, is_token, text};
+use crate::domain::trees::{is_token, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{ERROR_VALUE, FlowSite, FlowSiteKind, SUCCESS_VALUE, Span, SyntaxNode};
 
@@ -111,7 +111,7 @@ fn binding(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     if node.kind != "letStatement" {
         return None;
     }
-    let pattern = child(node, "patternNoTopAlt")?;
+    let pattern = node.child("patternNoTopAlt")?;
     let at = node.children.iter().position(|p| is_token(p, "'='"))?;
     Some((text(pattern), node.children.get(at + 1)?))
 }
@@ -160,11 +160,11 @@ fn method_half(name: &str) -> Option<&'static str> {
 
 /// The subject of a `match` none of whose arms can bind one of its halves.
 fn matched(node: &SyntaxNode) -> Option<(&SyntaxNode, &'static str)> {
-    let arms = &child(node, "matchArms")?.children;
-    let subject = child(node, "expression")?;
+    let arms = &node.child("matchArms")?.children;
+    let subject = node.child("expression")?;
     let only = |half: &str| {
         arms.iter().filter(|a| a.kind == "matchArm").all(|arm| {
-            child(arm, "pattern").is_none_or(|p| pattern_half(p) == Some(half) || find(p, "identifierPattern").is_none())
+            arm.child("pattern").is_none_or(|p| pattern_half(p) == Some(half) || p.find_kind("identifierPattern").is_none())
         })
     };
     [SUCCESS_VALUE, ERROR_VALUE].into_iter().find(|half| only(half)).map(|half| (subject, half))

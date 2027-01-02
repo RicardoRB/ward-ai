@@ -1,7 +1,7 @@
 //! Java checks on how the names of one class are used: methods that never touch the instance, fields
 //! that only one method needs, locals assigned right after their declaration, and test methods called
 //! as plain methods.
-use crate::domain::checks::jnodes::{imported, kid, kids, members_of, name};
+use crate::domain::checks::jnodes::{imported, kids, members_of, name};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use crate::domain::checks::symbol_facts::{extends, fields, identifier_texts, methods, modifier_texts, types};
 use crate::domain::checks::inheritance::symbol_members::locals;
@@ -105,14 +105,14 @@ fn assigns_first(body: &SyntaxNode, field: &str) -> bool {
     let Some(first) = all_statements(body).into_iter().find(|s| mentions(s, field)) else {
         return false;
     };
-    let Some(expression) = kid(first, "expression") else { return false };
+    let Some(expression) = first.child("expression") else { return false };
     let [target, equals, value] = expression.children.as_slice() else { return false };
     let plain = text(target) == field || text(target) == format!("this.{field}");
     plain && equals.kind == "'='" && !mentions(value, field)
 }
 
 fn all_statements(body: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kids(body, "blockStatement").into_iter().filter_map(|b| kid(b, "statement").or_else(|| kid(b, "localVariableDeclaration"))).collect()
+    kids(body, "blockStatement").into_iter().filter_map(|b| b.child("statement").or_else(|| b.child("localVariableDeclaration"))).collect()
 }
 
 /// A private field that every method mentioning it assigns before anything else.
@@ -132,7 +132,7 @@ pub fn field_can_be_local() -> FindBoxed {
                 if !plain || declarator.children.iter().any(|c| c.kind == "'='") {
                     continue;
                 }
-                let Some(id) = kid(declarator, "variableDeclaratorId") else { continue };
+                let Some(id) = declarator.child("variableDeclaratorId") else { continue };
                 let field = name(id);
                 if only_local_use(class, member.holder, &field) {
                     hits.push(Hit::at(id.span));
@@ -153,7 +153,7 @@ fn only_local_use(class: &SyntaxNode, own: &SyntaxNode, field: &str) -> bool {
         if std::ptr::eq(member.holder, own) || !mentions(member.holder, field) {
             continue;
         }
-        let body = kid(member.node, "methodBody").and_then(|b| kid(b, "block")).or_else(|| kid(member.node, "constructorBody"));
+        let body = member.node.child("methodBody").and_then(|b| b.child("block")).or_else(|| member.node.child("constructorBody"));
         let usable = matches!(member.node.kind.as_str(), "methodDeclaration" | "constructorDeclaration");
         let shadowed = body.is_some_and(|b| locals(b).contains(field)) || crate::domain::checks::symbol_facts::params(member.node).iter().any(|p| p.name == field);
         if !usable || shadowed || !body.is_some_and(|b| assigns_first(b, field)) {
@@ -171,13 +171,13 @@ pub fn initialize_inline() -> FindBoxed {
         for block in visits(root, &|k| k == "block") {
             let statements = kids(block.node, "blockStatement");
             for pair in statements.windows(2) {
-                let Some(declaration) = kid(pair[0], "localVariableDeclaration") else { continue };
+                let Some(declaration) = pair[0].child("localVariableDeclaration") else { continue };
                 let declarators: Vec<&SyntaxNode> = all_descendants(declaration).into_iter().filter(|n| n.kind == "variableDeclarator").collect();
                 let [declarator] = declarators.as_slice() else { continue };
                 if declarator.children.iter().any(|c| c.kind == "'='") {
                     continue;
                 }
-                let Some(id) = kid(declarator, "variableDeclaratorId") else { continue };
+                let Some(id) = declarator.child("variableDeclaratorId") else { continue };
                 if assigned_next(pair[1], &name(id)) {
                     hits.push(Hit::at(id.span));
                 }
@@ -188,7 +188,7 @@ pub fn initialize_inline() -> FindBoxed {
 }
 
 fn assigned_next(statement: &SyntaxNode, variable: &str) -> bool {
-    let Some(expression) = kid(statement, "statement").and_then(|s| kid(s, "expression")) else { return false };
+    let Some(expression) = statement.child("statement").and_then(|s| s.child("expression")) else { return false };
     let [target, equals, value] = expression.children.as_slice() else { return false };
     text(target) == variable && equals.kind == "'='" && !mentions(value, variable)
 }
@@ -203,7 +203,7 @@ pub fn immutable_set_for_contains() -> FindBoxed {
         for (class, _) in types(root).into_iter().filter(|(c, _)| c.kind == "classDeclaration") {
             for member in members_of(class).iter().filter(|m| m.node.kind == "fieldDeclaration") {
                 let mods = modifier_texts(member.holder);
-                let list = kid(member.node, "typeType").is_some_and(|t| text(t).starts_with("ImmutableList<"));
+                let list = member.node.child("typeType").is_some_and(|t| text(t).starts_with("ImmutableList<"));
                 let Some(id) = all_descendants(member.node).into_iter().find(|n| n.kind == "variableDeclaratorId") else { continue };
                 if list && mods.iter().any(|m| m == "private") && mods.iter().any(|m| m == "static") && only_membership(class, &name(id), id) {
                     hits.push(Hit::at(id.span));
@@ -228,7 +228,7 @@ fn only_membership(class: &SyntaxNode, field: &str, declaration: &SyntaxNode) ->
     });
     for expression in visits(class, &|k| k == "expression") {
         if let [receiver, dot, call] = expression.node.children.as_slice() {
-            let member = kid(call, "identifier").map(text).unwrap_or_default();
+            let member = call.child("identifier").map(text).unwrap_or_default();
             if text(receiver) == field && dot.kind == "'.'" && call.kind == "methodCall" && MEMBERSHIP.contains(&member.as_str()) {
                 asked += 1;
             }

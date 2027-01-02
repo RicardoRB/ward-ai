@@ -1,5 +1,5 @@
 //! Whether the code shows that threads can share the map of a field.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, kids, name};
+use crate::domain::checks::jnodes::{holder_modifiers, kids, name};
 use crate::domain::checks::style_nodes::{TYPE_KINDS, call_name};
 use crate::domain::checks::finder_checks::all_descendants;
 use super::Subject;
@@ -69,44 +69,44 @@ fn is_one_object(field: &Visit<'_>, subject: &Subject<'_>) -> bool {
 
 /// Whether the static field has the type of the class and starts empty or from `new` of it.
 fn keeps_new(field: &SyntaxNode, class: &str) -> bool {
-    kid(field, "typeType").is_some_and(|ty| simple_type(&text(ty)) == class)
+    field.child("typeType").is_some_and(|ty| simple_type(&text(ty)) == class)
         && declarators(field).into_iter().all(|declarator| {
-            kid(declarator, "variableInitializer")
-                .is_none_or(|value| kid(value, "expression").is_some_and(|value| text(value) == "null" || value.children.iter().any(|part| creates(part, class))))
+            declarator.child("variableInitializer")
+                .is_none_or(|value| value.child("expression").is_some_and(|value| text(value) == "null" || value.children.iter().any(|part| creates(part, class))))
         })
 }
 
 fn declarators(field: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(field, "variableDeclarators").map(|list| kids(list, "variableDeclarator")).unwrap_or_default()
+    field.child("variableDeclarators").map(|list| kids(list, "variableDeclarator")).unwrap_or_default()
 }
 
 /// Whether the node is what follows `new` in the creation of an object of the class.
 fn creates(node: &SyntaxNode, class: &str) -> bool {
-    node.kind == "creator" && kid(node, "createdName").is_some_and(|created| simple_type(&text(created)) == class)
+    node.kind == "creator" && node.child("createdName").is_some_and(|created| simple_type(&text(created)) == class)
 }
 
 fn is_named_one_object(field: &SyntaxNode) -> bool {
     declarators(field)
         .into_iter()
-        .filter_map(|declarator| kid(declarator, "variableDeclaratorId").map(name))
+        .filter_map(|declarator| declarator.child("variableDeclaratorId").map(name))
         .any(|written| ONE_OBJECT_FIELDS.contains(&written.to_lowercase().as_str()))
 }
 
 /// Whether the member is a static method such as `getInstance` that returns the class.
 fn gives_one_object(member: &SyntaxNode, class: &str) -> bool {
-    kid(member, "memberDeclaration").and_then(|m| kid(m, "methodDeclaration")).is_some_and(|method| {
-        ONE_OBJECT_METHODS.contains(&name(method).as_str()) && kid(method, "typeTypeOrVoid").is_some_and(|ty| simple_type(&text(ty)) == class)
+    member.child("memberDeclaration").and_then(|m| m.child("methodDeclaration")).is_some_and(|method| {
+        ONE_OBJECT_METHODS.contains(&name(method).as_str()) && method.child("typeTypeOrVoid").is_some_and(|ty| simple_type(&text(ty)) == class)
     }) && has_modifier(member, "static")
 }
 
 /// The field that a member of a class declares with `static`.
 fn static_field(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    let field = (member.kind == "classBodyDeclaration").then(|| kid(member, "memberDeclaration")).flatten().and_then(|m| kid(m, "fieldDeclaration"))?;
+    let field = (member.kind == "classBodyDeclaration").then(|| member.child("memberDeclaration")).flatten().and_then(|m| m.child("fieldDeclaration"))?;
     has_modifier(member, "static").then_some(field)
 }
 
 fn is_constructor(member: &SyntaxNode) -> bool {
-    kid(member, "memberDeclaration").is_some_and(|m| kid(m, "constructorDeclaration").is_some())
+    member.child("memberDeclaration").is_some_and(|m| m.child("constructorDeclaration").is_some())
 }
 
 fn has_modifier(member: &SyntaxNode, written: &str) -> bool {
@@ -116,7 +116,7 @@ fn has_modifier(member: &SyntaxNode, written: &str) -> bool {
 /// Whether a member of the class body, its member types apart, uses threads.
 fn around_uses_threads(node: &SyntaxNode) -> bool {
     let member_type = node.kind == "classBodyDeclaration"
-        && kid(node, "memberDeclaration").is_some_and(|member| member.children.iter().any(|c| TYPE_KINDS.contains(&c.kind.as_str())));
+        && node.child("memberDeclaration").is_some_and(|member| member.children.iter().any(|c| TYPE_KINDS.contains(&c.kind.as_str())));
     !member_type && (uses_threads(node) || node.children.iter().any(around_uses_threads))
 }
 
@@ -131,8 +131,8 @@ fn has_companion(body: &SyntaxNode) -> bool {
     kids(body, "classBodyDeclaration")
         .into_iter()
         .filter(|member| !has_modifier(member, "static"))
-        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration")))
-        .any(|field| kid(field, "typeType").is_some_and(|ty| is_companion(&text(ty))) || all_descendants(field).into_iter().any(creates_companion))
+        .filter_map(|member| member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration")))
+        .any(|field| field.child("typeType").is_some_and(|ty| is_companion(&text(ty))) || all_descendants(field).into_iter().any(creates_companion))
 }
 
 /// A type argument is left out: a map of `AtomicInteger` is often a counter of one thread.
@@ -205,6 +205,6 @@ fn uses_threads(node: &SyntaxNode) -> bool {
         "expression" => calls_concurrent_type(node),
         "methodCall" => call_name(node) == "parallelStream",
         "classBodyDeclaration" => annotated_to_run_apart(node),
-        _ => node.kind == "methodDeclaration" && name(node) == "run" && kid(node, "formalParameters").is_some_and(|p| p.children.len() == 2),
+        _ => node.kind == "methodDeclaration" && name(node) == "run" && node.child("formalParameters").is_some_and(|p| p.children.len() == 2),
     }
 }

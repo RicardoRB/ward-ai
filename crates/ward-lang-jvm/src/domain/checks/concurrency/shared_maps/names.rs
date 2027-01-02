@@ -1,5 +1,5 @@
 //! Which class of the file a name stands for, and which class declares a field.
-use crate::domain::checks::jnodes::{kid, kids, name};
+use crate::domain::checks::jnodes::{kids, name};
 use crate::domain::checks::style_nodes::{TYPE_KINDS, call_name};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};
@@ -62,8 +62,8 @@ pub(super) fn body_of(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
 pub(super) fn methods_named<'a>(body: &'a SyntaxNode, method: &str) -> Vec<&'a SyntaxNode> {
     kids(body, MEMBER)
         .into_iter()
-        .filter_map(|member| kid(member, "memberDeclaration").and_then(|m| m.children.first()))
-        .map(|declared| kid(declared, "methodDeclaration").unwrap_or(declared))
+        .filter_map(|member| member.child("memberDeclaration").and_then(|m| m.children.first()))
+        .map(|declared| declared.child("methodDeclaration").unwrap_or(declared))
         .filter(|declared| declared.kind == "methodDeclaration" && name(declared) == method)
         .collect()
 }
@@ -94,9 +94,9 @@ pub(super) fn declaring_body<'a>(visit: &Visit<'a>, field: &str) -> Option<&'a S
 /// The member of `body` that declares the field, with its declarator.
 pub(super) fn declared_field<'a>(body: &'a SyntaxNode, field: &str) -> Option<(&'a SyntaxNode, &'a SyntaxNode)> {
     kids(body, MEMBER).into_iter().find_map(|member| {
-        let declaration = kid(member, "memberDeclaration").and_then(|m| kid(m, "fieldDeclaration"))?;
-        let declarators = kid(declaration, "variableDeclarators").map(|list| kids(list, "variableDeclarator")).unwrap_or_default();
-        let found = declarators.into_iter().find(|d| kid(d, "variableDeclaratorId").is_some_and(|id| name(id) == field))?;
+        let declaration = member.child("memberDeclaration").and_then(|m| m.child("fieldDeclaration"))?;
+        let declarators = declaration.child("variableDeclarators").map(|list| kids(list, "variableDeclarator")).unwrap_or_default();
+        let found = declarators.into_iter().find(|d| d.child("variableDeclaratorId").is_some_and(|id| name(id) == field))?;
         Some((member, found))
     })
 }

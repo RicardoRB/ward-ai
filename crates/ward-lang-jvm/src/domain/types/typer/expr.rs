@@ -3,7 +3,7 @@ use crate::domain::tree_shapes::{ASSIGNMENT_PARTS, INDEX_PARTS, MEMBER_ACCESS_PA
 use super::{Typed, Typer};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::literals;
-use crate::domain::types::syntax::{child, text, token};
+use crate::domain::types::syntax::{text, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const ASSIGNMENTS: [&str; 12] = ["=", "+=", "-=", "*=", "/=", "&=", "|=", "^=", ">>=", ">>>=", "<<=", "%="];
@@ -121,7 +121,7 @@ impl Typer {
     }
 
     fn class_literal(&mut self, written: &SyntaxNode) -> Typed {
-        let found = child(written, "typeType").and_then(|node| self.written(node));
+        let found = written.child("typeType").and_then(|node| self.written(node));
         found
             .map(|ty| Typed::of(JType::Class { name: "java.lang.Class".to_owned(), args: vec![ty.boxed()] }))
             .unwrap_or_default()

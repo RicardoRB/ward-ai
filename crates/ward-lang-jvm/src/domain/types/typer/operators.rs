@@ -1,7 +1,7 @@
 //! Types casts, conditionals, operators, indexing and switch expressions.
 use super::{Typed, Typer};
 use crate::domain::types::jtype::{JType, STRING, promote};
-use crate::domain::types::syntax::{child, token};
+use crate::domain::types::syntax::token;
 use std::fmt::Write;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::ConstantValue;
@@ -20,7 +20,7 @@ impl Typer {
     }
 
     pub(super) fn cast(&mut self, node: &SyntaxNode) -> Typed {
-        let ty = child(node, "typeType").and_then(|written| self.written(written));
+        let ty = node.child("typeType").and_then(|written| self.written(written));
         if let Some(last) = node.children.last() {
             if last.kind == "expression" {
                 self.expression(last, ty.as_ref());
@@ -130,9 +130,9 @@ impl Typer {
     }
 
     fn outcome(&mut self, statement: &SyntaxNode, results: &mut Vec<Option<JType>>) {
-        let value = crate::domain::types::syntax::find(statement, "statement").and_then(|found| child(found, "expression"));
+        let value = statement.find_kind("statement").and_then(|found| found.child("expression"));
         match value {
-            Some(value) if crate::domain::types::syntax::find(statement, "block").is_none() => {
+            Some(value) if statement.find_kind("block").is_none() => {
                 results.push(self.expression(value, None).ty);
             }
             _ => self.walk(statement),

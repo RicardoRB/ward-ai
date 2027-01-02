@@ -6,7 +6,7 @@ use crate::domain::checks::call_readers::{arguments_of, call_on, call_taking, ca
 use crate::domain::checks::dates::date_comparisons::{compared_with_declared, new_date_compared};
 use crate::domain::checks::dates::date_elements::element_is_date;
 use crate::domain::checks::dates::date_reads::{READS, declared_elsewhere};
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -151,7 +151,7 @@ fn private_method(up: &[&SyntaxNode]) -> Option<String> {
     let member = up[..at].iter().rev().find(|node| node.kind == "classBodyDeclaration")?;
     let private = kids(member, "modifier").into_iter().any(|modifier| text(modifier) == "private");
     (method.kind == "methodDeclaration" && private)
-        .then(|| kid(method, "identifier").map(text))
+        .then(|| method.child("identifier").map(text))
         .flatten()
 }
 

@@ -4,7 +4,7 @@
 //! returns nothing. The element type comes from the facts of the receiver and `T` is a keyword.
 
 use super::library::{FACT_KINDS, call_parts, core, type_of};
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use super::Entry;
@@ -56,7 +56,7 @@ fn incompatible(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     if callee.kind != "primary_expression" || text(dot) != "." || !args.is_empty() || !matches!(text(name).as_str(), "Cast" | "OfType") {
         return false;
     }
-    let wanted = child(arguments, "type_argument").map(text).and_then(|t| full_name(&t));
+    let wanted = arguments.child("type_argument").map(text).and_then(|t| full_name(&t));
     let element = type_of(types, core(receiver)).and_then(element_of);
     matches!((element, wanted), (Some(have), Some(want)) if have != want)
 }

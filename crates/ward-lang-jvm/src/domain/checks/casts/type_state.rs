@@ -88,7 +88,7 @@ impl<'t> TypeState<'t> {
         for access in block
             .accesses
             .iter()
-            .filter(|a| inside(&node.span, &a.span))
+            .filter(|a| node.span.covers(a.span))
         {
             match access.kind {
                 AccessKind::Write => {
@@ -139,10 +139,6 @@ fn meet(left: &State, right: &State) -> State {
         .filter(|(span, known)| right.get(span) == Some(known))
         .map(|(span, known)| (*span, known.clone()))
         .collect()
-}
-
-fn inside(outer: &Span, inner: &Span) -> bool {
-    inner.start_offset() >= outer.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 /// The expression assigned to the variable by a simple declaration or assignment.

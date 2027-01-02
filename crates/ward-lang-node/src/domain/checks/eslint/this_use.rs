@@ -1,6 +1,6 @@
 //! The eslint checks of functions that never read `this`: class methods and bound functions.
 
-use super::tree::{arguments_of, child_of, has_child, is_arrow, leaf_text};
+use super::tree::{arguments_of, has_child, is_arrow, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -48,18 +48,18 @@ impl ClassMethodsUseThisCheck {
     /// method. The TypeScript tree puts the modifiers in a `propertyMemberBase`, the JavaScript
     /// tree puts `static` before the method as an identifier.
     fn body_of(element: &SyntaxNode) -> Option<&[SyntaxNode]> {
-        let inner = child_of(element, "propertyMemberDeclaration").or_else(|| child_of(element, "methodDefinition"))?;
-        let base = child_of(inner, "propertyMemberBase");
+        let inner = element.child("propertyMemberDeclaration").or_else(|| element.child("methodDefinition"))?;
+        let base = inner.child("propertyMemberBase");
         let is_static = base.is_some_and(|base| has_child(base, "'static'"))
             || element.children.iter().any(|child| child.kind == "'static'" || (child.kind == "identifier" && leaf_text(child) == "static"));
         // `toJSON` is the hook `JSON.stringify` calls on the instance, so it must stay an instance method.
-        let constructor = child_of(inner, "classElementName").or_else(|| child_of(inner, "propertyName")).is_some_and(|name| matches!(leaf_text(name).as_str(), "constructor" | "toJSON"));
+        let constructor = inner.child("classElementName").or_else(|| inner.child("propertyName")).is_some_and(|name| matches!(leaf_text(name).as_str(), "constructor" | "toJSON"));
         if is_static || constructor || is_decorated(element) || base.is_some_and(|base| has_child(base, "overrideModifier")) {
             return None;
         }
         let function = ["getAccessor", "setAccessor"]
             .iter()
-            .find_map(|kind| child_of(inner, kind))
+            .find_map(|kind| inner.child(kind))
             .or_else(|| (has_child(inner, "callSignature") || inner.kind == "methodDefinition").then_some(inner))?;
         has_child(function, "functionBody").then_some(function.children.as_slice())
     }
@@ -135,7 +135,7 @@ fn bound_function(call: &SyntaxNode) -> Option<&SyntaxNode> {
         if open.kind != "'('" || close.kind != "')'" {
             break;
         }
-        function = child_of(inner, "singleExpression").filter(|_| inner.children.len() == 1)?;
+        function = inner.child("singleExpression").filter(|_| inner.children.len() == 1)?;
     }
     child_of_function(function)
 }

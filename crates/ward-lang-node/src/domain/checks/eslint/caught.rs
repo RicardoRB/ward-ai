@@ -1,7 +1,7 @@
 //! The eslint check of a built-in error thrown in a `catch` without the caught error as cause.
 
 use super::errors::argument_items;
-use super::tree::{SEQUENCE, SINGLE, child_of, inner_of, leaf_text};
+use super::tree::{SEQUENCE, SINGLE, inner_of, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -206,7 +206,7 @@ fn thrown(statement: &SyntaxNode) -> Option<&SyntaxNode> {
             return Some(child);
         }
         if child.kind == SEQUENCE {
-            return child_of(child, SINGLE);
+            return child.child(SINGLE);
         }
     }
     None
@@ -244,7 +244,7 @@ fn argument_values(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
         .into_iter()
         .filter_map(|item| match item.kind.as_str() {
             SINGLE => Some(item),
-            "argument" => child_of(item, SINGLE),
+            "argument" => item.child(SINGLE),
             _ => None,
         })
         .collect()

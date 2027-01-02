@@ -4,7 +4,7 @@
 //! ancestor.
 
 use super::tree::{has_ancestor, type_declarations};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use super::Entry;
@@ -27,13 +27,13 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn is_handler(delegate: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    let void = child(delegate, "return_type").is_some_and(|r| text(r) == "void");
-    let generic = child(delegate, "type_parameter_list").is_some();
-    let Some(list) = child(delegate, "parameter_list") else { return false };
-    let parameters: Vec<&SyntaxNode> = children(list, "parameter").collect();
+    let void = delegate.child("return_type").is_some_and(|r| text(r) == "void");
+    let generic = delegate.child("type_parameter_list").is_some();
+    let Some(list) = delegate.child("parameter_list") else { return false };
+    let parameters: Vec<&SyntaxNode> = list.children_of("parameter").collect();
     let [first, second] = parameters.as_slice() else { return false };
-    let plain = |p: &SyntaxNode| p.children.len() == 2 && child(p, "type_").is_some();
-    void && !generic && plain(first) && plain(second) && child(first, "type_").is_some_and(|t| text(t) == "object") && child(second, "type_").is_some_and(|t| event_args(t, types))
+    let plain = |p: &SyntaxNode| p.children.len() == 2 && p.child("type_").is_some();
+    void && !generic && plain(first) && plain(second) && first.child("type_").is_some_and(|t| text(t) == "object") && second.child("type_").is_some_and(|t| event_args(t, types))
 }
 
 fn event_args(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {

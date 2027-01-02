@@ -1,7 +1,7 @@
 //! Java checks on newer language and library features (#1233): the JSpecify `@NullMarked` scope of
 //! a project, Markdown documentation comments, and the unnamed variable `_`.
 use crate::domain::checks::javadoc::comment_tags::is_javadoc;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -60,7 +60,7 @@ fn has_null_marked<'a>(annotations: impl IntoIterator<Item = &'a SyntaxNode>) ->
 }
 
 fn package_is_marked(tree: &SyntaxNode) -> bool {
-    kid(tree, "packageDeclaration").is_some_and(|declaration| has_null_marked(kids(declaration, "annotation")))
+    tree.child("packageDeclaration").is_some_and(|declaration| has_null_marked(kids(declaration, "annotation")))
 }
 
 fn is_module_info(path: &str) -> bool {
@@ -107,7 +107,7 @@ fn unmarked_package_infos(trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMa
     let (roots, opted_out) = (module_roots(trees), unmarked_folders(trees));
     for (path, tree) in trees.iter().filter(|(path, _)| is_package_info(path) && !marked_by_module(path, &roots, &opted_out)) {
         if !package_is_marked(tree) {
-            let span = kid(tree, "packageDeclaration").map_or(tree.span, |declaration| declaration.span);
+            let span = tree.child("packageDeclaration").map_or(tree.span, |declaration| declaration.span);
             found.push(ProjectMatch { path: path.clone(), span: Some(span), message: String::new() });
         }
     }

@@ -4,7 +4,7 @@ use super::flow::{arguments, returned};
 use super::generic_args::{self as args, Argument, Env, declared_of};
 use super::model::Method;
 use super::override_pairs::pairs;
-use super::syntax::{self, first, scan};
+use super::syntax::{self, scan};
 use super::values::initializers;
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::finder_checks::Hit;
@@ -70,7 +70,7 @@ pub(super) fn pass_generic(unit: &Unit<'_>) -> Vec<Hit> {
 
 /// The type arguments of the return type of a method.
 fn return_args(method: &Method<'_>) -> Option<Vec<Argument>> {
-    first(method.node, "typeTypeOrVoid").and_then(declared_of)
+    method.node.child("typeTypeOrVoid").and_then(declared_of)
 }
 
 /// A returned value with nullable type arguments where the return type has none.
@@ -144,7 +144,7 @@ pub(super) fn type_parameter(unit: &Unit<'_>) -> Vec<Hit> {
 
 /// Per type parameter of `ty`, whether its bound is annotated nullable.
 fn allowed_by(ty: &SyntaxNode) -> Vec<bool> {
-    first(ty, "typeParameters").map_or_else(Vec::new, |parameters| {
+    ty.child("typeParameters").map_or_else(Vec::new, |parameters| {
         visits(parameters, &|kind| kind == "typeParameter")
             .iter()
             .map(|parameter| {

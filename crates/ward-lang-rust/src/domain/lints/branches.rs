@@ -1,7 +1,7 @@
 //! The branches of an `if`, or of a whole `if` / `else if` chain, that all open or all end with the same statement.
 use super::Found;
 use super::operands::{called, code};
-use crate::domain::trees::{child, children, leaves, text};
+use crate::domain::trees::{leaves, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -120,16 +120,16 @@ fn binds_pattern(condition: &SyntaxNode) -> bool {
 /// Adds the names that the `let`s of an `if let` or of a let chain bind.
 fn condition_bindings(node: &SyntaxNode, bound: &mut BTreeSet<String>) {
     if node.children.first().is_some_and(|c| c.kind == "'let'") {
-        children(node, "pattern").for_each(|pattern| bound.extend(names(pattern)));
+        node.children_of("pattern").for_each(|pattern| bound.extend(names(pattern)));
     }
     node.children.iter().for_each(|c| condition_bindings(c, bound));
 }
 
 /// Whether a statement is a `let` of a value that is there to be dropped at the end of its block.
 fn keeps_for_scope(statement: &SyntaxNode) -> bool {
-    let Some(declaration) = child(statement, "letStatement") else { return false };
-    let underscored = child(declaration, "patternNoTopAlt").is_some_and(|p| names(p).iter().any(|n| n.starts_with('_')));
-    underscored || children(declaration, "expression").any(calls_guard)
+    let Some(declaration) = statement.child("letStatement") else { return false };
+    let underscored = declaration.child("patternNoTopAlt").is_some_and(|p| names(p).iter().any(|n| n.starts_with('_')));
+    underscored || declaration.children_of("expression").any(calls_guard)
 }
 
 /// Whether something below `node` calls one of [`GUARD_CALLS`].

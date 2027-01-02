@@ -4,7 +4,7 @@ use super::callee::Args;
 use super::scopes::plain_type;
 use super::variables::{Variable, variable};
 use super::visibility::{Callee, File, Lookup};
-use super::{child, operand};
+use super::operand;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
@@ -50,7 +50,7 @@ pub(super) fn written<'n, 'a>(ancestors: &'n [&'a SyntaxNode]) -> Written<'n, 'a
     let Some(head) = outer.children.first() else { return Written::Other };
     let qualified = above.last().is_some_and(|parent| parent.kind == OPERATION);
     let at = outer.children.iter().position(|part| std::ptr::eq(part, *operation));
-    let calls = outer.children.get(1).is_some_and(|part| child(part, "callSuffix").is_some());
+    let calls = outer.children.get(1).is_some_and(|part| part.child("callSuffix").is_some());
     match at {
         Some(1) if !qualified => Written::Head(head, above),
         Some(2) if calls => Written::Call(outer, above),
@@ -68,7 +68,7 @@ fn parenthesized(head: &SyntaxNode) -> Option<&SyntaxNode> {
     if group.kind != "parenthesizedExpression" {
         return None;
     }
-    child(group, "expression").map(operand)
+    group.child("expression").map(operand)
 }
 
 /// The operator or infix function that builds a range between the two operands of `node`.
@@ -147,7 +147,7 @@ impl<'a> File<'a> {
     /// standard library.
     fn yields_standard(&self, postfix: &'a SyntaxNode, above: &[&'a SyntaxNode]) -> bool {
         let [head, operation, ..] = postfix.children.as_slice() else { return false };
-        let (name, Some(suffix)) = (text(operand(head)), child(operation, "callSuffix")) else { return false };
+        let (name, Some(suffix)) = (text(operand(head)), operation.child("callSuffix")) else { return false };
         if above.last().is_some_and(|parent| parent.kind == OPERATION) {
             return RETURNING.contains(&name.as_str())
                 && !self.imports_from_elsewhere(&name)

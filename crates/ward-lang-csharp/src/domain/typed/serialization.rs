@@ -4,7 +4,7 @@
 //! another base is left out, because that base decides whether the type may be serialized.
 
 use super::tree::{TypeDecl, type_declarations};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -21,8 +21,8 @@ pub(crate) fn serializable_interface_without_attribute(root: &SyntaxNode) -> Vec
 }
 
 fn only_base_is_serializable_interface(decl: &TypeDecl<'_>) -> bool {
-    let Some(base) = child(decl.node, "class_base") else { return false };
-    let bases: Vec<String> = children(base, "base_type").map(text).collect();
+    let Some(base) = decl.node.child("class_base") else { return false };
+    let bases: Vec<String> = base.children_of("base_type").map(text).collect();
     matches!(bases.as_slice(), [only] if only.rsplit('.').next() == Some("ISerializable"))
 }
 
@@ -42,7 +42,7 @@ fn collect(node: &SyntaxNode, found: &mut Vec<Span>) {
 }
 
 fn has_serializable(node: &SyntaxNode) -> bool {
-    let sections = children(node, "attributes").flat_map(|attributes| children(attributes, "attribute_section"));
-    let names = sections.flat_map(|section| child(section, "attribute_list").into_iter().flat_map(|list| children(list, "attribute"))).filter_map(|attribute| child(attribute, "attribute_name")).map(text);
+    let sections = node.children_of("attributes").flat_map(|attributes| attributes.children_of("attribute_section"));
+    let names = sections.flat_map(|section| section.child("attribute_list").into_iter().flat_map(|list| list.children_of("attribute"))).filter_map(|attribute| attribute.child("attribute_name")).map(text);
     names.map(|written| written.trim_end_matches("Attribute").to_owned()).any(|written| written.rsplit('.').next() == Some("Serializable"))
 }

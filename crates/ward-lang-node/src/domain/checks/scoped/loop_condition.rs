@@ -1,10 +1,9 @@
 //! The check of a loop condition that nothing in the loop changes.
 
-use super::support::{ViewedCheck, covers, sort_by_start};
+use super::support::{ViewedCheck, sort_by_start};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingKind, NameReference, ReferenceAccess, ScopeKind, UnitScopes,
-};
+    Binding, BindingKind, NameReference, ReferenceAccess, ScopeKind, UnitScopes};
 use ward_analysis_engine::domain::check::{ScopeView, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -133,7 +132,7 @@ fn is_modified(scopes: &UnitScopes, binding: &Binding, loop_span: &Span) -> bool
     let owner = function_of(scopes, binding.scope);
     scopes.uses_of(binding).iter().any(|used| {
         used.access != ReferenceAccess::Read
-            && (covers(loop_span, &used.span) || function_of(scopes, used.scope) != owner)
+            && (loop_span.covers(used.span) || function_of(scopes, used.scope) != owner)
     })
 }
 
@@ -146,7 +145,7 @@ fn checked_reads<'s>(scopes: &'s UnitScopes, group: &SyntaxNode) -> Vec<&'s Name
     scopes
         .references()
         .iter()
-        .filter(|reference| covers(&group.span, &reference.span))
+        .filter(|reference| group.span.covers(reference.span))
         .collect()
 }
 

@@ -47,7 +47,7 @@ impl ScopedAccesses {
         scopes
             .bindings()
             .into_iter()
-            .filter(|b| b.kind == BindingKind::Parameter && covers(parameters, &b.declaration))
+            .filter(|b| b.kind == BindingKind::Parameter && parameters.covers(b.declaration))
             .map(|b| VariableAccess {
                 name: b.name.as_str().into(),
                 kind: AccessKind::Parameter,
@@ -82,7 +82,7 @@ impl ScopedAccesses {
         self.references[first..]
             .iter()
             .take_while(|(_, r)| r.span.start_offset() <= span.end_offset())
-            .filter(|(_, r)| covers(span, &r.span) && self.is_local(r))
+            .filter(|(_, r)| span.covers(r.span) && self.is_local(r))
             .map(|(at, r)| (*at, r))
     }
 
@@ -95,8 +95,8 @@ impl ScopedAccesses {
                 binding.kind,
                 BindingKind::Variable | BindingKind::Constant | BindingKind::Parameter
             )
-            && covers(&self.body, &binding.declaration)
-            && !self.nested.iter().any(|inner| covers(inner, &reference.span))
+            && self.body.covers(binding.declaration)
+            && !self.nested.iter().any(|inner| inner.covers(reference.span))
     }
 
     /// The access a local reference makes, with the offset that orders it: a write counts where
@@ -143,16 +143,11 @@ fn by_start(scopes: &UnitScopes, body: &Span) -> Vec<(usize, NameReference)> {
         .references()
         .iter()
         .enumerate()
-        .filter(|(_, r)| r.resolved.as_ref().is_some_and(|binding| covers(body, &binding.declaration)))
+        .filter(|(_, r)| r.resolved.as_ref().is_some_and(|binding| body.covers(binding.declaration)))
         .map(|(at, r)| (at, r.clone()))
         .collect();
     found.sort_by_key(|(_, r)| r.span.start_offset());
     found
-}
-
-/// Whether `inner` lies within `outer`.
-const fn covers(outer: &Span, inner: &Span) -> bool {
-    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
 #[cfg(test)]
@@ -167,10 +162,10 @@ mod tests {
     #[test]
     fn a_span_covers_itself_and_what_lies_within_it_only() {
         let outer = span(2, 10);
-        assert!(covers(&outer, &outer));
-        assert!(covers(&outer, &span(4, 6)));
-        assert!(!covers(&outer, &span(8, 12)));
-        assert!(!covers(&span(4, 6), &outer));
+        assert!(outer.covers(outer));
+        assert!(outer.covers(span(4, 6)));
+        assert!(!outer.covers(span(8, 12)));
+        assert!(!span(4, 6).covers(outer));
     }
 
     fn syntax_node(body: Span) -> SyntaxNode {

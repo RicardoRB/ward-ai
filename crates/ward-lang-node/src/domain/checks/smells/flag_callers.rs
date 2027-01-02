@@ -8,7 +8,7 @@
 //! A local name that the file declares again is left alone, and anything else reports nothing.
 
 use super::flag_parameter::{DEFAULT, EQUALS, EXPRESSION, alias};
-use super::tree::{child, children_of, words};
+use super::tree::words;
 use crate::domain::checks::project::facts::{Callee, FileFacts, Passed};
 use crate::domain::checks::project::symbols::Project;
 use crate::domain::project::imports::ImportedName;
@@ -26,8 +26,8 @@ type Target = (String, String, Option<String>);
 
 /// The positions at which the call passes a literal `true` or `false`, up to its first spread.
 pub(super) fn literal_positions(call: &SyntaxNode) -> BTreeSet<usize> {
-    let Some(arguments) = child(call, "arguments").and_then(|arguments| child(arguments, "argumentList")) else { return BTreeSet::new() };
-    children_of(arguments, "argument")
+    let Some(arguments) = call.child("arguments").and_then(|arguments| arguments.child("argumentList")) else { return BTreeSet::new() };
+    arguments.children_of("argument")
         .map(words)
         .take_while(|argument| argument.first() != Some(&"..."))
         .enumerate()
@@ -40,13 +40,13 @@ pub(super) fn literal_positions(call: &SyntaxNode) -> BTreeSet<usize> {
 pub(crate) fn passed_on(root: &SyntaxNode, imports: &[ImportedName]) -> Passed {
     let mut passed = Passed::default();
     for visit in visits(root, &|kind| kind == "exportStatement") {
-        let Some(block) = child(visit.node, "exportFromBlock") else { continue };
-        let from = child(block, "importFrom").and_then(|from| words(from).last().map(|text| text.trim_matches(['"', '\'']).to_owned()));
-        let items = child(block, "exportModuleItems").into_iter().flat_map(|items| children_of(items, "exportAliasName")).filter_map(alias);
+        let Some(block) = visit.node.child("exportFromBlock") else { continue };
+        let from = block.child("importFrom").and_then(|from| words(from).last().map(|text| text.trim_matches(['"', '\'']).to_owned()));
+        let items = block.child("exportModuleItems").into_iter().flat_map(|items| items.children_of("exportAliasName")).filter_map(alias);
         match &from {
-            Some(specifier) if child(block, "importNamespace").is_some_and(|star| words(star) == [NAMESPACE]) => passed.stars.push(specifier.clone()),
-            Some(specifier) if child(block, "importNamespace").is_some() => {
-                let name = child(block, "importNamespace").and_then(|star| words(star).last().map(|word| (*word).to_owned()));
+            Some(specifier) if block.child("importNamespace").is_some_and(|star| words(star) == [NAMESPACE]) => passed.stars.push(specifier.clone()),
+            Some(specifier) if block.child("importNamespace").is_some() => {
+                let name = block.child("importNamespace").and_then(|star| words(star).last().map(|word| (*word).to_owned()));
                 passed.namespaces.extend(name.map(|name| (name, specifier.clone())));
             }
             Some(specifier) => passed.named.extend(items.map(|(member, exported)| (exported, member, specifier.clone()))),
@@ -61,14 +61,14 @@ pub(crate) fn passed_on(root: &SyntaxNode, imports: &[ImportedName]) -> Passed {
 
 /// The class a declaration says: its annotation `: C`, else its value `new C(..)`.
 fn declared_class(declaration: &SyntaxNode) -> Option<&str> {
-    if let Some(annotation) = child(declaration, "typeAnnotation") {
+    if let Some(annotation) = declaration.child("typeAnnotation") {
         return match words(annotation).as_slice() {
             [":", class] => Some(class),
             _ => None,
         };
     }
-    let value = child(declaration, EXPRESSION).or_else(|| child(declaration, "initializer").and_then(|initializer| child(initializer, EXPRESSION)))?;
-    child(value, "'new'").and_then(|_| words(value).get(1).copied())
+    let value = declaration.child(EXPRESSION).or_else(|| declaration.child("initializer").and_then(|initializer| initializer.child(EXPRESSION)))?;
+    value.child("'new'").and_then(|_| words(value).get(1).copied())
 }
 
 /// The declarations of the file by the name they spell.
@@ -93,7 +93,7 @@ struct Caller<'t> {
 impl<'t> Caller<'t> {
     /// The class of `new C(..)`, or of the `x` or `this.x` whose every declaration says it.
     fn class_of<'w>(&'w self, receiver: &'w SyntaxNode, spelled: &[&'w str]) -> Option<&'w str> {
-        if child(receiver, "'new'").is_some() {
+        if receiver.child("'new'").is_some() {
             return spelled.get(1).copied();
         }
         let name = match spelled {
@@ -128,7 +128,7 @@ impl<'t> Caller<'t> {
             return self.direct(words(callee).concat());
         }
         let dotted = callee.children.iter().any(|part| matches!(part.kind.as_str(), "'.'" | "'?.'"));
-        match (dotted, callee.children.first(), child(callee, "identifierName")) {
+        match (dotted, callee.children.first(), callee.child("identifierName")) {
             (true, Some(receiver), Some(method)) => self.member(receiver, words(method).concat()),
             _ => None,
         }

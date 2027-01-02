@@ -2,7 +2,7 @@
 //! behind a local, and a private method that only such code calls.
 use crate::domain::checks::call_readers::{call_taking, called_name};
 use crate::domain::checks::handed_over::unwrapped;
-use crate::domain::checks::jnodes::{kid, kids};
+use crate::domain::checks::jnodes::kids;
 use crate::domain::checks::scope::library_type;
 use crate::domain::checks::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -105,7 +105,7 @@ fn statically_imported(root: &SyntaxNode, name: &str) -> bool {
 /// static import: one the file declares, or one a base class can pass down.
 fn may_be_a_member(root: &SyntaxNode, name: &str) -> bool {
     all_descendants(root).iter().any(|node| match node.kind.as_str() {
-        "methodDeclaration" | "interfaceCommonBodyDeclaration" => kid(node, "identifier").is_some_and(|id| text(id) == name),
+        "methodDeclaration" | "interfaceCommonBodyDeclaration" => node.child("identifier").is_some_and(|id| text(id) == name),
         "classDeclaration" | "interfaceDeclaration" => has_base(node),
         "creator" => anonymous_subtype(node),
         _ => false,
@@ -124,8 +124,8 @@ fn has_base(declaration: &SyntaxNode) -> bool {
 }
 
 fn anonymous_subtype(creator: &SyntaxNode) -> bool {
-    let anonymous = kid(creator, "classCreatorRest").is_some_and(|rest| kid(rest, "classBody").is_some());
-    anonymous && kid(creator, "createdName").is_some_and(|created| !passes_nothing_down(&text(created)))
+    let anonymous = creator.child("classCreatorRest").is_some_and(|rest| rest.child("classBody").is_some());
+    anonymous && creator.child("createdName").is_some_and(|created| !passes_nothing_down(&text(created)))
 }
 
 fn passes_nothing_down(written: &str) -> bool {

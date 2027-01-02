@@ -1,7 +1,7 @@
 //! Whether a place is code that is translated, not run: the body of a lambda or of a query
 //! expression that a query provider receives as an expression tree.
 
-use super::syntax::{child, text};
+use super::syntax::text;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -54,9 +54,9 @@ fn passed_to_query(above: &[&SyntaxNode], types: &UnitTypeFacts) -> bool {
 fn declared_as_expression(above: &[&SyntaxNode]) -> bool {
     for node in above.iter().rev() {
         let written = match node.kind.as_str() {
-            "local_variable_declaration" => child(node, "local_variable_type"),
-            "field_declaration" | "property_declaration" => child(node, "type_"),
-            "method_declaration" => child(node, "return_type"),
+            "local_variable_declaration" => node.child("local_variable_type"),
+            "field_declaration" | "property_declaration" => node.child("type_"),
+            "method_declaration" => node.child("return_type"),
             "method_body" | "local_variable_declarator" | "variable_declarator" | "variable_declarators" => continue,
             kind if AROUND_A_LAMBDA.contains(&kind) || node.children.len() == 1 => continue,
             _ => return false,
@@ -70,5 +70,5 @@ fn declared_as_expression(above: &[&SyntaxNode]) -> bool {
 
 /// Whether the `from` of the query expression reads a query.
 fn from_query(query: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    child(query, "from_clause").and_then(|from| child(from, "expression")).is_some_and(|source| types.is_query(&source.span))
+    query.child("from_clause").and_then(|from| from.child("expression")).is_some_and(|source| types.is_query(&source.span))
 }

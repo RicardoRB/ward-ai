@@ -4,7 +4,7 @@
 //! namespace or more than one (nested or beside each other), when the file is not below the
 //! project folder, or when a folder is not a valid identifier. Case differences are not reported.
 
-use crate::domain::syntax::{child, text};
+use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -49,7 +49,7 @@ impl RuleCheck for NamespaceFolder {
 /// The names of the namespace declarations of the tree, at any depth.
 fn namespaces<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     if matches!(node.kind.as_str(), "namespace_declaration" | "file_scoped_namespace_declaration") {
-        found.extend(child(node, "qualified_identifier"));
+        found.extend(node.child("qualified_identifier"));
     }
     node.children.iter().for_each(|c| namespaces(c, found));
 }

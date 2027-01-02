@@ -1,6 +1,6 @@
 //! Hand-written wakers that do nothing.
 use super::Found;
-use crate::domain::trees::{all, child, children, count_tokens, text};
+use crate::domain::trees::{all, count_tokens, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// An `impl Wake for Type` whose methods all have empty bodies, where `Wake` is the trait of `std::task`: the file
@@ -13,12 +13,12 @@ pub(crate) fn manual_noop_waker(root: &SyntaxNode) -> Vec<Found> {
     all(root, "traitImpl")
         .into_iter()
         .filter_map(|block| {
-            let path = child(block, "typePath")?;
+            let path = block.child("typePath")?;
             let written = text(path);
             let is_wake = written.ends_with("task::Wake") || imported && written == "Wake";
             let methods: Vec<&SyntaxNode> =
-                children(block, "associatedItem").filter_map(|m| child(m, "function_")).collect();
-            let empty = methods.iter().all(|m| child(m, "blockExpression").is_some_and(is_empty));
+                block.children_of("associatedItem").filter_map(|m| m.child("function_")).collect();
+            let empty = methods.iter().all(|m| m.child("blockExpression").is_some_and(is_empty));
             // the walks over the whole file come last, for a waker that does nothing
             let stateless = || {
                 let own = self_type(block);
@@ -92,7 +92,7 @@ impl Uses<'_> {
             return;
         }
         if node.kind == "letStatement" {
-            self.bound |= children(node, "expression").last().is_some_and(|value| text(value) == self.call);
+            self.bound |= node.children_of("expression").last().is_some_and(|value| text(value) == self.call);
         }
         node.children.iter().for_each(|c| self.walk(c));
     }

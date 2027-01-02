@@ -5,7 +5,7 @@
 //! order when the project has none.
 
 use super::settings::{ProjectFlag, ProjectSettings, owner};
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -25,8 +25,8 @@ pub(super) fn written(tree: &SyntaxNode, text: &str) -> Vec<String> {
 const ASKED: [&str; 4] = ["CLSCompliant", "ComVisible", "AssemblyVersion", "NeutralResourcesLanguage"];
 
 fn collect(node: &SyntaxNode, found: &mut Vec<String>) {
-    if node.kind == "global_attribute_section" && child(node, "global_attribute_target_specifier").is_some_and(|target| text(target) == "assembly:") {
-        found.extend(children(node, "attribute_list").flat_map(|list| children(list, "attribute")).filter_map(|attribute| child(attribute, "attribute_name")).map(|name| simple(&text(name))));
+    if node.kind == "global_attribute_section" && node.child("global_attribute_target_specifier").is_some_and(|target| text(target) == "assembly:") {
+        found.extend(node.children_of("attribute_list").flat_map(|list| list.children_of("attribute")).filter_map(|attribute| attribute.child("attribute_name")).map(|name| simple(&text(name))));
     }
     node.children.iter().for_each(|c| collect(c, found));
 }

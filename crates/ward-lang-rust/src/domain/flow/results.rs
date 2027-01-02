@@ -1,13 +1,11 @@
 //! Where each half of a `Result`, its success value and its error value, comes from: through the
 //! adapters of `std::result::Result`, the variables it is kept in and the checks of those (#1372).
 
-use super::accesses::contains;
 use super::values::marker;
-use crate::domain::trees::{child, find, is_token, text};
+use crate::domain::trees::{is_token, text};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::{
-    ERROR_VALUE, FlowSite, RESULT_TAKEN, RESULT_VALUE, SUCCESS_VALUE, Span, SyntaxNode,
-};
+    ERROR_VALUE, FlowSite, RESULT_TAKEN, RESULT_VALUE, SUCCESS_VALUE, Span, SyntaxNode};
 
 /// What a method does with the halves of its receiver, as its documentation says.
 #[derive(Clone, Copy)]
@@ -112,7 +110,7 @@ impl Variables {
     /// Where the `let` starts that a variable has `value` written to it from.
     pub(super) fn kept_from(&self, value: Span) -> Option<Span> {
         let writes = self.writes.values();
-        writes.filter(|(values, _)| values.iter().any(|v| contains(v.span, value))).map(|(_, start)| *start).next()
+        writes.filter(|(values, _)| values.iter().any(|v| v.span.covers(value))).map(|(_, start)| *start).next()
     }
 
     /// Whether a check holds `subject` to a constant at `at`.
@@ -287,7 +285,7 @@ pub(super) fn unwrapped(value: &SyntaxNode) -> &SyntaxNode {
 pub(super) fn method_call(node: &SyntaxNode) -> Option<(String, &SyntaxNode, Option<&SyntaxNode>)> {
     let parts = &node.children;
     let method = parts.len() >= METHOD_CALL_PARTS && is_token(&parts[1], "'.'") && parts[2].kind == "pathExprSegment";
-    let argument = || child(node, "callParams").and_then(|p| child(p, "expression"));
+    let argument = || node.child("callParams").and_then(|p| p.child("expression"));
     method.then(|| (text(&parts[2]), &parts[0], argument()))
 }
 
@@ -296,7 +294,7 @@ fn closure(argument: &SyntaxNode) -> Option<(bool, &SyntaxNode)> {
     let written = argument.children.first().filter(|c| c.kind == "closureExpression")?;
     let body = written.children.last()?;
     let mut names = Vec::new();
-    if let Some(parameters) = child(written, "closureParameters") {
+    if let Some(parameters) = written.child("closureParameters") {
         bound_names(parameters, &mut names);
     }
     Some((names.iter().any(|name| super::outcomes::mentions(body, name) > 0), body))
@@ -304,7 +302,7 @@ fn closure(argument: &SyntaxNode) -> Option<(bool, &SyntaxNode)> {
 
 fn bound_names(node: &SyntaxNode, found: &mut Vec<String>) {
     if node.kind == "identifierPattern" {
-        found.extend(find(node, "identifier").map(text));
+        found.extend(node.find_kind("identifier").map(text));
     }
     node.children.iter().for_each(|c| bound_names(c, found));
 }
@@ -320,7 +318,7 @@ fn is_call(value: &SyntaxNode) -> bool {
 /// How often each name is declared, and whether one of them is `mut`.
 fn declarations(node: &SyntaxNode, found: &mut HashMap<String, (usize, bool)>) {
     if node.kind == "identifierPattern"
-        && let Some(name) = find(node, "identifier")
+        && let Some(name) = node.find_kind("identifier")
     {
         let entry = found.entry(text(name)).or_default();
         entry.0 += 1;
@@ -351,16 +349,16 @@ fn collect_writes(node: &SyntaxNode, found: &mut Writes) {
 }
 
 fn let_write(node: &SyntaxNode, found: &mut Writes) {
-    let Some(pattern) = child(node, "patternNoTopAlt") else {
+    let Some(pattern) = node.child("patternNoTopAlt") else {
         return;
     };
     let value = node.children.iter().position(|p| is_token(p, "'='")).and_then(|at| node.children.get(at + 1));
-    let name = find(pattern, "identifier").map(text);
+    let name = pattern.find_kind("identifier").map(text);
     let Some(name) = name.filter(|name| text(pattern).ends_with(name.as_str())) else {
         return;
     };
     // a `let else` and a block, `if`, `match` or loop value are not one value
-    let plain = child(node, "blockExpression").is_none()
+    let plain = node.child("blockExpression").is_none()
         && value.is_none_or(|v| v.children.first().is_none_or(|c| c.kind != "expressionWithBlock"));
     let writes = plain.then(|| (value.into_iter().cloned().collect(), node.span));
     found.insert(name, writes);
@@ -394,7 +392,7 @@ fn reads_outer(node: &SyntaxNode, ends: &HashMap<String, usize>) -> bool {
 /// block.
 fn collect_checks(node: &SyntaxNode, found: &mut Vec<(String, usize, usize)>) {
     if node.kind == "blockExpression"
-        && let Some(statements) = child(node, "statements")
+        && let Some(statements) = node.child("statements")
     {
         for statement in &statements.children {
             if let Some(name) = checked(statement) {
@@ -407,9 +405,9 @@ fn collect_checks(node: &SyntaxNode, found: &mut Vec<(String, usize, usize)>) {
 
 fn checked(statement: &SyntaxNode) -> Option<String> {
     let branch = if_of(statement)?;
-    let condition = child(branch, "expression")?;
-    let block = child(branch, "blockExpression")?;
-    let last = child(block, "statements")?.children.last()?;
+    let condition = branch.child("expression")?;
+    let block = branch.child("blockExpression")?;
+    let last = block.child("statements")?.children.last()?;
     let leaves = LEAVES.iter().any(|jump| text(last).starts_with(jump));
     let otherwise = branch.children.iter().any(|c| is_token(c, "'else'"));
     (leaves && !otherwise).then(|| compared(condition)).flatten()

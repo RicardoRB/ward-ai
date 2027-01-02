@@ -3,9 +3,8 @@
 use super::callee::class_parameters;
 use super::visibility::File;
 use super::scopes::{
-    CLASS_LIKE, Extension, extension_receiver, lambda_receiver, supertypes,
-};
-use super::{child, has_token};
+    CLASS_LIKE, Extension, extension_receiver, lambda_receiver, supertypes};
+use super::has_token;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -81,7 +80,7 @@ fn in_scope<'a>(file: &File<'a>, node: &'a SyntaxNode, used: Use<'_>, in_functio
 /// The node at or below `node`, outside expressions, that declares the variable.
 fn holder_of<'a>(node: &'a SyntaxNode, used: Use<'_>) -> Option<&'a SyntaxNode> {
     let named = matches!(node.kind.as_str(), "variableDeclaration" | "parameter" | "classParameter")
-        && child(node, "simpleIdentifier").is_some_and(|n| text(n) == used.name);
+        && node.child("simpleIdentifier").is_some_and(|n| text(n) == used.name);
     if named {
         return Some(node);
     }
@@ -89,7 +88,7 @@ fn holder_of<'a>(node: &'a SyntaxNode, used: Use<'_>) -> Option<&'a SyntaxNode> 
 }
 
 fn typed(holder: &SyntaxNode) -> Variable<'_> {
-    child(holder, "type").map_or(Variable::Unread, Variable::Typed)
+    holder.child("type").map_or(Variable::Unread, Variable::Typed)
 }
 
 /// The parameter or loop variable that the children `kinds` of `node` declare.
@@ -98,8 +97,8 @@ fn parameter<'a>(node: &'a SyntaxNode, kinds: &[&str], used: Use<'_>) -> Option<
 }
 
 fn caught<'a>(block: &'a SyntaxNode, used: Use<'_>) -> Option<Variable<'a>> {
-    child(block, "simpleIdentifier").filter(|n| text(n) == used.name)?;
-    Some(child(block, "userType").map_or(Variable::Unread, Variable::Typed))
+    block.child("simpleIdentifier").filter(|n| text(n) == used.name)?;
+    Some(block.child("userType").map_or(Variable::Unread, Variable::Typed))
 }
 
 fn sets(setter: &SyntaxNode, used: Use<'_>) -> bool {
@@ -114,7 +113,7 @@ fn sets(setter: &SyntaxNode, used: Use<'_>) -> bool {
 fn subject_declares(when: &SyntaxNode, used: Use<'_>) -> bool {
     when.children.iter().filter(|c| c.kind == "expression").any(|subject| {
         visits(subject, &|kind| kind == "atomicExpression").iter().any(|visit| {
-            has_token(visit.node, "val") && child(visit.node, "identifier").is_some_and(|n| text(n) == used.name)
+            has_token(visit.node, "val") && visit.node.child("identifier").is_some_and(|n| text(n) == used.name)
         })
     })
 }
@@ -144,13 +143,13 @@ fn property<'a>(declaration: &'a SyntaxNode, used: Use<'_>) -> Option<Variable<'
         .iter()
         .filter(|c| matches!(c.kind.as_str(), "variableDeclaration" | "multiVariableDeclaration"))
         .find_map(|c| holder_of(c, used))?;
-    if has_token(declaration, "by") || child(declaration, "getter").is_some() {
+    if has_token(declaration, "by") || declaration.child("getter").is_some() {
         return Some(Variable::Unread);
     }
-    if child(holder, "type").is_some() {
+    if holder.child("type").is_some() {
         return Some(typed(holder));
     }
-    let fixed = has_token(declaration, "val") && child(declaration, "variableDeclaration").is_some();
-    let initializer = child(declaration, "expression").filter(|_| fixed);
+    let fixed = has_token(declaration, "val") && declaration.child("variableDeclaration").is_some();
+    let initializer = declaration.child("expression").filter(|_| fixed);
     Some(initializer.map_or(Variable::Unread, Variable::SetFrom))
 }

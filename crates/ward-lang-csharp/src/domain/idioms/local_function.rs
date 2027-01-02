@@ -4,7 +4,7 @@
 
 use crate::domain::syntax::tokens;
 use crate::domain::modern::{single_variable, statement};
-use crate::domain::syntax::{child, is_assignment, text};
+use crate::domain::syntax::{is_assignment, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use crate::domain::syntax::TreeScan;
 
@@ -33,11 +33,11 @@ fn lambda_variable(statement: &SyntaxNode) -> Option<(String, Span)> {
     if statement.kind != "declaration_statement" {
         return None;
     }
-    let declaration = child(statement, "local_variable_declaration")?;
+    let declaration = statement.child("local_variable_declaration")?;
     let (name, declarator) = single_variable(statement)?;
-    let initializer = child(declarator, "local_variable_initializer")?;
-    let expression_tree = child(declaration, "local_variable_type").is_some_and(|t| text(t).contains("Expression<"));
-    (is_function(initializer) && !expression_tree).then(|| (name, child(declarator, "identifier").map_or(declarator.span, |n| n.span)))
+    let initializer = declarator.child("local_variable_initializer")?;
+    let expression_tree = declaration.child("local_variable_type").is_some_and(|t| text(t).contains("Expression<"));
+    (is_function(initializer) && !expression_tree).then(|| (name, declarator.child("identifier").map_or(declarator.span, |n| n.span)))
 }
 
 /// Whether the initializer is, through its wrappers, a lambda or an anonymous method.

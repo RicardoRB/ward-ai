@@ -1,5 +1,5 @@
 //! Synthetic accessors of private nested members before Java 11, and imports from forbidden packages.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, name};
+use crate::domain::checks::jnodes::{holder_modifiers, name};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -43,7 +43,7 @@ fn inside(nested: &SyntaxNode, span: &Span) -> bool {
 }
 
 fn first_identifier(node: &SyntaxNode) -> String {
-    kid(node, "identifier").map(text).unwrap_or_default()
+    node.child("identifier").map(text).unwrap_or_default()
 }
 
 fn private_method_names(nested: &SyntaxNode) -> BTreeSet<String> {

@@ -1,5 +1,5 @@
 //! An `equals` that calls `getClass()` on its argument and never looks whether it is null.
-use crate::domain::checks::jnodes::{imported, kid, kids, resolves};
+use crate::domain::checks::jnodes::{imported, kids, resolves};
 use crate::domain::checks::scope::declares_type;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -23,7 +23,7 @@ pub fn equals_broken_for_null() -> FindBoxed {
 }
 
 fn broken(root: &SyntaxNode, method: &SyntaxNode) -> bool {
-    if kid(method, "identifier").is_none_or(|id| text(id) != "equals") {
+    if method.child("identifier").is_none_or(|id| text(id) != "equals") {
         return false;
     }
     let Some(parameter) = only_parameter(method) else {
@@ -36,10 +36,10 @@ fn broken(root: &SyntaxNode, method: &SyntaxNode) -> bool {
 }
 
 fn only_parameter(method: &SyntaxNode) -> Option<String> {
-    let list = kid(method, "formalParameters")?;
+    let list = method.child("formalParameters")?;
     let parameters: Vec<_> = all_descendants(list).into_iter().filter(|n| n.kind == "formalParameter").collect();
     match parameters.as_slice() {
-        [only] => kid(only, "variableDeclaratorId").map(text),
+        [only] => only.child("variableDeclaratorId").map(text),
         _ => None,
     }
 }
@@ -54,11 +54,11 @@ fn call(node: &SyntaxNode) -> Option<(Option<&SyntaxNode>, String, Vec<&SyntaxNo
     if node.kind != EXPRESSION || method.kind != "methodCall" {
         return None;
     }
-    let arguments = kid(method, "arguments")
-        .and_then(|list| kid(list, "expressionList"))
+    let arguments = method.child("arguments")
+        .and_then(|list| list.child("expressionList"))
         .map(|list| kids(list, EXPRESSION))
         .unwrap_or_default();
-    Some((receiver, kid(method, "identifier").map(text).unwrap_or_default(), arguments))
+    Some((receiver, method.child("identifier").map(text).unwrap_or_default(), arguments))
 }
 
 fn asks_class(node: &SyntaxNode, parameter: &str) -> bool {
@@ -85,10 +85,10 @@ fn tests_null(root: &SyntaxNode, node: &SyntaxNode, parameter: &str) -> bool {
 fn statically_imported(root: &SyntaxNode, name: &str) -> bool {
     kids(root, "importDeclaration")
         .into_iter()
-        .filter(|import| kid(import, "'static'").is_some())
+        .filter(|import| import.child("'static'").is_some())
         .any(|import| {
-            let written = kid(import, "qualifiedName").map(text).unwrap_or_default();
-            if kid(import, "'*'").is_some() {
+            let written = import.child("qualifiedName").map(text).unwrap_or_default();
+            if import.child("'*'").is_some() {
                 written == OBJECTS
             } else {
                 written == format!("{OBJECTS}.{name}")
@@ -99,5 +99,5 @@ fn statically_imported(root: &SyntaxNode, name: &str) -> bool {
 fn declares_method(root: &SyntaxNode, name: &str) -> bool {
     visits(root, &|kind| kind == "methodDeclaration")
         .iter()
-        .any(|visit| kid(visit.node, "identifier").is_some_and(|id| text(id) == name))
+        .any(|visit| visit.node.child("identifier").is_some_and(|id| text(id) == name))
 }

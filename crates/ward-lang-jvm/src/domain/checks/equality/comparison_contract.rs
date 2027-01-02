@@ -1,6 +1,6 @@
 //! `comparison-contract`: a `compareTo` or `compare` whose constant results break the contract,
 //! never returning zero or, for a comparator, returning only one sign.
-use crate::domain::checks::jnodes::{holder_modifiers, kid, members_of, name, parameter_types};
+use crate::domain::checks::jnodes::{holder_modifiers, members_of, name, parameter_types};
 use crate::domain::checks::members::METHOD;
 use crate::domain::checks::finder_checks::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -65,7 +65,7 @@ pub fn comparison_contract() -> TypedFind {
 fn signature(member: &crate::domain::checks::jnodes::Member<'_>, method: &str, parameters: usize) -> bool {
     name(member.node) == method
         && parameter_types(member.node).len() == parameters
-        && kid(member.node, "typeTypeOrVoid").map(text).as_deref() == Some("int")
+        && member.node.child("typeTypeOrVoid").map(text).as_deref() == Some("int")
         && holder_modifiers(member.holder).iter().any(|m| m == "public")
 }
 
@@ -75,7 +75,7 @@ fn judge(
     comparator: bool,
     types: &UnitTypeFacts,
 ) -> Option<Span> {
-    let body = kid(method, "methodBody")?;
+    let body = method.child("methodBody")?;
     let nested = all_descendants(body)
         .iter()
         .any(|n| matches!(n.kind.as_str(), "lambdaExpression" | "classBody"));

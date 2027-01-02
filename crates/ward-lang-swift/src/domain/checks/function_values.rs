@@ -3,7 +3,7 @@
 //! function is fixed by the place that takes it. A reference is resolved as far as the syntax says
 //! whose function it names, so that a function of the same name in another type is not covered.
 use super::inheritance::{Supertypes, lineage, members, type_declarations, type_name};
-use super::trees::{child, children, compact, descendants, token};
+use super::trees::{compact, descendants, token};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -171,12 +171,12 @@ fn declared_types(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
 }
 
 fn property_names(declaration: &SyntaxNode) -> Vec<String> {
-    if let Some(name) = child(declaration, "variable_name") {
+    if let Some(name) = declaration.child("variable_name") {
         return vec![compact(name)];
     }
     descendants(declaration, "pattern_initializer")
         .into_iter()
-        .filter_map(|initializer| child(initializer, "pattern"))
+        .filter_map(|initializer| initializer.child("pattern"))
         .flat_map(|pattern| descendants(pattern, "identifier_pattern"))
         .map(compact)
         .collect()
@@ -243,9 +243,9 @@ impl Walk {
     fn bind(&mut self, node: &SyntaxNode) {
         let names: Vec<String> = match node.kind.as_str() {
             "identifier_pattern" | "closure_parameter_name" => vec![compact(node)],
-            "closure_parameter_clause_identifier_list" => children(node, "declaration_identifier").map(compact).collect(),
-            "parameter" => child(node, "local_parameter_name")
-                .or_else(|| child(node, "external_parameter_name"))
+            "closure_parameter_clause_identifier_list" => node.children_of("declaration_identifier").map(compact).collect(),
+            "parameter" => node.child("local_parameter_name")
+                .or_else(|| node.child("external_parameter_name"))
                 .map(compact)
                 .into_iter()
                 .collect(),
@@ -262,9 +262,9 @@ impl Walk {
         };
         let rest = &node.children[1..];
         let called = rest.iter().any(|c| c.kind == "function_call_argument_clause" || c.kind.starts_with("trailing_closure"));
-        if let Some(labels) = child(node, "argument_names") {
+        if let Some(labels) = node.child("argument_names") {
             self.labelled(base, labels);
-        } else if let Some(name) = child(node, "declaration_identifier").filter(|_| rest.iter().any(|c| token(c) == Some("."))) {
+        } else if let Some(name) = node.child("declaration_identifier").filter(|_| rest.iter().any(|c| token(c) == Some("."))) {
             if !callee {
                 self.member(base, &compact(name));
             }
@@ -279,9 +279,9 @@ impl Walk {
 
     /// `name(label:)` or `receiver.name(label:)`.
     fn labelled(&mut self, reference: &SyntaxNode, labels: &SyntaxNode) {
-        let labels: String = children(labels, "argument_name").map(compact).collect();
+        let labels: String = labels.children_of("argument_name").map(compact).collect();
         let parts = &reference.children;
-        let named = child(reference, "declaration_identifier");
+        let named = reference.child("declaration_identifier");
         match (parts.first(), named) {
             (Some(base), Some(name)) if parts.len() > 1 => {
                 self.member(base, &format!("{}({labels})", compact(name)));
@@ -292,7 +292,7 @@ impl Walk {
     }
 
     fn primary(&mut self, node: &SyntaxNode, callee: bool) {
-        match child(node, "declaration_identifier") {
+        match node.child("declaration_identifier") {
             Some(name) if !callee => {
                 let name = compact(name);
                 if !self.is_local(&name) {

@@ -3,7 +3,7 @@
 //! shortcut: only a tuple or struct variant of an enum of this file, with plain names for its fields, is typed; a name
 //! bound anywhere else (a variant of `std`, a `Some`, a slice, `ref`, `@`) has no known type, so the arm has none; upgrade
 //! with the binding types of the facts when arms over library enums are worth comparing.
-use crate::domain::trees::{all, child, children, find, name, text};
+use crate::domain::trees::{all, name, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -24,9 +24,9 @@ impl Variants {
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let mut by_name: BTreeMap<String, Vec<Variant>> = BTreeMap::new();
         for enumeration in all(root, "enumeration") {
-            let Some(owner) = child(enumeration, "identifier").map(name) else { continue };
+            let Some(owner) = enumeration.child("identifier").map(name) else { continue };
             for item in all(enumeration, "enumItem") {
-                let Some(variant) = child(item, "identifier").map(name) else { continue };
+                let Some(variant) = item.child("identifier").map(name) else { continue };
                 by_name.entry(variant).or_default().push(Variant { enumeration: owner.clone(), fields: fields_of(item) });
             }
         }
@@ -48,15 +48,15 @@ impl Variants {
 
 /// The fields of a variant: `("0", type)` for a tuple variant, `(name, type)` for a struct variant.
 fn fields_of(item: &SyntaxNode) -> Vec<(String, String)> {
-    let tuple = all(item, "tupleField").into_iter().enumerate().filter_map(|(at, field)| Some((at.to_string(), text(child(field, "type_")?))));
-    let named = all(item, "structField").into_iter().filter_map(|field| Some((child(field, "identifier").map(name)?, text(child(field, "type_")?))));
+    let tuple = all(item, "tupleField").into_iter().enumerate().filter_map(|(at, field)| Some((at.to_string(), text(field.child("type_")?))));
+    let named = all(item, "structField").into_iter().filter_map(|field| Some((field.child("identifier").map(name)?, text(field.child("type_")?))));
     tuple.chain(named).collect()
 }
 
 /// The types of the names that the arm's pattern binds, or `None` when one of them has no known type.
 pub(super) fn binding_types(pattern: &SyntaxNode, variants: &Variants) -> Option<BindingTypes> {
     let mut types = BindingTypes::new();
-    for alternative in children(pattern, "patternNoTopAlt") {
+    for alternative in pattern.children_of("patternNoTopAlt") {
         collect(alternative, variants, &mut types)?;
     }
     Some(types)
@@ -74,13 +74,13 @@ fn collect(node: &SyntaxNode, variants: &Variants, types: &mut BindingTypes) -> 
 
 /// The name an `identifierPattern` binds, when it binds one: a lowercase or underscore name, not a constant or unit variant.
 fn bare_name(node: &SyntaxNode) -> Option<String> {
-    let spelled = name(child(node, "identifier")?);
+    let spelled = name(node.child("identifier")?);
     spelled.starts_with(|c: char| c.is_lowercase() || c == '_').then_some(spelled)
 }
 
 fn tuple_variant(node: &SyntaxNode, variants: &Variants, types: &mut BindingTypes) -> Option<()> {
-    let variant = variants.named(child(node, "pathInExpression")?);
-    let items = child(node, "tupleStructItems").map(|items| children(items, "pattern").collect::<Vec<_>>()).unwrap_or_default();
+    let variant = variants.named(node.child("pathInExpression")?);
+    let items = node.child("tupleStructItems").map(|items| items.children_of("pattern").collect::<Vec<_>>()).unwrap_or_default();
     items.into_iter().enumerate().try_for_each(|(at, item)| {
         let known = variant.and_then(|v| v.fields.iter().find(|(field, _)| *field == at.to_string()));
         field_pattern(item, known.map(|(_, ty)| ty.as_str()), variants, types)
@@ -88,11 +88,11 @@ fn tuple_variant(node: &SyntaxNode, variants: &Variants, types: &mut BindingType
 }
 
 fn struct_variant(node: &SyntaxNode, variants: &Variants, types: &mut BindingTypes) -> Option<()> {
-    let variant = variants.named(child(node, "pathInExpression")?);
+    let variant = variants.named(node.child("pathInExpression")?);
     for field in all(node, "structPatternField") {
-        let field_name = name(child(field, "identifier")?);
+        let field_name = name(field.child("identifier")?);
         let known = variant.and_then(|v| v.fields.iter().find(|(declared, _)| *declared == field_name)).map(|(_, ty)| ty.as_str());
-        match find(field, "pattern") {
+        match field.find_kind("pattern") {
             Some(pattern) => field_pattern(pattern, known, variants, types)?,
             None => bind(&field_name, known, types)?,
         }
@@ -102,7 +102,7 @@ fn struct_variant(node: &SyntaxNode, variants: &Variants, types: &mut BindingTyp
 
 /// One field's pattern: a plain name takes the declared type of the field, anything else is read as a pattern of its own.
 fn field_pattern(pattern: &SyntaxNode, declared: Option<&str>, variants: &Variants, types: &mut BindingTypes) -> Option<()> {
-    let plain = find(pattern, "identifierPattern").filter(|binding| text(binding) == text(pattern));
+    let plain = pattern.find_kind("identifierPattern").filter(|binding| text(binding) == text(pattern));
     match plain.and_then(bare_name) {
         Some(bound) => bind(&bound, declared, types),
         None => collect(pattern, variants, types),

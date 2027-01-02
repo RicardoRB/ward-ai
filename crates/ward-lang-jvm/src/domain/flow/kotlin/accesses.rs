@@ -2,7 +2,7 @@
 //! file, and the implicit reads of an extension receiver.
 
 use crate::domain::tree_shapes::BINARY_PARTS;
-use super::syntax::{children, contains, parts, text};
+use super::syntax::{children, parts, text};
 use super::view::View;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -84,7 +84,7 @@ impl VariableAccesses for Accesses {
         found.extend(
             self.implicit
                 .iter()
-                .filter(|read| contains(span, read.span))
+                .filter(|read| span.covers(read.span))
                 .map(|read| (read.span.start_offset(), read.clone())),
         );
         found.sort_by_key(|(key, _)| *key);

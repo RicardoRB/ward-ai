@@ -4,14 +4,13 @@
 use super::analysis::Origins;
 use super::entry::TaintEntry;
 use super::sanitized;
-use super::spans::{contains, source_of};
+use super::spans::source_of;
 use super::spec::TaintSpec;
 use super::carried::{Taint, best};
 use crate::domain::flow::ReachingDefinitions;
 use std::collections::{BTreeSet, VecDeque};
 use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span,
-};
+    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
 
 const JSON: &str = "json";
 const PLAIN: &str = "plain";
@@ -71,7 +70,7 @@ impl<'a> GuardedArgument<'a> {
         let longest = block
             .sites
             .iter()
-            .filter(|site| contains(span, site.span))
+            .filter(|site| span.covers(site.span))
             .filter(|site| site.span.start_offset() == span.start_offset())
             .max_by_key(|site| site.span.end_offset());
         let clean = longest
@@ -82,7 +81,7 @@ impl<'a> GuardedArgument<'a> {
     }
 
     fn is_clean(&self, inner: Span) -> bool {
-        self.clean.iter().any(|part| contains(*part, inner))
+        self.clean.iter().any(|part| part.covers(inner))
     }
 
     /// The taint that reaches the argument: a source written in it, or a tainted read.
@@ -93,7 +92,7 @@ impl<'a> GuardedArgument<'a> {
         spec: &TaintSpec,
     ) -> Option<Taint> {
         let sanitizers = sanitized::arguments(self.block, spec);
-        let cleaned = |span: Span| sanitizers.iter().any(|argument| contains(*argument, span));
+        let cleaned = |span: Span| sanitizers.iter().any(|argument| argument.covers(span));
         let direct = self.direct_source(spec, &cleaned);
         if direct.as_ref().is_some_and(Taint::proven) {
             return direct;
@@ -132,7 +131,7 @@ impl<'a> GuardedArgument<'a> {
         spec: &'s TaintSpec,
         cleaned: &impl Fn(Span) -> bool,
     ) -> Option<&'s TaintEntry> {
-        let skipped = !contains(self.span, site.span)
+        let skipped = !self.span.covers(site.span)
             || self.is_clean(site.span)
             || site.kind == FlowSiteKind::Parameter
             || (site.kind == FlowSiteKind::Literal && site.span != self.span)
@@ -158,7 +157,7 @@ impl<'a> GuardedArgument<'a> {
                     let read = use_.access.span;
                     use_.access.kind == AccessKind::Read
                         && !self.is_clean(read)
-                        && contains(self.span, read)
+                        && self.span.covers(read)
                         && !cleaned(read)
                 })
                 .filter_map(|use_| {
@@ -181,7 +180,7 @@ fn other_calls(block: &BasicBlock, span: Span, text_calls: &[String]) -> Vec<Spa
         .sites
         .iter()
         .filter(|site| site.kind == FlowSiteKind::Call)
-        .filter(|site| contains(span, site.span))
+        .filter(|site| span.covers(site.span))
         .filter(|site| !text_calls.iter().any(|call| *call == site.name))
         .flat_map(|site| std::iter::once(site.span).chain(site.arguments.iter().copied()))
         .collect()
@@ -215,13 +214,13 @@ fn typed_plain(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite) ->
     let typed = |site: &FlowSite| {
         site.kind == FlowSiteKind::ContentType
             && (site.qualifier == sink.qualifier
-                || sink.qualifier.starts_with(&format!("{}.", site.qualifier)) && contains(sink.span, site.span))
+                || sink.qualifier.starts_with(&format!("{}.", site.qualifier)) && sink.span.covers(site.span))
     };
     let sites = || graph.blocks().iter().flat_map(|other| other.sites.iter()).filter(|site| typed(site));
     let before = graph.blocks().iter().any(|other| {
         other.sites.iter().filter(|site| typed(site) && site.name == PLAIN).any(|site| {
             if other.id == block.id {
-                site.span.start_offset() < sink.span.start_offset() || site.span != sink.span && contains(sink.span, site.span)
+                site.span.start_offset() < sink.span.start_offset() || site.span != sink.span && sink.span.covers(site.span)
             } else {
                 passes(graph, other.id, block.id)
             }

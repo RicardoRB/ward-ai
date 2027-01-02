@@ -1,7 +1,7 @@
 //! Java checks on annotations that sit where they mean nothing or contradict each other:
 //! nullness annotations on primitives, `void` and `Optional`, injection annotations on abstract
 //! classes, scope annotations on interfaces and a test parameter with one value.
-use crate::domain::checks::jnodes::{kid, kids, members_of, modifiers};
+use crate::domain::checks::jnodes::{kids, members_of, modifiers};
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -27,7 +27,7 @@ pub(crate) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 pub(crate) fn simple_name(annotation: &SyntaxNode) -> String {
-    let spelled = kid(annotation, "qualifiedName").map(text).unwrap_or_default();
+    let spelled = annotation.child("qualifiedName").map(text).unwrap_or_default();
     spelled.rsplit('.').next().unwrap_or_default().to_owned()
 }
 
@@ -42,11 +42,11 @@ pub(crate) struct Declared<'a> {
 }
 
 fn member_type(member: &SyntaxNode) -> Option<&SyntaxNode> {
-    let inner = kid(member, "genericMethodDeclaration").and_then(|g| kid(g, "methodDeclaration"));
-    let declaration = inner.or_else(|| kid(member, "methodDeclaration"));
+    let inner = member.child("genericMethodDeclaration").and_then(|g| g.child("methodDeclaration"));
+    let declaration = inner.or_else(|| member.child("methodDeclaration"));
     match declaration {
-        Some(method) => kid(method, "typeTypeOrVoid"),
-        None => kid(kid(member, "fieldDeclaration")?, "typeType"),
+        Some(method) => method.child("typeTypeOrVoid"),
+        None => member.child("fieldDeclaration")?.child("typeType"),
     }
 }
 
@@ -57,9 +57,9 @@ pub(crate) fn declarations(root: &SyntaxNode) -> Vec<Declared<'_>> {
         .into_iter()
         .filter_map(|v| {
             let ty = if v.node.kind == "classBodyDeclaration" {
-                member_type(kid(v.node, "memberDeclaration")?)?
+                member_type(v.node.child("memberDeclaration")?)?
             } else {
-                kid(v.node, "typeType")?
+                v.node.child("typeType")?
             };
             Some(Declared { annotations: annotations(v.node), ty })
         })
@@ -114,7 +114,7 @@ pub(crate) fn constructors(root: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)>
     visits(root, &|k| k == "classBodyDeclaration")
         .into_iter()
         .filter_map(|v| {
-            let member = kid(kid(v.node, "memberDeclaration")?, "constructorDeclaration")?;
+            let member = v.node.child("memberDeclaration")?.child("constructorDeclaration")?;
             Some((v.node, member))
         })
         .collect()
@@ -167,8 +167,8 @@ pub fn test_method_prefix() -> FindBoxed {
         visits(root, &|k| k == "classBodyDeclaration")
             .into_iter()
             .filter(|v| !named(v.node, &["Test"]).is_empty())
-            .filter_map(|v| kid(kid(v.node, "memberDeclaration")?, "methodDeclaration"))
-            .filter_map(|method| kid(method, "identifier"))
+            .filter_map(|v| v.node.child("memberDeclaration")?.child("methodDeclaration"))
+            .filter_map(|method| method.child("identifier"))
             .filter(|name| {
                 let word = text(name);
                 word.strip_prefix("test").and_then(|rest| rest.chars().next()).is_some_and(|c| c.is_uppercase() || c == '_')
@@ -195,14 +195,14 @@ pub fn single_value_test_parameter() -> FindBoxed {
             .map(|v| v.node)
             .filter(|a| simple_name(a) == "TestParameter")
             .filter(|a| {
-                let Some(values) = kid(a, "annotationFieldValues") else {
+                let Some(values) = a.child("annotationFieldValues") else {
                     return false;
                 };
                 let [field] = kids(values, "annotationFieldValue")[..] else {
                     return false;
                 };
-                let named = kid(field, "identifier").map(text);
-                named.as_deref().is_none_or(|n| n == "value") && kid(field, "annotationValue").is_some_and(single_value)
+                let named = field.child("identifier").map(text);
+                named.as_deref().is_none_or(|n| n == "value") && field.child("annotationValue").is_some_and(single_value)
             })
             .map(|a| Hit::at(a.span))
             .collect()

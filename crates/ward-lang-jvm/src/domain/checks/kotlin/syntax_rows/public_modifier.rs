@@ -2,7 +2,7 @@
 //! override it widens a member that is `protected` or `internal` above.
 use super::callee::{class_body, declarations, name_of};
 use super::scopes::{CLASS_LIKE, declarations_of_file, declares_under};
-use super::{Options, child, has_modifier, has_token};
+use super::{Options, has_modifier, has_token};
 use std::collections::{HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
@@ -80,7 +80,7 @@ fn public_above(classes: &Classes<'_>, class: &SyntaxNode, name: &str, depth: us
     };
     // Without a primary constructor the superclass is written like an interface.
     let constructed_below = classes.constructing.contains(&class.span.start_offset())
-        && child(class, "primaryConstructor").is_none();
+        && class.child("primaryConstructor").is_none();
     specifiers(class).into_iter().all(|specifier| {
         let call = !visits(specifier, &|kind| kind == "constructorInvocation").is_empty();
         match classes.named(&type_name(specifier)) {
@@ -151,7 +151,7 @@ enum Own {
 }
 
 fn own_visibility(class: &SyntaxNode, name: &str) -> Own {
-    let parameters = child(class, "primaryConstructor")
+    let parameters = class.child("primaryConstructor")
         .into_iter()
         .flat_map(|constructor| visits(constructor, &|kind| kind == "classParameter"))
         .map(|visit| visit.node)

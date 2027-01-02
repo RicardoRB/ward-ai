@@ -1,7 +1,6 @@
 //! `equals` methods that overload instead of override.
 use crate::domain::checks::jnodes::{
-    is_object, kid, methods_of, name, parameter_types,
-};
+    is_object, methods_of, name, parameter_types};
 use crate::domain::checks::members;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -39,7 +38,7 @@ pub fn covariant_equals() -> FindBoxed {
                 hits.extend(
                     equals
                         .into_iter()
-                        .map(|m| Hit::at(kid(m, "identifier").unwrap_or(m).span)),
+                        .map(|m| Hit::at(m.child("identifier").unwrap_or(m).span)),
                 );
             }
         }

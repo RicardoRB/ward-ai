@@ -18,11 +18,6 @@ const NAME_HOLDERS: [&str; 8] = [
 /// The modifiers that make a constructor parameter a field.
 const PROPERTY_MODIFIERS: [&str; 3] = ["accessibilityModifier", "'readonly'", "'override'"];
 
-/// The direct child of `kind`.
-pub(crate) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|child| child.kind == kind)
-}
-
 /// The text of the tokens below `node`, without separators.
 pub(crate) fn joined(node: &SyntaxNode) -> String {
     leaves(node).iter().map(|leaf| leaf_text(leaf)).collect()
@@ -67,11 +62,11 @@ pub(crate) fn declared_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The expression after `=`, also of a class field, which wraps it in an `initializer`.
 pub(crate) fn initial_value(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
-    let owner = child(declaration, "initializer").unwrap_or(declaration);
+    let owner = declaration.child("initializer").unwrap_or(declaration);
     let at = owner.children.iter().position(|part| part.kind == "'='")?;
     let value = owner.children[at + 1..].iter().find(|value| value.kind == "singleExpression")?;
     // `= <T>value` is a cast that the grammar reads as type parameters of the declaration
-    let cast = child(owner, "typeParameters").is_some() && !is_function(only_child_chain(value));
+    let cast = owner.child("typeParameters").is_some() && !is_function(only_child_chain(value));
     (!cast).then_some(value)
 }
 
@@ -122,7 +117,7 @@ pub(super) fn class_elements(class: &SyntaxNode) -> Vec<&SyntaxNode> {
 pub(super) fn is_static(element: &SyntaxNode) -> bool {
     element.children.iter().any(|part| {
         (part.kind == "identifier" && joined(part) == "static")
-            || child(part, "propertyMemberBase").is_some_and(|base| leaves(base).iter().any(|leaf| leaf_text(leaf) == "static"))
+            || part.child("propertyMemberBase").is_some_and(|base| leaves(base).iter().any(|leaf| leaf_text(leaf) == "static"))
     })
 }
 
@@ -146,8 +141,8 @@ pub(super) fn this_class<'a>(ancestors: &[&'a SyntaxNode]) -> Option<(&'a Syntax
 fn binds_this(node: &SyntaxNode) -> bool {
     match node.kind.as_str() {
         "functionDeclaration" | "generatorFunctionDeclaration" | "generatorMethod" => true,
-        "anonymousFunction" => child(node, "'function'").is_some(),
-        "propertyAssignment" => child(node, "functionBody").is_some(),
+        "anonymousFunction" => node.child("'function'").is_some(),
+        "propertyAssignment" => node.child("functionBody").is_some(),
         _ => false,
     }
 }
@@ -155,10 +150,10 @@ fn binds_this(node: &SyntaxNode) -> bool {
 /// The argument expressions of a call, and whether each is spread. TypeScript wraps the arguments
 /// in an `argumentList`, JavaScript not always.
 pub(crate) fn arguments(arguments: &SyntaxNode) -> Vec<(&SyntaxNode, bool)> {
-    let list = child(arguments, "argumentList").unwrap_or(arguments);
+    let list = arguments.child("argumentList").unwrap_or(arguments);
     list.children
         .iter()
         .filter(|part| part.kind == "argument")
-        .filter_map(|part| Some((child(part, "singleExpression")?, child(part, "'...'").is_some())))
+        .filter_map(|part| Some((part.child("singleExpression")?, part.child("'...'").is_some())))
         .collect()
 }

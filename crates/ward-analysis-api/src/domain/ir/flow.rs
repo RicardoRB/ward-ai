@@ -107,6 +107,23 @@ pub struct FlowSite {
     pub span: Span,
 }
 
+impl FlowSite {
+    /// The site `name` at `span` with no qualifier, receiver type, annotations or arguments. A
+    /// language sets what it knows of a site over these.
+    #[must_use]
+    pub fn new(kind: FlowSiteKind, name: impl Into<FlowName>, span: Span) -> Self {
+        Self {
+            kind,
+            name: name.into(),
+            qualifier: FlowName::default(),
+            receiver_type: None,
+            annotations: ThinList::default(),
+            arguments: Box::default(),
+            span,
+        }
+    }
+}
+
 /// How control leaves a block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum FlowEdgeKind {
@@ -174,5 +191,23 @@ mod tests {
     fn a_site_and_an_access_stay_small_because_a_project_holds_millions_of_them() {
         assert!(std::mem::size_of::<FlowSite>() <= 80, "{}", std::mem::size_of::<FlowSite>());
         assert!(std::mem::size_of::<VariableAccess>() <= 64, "{}", std::mem::size_of::<VariableAccess>());
+    }
+}
+
+#[cfg(test)]
+mod site_tests {
+    use super::*;
+
+    #[test]
+    fn a_new_site_has_its_kind_name_and_span_and_nothing_else() {
+        let span = Span::new(1, 2, 1, 5, 1, 4).expect("a valid span");
+        let site = FlowSite::new(FlowSiteKind::Call, "run", span);
+        assert_eq!(site.kind, FlowSiteKind::Call);
+        assert_eq!(site.name, FlowName::from("run"));
+        assert_eq!(site.span, span);
+        assert_eq!(site.qualifier, FlowName::default());
+        assert_eq!(site.receiver_type, None);
+        assert_eq!(site.annotations, ThinList::default());
+        assert!(site.arguments.is_empty());
     }
 }

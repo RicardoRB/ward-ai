@@ -2,7 +2,7 @@
 //! a branch and that a call gives a literal `true` or `false`. A call in the same file is matched by
 //! name; a call in another file only when its receiver is known (see `flag_callers`).
 use super::flag_facts::{Argument, Literal, Slot};
-use super::trees::{child, children, compact, descendants, token};
+use super::trees::{compact, descendants, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A parameter of a function.
@@ -27,21 +27,21 @@ pub(super) fn declared_name(node: &SyntaxNode) -> Option<&str> {
 }
 
 fn parameter_of(node: &SyntaxNode) -> Option<Parameter<'_>> {
-    let local = descendants(child(node, "local_parameter_name")?, "Identifier").into_iter().next()?;
-    let external = child(node, "external_parameter_name").and_then(declared_name).or_else(|| token(local))?;
-    let is_bool = child(node, "type_annotation").is_some_and(|annotation| compact(annotation) == ":Bool");
-    Some(Parameter { external, local, is_bool, has_default: child(node, "default_argument_clause").is_some() })
+    let local = descendants(node.child("local_parameter_name")?, "Identifier").into_iter().next()?;
+    let external = node.child("external_parameter_name").and_then(declared_name).or_else(|| token(local))?;
+    let is_bool = node.child("type_annotation").is_some_and(|annotation| compact(annotation) == ":Bool");
+    Some(Parameter { external, local, is_bool, has_default: node.child("default_argument_clause").is_some() })
 }
 
 fn parameters_of(declaration: &SyntaxNode) -> Option<Vec<Parameter<'_>>> {
-    let clause = child(child(declaration, "function_signature")?, "parameter_clause")?;
-    let Some(list) = child(clause, "parameter_list") else { return Some(Vec::new()) };
-    children(list, "parameter").map(parameter_of).collect()
+    let clause = declaration.child("function_signature")?.child("parameter_clause")?;
+    let Some(list) = clause.child("parameter_list") else { return Some(Vec::new()) };
+    list.children_of("parameter").map(parameter_of).collect()
 }
 
 /// The access words and `override` of the modifiers of a function.
 pub(super) fn modifier_words(declaration: &SyntaxNode) -> Vec<&str> {
-    child(child(declaration, "function_head").unwrap_or(declaration), "declaration_modifiers")
+    declaration.child("function_head").unwrap_or(declaration).child("declaration_modifiers")
         .map(|modifiers| super::trees::leaves(modifiers).into_iter().filter_map(token).collect())
         .unwrap_or_default()
 }
@@ -52,15 +52,15 @@ fn is_visible(declaration: &SyntaxNode) -> bool {
 }
 
 fn function_of(declaration: &SyntaxNode) -> Option<Function<'_>> {
-    let body = child(declaration, "function_body")?;
-    let name = declared_name(child(declaration, "function_name")?)?;
+    let body = declaration.child("function_body")?;
+    let name = declared_name(declaration.child("function_name")?)?;
     Some(Function { name, parameters: parameters_of(declaration)?, body })
 }
 
 fn hides_members(node: &SyntaxNode) -> bool {
     let kinds = ["class_declaration", "struct_declaration", "enum_declaration", "extension_declaration", "actor_declaration"];
     kinds.contains(&node.kind.as_str())
-        && children(node, "access_level_modifier").any(|modifier| matches!(compact(modifier).as_str(), "private" | "fileprivate"))
+        && node.children_of("access_level_modifier").any(|modifier| matches!(compact(modifier).as_str(), "private" | "fileprivate"))
 }
 
 /// The visible functions: those not inside a body, a closure or a private type.
@@ -91,7 +91,7 @@ fn starts_conditional(node: Option<&SyntaxNode>) -> bool {
 /// operator after it is `?`, or it is assigned by `=` and the next operator is `?`.
 fn is_ternary_condition(prefix: &SyntaxNode, holder: &SyntaxNode, above: Option<&SyntaxNode>) -> bool {
     match holder.kind.as_str() {
-        "expression" => holder.children.len() == 2 && starts_conditional(child(holder, "binary_expressions").and_then(|list| list.children.first())),
+        "expression" => holder.children.len() == 2 && starts_conditional(holder.child("binary_expressions").and_then(|list| list.children.first())),
         "binary_expression" => {
             let assigns = holder.children.first().is_some_and(|operator| operator.kind == "binary_operator" && compact(operator) == "=");
             let next = above.and_then(|list| {
@@ -172,11 +172,11 @@ fn only_selects_branch(function: &Function<'_>, local: &SyntaxNode) -> bool {
 
 /// The arguments of a call: their labels and how they read as a literal.
 pub(super) fn arguments_of(clause: &SyntaxNode) -> Vec<Argument> {
-    let Some(list) = child(clause, "function_call_argument_list") else { return Vec::new() };
-    children(list, "function_call_argument")
+    let Some(list) = clause.child("function_call_argument_list") else { return Vec::new() };
+    list.children_of("function_call_argument")
         .filter_map(|argument| {
-            let label = child(argument, "label_identifier").and_then(declared_name);
-            child(argument, "expression").map(|value| Argument(label.map(str::to_owned), literal_of(value)))
+            let label = argument.child("label_identifier").and_then(declared_name);
+            argument.child("expression").map(|value| Argument(label.map(str::to_owned), literal_of(value)))
         })
         .collect()
 }

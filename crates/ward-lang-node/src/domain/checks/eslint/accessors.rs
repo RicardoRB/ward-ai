@@ -1,6 +1,6 @@
 //! The eslint checks of getters and setters in object literals and classes.
 
-use super::tree::{child_of, has_child, leaf_text};
+use super::tree::{has_child, leaf_text};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -19,11 +19,11 @@ struct Accessor<'t> {
 fn accessor_of(member: &SyntaxNode, position: usize) -> Option<Accessor<'_>> {
     let declaration = ["propertyMemberDeclaration", "methodDefinition"]
         .iter()
-        .find_map(|kind| child_of(member, kind))
+        .find_map(|kind| member.child(kind))
         .unwrap_or(member);
     let (head, setter) = head_of(declaration)?;
-    let name = leaf_text(child_of(head, "classElementName")?);
-    let base = child_of(declaration, "propertyMemberBase");
+    let name = leaf_text(head.child("classElementName")?);
+    let base = declaration.child("propertyMemberBase");
     let is_static = base.is_some_and(|base| has_child(base, "'static'"))
         || member.children.iter().any(|child| child.kind == "identifier" && leaf_text(child) == "static");
     Some(Accessor {
@@ -39,8 +39,8 @@ fn accessor_of(member: &SyntaxNode, position: usize) -> Option<Accessor<'_>> {
 fn head_of(declaration: &SyntaxNode) -> Option<(&SyntaxNode, bool)> {
     [("getter", false), ("setter", true)].iter().find_map(|(kind, setter)| {
         let accessor = if *setter { "setAccessor" } else { "getAccessor" };
-        child_of(declaration, kind)
-            .or_else(|| child_of(declaration, accessor).and_then(|inner| child_of(inner, kind)))
+        declaration.child(kind)
+            .or_else(|| declaration.child(accessor).and_then(|inner| inner.child(kind)))
             .map(|head| (head, *setter))
     })
 }

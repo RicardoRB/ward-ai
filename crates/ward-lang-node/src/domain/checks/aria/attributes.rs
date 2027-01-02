@@ -137,7 +137,7 @@ impl JsxEmptyElementCheck {
         if node.kind == jsx::SELF_CLOSING {
             return self.selected(node);
         }
-        jsx::child(node, jsx::OPENING).is_some_and(|opening| self.selected(opening))
+        node.child(jsx::OPENING).is_some_and(|opening| self.selected(opening))
             && !node.children.iter().any(has_content)
     }
 
@@ -259,7 +259,7 @@ fn media_reported(node: &SyntaxNode) -> bool {
     if node.kind == jsx::SELF_CLOSING {
         return media_without_muted_or_spread(node);
     }
-    jsx::child(node, jsx::OPENING).is_some_and(media_without_muted_or_spread)
+    node.child(jsx::OPENING).is_some_and(media_without_muted_or_spread)
         && !node.children.iter().any(|child| {
             child.kind != jsx::OPENING && child.kind != jsx::CLOSING && captions_track(child)
         })

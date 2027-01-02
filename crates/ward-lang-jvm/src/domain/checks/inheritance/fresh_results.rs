@@ -1,7 +1,7 @@
 //! Which methods of a file only compute a new value of their own class, so that dropping the
 //! result loses the whole work: the method has a body that changes nothing that was there before,
 //! every `return` gives a new object or `this`, and at least one gives a new object.
-use crate::domain::checks::jnodes::{kid, type_text};
+use crate::domain::checks::jnodes::type_text;
 use crate::domain::checks::members;
 use crate::domain::checks::classes::initialization::simple_name;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,7 +30,7 @@ impl FreshMethods {
     pub(super) fn of(root: &SyntaxNode) -> Self {
         let mut all: BTreeMap<(String, String), Vec<Signature>> = BTreeMap::new();
         for visit in visits(root, &|kind| kind == CLASS) {
-            let class = kid(visit.node, "identifier").map(text).unwrap_or_default();
+            let class = visit.node.child("identifier").map(text).unwrap_or_default();
             let declared = declared_methods(visit.node);
             for method in &declared {
                 let pure = returns_type(method, &class) && is_pure(method, &declared, &mut BTreeSet::new());
@@ -69,30 +69,30 @@ fn declared_methods(class: &SyntaxNode) -> Vec<&SyntaxNode> {
         .filter(|child| child.kind == "memberDeclaration")
         .flat_map(|child| child.children.iter())
         .filter_map(|child| match child.kind.as_str() {
-            "genericMethodDeclaration" => kid(child, members::METHOD),
+            "genericMethodDeclaration" => child.child(members::METHOD),
             kind => (kind == members::METHOD).then_some(child),
         })
         .collect()
 }
 
 fn name_of(method: &SyntaxNode) -> String {
-    kid(method, "identifier").map(text).unwrap_or_default()
+    method.child("identifier").map(text).unwrap_or_default()
 }
 
 fn returns_type(method: &SyntaxNode, class: &str) -> bool {
-    kid(method, "typeTypeOrVoid")
+    method.child("typeTypeOrVoid")
         .map(|written| simple_name(&type_text(written)))
         .is_some_and(|written| written == class)
 }
 
 fn parameter_types(method: &SyntaxNode) -> Vec<String> {
-    let Some(list) = kid(method, "formalParameters") else {
+    let Some(list) = method.child("formalParameters") else {
         return Vec::new();
     };
     visits(list, &|kind| kind == "formalParameter")
         .iter()
         .map(|visit| {
-            let written = kid(visit.node, "typeType").map(|t| simple_name(&type_text(t))).unwrap_or_default();
+            let written = visit.node.child("typeType").map(|t| simple_name(&type_text(t))).unwrap_or_default();
             let dots = visit.node.children.iter().any(|child| text(child) == "...");
             if dots { format!("{written}[]") } else { written }
         })
@@ -119,7 +119,7 @@ struct Body<'a, 'b> {
 }
 
 fn is_pure<'a>(method: &'a SyntaxNode, methods: &[&'a SyntaxNode], seen: &mut BTreeSet<usize>) -> bool {
-    let Some(block) = kid(method, "methodBody").and_then(|body| kid(body, "block")) else {
+    let Some(block) = method.child("methodBody").and_then(|body| body.child("block")) else {
         return false;
     };
     if !seen.insert(method.span.start_offset()) {
@@ -140,7 +140,7 @@ impl<'a> Body<'a, '_> {
             .nodes
             .iter()
             .filter(|node| node.kind == "statement" && starts_with(node, "return"))
-            .filter_map(|node| kid(node, EXPRESSION))
+            .filter_map(|node| node.child(EXPRESSION))
             .collect();
         returned.iter().all(|value| is_this(value) || self.is_new(value, seen))
             && returned.iter().any(|value| !is_this(value))
@@ -182,9 +182,9 @@ impl<'a> Body<'a, '_> {
         for node in &self.nodes {
             match node.kind.as_str() {
                 "variableDeclarator" => {
-                    let name = kid(node, "variableDeclaratorId").map(text).unwrap_or_default();
+                    let name = node.child("variableDeclaratorId").map(text).unwrap_or_default();
                     let found = values.entry(name).or_default();
-                    found.extend(kid(node, "variableInitializer").and_then(|value| kid(value, EXPRESSION)));
+                    found.extend(node.child("variableInitializer").and_then(|value| value.child(EXPRESSION)));
                 }
                 EXPRESSION => {
                     if let [target, operator, value] = node.children.as_slice()
@@ -277,7 +277,7 @@ fn is_this(expression: &SyntaxNode) -> bool {
 }
 
 fn argument_count(call: &SyntaxNode) -> usize {
-    kid(call, "arguments")
-        .and_then(|arguments| kid(arguments, "expressionList"))
+    call.child("arguments")
+        .and_then(|arguments| arguments.child("expressionList"))
         .map_or(0, |list| list.children.iter().filter(|c| c.kind == EXPRESSION).count())
 }

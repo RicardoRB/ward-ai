@@ -1,6 +1,6 @@
 //! The finders that read the imports of a file: their order, and types written in full that an
 //! import or the package already brings in by name.
-use super::{Options, child, declared, has_token};
+use super::{Options, declared, has_token};
 use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -34,9 +34,9 @@ fn imports(root: &SyntaxNode) -> Vec<Import<'_>> {
         .into_iter()
         .map(|visit| visit.node)
         .map(|node| {
-            let base = child(node, "identifier").map(text).unwrap_or_default();
+            let base = node.child("identifier").map(text).unwrap_or_default();
             let name = if has_token(node, "*") { format!("{base}.*") } else { base };
-            Import { node, name, alias: child(node, "importAlias").is_some() }
+            Import { node, name, alias: node.child("importAlias").is_some() }
         })
         .collect()
 }
@@ -75,7 +75,7 @@ pub fn custom_import_order(root: &SyntaxNode, options: &Options) -> Vec<RuleMatc
 fn package(root: &SyntaxNode) -> String {
     visits(root, &|kind| kind == "packageHeader")
         .first()
-        .and_then(|visit| child(visit.node, "identifier").map(text))
+        .and_then(|visit| visit.node.child("identifier").map(text))
         .unwrap_or_default()
 }
 
@@ -133,7 +133,7 @@ fn split_qualified(user_type: &SyntaxNode) -> Option<(String, String)> {
         .children
         .iter()
         .filter(|c| c.kind == "simpleUserType")
-        .map(|c| child(c, "simpleIdentifier").map(text).unwrap_or_default())
+        .map(|c| c.child("simpleIdentifier").map(text).unwrap_or_default())
         .collect();
     let at = names.iter().position(|n| n.chars().next().is_some_and(char::is_uppercase))?;
     let package_like = at > 0 && names[..at].iter().all(|n| n.chars().next().is_some_and(char::is_lowercase));

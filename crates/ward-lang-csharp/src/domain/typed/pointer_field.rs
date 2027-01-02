@@ -5,7 +5,6 @@
 
 use super::serialized::{declared_names, field_named, has_attribute};
 use super::tree::class_and_struct_declarations;
-use crate::domain::syntax::child;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FieldRef, UnitTypeFacts};
 use super::Entry;
@@ -32,7 +31,7 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn is_pointer(body: &SyntaxNode) -> bool {
-    child(body, "type_").is_some_and(|ty| ty.children.first().is_some_and(|c| c.kind == "pointer_type"))
+    body.child("type_").is_some_and(|ty| ty.children.first().is_some_and(|c| c.kind == "pointer_type"))
 }
 
 fn is_serialized(field: &FieldRef) -> bool {

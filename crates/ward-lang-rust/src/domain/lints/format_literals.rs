@@ -4,7 +4,7 @@ use super::Found;
 use super::operands::called;
 use super::format_placeholders::{Placeholder, placeholders};
 use crate::domain::scopes::scopes_of;
-use crate::domain::trees::{child, leaves, text};
+use crate::domain::trees::{leaves, text};
 use std::cell::OnceCell;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind, UnitScopes};
@@ -126,7 +126,7 @@ fn replaced_directly(candidate: &Candidate<'_>) -> bool {
 fn bound_local(candidate: &Candidate<'_>) -> Option<String> {
     let statement = candidate.ancestors.iter().rev().take_while(|a| a.kind != "function_").find(|a| a.kind == "letStatement")?;
     let mut all = Vec::new();
-    leaves(child(statement, "patternNoTopAlt")?, &mut all);
+    leaves(statement.child("patternNoTopAlt")?, &mut all);
     all.iter().find(|l| l.kind == "NON_KEYWORD_IDENTIFIER").map(|l| text(l))
 }
 

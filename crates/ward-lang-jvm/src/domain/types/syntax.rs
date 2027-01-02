@@ -5,17 +5,6 @@ pub(crate) fn children<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNo
     node.children.iter().filter(|c| c.kind == kind).collect()
 }
 
-pub(crate) fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children.iter().find(|c| c.kind == kind)
-}
-
-pub(crate) fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children.iter().find_map(|c| find(c, kind))
-}
-
 /// The text of a token node, empty for a node with children.
 pub(crate) fn token(node: &SyntaxNode) -> &str {
     node.fields.get("text").map_or("", String::as_str)
@@ -45,7 +34,7 @@ fn append(node: &SyntaxNode, out: &mut String) {
 
 /// The text of the identifier child of `node`, or of `node` itself.
 pub(crate) fn name_of(node: &SyntaxNode) -> String {
-    text(child(node, "identifier").unwrap_or(node))
+    text(node.child("identifier").unwrap_or(node))
 }
 
 /// How many `[` tokens are direct children of `node`.

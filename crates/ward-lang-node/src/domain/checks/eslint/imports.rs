@@ -1,6 +1,6 @@
 //! The eslint check of import declarations that name the same module twice.
 
-use super::tree::{child_of, has_child, leaf_text};
+use super::tree::{has_child, leaf_text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -13,14 +13,14 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 type Key = (String, bool, bool, bool);
 
 fn key_of(statement: &SyntaxNode) -> Option<Key> {
-    let block = child_of(statement, "importFromBlock")?;
-    let module = leaf_text(child_of(block, "importFrom")?.children.last()?);
+    let block = statement.child("importFromBlock")?;
+    let module = leaf_text(block.child("importFrom")?.children.last()?);
     let type_only = has_child(block, "typeOnlyModifier");
-    let default = child_of(block, "importNamespace").is_some_and(|namespace| !has_child(namespace, "'*'"));
+    let default = block.child("importNamespace").is_some_and(|namespace| !has_child(namespace, "'*'"));
     Some((
         module.trim_matches(['"', '\'']).to_owned(),
         type_only,
-        child_of(block, "importNamespace").is_some_and(|namespace| has_child(namespace, "'*'")),
+        block.child("importNamespace").is_some_and(|namespace| has_child(namespace, "'*'")),
         type_only && default,
     ))
 }

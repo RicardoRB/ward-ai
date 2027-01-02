@@ -1,6 +1,6 @@
 //! A member chain such as `app.MapGroup("a").MapGet(x)` as its root and its links.
 
-use crate::domain::syntax::{child, children, sole_descendant, text};
+use crate::domain::syntax::{sole_descendant, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// One step of a chain.
@@ -45,7 +45,7 @@ impl<'a> Chain<'a> {
     /// The name the chain starts from: a simple name, or `this`.
     pub fn root_name(&self) -> Option<String> {
         match self.root.kind.as_str() {
-            "simple_name" => child(self.root, "identifier").map(text),
+            "simple_name" => self.root.child("identifier").map(text),
             "this_access" => Some("this".to_owned()),
             _ => None,
         }
@@ -91,7 +91,7 @@ fn add_links<'a>(parts: &'a [SyntaxNode], links: &mut Vec<Link<'a>>) {
 
 /// `(` and `[` open a call or an index, whose arguments follow.
 fn add_bracket<'a>(open: &'a SyntaxNode, after: Option<&'a SyntaxNode>, links: &mut Vec<Link<'a>>) {
-    let arguments = || after.filter(|p| p.kind == "argument_list").map(|list| children(list, "argument").collect()).unwrap_or_default();
+    let arguments = || after.filter(|p| p.kind == "argument_list").map(|list| list.children_of("argument").collect()).unwrap_or_default();
     match open.fields.get("text").map(String::as_str) {
         Some("(") => links.push(Link::Call(arguments())),
         Some("[") => links.push(Link::Index(arguments())),
@@ -108,7 +108,7 @@ pub fn sole_chain(expression: &SyntaxNode) -> Option<Chain<'_>> {
 /// The last name of a written type: `Page` of `Acme.Page<T>`.
 pub fn type_name(written: &SyntaxNode) -> Option<String> {
     if written.kind == "namespace_or_type_name" {
-        return children(written, "identifier").last().map(text);
+        return written.children_of("identifier").last().map(text);
     }
     written.children.iter().find_map(type_name)
 }

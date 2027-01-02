@@ -4,7 +4,7 @@ use super::{Typed, Typer};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::model::{JvmClass, STATIC};
 use crate::domain::types::scope::binary_of;
-use crate::domain::types::syntax::{child, children, has_token, text};
+use crate::domain::types::syntax::{children, has_token, text};
 use std::collections::{HashSet, VecDeque};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -14,7 +14,7 @@ impl Typer {
             if !has_token(import, "static") || has_token(import, "*") {
                 continue;
             }
-            let Some(name) = child(import, "qualifiedName").map(text) else {
+            let Some(name) = import.child("qualifiedName").map(text) else {
                 continue;
             };
             if let Some(nested) = self.nested_type_only(&name) {

@@ -2,7 +2,7 @@
 //! made of one, and whether the assembly shows its internals. Only names are kept, so the result
 //! of a file changes only when one of these facts does.
 
-use crate::domain::syntax::{child, children, text};
+use crate::domain::syntax::text;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -46,7 +46,7 @@ impl Usage {
         match node.kind.as_str() {
             "object_creation_expression" => self.creation(node, stated),
             "typeof_expression" | "type_argument_list" => self.names(node),
-            "namespace_or_type_name" => self.mentioned.extend(children(node, "identifier").map(text)),
+            "namespace_or_type_name" => self.mentioned.extend(node.children_of("identifier").map(text)),
             "global_attribute_section" => self.assembly_attribute(node),
             "local_variable_declaration" | "field_declaration" | "property_declaration" => self.declaration(node, stated),
             _ => {}
@@ -66,7 +66,7 @@ impl Usage {
     }
 
     fn creation(&mut self, node: &SyntaxNode, stated: &BTreeSet<usize>) {
-        match child(node, "type_") {
+        match node.child("type_") {
             Some(written) => self.names(written),
             None => self.open_new |= !stated.contains(&node.span.start_offset()),
         }
@@ -74,7 +74,7 @@ impl Usage {
 
     /// A declaration that writes its type says the type of a `new()` that is its whole initializer.
     fn declaration(&mut self, node: &SyntaxNode, stated: &mut BTreeSet<usize>) {
-        let written = child(node, "type_").or_else(|| child(node, "local_variable_type").and_then(|t| child(t, "type_")));
+        let written = node.child("type_").or_else(|| node.child("local_variable_type").and_then(|t| t.child("type_")));
         let Some(written) = written else { return };
         let mut found = Vec::new();
         initializers(node, &mut found);
@@ -85,7 +85,7 @@ impl Usage {
     }
 
     fn assembly_attribute(&mut self, section: &SyntaxNode) {
-        let named = children(section, "attribute_list").flat_map(|list| children(list, "attribute")).filter_map(|attribute| child(attribute, "attribute_name"));
+        let named = section.children_of("attribute_list").flat_map(|list| list.children_of("attribute")).filter_map(|attribute| attribute.child("attribute_name"));
         self.internals_visible |= named.map(text).any(|written| written.trim_end_matches("Attribute").ends_with("InternalsVisibleTo"));
     }
 }
@@ -106,7 +106,7 @@ fn initializers<'n>(node: &'n SyntaxNode, found: &mut Vec<&'n SyntaxNode>) {
 /// The target-typed `new()` that `node` is, through the wrappers of an expression.
 fn whole(node: &SyntaxNode) -> Option<&SyntaxNode> {
     if node.kind == "object_creation_expression" {
-        return child(node, "type_").is_none().then_some(node);
+        return node.child("type_").is_none().then_some(node);
     }
     match node.children.as_slice() {
         [only] => whole(only),

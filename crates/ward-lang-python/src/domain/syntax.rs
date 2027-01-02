@@ -189,17 +189,6 @@ pub fn first_text(node: &SyntaxNode) -> String {
         .map_or_else(String::new, |t| text(t).to_owned())
 }
 
-/// The first node of kind `kind` in `node` or below it, in source order.
-#[must_use]
-pub fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
-    if node.kind == kind {
-        return Some(node);
-    }
-    node.children
-        .iter()
-        .find_map(|child| first_of_kind(child, kind))
-}
-
 /// The texts of the tokens under `node`.
 #[must_use]
 pub fn words(node: &SyntaxNode) -> Vec<String> {

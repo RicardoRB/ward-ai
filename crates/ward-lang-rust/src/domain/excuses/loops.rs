@@ -1,7 +1,7 @@
 //! The excuses of the rules of loops: the loop does something that the shorter form cannot.
 use super::declared::{Typer, standard_collection};
 use super::{Place, at_places, place};
-use crate::domain::trees::{all, child, children, leaves, text};
+use crate::domain::trees::{all, leaves, text};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -16,12 +16,12 @@ pub fn explicit_iter_loop(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTree
     let mut typer = Typer::of(root);
     let iterable: BTreeSet<String> = all(root, "traitImpl")
         .into_iter()
-        .filter(|one| child(one, "typePath").is_some_and(|path| text(path).contains("IntoIterator")))
-        .filter_map(|one| child(one, "type_").map(|ty| super::declared::head(&super::declared::type_text(ty)).to_owned()))
+        .filter(|one| one.child("typePath").is_some_and(|path| text(path).contains("IntoIterator")))
+        .filter_map(|one| one.child("type_").map(|ty| super::declared::head(&super::declared::type_text(ty)).to_owned()))
         .collect();
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, above| {
-        let receiver = child(node, "expression").and_then(|source| source.children.first());
+        let receiver = node.child("expression").and_then(|source| source.children.first());
         let Some(receiver) = receiver.filter(|_| node.kind == "iteratorLoopExpression") else { return };
         let own = typer.type_of(receiver, above).is_some_and(|ty| {
             !standard_collection(&ty) && !channel(&ty, root) && !iterable.contains(super::declared::head(&ty))
@@ -44,11 +44,11 @@ fn channel(ty: &str, root: &SyntaxNode) -> bool {
 pub fn needless_range_loop(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
-        let bound = child(node, "expression").and_then(|range| children(range, "expression").nth(1));
+        let bound = node.child("expression").and_then(|range| range.children_of("expression").nth(1));
         let (Some(counter), Some(collection), Some(body)) = (
-            child(node, "pattern").map(text),
+            node.child("pattern").map(text),
             bound.and_then(|len| len.children.first()).map(text),
-            child(node, "blockExpression"),
+            node.child("blockExpression"),
         ) else {
             return;
         };
@@ -76,7 +76,7 @@ fn reads_elsewhere(node: &SyntaxNode, collection: &str, counter: &str) -> bool {
 pub fn while_immutable_condition(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BTreeSet<Place> {
     let mut excused = BTreeSet::new();
     at_places(root, matched, &mut |node, _| {
-        let (Some(condition), Some(body)) = (child(node, "expression"), child(node, "blockExpression")) else { return };
+        let (Some(condition), Some(body)) = (node.child("expression"), node.child("blockExpression")) else { return };
         let condition = text(condition);
         if assigns(&tokens(body), &condition) {
             excused.insert(place(node));
@@ -101,7 +101,7 @@ pub fn while_let_on_iterator(root: &SyntaxNode, matched: &BTreeSet<Place>) -> BT
         if node.kind != "predicateLoopExpression" {
             return;
         }
-        let next = child(node, "expression").and_then(|test| children(test, "expression").last());
+        let next = node.child("expression").and_then(|test| test.children_of("expression").last());
         let iterator = next.and_then(|call| call.children.first());
         let function = above.iter().rev().find(|one| one.kind == "function_");
         let (Some(iterator), Some(function)) = (iterator, function) else { return };

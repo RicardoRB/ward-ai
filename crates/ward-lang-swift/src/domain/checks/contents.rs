@@ -2,7 +2,7 @@
 //! that comes after a member of a later content kind (cases, aliases, nested types, properties,
 //! initializers, methods, subscripts, deinitializer). The classification is `SwiftTypeMember` and
 //! the head helpers `SwiftDeclarationHeads`.
-use super::trees::{attribute_name, child, compact, token};
+use super::trees::{attribute_name, compact, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// The content kinds in the order a type should list them, with the label of each.
@@ -176,7 +176,7 @@ fn method(declaration: &SyntaxNode) -> Option<Member<'_>> {
     if let Some(at) = first_token(head, STATIC, FUNC) {
         return Some(Member { content: TYPE_METHOD, at });
     }
-    let content = if child(declaration, "function_name").is_some_and(|name| LIFE_CYCLE_NAMES.contains(&compact(name).as_str())) {
+    let content = if declaration.child("function_name").is_some_and(|name| LIFE_CYCLE_NAMES.contains(&compact(name).as_str())) {
         LIFE_CYCLE
     } else if has_attribute(head, "IBAction") || has_attribute(head, "IBSegueAction") {
         ACTION
@@ -196,12 +196,12 @@ fn head(declaration: &SyntaxNode) -> &SyntaxNode {
 }
 
 fn has_attribute(head: &SyntaxNode, name: &str) -> bool {
-    child(head, "attributes").is_some_and(|attributes| {
+    head.child("attributes").is_some_and(|attributes| {
         attributes
             .children
             .iter()
             .filter(|c| c.kind == "attribute")
-            .any(|attribute| child(attribute, "attribute_name").is_some_and(|found| attribute_name(found) == name))
+            .any(|attribute| attribute.child("attribute_name").is_some_and(|found| attribute_name(found) == name))
     })
 }
 

@@ -1,6 +1,6 @@
 //! A `fail()` in a `try` whose `catch (Throwable)` swallows the `AssertionError` it throws: only a
 //! check of the caught value that this error does not pass tells the two apart.
-use crate::domain::checks::jnodes::{imported, kid, kids};
+use crate::domain::checks::jnodes::{imported, kids};
 use crate::domain::checks::scope::declares_type;
 use crate::domain::checks::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -41,11 +41,11 @@ pub fn fail_swallowed_by_throwable() -> FindBoxed {
 
 fn fails_in_try(node: &SyntaxNode) -> bool {
     node.children.first().is_some_and(|first| first.kind == "'try'")
-        && kid(node, "block").is_some_and(|block| {
+        && node.child("block").is_some_and(|block| {
             kids(block, "blockStatement")
                 .last()
-                .and_then(|holder| kid(holder, "statement"))
-                .and_then(|statement| kid(statement, EXPRESSION))
+                .and_then(|holder| holder.child("statement"))
+                .and_then(|statement| statement.child(EXPRESSION))
                 .is_some_and(is_fail)
         })
 }
@@ -60,18 +60,18 @@ fn is_fail(expression: &SyntaxNode) -> bool {
 }
 
 fn name(call: &SyntaxNode) -> String {
-    kid(call, "identifier").map(text).unwrap_or_default()
+    call.child("identifier").map(text).unwrap_or_default()
 }
 
 fn arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
-    kid(call, "arguments")
-        .and_then(|list| kid(list, "expressionList"))
+    call.child("arguments")
+        .and_then(|list| list.child("expressionList"))
         .map(|list| kids(list, EXPRESSION))
         .unwrap_or_default()
 }
 
 fn catches_throwable(clause: &SyntaxNode) -> bool {
-    kid(clause, "catchType").is_some_and(|types| {
+    clause.child("catchType").is_some_and(|types| {
         kids(types, "qualifiedName").into_iter().any(|one| matches!(text(one).as_str(), "Throwable" | "java.lang.Throwable"))
             || matches!(text(types).as_str(), "Throwable" | "java.lang.Throwable")
     })
@@ -79,7 +79,7 @@ fn catches_throwable(clause: &SyntaxNode) -> bool {
 
 /// The name of the caught value.
 fn caught(clause: &SyntaxNode) -> String {
-    kid(clause, "identifier").map(text).unwrap_or_default()
+    clause.child("identifier").map(text).unwrap_or_default()
 }
 
 fn reads(node: &SyntaxNode, name: &str) -> bool {
@@ -91,12 +91,12 @@ fn reads(node: &SyntaxNode, name: &str) -> bool {
 /// Whether the body of `clause` rethrows the caught value or checks it.
 fn inspects(root: &SyntaxNode, clause: &SyntaxNode) -> bool {
     let value = caught(clause);
-    let Some(body) = kid(clause, "block") else {
+    let Some(body) = clause.child("block") else {
         return false;
     };
     kids(body, "blockStatement")
         .into_iter()
-        .filter_map(|holder| kid(holder, "statement"))
+        .filter_map(|holder| holder.child("statement"))
         .any(|statement| checks(root, statement, &value))
 }
 
@@ -105,13 +105,13 @@ fn checks(root: &SyntaxNode, statement: &SyntaxNode, value: &str) -> bool {
     match first {
         Some("'throw'") => reads(statement, value),
         Some("'if'") => guards(root, statement, value),
-        _ => kid(statement, EXPRESSION).is_some_and(|expression| asserts(root, expression, value)),
+        _ => statement.child(EXPRESSION).is_some_and(|expression| asserts(root, expression, value)),
     }
 }
 
 /// `if (... value ...)` with a throw or an assertion below it.
 fn guards(root: &SyntaxNode, statement: &SyntaxNode, value: &str) -> bool {
-    let Some(condition) = statement.children.iter().find(|c| c.kind == EXPRESSION).or_else(|| kid(statement, "parExpression"))
+    let Some(condition) = statement.children.iter().find(|c| c.kind == EXPRESSION).or_else(|| statement.child("parExpression"))
     else {
         return false;
     };

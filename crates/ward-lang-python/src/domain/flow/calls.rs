@@ -2,8 +2,7 @@
 
 use crate::domain::syntax::TRIPLE_QUOTE_LEN;
 use super::super::syntax::{
-    THREE_PARTS, children, first_of_kind, first_text, index_of_token, is_token, text, tokens,
-};
+    THREE_PARTS, children, first_text, index_of_token, is_token, text, tokens};
 use super::tokens::empty_at_start;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
@@ -60,7 +59,7 @@ fn is_sequence_display(value: &SyntaxNode) -> bool {
 fn is_tuple(value: &SyntaxNode, first: &str, last: &str) -> bool {
     first == "("
         && last == ")"
-        && first_of_kind(value, "testlist_comp")
+        && value.find_kind("testlist_comp")
             .is_some_and(|items| index_of_token(&items.children, ",").is_some())
 }
 
