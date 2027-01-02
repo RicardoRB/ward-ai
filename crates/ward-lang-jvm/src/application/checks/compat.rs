@@ -1,11 +1,11 @@
 //! The factories of the checks that judge whether two types can ever match.
 use super::targets::{hits, spans};
-use crate::domain::checks::argument_entries as entries;
-use crate::domain::checks::cast_checks as casts;
-use crate::domain::checks::comparison_contract as contract;
-use crate::domain::checks::support::TypedCheck;
+use crate::domain::checks::collections::argument_entries as entries;
+use crate::domain::checks::casts::cast_checks as casts;
+use crate::domain::checks::equality::comparison_contract as contract;
+use crate::domain::checks::finder_checks::TypedCheck;
 use crate::domain::checks::type_compat as compat;
-use crate::domain::checks::value_class;
+use crate::domain::checks::equality::value_class;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

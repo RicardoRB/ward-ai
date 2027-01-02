@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::format::java::JavaFormatter;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::text_block::text_block_format;
+use ward_lang_jvm::domain::checks::layout::text_block::text_block_format;
 
 fn reported(source: &str) -> usize {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

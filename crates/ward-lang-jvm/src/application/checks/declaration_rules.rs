@@ -1,6 +1,6 @@
 //! The factories of the checks on declarations and the comments around them.
 use super::typed::{Plain, built, plain};
-use crate::domain::checks::declaration_rules as rules;
+use crate::domain::checks::declarations::declaration_rules as rules;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{CheckFactory, RuleBody};
 

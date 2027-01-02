@@ -4,9 +4,9 @@ use super::jnodes::{
     field_names, holder_modifiers, kid, kids, members_of, modifiers, parameter_types,
 };
 use super::jsyntax::{assignment_target, assignments};
-use super::junit_serial::{annotation_name, annotations};
+use crate::domain::checks::tests::junit_serial::{annotation_name, annotations};
 use super::members::{self, FIELD};
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;

@@ -2,8 +2,8 @@
 //! value of one type can ever equal, or be cast to, another, and the checks of a call whose
 //! argument can never match an element of the collection it is looked up in.
 use super::asserted_false::asserted_false;
-use super::call_match::call_arguments;
-use super::support::{Hit, TypedFind, TypedHitFind};
+use crate::domain::checks::calls::call_match::call_arguments;
+use super::finder_checks::{Hit, TypedFind, TypedHitFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{

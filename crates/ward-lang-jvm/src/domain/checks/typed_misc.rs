@@ -2,7 +2,7 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::bindings::{Binding, plain_name, resolve, unwrapped};
 use super::jnodes::name;
-use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
+use super::finder_checks::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{
@@ -149,7 +149,7 @@ fn compares_enum(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         .iter()
         .find(|child| child.kind == EXPRESSION)
         .is_some_and(|receiver| is_enum(receiver, types))
-        || super::call_match::call_arguments(call)
+        || crate::domain::checks::calls::call_match::call_arguments(call)
         .iter()
         .any(|node| is_enum(node, types))
 }
@@ -397,7 +397,7 @@ fn varargs_array_creator<'a>(
     array: &Builtin,
 ) -> Option<&'a SyntaxNode> {
     let target = types.call_target(&call.span).filter(|t| t.is_varargs && !types.varargs_array_needed(&call.span))?;
-    let arguments = super::call_match::call_arguments(call);
+    let arguments = crate::domain::checks::calls::call_match::call_arguments(call);
     if arguments.len() != target.parameters.len() {
         return None;
     }
@@ -873,7 +873,7 @@ fn constant_collection(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
                 .is_some_and(|owner| IMMUTABLE_FACTORIES.contains(&owner.name.as_str()))
     });
     factory
-        && super::call_match::call_arguments(argument)
+        && crate::domain::checks::calls::call_match::call_arguments(argument)
             .into_iter()
             .all(|element| {
                 types.constant(&element.span).is_some() || constant_collection(element, types)
@@ -896,7 +896,7 @@ pub fn compile_time_constant() -> TypedFind {
             let Some(target) = types.call_target(&visit.node.span) else {
                 continue;
             };
-            for (index, argument) in super::call_match::call_arguments(visit.node)
+            for (index, argument) in crate::domain::checks::calls::call_match::call_arguments(visit.node)
                 .into_iter()
                 .enumerate()
             {

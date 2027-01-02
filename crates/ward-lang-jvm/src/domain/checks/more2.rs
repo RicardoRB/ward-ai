@@ -1,7 +1,7 @@
 //! Java checks on `equals`/`hashCode` pairs, null returns of collections and early declarations.
 use super::jnodes::{is_object, kid, kids, name, parameter_types, simple_name};
 use super::members;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use super::written_names::names_word;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

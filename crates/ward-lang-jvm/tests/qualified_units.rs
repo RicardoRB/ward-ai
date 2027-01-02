@@ -4,7 +4,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::qualified_type::QualifiedTypeCheck;
+use ward_lang_jvm::domain::checks::imports::qualified_type::QualifiedTypeCheck;
 
 fn run(source: &str, members: bool) -> Vec<String> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

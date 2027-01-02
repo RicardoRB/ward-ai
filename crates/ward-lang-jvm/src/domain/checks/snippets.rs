@@ -2,9 +2,9 @@
 use crate::domain::radix::HEX_RADIX;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids};
 use super::jsyntax::{annotations_of, class_members, is_test, method_of, name_of};
-use super::junit_serial::superclass;
+use crate::domain::checks::tests::junit_serial::superclass;
 use super::scope::library_type;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;

@@ -7,7 +7,7 @@ use super::jnodes::kid;
 use super::jsyntax::is_assignment;
 use super::scope::foreign_annotation;
 use super::members::{self, FIELD};
-use super::support::{all_descendants, descendants};
+use super::finder_checks::{all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text};

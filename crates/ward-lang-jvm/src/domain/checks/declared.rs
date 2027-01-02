@@ -3,7 +3,7 @@ use crate::domain::tree_shapes::MEMBER_ACCESS_PARTS;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
 use super::jsyntax::{assignment_target, assignments, type_modifiers, types};
 use super::members;
-use super::support::{FindBoxed, Hit};
+use super::finder_checks::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
@@ -27,7 +27,7 @@ fn has_annotation(node: &SyntaxNode) -> bool {
 fn is_constant(parameter: &SyntaxNode) -> bool {
     let holders = holder_children(parameter);
     let annotated = holders.iter().any(|holder| {
-        super::support::all_descendants(holder)
+        super::finder_checks::all_descendants(holder)
             .into_iter()
             .chain(std::iter::once(*holder))
             .filter(|n| n.kind == "annotation")

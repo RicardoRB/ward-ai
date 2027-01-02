@@ -2,7 +2,7 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{imported, kid, kids, members_of, modifiers, name, resolves};
 use super::members;
-use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;

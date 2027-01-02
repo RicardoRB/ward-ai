@@ -3,10 +3,10 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::redundant_interface::redundant_interface;
-use ward_lang_jvm::domain::checks::unused_collection::unused_collection_modified;
+use ward_lang_jvm::domain::checks::classes::redundant_interface::redundant_interface;
+use ward_lang_jvm::domain::checks::unused::unused_collection::unused_collection_modified;
 
-fn run(find: ward_lang_jvm::domain::checks::support::FindBoxed, source: &str) -> Vec<String> {
+fn run(find: ward_lang_jvm::domain::checks::finder_checks::FindBoxed, source: &str) -> Vec<String> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
     let tree = JavaFrontend.parse(&unit).tree;
     find(&tree, &unit)

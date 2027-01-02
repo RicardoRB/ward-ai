@@ -7,7 +7,7 @@ use super::jnodes::{
     parameter_types, simple_name,
 };
 use super::members;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaves, text, visits};

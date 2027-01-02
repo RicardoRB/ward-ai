@@ -1,6 +1,6 @@
 //! The checks of a `!!` or `?.` that a name with known nullness gets.
 use super::{ATOMIC, OPERATION, POSTFIX, nodes};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, Nullness, UnitTypeFacts};
 use ward_analysis_engine::domain::check::text;

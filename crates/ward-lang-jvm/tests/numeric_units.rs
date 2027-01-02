@@ -3,15 +3,15 @@
 #[path = "common/fixtures.rs"]
 mod fixtures;
 
-use ward_lang_jvm::domain::checks::declaration_rules::incorrect_main_method;
+use ward_lang_jvm::domain::checks::declarations::declaration_rules::incorrect_main_method;
 use fixtures::assert_typed;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::numeric_checks as numeric;
-use ward_lang_jvm::domain::checks::support::{FindBoxed, TypedFind, TypedHitFind};
-use ward_lang_jvm::domain::checks::value_range::value_range_condition;
+use ward_lang_jvm::domain::checks::numbers::numeric_checks as numeric;
+use ward_lang_jvm::domain::checks::finder_checks::{FindBoxed, TypedFind, TypedHitFind};
+use ward_lang_jvm::domain::checks::numbers::value_range::value_range_condition;
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {
     Box::new(move |root, types| find(root, types).into_iter().map(|h| h.span).collect())

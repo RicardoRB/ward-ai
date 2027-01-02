@@ -1,13 +1,13 @@
 //! The factories of the modifier and annotation placement checks.
 use super::typed::{built, plain};
-use crate::domain::checks::annotation_checks as annotations;
-use crate::domain::checks::implied_modifiers::{
+use crate::domain::checks::annotations::annotation_checks as annotations;
+use crate::domain::checks::modifiers::implied_modifiers::{
     ImpliedStatic, InterfaceFlags, class_member_implied_modifier, interface_member_implied_modifier,
     record_accessor_override,
 };
-use crate::domain::checks::modifier_style::{StyleOptions, annotation_use_style};
-use crate::domain::checks::compact_modifiers;
-use crate::domain::checks::modifiers;
+use crate::domain::checks::modifiers::modifier_style::{StyleOptions, annotation_use_style};
+use crate::domain::checks::modifiers::compact_modifiers;
+use crate::domain::checks::modifiers::modifier_placement;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -16,11 +16,11 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
             "modifier-order".to_owned(),
-            plain(modifiers::modifier_order),
+            plain(modifier_placement::modifier_order),
         ),
         (
             "redundant-modifier".to_owned(),
-            plain(modifiers::redundant_modifier),
+            plain(modifier_placement::redundant_modifier),
         ),
         (
             "redundant-modifier-compact-source".to_owned(),
@@ -28,14 +28,14 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         (
             "openjdk-annotation-location".to_owned(),
-            plain(modifiers::openjdk_annotation_location),
+            plain(modifier_placement::openjdk_annotation_location),
         ),
         (
             "annotation-location".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    modifiers::annotation_location(
+                    modifier_placement::annotation_location(
                         body.boolean_or("allow-sameline-single-parameterless-annotation", true)?,
                         body.boolean_or("allow-sameline-parameterized-annotation", false)?,
                     ),

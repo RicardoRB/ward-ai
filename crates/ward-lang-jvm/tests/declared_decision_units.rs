@@ -10,8 +10,8 @@ use ward_analysis_engine::domain::check::visits;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::support::TypedFind;
-use ward_lang_jvm::domain::checks::{more2, nested_static_import, optional_map, useless_override};
+use ward_lang_jvm::domain::checks::finder_checks::TypedFind;
+use ward_lang_jvm::domain::checks::{more2, imports::nested_static_import, nullness::optional_map, inheritance::useless_override};
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 

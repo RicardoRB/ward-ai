@@ -2,7 +2,7 @@
 use super::jnodes::{Member, field_names, kid, kids, members_of, name};
 use super::members;
 use super::statements::declares_modifier;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::Builtin;

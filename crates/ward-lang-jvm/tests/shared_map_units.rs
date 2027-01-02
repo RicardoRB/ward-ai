@@ -3,7 +3,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::shared_maps::use_concurrent_hash_map;
+use ward_lang_jvm::domain::checks::concurrency::shared_maps::use_concurrent_hash_map;
 
 fn lines(source: &str) -> Vec<usize> {
     let unit = SourceUnit::new("Sample.java", AnalysisLanguage::Java, source).expect("unit");

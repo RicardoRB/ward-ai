@@ -1,8 +1,8 @@
 //! The factories of the checks on what a class declares together, on nullness annotations, on the
 //! assertions of a test and on values a contract fixes.
 use super::typed::{Plain, plain};
-use crate::domain::checks::support::TypedCheck;
-use crate::domain::checks::{canonical_duration, class_contracts, package_location, nullness_markers, return_contracts, test_assertions, typed_arguments, var_declarations};
+use crate::domain::checks::finder_checks::TypedCheck;
+use crate::domain::checks::{dates::canonical_duration, classes::class_contracts, layout::package_location, nullness::nullness_markers, inheritance::return_contracts, tests::test_assertions, calls::typed_arguments, declarations::var_declarations};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
@@ -27,7 +27,7 @@ const PLAIN: [Plain; 18] = [
     ("package-location", package_location::package_location),
 ];
 
-fn typed(find: fn() -> crate::domain::checks::support::TypedFind) -> CheckFactory {
+fn typed(find: fn() -> crate::domain::checks::finder_checks::TypedFind) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| -> Result<BuiltCheck, BodyError> {
         Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(body.required("message")?, typed_arguments::need(), find()))))
     })

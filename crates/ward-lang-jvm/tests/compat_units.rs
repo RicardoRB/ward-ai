@@ -4,12 +4,12 @@
 mod fixtures;
 
 use fixtures::assert_typed;
-use ward_lang_jvm::domain::checks::argument_entries::{Entry, incompatible_argument};
-use ward_lang_jvm::domain::checks::cast_checks as casts;
-use ward_lang_jvm::domain::checks::comparison_contract::comparison_contract;
+use ward_lang_jvm::domain::checks::collections::argument_entries::{Entry, incompatible_argument};
+use ward_lang_jvm::domain::checks::casts::cast_checks as casts;
+use ward_lang_jvm::domain::checks::equality::comparison_contract::comparison_contract;
 use ward_lang_jvm::domain::checks::type_compat as compat;
-use ward_lang_jvm::domain::checks::support::{TypedFind, TypedHitFind};
-use ward_lang_jvm::domain::checks::value_class::value_class_identity;
+use ward_lang_jvm::domain::checks::finder_checks::{TypedFind, TypedHitFind};
+use ward_lang_jvm::domain::checks::equality::value_class::value_class_identity;
 use std::collections::BTreeSet;
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {

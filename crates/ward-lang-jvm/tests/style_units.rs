@@ -4,7 +4,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::domain::checks::style_checks;
-use ward_lang_jvm::domain::checks::support::FindBoxed;
+use ward_lang_jvm::domain::checks::finder_checks::FindBoxed;
 
 fn lines(find: &FindBoxed, source: &str) -> Vec<usize> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

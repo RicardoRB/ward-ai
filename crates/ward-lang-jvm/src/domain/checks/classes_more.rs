@@ -1,9 +1,9 @@
 //! Java checks on test classes, regex literals, boxed locks and static assignments.
 use crate::domain::tree_shapes::ASSIGNMENT_PARTS;
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
-use super::literal_argument::{compiles, literal_flag};
+use crate::domain::checks::strings::literal_argument::{compiles, literal_flag};
 use super::members;
-use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;

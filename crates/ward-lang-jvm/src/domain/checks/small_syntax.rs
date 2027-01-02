@@ -2,7 +2,7 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{Member, holder_modifiers, kid, kids, members_of, name};
 use super::members;
-use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::FactNeed;

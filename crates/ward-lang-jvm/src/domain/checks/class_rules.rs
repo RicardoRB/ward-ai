@@ -1,13 +1,13 @@
 //! Checks on statement counts, caught exceptions, qualifiers, EJB fields, casts and logging.
 use crate::domain::tree_shapes::CAST_PARTS;
 use super::dominance::{dominated, member_start, written_targets};
-use super::call_match::call_arguments;
+use crate::domain::checks::calls::call_match::call_arguments;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, simple_name};
-use super::imports;
+use crate::domain::checks::imports::import_declarations;
 use super::jsyntax::{assignment_target, is_assignment};
 use super::members;
-use super::replaced_field::replaced_by_call;
-use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
+use crate::domain::checks::fields::replaced_field::replaced_by_call;
+use super::finder_checks::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
@@ -305,7 +305,7 @@ fn is_injection_annotation(root: &SyntaxNode, bare: &str) -> bool {
     let in_inject = |package: &str| package.rsplit('.').next() == Some("inject");
     match bare.rsplit_once('.') {
         Some((package, _)) => in_inject(package),
-        None => imports::declarations(root).iter().any(|import| {
+        None => import_declarations::declarations(root).iter().any(|import| {
             !import.is_static
                 && if import.star {
                     in_inject(&import.name)

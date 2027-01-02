@@ -1,15 +1,15 @@
 //! The factories of the checks of format templates, log messages, pure calls and test methods.
 use super::targets::{hits, spans};
 use super::typed::call_finder;
-use crate::domain::checks::anonymous_methods;
-use crate::domain::checks::functional_interface;
-use crate::domain::checks::junit_checks;
+use crate::domain::checks::unused::anonymous_methods;
+use crate::domain::checks::inheritance::functional_interface;
+use crate::domain::checks::tests::junit_checks;
 use crate::domain::checks::misc_checks as misc;
-use crate::domain::checks::pure_calls;
-use crate::domain::checks::unlock_checks;
-use crate::domain::checks::unwritten_public_field::UnwrittenPublicField;
-use crate::domain::checks::wildcard_checks;
-use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
+use crate::domain::checks::calls::pure_calls;
+use crate::domain::checks::concurrency::unlock_checks;
+use crate::domain::checks::fields::unwritten_public_field::UnwrittenPublicField;
+use crate::domain::checks::nullness::wildcard_checks;
+use crate::domain::checks::finder_checks::{FindCheck, TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -27,7 +27,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         (
             "joda-to-self".to_owned(),
-            spans(crate::domain::checks::call_match::need, pure_calls::joda_to_self),
+            spans(crate::domain::checks::calls::call_match::need, pure_calls::joda_to_self),
         ),
         ("ignored-pure-call".to_owned(), CheckFactory::new(ignored_pure_call)),
         (
@@ -73,7 +73,7 @@ fn ignored_pure_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let find = pure_calls::ignored_pure_call(call_finder(body)?);
     let check = TypedCheck::new(
         body.required("message")?,
-        crate::domain::checks::call_match::need(),
+        crate::domain::checks::calls::call_match::need(),
         find,
     );
     Ok(BuiltCheck::Unit(Box::new(check)))

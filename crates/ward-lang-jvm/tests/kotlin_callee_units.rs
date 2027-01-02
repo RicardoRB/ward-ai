@@ -10,7 +10,7 @@ use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::checks::kotlin::syntax_rows::{
     forbidden_method_call, named_arguments, unnecessary_braces_around_trailing_lambda,
 };
-use ward_lang_jvm::domain::checks::support::TypedHitCheck;
+use ward_lang_jvm::domain::checks::finder_checks::TypedHitCheck;
 
 #[path = "common/kotlin_project.rs"]
 mod kotlin_project;

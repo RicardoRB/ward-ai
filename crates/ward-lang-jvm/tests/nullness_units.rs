@@ -8,8 +8,8 @@ use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
-use ward_lang_jvm::domain::checks::nullness::{finder, names, plain};
-use ward_lang_jvm::domain::checks::nullness_markers::return_missing_nullable;
+use ward_lang_jvm::domain::checks::nullness::annotation_rules::{finder, names, plain};
+use ward_lang_jvm::domain::checks::nullness::nullness_markers::return_missing_nullable;
 
 fn tree(text: &str) -> SyntaxNode {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");
@@ -133,7 +133,7 @@ fn a_map_get_that_is_dereferenced_is_reported_unless_the_key_was_asked_for() {
     assert!(values("dereference-nullable", asked).is_empty());
 }
 
-fn plain_hits(find: fn(&SyntaxNode) -> Vec<ward_lang_jvm::domain::checks::support::Hit>, source: &str) -> Vec<String> {
+fn plain_hits(find: fn(&SyntaxNode) -> Vec<ward_lang_jvm::domain::checks::finder_checks::Hit>, source: &str) -> Vec<String> {
     find(&tree(source)).into_iter().map(|hit| hit.value).collect()
 }
 

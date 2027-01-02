@@ -2,7 +2,7 @@
 //! syntax tree of one file decides.
 use super::typed::{Plain, plain_and_low};
 use crate::domain::checks::{
-    cancel_checks, comment_style, declaration_style, equals_null, expression_style, literal_values, loop_concatenation, own_case_conversions, resource_copies, shared_maps, subclass_initialization, swallowed_fail, switch_style,
+    concurrency::cancel_checks, layout::comment_style, classes::declaration_style, equality::equals_null, expressions::expression_style, numbers::literal_values, control_flow::loop_concatenation, strings::own_case_conversions, resources::resource_copies, concurrency::shared_maps, classes::subclass_initialization, tests::swallowed_fail, switches::switch_style,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;

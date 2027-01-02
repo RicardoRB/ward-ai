@@ -1,47 +1,47 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
-use crate::domain::checks::arrays;
-use crate::domain::checks::scoped_shape;
-use crate::domain::checks::branches;
-use crate::domain::checks::keyset_lookup;
+use crate::domain::checks::collections::arrays;
+use crate::domain::checks::shapes::scoped_shape;
+use crate::domain::checks::control_flow::branches;
+use crate::domain::checks::collections::keyset_lookup;
 use crate::domain::checks::classes_more;
-use crate::domain::checks::concurrency;
-use crate::domain::checks::curly;
-use crate::domain::checks::design;
-use crate::domain::checks::field_checks;
-use crate::domain::checks::field_design;
+use crate::domain::checks::concurrency::lazy_init_and_wait;
+use crate::domain::checks::layout::curly;
+use crate::domain::checks::classes::design;
+use crate::domain::checks::fields::field_checks;
+use crate::domain::checks::fields::field_design;
 use crate::domain::checks::fields_misc;
-use crate::domain::checks::guarded_by;
-use crate::domain::checks::guarded_shape::{self, Forbidden, Guard};
-use crate::domain::checks::hidden_field;
-use crate::domain::checks::initialization;
-use crate::domain::checks::inverted_length_guard;
-use crate::domain::checks::javadoc;
-use crate::domain::checks::javadoc_layout;
-use crate::domain::checks::javadoc_more;
-use crate::domain::checks::junit_serial;
-use crate::domain::checks::lazy_loops;
-use crate::domain::checks::lifecycle;
-use crate::domain::checks::lock_exposure;
-use crate::domain::checks::unsafe_class;
-use crate::domain::checks::lock_scope;
+use crate::domain::checks::concurrency::guarded_by;
+use crate::domain::checks::shapes::guarded_shape::{self, Forbidden, Guard};
+use crate::domain::checks::fields::hidden_field;
+use crate::domain::checks::classes::initialization;
+use crate::domain::checks::strings::inverted_length_guard;
+use crate::domain::checks::javadoc::comment_tags;
+use crate::domain::checks::javadoc::javadoc_layout;
+use crate::domain::checks::javadoc::inherit_doc;
+use crate::domain::checks::tests::junit_serial;
+use crate::domain::checks::control_flow::lazy_loops;
+use crate::domain::checks::classes::lifecycle;
+use crate::domain::checks::concurrency::lock_exposure;
+use crate::domain::checks::security::unsafe_class;
+use crate::domain::checks::concurrency::lock_scope;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more_small;
 use crate::domain::checks::more2;
 use crate::domain::checks::more3;
-use crate::domain::checks::npath;
-use crate::domain::checks::numbers;
-use crate::domain::checks::parameters;
+use crate::domain::checks::metrics::npath;
+use crate::domain::checks::numbers::magic_numbers;
+use crate::domain::checks::declarations::parameters;
 use crate::domain::checks::quick_checks;
-use crate::domain::checks::serialization;
-use crate::domain::checks::shared_variable;
-use crate::domain::checks::shift_of_sum;
+use crate::domain::checks::serialization::serializable_fields;
+use crate::domain::checks::concurrency::shared_variable;
+use crate::domain::checks::numbers::shift_of_sum;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
-use crate::domain::checks::sync_accessor;
-use crate::domain::checks::unused;
-use crate::domain::checks::{accessors, class_rules, class_shape};
+use crate::domain::checks::concurrency::sync_accessor;
+use crate::domain::checks::unused::private_members;
+use crate::domain::checks::{classes::accessors, class_rules, class_shape};
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::check::Shape;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -73,7 +73,7 @@ const PLAIN_FIRST: [Plain; 41] = [
     ),
     ("simplify-boolean-expression", branches::simplify_boolean),
     ("declaration-order", branches::declaration_order),
-    ("unused-private-method", unused::unused_private_method),
+    ("unused-private-method", private_members::unused_private_method),
     ("immutable-field", field_design::immutable_field),
     ("singular-field", field_design::singular_field),
     ("uninitialized-field", field_design::uninitialized_field),
@@ -81,8 +81,8 @@ const PLAIN_FIRST: [Plain; 41] = [
     ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
     ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
     ("concurrent-sequence", quick_checks::concurrent_sequence),
-    ("invalid-param", javadoc::invalid_param),
-    ("inherit-doc", javadoc_more::inherit_doc),
+    ("invalid-param", comment_tags::invalid_param),
+    ("inherit-doc", inherit_doc::inherit_doc),
     ("inline-me", more_small::inline_me),
     ("exception-flow", class_rules::exception_flow),
     ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
@@ -122,12 +122,12 @@ const PLAIN_FIRST: [Plain; 41] = [
         "multiline-comment-leading-asterisk-presence",
         javadoc_layout::multiline_comment_leading_asterisk_presence,
     ),
-    ("javadoc-method", javadoc::javadoc_method),
-    ("summary-javadoc", javadoc::summary_javadoc),
-    ("invalid-inline-tag", javadoc::invalid_inline_tag),
+    ("javadoc-method", comment_tags::javadoc_method),
+    ("summary-javadoc", comment_tags::summary_javadoc),
+    ("invalid-inline-tag", comment_tags::invalid_inline_tag),
     (
         "invalid-javadoc-position",
-        javadoc::invalid_javadoc_position,
+        comment_tags::invalid_javadoc_position,
     ),
     ("thread-resource", shared_variable::thread_resource),
     ("auto-value-order", quick_checks::auto_value_order),
@@ -153,11 +153,11 @@ const PLAIN_SECOND: [Plain; 43] = [
     ("private-lambda-field", lazy_loops::private_lambda_field),
     (
         "transient-field-not-restored",
-        serialization::transient_field_not_restored,
+        serializable_fields::transient_field_not_restored,
     ),
     (
         "bad-serializable-field",
-        serialization::bad_serializable_field,
+        serializable_fields::bad_serializable_field,
     ),
     ("chaining-constructor", lifecycle::chaining_constructor),
     ("useless-void-method", branches::useless_void_method),
@@ -236,17 +236,17 @@ fn factories_1() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 let mut ignored = Vec::new();
                 for number in body.optional_strings("ignore-numbers")? {
-                    let parsed = numbers::value(&number)
+                    let parsed = magic_numbers::value(&number)
                         .ok_or_else(|| BodyError::Invalid(format!("'{number}' is not a number")))?;
                     ignored.push(parsed.abs());
                 }
-                let options = numbers::MagicOptions {
+                let options = magic_numbers::MagicOptions {
                     ignored,
                     fields: body.boolean_or("ignore-field-declaration", false)?,
                     annotations: body.boolean_or("ignore-annotation", false)?,
                     hash_code: body.boolean_or("ignore-hash-code-method", false)?,
                 };
-                built(body, numbers::magic_number(options))
+                built(body, magic_numbers::magic_number(options))
             }),
         ),
         (
@@ -333,7 +333,7 @@ fn factories_2() -> Vec<(String, CheckFactory)> {
                         )));
                     }
                 };
-                built(body, unused::unused_private_field(unread))
+                built(body, private_members::unused_private_field(unread))
             }),
         ),
         (
@@ -365,7 +365,7 @@ fn factories_2() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    serialization::servlet_field(
+                    serializable_fields::servlet_field(
                         body.boolean_or("struts", false)?,
                         body.boolean_or("mutable", false)?,
                     ),
@@ -382,7 +382,7 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    serialization::inner_serializable(body.boolean_or("outer-serializable", false)?),
+                    serializable_fields::inner_serializable(body.boolean_or("outer-serializable", false)?),
                 )
             }),
         ),
@@ -404,7 +404,7 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
                     .map_err(|error| BodyError::Invalid(error.to_string()))?;
                 built(
                     body,
-                    serialization::static_field_writes(body.required("mode")?, types.into()),
+                    serializable_fields::static_field_writes(body.required("mode")?, types.into()),
                 )
             }),
         ),
@@ -412,26 +412,26 @@ fn factories_3() -> Vec<(String, CheckFactory)> {
             "lazy-static-init".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let name = body.required("mode")?;
-                let mode = concurrency::LazyMode::named(&name).ok_or_else(|| {
+                let mode = lazy_init_and_wait::LazyMode::named(&name).ok_or_else(|| {
                     BodyError::Invalid(format!("unknown lazy-static-init mode '{name}'"))
                 })?;
-                built(body, concurrency::lazy_static_init(mode))
+                built(body, lazy_init_and_wait::lazy_static_init(mode))
             }),
         ),
         (
             "wait-context".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let name = body.required("mode")?;
-                let mode = concurrency::WaitMode::named(&name)
+                let mode = lazy_init_and_wait::WaitMode::named(&name)
                     .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
-                built(body, concurrency::wait_context(mode))
+                built(body, lazy_init_and_wait::wait_context(mode))
             }),
         ),
         ("scoped-shape".to_owned(), CheckFactory::new(scoped_shape)),
         (
             "unsynchronized-static-formatter".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
-                built(body, concurrency::unsynchronized_static_formatter())
+                built(body, lazy_init_and_wait::unsynchronized_static_formatter())
             }),
         ),
         (
@@ -509,7 +509,7 @@ fn factories_4() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    javadoc::tag_continuation_indentation(body.integer("offset")?),
+                    comment_tags::tag_continuation_indentation(body.integer("offset")?),
                 )
             }),
         ),
@@ -518,7 +518,7 @@ fn factories_4() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    javadoc::non_empty_atclause_description(
+                    comment_tags::non_empty_atclause_description(
                         body.strings("javadoc-tokens")?.into_iter().collect(),
                     ),
                 )
@@ -535,7 +535,7 @@ fn factories_4() -> Vec<(String, CheckFactory)> {
                 let modifiers = body.strings("modifiers")?.into_iter().collect();
                 built(
                     body,
-                    javadoc::atclause_order(
+                    comment_tags::atclause_order(
                         kinds,
                         modifiers,
                         // The list is an order, so it is read as written, not sorted.

@@ -5,16 +5,16 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use std::collections::BTreeSet;
-use ward_lang_jvm::domain::checks::annotated_member::{Criteria, annotated_member};
-use ward_lang_jvm::domain::checks::compact_accessor::compact_constructor_accessor;
-use ward_lang_jvm::domain::checks::equals_checks::unchecked_equals_cast;
-use ward_lang_jvm::domain::checks::expression_checks::pattern_variable_assignment;
-use ward_lang_jvm::domain::checks::loop_allocation::loop_allocation;
-use ward_lang_jvm::domain::checks::partial_construction::partial_construction;
-use ward_lang_jvm::domain::checks::string_buffer_capacity::insufficient_string_buffer;
-use ward_lang_jvm::domain::checks::support::FindBoxed;
-use ward_lang_jvm::domain::checks::text_block::text_block_format;
-use ward_lang_jvm::domain::checks::usage_distance::variable_declaration_usage_distance;
+use ward_lang_jvm::domain::checks::annotations::annotated_member::{Criteria, annotated_member};
+use ward_lang_jvm::domain::checks::shapes::compact_accessor::compact_constructor_accessor;
+use ward_lang_jvm::domain::checks::equality::equals_checks::unchecked_equals_cast;
+use ward_lang_jvm::domain::checks::expressions::expression_checks::pattern_variable_assignment;
+use ward_lang_jvm::domain::checks::control_flow::loop_allocation::loop_allocation;
+use ward_lang_jvm::domain::checks::concurrency::partial_construction::partial_construction;
+use ward_lang_jvm::domain::checks::strings::string_buffer_capacity::insufficient_string_buffer;
+use ward_lang_jvm::domain::checks::finder_checks::FindBoxed;
+use ward_lang_jvm::domain::checks::layout::text_block::text_block_format;
+use ward_lang_jvm::domain::checks::metrics::usage_distance::variable_declaration_usage_distance;
 
 fn run(find: FindBoxed, source: &str) -> Vec<(usize, usize, String)> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

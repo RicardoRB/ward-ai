@@ -1,7 +1,7 @@
 //! The factories of the checks on literals, declarations and operand types of Java bug patterns.
 use super::typed::{Plain, plain};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
-use crate::domain::checks::{declaration_bugs, literal_bugs, operand_bugs};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
+use crate::domain::checks::{declarations::declaration_bugs, numbers::literal_bugs, expressions::operand_bugs};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::rule::FactNeed;

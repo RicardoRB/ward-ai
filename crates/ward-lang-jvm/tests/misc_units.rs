@@ -12,15 +12,15 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{RuleCheck, UnreferencedNameCheck};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::anonymous_methods::uncallable_anonymous_method;
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
-use ward_lang_jvm::domain::checks::functional_interface::functional_interface_method_changed;
-use ward_lang_jvm::domain::checks::junit_checks::unit_test_missing_annotation;
+use ward_lang_jvm::domain::checks::unused::anonymous_methods::uncallable_anonymous_method;
+use ward_lang_jvm::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder};
+use ward_lang_jvm::domain::checks::inheritance::functional_interface::functional_interface_method_changed;
+use ward_lang_jvm::domain::checks::tests::junit_checks::unit_test_missing_annotation;
 use ward_lang_jvm::domain::checks::misc_checks as misc;
-use ward_lang_jvm::domain::checks::pure_calls::{ignored_pure_call, joda_to_self};
-use ward_lang_jvm::domain::checks::support::{FindBoxed, TypedFind, TypedHitFind};
-use ward_lang_jvm::domain::checks::unlock_checks::unlock_without_lock;
-use ward_lang_jvm::domain::checks::wildcard_checks::unsafe_wildcard;
+use ward_lang_jvm::domain::checks::calls::pure_calls::{ignored_pure_call, joda_to_self};
+use ward_lang_jvm::domain::checks::finder_checks::{FindBoxed, TypedFind, TypedHitFind};
+use ward_lang_jvm::domain::checks::concurrency::unlock_checks::unlock_without_lock;
+use ward_lang_jvm::domain::checks::nullness::wildcard_checks::unsafe_wildcard;
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {
     Box::new(move |root, types| find(root, types).into_iter().map(|h| h.span).collect())

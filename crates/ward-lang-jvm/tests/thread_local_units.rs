@@ -3,7 +3,7 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::declaration_style::thread_local_usage;
+use ward_lang_jvm::domain::checks::classes::declaration_style::thread_local_usage;
 
 fn lines(source: &str) -> Vec<usize> {
     let unit = SourceUnit::new("Sample.java", AnalysisLanguage::Java, source).expect("unit");

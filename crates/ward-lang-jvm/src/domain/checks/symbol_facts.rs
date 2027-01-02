@@ -2,7 +2,7 @@
 //! bodies, its fields, and the names a body mentions. Nothing is resolved outside the file.
 use super::jnodes::{kid, kids, members_of, name, type_text};
 use super::members::METHOD;
-use super::support::all_descendants;
+use super::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 

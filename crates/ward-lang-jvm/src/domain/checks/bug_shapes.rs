@@ -2,7 +2,7 @@
 //! literals and casts, assertions that never run, `this` qualifiers and breaks that a switch rule
 //! never needs, and the iteration of a collection that the loop changes.
 use super::jnodes::{kid, kids};
-use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};

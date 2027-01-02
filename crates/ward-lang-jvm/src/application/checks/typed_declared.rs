@@ -1,12 +1,12 @@
 //! The typed checks of blocks, classes, declarations, structure and bodies.
-use crate::domain::checks::blocks;
+use crate::domain::checks::layout::blocks;
 use crate::domain::checks::bodies;
-use crate::domain::checks::clone_return;
-use crate::domain::checks::classes;
+use crate::domain::checks::inheritance::clone_return;
+use crate::domain::checks::classes::class_declarations;
 use crate::domain::checks::declared;
-use crate::domain::checks::imports;
-use crate::domain::checks::structure;
-use crate::domain::checks::support::FindCheck;
+use crate::domain::checks::imports::import_declarations;
+use crate::domain::checks::declarations::structure;
+use crate::domain::checks::finder_checks::FindCheck;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use super::typed::{Plain, built, plain};
@@ -96,29 +96,29 @@ fn class_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 11] = [
         (
             "call-super-in-constructor",
-            classes::call_super_in_constructor,
+            class_declarations::call_super_in_constructor,
         ),
-        ("suspicious-equals-name", classes::suspicious_equals_name),
-        ("more-than-one-logger", classes::more_than_one_logger),
+        ("suspicious-equals-name", class_declarations::suspicious_equals_name),
+        ("more-than-one-logger", class_declarations::more_than_one_logger),
         (
             "empty-method-in-abstract-class",
-            classes::empty_method_in_abstract_class,
+            class_declarations::empty_method_in_abstract_class,
         ),
         (
             "inject-on-member-and-constructor",
-            classes::inject_on_member_and_constructor,
+            class_declarations::inject_on_member_and_constructor,
         ),
-        ("misplaced-scope", classes::misplaced_scope),
+        ("misplaced-scope", class_declarations::misplaced_scope),
         (
             "method-returns-internal-array",
-            classes::method_returns_internal_array,
+            class_declarations::method_returns_internal_array,
         ),
-        ("enclosed-runner-tests", classes::enclosed_runner_tests),
-        ("iterable-path-parameter", classes::iterable_path_parameter),
-        ("covariant-equals", classes::covariant_equals),
+        ("enclosed-runner-tests", class_declarations::enclosed_runner_tests),
+        ("iterable-path-parameter", class_declarations::iterable_path_parameter),
+        ("covariant-equals", class_declarations::covariant_equals),
         (
             "type-parameter-qualifier",
-            classes::type_parameter_qualifier,
+            class_declarations::type_parameter_qualifier,
         ),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
@@ -131,7 +131,7 @@ fn class_checks() -> Vec<(String, CheckFactory)> {
             let max = body.integer_or("max-allowed-module-imports", 0)?;
             built(
                 body,
-                imports::avoid_module_import(body.optional_strings("excludes")?, max),
+                import_declarations::avoid_module_import(body.optional_strings("excludes")?, max),
             )
         }),
     ));

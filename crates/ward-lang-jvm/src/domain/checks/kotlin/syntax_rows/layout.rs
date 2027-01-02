@@ -1,6 +1,6 @@
 //! The finders that read how code is laid out: braces around bodies and comments after code.
 use super::{Options, child, is_wrapper};
-use crate::domain::checks::kotlin::support::{is_comment, text_of, tokens};
+use crate::domain::checks::kotlin::source_tokens::{is_comment, text_of, tokens};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;

@@ -1,6 +1,6 @@
 //! The factories of the checks on single statements and expressions of Java.
 use super::typed::{Plain, plain};
-use crate::domain::checks::{catch_throws, style_checks};
+use crate::domain::checks::{exceptions::catch_throws, style_checks};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 

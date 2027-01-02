@@ -2,7 +2,7 @@
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::jsyntax::{assignment_target, assignment_value, assignments, class_members};
 use super::members;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};

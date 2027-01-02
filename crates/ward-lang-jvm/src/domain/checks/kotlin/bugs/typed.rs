@@ -2,8 +2,8 @@
 //! null, dropped results, casts that cannot succeed and catch clauses an earlier one shadows. A
 //! fact the resolver could not give is unknown, and nothing that depends on it is reported.
 use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
-use crate::domain::checks::kotlin::support::expression;
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::kotlin::source_tokens::expression;
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{

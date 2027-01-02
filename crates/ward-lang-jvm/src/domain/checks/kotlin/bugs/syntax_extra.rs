@@ -2,8 +2,8 @@
 //! repeated operand of `||` and `&&`, a null check of a mutable property, an `else` that an
 //! exhaustive `when` makes unreachable, and a raw string whose indentation contradicts itself.
 use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
-use crate::domain::checks::kotlin::support::expression;
-use crate::domain::checks::support::Hit;
+use crate::domain::checks::kotlin::source_tokens::expression;
+use crate::domain::checks::finder_checks::Hit;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};

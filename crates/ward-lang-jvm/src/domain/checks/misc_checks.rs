@@ -1,7 +1,7 @@
 //! Checks of format templates, log messages and conditionals passed to varargs methods.
-use super::call_match::{call_arguments, need};
+use crate::domain::checks::calls::call_match::{call_arguments, need};
 use super::scope::{assigned, library_type, referred};
-use super::support::{Hit, TypedHitFind};
+use super::finder_checks::{Hit, TypedHitFind};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -100,7 +100,7 @@ pub fn conditional_need() -> FactNeed {
 }
 
 /// A varargs call whose last argument is a conditional of an array and a non-array.
-pub fn varargs_conditional() -> super::support::TypedFind {
+pub fn varargs_conditional() -> super::finder_checks::TypedFind {
     Box::new(|root, types| {
         expressions(root)
             .into_iter()

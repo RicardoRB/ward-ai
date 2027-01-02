@@ -2,7 +2,7 @@
 use crate::domain::tree_shapes::BRACKETED_PARTS;
 use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
-use super::support::{Find, FindBoxed, Hit, all_descendants};
+use super::finder_checks::{Find, FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};

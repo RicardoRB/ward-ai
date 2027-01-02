@@ -1,6 +1,6 @@
 //! The Kotlin checks of the `text` family: they read the file text, not the tree, since the tree
 //! drops whitespace.
-use super::support::tokens;
+use super::source_tokens::tokens;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;

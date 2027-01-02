@@ -7,7 +7,7 @@ use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_api::domain::types::FactKind;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::nullness::finder;
+use ward_lang_jvm::domain::checks::nullness::annotation_rules::finder;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 

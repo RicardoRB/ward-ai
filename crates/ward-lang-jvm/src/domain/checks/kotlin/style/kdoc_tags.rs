@@ -1,8 +1,8 @@
 //! The KDoc checks that read the block tags of a comment: their order, the parameters they name,
 //! and the tags that have a replacement. The tags come from the shared Javadoc tag reader, which
 //! reads the same `@name description` rows in a KDoc comment.
-use super::super::super::javadoc::{Tag, tags_of};
-use super::super::support::{KotlinDocs, children_of, first_name, has_no_modifier, text_of};
+use crate::domain::checks::javadoc::comment_tags::{Tag, tags_of};
+use crate::domain::checks::kotlin::source_tokens::{KotlinDocs, children_of, first_name, has_no_modifier, text_of};
 use super::docs::parameter_names;
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

@@ -1,7 +1,7 @@
 //! The factories of the checks on comparisons, casts, annotations and `this` qualifiers of Java.
 use super::typed::{Plain, plain};
-use crate::domain::checks::support::{FindCheck, TypedCheck};
-use crate::domain::checks::{annotation_bugs, bug_shapes};
+use crate::domain::checks::finder_checks::{FindCheck, TypedCheck};
+use crate::domain::checks::{annotations::annotation_bugs, bug_shapes};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

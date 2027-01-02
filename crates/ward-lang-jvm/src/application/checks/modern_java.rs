@@ -1,6 +1,6 @@
 //! The factories of the Java checks on newer language features (#1233).
-use crate::domain::checks::modern_java::{self, NullMarkedCheck, NullMarkedSite, UnnamedVariableCheck};
-use crate::domain::checks::support::FindCheck;
+use crate::domain::checks::libraries::modern_java::{self, NullMarkedCheck, NullMarkedSite, UnnamedVariableCheck};
+use crate::domain::checks::finder_checks::FindCheck;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

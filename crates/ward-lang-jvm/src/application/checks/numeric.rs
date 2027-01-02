@@ -1,9 +1,9 @@
 //! The factories of the checks of arithmetic and comparisons by the numeric types.
 use super::targets::{hits, spans};
 use super::typed::plain;
-use crate::domain::checks::numeric_checks as numeric;
-use crate::domain::checks::support::TypedHitCheck;
-use crate::domain::checks::value_range;
+use crate::domain::checks::numbers::numeric_checks as numeric;
+use crate::domain::checks::finder_checks::TypedHitCheck;
+use crate::domain::checks::numbers::value_range;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

@@ -1,9 +1,9 @@
 //! The factories of the checks of protocol buffers, restricted APIs, beans and privileged calls.
 use super::targets::{hits, spans};
-use crate::domain::checks::api_usage as api;
-use crate::domain::checks::bean_checks as beans;
-use crate::domain::checks::proto_checks as proto;
-use crate::domain::checks::support::{FindCheck, TypedCheck};
+use crate::domain::checks::calls::api_usage as api;
+use crate::domain::checks::classes::bean_checks as beans;
+use crate::domain::checks::libraries::proto_checks as proto;
+use crate::domain::checks::finder_checks::{FindCheck, TypedCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

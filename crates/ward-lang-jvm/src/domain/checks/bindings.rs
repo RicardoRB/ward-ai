@@ -2,7 +2,7 @@
 //! initializer and whether it keeps it, or a field.
 use super::jnodes::{kid, kids};
 use super::jsyntax::is_assignment;
-use super::support::all_descendants;
+use super::finder_checks::all_descendants;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 

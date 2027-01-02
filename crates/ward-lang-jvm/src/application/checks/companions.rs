@@ -1,8 +1,8 @@
 //! The check of a call that needs the call of its companion part nearby.
-use crate::domain::checks::companion_calls;
+use crate::domain::checks::dates::companion_calls;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use crate::domain::checks::support::TypedCheck;
+use crate::domain::checks::finder_checks::TypedCheck;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([("call-without-companion".to_owned(), CheckFactory::new(call_without_companion))])

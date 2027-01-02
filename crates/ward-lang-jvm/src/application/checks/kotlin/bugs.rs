@@ -7,7 +7,7 @@ use crate::domain::checks::kotlin::bugs::nullable_uses::{
 use crate::domain::checks::kotlin::bugs::declared::{deprecation, implicit_unit_return_type};
 use crate::domain::checks::kotlin::bugs::platform::PlatformTypeCheck;
 use crate::domain::checks::kotlin::bugs::syntax_extra;
-use crate::domain::checks::support::{FindCheck, FindBoxed};
+use crate::domain::checks::finder_checks::{FindCheck, FindBoxed};
 use crate::domain::checks::kotlin::bugs::statements::{
     InvalidRangeCheck, RethrowCatchCheck, UnreachableStatementCheck, UnusedUnaryOperatorCheck,
 };
@@ -121,7 +121,7 @@ fn nullable(
 }
 
 /// A check that reports `message` at each place `find` returns, from the tree alone.
-fn found(body: &RuleBody, find: fn(&ward_analysis_api::domain::ir::SyntaxNode, &ward_analysis_api::domain::ir::SourceUnit) -> Vec<crate::domain::checks::support::Hit>) -> Result<BuiltCheck, BodyError> {
+fn found(body: &RuleBody, find: fn(&ward_analysis_api::domain::ir::SyntaxNode, &ward_analysis_api::domain::ir::SourceUnit) -> Vec<crate::domain::checks::finder_checks::Hit>) -> Result<BuiltCheck, BodyError> {
     let find: FindBoxed = Box::new(find);
     unit(FindCheck::new(body.required(MESSAGE)?, find))
 }

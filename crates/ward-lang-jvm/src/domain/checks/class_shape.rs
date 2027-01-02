@@ -1,10 +1,10 @@
 //! Class-level shape checks: case-only method names, class loaders and entry-reusing iterators.
 use super::declared_types::declared_type;
-use super::field_scan::regex;
+use crate::domain::checks::concurrency::field_scan::regex;
 use super::jnodes::{field_names, members_of, name, type_text};
-use super::junit_serial::superclass;
+use crate::domain::checks::tests::junit_serial::superclass;
 use super::members;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};

@@ -1,7 +1,7 @@
 //! Reports a `suspend` modifier that a function does not need, and reads the modifiers and names of
 //! the Kotlin functions that `suspend` is checked on.
 use super::{ATOMIC, OPERATION, POSTFIX, child, nodes};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};

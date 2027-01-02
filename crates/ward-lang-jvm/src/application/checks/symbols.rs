@@ -1,9 +1,9 @@
 //! The factories of the symbol checks: members compared with each other, usage of a class's own
 //! names, and the checked exceptions of a block.
 use super::typed::plain;
-use crate::domain::checks::{argument_selection, cannot_mock_method};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
-use crate::domain::checks::{symbol_calls as calls, symbol_members as members, symbol_throws as throws, symbol_usage as usage};
+use crate::domain::checks::{calls::argument_selection, tests::cannot_mock_method};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind};
+use crate::domain::checks::{calls::symbol_calls as calls, inheritance::symbol_members as members, exceptions::symbol_throws as throws, unused::symbol_usage as usage};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 

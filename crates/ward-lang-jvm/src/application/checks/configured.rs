@@ -1,8 +1,8 @@
 //! The factories of the checks that read a configured tag, pattern, header or symbol set.
-use crate::domain::checks::file_header::{self, Line};
-use crate::domain::checks::illegal_symbol::{self, Token};
-use crate::domain::checks::javadoc_configured::{self as configured, TypeDoc};
-use crate::domain::checks::support::{FindBoxed, FindCheck};
+use crate::domain::checks::layout::file_header::{self, Line};
+use crate::domain::checks::layout::illegal_symbol::{self, Token};
+use crate::domain::checks::javadoc::javadoc_configured::{self as configured, TypeDoc};
+use crate::domain::checks::finder_checks::{FindBoxed, FindCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;

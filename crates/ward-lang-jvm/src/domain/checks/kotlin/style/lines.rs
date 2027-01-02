@@ -1,6 +1,6 @@
 //! The checks of how braces, the equals sign of an expression body and the package header sit on
 //! lines, which the tree shows through the lines its tokens start and end on.
-use super::super::support::{children_of, is_comment, text_of, tokens};
+use crate::domain::checks::kotlin::source_tokens::{children_of, is_comment, text_of, tokens};
 use super::visits_of;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::visits;

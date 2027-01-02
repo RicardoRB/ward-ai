@@ -1,14 +1,14 @@
 //! The factories of the checks that read a pattern, a file name pattern, a line ending, a tag or a
 //! set of node kinds from the rule body. A check with nothing configured reports nothing.
-use crate::domain::checks::covariant_store;
-use crate::domain::checks::descendant_token::{self, Limits};
-use crate::domain::checks::loop_calls;
-use crate::domain::checks::override_checks;
-use crate::domain::checks::require_this;
-use crate::domain::checks::javadoc_inline;
-use crate::domain::checks::package_docs::{self, PackageInfoCheck};
-use crate::domain::checks::support::{FindBoxed, FindCheck, TypedCheck};
-use crate::domain::checks::text_patterns::{self, Count, FileName, TextPattern};
+use crate::domain::checks::collections::covariant_store;
+use crate::domain::checks::shapes::descendant_token::{self, Limits};
+use crate::domain::checks::control_flow::loop_calls;
+use crate::domain::checks::inheritance::override_checks;
+use crate::domain::checks::fields::require_this;
+use crate::domain::checks::javadoc::javadoc_inline;
+use crate::domain::checks::javadoc::package_docs::{self, PackageInfoCheck};
+use crate::domain::checks::finder_checks::{FindBoxed, FindCheck, TypedCheck};
+use crate::domain::checks::layout::text_patterns::{self, Count, FileName, TextPattern};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -99,7 +99,7 @@ fn descendant(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(body, descendant_token::descendant_token(limits))
 }
 
-fn typed(body: &RuleBody, need: ward_analysis_engine::domain::rule::FactNeed, find: crate::domain::checks::support::TypedFind) -> Result<BuiltCheck, BodyError> {
+fn typed(body: &RuleBody, need: ward_analysis_engine::domain::rule::FactNeed, find: crate::domain::checks::finder_checks::TypedFind) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(body.required("message")?, need, find))))
 }
 

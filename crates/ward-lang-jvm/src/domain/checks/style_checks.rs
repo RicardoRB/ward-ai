@@ -3,7 +3,7 @@
 //! names that are never read.
 use crate::domain::tree_shapes::BINARY_PARTS;
 use super::jnodes::{kid, kids, modifiers};
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::finder_checks::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
 

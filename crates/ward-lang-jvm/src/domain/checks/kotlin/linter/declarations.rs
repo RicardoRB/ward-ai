@@ -1,6 +1,6 @@
 //! The ktlint checks that read declarations, calls and the file name.
 use super::{child, index_of};
-use crate::domain::checks::kotlin::support::{expression, file_start, statements, text_of};
+use crate::domain::checks::kotlin::source_tokens::{expression, file_start, statements, text_of};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, leaves, text, visits};

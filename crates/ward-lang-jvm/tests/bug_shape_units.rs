@@ -3,8 +3,8 @@
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::support::FindBoxed;
-use ward_lang_jvm::domain::checks::{annotation_bugs, bug_shapes};
+use ward_lang_jvm::domain::checks::finder_checks::FindBoxed;
+use ward_lang_jvm::domain::checks::{annotations::annotation_bugs, bug_shapes};
 
 fn lines(find: &FindBoxed, source: &str) -> Vec<usize> {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");

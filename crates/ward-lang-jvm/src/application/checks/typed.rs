@@ -1,28 +1,28 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
-use crate::domain::checks::call_facts;
-use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
+use crate::domain::checks::calls::call_facts;
+use crate::domain::checks::calls::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes_more;
-use crate::domain::checks::concatenation_in_append;
-use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
-use crate::domain::checks::identity::{
+use crate::domain::checks::strings::concatenation_in_append;
+use crate::domain::checks::shapes::descendant_count::{CountedKinds, DescendantCountCheck};
+use crate::domain::checks::equality::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
-use crate::domain::checks::imports::{self, IllegalImports};
-use crate::domain::checks::inherited;
-use crate::domain::checks::limits;
+use crate::domain::checks::imports::import_declarations::{self, IllegalImports};
+use crate::domain::checks::inheritance::inherited;
+use crate::domain::checks::metrics::limits;
 use crate::domain::checks::more_small;
-use crate::domain::checks::names::{self, IllegalThrows};
-use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::names::listed_names::{self, IllegalThrows};
+use crate::domain::checks::expressions::operands::{self, Range};
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::shape;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::small_syntax;
-use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
-use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
+use crate::domain::checks::finder_checks::{Find, FindBoxed, FindCheck};
+use crate::domain::checks::finder_checks::{TypedCheck, TypedFind, TypedHitCheck};
 use crate::domain::checks::typed_misc as misc;
-use crate::domain::checks::{enum_switch, typed_scope};
-use crate::domain::checks::{nested_static_import, optional_map, useless_override};
+use crate::domain::checks::{switches::enum_switch, calls::typed_scope};
+use crate::domain::checks::{imports::nested_static_import, nullness::optional_map, inheritance::useless_override};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -227,20 +227,20 @@ fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn format_string(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let find = crate::domain::checks::format_string::format_string(
+    let find = crate::domain::checks::strings::format_string::format_string(
         body.strings("declaring-types")?.into_iter().collect(),
         body.strings("names")?.into_iter().collect(),
     );
     let check = TypedHitCheck::new(
         body.required("message")?,
-        crate::domain::checks::format_string::need(),
+        crate::domain::checks::strings::format_string::need(),
         find,
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn for_loop_can_be_foreach(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = crate::domain::checks::foreach::ForeachCheck::new(body.required("message")?);
+    let check = crate::domain::checks::control_flow::foreach::ForeachCheck::new(body.required("message")?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -274,14 +274,14 @@ fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             )));
         }
     };
-    let find = crate::domain::checks::lifecycle::call_super(
+    let find = crate::domain::checks::classes::lifecycle::call_super(
         first,
         body.strings("methods")?,
         body.strings("ancestors")?,
     );
     let check = TypedHitCheck::new(
         body.required("message")?,
-        crate::domain::checks::lifecycle::call_super_need(),
+        crate::domain::checks::classes::lifecycle::call_super_need(),
         find,
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -839,7 +839,7 @@ fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     };
     built(
         body,
-        imports::illegal_import(config).map_err(BodyError::Invalid)?,
+        import_declarations::illegal_import(config).map_err(BodyError::Invalid)?,
     )
 }
 
@@ -849,7 +849,7 @@ fn illegal_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     if defaults {
         names = ILLEGAL_TYPES.into_iter().map(str::to_owned).collect();
     }
-    built(body, names::illegal_type(names, defaults))
+    built(body, listed_names::illegal_type(names, defaults))
 }
 
 fn illegal_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -858,7 +858,7 @@ fn illegal_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         ignored_names: body.strings("ignored-method-names")?,
         ignore_overridden: body.boolean_or("ignore-overridden-methods", true)?,
     };
-    built(body, names::illegal_throws(config))
+    built(body, listed_names::illegal_throws(config))
 }
 
 fn name_checks() -> Vec<(String, CheckFactory)> {
@@ -868,7 +868,7 @@ fn name_checks() -> Vec<(String, CheckFactory)> {
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    imports::static_import(body.optional_strings("excludes")?),
+                    import_declarations::static_import(body.optional_strings("excludes")?),
                 )
             }),
         ),
@@ -878,14 +878,14 @@ fn name_checks() -> Vec<(String, CheckFactory)> {
         ),
         (
             "redundant-import".to_owned(),
-            plain(imports::redundant_import),
+            plain(import_declarations::redundant_import),
         ),
         (
             "illegal-instantiation".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 built(
                     body,
-                    names::illegal_instantiation(body.optional_strings("classes")?),
+                    listed_names::illegal_instantiation(body.optional_strings("classes")?),
                 )
             }),
         ),
@@ -897,7 +897,7 @@ fn name_checks() -> Vec<(String, CheckFactory)> {
         (
             "return-count".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
-                let find = names::return_count(body.integer("max")?, body.integer("max-for-void")?);
+                let find = listed_names::return_count(body.integer("max")?, body.integer("max-for-void")?);
                 built(body, find)
             }),
         ),

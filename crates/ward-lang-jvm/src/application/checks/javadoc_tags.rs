@@ -1,7 +1,7 @@
 //! The factories of the Javadoc tag checks.
 use super::typed::plain;
-use crate::domain::checks::javadoc_prose as prose;
-use crate::domain::checks::javadoc_tags as tags;
+use crate::domain::checks::javadoc::javadoc_prose as prose;
+use crate::domain::checks::javadoc::javadoc_tags as tags;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 

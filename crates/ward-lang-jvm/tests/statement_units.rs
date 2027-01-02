@@ -8,7 +8,7 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::domain::checks::statements;
-use ward_lang_jvm::domain::checks::support::{FindBoxed, Hit, TypedHitCheck};
+use ward_lang_jvm::domain::checks::finder_checks::{FindBoxed, Hit, TypedHitCheck};
 
 fn unit(text: &str) -> (SyntaxNode, SourceUnit) {
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, text).expect("unit");

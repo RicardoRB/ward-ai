@@ -2,7 +2,7 @@
 use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
 use super::members;
-use super::support::{FindBoxed, Hit, TypedHitFind};
+use super::finder_checks::{FindBoxed, Hit, TypedHitFind};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;

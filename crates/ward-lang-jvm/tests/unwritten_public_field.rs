@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::unwritten_public_field::UnwrittenPublicField;
+use ward_lang_jvm::domain::checks::fields::unwritten_public_field::UnwrittenPublicField;
 
 const HOLDER: &str = "public class Holder {\n  public String name;\n  public int count;\n}\n";
 

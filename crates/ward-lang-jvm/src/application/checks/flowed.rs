@@ -1,11 +1,11 @@
 //! The checks that read the control-flow graphs of a unit.
-use crate::domain::checks::dead_store::{DeadStoreCheck, Kind};
-use crate::domain::checks::impossible_conversion::{
+use crate::domain::checks::unused::dead_store::{DeadStoreCheck, Kind};
+use crate::domain::checks::casts::impossible_conversion::{
     ImpossibleConversionCheck, Mode as ConversionMode,
 };
-use crate::domain::checks::non_terminating_loop::NonTerminatingLoopCheck;
-use crate::domain::checks::null_flow::{NullDataflowCheck, Pattern};
-use crate::domain::checks::qualifier_flow::{self, TypeQualifierCheck};
+use crate::domain::checks::control_flow::non_terminating_loop::NonTerminatingLoopCheck;
+use crate::domain::checks::nullness::null_flow::{NullDataflowCheck, Pattern};
+use crate::domain::checks::nullness::qualifier_flow::{self, TypeQualifierCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

@@ -5,9 +5,9 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::always_throws::{always_throws, need};
-use ward_lang_jvm::domain::checks::support::TypedHitCheck;
-use ward_lang_jvm::domain::checks::time_parse::accepts;
+use ward_lang_jvm::domain::checks::dates::always_throws::{always_throws, need};
+use ward_lang_jvm::domain::checks::finder_checks::TypedHitCheck;
+use ward_lang_jvm::domain::checks::dates::time_parse::accepts;
 
 /// A fact about `len` characters at `at` of the statement, as JSON.
 type Fact = (usize, usize, String);

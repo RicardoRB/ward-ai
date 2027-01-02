@@ -9,8 +9,8 @@ use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::domain::checks::close_resource::{self, Resources};
-use ward_lang_jvm::domain::checks::support::TypedHitCheck;
+use ward_lang_jvm::domain::checks::resources::close_resource::{self, Resources};
+use ward_lang_jvm::domain::checks::finder_checks::TypedHitCheck;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::infrastructure::types::{jdk_for_release, JdkImage, ReleaseLibrary};
 

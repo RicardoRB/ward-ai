@@ -1,13 +1,13 @@
 //! The factories of the text block, usage distance, loop allocation, string builder capacity and
 //! partial construction checks.
 use super::typed::{built, plain};
-use crate::domain::checks::annotated_member::{Criteria, annotated_member};
-use crate::domain::checks::loop_allocation;
-use crate::domain::checks::partial_construction::partial_construction;
-use crate::domain::checks::support::TypedCheck;
-use crate::domain::checks::string_buffer_capacity::insufficient_string_buffer;
-use crate::domain::checks::text_block::text_block_format;
-use crate::domain::checks::usage_distance::variable_declaration_usage_distance;
+use crate::domain::checks::annotations::annotated_member::{Criteria, annotated_member};
+use crate::domain::checks::control_flow::loop_allocation;
+use crate::domain::checks::concurrency::partial_construction::partial_construction;
+use crate::domain::checks::finder_checks::TypedCheck;
+use crate::domain::checks::strings::string_buffer_capacity::insufficient_string_buffer;
+use crate::domain::checks::layout::text_block::text_block_format;
+use crate::domain::checks::metrics::usage_distance::variable_declaration_usage_distance;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;

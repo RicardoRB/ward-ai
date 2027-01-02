@@ -1,12 +1,12 @@
 //! Checks that read one file with no shared model: redundant interfaces, collections that are only
 //! modified, and instances of classes that hold only static members.
 use super::typed::plain;
-use crate::domain::checks::qualified_type::QualifiedTypeCheck;
-use crate::domain::checks::redundant_interface::redundant_interface;
-use crate::domain::checks::static_instantiation::{need, static_class_instantiation};
-use crate::domain::checks::static_imports;
-use crate::domain::checks::support::{TypedCheck, TypedHitCheck, TypedHitFind};
-use crate::domain::checks::unused_collection::unused_collection_modified;
+use crate::domain::checks::imports::qualified_type::QualifiedTypeCheck;
+use crate::domain::checks::classes::redundant_interface::redundant_interface;
+use crate::domain::checks::classes::static_instantiation::{need, static_class_instantiation};
+use crate::domain::checks::imports::static_imports;
+use crate::domain::checks::finder_checks::{TypedCheck, TypedHitCheck, TypedHitFind};
+use crate::domain::checks::unused::unused_collection::unused_collection_modified;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::rule::FactNeed;

@@ -1,9 +1,9 @@
 //! The NullAway-style nullness checks, one per rule name of the nullness module.
 use super::typed::built;
-use crate::domain::checks::nullness::{finder, names, need, plain};
-use crate::domain::checks::support::TypedHitCheck;
-use crate::domain::checks::override_nullness::{self, Mode};
-use crate::domain::checks::support::{Hit, TypedCheck};
+use crate::domain::checks::nullness::annotation_rules::{finder, names, need, plain};
+use crate::domain::checks::finder_checks::TypedHitCheck;
+use crate::domain::checks::nullness::override_nullness::{self, Mode};
+use crate::domain::checks::finder_checks::{Hit, TypedCheck};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};

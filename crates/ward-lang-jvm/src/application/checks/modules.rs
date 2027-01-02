@@ -1,6 +1,6 @@
 //! The factories of the module directive and module import checks.
 use super::typed::built;
-use crate::domain::checks::module_order::{
+use crate::domain::checks::imports::module_order::{
     ModulePlacement, module_directive_order, module_import_order,
 };
 use std::collections::BTreeMap;

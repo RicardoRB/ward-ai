@@ -1,9 +1,9 @@
 //! The checks about serializable values, immutable classes and annotated overrides.
 use super::typed::built;
-use crate::domain::checks::immutable_class;
-use crate::domain::checks::method_override::{self, Criteria};
-use crate::domain::checks::non_serializable;
-use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
+use crate::domain::checks::classes::immutable_class;
+use crate::domain::checks::inheritance::method_override::{self, Criteria};
+use crate::domain::checks::serialization::non_serializable;
+use crate::domain::checks::finder_checks::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 

@@ -1,6 +1,6 @@
 //! Empty bodies: blocks, `when` without entries and bare primary constructors.
 use super::child;
-use crate::domain::checks::kotlin::support::{descendants, text_of};
+use crate::domain::checks::kotlin::source_tokens::{descendants, text_of};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{COMMENT_KIND, RuleCheck, leaves, text, visits};
